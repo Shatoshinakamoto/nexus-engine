@@ -104,6 +104,13 @@ export const BRIDGE_METHODS = [
   "docs.get",
   "docs.act",
   "roster.get",
+  // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog first, sandbox only).
+  "usage.summary",
+  "code.run",
+  // NTI-78: browser agent runs (native dialogs for the start and every risky action).
+  "browse.start",
+  "browse.status",
+  "browse.stop",
   "quality.plan",
   "quality.findings",
   "quality.head",
@@ -115,6 +122,28 @@ export const BRIDGE_METHODS = [
   // Web search and page reading in Develop (plan DEV-26, 2026-12-06): behind the Connections switch.
   "web.search",
   "web.fetch",
+  // LM Studio-style model management (plan NTI-31..37, 2026-12-12): Discover, downloads, shelf, My Models,
+  // status bar, Add to NEXUS links.
+  "hub.search",
+  "hub.repo",
+  "hub.card",
+  "hub.download",
+  "hub.downloads",
+  "hub.control",
+  "hub.shelf",
+  // NTI-97: exact fit badge from the GGUF header.
+  "hub.fit",
+  "modelPrefs.get",
+  "modelPrefs.set",
+  "models.load",
+  "models.eject",
+  "models.loaded",
+  "models.estimate",
+  "system.stats",
+  "localMcp.fromLink",
+  // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
+  "gatewayApprovals.list",
+  "gatewayApprovals.decide",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

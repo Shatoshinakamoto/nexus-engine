@@ -1,0 +1,10 @@
+{
+ "agent": "aider --model openai/{model} --openai-api-base {base} --model-settings-file /tmp/nti62/model-settings.yml --model-metadata-file /tmp/nti62/model-metadata.json --no-git --no-auto-commits --analytics-disable --no-check-update --no-suggest-shell-commands --no-detect-urls --no-stream --yes-always --edit-format whole --map-tokens 0 --no-show-model-warnings --no-pretty --no-fancy-input --message-file {task} solution.py --no-auto-lint",
+ "problems": 10,
+ "solved": 1,
+ "tokens": 11185,
+ "tokens_per_solved": 11185.0,
+ "requests": 10,
+ "unmetered": 0,
+ "seconds": 215.7
+}

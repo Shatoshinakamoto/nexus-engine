@@ -1,0 +1,153 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d288e0271db970d162fd3fcc5fb5bdc7ca3fcada17789f18b3c7af3dbbaa38f3",
+   "size": 3715
+  },
+  "artifacts/scripts/parity.py": {
+   "sha256": "eacc8c9d8d49c390e55251cb03f8d98106f8ee90b5e811b627cdd152d6d52377",
+   "size": 1087
+  },
+  "artifacts/scripts/parity_cli.py": {
+   "sha256": "a805166011731013d9d71c1efaa033302c9d928083648c02846e2eac83e88367",
+   "size": 605
+  },
+  "artifacts/scripts/parity_run.sh": {
+   "sha256": "a292061ea9a6ea10fedcee446ae871bb31fb03a4e16ba3e362dadea301bdad26",
+   "size": 1245
+  },
+  "command.txt": {
+   "sha256": "8363d84382097958a4e978eaa73d66db14ebfde8c925557bdf6937c259d1fda3",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "5fd8faeb08beedeea87fb1969defe2269c766b3d1d1878afa0c88d4ace85b657",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "90714820d41b876151b6779ece909c642bde1e7dc9fccd9370fe145fb4f45a7d",
+   "size": 990
+  },
+  "results/parity.fmiG/8439687e-cli.json": {
+   "sha256": "2baffb21f9ebfd9cb0c0ef6375a100fc8bb7407f4f9620421821b27d6d6d3b61",
+   "size": 25798
+  },
+  "results/parity.fmiG/8439687e-cli.md": {
+   "sha256": "7deb00c27f13c7ac507c2a867504d8a271ceb8ffd93a4b141b722b38feac29c8",
+   "size": 8930
+  },
+  "results/parity.fmiG/8439687e-lib.json": {
+   "sha256": "af2c099fea27928882559546c4adea5a0fc7d29873298aa50a3949827ccf5b3e",
+   "size": 11497
+  },
+  "results/parity.fmiG/8439687e-lib.md": {
+   "sha256": "7deb00c27f13c7ac507c2a867504d8a271ceb8ffd93a4b141b722b38feac29c8",
+   "size": 8930
+  },
+  "results/parity.fmiG/8439687e-proto.json": {
+   "sha256": "e35f9a523cd960585be5561b438439f7c95235c459f6e74c78eee1bccbd8ad27",
+   "size": 11497
+  },
+  "results/parity.fmiG/8439687e-proto.md": {
+   "sha256": "fdb3fe298fa506790b1b2089e84d31940cbda60e8ee6c4b842d0ec252ab84021",
+   "size": 8924
+  },
+  "results/parity.fmiG/8439687e.msg": {
+   "sha256": "b606d2ac8498fb3e32ac1d3ba75465b54a4666481d6ea95ead83f6f9e67e4e0c",
+   "size": 483
+  },
+  "results/parity.fmiG/8439687e.patch": {
+   "sha256": "569f78c5279bbe1e5d7196cdd065a04114fe6b74fdc643c0600b10d388bab275",
+   "size": 80531
+  },
+  "results/parity.fmiG/fa5f6c72-cli.json": {
+   "sha256": "962f667834697fe2da5af2f17bdb193212400805cc563d08728cc85b4a19401e",
+   "size": 33130
+  },
+  "results/parity.fmiG/fa5f6c72-cli.md": {
+   "sha256": "722d8dcd3ff7637b73ad232494c8c584d24f9f95b32ee6107fdaf3924521a6d0",
+   "size": 11113
+  },
+  "results/parity.fmiG/fa5f6c72-lib.json": {
+   "sha256": "f47cb51f32c409ab2660b5b83cafc32e8945564101cf7a4fef49a899c080c4c0",
+   "size": 15068
+  },
+  "results/parity.fmiG/fa5f6c72-lib.md": {
+   "sha256": "722d8dcd3ff7637b73ad232494c8c584d24f9f95b32ee6107fdaf3924521a6d0",
+   "size": 11113
+  },
+  "results/parity.fmiG/fa5f6c72-proto.json": {
+   "sha256": "49d4e42c3a016f0d4e4f468c9688bd11f5deccd3aabbfc21cfb0c53168685de8",
+   "size": 15068
+  },
+  "results/parity.fmiG/fa5f6c72-proto.md": {
+   "sha256": "1f0f14e7d2aed4a2ee055735a9a8a9fc5734267aeb0704caf2ca602f0785585f",
+   "size": 11162
+  },
+  "results/parity.fmiG/fa5f6c72.msg": {
+   "sha256": "a5c660c45dabcbf7daa411cf04433789f653f9dff0915ba52b9e176284c515c3",
+   "size": 493
+  },
+  "results/parity.fmiG/fa5f6c72.patch": {
+   "sha256": "4643b3ef769753a3efa4379f37fecc8fb62b52fdaa09b0e31d514e9b46630913",
+   "size": 108740
+  },
+  "results/summary.txt": {
+   "sha256": "973ff146119364fd0b97ef680e5cc67a8ddc13fd1fa841aeda784ab84b5690a2",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6691a5ada7d2b6c08c7f74ac3f13385e3152914840a402f4da8791772b4433fa",
+  "run_id": "2026-12-13_025649Z_explain-outline_7301dcc"
+ },
+ "run": {
+  "area": "explain-outline-parity",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7301dcc0c1f652874b3574023297f04b9ad8a4ec",
+  "count_unit": "",
+  "date_utc": "2026-12-13T03:00:01Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_030001Z_explain-outline-parity_7301dcc",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/parity.fmiG/8439687e.msg": {
+    "email": 1
+   },
+   "results/parity.fmiG/8439687e.patch": {
+    "secret": 3,
+    "username": 1
+   },
+   "results/parity.fmiG/fa5f6c72.msg": {
+    "email": 1
+   },
+   "results/parity.fmiG/fa5f6c72.patch": {
+    "email": 1,
+    "password": 1,
+    "private-ip": 1,
+    "secret": 11,
+    "token": 2,
+    "username": 13
+   }
+  },
+  "requested_by": "thread: Plan native tools and integrations (NTI-108)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-108 parity: prototype vs library vs nexus explain (git objects) on the NTI-53 study diffs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

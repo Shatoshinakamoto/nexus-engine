@@ -11,7 +11,7 @@
 //! local router model for smart switch and a swarm strategy where a lead model delegates to warm helpers
 //! (orchestra.rs), and a benchmark that tests models and setups and says what could or couldn't be done (bench.rs).
 //! Inputs/outputs and security: see each module header (config, translate, ollama, strategy, status, upstream, server,
-//! pool, orchestra, bench).
+//! responses, gemini, pool, orchestra, bench).
 //! Dependencies: serde, serde_json, tokio, axum, reqwest, futures-util, getrandom (all workspace-pinned).
 
 // Module headers use a "Purpose / Inputs / Security" layout with wrapped list items; not markdown lists.
@@ -19,9 +19,11 @@
 
 pub mod bench;
 pub mod config;
+pub mod gemini;
 pub mod ollama;
 pub mod orchestra;
 pub mod pool;
+pub mod responses;
 pub mod server;
 pub mod status;
 pub mod strategy;

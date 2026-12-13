@@ -34,6 +34,7 @@ nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [op
 nexus run-code [FILE | -] [--block N] [--lang python|js|sh] [--sandbox on|auto|off] [--allow-net] [--timeout S] [--yes]  # NTI-64
 nexus schedule add|list|log|pause|resume|rm|run-due|loop ...                           # NTI-63
 nexus usage [--days N] [--prices FILE] [--local-free]                                  # NTI-20
+nexus explain [BASE..HEAD | BASE | --diff FILE|- [--message FILE]] [--folder DIR] [--json] [-o FILE]  # NTI-108
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
@@ -141,7 +142,7 @@ The model answers with one action line per step. It may put change blocks before
 | `SEARCH: text` | Finds lines containing the text. It is a literal, case-insensitive match (no regex), with at most 40 hits. |
 | `RUN: ["prog", "arg"]` | Runs a command after your yes. It never goes through a shell. |
 | `TODO: title` | Plan mode only: adds a plan item. |
-| `TOOL: id {json}` | With `--tools`: calls one listed MCP tool after your yes. The result (summary and up to 20 facts, 8 KiB) comes back as untrusted data. |
+| `TOOL: id {json}` | With `--tools`: calls one listed MCP tool after your yes. The question shows the arguments whole (up to 16 KiB), 40 lines a page: Enter for more, `q` to decline (NTI-86). The result (summary and up to 20 facts, 8 KiB) comes back as untrusted data. |
 | `TOOLS: words` | With `--tools`: asks the router for other tools and adds them to the list. |
 | `DONE: summary` | Ends the run. With `--check`, your check must pass first. |
 | `FILE: path` + fenced block | Writes the whole new content of a new or short file. |
@@ -308,11 +309,44 @@ nexus pack . --tokenizer qwen2.5-1.5b-instruct-q4_k_m \
   --max-tokens 30000 -o fits-qwen.md                            # exact counts for one model (NTI-73)
 ```
 
+## `nexus explain` (NTI-108)
+
+`nexus explain [RANGE] [options]` prints the explain outline of a diff: each changed code symbol marked `checked`
+(a test names it), `reached` (a checked symbol uses it), `assumed` (only explained: doc comment, commit message,
+docs) or `unexplained` (review these first), files ordered callees first. Feature page:
+[features/explain-outline.md](../features/explain-outline.md). Needs no model and no network.
+
+| Flag | Type | Default | What it does | Security note |
+|---|---|---|---|---|
+| `RANGE` | `BASE..HEAD` or `BASE` | none: uncommitted changes (`git diff HEAD`) | The commits in the range; the new side is read from git's objects at HEAD. At most one. | Checked by `valid_rev` (no leading `-`, no `...`), passed after `--end-of-options` (CWE-88). git runs only if `.git/config` passes the allow-list. |
+| `--diff` | path or `-` | none | Explain this patch file (or standard input) instead; git is never run. Not with RANGE. | Read capped at 64 MiB; paths in it must be plain relative paths (CWE-22). |
+| `--message` | path | none | With `--diff`: the commit message(s), counted as an explanation. | At most 1 MiB of text. |
+| `--folder` | path | `.` | The project folder (the git repository, or the new side of `--diff`). | Links are never followed. |
+| `--json` | flag | off | Print the outline as JSON (`symbols`, `order`, `other_files`, `tests_changed`, `cut`). | — |
+| `-o`, `--out` | path | stdout | Write to a NEW file. | Never overwrites (`create_new`); mode 0600 on Unix. |
+| `-h`, `--help` | — | — | Print the explain help. | — |
+
+Refusals: a `.git/config` key outside the allow-list (named in the message, for example `core.fsmonitor`), any
+`[include]`, a `.git` that is a file or link. The way out is always a patch you make yourself and `--diff`. Exit
+codes: 0 written, 1 the outline could not be written, 2 usage error or refused. Output: the outline on stdout or in
+FILE; one summary line on stderr (`nexus explain: N changed symbols: C checked, R reached, A assumed, U unexplained`).
+Environment: none read by `nexus explain` itself; git gets `GIT_DIR`/`GIT_WORK_TREE` pinned to the folder,
+`GIT_TERMINAL_PROMPT=0`, `GIT_PAGER=cat`, `GIT_OPTIONAL_LOCKS=0`, `GIT_NO_LAZY_FETCH=1`, and inherited `GIT_DIR`,
+`GIT_INDEX_FILE`, `GIT_EXTERNAL_DIFF`, `GIT_CONFIG_PARAMETERS` and similar are removed.
+
+```sh
+nexus explain                                         # basic: uncommitted changes
+nexus explain main..HEAD -o review.md                 # common: a branch's commits into a new file
+git diff --unified=0 v1.2 v1.3 > c.patch && git log --format=%B v1.2..v1.3 > c.txt
+nexus explain --diff c.patch --message c.txt --json   # advanced: a patch you made, as JSON
+```
+
 ## `nexus lean` (NTI-23, NTI-51)
 
 Checks a Lean 4 proof against a frozen challenge with the Lean kernel; `nexus lean mcp` offers it as the MCP tool
 `lean_check`. Options: `--challenge FILE`, `--solution FILE`, `--challenge-sha256 HEX`, `--cogentic-attempt ID`,
-`--lean PROGRAM` (default `lean` on PATH), `--lean-path DIR` (repeatable, absolute; trusted), `--timeout S` (1–86400,
+`--lean PROGRAM` (default `lean` on PATH), `--lean-path DIR` (repeatable, absolute; trusted), `--lake-project DIR`
+(NTI-94: adds a built Lake project's library folders, e.g. Mathlib; Lake is not run), `--timeout S` (1–86400,
 default 600), `--sandbox on|auto|off` (default `on`; `off` lets the solution run code while it compiles),
 `--evidence DIR` (default `<data>/lean-evidence`), `--no-evidence`. Exit 0 passed, 1 refused, 2 usage or setup.
 Details: [features/lean-checker.md](../features/lean-checker.md).
@@ -382,6 +416,8 @@ One run (or more) per CLI piece (CLI-10). Feature-level notes are in
 | NTI-40 `nexus fast` + task `-` | 8 unit tests (`agent_fast`); fast-anything → `nexus` → MOCK scripted model → port verified 33/33; stdin refusals | `HistoryTest/runs/2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306`, `..._124342Z_fast-anything-vendor_74b5306` | pass (plumbing; mock model) |
 | NTI-5 `nexus pack` | 9 unit tests (`pack::tests`); 0 of 11 planted fake secrets leak (Repomix 1.19.0: 8); same bytes twice on nexus-engine and `crates/nexus-runtime` | `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2`, `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2` | pass |
 | NTI-23/51/52/63/64/20 | end-to-end gate through the real `nexus` binary and Lean 4.22.0 under bubblewrap, 17/17; `claude-rust-core` lib 432 passed; real Lean gate; Cogentic 12 passed | `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`, `..._215959Z_claude-rust_8967f79`, `..._220051Z_claude-rust_8967f79`, `..._220105Z_runtime_8967f79` | pass |
+| NTI-108 `nexus explain` | 23 unit tests (planted `.git/config` programs never run; range read from git objects); prototype vs library vs `nexus explain` give the same marks on the two NTI-53 study diffs | `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc`, `..._030001Z_explain-outline-parity_7301dcc` | pass |
+| NTI-86 terminal pager | `long_approval_details_are_paged_not_cut` and the whole `claude-rust-core` suite, 457 passed | `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8` | pass |
 | CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
 
 Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen

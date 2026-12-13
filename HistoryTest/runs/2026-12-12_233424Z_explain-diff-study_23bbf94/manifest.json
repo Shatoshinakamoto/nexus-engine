@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "967cda0ba517290029ee538077a67bd6fb705c5028650218101868b7d2d4e22a",
+   "size": 1942
+  },
+  "artifacts/fa5f6c72.json": {
+   "sha256": "7ce61553e1b13668c34b06e57220c0be14403541357e70c19dca8bd1077d2d6a",
+   "size": 15100
+  },
+  "artifacts/fa5f6c72.md": {
+   "sha256": "cb50e533811dab4c7da19497f53e67803c53e72d68711cc5216cbde9e97e8f1c",
+   "size": 11050
+  },
+  "command.txt": {
+   "sha256": "4bdd20f8a5949a7db31dc8774c82ff8adcb94bb3ce213a4a287c64b3d21f5310",
+   "size": 307
+  },
+  "environment.md": {
+   "sha256": "afffb8dd98c5ed7cd674f212d7ae5d51e7e3454209ba938d53cff62fd2c7e3b8",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "642efb7ecc3b0ba4fa183bab428f7352467797faab9d57799d1757b48584740d",
+   "size": 1670
+  },
+  "results/mut-fa5f6c72.json": {
+   "sha256": "e298e520bd3893a47eedc258d38e0df0c2dab52fc6ce075dc64f18149acffbca",
+   "size": 7192
+  },
+  "results/summary.txt": {
+   "sha256": "003a4869dbacd14949e90859adcd3ecb68c0abebebfe5fced57d7cd71fbaa7ba",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7af21994c4b23d4bbc2ebe019c3f0b3759293d2ca3c6df3474ce715dc475c0b7",
+  "run_id": "2026-12-12_232258Z_front-matter-study_a54c17c"
+ },
+ "run": {
+  "area": "explain-diff-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "23bbf94f82d82453aa6fd11d5a497039e8f2540a",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:34:24Z",
+  "dirty": false,
+  "duration_s": 972.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_233424Z_explain-diff-study_23bbf94",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-53 explain outline: mutation check of checked/assumed/unexplained marks (NTI-84 diff fa5f6c72)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

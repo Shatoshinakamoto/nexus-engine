@@ -188,6 +188,40 @@ flowchart LR
   H -->|refused| S[frontier: skipped, fixed code]
 ```
 
+### 2.5 Render JavaScript (`NTI-11`, 2026-12-12)
+
+Some documentation sites send an empty HTML shell and build every page with scripts; plain fetching learns nothing
+from them. A site can now be learned with **render JavaScript**: each HTML page is fetched as before (scope,
+robots.txt, SSRF guard, size and media-type caps all apply first), then rendered once in a throw-away headless
+browser, and the rendered HTML, with the text and the links the scripts wrote, is learned in place of the shell.
+
+- **Opt-in twice.** The operator turns on `render_javascript` in `sitelearn.json` (off by default; the desktop
+  window's settings route cannot change it), and the learn request asks for it (`render_javascript: true`,
+  `nexus-sitelearn learn --render-javascript`, or the desktop card's **Render JavaScript** switch, added
+  2026-12-13). It is kept per site (ledger column `site.render_js`). The MCP `learn_site` tool cannot ask for it: an
+  agent never decides to run a site's scripts. The desktop bridge passes only the per-request key; when the operator
+  has not turned rendering on, the card explains the `render_disabled` / `render_unavailable` refusal in plain words.
+- **The helper.** Site learning sits below the browser broker, so it runs the `nexus-render` helper
+  ([command](../commands/nexus-render.md)) once per page, like the document converter: fixed argv, cleared
+  environment, one JSON request on stdin, one answer on stdout, killed on timeout. The helper starts Chromium on the
+  CAP-306 broker ([browser agent](browser-agent.md)): fresh profile and context, the egress proxy admits only the
+  site's own host and public addresses (an operator's private host gets exactly the address site learning checked),
+  the write gate refuses every POST/PUT/DELETE, downloads are refused, pop-ups are closed. It waits until the page
+  stops changing (0.6 s quiet, at most 20 s) and reads the address and `outerHTML` in an isolated world.
+- **Learning.** The rendered HTML is cut at `max_page_bytes` and goes through the same extractor, scrubber and
+  chunker as a fetched page. A page whose script navigated out of the site's scope is not learned from. A failed
+  render keeps the fetched HTML, so a refusal never loses what plain fetching would learn. `TickReport` counts
+  `rendered` and `render_failed`.
+
+```mermaid
+flowchart LR
+  F[fetch: scope, robots, SSRF guard, caps] -->|HTML, site render_js on| R[nexus-render helper]
+  R --> B[headless Chromium on CAP-306: site host only, GET only, no downloads]
+  B -->|final URL + rendered HTML| C{still in scope?}
+  C -->|yes| P[learn_page: extract, scrub, chunk, cite URL]
+  C -->|no / refused| P2[learn the fetched HTML instead]
+```
+
 ## 3. How it is secure
 
 Threat model (STRIDE, short): the link and the requester come from the owner or an agent acting for them; **every
@@ -209,12 +243,13 @@ that use it), the owner's secrets.
 | Unauthorised use | Routes sit under the catdb management prefix (management token); learning needs catdb on, site learning on, and offline mode off (the runtime starts offline) | CWE-306, NIST AC-3, AC-6 |
 | Repudiation / audit | Every learn request (accepted or refused) is logged with requester, link, outcome and time; config changes are logged; per-page provenance | NIST AU-2, AU-3, AU-12 |
 | XML attacks in sitemaps (XXE, billion laughs) | The sitemap reader is a small tag scanner: no DTD, no entity expansion beyond the five XML built-ins, 10 MiB and 50,000-entry caps, off-host sitemaps ignored | CWE-611, CWE-776, CWE-400 |
-| Forged or tampered shared crawls (SL-7) | Ed25519 signature over the exact body bytes is checked first (`ring`), then the publisher must be in `trusted_bundle_keys` (deny by default); every page re-checked against scope + URL rules; times in the future refused; size caps; imports logged with the key prefix | CWE-347, CWE-345, NIST SI-7, AU-2 |
+| Forged or tampered shared crawls (SL-7) | Ed25519 signature over the exact body bytes is checked first (`ring`; since 2026-12-13 also ML-DSA-65, both required, [hybrid-signatures](hybrid-signatures.md)), then the publisher must be in `trusted_bundle_keys` (deny by default); every page re-checked against scope + URL rules; times in the future refused; size caps; imports logged with the key prefix | CWE-347, CWE-345, NIST SI-7, AU-2 |
 | A compromised desktop window widening network trust | The window's settings route accepts only pace/window keys; private-host exceptions, ports, https rule, proxy, CA file and trusted publishers can only be written to `sitelearn.json` or the full `/sites/config` route; turning the feature on is a sensitive action | CWE-915, CWE-918, NIST AC-3, AU-2 |
 | Agent- or page-triggered crawls | No chat path starts a crawl by itself: `suggest` returns buttons; `learn` is a separate, explicit call. The MCP tool `learn_site` exists only when the owner starts the server with `--allow-learn`, only queues (the paced crawler reads), uses the owner-fixed requester label, and sits behind the gateway policy, write-tool allow-list and per-call yes | OWASP LLM01, LLM06 (excessive agency), CWE-639 |
 | Hostile swarm peers (SL-7b) | Sharing and importing are separate switches, both off by default; received bundles capped at 64 MiB by the topic, signature then trusted-key check, then the import checks; at most 4 imports per tick; provably bad bundles strike the sender; outbound bundles pass the wire secret check (refuse) | CWE-347, CWE-345, CWE-400, CWE-200, NIST SC-7 |
 | `.dbrt` export writing over files (SL-9) | Output created with `create_new` through a sibling temp file, synced, renamed only if nothing appeared meanwhile; existing files and links refused; 0600; runtime op writes only to its own `exports/` folder with a generated name and returns the relative name | CWE-59, CWE-367, CWE-22, CWE-732, CWE-200 |
 | Oversized exports | Vocabulary (262,144), matrix cells (32 M) and file size (1 GiB) checked with checked arithmetic before allocation; per-tensor SHA-256 in the header | CWE-400, CWE-789, CWE-190, CWE-354 |
+| Running a site's scripts (`NTI-11`) | Off unless the operator turns on `render_javascript` and the request asks for it (not settable from the window or by the MCP tool); each page rendered in the `nexus-render` helper: Chromium's sandbox, fresh profile and context, egress proxy that admits only the site's host and public addresses (private only as the exact address site learning checked), write gate (GET/HEAD/OPTIONS only), downloads refused, pop-ups closed; page read by constant functions in an isolated world; bounded waits and a watchdog; cleared environment; fixed refusal codes; output treated like a fetched page (extractor, scrubber, size cap) and dropped if the page left the scope | NIST CM-7, AC-6, SC-7, CWE-918, CWE-94, CWE-400, CWE-601, CWE-214, CWE-209 |
 | SQL injection | Bound parameters only (ledger and catdb) | CWE-89 |
 | File tampering | Ledger created 0600, symlinks refused; `secure_delete` on | CWE-732, CWE-59 |
 
@@ -258,6 +293,11 @@ Following these controls does not by itself make the system compliant with any s
 9. Ask again inside the window: `already_learned` with `next_allowed_at`. Change the cadence with
    `op: "set_refresh"` (`refresh_days`, `auto_refresh`), pause/resume, or `op: "forget"` with
    `forget_passages: true` to remove the site and everything it taught.
+10. A site that builds its pages with scripts (`NTI-11`): put `"render_javascript": true` in `sitelearn.json`,
+    install `nexus-render` next to the runtime and set `NEXUS_CHROMIUM` to a Chromium or chrome-headless-shell
+    program, then learn with `"render_javascript": true` in the request (or `nexus-sitelearn learn URL --catdb NAME
+    --render-javascript`, or the **Render JavaScript** switch on the desktop card). The tick report's `rendered` /
+    `render_failed` counts show what happened.
 
 ## 5. Dependencies
 
@@ -280,8 +320,12 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 
 - **Scrubbing is best effort**: unknown token formats can slip through. Mitigation: catdb files are owner-only and
   local; forget a site's passages with one call.
-- **JavaScript-rendered sites** (single-page apps) yield little text: there is no headless browser on purpose (a
-  much larger attack surface). Their server-rendered or `noscript` content is all that is learned.
+- **JavaScript-rendered sites** (single-page apps) yield little text unless the site is learned with **render
+  JavaScript** (`NTI-11`, section 2.5), which is off by default because it runs the site's scripts. With it on:
+  scripts and data from **other hosts** (a CDN) are refused, so a site that loads its code from elsewhere still
+  renders empty; the browser's own requests for scripts and data skip robots.txt (as a person's browser would) and
+  are not counted in the hourly byte budget (only the rendered HTML is); a JavaScript redirect to another page inside
+  the scope is learned under the first link; the broker is Unix-only, so Windows needs WSL (`NTI-PC-6`).
 - **`use_system_proxy: true`** lets the proxy resolve the host again, so address pinning does not apply on that
   path; use it only with a trusted egress proxy (documented in the config page).
 - **Passages per page are capped at 64**: beyond that the tail of a very long page is not learned. The same cap
@@ -335,10 +379,21 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | Swarm bundles never import | `swarm_import_catdb` unset, or the publisher key not trusted | Set both; check the swarm `share_sites` switch on both nodes |
 | PDF / DOCX links are never fetched | The `nexus-docconv` helper is not next to the runtime (or `nexus-sitelearn`) and `NEXUS_DOCCONV_BIN` is not an absolute path to it, or `learn_documents` is false | Install the helper, or set the variable to its absolute path |
 | Frontier row `document_needs_ocr` / `document_not_converted` | The helper refused the document (scan, damaged, encrypted) | Nothing to do for the crawl; OCR the scan and teach it with `nexus-catdb teach` |
+| `render_disabled` on a learn request | `render_javascript` is off in `sitelearn.json` | Turn it on in the file (the window cannot) |
+| `render_unavailable` on a learn request | No `nexus-render` next to the program (or `NEXUS_RENDER_BIN`), or `NEXUS_CHROMIUM` unset / not an absolute path to a file | Install the helper beside the runtime and set `NEXUS_CHROMIUM` |
+| A rendered site still learns only the shell (`render_failed` in the tick report) | The browser did not start (`render-no-browser`, `render-no-sandbox-refused`), the page timed out, or its scripts come from another host | Check the browser path; as root in a container set `NEXUS_RENDER_NO_SANDBOX=1` (dev only); host the scripts on the site |
 | Learning is slow | It is meant to be | Raise `pages_per_tick`, lower `tick_secs` or `min_host_delay_ms` (floor 1 s), within the hourly budget |
 
 ## 8. Test evidence
 
+- Desktop Render JavaScript switch (2026-12-13): `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (UI
+  suite, 548 passed) and `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (bridge parity, 13 passed).
+- `NTI-11` render JavaScript (2026-12-12): `nexus-proxy` `tests/nti11_render_javascript.rs` with the real
+  `nexus-render` helper and headless Chromium against a JavaScript-only site: all 3 pages learned with their own
+  sentence and citation (the control without rendering learns none of them and never sees the script's links), the
+  page's POST never reaches the site, the request to `evil.test` refused, a host off the allow-list refused, and the
+  `render_disabled` / `render_unavailable` refusals; plus the whole `nexus-sitelearn` suite: 53 passed, 0 failed in
+  [`2026-12-12_231353Z_render-javascript_75d4ebb`](../../HistoryTest/runs/2026-12-12_231353Z_render-javascript_75d4ebb/RUN.md).
 - `NTI-71` document links (2026-12-12): `site_learning_documents` (fake converter hook: PDF + octet-stream DOCX
   learned and cited by URL, scan / malformed / oversized skipped with fixed codes, archives and executables never
   fetched, nothing fetched without a hook or with `learn_documents` off) and the runtime gate

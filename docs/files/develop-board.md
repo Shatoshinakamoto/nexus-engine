@@ -28,6 +28,12 @@ Pretty-printed JSON, UTF-8, at most 16 MiB. Top level:
 All times are milliseconds since 1970 (UTC). Ids are two letters, `_`, 16 lowercase hex characters from the OS
 random generator.
 
+**Acceptance lines and "Left:" items (NTI-82, added 2026-12-13).** No new field: an item's `detail` and `checklist`
+lines in the forms `file: PATH`, `symbol: NAME`, `test: NAME`, `text: "LITERAL" in PATH` and `check: NAME` are read by
+[Converge](../features/develop-converge.md). Converge adds ordinary items with `kind` `todo`, `state` `triage`, a title
+starting with `Left: `, `parentId` = the item it checked and the missing lines as `checklist`; items whose title starts
+with `Left: ` are not checked themselves. Converge never edits or removes an item.
+
 ### Routing policy keys
 
 | Key | Type | Default | Allowed | Security impact / recommended |

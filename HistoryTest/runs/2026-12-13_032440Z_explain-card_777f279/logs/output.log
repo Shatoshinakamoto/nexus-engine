@@ -1,0 +1,27 @@
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized] target(s) in 30.02s
+     Running unittests src/lib.rs (target/debug/deps/claude_rust_core-cd0bbe6086122d38)
+
+running 19 tests
+test develop_channel::tests::rate_limit_allows_twenty_a_minute ... ok
+test develop_converge::tests::acceptance_lines_follow_the_grammar_only ... ok
+test develop_converge::tests::definitions_and_tests_are_found_by_tokens ... ok
+test develop_converge::tests::the_change_size_is_a_plain_rule ... ok
+test develop_channel::tests::channels_are_off_until_allowed_and_only_get_safe_actions ... ok
+test develop_import::tests::changed_command_clears_approval_and_model_is_refused ... ok
+test develop_import::tests::imports_ide_export_keeps_ids_and_drops_approvals ... ok
+test develop_import::tests::invalid_imports_change_nothing ... ok
+test explain_diff::tests::a_gitfile_or_missing_repository_is_refused ... ok
+test explain_diff::tests::a_patch_file_needs_no_git ... ok
+test explain_diff::tests::a_plain_config_with_remotes_and_branches_is_accepted ... ok
+test bridge::tests::develop_bypass_permissions_window ... ok
+test explain_diff::tests::ranges_are_checked ... ok
+test explain_diff::tests::refusal_text_shows_only_safe_characters ... ok
+test explain_diff::tests::a_commit_range_is_explained_from_git_objects ... ok
+test explain_diff::tests::a_planted_fsmonitor_or_textconv_never_runs ... ok
+test explain_diff::tests::the_git_flags_alone_block_fsmonitor_textconv_and_external_diff ... ok
+test explain_diff::tests::uncommitted_changes_are_explained_from_the_folder ... ok
+test bridge::tests::develop_checks_need_the_persons_approval_and_an_attached_folder ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 0.18s
+

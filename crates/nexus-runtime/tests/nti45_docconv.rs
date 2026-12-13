@@ -429,7 +429,7 @@ async fn documents_route_converts_a_docx_in_the_helper() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let client = nexus_tls::http_client_builder().no_proxy().build().unwrap();
     let b64 = base64_encode(&read("report.docx"));
     let body: serde_json::Value = client
         .post(format!("{base}/v1/nexus/documents/ingest"))

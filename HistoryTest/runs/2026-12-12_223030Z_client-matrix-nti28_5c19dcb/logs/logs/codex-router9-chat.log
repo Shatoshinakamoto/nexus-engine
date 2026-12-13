@@ -1,0 +1,33 @@
+$ exit=1 seconds=6.6
+--- stdout
+
+--- stderr
+WARNING: proceeding, even though we could not create PATH aliases: Cannot create Codex helper binaries because CODEX_HOME resolves to "<home>/.codex" under the system temporary directory "/tmp". Set CODEX_HOME to an existing writable directory outside the system temporary directory.
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.3
+--------
+workdir: <work>
+model: qwen2.5-coder-1.5b-instruct-q4_k_m
+provider: nexus
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a26c44-7489-7733-a8ff-01760e3bcbc8
+--------
+user
+Reply with the single word: ready
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+warning: Model metadata for `qwen2.5-coder-1.5b-instruct-q4_k_m` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+ERROR: Reconnecting... 1/5
+ERROR: Reconnecting... 2/5
+ERROR: Reconnecting... 3/5
+ERROR: Reconnecting... 4/5
+ERROR: Reconnecting... 5/5
+ERROR: unexpected status 404 Not Found: Unknown error, url: http://127.0.0.1:20129/v1/responses
+ERROR: unexpected status 404 Not Found: Unknown error, url: http://127.0.0.1:20129/v1/responses
+

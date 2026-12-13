@@ -37,8 +37,7 @@ use ring::signature::Ed25519KeyPair;
 use serde::{Deserialize, Serialize};
 
 use crate::pack::{
-    digest_bytes, merkle_root, public_key_hex, Head, Pack, SegmentRef, FORMAT_V2, MAX_PACK_BYTES,
-    MERKLE_SCHEME,
+    digest_bytes, merkle_root, Head, Pack, SegmentRef, FORMAT_V2, MAX_PACK_BYTES, MERKLE_SCHEME,
 };
 use crate::store::{now_ms, printable, sha256_hex, EmbError};
 use crate::vocal_gestures::GestureProgram;
@@ -341,15 +340,17 @@ pub fn check_segments(p: &Pack) -> Result<V2Counts, EmbError> {
 }
 
 /// Signs a v2 pack from the v1 segments `base` (as `pack::export` built them, may be empty) plus `v2` content.
-/// `created_at` is normally `now_ms()`; tests pass a fixed time for the cross-language vector.
+/// `created_at` is normally `now_ms()`; tests pass a fixed time for the cross-language vector. `pq` is this
+/// machine's ML-DSA-65 key: `Some` writes the hybrid envelope v2 (NTI-106), `None` the Ed25519-only envelope v1.
 ///
 /// Errors: `bad_app`, `bad_pack` (a v2 item failed its check), `needs_consent`, `consent_not_share`,
-/// `nothing_to_pack`, `too_large`, `store`.
+/// `nothing_to_pack`, `too_large`, `store`, `bad_key`.
 pub fn export(
     apps: &[String],
     base: BTreeMap<String, String>,
     v2: &V2Content,
     key: &Ed25519KeyPair,
+    pq: Option<&nexus_pq_sign::PqSigningKey>,
     created_at: i64,
 ) -> Result<Pack, EmbError> {
     if apps.is_empty() || apps.len() > 64 {
@@ -409,11 +410,6 @@ pub fn export(
     if total > MAX_PACK_BYTES {
         return Err(EmbError("too_large"));
     }
-    let sig = key.sign(head_text.as_bytes());
-    Ok(Pack {
-        head: head_text,
-        public_key: public_key_hex(key),
-        signature: hex::encode(sig.as_ref()),
-        segments: segs,
-    })
+    // NTI-106: `pq = Some(..)` signs envelope v2 (Ed25519 + ML-DSA-65 over the same domain-separated bytes).
+    crate::pack::sign_pack(head_text, segs, key, pq)
 }

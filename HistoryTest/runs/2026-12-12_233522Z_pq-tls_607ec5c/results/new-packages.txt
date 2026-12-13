@@ -1,0 +1,14 @@
++name = "aws-lc-rs"
++version = "1.20.0"
+--
++name = "aws-lc-sys"
++version = "0.48.0"
+--
++name = "cmake"
++version = "0.1.58"
+--
++name = "dunce"
++version = "1.0.5"
+--
++name = "nexus-tls"
++version = "0.1.0"

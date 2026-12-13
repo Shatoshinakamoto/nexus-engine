@@ -155,8 +155,16 @@ pub fn validate_openai_extras(extras: &BTreeMap<String, serde_json::Value>) -> R
     let mut refused: Vec<String> = Vec::new();
     for (field, value) in extras {
         if let Some(condition) = dialect.refused_conditionally.get(field) {
-            let violates = field == "n"
-                && !matches!(value, serde_json::Value::Number(n) if n.as_u64() == Some(1));
+            // `n` must be exactly 1. The two penalties are accepted only at 0, OpenAI's default, which changes
+            // nothing (NTI-30: chat apps such as NextChat always send them at 0); any other value is refused
+            // because ignoring it would silently change the output. Unknown conditional fields are refused.
+            let violates = match field.as_str() {
+                "n" => !matches!(value, serde_json::Value::Number(n) if n.as_u64() == Some(1)),
+                "presence_penalty" | "frequency_penalty" => {
+                    !matches!(value, serde_json::Value::Number(n) if n.as_f64() == Some(0.0))
+                }
+                _ => true,
+            };
             if violates {
                 refused.push(format!("{field}: {condition}"));
             }
@@ -238,8 +246,16 @@ mod tests {
         let err = validate_openai_extras(&extras).unwrap_err();
         assert!(err.contains("presence_penalty"));
         assert!(err.contains("frequency_penalty"));
+        // NTI-30: the OpenAI default 0 changes nothing and is accepted; a string or null is still refused.
+        let mut neutral = BTreeMap::new();
+        neutral.insert("presence_penalty".to_string(), serde_json::json!(0));
+        neutral.insert("frequency_penalty".to_string(), serde_json::json!(0.0));
+        assert!(validate_openai_extras(&neutral).is_ok());
+        let mut odd = BTreeMap::new();
+        odd.insert("presence_penalty".to_string(), serde_json::json!("0"));
+        assert!(validate_openai_extras(&odd).is_err());
         assert!(err.contains("GET /nexus/generation/schema"));
-        assert!(err.contains("silently ignoring it would change output semantics"));
+        assert!(err.contains("would change output semantics"));
 
         // Metadata-only fields are ignored.
         let mut meta = BTreeMap::new();

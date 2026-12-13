@@ -1,0 +1,308 @@
+/**
+ * File: claude-ui/src/components/ModelDiscover.tsx
+ * Purpose: Models › Discover (plan NTI-31, NTI-32, NTI-33), laid out like LM Studio's public Discover screen: a
+ *          search box (keywords, `owner/repo` or a pasted Hugging Face address), format filter and sort; result
+ *          cards with likes, downloads and last update; a detail pane with "Choose a download option" (variant list
+ *          with fit badge and recommended mark), the Hub stats and the model card as plain text; the download queue
+ *          with pause / resume / cancel / retry; and, before any search, the curated shelf with "Recommended for this
+ *          PC" and memory-sized packs, which needs no network.
+ * Inputs: bridge.hub.* (claude-rust/core/src/hub_bridge.rs). Outputs: download requests (the shell asks natively).
+ * Security: model cards and every Hub string are rendered as React text, never HTML (CWE-79); "Model card" links go
+ *           through app.openExternal (allow-listed hosts); the window sends only a variant id or shelf id, never a
+ *           file list (CWE-20). Pickle variants show "not loadable" and no download button (CWE-502).
+ * Dependencies: components/ui, lib/hubModels, lib/layoutPrefs (experience level hides hashes below Developer).
+ */
+
+import { useEffect, useState } from "react";
+import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Select, fmtCompact, fmtRelative } from "./ui";
+import { useBridge } from "../lib/bridge-context";
+import { toast } from "../lib/store";
+import { exactFitText, FIT_CONTEXTS, fitTone, gb, jobActions, jobText } from "../lib/hubModels";
+import { showsDeveloper, useLayoutPrefs } from "../lib/layoutPrefs";
+import type { HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubVariant, ShelfEntry } from "../bridge/hub-types";
+
+type ShelfData = { entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[] };
+
+function Downloads({ jobs, refresh }: { jobs: HubJob[]; refresh: () => void }) {
+  const bridge = useBridge();
+  if (jobs.length === 0) return null;
+  const act = async (id: string, action: "pause" | "resume" | "retry" | "cancel" | "remove") => {
+    const r = await bridge.hub.control(id, action);
+    if (!r.ok) toast("danger", "Download", r.error);
+    refresh();
+  };
+  return (
+    <Card title="Downloads" subtitle="One at a time; interrupted files continue where they stopped">
+      <div className="stack" data-testid="hub-downloads">
+        {jobs.map((j) => (
+          <div key={j.id} className="card flat" style={{ padding: 12 }}>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <strong className="truncate">{j.repo}</strong>
+              <Badge>{j.label}</Badge>
+              <Badge tone={j.state === "done" ? "ok" : j.state === "failed" ? "danger" : j.state === "running" ? "info" : "neutral"}>{j.state}</Badge>
+              {j.mismatch ? <Badge tone="danger">hash mismatch</Badge> : null}
+              <span style={{ flex: 1 }} />
+              {jobActions(j).map((a) => (
+                <Button key={a} size="sm" variant={a === "cancel" ? "ghost" : "default"} onClick={() => void act(j.id, a)}>
+                  {a[0].toUpperCase() + a.slice(1)}
+                </Button>
+              ))}
+            </div>
+            {j.state !== "done" && j.state !== "cancelled" ? (
+              <div style={{ marginTop: 8 }}>
+                <Meter value={j.doneBytes} max={Math.max(1, j.totalBytes)} label={`${j.repo} ${j.label} download progress`} />
+              </div>
+            ) : null}
+            <div className="small muted" style={{ marginTop: 4 }}>
+              {jobText(j)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/** NTI-97: the result of "Check exact fit" for one variant. */
+type Exact = { busy: true } | { busy: false; fit: HubFit | null; facts: HubHeaderFacts } | { busy: false; error: string };
+
+function VariantRow({ v, onDownload, dev, exact, onExact }: { v: HubVariant; onDownload: (v: HubVariant) => void; dev: boolean; exact?: Exact; onExact: (v: HubVariant) => void }) {
+  const done = exact && !exact.busy && "facts" in exact ? exact : null;
+  // The header-based badge replaces the file-size one once it is known.
+  const shown = done?.fit ?? v.fit;
+  return (
+    <div className="card flat" style={{ padding: 10 }} data-testid="hub-variant">
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <Badge>{v.label}</Badge>
+        <span className="truncate" style={{ flex: 1, minWidth: 120 }}>
+          {v.name}
+          {v.files.length > 1 ? ` (+${v.files.length - 1} files)` : ""}
+        </span>
+        {v.recommended ? <Badge tone="ok" icon="check">Recommended</Badge> : null}
+        {shown ? <Badge tone={fitTone(shown)}>{shown.badge}{shown.basis === "gguf-header" ? ` (${shown.ctx.toLocaleString()} ctx)` : ""}</Badge> : null}
+        <span className="small muted num">{gb(v.sizeBytes)}</span>
+        {v.kind === "gguf" && v.loadable && !done ? (
+          <Button size="sm" variant="ghost" busy={exact?.busy === true} disabled={exact?.busy === true} onClick={() => onExact(v)} title="Reads only the file's header from the Hub (a few MB) and counts the context memory like nexus-fit">
+            Check exact fit
+          </Button>
+        ) : null}
+        {v.loadable ? (
+          <Button size="sm" variant={v.recommended ? "primary" : "default"} icon="download" onClick={() => onDownload(v)}>
+            Download
+          </Button>
+        ) : (
+          <Badge tone="danger">Not loadable</Badge>
+        )}
+      </div>
+      {v.note ? <div className="small muted" style={{ marginTop: 4 }}>{v.note}</div> : null}
+      {done ? <div className="small muted" style={{ marginTop: 4 }}>{exactFitText(done.facts)}</div> : null}
+      {exact && !exact.busy && "error" in exact ? <div className="small muted" style={{ marginTop: 4 }}>Exact fit not available: {exact.error}</div> : null}
+      {v.projectors?.length ? <div className="small muted" style={{ marginTop: 4 }}>Includes the vision projector ({v.projectors.map((p) => p.path).join(", ")}).</div> : null}
+      {dev ? (
+        <div className="small muted" style={{ marginTop: 4, wordBreak: "break-all" }}>
+          {v.files.map((f) => `${f.path} sha256:${f.sha256 ?? "none (small git file)"}`).join(" · ")}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Shelf({ data, onDownload }: { data: ShelfData; onDownload: (id: string) => void }) {
+  const byId = new Map(data.entries.map((e) => [e.id, e]));
+  const row = (e: ShelfEntry) => (
+    <div key={e.id} className="row" style={{ gap: 8, padding: "6px 0", borderBottom: "1px solid var(--border)", flexWrap: "wrap" }}>
+      <div style={{ flex: 1, minWidth: 200 }}>
+        <strong>{e.repo.split("/")[1]}</strong> <Badge>{e.label}</Badge> <Badge>{e.task}</Badge>
+        <div className="small muted">{e.why} · {e.license}</div>
+      </div>
+      {e.fit ? <Badge tone={fitTone(e.fit)}>{e.fit.badge}</Badge> : null}
+      <span className="small muted num">{gb(e.sizeBytes)}</span>
+      <Button size="sm" icon="download" onClick={() => onDownload(e.id)}>
+        Download
+      </Button>
+    </div>
+  );
+  return (
+    <div className="stack" data-testid="hub-shelf">
+      {data.recommended.length ? (
+        <Card title="Recommended for this PC" subtitle="The best chat, code and embedding model that fits the memory free right now">
+          {data.recommended.map((id) => byId.get(id)).filter((e): e is ShelfEntry => !!e).map(row)}
+        </Card>
+      ) : null}
+      <Card title="Memory packs" subtitle="What to download for 8, 16, 32 or 64 GB of RAM">
+        <div className="grid cols-2">
+          {data.packs.map((p) => (
+            <div key={p.memoryGiB} className="card flat" style={{ padding: 10 }}>
+              <strong>{p.title}</strong>
+              <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                {p.entries.map((id) => (
+                  <li key={id}>{byId.get(id)?.repo.split("/")[1] ?? id} ({byId.get(id)?.task})</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card title="NEXUS shelf" subtitle="Reviewed models pinned to a commit and SHA-256; shown without a network connection">
+        {data.entries.map(row)}
+      </Card>
+    </div>
+  );
+}
+
+export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
+  const bridge = useBridge();
+  const prefs = useLayoutPrefs();
+  const dev = showsDeveloper(prefs.displayMode);
+  const [query, setQuery] = useState("");
+  const [format, setFormat] = useState("gguf");
+  const [sort, setSort] = useState("downloads");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [items, setItems] = useState<HubSearchItem[] | null>(null);
+  const [open, setOpen] = useState<{ repo: string; revision: string; file: string | null } | null>(null);
+  const [detail, setDetail] = useState<{ repo: HubRepoInfo; variants: HubVariant[]; note?: string } | null>(null);
+  const [card, setCard] = useState<string | null>(null);
+  const [jobs, setJobs] = useState<HubJob[]>([]);
+  const [shelf, setShelf] = useState<ShelfData | null>(null);
+  // NTI-97: context length for exact fits, and the results per variant id (cleared when either changes).
+  const [ctx, setCtx] = useState(4096);
+  const [exact, setExact] = useState<Record<string, Exact>>({});
+  useEffect(() => setExact({}), [ctx, open]);
+  const checkExact = (v: HubVariant) => {
+    if (!detail) return;
+    setExact((m) => ({ ...m, [v.id]: { busy: true } }));
+    void bridge.hub.fit(detail.repo.id, open?.revision ?? "main", v.id, ctx).then(
+      (r) => setExact((m) => ({ ...m, [v.id]: r.ok ? { busy: false, fit: r.fit, facts: r.facts } : { busy: false, error: r.error } })),
+      () => setExact((m) => ({ ...m, [v.id]: { busy: false, error: "The check did not finish." } })),
+    );
+  };
+
+  const refreshJobs = () => void bridge.hub.downloads().then((r) => r.ok && setJobs(r.jobs), () => undefined);
+  useEffect(() => {
+    refreshJobs();
+    void bridge.hub.shelf().then((r) => r.ok && setShelf(r), () => undefined);
+    // Progress: poll while anything is queued or running.
+    const t = setInterval(refreshJobs, 1_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bridge]);
+
+  useEffect(() => {
+    if (!open) return;
+    setDetail(null);
+    setCard(null);
+    void bridge.hub.repo(open.repo, open.revision).then((r) => {
+      if (r.ok) setDetail({ repo: r.repo, variants: r.variants, note: r.note });
+      else setError(r.error);
+    });
+  }, [open, bridge]);
+
+  const search = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await bridge.hub.search(query, format, sort);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    if (r.open) {
+      setItems(null);
+      setOpen(r.open);
+    } else {
+      setItems(r.items);
+    }
+  };
+
+  const download = async (req: { repo: string; revision: string; variant: string } | { shelf: string }) => {
+    const r = await bridge.hub.download(req);
+    if (r.ok) toast("info", "Download queued", "Each file is checked against the Hub's SHA-256 before it is kept.");
+    else if (r.declined) toast("info", "Cancelled");
+    else toast("danger", "Download refused", r.error);
+    refreshJobs();
+  };
+
+  if (!allowSearch) {
+    return (
+      <div className="stack">
+        <Callout tone="info">Model search is off in Settings › Privacy (Search model catalogs). The shelf below works without it; downloads need it on.</Callout>
+        {shelf ? <Shelf data={shelf} onDownload={(id) => void download({ shelf: id })} /> : null}
+      </div>
+    );
+  }
+
+  const variants = detail?.variants ?? [];
+  const highlighted = open?.file ? variants.filter((v) => v.files.some((f) => f.path === open.file)) : [];
+  return (
+    <div className="stack">
+      <Card title="Discover" subtitle="Search Hugging Face, or paste a huggingface.co address">
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Input aria-label="Search models" placeholder="qwen coder, Qwen/Qwen3-8B-GGUF, or https://huggingface.co/…" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ flex: 1, minWidth: 240 }} />
+          <Select aria-label="Format" value={format} onChange={(e) => setFormat(e.target.value)} options={[{ value: "gguf", label: "GGUF" }, { value: "safetensors", label: "safetensors" }, { value: "mlx", label: "MLX" }, { value: "any", label: "Any format" }]} />
+          <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} options={[{ value: "downloads", label: "Most downloads" }, { value: "likes", label: "Most likes" }, { value: "lastModified", label: "Recently updated" }, { value: "trending", label: "Trending" }]} />
+          <Button icon="search" busy={busy} onClick={() => void search()}>
+            Search
+          </Button>
+        </div>
+        {error ? <div style={{ marginTop: 8 }}><Callout tone="danger">{error}</Callout></div> : null}
+      </Card>
+
+      <Downloads jobs={jobs} refresh={refreshJobs} />
+
+      {items || open ? (
+        <div className="discover-grid">
+          <div className="discover-list" data-testid="hub-results">
+            {items && items.length === 0 ? <EmptyState icon="search" title="No models found">Try other words or another format.</EmptyState> : null}
+            {items ? <div className="small muted">Showing {items.length} models from Hugging Face</div> : null}
+            {items?.map((m) => (
+              <button key={m.id} type="button" className="discover-row" aria-pressed={open?.repo === m.id} onClick={() => setOpen({ repo: m.id, revision: "main", file: null })}>
+                <div className="truncate" style={{ fontWeight: 600 }}>{m.id}</div>
+                <div className="small muted">
+                  ♥ {fmtCompact(m.likes)} · ↓ {fmtCompact(m.downloads)}
+                  {m.updatedAt ? ` · updated ${fmtRelative(Date.parse(m.updatedAt))}` : ""}
+                  {m.gated ? " · gated" : ""}
+                </div>
+              </button>
+            ))}
+          </div>
+          <div className="stack">
+            {open && !detail ? <Card><div className="muted">Reading {open.repo}…</div></Card> : null}
+            {detail ? (
+              <>
+                <Card
+                  title={detail.repo.id}
+                  subtitle={`${detail.repo.task || "model"} · ${detail.repo.license || "licence not stated"}`}
+                  actions={<Button size="sm" variant="ghost" icon="external" onClick={() => void bridge.app.openExternal(detail.repo.url)}>Model card</Button>}
+                >
+                  <div className="small muted">
+                    ♥ {fmtCompact(detail.repo.likes)} · ↓ {fmtCompact(detail.repo.downloads)}
+                    {detail.repo.updatedAt ? ` · last updated ${fmtRelative(Date.parse(detail.repo.updatedAt))}` : ""}
+                    {dev && detail.repo.commit ? ` · commit ${detail.repo.commit.slice(0, 12)}` : ""}
+                  </div>
+                  {detail.note ? <div style={{ marginTop: 8 }}><Callout tone="warn">{detail.note}</Callout></div> : null}
+                </Card>
+                <Card
+                  title="Choose a download option"
+                  subtitle={`${variants.filter((v) => v.loadable).length} options; badges use the nexus-fit formula on file size until you check the exact fit from the file's header`}
+                  actions={
+                    <Select aria-label="Context length for exact fit" value={String(ctx)} options={FIT_CONTEXTS.map((c) => ({ value: String(c), label: `${c.toLocaleString()} tokens` }))} onChange={(e) => setCtx(Number(e.target.value))} style={{ width: 150 }} />
+                  }
+                >
+                  <div className="stack" data-testid="hub-variants">
+                    {(highlighted.length ? [...highlighted, ...variants.filter((v) => !highlighted.includes(v))] : variants).map((v) => (
+                      <VariantRow key={v.id} v={v} dev={dev} exact={exact[v.id]} onExact={checkExact} onDownload={(x) => void download({ repo: detail.repo.id, revision: open?.revision ?? "main", variant: x.id })} />
+                    ))}
+                    {variants.length === 0 && !detail.note ? <div className="muted small">No GGUF, safetensors or .nxm files in this repository.</div> : null}
+                  </div>
+                </Card>
+                <Card title="README" actions={card == null ? <Button size="sm" onClick={() => void bridge.hub.card(detail.repo.id, open?.revision).then((r) => setCard(r.ok ? r.text : r.error))}>Show</Button> : null}>
+                  {card == null ? <div className="small muted">The model card is shown as plain text.</div> : <div className="model-card-text">{card}</div>}
+                </Card>
+              </>
+            ) : null}
+          </div>
+        </div>
+      ) : shelf ? (
+        <Shelf data={shelf} onDownload={(id) => void download({ shelf: id })} />
+      ) : null}
+    </div>
+  );
+}

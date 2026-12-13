@@ -77,7 +77,7 @@ async fn get(c: &reqwest::Client, base: &str) -> Value {
 async fn neuro_settings_read_change_and_refuse_bad_values() {
     let models = models_dir("rw");
     let (base, handle) = serve(RuntimeAppState::new(&models, Some(512))).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     // Off by default (NNS-SR-1).
     let body = get(&c, &base).await;
@@ -129,7 +129,7 @@ async fn neuro_set_needs_the_management_token() {
     let mut state = RuntimeAppState::new(&models, Some(512));
     state.management_token = Some("test-token".to_string());
     let (base, handle) = serve(state).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     // SECURITY: no token and a wrong token are refused before the body is read (CWE-306).
     let body = r#"{"model":"moe","gate":"sffn=0.5"}"#;

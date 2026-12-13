@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2a01e4f6ba21f3a3dac6f4edf85d5759f81a809bc8f636fa1c028b44db3eb45c",
+   "size": 1807
+  },
+  "command.txt": {
+   "sha256": "8cd3f600b3f3996580fbee75ea748c8224912a8b28816d3f338dd28215eec47e",
+   "size": 543
+  },
+  "environment.md": {
+   "sha256": "507ee9018730f6658d673bde4095fb0b0b864c33c65eba1ab80ee63c8d832cd5",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "8fbf5cb0480549d4f129ed116cce18f0675dd9196a033c84189b8b06262962d2",
+   "size": 17280
+  },
+  "results/gate.json": {
+   "sha256": "42bccfa792ff70206cfc1c7baf97835e710032f34e94816e4f5e71e093e40846",
+   "size": 20877
+  },
+  "results/summary.txt": {
+   "sha256": "dbef7e0b2dc9b4333592e034066f4cbf8090c5950d24c621e88ece8f8e74049b",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa7911f375e129397be7e273c862fb52d98cac290eb090296e1b3872ec310ec1",
+  "run_id": "2026-12-12_235722Z_notebook-study_237e760"
+ },
+ "run": {
+  "area": "docconv-ocr",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0e52b071c6682366baae3a8646db63615eca7499",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:46:13Z",
+  "dirty": false,
+  "duration_s": 405.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_004613Z_docconv-ocr_0e52b07",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-104 gate: scanned-PDF OCR fallback (CER, mixed doc, text PDFs unchanged)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

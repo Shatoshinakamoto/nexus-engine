@@ -43,7 +43,7 @@ export function learnBody(
   url: string,
   catdb: string,
   requestedBy: string,
-  opts: { category?: string; wholeHost?: boolean; refreshDays?: number; maxPages?: number } = {},
+  opts: { category?: string; wholeHost?: boolean; refreshDays?: number; maxPages?: number; renderJavascript?: boolean } = {},
 ): { body: Record<string, unknown> } | { problem: string } {
   const u = url.trim();
   if (!LINK.test(u) || u.length > 2048) return { problem: "Use an https link (no user name or password in it)." };
@@ -57,6 +57,9 @@ export function learnBody(
     learn.category = c;
   }
   if (opts.wholeHost) learn.whole_host = true;
+  // NTI-11 follow-up: ask for the headless render of this site's pages. The runtime refuses it (render_disabled /
+  // render_unavailable) unless the operator turned it on in sitelearn.json and the render helper is installed.
+  if (opts.renderJavascript) learn.render_javascript = true;
   if (opts.refreshDays !== undefined) {
     const p = refreshProblem(opts.refreshDays);
     if (p) return { problem: p };
@@ -70,6 +73,18 @@ export function learnBody(
 }
 
 /** A readable problem with a refresh window, or null. */
+/**
+ * Plain words for a refusal from the runtime's site-learning op (`r.error` of the bridge call), or the error as it is.
+ * NTI-11 follow-up: the two render refusals say what the person can do; the desktop cannot turn rendering on.
+ */
+export function learnRefusal(error: string): string {
+  if (error.includes("render_disabled"))
+    return "Rendering pages with JavaScript is off. The operator turns it on with \"render_javascript\": true in sitelearn.json (the app cannot change it).";
+  if (error.includes("render_unavailable"))
+    return "Rendering pages with JavaScript needs the nexus-render helper next to the runtime and a Chromium browser (NEXUS_RENDER_BIN, NEXUS_CHROMIUM).";
+  return error;
+}
+
 export function refreshProblem(days: number): string | null {
   return Number.isInteger(days) && days >= 1 && days <= 365 ? null : "Refresh window: 1 to 365 days.";
 }

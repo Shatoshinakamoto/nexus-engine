@@ -518,6 +518,8 @@ pub fn fetch_master_stuns(env: &str, now: i64) -> MasterStuns {
     // SECURITY-WARNING: plain http is accepted only for a loopback registry (local test run): INSECURE — DEV ONLY.
     let https = src.registry.starts_with("https://");
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        // SECURITY (NTI-92): aws-lc-rs provider, hybrid X25519MLKEM768 offered first; Mozilla roots.
+        .tls_config(crate::tls::tls_builder().build())
         .https_only(https)
         .http_status_as_error(false)
         .timeout_global(Some(Duration::from_secs(10)))

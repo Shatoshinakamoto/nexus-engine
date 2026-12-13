@@ -26,7 +26,7 @@ export interface Transport {
   subscribe(handler: (event: unknown) => void): () => void;
 }
 
-const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull", "approvals", "drop", "drag"]);
+const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull", "approvals", "drop", "drag", "link"]);
 
 function isEvent(value: unknown): value is BridgeEvent {
   return !!value && typeof value === "object" && EVENT_TYPES.has((value as { type?: unknown }).type as string);
@@ -83,6 +83,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     approvals: {
       pending: () => c("approvals.pending"),
       decline: (id) => c("approvals.decline", { id }),
+    },
+    gatewayApprovals: {
+      list: () => c("gatewayApprovals.list"),
+      decide: (id, decision) => c("gatewayApprovals.decide", { id, decision }),
     },
     audit: {
       list: (limit) => c("audit.list", { limit: limit ?? 200 }),
@@ -141,6 +145,31 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       save: (connector) => c("localMcp.save", { connector }),
       remove: (id) => c("localMcp.remove", { id }),
       stop: (id) => c("localMcp.stop", { id }),
+      fromLink: (link) => c("localMcp.fromLink", { link }),
+    },
+    // LM Studio-style model management (plan NTI-31..37).
+    hub: {
+      search: (text, format, sort) => c("hub.search", { text, format: format ?? "", sort: sort ?? "" }),
+      repo: (repo, revision) => c("hub.repo", { repo, revision: revision ?? "main" }),
+      card: (repo, revision) => c("hub.card", { repo, revision: revision ?? "main" }),
+      download: (req) => c("hub.download", req),
+      downloads: () => c("hub.downloads"),
+      control: (id, action) => c("hub.control", { id, action }),
+      shelf: () => c("hub.shelf"),
+      fit: (repo, revision, variant, contextLength) => c("hub.fit", { repo, revision, variant, contextLength }),
+    },
+    modelPrefs: {
+      get: () => c("modelPrefs.get"),
+      set: (model, settings) => c("modelPrefs.set", { model, settings }),
+    },
+    runtimeModels: {
+      load: (model) => c("models.load", { model }),
+      eject: (model) => c("models.eject", { model }),
+      loaded: () => c("models.loaded"),
+      estimate: (path, contextLength) => c("models.estimate", contextLength ? { path, contextLength } : { path }),
+    },
+    system: {
+      stats: () => c("system.stats"),
     },
     web: {
       search: (query, connectionId) => c("web.search", connectionId ? { query, connectionId } : { query }),
@@ -165,6 +194,18 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     },
     roster: {
       get: ((slug?: string) => c("roster.get", slug ? { slug } : {})) as Bridge["roster"]["get"],
+    },
+    usage: {
+      summary: (days) => c("usage.summary", days === undefined ? {} : { days }),
+    },
+    code: {
+      run: (lang, code, allowNet) => c("code.run", allowNet ? { lang, code, allowNet: true } : { lang, code }),
+    },
+    // NTI-78: the core shows the native dialogs; these calls only ask, read and stop.
+    browse: {
+      start: (req) => c("browse.start", req),
+      status: () => c("browse.status", {}),
+      stop: () => c("browse.stop", {}),
     },
     docs: {
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),

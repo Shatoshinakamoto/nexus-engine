@@ -1,0 +1,30 @@
+https://github.com/jessedu29260-netizen/booboo	MIT	MIT License Copyright (c) 2026 Jessy Mariau Permission is he
+https://github.com/heuristicolab/ctxfw	Apache-2.0	Apache License Version 2.0, January 2004 http://www.apache.o
+https://github.com/arsentev-ai/contextburn	MIT	MIT License Copyright (c) 2026 Evgenii Arsentev Permission i
+https://github.com/bighippoman/intercept-mcp	MIT	MIT License Copyright (c) 2026 bighippoman Permission is her
+https://github.com/Poiuyhje/eqvps-mcp	MIT	MIT License Copyright (c) 2026 EQVPS Permission is hereby gr
+https://github.com/ContextPulse/contextpulse	AGPL-3.0	GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 200
+https://github.com/eliottreich/taskbounty-mcp-server	MIT	MIT License Copyright (c) 2026 Eliott Reich Permission is he
+https://github.com/aydincan/turk-hukuku-mevzuat-mcp	MIT	MIT License Copyright (c) 2026 Aydın Can Polatkan Permission
+https://github.com/softglazee/softglaze-claude-plugin	MIT	MIT License Copyright (c) 2026 SOFTGLAZE (SMC-PRIVATE) LIMIT
+https://github.com/adityarya24/astro-skill	AGPL-3.0	GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 200
+https://github.com/sebastienrousseau/rlg	MIT	MIT License Copyright (c) 2022-2023 Sebastien Rousseau Permi
+https://github.com/RedHold/diagrams-mcp-app-core	Apache-2.0	Apache License Version 2.0, January 2004 http://www.apache.o
+https://github.com/foldwork-dev/mcp-injector	Elastic-2.0	Elastic License 2.0 URL: https://www.elastic.co/licensing/el
+https://github.com/edtool79-collab/hirepulse-mcp	MIT	MIT License Copyright (c) 2026 HirePulse Permission is hereb
+https://github.com/tinqiao-oss/clawtouch-mcp	MIT	MIT License Copyright (c) 2026 Beijing Tinqiao Technology Co
+https://github.com/MarcoAcce/ServiceNow_Developer_Panel	MIT	MIT License Copyright (c) 2026 MarcoAcce Permission is hereb
+https://github.com/ethereaglehq/privatools-mcp	MIT	MIT License Copyright (c) 2026 PrivaTools Permission is here
+https://github.com/religa/multi_mcp	MIT	MIT License Copyright (c) 2025 religa Permission is hereby g
+https://github.com/awkoy/replicate-flux-mcp	MIT	MIT License Copyright (c) 2025 Yaroslav Boiko Permission is 
+https://github.com/bartosz-kuc/honest-stat-gov-mcp	MIT	MIT License Copyright (c) 2026 Bartosz Kuć Permission is her
+https://github.com/Opitien/Viewport-iq	MIT	MIT License Copyright (c) 2026 ViewportIQ Contributors Permi
+https://github.com/mohamed-khairy-5i/tossinbox	MIT	MIT License Copyright (c) 2026 Mohamed Khairy Permission is 
+https://github.com/antvis/mcp-server-chart	MIT	MIT License Copyright (c) 2025 AntV Visualization Team Permi
+https://github.com/mckinsey/vizro/tree/main/vizro-mcp	Apache-2.0	Apache License Version 2.0, January 2004 http://www.apache.o
+https://github.com/adiosdotdev/mcp	MIT	MIT License Copyright (c) 2026 Adios Global LLC Permission i
+https://github.com/FailEcho/failecho	MIT	MIT License Copyright (c) 2026 FailEcho Permission is hereby
+https://github.com/dashi96/chromium-bridge	MIT	MIT License Copyright (c) 2026 Dashi Dantsaranov Permission 
+https://github.com/clouatre-labs/math-mcp-learning-server	Apache-2.0	Apache License Version 2.0, January 2004 http://www.apache.o
+https://github.com/Ahtasham00/tactab	MIT	MIT License Copyright (c) 2025 Browser MCP Bridge Contributo
+https://github.com/Salen-Project/ticktick-mcp	MIT	MIT License Copyright (c) 2026 Salen-Project Permission is h

@@ -14,6 +14,9 @@
  *  - Arguments are an array for spawn without a shell (CWE-78); nothing here is joined into a command line.
  *  - The gateway token and `${secret:NAME}` values are only filled in by the shell at spawn time; previews show
  *    "••••" plus the keychain name (CWE-532, CWE-798).
+ *  - NTI-86 "Ask me first": the gateway gets the hold list and its own approver token (a second CSPRNG secret, never
+ *    the proxy's gateway token, NIST AC-5); the proxy gets a destructive-level grant only for tools in that list, so
+ *    a destructive call runs only after the person's yes in the native dialog (NIST AC-3, CWE-269).
  * Dependencies: none.
  */
 
@@ -56,6 +59,11 @@ export interface LaunchSecrets {
   gatewayToken?: string;
   /** Resolves a keychain entry; returns null when missing. Only the shell can provide this. */
   resolveSecret?: (name: string) => string | null;
+  /**
+   * NTI-86: fresh 32-byte approver token for the gateway's owner approvals, new for each app session and different
+   * from the gateway token. Only the shell holds it; the window never sees it.
+   */
+  approverToken?: string;
 }
 
 export type LaunchResult = { ok: true; plan: LaunchPlan } | { ok: false; error: string };
@@ -110,6 +118,43 @@ function gatewayEnv(config: DesktopConfig, secrets: LaunchSecrets, preview: bool
   return { env };
 }
 
+/** Exact names without separators, so one name can never become two grants (CWE-74). */
+const plainName = (t: string) => t !== "" && !t.includes(",") && !/\s/u.test(t);
+
+/** NTI-86: allowed tools set to "Ask me first": the gateway holds every call of them for the person's approval. */
+export function approvalNames(mcp: DesktopConfig["mcp"]): string[] {
+  return (mcp.approvalTools ?? []).filter((t) => mcp.allowedTools.includes(t) && plainName(t));
+}
+
+/** Allowed tools saved with the "write" risk level: the proxy may run them. */
+export function writeGrants(mcp: DesktopConfig["mcp"]): string[] {
+  return mcp.allowedTools.filter((t) => mcp.toolPolicies[t] === "write" && plainName(t));
+}
+
+/** NTI-86: destructive tools the proxy may forward: only those held for the person's approval at the gateway. */
+export function destructiveGrants(mcp: DesktopConfig["mcp"]): string[] {
+  return approvalNames(mcp).filter((t) => mcp.toolPolicies[t] === "destructive");
+}
+
+/** NTI-86: the gateway's owner-approval settings; empty when no tool is set to "Ask me first". */
+function approvalEnv(config: DesktopConfig, secrets: LaunchSecrets, preview: boolean): LaunchEnv[] | string {
+  const names = approvalNames(config.mcp);
+  if (names.length === 0) return [];
+  let token = `${MASK} (new random token each start)`;
+  if (!preview) {
+    token = secrets.approverToken ?? "";
+    // SECURITY: separation of duties (NIST AC-5): the gateway refuses a short approver token or one equal to the
+    // gateway token; checked here so the error is clear.
+    if (new TextEncoder().encode(token).length < 32 || token === secrets.gatewayToken) {
+      return "The approver token must be at least 32 bytes and differ from the gateway token.";
+    }
+  }
+  return [
+    { name: "NEXUS_MCP_APPROVAL_TOOLS", value: names.join(","), secret: false },
+    { name: "NEXUS_MCP_APPROVER_TOKEN", value: token, secret: true },
+  ];
+}
+
 function tokenEnv(name: string, secrets: LaunchSecrets, preview: boolean): LaunchEnv | string {
   if (preview) return { name, value: `${MASK} (new random token each start)`, secret: true };
   const token = secrets.gatewayToken ?? "";
@@ -155,6 +200,13 @@ export function buildLaunchPlan(
       if (typeof token === "string") return { ok: false, error: token };
       env.push({ name: "NEXUS_MCP_GATEWAY_URL", value: `http://127.0.0.1:${config.services.gateway.port}`, secret: false }, token);
       env.push({ name: "NEXUS_MCP_TOOL_POLICIES", value: JSON.stringify(config.mcp.toolPolicies), secret: false });
+      // SECURITY: the proxy runs a write-level tool only for names listed here (allowed and saved as "write"); a
+      // destructive one only when it is set to "Ask me first", so the gateway holds each call for the person's
+      // yes in the native dialog (NTI-86, NIST AC-3, CWE-269).
+      const writable = writeGrants(config.mcp);
+      if (writable.length > 0) env.push({ name: "NEXUS_ALLOW_WRITE_TOOLS", value: writable.join(","), secret: false });
+      const held = destructiveGrants(config.mcp);
+      if (held.length > 0) env.push({ name: "NEXUS_ALLOW_DESTRUCTIVE_TOOLS", value: held.join(","), secret: false });
     }
     return { ok: true, plan: { service, program: svc.binary, args, env, cwd: paths.dataDir, port, healthUrl } };
   }
@@ -173,12 +225,15 @@ export function buildLaunchPlan(
   if (typeof token === "string") return { ok: false, error: token };
   const gw = gatewayEnv(config, secrets, preview);
   if (gw.error) return { ok: false, error: gw.error };
+  const approvals = approvalEnv(config, secrets, preview);
+  if (typeof approvals === "string") return { ok: false, error: approvals };
   const env: LaunchEnv[] = [
     { name: "NEXUS_MCP_GATEWAY_HOST", value: "127.0.0.1", secret: false },
     { name: "NEXUS_MCP_GATEWAY_PORT", value: String(port), secret: false },
     token,
     { name: "NEXUS_DB_PATH", value: join(paths, "services", "gateway_state.db"), secret: false },
     ...gw.env,
+    ...approvals,
   ];
   // The gateway is a Node.js program. `args[0]` is always its script: claude-electron forks it with
   // utilityProcess (Electron's own Node, `program` unused); claude-rust runs `program` (a Node.js 22.13+ binary,

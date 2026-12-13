@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da92e7224fb5970d46f074a4c6a537313ec83f0a02303b380161a1c4240daf3c",
+   "size": 1669
+  },
+  "command.txt": {
+   "sha256": "d5a77bb4a14d8cf6e0f8d8e75e87b61d973142816f888fcfd634ca928b3a0f42",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "fc01d64972ed3314e4e98b4039850f5a72c323b831ec298d4e0fd39cdb55e461",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "f3d6b9a284ad537de348ad3b49f8585df4ba24b9191d0a26d3d29b7492142e15",
+   "size": 153
+  },
+  "results/summary.txt": {
+   "sha256": "4e3d95341c539ffe359b4c9275903cc2aa97a9658d1c12a00c2edda715e3d541",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8a4d3519738f1543adc2417ac132f9ca408d65279ede0f896b9da2967910ed6e",
+  "run_id": "2026-12-13_003029Z_claude-ui_58891b4"
+ },
+ "run": {
+  "area": "browser-agent-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "58891b4e",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:31:15Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "5616703f",
+  "id": "2026-12-13_003115Z_browser-agent-desktop_58891b4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-78",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-78 nexus-browse --approval-pipe flag surface (no browser)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

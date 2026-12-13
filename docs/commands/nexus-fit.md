@@ -54,6 +54,11 @@ memory-bandwidth probe and the files' headers. Part of the [runtime methods plan
 Environment variables: none. Exit codes: 0 success (unreadable models are reported as `skip:` on stderr and
 left out), 2 bad usage. `--confirm`: 0 promote, 3 keep baseline, 1 unreadable plan or card, 2 bad usage.
 
+**Split GGUF sets** (`NTI-102`, 2026-12-12): pass shard 1 (`<stem>-00001-of-0000N.gguf`) and the facts cover the
+whole set. Every shard must sit in the same folder (a shard linked from elsewhere is refused, CWE-59) and carry
+matching `split.no` / `split.count` keys, as the loader requires; a missing shard is reported as
+`<file>: shard i of N missing`. Passing a later shard reads that shard alone.
+
 ## Output
 
 Table (default): probe bandwidth per thread count and the knee, then one line per model: parameters, resident MiB,

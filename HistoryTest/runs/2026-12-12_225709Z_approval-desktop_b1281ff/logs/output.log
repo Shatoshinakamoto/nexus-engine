@@ -1,0 +1,24 @@
+# Subtest: job endpoints: fuse is confirmed, job ids are strict
+ok 426 - job endpoints: fuse is confirmed, job ids are strict
+  ---
+  duration_ms: 0.601055
+  type: 'test'
+  ...
+1..426
+# tests 517
+# suites 33
+# pass 514
+# fail 0
+# cancelled 0
+# skipped 3
+# todo 0
+# duration_ms 20140.265087
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @nexus-engine/claude-ui@1.0.0 check:i18n
+> node scripts/check-i18n.mjs
+
+OK: 86 catalog keys, 86 rendered, no missing or unused keys

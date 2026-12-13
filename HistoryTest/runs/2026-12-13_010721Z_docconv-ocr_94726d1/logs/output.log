@@ -1,0 +1,29 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4m 43s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-faba23bb58d1811a)
+
+running 21 tests
+test doc_convert::tests::labels_are_allow_listed_and_case_insensitive ... ok
+test doc_convert::tests::answers_are_checked_strictly ... ok
+test doc_convert::tests::locate_ignores_relative_env_and_never_searches_path ... ok
+test doc_convert::tests::native_labels_are_separate_from_helper_labels ... ok
+test doc_convert::tests::parent_refuses_before_spawning ... ok
+test doc_convert::tests::strip_controls_removes_escapes_but_keeps_text ... ok
+test doc_convert::tests::ocr_fallback_revalidates_the_answer ... ok
+test doc_ocr::tests::language_allow_list ... ok
+test doc_ocr::tests::resolve_refuses_relative_and_bad_values ... ok
+test doc_ocr::tests::stitch_keeps_page_order_and_names_gaps ... ok
+test doc_ocr::tests::png_signature_and_crc ... ok
+test isolation::tests::all_six_profiles_are_declared_with_the_spec_layers ... ok
+test isolation::tests::denied_sets_match_the_spec ... ok
+test isolation::tests::ocr_tool_list_is_sorted_keeps_exec_and_denies_network ... ok
+test isolation::tests::profile_report_reflects_this_build ... ok
+test isolation::tests::rlimits_match_the_profiles ... ok
+test isolation::tests::seccomp_program_denies_exactly_the_listed_syscalls ... ok
+test isolation::tests::seccomp_program_is_deterministic_and_complete ... ok
+test isolation::tests::spawn_hardening_gate_fails_closed_where_it_cannot_enforce ... ok
+test isolation::tests::windows_and_macos_declarations_carry_their_mechanisms ... ok
+test doc_convert::tests::native_conversion_is_bounded_and_refuses_by_code ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 1339 filtered out; finished in 0.02s
+

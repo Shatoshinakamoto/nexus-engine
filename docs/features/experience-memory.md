@@ -15,6 +15,11 @@ tree under `lessons/<tool>`, so routed context brings them into prompts. Agents 
 proxy's loop blocker feeds it automatically; the HistoryTest archive can be imported; verified lessons can be shared
 between nodes as signed bundles; and a person's thumbs-up/down on routed answers adjusts routing.
 
+Since 2026-12-12 (`NTI-46`), failed tool calls in other coding agents' local transcripts (Claude Code, Codex) can
+become lessons too, once the person turns that source on: tool label `<source>:<tool>`, the error redacted, and a
+later successful call of the same tool recorded as a low-confidence `agent` fix. The lesson keeps only a SHA-256 of
+the session id (`lesson_source` table), never the log. See [agent transcripts](agent-transcripts.md).
+
 ## 2. How it works
 
 | Step | What happens |
@@ -32,7 +37,7 @@ between nodes as signed bundles; and a person's thumbs-up/down on routed answers
 | Loop blocker (LRN-3) | With `NEXUS_PROXY_LESSONS_DB=<file.catdb>`, the proxy's Failure Memory records every tool failure as a lesson, a blocked repeat call carries the known fix, and a later success of the same tool in the same session verifies a lesson that has a fix. |
 | HistoryTest (LRN-4) | `lessons import-history --runs HistoryTest/runs`: each failed run becomes a lesson `test:<area>`; a later passing run of the same area records "passed again in run X" (source `test`) and verifies it. Idempotent. On this repo: 1,903 runs gave 93 lessons, 66 verified, 42 raw samples (13 KB) left. |
 | Feedback (LRN-8) | `nexus-catdb feedback --good/--bad [--category c]` (person only): a good vote teaches the question to the category it routed to; a named category gets it instead, and earlier feedback copies elsewhere are forgotten; `feedback-undo <id>` reverses one vote. Synthetic held-out routing accuracy 0.23 to 1.00 after 60 votes. |
-| Share (LRN-9) | `lessons-export` signs this node's **verified** lessons (tool, shape, shown fix, counts; never raw errors, contexts or summaries) with an Ed25519 key; `lessons-import --trust <key>` accepts them only from listed keys. Peer fixes arrive at confidence 0.2 as `learned`, never `verified`, and are not taught to categories until they work on this node. |
+| Share (LRN-9) | `lessons-export` signs this node's **verified** lessons (tool, shape, shown fix, counts; never raw errors, contexts or summaries) with an Ed25519 key and, since 2026-12-13, an ML-DSA-65 key (both required, [hybrid-signatures](hybrid-signatures.md)); `lessons-import --trust <key>` accepts them only from listed keys. Peer fixes arrive at confidence 0.2 as `learned`, never `verified`, and are not taught to categories until they work on this node. |
 | Model summaries (LRN-7, opt-in) | `lessons summarize --endpoint http://127.0.0.1:<port> --model <name>` asks a **local** OpenAI-compatible model (NEXUS runtime, llama.cpp server, LM Studio) to rewrite verified lessons' summaries in plain words. An answer is stored as `model_summary` only if every technical token in it (anything with a digit or `/ \ = _ $ : @`, flags, dotted names) appears in the lesson; otherwise it is refused as `ungrounded`. The extractive summary stays the checked source and the taught passage; a model summary older than the last consolidation is hidden. MCP `lesson_lookup` shows it with its model name. |
 | Inspect (LRN-11) | `explain "<question>"` (chosen vs runner-up per level and the deciding tokens), `at <time>` (what the database knew then, replayed from the operation log), `views` (read-only SQL views `v_categories`, `v_lessons_by_tool`, `v_regressions`, `v_top_failures`, `v_recent_ops`). |
 

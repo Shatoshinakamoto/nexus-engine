@@ -8,6 +8,10 @@
  * Edit boards (D25/D26, G-17, opt-in, off at every start): a switch above the boards adds per-card Rename / detail
  *          editing, "Move to board" (Planning, Todos, Goals, Roadmap) and Up/Down reordering inside a column. Off, none
  *          of those controls render. All three use the existing allow-listed itemUpdate / itemMove actions.
+ * Converge (NTI-82): a card below the boards compares the attached folder with the items' acceptance lines and adds
+ *          a "Left: ..." triage item for each item not built yet (DevelopConverge.tsx).
+ * Explain (NTI-108): a card below it shows the explain outline of the folder's changes or a commit range: each
+ *          changed symbol checked / reached / assumed / unexplained, read only (DevelopExplain.tsx).
  * Inputs: board items, threads and checks. Outputs: develop actions (as the person).
  * Security: plain text rendering (CWE-79); state changes go through the shell's allow-listed actions.
  * Attribution: queue layout after FocusQueue (https://github.com/haelyra/FocusQueue); review-before-done after
@@ -18,6 +22,8 @@ import { useState } from "react";
 import type { DevItem, ItemKind, ItemState } from "../../bridge/develop-types";
 import { queueSections, reorderValue } from "../../lib/develop";
 import { Badge, Button, Card, Input, Select, TextArea } from "../ui";
+import DevelopConverge from "./DevelopConverge";
+import DevelopExplain from "./DevelopExplain";
 import type { DevPanelProps } from "../../views/Develop";
 
 const KINDS: { kind: ItemKind; label: string }[] = [
@@ -305,6 +311,10 @@ export default function DevelopQueue(props: DevPanelProps) {
       <Button size="sm" variant="ghost" onClick={() => setShowDone((v) => !v)}>
         {showDone ? "Hide finished items" : `Show finished items (${q.done.length})`}
       </Button>
+      {/* NTI-82: compare the project folder with the items' acceptance lines; what is left goes to Triage. */}
+      <DevelopConverge {...props} />
+      {/* NTI-108: where to look first in a large change (checked / reached / assumed / unexplained per symbol). */}
+      <DevelopExplain {...props} />
     </div>
   );
 }

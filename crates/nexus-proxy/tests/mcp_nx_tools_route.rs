@@ -46,7 +46,7 @@ async fn mcp_tools_route_is_opt_in_gated_and_read_only() {
         cache: Arc::new(ToolCache::new()),
         failure_memory: Arc::new(FailureMemory::new()),
         verifier: Arc::new(Verifier::new()),
-        http_client: reqwest::Client::new(),
+        http_client: nexus_tls::http_client(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),
@@ -56,7 +56,7 @@ async fn mcp_tools_route_is_opt_in_gated_and_read_only() {
     let base = format!("http://{}", l.local_addr().unwrap());
     let app = build_router(state);
     let srv = tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let url = format!("{base}/v1/nexus/mcp/tools");
 
     std::env::remove_var("NEXUS_MCP_NX");

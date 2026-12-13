@@ -117,6 +117,8 @@ pub struct SiteRow {
     pub last_error: Option<String>,
     /// Publisher key (hex) when the site came from a signed bundle (SL-7); None = crawled here.
     pub origin: Option<String>,
+    /// NTI-11: pages of this site are also rendered with JavaScript (headless browser through `nexus-render`).
+    pub render_js: bool,
 }
 
 /// One queued link.
@@ -201,6 +203,8 @@ pub struct NewSite<'a> {
     pub auto_refresh: bool,
     pub max_pages: u32,
     pub max_depth: u32,
+    /// NTI-11: render this site's pages with JavaScript.
+    pub render_js: bool,
 }
 
 /// The ledger.
@@ -298,11 +302,11 @@ impl Ledger {
         let tx = self.con.transaction().map_err(sq)?;
         tx.execute(
             "INSERT INTO site(site_key, seed_url, scheme, host, port, prefix, whole_host, catdb, category, requested_by, \
-             created_at, last_requested_at, last_started_at, refresh_days, auto_refresh, status, max_pages, max_depth, generation) \
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?11,?11,?12,?13,'crawling',?14,?15,1)",
+             created_at, last_requested_at, last_started_at, refresh_days, auto_refresh, status, max_pages, max_depth, generation, \
+             render_js) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?11,?11,?12,?13,'crawling',?14,?15,1,?16)",
             params![
                 s.site_key, s.seed_url, s.scheme, s.host, s.port, s.prefix, s.whole_host, s.catdb, s.category,
-                s.requested_by, now, s.refresh_days, s.auto_refresh, s.max_pages, s.max_depth
+                s.requested_by, now, s.refresh_days, s.auto_refresh, s.max_pages, s.max_depth, s.render_js
             ],
         )
         .map_err(sq)?;
@@ -339,7 +343,7 @@ impl Ledger {
             "SELECT s.id, s.seed_url, s.scheme || '://' || s.host || ':' || s.port || s.prefix, s.catdb, s.category, \
              s.requested_by, s.created_at, s.last_requested_at, s.last_started_at, s.last_completed_at, s.refresh_days, \
              s.next_refresh_at, s.auto_refresh, s.status, s.max_pages, s.max_depth, s.generation, s.pages_learned, \
-             (SELECT COUNT(*) FROM frontier f WHERE f.site = s.id AND f.state = 'queued'), s.last_error, s.origin \
+             (SELECT COUNT(*) FROM frontier f WHERE f.site = s.id AND f.state = 'queued'), s.last_error, s.origin, s.render_js \
              FROM site s WHERE {cond} ORDER BY s.last_requested_at DESC, s.id DESC"
         );
         let mut st = self.con.prepare(&sql).map_err(sq)?;
@@ -367,6 +371,7 @@ impl Ledger {
                     queued: r.get(18)?,
                     last_error: r.get(19)?,
                     origin: r.get(20)?,
+                    render_js: r.get(21)?,
                 })
             })
             .map_err(sq)?;
@@ -1086,6 +1091,12 @@ fn migrate(con: &Connection) -> Result<(), SiteLearnError> {
         ),
         // SL-7: publisher key of an imported bundle (NULL = crawled here).
         ("site", "origin", "ALTER TABLE site ADD COLUMN origin TEXT"),
+        // NTI-11: per-site "render JavaScript" (0 = off, the behaviour of every older ledger).
+        (
+            "site",
+            "render_js",
+            "ALTER TABLE site ADD COLUMN render_js INTEGER NOT NULL DEFAULT 0",
+        ),
     ] {
         if !has(table, col)? {
             con.execute_batch(ddl).map_err(sq)?;

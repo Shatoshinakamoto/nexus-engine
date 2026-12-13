@@ -142,7 +142,8 @@ none of them for its own security.
 - **Wired into `nexus-catdb teach`, the runtime catdb `teach` op and site learning** since 2026-12-12 (`NTI-71`,
   see [catdb-context.md](catdb-context.md) and [site-learning.md](site-learning.md)); all three run this same helper
   in its isolated child. The desktop file picker for catdb is `NTI-75`.
-- **Scanned PDFs** are refused with page numbers; OCR of whole PDFs is `NTI-47`.
+- **Scanned PDFs** are read by OCR since 2026-12-13 when Tesseract is installed (`NTI-104`, section 10); without
+  Tesseract, or with `NEXUS_DOCCONV_OCR=off`, they are refused with page numbers as before.
 - File reads before imprisonment: the helper reads stdin before its filter goes on, as the dream verifier does; it
   opens nothing in that window.
 - The fixtures are small and self-written; recall on real-world documents is not yet measured (`NTI-1` gate on a
@@ -154,7 +155,7 @@ none of them for its own security.
 |---|---|---|
 | `helper-required:pdf:docconv-unavailable` | the runtime cannot find the helper | build it (section 4) and put it next to `nexus-runtime`, or set `NEXUS_DOCCONV_BIN` to its absolute path |
 | `docconv-unavailable:platform` | not Linux x86_64 | wait for `NTI-70`, or convert on Linux |
-| `docconv-needs-ocr:pages=...` | those PDF pages are pictures | send the pages as images (`image` field, `nx:ocr`) |
+| `docconv-needs-ocr:pages=...` | those PDF pages are pictures and OCR is off, not installed, or found no text | install Tesseract 5 (`apt install tesseract-ocr`), or send the pages as images (`image` field, `nx:ocr`); see section 10 |
 | `docconv-encrypted` | password-protected document | remove the password in the authoring app first |
 | `docconv-resource-limit:<name>` | a safety limit was hit (zip bomb, deep nesting) | the file is refused on purpose; check where it came from |
 | `docconv-malformed` / `docconv-missing-part` | the file is damaged or not what its extension says | re-export it from the authoring app |
@@ -290,3 +291,112 @@ None new. `serde_json` and `serde` (already runtime dependencies, validation onl
 - HistoryTest runs: `2026-12-12_194547Z_docconv-html_90c4c5a` (unit + integration, 77/77),
   `2026-12-12_195206Z_docconv-html_90c4c5a` (regression of the NTI-45/NTI-71/runtime suites, 74 passed, 3 ignored) and
   `2026-12-12_195523Z_docconv-html_90c4c5a` (recall gate PASS, hidden-text leaks NEXUS 0 vs MarkItDown 4).
+
+## 10. Scanned PDFs: OCR fallback (`NTI-104`)
+
+### 10.1 Overview
+
+A scanned PDF has pictures of pages instead of text, so the converter used to refuse it (`docconv-needs-ocr`). Since
+2026-12-13 NEXUS reads such pages with Tesseract 5 (Apache-2.0) when it is installed, and stitches them between the
+text pages in page order. Each OCR page is marked `<!-- page N: OCR (tesseract) -->`, and the converter id becomes
+`anydoc-0.2.5-nexus-1-ocr-tesseract`, so anyone reading the Markdown (or a catdb citation) can tell which text was
+read by OCR. Tesseract was chosen by measurement ([NTI-47 study](../research/nti47-ocr-study.md)): 1.5% median
+character error rate against 13% for ocrs.
+
+### 10.2 How it works
+
+```mermaid
+sequenceDiagram
+  participant P as parent (runtime / CLI)
+  participant H as nexus-docconv helper (imprisoned)
+  participant T as tesseract (jailed child)
+  P->>H: PDF bytes + --with-page-images
+  H->>H: anydoc: pages 3, 7 need OCR
+  H->>H: per-page text layer (pdf-inspector), largest image of pages 3, 7 (lopdf, no renderer)
+  H-->>P: JSON: refused needs-ocr + page texts + page images (base64)
+  loop each image
+    P->>T: image on stdin (jail: no network, no file changes)
+    T-->>P: text on stdout (capped)
+  end
+  P->>P: stitch pages in order, mark OCR pages
+```
+
+- **Images, not rendering.** A scan is one picture per page, so the helper takes the page's largest image object as
+  it is: JPEG (DCTDecode) passes through untouched, CCITT Group 4 is wrapped in a one-strip TIFF (not decoded), and
+  8-bit or 1-bit Flate/raw pixels (grey, RGB, CMYK, ICC-based) are turned into a grey PNG. Other encodings (JBIG2,
+  JPX, Group 3, predictors, indexed colours) are named `unsupported-image-filter` / `unsupported-color-space`.
+- **Code:** `crates/nexus-runtime/src/doc_ocr.rs` (helper side `collect_pages`, parent side `OcrTool`, `stitch`),
+  `doc_convert.rs` (`convert_isolated_with`, `ocr_fallback`, answer fields `page_texts` / `ocr_images` /
+  `ocr_skipped`), `isolation.rs` (`OCR_TOOL_DENIED`, `pre_exec_plan_denying`, `with_extra_rlimits`).
+- **Every caller gets it**: the `nexus-docconv` CLI, `POST /v1/nexus/documents/ingest`, catdb teach and site learning
+  all go through `convert_isolated`, which turns the fallback on when Tesseract is found.
+- A page the converter flags but that has no image (pdf-inspector sometimes doubts a real text page) is named
+  `<!-- page N: no text layer; skipped (no-image) -->`, or keeps its text layer marked "flagged unreliable" when
+  there is one. Before NTI-104 such a document was refused whole.
+
+### 10.3 How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| A crafted image exploits the image decoder | The PDF is still parsed only in the imprisoned helper (no files, no exec, no network); decoding happens in Tesseract, a separate child: no-new-privs, die-with-parent, seccomp denying the network family, file delete/rename/link/mkdir/truncate/chmod/chown and ptrace (`OCR_TOOL_DENIED`), best-effort user+network namespaces, `RLIMIT_FSIZE 0` (no byte can be written to any file), `RLIMIT_AS 2 GiB`, `RLIMIT_CPU 120 s`, `RLIMIT_NOFILE 64`, empty environment, cwd `/` | UNX-SR-07, NIST SC-39, CWE-250 |
+| A hostile program is run instead of Tesseract | Absolute path from `NEXUS_TESSERACT_BIN` (a regular file) or the fixed `/usr/bin/tesseract`, `/usr/local/bin/tesseract`; never `PATH` or the working folder | CWE-426, CWE-427 |
+| Argument injection through the language | `NEXUS_DOCCONV_OCR_LANG` must be `[a-z_]{3,16}` words joined by `+` (at most 4); anything else turns OCR off | CWE-88 |
+| Decompression or size bombs | Pixel count (80 M), side (60,000), inflate output capped to the exact image size, 8 MiB per image, 24 MiB of images per document, 300 OCR pages, 1 MiB text per page, 120 s per page plus the overall timeout | CWE-400, CWE-409 |
+| Forged or confusing output | Answer re-validated (version, label, converter, imprisonment); OCR text has control characters removed; reason codes are fixed words; OCR pages are marked, never passed off as a text layer | CWE-117, CWE-150, CWE-345 |
+| Pages silently lost | Every page that could not be read is named in the Markdown with its reason | NIST SI-10 |
+
+**Residual risk:** seccomp on syscall numbers cannot see `open` flags, so a compromised Tesseract could still create
+an empty file where the user may write (it cannot put content in it, delete, rename or move anything). It can also
+`exec` other programs, which inherit the same jail. A mount namespace or Landlock (`path-confinement`, kernel
+dependent) would close both; tracked in the security log.
+
+### 10.4 How to use it
+
+```sh
+sudo apt install tesseract-ocr            # Tesseract 5 + English; add e.g. tesseract-ocr-deu for German
+nexus-docconv scanned-letter.pdf -o letter.md
+NEXUS_DOCCONV_OCR_LANG=eng+deu nexus-docconv brief.pdf    # several languages
+NEXUS_DOCCONV_OCR=off nexus-docconv scanned-letter.pdf    # old behaviour: refused with page numbers
+```
+
+### 10.5 Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| Tesseract (system package, not linked) | 5.3.4 tested | OCR, run as a jailed child | Ubuntu package; kept current by the OS |
+| pdf-inspector | =1.27.2 | per-page text layer (helper only) | already in the lock via anydoc; OSV.dev 2026-12-13: none |
+| lopdf | =0.45.0 | page image objects (helper only) | already in the lock via pdf-inspector; OSV.dev 2026-12-13: none |
+| miniz_oxide, base64 | workspace pins | PNG zlib, answer encoding | already runtime dependencies |
+
+### 10.6 Limitations and known risks
+
+- Linux x86_64 only, like the helper (`NTI-70` brings Windows).
+- Layout is plain text per page: tables in scans come out as lines of words (Tesseract has no table model; the worst
+  page in the NTI-47 study was a table).
+- Pages built from many small images, or vector-drawn text with broken fonts, have no single page image; they are
+  named, not read. A renderer-based path would need a PDF renderer in the helper (not taken).
+- `--psm 3` (automatic layout) and the system's trained data are used as they are.
+
+### 10.7 Troubleshooting
+
+| Message in the Markdown or error | Meaning | Fix |
+|---|---|---|
+| `docconv-needs-ocr:pages=...` | OCR off, Tesseract not found, a bad `NEXUS_DOCCONV_OCR_LANG`, or no page gave text | install Tesseract or fix the variable |
+| `<!-- page N: OCR failed (ocr-failed) -->` | Tesseract exited with an error (often a missing language pack) | install the language (`tesseract --list-langs`) |
+| `<!-- page N: OCR failed (ocr-timeout) -->` | a page took over 120 s | split the PDF; check the image size |
+| `<!-- page N: no text layer; skipped (unsupported-image-filter) -->` | JBIG2/JPX/Group 3 or predictor images | re-save the scan as JPEG/PNG/G4 |
+| `<!-- page N: no text layer; skipped (no-image) -->` | the page has neither usable text nor an image | check the page in a viewer |
+
+### 10.8 Test evidence
+
+- `crates/nexus-runtime/tests/nti104_ocr.rs` (3 tests): the jail (a fake tool's write, delete, rename, mkdir and
+  socket attempts all fail; the same script outside the jail succeeds at all of them), OCR off keeps the refusal and
+  text PDFs are identical with OCR on/off, and real Tesseract reads Flate, JPEG, 1-bit and CCITT G4 scans.
+- Gate run `2026-12-13_005900Z_docconv-ocr_94726d1` (PASS): 16 self-made pages x 2 variants x 4 encodings = 128
+  scanned PDFs, all converted; median CER clean 1.4% (gate < 3%), simulated office scan 1.3-1.7%; mixed text + scan
+  document keeps the text page and the order; 8 of 8 text PDFs that converted before are byte-identical, and the
+  ninth (refused before because of one wrongly flagged page) now converts. First run `004613Z` failed only because
+  its identity check compared that refusal with a conversion (dated note in the run).
+- Tests run `2026-12-13_005825Z_docconv-ocr_94726d1`: nti104_ocr 3/3, nti45_docconv 7/7; unit tests run
+  `2026-12-13_010721Z_docconv-ocr_94726d1`: 21/21 (doc_ocr, isolation, doc_convert).
+

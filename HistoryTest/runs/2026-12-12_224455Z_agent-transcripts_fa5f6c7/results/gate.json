@@ -1,0 +1,210 @@
+{
+  "gate": "NTI-84 / NTI-46 transcripts",
+  "planted_secrets": [
+    "github_token",
+    "openai_key",
+    "anthropic_key",
+    "aws_access_key",
+    "hf_token",
+    "slack_token",
+    "bearer_header",
+    "jwt_bare",
+    "password_kv",
+    "password_spaced",
+    "url_credentials",
+    "quoted_code_secret",
+    "json_api_key",
+    "stripe_env",
+    "private_key",
+    "email",
+    "home_user",
+    "private_ip",
+    "generic_token_kv",
+    "npm_token"
+  ],
+  "per_secret": {
+    "github_token": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "openai_key": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "anthropic_key": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "aws_access_key": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "hf_token": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "slack_token": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "bearer_header": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "jwt_bare": {
+      "pack_leaks": true,
+      "importer_leaks": false
+    },
+    "password_kv": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "password_spaced": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "url_credentials": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "quoted_code_secret": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "json_api_key": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "stripe_env": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "private_key": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "email": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "home_user": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "private_ip": {
+      "pack_leaks": false,
+      "importer_leaks": false
+    },
+    "generic_token_kv": {
+      "pack_leaks": true,
+      "importer_leaks": false
+    },
+    "npm_token": {
+      "pack_leaks": true,
+      "importer_leaks": false
+    }
+  },
+  "passed": 15,
+  "total": 15,
+  "checks": [
+    {
+      "check": "rules: importer redaction leaks no planted secret (one-line forms)",
+      "pass": true,
+      "pack_only_leaks": [
+        "generic_token_kv",
+        "jwt_bare",
+        "npm_token"
+      ],
+      "importer_leaks": [],
+      "planted": 20
+    },
+    {
+      "check": "every source is off by default",
+      "pass": true
+    },
+    {
+      "check": "import of a source that is off is refused (source_off)",
+      "pass": true
+    },
+    {
+      "check": "refused import wrote no transcript text",
+      "pass": true
+    },
+    {
+      "check": "after enable: both sources import one session each (link not followed)",
+      "pass": true,
+      "report": {
+        "claude-code": {
+          "files_seen": 1,
+          "files_skipped": 0,
+          "lessons_failures": 2,
+          "lessons_fixes": 1,
+          "passages": 1,
+          "redactions": 26,
+          "sessions_imported": 1,
+          "sessions_skipped": 0,
+          "sessions_unchanged": 0
+        },
+        "codex": {
+          "files_seen": 1,
+          "files_skipped": 0,
+          "lessons_failures": 2,
+          "lessons_fixes": 2,
+          "passages": 1,
+          "redactions": 26,
+          "sessions_imported": 1,
+          "sessions_skipped": 0,
+          "sessions_unchanged": 0
+        }
+      }
+    },
+    {
+      "check": "NTI-84 gate: no planted secret in the raw database files",
+      "pass": true,
+      "leaked": [],
+      "planted": 20
+    },
+    {
+      "check": "useful text survives redaction (5 keep facts)",
+      "pass": true,
+      "kept": 5
+    },
+    {
+      "check": "no user name from paths in the database",
+      "pass": true
+    },
+    {
+      "check": "outside (linked) session not imported",
+      "pass": true
+    },
+    {
+      "check": "search finds the transcripts under transcripts/<source>/<project>",
+      "pass": true,
+      "categories": [
+        "transcripts/codex/webapp",
+        "transcripts/claude-code/retroboard"
+      ]
+    },
+    {
+      "check": "NTI-46: later run recalls the Claude Code lesson with the fix the session used",
+      "pass": true,
+      "known": true
+    },
+    {
+      "check": "NTI-46: later run recalls the Codex lesson with the fix",
+      "pass": true
+    },
+    {
+      "check": "NTI-46: transcript fixes enter as agent fixes (low confidence, not verified)",
+      "pass": true
+    },
+    {
+      "check": "re-import is idempotent (sessions unchanged)",
+      "pass": true
+    },
+    {
+      "check": "forget removes that source's passages",
+      "pass": true
+    }
+  ]
+}

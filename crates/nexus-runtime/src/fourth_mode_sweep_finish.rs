@@ -728,7 +728,7 @@ impl RangePager {
         }
         let url = validate_remote_url(&obj.url(), allow_loopback_http)?;
         // SECURITY: no redirects (a redirect could point at an internal host, CWE-918); bounded timeouts.
-        let client = reqwest::Client::builder()
+        let client = nexus_tls::http_client_builder()
             .redirect(reqwest::redirect::Policy::none())
             .timeout(std::time::Duration::from_secs(30))
             .build()

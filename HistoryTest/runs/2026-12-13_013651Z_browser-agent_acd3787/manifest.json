@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "397fa14eba0caff025f1eab34bfd84e47806f85febf498383d1fdfe77623e0b4",
+   "size": 1781
+  },
+  "command.txt": {
+   "sha256": "88fae164bbb62f75c4b93959e26eae00c46934584ab8b380d0b7e9a27c3c2c69",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "6068cf31ca1aa75be071e4a4cda6a2fcbc0a8c7abcbd915fd3517c5379ea9180",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "bcf25f8ff1fc57b12d9545edda98925edef485d01de6c5c6c8f25be7cd1df3d1",
+   "size": 131
+  },
+  "results/summary.txt": {
+   "sha256": "449e15169e980c49d908d517c8bd373e94285bf11bdd165a83081980199e5dee",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2662ff7a13a1ed8731f7ea9dfc2ea4d055e9b5b8c3cfec374ea5a26a5efd3182",
+  "run_id": "2026-12-13_011510Z_claude-ui_83f0bcc"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "acd378701d0a52cfbeb20993e5fe8cafb6cb493c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T01:36:51Z",
+  "dirty": true,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_013651Z_browser-agent_acd3787",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-77 route memory: unit tests in browser_memory.rs and browser_agent.rs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

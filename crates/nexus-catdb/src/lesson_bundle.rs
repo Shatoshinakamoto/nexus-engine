@@ -10,12 +10,18 @@
 //! Format (`nexus-lesson-bundle-v1`): JSON `{"body": "<JSON text>", "public_key": hex, "signature": hex}`, the
 //! same envelope as site bundles (SL-7). The signature covers the exact bytes of `body`.
 //!
+//! Envelope v2 (NTI-106, hybrid post-quantum): the same object plus `pq_alg` (`ml-dsa-65`), `pq_public_key` and
+//! `pq_signature`. Both signatures then cover `nexus_pq_sign::hybrid::message("nexus-lesson-bundle", ...)` (both
+//! public keys + the body bytes) and both must verify. Exports are v2; v1 bundles still verify unless the person
+//! sets `NEXUS_REQUIRE_PQ=1`. The ML-DSA-65 key is `<catdb dir>/lessons-signing-mldsa65.pk8` (owner-only).
+//!
 //! Inputs: a bundle from a peer (untrusted until verified; its text stays untrusted data afterwards); the trusted
 //! key list chosen by the owner. Outputs: lesson rows + `lesson_fix` candidates + `lesson_peer` provenance rows.
 //!
 //! Security controls:
 //! - Authenticity / integrity: Ed25519 (`ring`, RFC 8032) over the body bytes, checked BEFORE parsing; the key
 //!   must be in the owner's trusted list or be this node's own (deny by default, NIST SI-7, CWE-345, CWE-347).
+//!   v2 adds ML-DSA-65 (FIPS 204) over the same domain-separated bytes: both required (`nexus-pq-sign`, NTI-106).
 //! - A signature proves who published, not that the fix is right: imported fixes are reference text, never run
 //!   (OWASP LLM06), start at confidence 0.2, never become `verified` from a bundle, and are never taught to the
 //!   routed categories until verified locally.
@@ -26,12 +32,15 @@
 //! - The signing key is PKCS#8 in `<catdb dir>/lessons-signing.key`, created 0600, never exported or logged
 //!   (CWE-522, NIST SC-12).
 //!
-//! Dependencies: ring (workspace pin =0.17.14, already in the tree via rustls and nexus-sitelearn), serde_json, hex.
+//! Dependencies: ring (workspace pin =0.17.14, already in the tree via rustls and nexus-sitelearn), serde_json, hex,
+//! nexus-pq-sign (workspace crate: ML-DSA-65 via aws-lc-rs =1.20.0 and the shared hybrid envelope).
 
 use std::path::{Path, PathBuf};
 
+use nexus_pq_sign::hybrid::{self, Policy, Presented, Refusal};
+use nexus_pq_sign::PqSigningKey;
 use ring::rand::SystemRandom;
-use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
+use ring::signature::{Ed25519KeyPair, KeyPair};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
@@ -49,6 +58,10 @@ pub const MAX_BUNDLE_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_BUNDLE_LESSONS: usize = 2000;
 /// Signing key file name in the catdb folder.
 pub const KEY_FILE: &str = "lessons-signing.key";
+/// ML-DSA-65 key file name in the catdb folder (NTI-106), beside [`KEY_FILE`]; also signs catdb archives.
+pub const PQ_KEY_FILE: &str = "lessons-signing-mldsa65.pk8";
+/// Hybrid signature domain label of lesson bundles (inside the signed message; NTI-106).
+pub const SIG_DOMAIN: &str = "nexus-lesson-bundle";
 /// Allowed clock skew for "not in the future" checks (seconds).
 const SKEW_S: i64 = 300;
 /// Confidence of a fix that only a peer has seen work.
@@ -66,8 +79,17 @@ pub struct SignedLessonBundle {
     pub body: String,
     /// Ed25519 public key, 64 hex characters.
     pub public_key: String,
-    /// Ed25519 signature over `body`, 128 hex characters.
+    /// Ed25519 signature: over `body` (v1) or over the hybrid message (v2), 128 hex characters.
     pub signature: String,
+    /// v2 only: `ml-dsa-65`. All three pq fields are present together or not at all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_alg: Option<String>,
+    /// v2 only: ML-DSA-65 public key, 3,904 lowercase hex characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_public_key: Option<String>,
+    /// v2 only: ML-DSA-65 signature over the hybrid message, 6,618 lowercase hex characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature: Option<String>,
 }
 
 /// What a bundle carries.
@@ -165,25 +187,71 @@ pub fn public_key_hex(dir: &Path) -> Result<String, CatDbError> {
     Ok(hex::encode(load_or_create_key(dir)?.public_key().as_ref()))
 }
 
-/// Verifies a bundle's signature and publisher; returns the parsed body and the publisher key (lowercase hex).
+/// Loads this node's ML-DSA-65 key ([`PQ_KEY_FILE`] in `dir`), creating it on first use (NTI-106).
 ///
-/// Errors: `bad_bundle` (malformed, wrong format, bad signature, caps), `untrusted_publisher`.
+/// Errors: `bad_key` when the file is malformed, or readable or replaceable by another account (it is refused,
+/// never re-locked or replaced), `io` when it cannot be created.
+///
+/// # Security
+/// Owner-only file (0600 / owner-only DACL) created before any key byte is written, never overwritten
+/// (`nexus_pq_sign::key_file`; CWE-732, CWE-367, NIST SC-12).
+pub fn load_or_create_pq_key(dir: &Path) -> Result<PqSigningKey, CatDbError> {
+    PqSigningKey::load_or_create_at(&dir.join(PQ_KEY_FILE)).map_err(|e| {
+        if e.contains("write") || e.contains("folder") || e.contains("permissions") {
+            CatDbError("io")
+        } else {
+            CatDbError("bad_key")
+        }
+    })
+}
+
+/// Maps a hybrid refusal to this format's fixed codes.
+fn refusal(r: Refusal) -> CatDbError {
+    match r {
+        Refusal::PqRequired => CatDbError("pq_required"),
+        Refusal::Malformed | Refusal::BadSignature => CatDbError("bad_bundle"),
+    }
+}
+
+/// Verifies a bundle's signature and publisher; returns the parsed body and the publisher key (lowercase hex).
+/// The post-quantum policy comes from `NEXUS_REQUIRE_PQ` (see [`verify_with`]).
+///
+/// Errors: `bad_bundle` (malformed, wrong format, bad signature, caps), `untrusted_publisher`, `pq_required`.
 pub fn verify(
     b: &SignedLessonBundle,
     trusted: &[String],
     own_key: Option<&str>,
 ) -> Result<(LessonBundleBody, String), CatDbError> {
+    verify_with(b, trusted, own_key, Policy::from_env())
+}
+
+/// [`verify`] with an explicit post-quantum policy (NTI-106): v2 needs both signatures; v1 is refused with
+/// `pq_required` when `policy.require_pq`.
+pub fn verify_with(
+    b: &SignedLessonBundle,
+    trusted: &[String],
+    own_key: Option<&str>,
+    policy: Policy,
+) -> Result<(LessonBundleBody, String), CatDbError> {
     let bad = CatDbError("bad_bundle");
-    if b.body.len() > MAX_BUNDLE_BYTES || b.public_key.len() != 64 || b.signature.len() != 128 {
+    if b.body.len() > MAX_BUNDLE_BYTES {
         return Err(bad);
     }
-    let pk = hex::decode(&b.public_key).map_err(|_| bad)?;
-    let sig = hex::decode(&b.signature).map_err(|_| bad)?;
-    // SECURITY: signature first, over the exact body bytes, before any parsing (CWE-347).
-    UnparsedPublicKey::new(&ED25519, &pk)
-        .verify(b.body.as_bytes(), &sig)
-        .map_err(|_| bad)?;
-    let pk_hex = b.public_key.to_ascii_lowercase();
+    // SECURITY: signatures first (both in v2), over the exact body bytes, before any parsing (CWE-347).
+    let checked = hybrid::verify(
+        SIG_DOMAIN,
+        Presented {
+            public_key: &b.public_key,
+            signature: &b.signature,
+            pq_alg: b.pq_alg.as_deref(),
+            pq_public_key: b.pq_public_key.as_deref(),
+            pq_signature: b.pq_signature.as_deref(),
+        },
+        b.body.as_bytes(),
+        policy,
+    )
+    .map_err(refusal)?;
+    let pk_hex = checked.public_key;
     // SECURITY: deny by default: only keys the owner listed, or our own (NIST SI-7, CWE-345).
     if !trusted.iter().any(|k| k.eq_ignore_ascii_case(&pk_hex)) && own_key != Some(pk_hex.as_str())
     {
@@ -248,10 +316,16 @@ impl CatDb {
             return Err(CatDbError("too_large"));
         }
         let key = load_or_create_key(key_dir)?;
-        let sig = key.sign(body.as_bytes());
+        // NTI-106: always hybrid (v2): Ed25519 + ML-DSA-65 over the same domain-separated bytes.
+        let pq = load_or_create_pq_key(key_dir)?;
+        let s = hybrid::sign(SIG_DOMAIN, &key, Some(&pq), body.as_bytes())
+            .map_err(|_| CatDbError("bad_key"))?;
         Ok(SignedLessonBundle {
-            public_key: hex::encode(key.public_key().as_ref()),
-            signature: hex::encode(sig.as_ref()),
+            public_key: s.public_key,
+            signature: s.signature,
+            pq_alg: s.pq_alg,
+            pq_public_key: s.pq_public_key,
+            pq_signature: s.pq_signature,
             body,
         })
     }

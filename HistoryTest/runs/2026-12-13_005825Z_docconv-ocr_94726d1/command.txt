@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -p nexus-runtime --features docconv --test nti104_ocr --test nti45_docconv

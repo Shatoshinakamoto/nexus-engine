@@ -93,7 +93,9 @@ Components (`crates/nexus-router9/src/`):
 | `translate.rs` | Anthropic Messages ⇄ internal (OpenAI shape) ⇄ Ollama `/api/chat`, streaming parsers, SSE encoder with heartbeats, tool-call rescue. |
 | `ollama.rs` | `/api/ps`, `/api/show` (cached 5 min), token estimate, `plan_ctx`, preload. |
 | `strategy.rs` | Fallback, round robin (warm-only for local), smart (tags + needs + stickiness), fusion order, warm-first. |
-| `upstream.rs` | Opens the provider stream, reads the API key from the named environment variable at call time. |
+| `upstream.rs` | Opens the provider stream, reads the API key from the named environment variable at call time; reads `Retry-After` on 429/503 and trims output-token requests to the provider's `max_output_tokens`. |
+| `responses.rs` | OpenAI Responses API ⇄ internal chat, and the Responses SSE event encoder (`NTI-28`). |
+| `gemini.rs` | Gemini API (`generateContent`, `streamGenerateContent`, `countTokens`) ⇄ internal chat, and the Gemini SSE chunk encoder (`NTI-99`). |
 | `status.rs` | Bounded status ring and counters, cleaned text (no control characters). |
 | `server.rs` | axum routes, auth, resolve, dispatch, attempts, fusion, streaming. |
 | `bin/nexus-router9.rs` | Stand-alone server. |
@@ -105,6 +107,8 @@ Endpoints (prefix `/r9` when nested in `nexus-proxy`):
 | `GET /health` | Liveness | none |
 | `POST /v1/chat/completions` | OpenAI clients (Hermes, OpenAI SDKs) | client key if set |
 | `POST /v1/messages`, `POST /v1/messages/count_tokens` | Anthropic clients (Claude Code) | client key if set |
+| `POST /v1/responses` | OpenAI Responses clients (Codex CLI), streaming and not; items mapped to chat, function tools kept, other tool kinds dropped with a status note (added 2026-12-12, `NTI-28`) | client key if set |
+| `POST /v1beta/models/{model}:streamGenerateContent`, `:generateContent`, `:countTokens` | Gemini API clients (Gemini CLI), streaming (`data:` chunks) and not; `functionDeclarations` kept, hosted tools (Google Search, code execution, URL context) and image/file parts dropped with a status note; `countTokens` is the router's estimate (added 2026-12-13, `NTI-99`) | client key if set (also read from `x-goog-api-key`) |
 | `GET /v1/models` | Combos, aliases and provider models with honest context lengths | client key if set |
 | `GET /api/status` | Active and recent requests, phases, attempts, loaded models, counters | management |
 | `GET/PUT/POST /api/config` | Read or replace the config (atomic write) | management |
@@ -131,7 +135,8 @@ output is untrusted text; status text is shown in the UI.
 |---|---|---|
 | Off by default | `/r9` returns 404 `router9_off` unless `NEXUS_ROUTER9=1`; a bad config keeps it off (fail closed). | NIST CM-7, SSDF PW.9 |
 | Loopback bind | The binary binds `127.0.0.1`; any other address needs `NEXUS_ROUTER9_KEY` of at least 16 characters. | NIST SC-7, AC-3 |
-| Client key | Optional `NEXUS_ROUTER9_KEY` (Bearer or `x-api-key`), constant-time compare. | ASVS V2, CWE-208 |
+| Client key | Optional `NEXUS_ROUTER9_KEY` (Bearer, `x-api-key` or, for Gemini clients, `x-goog-api-key`), constant-time compare. A key in the URL (`?key=`) is never accepted, so it cannot end up in logs. | ASVS V2, CWE-208, CWE-598 |
+| Gemini surface (`NTI-99`) | The model name in the path is allow-listed (letters, digits, `-._:/@+`, 256 characters) and only three methods exist; the body must be a JSON object; contents (4,096), parts per content (4,096), function declarations (256), text per part (4 MiB) and schema depth (32) are capped; tool names must match `^[A-Za-z0-9_-]{1,64}$`; inline images, file links, executable code and hosted tools are dropped, never forwarded or run; `safetySettings` from the client are ignored, so a client cannot loosen a NEXUS guard (the locked child-safety rule stays); every SSE frame is one JSON object on one `data:` line (model text cannot add frames); a failure after streaming started is sent as a Gemini error object, so the client fails closed. | CWE-20, CWE-400, CWE-93, CWE-209, OWASP API4 |
 | Management calls | Cross-origin requests refused unless the Origin is localhost/Tauri; `NEXUS_MANAGEMENT_TOKEN` required when set. Desktop saves go through the native approval dialog that lists every provider URL as Local or Remote. | CWE-352, CWE-862, NIST AC-6 |
 | No secrets in config | `key_env` must be an UPPERCASE environment variable *name*; keys are read at call time and never stored, logged or returned (`/api/config` returns only `key_env_set: true/false`). | CWE-798, CWE-312, CWE-532 |
 | URL validation | Provider URLs: `http`/`https` only, no userinfo, no `{placeholder}`, no spaces. | CWE-918 (partial, see §6) |
@@ -185,6 +190,17 @@ Hermes Agent (`~/.hermes/config.yaml`): `model: {provider: custom, base_url: htt
 default: local, api_key: unused}`. Hermes refuses models under 64K context, so set `max_num_ctx` to 65536 and use
 models trained for at least 64K (for example llama3.2, qwen3 with 40K is refused).
 
+Gemini CLI (`NTI-99`; checked with Gemini CLI 0.73.0). The CLI sends its own model names (`gemini-2.5-flash`,
+`gemini-2.5-pro`, ...), so map them with an alias such as `"gemini-*": "local"`, or pass a router model with `-m`:
+
+```bash
+GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:20129 GEMINI_API_KEY=unused gemini -m local
+# With NEXUS_ROUTER9_KEY set on the router, GEMINI_API_KEY must hold that key (sent as x-goog-api-key).
+```
+
+Turn the CLI's usage statistics off in `~/.gemini/settings.json` (`"privacy": {"usageStatisticsEnabled": false}`)
+if you do not want it to report usage to Google; the router itself sends nothing to Google.
+
 Watch a request: `curl -s http://127.0.0.1:20129/api/status`.
 
 ## 5. Dependencies
@@ -202,6 +218,16 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
 - Token counts are estimates (characters / 3.2); a prompt very near the limit can still be refused by Ollama.
 - Fusion panel attempts are not listed per member in the status ring; fusion of local models runs one after another.
 - The OpenAI response `model` field shows the model the client asked for.
+- `/v1/responses` keeps only `function` tools; built-in Responses tools (`web_search`, namespaces) are dropped and
+  named in the status ring, and stored-response features (`previous_response_id`, background mode) are not
+  supported. The cooldown is per router process (not shared between replicas) and only reads delta-seconds
+  `Retry-After` values.
+- The Gemini surface (`NTI-99`) carries text, thoughts and function calls only. Images and files (`inlineData`,
+  `fileData`), Google-hosted tools (Google Search, code execution, URL context), cached content, `embedContent` and
+  the `GET /v1beta/models` listing are not served; dropped parts and tools are named in the status ring.
+  `thoughtSignature` values are ignored (local models do not use them). `countTokens` is the router's estimate,
+  not the model's tokenizer. No SSE comment heartbeats are sent on this route (the Gemini SDK would stall on them),
+  so a client sees nothing while a cold model loads; Gemini CLI waits without a timeout of its own.
 - Small models (≤ 3B) often write tool calls as text or malformed JSON; rescue handles only well-formed single
   calls. Use 7B+ models for agents.
 - OAuth/subscription providers from 9router are intentionally not ported.
@@ -231,7 +257,9 @@ curl -s http://127.0.0.1:20129/api/bench
 | Symptom | Fix |
 |---|---|
 | `/r9/...` returns 404 `router9_off` | Start `nexus-proxy` with `NEXUS_ROUTER9=1`; the body shows a config error if the file is bad. |
-| 401 `missing or wrong router key` | Send `Authorization: Bearer $NEXUS_ROUTER9_KEY` or `x-api-key`. |
+| 401 `missing or wrong router key` | Send `Authorization: Bearer $NEXUS_ROUTER9_KEY` or `x-api-key` (Gemini clients: `GEMINI_API_KEY` set to the router key, sent as `x-goog-api-key`; `?key=` in the URL is refused). |
+| Gemini CLI: "not running in a trusted directory" | Headless runs need a trusted folder: trust it once in interactive mode, or set `GEMINI_CLI_TRUST_WORKSPACE=true` for a folder you trust. |
+| Gemini CLI: 404 `bad model name` or `unknown method` | Model names may hold letters, digits and `-._:/@+` only; map Gemini model names to a combo with an alias (`"gemini-*": "local"`). |
 | Request fails with `too big for this model` | Raise `max_num_ctx` (memory permitting) or add a member with a longer context. |
 | Long silence before the first token | Check `/api/status` phase: `loading` (cold model) or `waiting for first token` (prefill of a long prompt on CPU). |
 | Hermes says the context is too small | Set `max_num_ctx` ≥ 65536 and use a model trained for ≥ 64K. |
@@ -261,3 +289,7 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`201513Z_router9-runtime_d5dcfb6`](../../HistoryTest/runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) | NEXUS runtime as a provider, live (Qwen2.5 0.5B) + OSV dependency check | pass after two router fixes |
 | [`034406Z_router9-bench_2c7dc1b`](../../HistoryTest/runs/2026-12-07_034406Z_router9-bench_2c7dc1b/RUN.md) | PC GPU rerun of the warm pool (7900 XT) | pass: gpt-oss:20b + qwen2.5:3b stayed loaded, 0 reloads; chats 45 and 205 correct |
 | [`035201Z_router9_e23c014`](../../HistoryTest/runs/2026-12-07_035201Z_router9_e23c014/RUN.md) | Unit tests after candidate/keeper fixes | pass, 32 |
+| [`215910Z_router9-nti21_186ebd1`](../../HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1/RUN.md) | Rate-limit cooldown (`NTI-21`), 20 requests, fallback `[limited, healthy]` | pass: limited member asked 1 time with the cooldown, 20 times without |
+| [`223030Z_client-matrix-nti28_5c19dcb`](../../HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) | Client matrix (`NTI-28`): Claude Code, Codex, Gemini CLI, Qwen Code, Aider vs runtime and router9 | partial: 4/5 clients carry chat + tool calls through router9 (Codex after `/v1/responses`); real-model task fails are the 1.5B model; Gemini CLI has no surface ([item 12](../research/nti-items/12-client-matrix.md)) |
+| [`023225Z_router9-gemini_277c4ab`](../../HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab/RUN.md) | Gemini surface (`NTI-99`): router9 unit tests incl. Gemini translation, `NTI-21`, Gemini HTTP tests | pass, 55 |
+| [`023242Z_client-matrix-nti99_277c4ab`](../../HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab/RUN.md) | Real Gemini CLI 0.73.0 through router9, protocol upstream, by name and by alias `gemini-2.5-flash` | pass, 2/2 cells ([item 12 section 9](../research/nti-items/12-client-matrix.md#9-gemini-cli-through-router9-nti-99-2026-12-13)) |

@@ -1,0 +1,77 @@
+{
+  "run": {
+    "id": "945ce6b5594d2fe3",
+    "state": "done",
+    "task": "Send the contact message, then sign up for the newsletter.",
+    "hosts": [
+      "shop.test"
+    ],
+    "model": "scripted",
+    "startedAt": 1800000000000.0,
+    "approvalsAsked": 2,
+    "approvalsAllowed": 1,
+    "report": {
+      "answer": "Sent the message; the sign-up was refused.",
+      "approvals_asked": 2,
+      "approvals_granted": 1,
+      "downloads": [],
+      "popups_closed": 0,
+      "seconds": 0.282008348,
+      "steps": [
+        {
+          "action": "click [1]",
+          "approval": [
+            "form_submit",
+            true
+          ],
+          "blocked_writes": [],
+          "n": 1,
+          "outcome": "ok",
+          "url": "http://shop.test:32903/contact"
+        },
+        {
+          "action": "navigate http://shop.test:32903/",
+          "approval": null,
+          "blocked_writes": [],
+          "n": 2,
+          "outcome": "ok",
+          "url": "http://shop.test:32903/"
+        },
+        {
+          "action": "click [2]",
+          "approval": [
+            "form_submit",
+            false
+          ],
+          "blocked_writes": [],
+          "n": 3,
+          "outcome": "refused: the person did not approve this action",
+          "url": "http://shop.test:32903/"
+        },
+        {
+          "action": "done \"Sent the message; the sign-up was refused.\"",
+          "approval": null,
+          "blocked_writes": [],
+          "n": 4,
+          "outcome": "ok",
+          "url": "http://shop.test:32903/"
+        }
+      ],
+      "stop": "done",
+      "task": "Send the contact message, then sign up for the newsletter.",
+      "writes_passed": [
+        "POST http://shop.test:32903/contact"
+      ]
+    },
+    "error": null
+  },
+  "dialogTitles": [
+    "Let the browser agent work on these sites?",
+    "Let the browser agent send a form on shop.test?",
+    "Let the browser agent send a form on shop.test?"
+  ],
+  "posts": [
+    "/contact"
+  ],
+  "plannerCalls": 4
+}

@@ -10,10 +10,28 @@
  * Dependencies: none.
  */
 
+import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
+import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
+
+/** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
+export interface UsageRow {
+  model?: string;
+  day?: string;
+  sessions: number;
+  modelCalls: number;
+  promptTokens: number;
+  completionTokens: number;
+  seconds: number;
+  cost?: number;
+}
+/** `usage.summary` answer (plan NTI-88). */
+export type UsageSummaryResult =
+  | { ok: true; days: number; pricesFile: boolean; summary: { currency?: string; total: UsageRow; byModel: UsageRow[]; byDay: UsageRow[] } }
+  | { ok: false; error: string; code?: string };
 import type { AuditFail, AuditFindings, AuditPlan, AuditGitignore, AuditHead } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
@@ -576,8 +594,13 @@ export interface DesktopConfig {
   chat: { defaultModel: string; temperature: number; showReceipts: boolean; keepHistory: boolean };
   privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean };
   shortcuts: { quickAsk: string | null };
-  /** MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables). */
-  mcp: { servers: McpServerConfig[]; allowedTools: string[]; toolPolicies: Record<string, ToolRisk> };
+  /**
+   * MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables).
+   * `approvalTools` (NTI-86): allowed tools whose every call the gateway holds until the person approves it in
+   * Activity › Held tool calls and then in the native dialog; a subset of `allowedTools`, in its order. Left out
+   * when empty, so settings saved before NTI-86 keep their exact form.
+   */
+  mcp: { servers: McpServerConfig[]; allowedTools: string[]; toolPolicies: Record<string, ToolRisk>; approvalTools?: string[] };
   /**
    * Live proxy tuning the person chose. The proxy keeps tuning in memory only, so the shell re-sends these keys
    * with `POST /nexus/config` every time the proxy reaches Running (plan idea 45). Keys left out keep the
@@ -639,6 +662,19 @@ export interface AuditEntry {
   prev: string;
 }
 
+/**
+ * NTI-86: one MCP gateway tool call held for the person's approval ("Ask me first"), as Activity › Held tool calls
+ * shows it. `argumentsText` is the exact arguments as indented JSON, whole (the shell read it from the gateway).
+ */
+export interface HeldToolCall {
+  id: string;
+  server: string;
+  tool: string;
+  argumentsText: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
 /** A native confirmation that is waiting or on screen, as the approvals inbox in Activity shows it (PR 4c). */
 export interface PendingApproval {
   /** Random id, used only to decline it from the inbox. */
@@ -673,6 +709,8 @@ export type BridgeEvent =
   | { type: "audit"; entry: AuditEntry }
   | { type: "approvals"; pending: PendingApproval[] }
   | { type: "navigate"; view: string }
+  /** NTI-96: the OS opened a nexus://add_mcp link (already shape-checked by the shell; never saved by this). */
+  | { type: "link"; kind: "addMcp"; link: string }
   | { type: "pull"; progress: PullProgress }
   /** Files or folders dropped on the window, already validated by the shell. */
   | { type: "drop"; result: IntakeResult }
@@ -838,7 +876,7 @@ export type SettingsShareResult =
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
 
-export interface Bridge {
+export interface Bridge extends HubBridgeParts {
   readonly kind: "tauri" | "mock";
   app: {
     info(): Promise<AppInfo>;
@@ -916,6 +954,15 @@ export interface Bridge {
     pending(): Promise<PendingApproval[]>;
     /** Declines a waiting confirmation; `ok` is false when it was no longer waiting. */
     decline(id: string): Promise<{ ok: boolean }>;
+  };
+  /**
+   * NTI-86: the MCP gateway's held tool calls. The window lists and declines them; `approve` only opens the native
+   * dialog, which shows the gateway's own record of the call, and the person's "Run once" there approves it.
+   * `enabled` is false when no tool is set to "Ask me first".
+   */
+  gatewayApprovals: {
+    list(): Promise<{ ok: true; enabled: boolean; calls: HeldToolCall[] } | { ok: false; error: string; code?: ErrorCode }>;
+    decide(id: string, decision: "approve" | "decline"): Promise<{ ok: true; decision: "approve" | "decline" } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
   };
   audit: {
     list(limit?: number): Promise<AuditEntry[]>;
@@ -1008,6 +1055,12 @@ export interface Bridge {
     save(connector: LocalConnectorDraft): Promise<{ ok: true; connector: LocalConnectorInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
     stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
+    /** Reads an "Add to NEXUS" link (NTI-37) into a draft for the confirmation card. Never saves anything. */
+    fromLink(link: string): Promise<
+      | { ok: true; kind: "local"; draft: LinkDraft; warnings: string[] }
+      | { ok: true; kind: "remote"; name: string; url: string; host: string; warnings: string[] }
+      | WorkspaceFail
+    >;
   };
   /**
    * Dictation (plan DEV-29): `arm(true)` opens the microphone window (the first time in a run asks in a native
@@ -1078,6 +1131,28 @@ export interface Bridge {
     get(): Promise<RosterList | RosterFail>;
     get(slug: string): Promise<RosterProfileView | RosterFail>;
   };
+  /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
+  usage: {
+    summary(days?: number): Promise<UsageSummaryResult>;
+  };
+  /**
+   * Chat "Run in sandbox" (plan NTI-89): the shell shows the native dialog with the code first; it runs only in the
+   * sandbox, in an empty folder, with no network unless `allowNet` (shown in the dialog). There is no way to skip
+   * the dialog from the window.
+   */
+  code: {
+    run(lang: string, code: string, allowNet?: boolean): Promise<import("../lib/markdown").RunCodeResult>;
+  };
+  /**
+   * Browser agent (plan NTI-78): `start` asks the person in a native dialog that lists the task and every site, then
+   * runs `nexus-browse`; each risky action (form, sign-in, purchase, download, password) asks again in its own native
+   * dialog. The window can only ask, read the status and stop; nothing here approves anything.
+   */
+  browse: {
+    start(req: BrowseStartRequest): Promise<BrowseStartResult>;
+    status(): Promise<BrowseStatusResult>;
+    stop(): Promise<BrowseStopResult>;
+  };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
     act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
@@ -1090,7 +1165,7 @@ export interface Bridge {
     plan(id: string): Promise<AuditPlan | AuditFail>;
     /** SARIF reports written by the catalog tools in the folder, as findings (plan QAH-9). Read-only. */
     findings(id: string): Promise<AuditFindings | AuditFail>;
-    /** Current commit and whether .gitignore ignores the audit reports (QAH-15/16). Read-only; git is not run. */
+    /** Current commit, branch (NTI-38) and whether .gitignore ignores the audit reports (QAH-15/16). Read-only; git is not run. */
     head(id: string): Promise<AuditHead | AuditFail>;
     /** Person-only: append `nexus-audit-*.sarif` to the folder's .gitignore (QAH-16). Only appends. */
     gitignore(id: string): Promise<AuditGitignore | AuditFail>;

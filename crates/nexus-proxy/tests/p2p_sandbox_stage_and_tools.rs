@@ -145,7 +145,7 @@ async fn nx_p3_p4_p6_live_proxy_and_upstream_conformance() {
     });
 
     let base = format!("http://{proxy_addr}");
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // 1. NX-P4: Compare 1-copy (`universal` = 6 tools) vs 4-copy (`universal`, `linux`, `windows`, `macos` = 24 tools) WITH `p2p.stage`.
     let one_copy_tools = build_copy_tools(&["universal"]);

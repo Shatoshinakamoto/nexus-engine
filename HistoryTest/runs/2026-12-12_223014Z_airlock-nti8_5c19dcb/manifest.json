@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "330033589640917d3191a5a657d8f1513b6a7cd882424ecec9138d0b43dc0ed8",
+   "size": 1731
+  },
+  "command.txt": {
+   "sha256": "708236cd0c92e3f305b1d1a8eba4fdea8f2c489561b5581c3de267bc1b59769a",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "7d23a89b2f42d5fc8bf2e3f935964cc40fbd99824a79e236262b2dc3d637735f",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "f85cdf744d873db378350fced7dd8a30eda94fb08c850ad50b76c5b31ec128d6",
+   "size": 2474
+  },
+  "results/summary.txt": {
+   "sha256": "76a64ce40d7eb126aa84c35821b8fedd2157a33ddb54f1729f018d25a4b75d3f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2339e89ee8af0d55389235163ec5e33e9940984857b9cad631470328a5538d4",
+  "run_id": "2026-12-12_215939Z_catalog-nti22_186ebd1"
+ },
+ "run": {
+  "area": "airlock-nti8",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5c19dcb05bd27a391963d5dbb3383fc691701b80",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:30:14Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_223014Z_airlock-nti8_5c19dcb",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-8 query-aware folding vs concept map (19 cases, 6 held out)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

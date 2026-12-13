@@ -182,7 +182,8 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 - Native Rust hot path (`DBA-1..8`): `nexus-catdb` now includes the memory-mapped BM25/vector extent pack (`extents.rs`;
   [`DBA-3 study`](../research/dba3-rust-hot-path-benchmark.md): 501.4 us `route1` p50 vs 4,161.4 us SQLite), native
   `dbrt-cnb-tree-v1` inference (`cnb_tree.rs`), partition routing (`routing.rs`), and signed public snapshot archives
-  (`/v1/nexus/catdb/snapshot`, `DBA-11`).
+  (`/v1/nexus/catdb/snapshot`, `DBA-11`). Since 2026-12-13 archives and snapshot manifests are signed with
+  Ed25519 AND ML-DSA-65, both required ([hybrid-signatures](hybrid-signatures.md), `NTI-106`).
 - Stored passage text has no read-time integrity check: SQLite `integrity_check` verifies structure and the FTS5
   copy, not the `passage` table's text, so a changed byte there is served (NXDB-34 tamper test, 2026-12-12).
   The SHA-256 column is a duplicate key and is not compared on read. `TODO(security)`: verify `sha256` when a

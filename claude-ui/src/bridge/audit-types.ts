@@ -89,6 +89,8 @@ export interface AuditPlan {
 export interface AuditHead {
   ok: true;
   head: string | null;
+  /** NTI-38: the branch name from `.git/HEAD` (null when detached or not a plain checkout); shown in the chat footer. */
+  branch?: string | null;
   gitignored: boolean;
 }
 

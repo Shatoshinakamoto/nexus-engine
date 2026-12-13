@@ -343,6 +343,13 @@ fn outline_find_read_refs_replace_undo() {
         !refs.iter().any(|(_, l)| *l == 5),
         "definition line is not a reference"
     );
+    // NTI-6: every caller row matches a refs row and names a containing symbol when the use is inside one.
+    let callers = g.callers("Thing", 100).unwrap();
+    assert_eq!(callers.len(), refs.len());
+    let at29 = callers.iter().find(|c| c.line == 29).unwrap();
+    assert!(at29.in_symbol.is_some(), "{at29:?}");
+    assert!(at29.text.contains("Thing"), "{at29:?}");
+    assert_eq!(g.callers("", 10).unwrap_err().0, "bad_name");
 
     let r = g.read("src/a.rs:Thing::helper").unwrap();
     assert!(r.text.contains("fn helper"));

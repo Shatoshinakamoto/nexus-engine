@@ -1281,7 +1281,7 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         axum::serve(listener, app).await.unwrap();
     });
 
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // 1. GET /health + Localhost CORS allow-list check
     let health_resp = client
@@ -1795,7 +1795,7 @@ async fn nxm_v2_universal_loader_and_http_inference_parity() {
         let _ = axum::serve(listener, app).await;
     });
     let base = format!("http://{addr}");
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     let gguf_src = build_synthetic_transformer_gguf(&dir.path().join("tf.gguf")).unwrap();
     let conv_resp = client
@@ -1868,7 +1868,7 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
         axum::serve(listener, app).await.unwrap();
     });
 
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     // Foreign Origin on a management route: 403 before the handler runs.
     let resp = client
         .post(format!("{base}/v1/nexus/composites/operate"))
@@ -2003,7 +2003,7 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let resp = client
         .get(format!("{base}/v1/nexus/backends"))
         .send()
@@ -2073,7 +2073,7 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The declared surface: the upload row is media, runtime-only,
     // 64 MiB, streamed, file-handle; media never places on the proxy.
@@ -2413,7 +2413,7 @@ async fn isolation_route_reports_profiles() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let resp = client
         .get(format!("{base}/v1/nexus/isolation"))
         .send()
@@ -2514,7 +2514,7 @@ async fn backend_distribution_catalog_plan_and_installed_routes() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The catalogue: declared backends (core + P9 production backends), no packages published yet.
     let resp = client
@@ -2599,7 +2599,7 @@ async fn helper_lifetime_registry_route_and_orphan_sweep() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     let resp = client
         .get(format!("{base}/v1/nexus/helpers"))
@@ -2643,7 +2643,7 @@ async fn handoff_plan_route_records_the_per_platform_decision() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Default host plan: the mode and reason are recorded, the size honest.
     let resp = client
@@ -2691,7 +2691,7 @@ async fn adapter_fit_and_draft_vocabulary_validation_routes() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     let engine_tensors = serde_json::json!([
         "model.embed_tokens.weight",
@@ -2791,7 +2791,7 @@ async fn generation_schema_route_and_openai_subset_refusals() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The schema route serves the whole registry.
     let resp = client
@@ -2809,7 +2809,7 @@ async fn generation_schema_route_and_openai_subset_refusals() {
             .len()
             >= 7
     );
-    assert!(schema["openai_dialect"]["refused"]["presence_penalty"].is_string());
+    assert!(schema["openai_dialect"]["refused_conditionally"]["presence_penalty"].is_string());
 
     // Alias resolution over both registries.
     let resp = client
@@ -2924,7 +2924,7 @@ async fn fit_estimate_vs_measured_load_error_is_recorded() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The estimate, from the runtime's own fit route (always labelled).
     let resp = client
@@ -3016,7 +3016,7 @@ async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // 1. /v1/embeddings: OpenAI shape, deterministic, normalised, with the
     // embedding-space descriptor (`UNX-RUN-26`).
@@ -3239,7 +3239,7 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The route is management: a foreign Origin is refused before it runs.
     let resp = client
@@ -3333,7 +3333,7 @@ async fn capability_router_routes_plans_and_applies_bookkeeping() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Set the load policy (management route, same-origin local call).
     let resp = client
@@ -3485,7 +3485,7 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Offline Mode is on by default (`DR-28`) and refuses every lookup first.
     let resp = client
@@ -3709,7 +3709,7 @@ async fn conformance_route_declares_the_first_backend_contract() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let resp = client
         .get(format!("{base}/v1/nexus/backends/conformance"))
         .send()
@@ -3822,7 +3822,7 @@ async fn load_plan_route_reports_shards_mmproj_and_refusals() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Complete set + proven mmproj: loadable, tasks eligible.
     let resp = client
@@ -3919,7 +3919,7 @@ async fn documents_ingest_search_cite_and_recall() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Ingest a text document: chunked, digest-keyed.
     let doc = "The quiet llama grazes by the river. A qwen model answered the question. The llama slept in the warm sun all afternoon.".repeat(20);
@@ -4138,7 +4138,7 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Disabled by default: a dialect route answers the named refusal.
     let resp = client
@@ -4323,7 +4323,7 @@ async fn vision_contract_serves_the_flip_rule_and_zero_shot_ranks() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     let resp = client
         .get(format!("{base}/v1/nexus/vision/contract"))
@@ -4435,7 +4435,7 @@ async fn speech_contract_serves_tasks_dialect_and_metrics() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     let resp = client
         .get(format!("{base}/v1/nexus/speech/contract"))
@@ -4545,7 +4545,7 @@ async fn audio_routes_accept_the_openai_shapes_and_refuse_honestly() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // A one-second 16-bit mono WAV at 16 kHz (header math checks out).
     let mut wav: Vec<u8> = Vec::new();
@@ -4729,7 +4729,7 @@ async fn voice_cascade_plans_stages_and_gates_cloning() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The contract names the three stages and the honest done-when.
     let resp = client
@@ -4887,7 +4887,7 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The protocol serves the declared sets and the record fields.
     let resp = client
@@ -5048,7 +5048,7 @@ async fn av_plan_binds_encoders_and_names_the_refusals() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The contract names the tasks, the either-or sampling rule and the
     // page-05 binding vocabulary.
@@ -5218,7 +5218,7 @@ async fn media_safeguards_locked_core_and_consent_records() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // The contract names the locked core and the UNX-D10 statement.
     let resp = client
@@ -5456,7 +5456,7 @@ async fn generation_record_format_and_marking_decision() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let digest = "aa".repeat(32);
 
     // The contract carries the decision and the honest store state.
@@ -5609,7 +5609,7 @@ async fn download_job_reports_progress_from_the_store_feed() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Payload "nexus-download-payload" (22 bytes) and its real digest.
     let payload_hex = "6e657875732d646f776e6c6f61642d7061796c6f6164";
@@ -5848,7 +5848,7 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
     let server_handle = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Fail closed: the fit check on an unconfigured device is refused.
     let resp = client
@@ -7087,7 +7087,7 @@ mod serving_supervisor {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let c = reqwest::Client::new();
+        let c = nexus_tls::http_client();
         let r = c
             .post(format!("{base}/v1/nexus/supervisor/start"))
             .json(&serde_json::json!({"name": "iso", "program": "idle.sh", "isolation": "gpu-helper"}))

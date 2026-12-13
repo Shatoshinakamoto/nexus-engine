@@ -1,0 +1,244 @@
+/**
+ * File: claude-ui/src/bridge/mockHub.ts
+ * Purpose: the demo (browser preview / tests) side of LM Studio-style model management (plan NTI-31..37): canned
+ *          Hugging Face answers, a download queue that "progresses" on a timer with pause / resume / cancel / retry,
+ *          a small shelf, per-model settings kept in memory, a fake RAM/CPU readout and an "Add to NEXUS" link
+ *          reader with the same refusals as the shell's (crate::mcp_link).
+ * Inputs: calls from the views. Outputs: demo values only; nothing leaves the page.
+ * Security: demo only; the real checks live in claude-rust/core/src/hub*.rs and mcp_link.rs. The link reader still
+ *           drops environment values and never saves (same rule as the shell), so the UI cannot rely on the mock
+ *           being looser than the real thing.
+ * Dependencies: ./hub-types.
+ */
+
+import type { HubBridgeParts, HubJob, HubVariant, LinkDraft, ModelLoadSettings, ShelfEntry } from "./hub-types";
+
+const GIB = 1024 ** 3;
+
+function fitOf(size: number, available: number) {
+  const need = size * 1.1 + 256 * 1024 ** 2;
+  const verdict = need <= available * 0.7 ? "fits" : need <= available * 0.85 ? "tight" : "wont-fit";
+  const badge = verdict === "fits" ? "Fits this PC" : verdict === "tight" ? "Tight fit" : "Likely too large";
+  return { verdict, badge, basis: "file-size", ctx: 4096 } as const;
+}
+
+const DEMO_AVAILABLE = 12 * GIB;
+
+function demoVariants(repo: string): HubVariant[] {
+  const base = repo.split("/")[1]?.replace(/-GGUF$/i, "").toLowerCase() ?? "model";
+  const rows: [string, number][] = [["Q2_K", 0.34], ["Q4_K_M", 0.46], ["Q8_0", 0.63], ["F16", 1.18]];
+  const scale = /14b/i.test(repo) ? 28 : /7b/i.test(repo) ? 14 : /1\.5b/i.test(repo) ? 3 : 1;
+  const out: HubVariant[] = rows.map(([q, gb]) => ({
+    id: `gguf:${base}-${q.toLowerCase()}.gguf`,
+    label: q,
+    kind: "gguf",
+    name: `${base}-${q.toLowerCase()}.gguf`,
+    sizeBytes: Math.round(gb * scale * GIB),
+    files: [{ path: `${base}-${q.toLowerCase()}.gguf`, size: Math.round(gb * scale * GIB), sha256: "a".repeat(64) }],
+    loadable: true,
+    note: null,
+    fit: fitOf(gb * scale * GIB, DEMO_AVAILABLE),
+    recommended: false,
+  }));
+  const fits = out.filter((v) => v.fit?.verdict === "fits");
+  if (fits.length) fits[fits.length - 1].recommended = true;
+  out.push({ id: "pickle:pytorch_model.bin", label: "pickle", kind: "pickle", name: "pytorch_model.bin", sizeBytes: 2 * GIB, files: [{ path: "pytorch_model.bin", size: 2 * GIB, sha256: "b".repeat(64) }], loadable: false, note: "Pickle file: NEXUS never loads these (they can run code).", fit: null, recommended: false });
+  return out;
+}
+
+const SHELF: ShelfEntry[] = [
+  ["Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M", "chat", 0.5, 0.46],
+  ["Qwen/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M", "code", 7.6, 4.36],
+  ["Qwen/Qwen3-8B-GGUF:Q4_K_M", "chat", 8.2, 4.68],
+  ["Qwen/Qwen3-14B-GGUF:Q4_K_M", "chat", 14.8, 8.38],
+  ["nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0", "embedding", 0.14, 0.14],
+].map(([id, task, p, gb]) => ({
+  id: id as string,
+  repo: (id as string).split(":")[0],
+  revision: "0".repeat(40),
+  label: (id as string).split(":")[1],
+  task: task as string,
+  family: "demo",
+  paramsB: p as number,
+  license: "apache-2.0",
+  why: "Demo shelf entry.",
+  sizeBytes: Math.round((gb as number) * GIB),
+  fileCount: 1,
+  fit: fitOf((gb as number) * GIB, DEMO_AVAILABLE),
+}));
+
+/** Bidi and control characters the shell strips from link names. */
+const UNSAFE_NAME = /[\u0000-\u001f\u007f‎‏‪-‮⁦-⁩]/g;
+const SHELLS = /^(?:.*[\\/])?(?:bash|sh|zsh|dash|fish|cmd|cmd\.exe|powershell|pwsh|sudo|doas|su|rm|del)$/i;
+
+/**
+ * Reads an "Add to NEXUS" link the way the shell does (crate::mcp_link): nexus:// or lmstudio:// add_mcp, base64 JSON,
+ * environment values dropped, shells / sudo / inline code refused. Exported for tests.
+ */
+export function readLinkDemo(link: string):
+  | { ok: true; kind: "local"; draft: LinkDraft; warnings: string[] }
+  | { ok: true; kind: "remote"; name: string; url: string; host: string; warnings: string[] }
+  | { ok: false; error: string; code: "E_BAD_REQUEST" } {
+  const bad = (error: string) => ({ ok: false as const, error, code: "E_BAD_REQUEST" as const });
+  if (link.length > 16 * 1024) return bad("The link is too long.");
+  let u: URL;
+  try {
+    u = new URL(link.trim());
+  } catch {
+    return bad("This is not an Add to NEXUS link.");
+  }
+  if (u.protocol !== "nexus:" && u.protocol !== "lmstudio:") return bad("Only nexus://add_mcp links (or lmstudio://add_mcp links) can be read here.");
+  if (u.hostname !== "add_mcp" || (u.pathname !== "" && u.pathname !== "/")) return bad("This link does not add an MCP server.");
+  const name = (u.searchParams.get("name") ?? "").replace(UNSAFE_NAME, "").trim().slice(0, 80);
+  if (!name) return bad("The link has no server name.");
+  let cfg: Record<string, unknown>;
+  try {
+    const raw = (u.searchParams.get("config") ?? "").replace(/-/g, "+").replace(/_/g, "/");
+    cfg = JSON.parse(atob(raw));
+  } catch {
+    return bad("The link's configuration is not valid base64 JSON.");
+  }
+  if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return bad("The link's configuration must be a JSON object.");
+  const warnings = ["Links can come from any web page. Read the command below before you add it."];
+  if (typeof cfg.url === "string") {
+    const r = new URL(cfg.url);
+    if (r.protocol !== "https:" || r.username || r.password) return bad("Remote MCP servers must use an https address without a user name or password.");
+    return { ok: true, kind: "remote", name, url: r.href, host: r.hostname, warnings };
+  }
+  if (typeof cfg.command !== "string") return bad("The configuration has neither a command nor a url.");
+  const args = Array.isArray(cfg.args) ? cfg.args.map(String) : [];
+  const argv = [cfg.command, ...args];
+  if (SHELLS.test(cfg.command) || args.some((a) => a === "-c" || a === "-e" || a === "/c")) return bad("Local connectors start a program directly: no shells, sudo or inline code (-c / -e).");
+  const env = cfg.env && typeof cfg.env === "object" ? Object.keys(cfg.env as object).slice(0, 32) : [];
+  if (env.length) warnings.push("Values the link set for environment variables were dropped: pick each key yourself.");
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "link";
+  return { ok: true, kind: "local", draft: { id: `stdio-${slug}`, name, argv, env: env.map((v) => ({ var: v, key: "" })), folders: [], network: true }, warnings };
+}
+
+/** The demo hub parts. `audit` writes to the demo activity log. */
+export function createMockHub(audit: (action: string, target: string, decision: string, detail: string) => void): HubBridgeParts {
+  const jobs: HubJob[] = [];
+  const prefs: Record<string, ModelLoadSettings> = {};
+  const loaded = new Map<string, number>();
+  let cpu = 12;
+  const tick = setInterval(() => {
+    for (const j of jobs) {
+      if (j.state !== "running") continue;
+      j.doneBytes = Math.min(j.totalBytes, j.doneBytes + Math.max(1, j.totalBytes / 20));
+      if (j.doneBytes >= j.totalBytes) {
+        j.state = "done";
+        j.files = j.files.map((f) => ({ ...f, verified: true }));
+      }
+    }
+    const next = jobs.find((j) => j.state === "queued");
+    if (next && !jobs.some((j) => j.state === "running")) next.state = "running";
+  }, 400);
+  // Node test runs must not be kept alive by the demo timer.
+  (tick as unknown as { unref?: () => void }).unref?.();
+
+  const enqueue = (repo: string, label: string, size: number, files: HubJob["files"]) => {
+    const id = Math.random().toString(16).slice(2, 18).padEnd(16, "0");
+    jobs.push({ id, repo, revision: "main", label, state: "queued", doneBytes: 0, totalBytes: size, files, error: null, mismatch: false, resumes: 0, restarts: 0 });
+    audit("hub.download", `${repo} ${label}`, "allowed", "Approved in dialog (demo)");
+    return id;
+  };
+
+  return {
+    hub: {
+      async search(text) {
+        const t = text.trim();
+        if (!t) return { ok: false, error: "Type a model name, owner/model, or paste a Hugging Face address." };
+        const m = /^https:\/\/huggingface\.co\/([^/]+\/[^/]+)(?:\/(?:blob|resolve)\/([^/]+)\/(.+))?$/.exec(t);
+        if (m) return { ok: true, items: [], open: { repo: m[1], revision: m[2] ?? "main", file: m[3] ?? null } };
+        if (/^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/.test(t)) return { ok: true, items: [], open: { repo: t, revision: "main", file: null } };
+        const ids = [`Qwen/${t}2.5-0.5B-Instruct-GGUF`, `bartowski/${t}-7B-Instruct-GGUF`, `unsloth/${t}-14B-GGUF`];
+        return { ok: true, items: ids.map((id, i) => ({ id, author: id.split("/")[0], likes: [171, 88, 40][i], downloads: [757812, 120554, 48012][i], updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${id}` })) };
+      },
+      async repo(repo) {
+        return { ok: true, repo: { id: repo, likes: 171, downloads: 757812, updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, license: "apache-2.0", baseModel: null, commit: "0".repeat(40), url: `https://huggingface.co/${repo}` }, revision: "main", variants: demoVariants(repo), memory: { memTotal: 16 * GIB, memAvailable: DEMO_AVAILABLE, cpuPercent: cpu, cores: 8 } };
+      },
+      async card(repo) {
+        return { ok: true, text: `# ${repo}\n\nDemo model card. The real app shows the repository's README as plain text.` };
+      },
+      async download(req) {
+        if ("shelf" in req) {
+          const e = SHELF.find((s) => s.id === req.shelf);
+          if (!e) return { ok: false, error: "Unknown shelf entry." };
+          return { ok: true, id: enqueue(e.repo, e.label, e.sizeBytes, [{ path: `${e.label}.gguf`, size: e.sizeBytes, sha256: "c".repeat(64), verified: false }]) };
+        }
+        const v = demoVariants(req.repo).find((x) => x.id === req.variant);
+        if (!v) return { ok: false, error: "That variant is not in this repository." };
+        if (!v.loadable) return { ok: false, error: "Pickle files are never downloaded: they can run code when loaded." };
+        return { ok: true, id: enqueue(req.repo, v.label, v.sizeBytes, v.files.map((f) => ({ ...f, verified: false }))) };
+      },
+      async downloads() {
+        return { ok: true, jobs: jobs.map((j) => ({ ...j })) };
+      },
+      async control(id, action) {
+        const j = jobs.find((x) => x.id === id);
+        if (!j) return { ok: false, error: "Unknown download." };
+        if (action === "pause" && (j.state === "running" || j.state === "queued")) j.state = "paused";
+        else if ((action === "resume" || action === "retry") && (j.state === "paused" || j.state === "failed")) {
+          j.state = "queued";
+          if (j.doneBytes > 0) j.resumes += 1;
+        } else if (action === "cancel" && j.state !== "done" && j.state !== "cancelled") {
+          j.state = "cancelled";
+          j.doneBytes = 0;
+        } else if (action === "remove" && (j.state === "done" || j.state === "cancelled" || j.state === "failed")) jobs.splice(jobs.indexOf(j), 1);
+        else return { ok: false, error: `A ${j.state} download cannot be told to ${action}.` };
+        return { ok: true };
+      },
+      async fit(repo, _revision, variant, contextLength) {
+        const v = demoVariants(repo).find((x) => x.id === variant);
+        if (!v || v.kind !== "gguf") return { ok: false, error: "Exact fit reads GGUF headers only." };
+        if (!(contextLength >= 1 && contextLength <= 1_048_576)) return { ok: false, error: "Context length must be 1 to 1,048,576." };
+        // Demo numbers: Q8_0-transcoded weights about 1.35x the file, 112 KiB of f32 KV per token.
+        const residentBytes = Math.round(v.sizeBytes * 1.35);
+        const kvBytesPerToken = 114_688;
+        const need = residentBytes * 1.1 + kvBytesPerToken * contextLength + 256 * 1024 ** 2;
+        const verdict = need <= DEMO_AVAILABLE * 0.7 ? "fits" : need <= DEMO_AVAILABLE * 0.85 ? "tight" : "wont-fit";
+        const badge = verdict === "fits" ? "Fits this PC" : verdict === "tight" ? "Tight fit" : "Likely too large";
+        return { ok: true, fit: { verdict, badge, basis: "gguf-header", ctx: contextLength }, facts: { arch: "qwen2", params: Math.round(v.sizeBytes * 1.7), residentBytes, kvBytesPerToken, kvBytesAtCtx: kvBytesPerToken * contextLength, headerBytesRead: 5_950_000 } };
+      },
+      async shelf() {
+        return { ok: true, entries: SHELF, packs: [8, 16, 32, 64].map((g) => ({ memoryGiB: g, title: `${g} GB pack`, entries: SHELF.filter((e) => fitOf(e.sizeBytes, g * GIB).verdict === "fits").map((e) => e.id).slice(-3) })), recommended: SHELF.filter((e) => e.fit?.verdict === "fits").map((e) => e.id).slice(-3), memory: { total: 16 * GIB, available: DEMO_AVAILABLE } };
+      },
+    },
+    modelPrefs: {
+      async get() {
+        return { ok: true, models: { ...prefs } };
+      },
+      async set(model, settings) {
+        if (settings.ttlSeconds !== undefined && settings.ttlSeconds !== 0 && settings.ttlSeconds < 60) return { ok: false, error: "ttlSeconds must be 0 (never) or at least 60." };
+        const clean = Object.fromEntries(Object.entries(settings).filter(([, v]) => v !== undefined && v !== "")) as ModelLoadSettings;
+        if (Object.keys(clean).length === 0) delete prefs[model];
+        else prefs[model] = clean;
+        return { ok: true, settings: clean };
+      },
+    },
+    runtimeModels: {
+      async load(model) {
+        const ttl = prefs[model]?.ttlSeconds ?? 0;
+        loaded.set(model, ttl ? Date.now() + ttl * 1000 : 0);
+        return { ok: true, data: { model, done_reason: "load" } };
+      },
+      async eject(model) {
+        loaded.delete(model);
+        return { ok: true, data: { model, done_reason: "unload" } };
+      },
+      async loaded() {
+        return { ok: true, data: { models: [...loaded].map(([name, exp]) => ({ name, size: 0, expires_at: exp ? new Date(exp).toISOString() : "" })) } };
+      },
+      async estimate(path, contextLength) {
+        const ctx = contextLength ?? 4096;
+        return { ok: true, data: { path, fit: { context_len_used: ctx, estimated_total_bytes: 900 * 1024 ** 2 + ctx * 24_576 } } };
+      },
+    },
+    system: {
+      async stats() {
+        cpu = Math.max(2, Math.min(95, cpu + (Math.random() * 10 - 5)));
+        return { memTotal: 16 * GIB, memAvailable: DEMO_AVAILABLE - (loaded.size * GIB), cpuPercent: Math.round(cpu * 10) / 10, cores: 8 };
+      },
+    },
+  };
+}

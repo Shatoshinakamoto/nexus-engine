@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "185dfabab544961e5b01a59576595b32dd90c07475eebaa449ac5d42bdaa3164",
+   "size": 1766
+  },
+  "command.txt": {
+   "sha256": "387d87d9ab30ef0dd32881b2a4926780b1864a6696f511309ed6fcc5291b8cd6",
+   "size": 168
+  },
+  "environment.md": {
+   "sha256": "a6805e9b43d31876707e3f991f9c7554f1c08b5b3bdd2e8e167317be5903e763",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "6a058c504b0c1f7c1b5a95b831075381ab54eb50dbf2542fe1dc134e1a4821a3",
+   "size": 619
+  },
+  "results/summary.txt": {
+   "sha256": "efed547f1bbca0e0b4c373c8f645ef4b3e66e9d6508aff2b2f0af26fac876f09",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ef44caea78b8907a7544bac6dbe9004d2e6f56417554627cfef5a4427723d7c",
+  "run_id": "2026-12-12_220105Z_runtime_8967f79"
+ },
+ "run": {
+  "area": "nti32-real-hub",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f54a37fe60476ca5b3c395e19a968e8f7193c4f0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:20:33Z",
+  "dirty": false,
+  "duration_s": 8.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_222033Z_nti32-real-hub_f54a37f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-31..37/66 model management",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

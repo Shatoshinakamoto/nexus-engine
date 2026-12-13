@@ -1,0 +1,133 @@
+/**
+ * File: claude-ui/tests/develop-explain.test.ts
+ * Purpose: Tests for the Develop board's "Explain the changes" card (NTI-108): the summary and mark words, test
+ *          references and snippet helpers (src/lib/develop.ts), the outline rendering (DevelopExplain.tsx), the
+ *          Bypass rule for a model's explain in a reply, and the browser preview's explain (src/bridge/mockDevelop.ts).
+ * Security: checks that names and paths render as plain text (a planted <script> name is escaped, CWE-79), that
+ *           snippets are cut (CWE-400), that a model's explain needs an open Bypass window (NIST AC-6), and that a
+ *           range that looks like an option is refused (CWE-88).
+ * Dependencies: node:test, node:assert, react and react-dom/server.
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import type { ExplainOutline, ExplainSymbol } from "../src/bridge/develop-types";
+import { mockDevelopAct, mockDevelopGet } from "../src/bridge/mockDevelop";
+import {
+  BYPASS_ACTIONS,
+  EXPLAIN_MARKS,
+  EXPLAIN_SNIPPET_LINES,
+  explainCounts,
+  explainSummary,
+  parseDevelopBlocks,
+  snippet,
+  testLine,
+  testRef,
+  withWindowContext,
+} from "../src/lib/develop";
+import { ExplainResult } from "../src/components/develop/DevelopExplain";
+
+function sym(name: string, mark: ExplainSymbol["mark"], extra: Partial<ExplainSymbol> = {}): ExplainSymbol {
+  return { handle: `shop/src/lib.rs:${name}`, path: "shop/src/lib.rs", name, kind: "fn", start: 1, end: 3, lines: 2, mark, tests: [], uses: [], explained: false, ...extra };
+}
+
+/** The shape `nexus explain --json` prints (claude-rust core explain_diff.rs), trimmed. */
+function outline(extra: Partial<ExplainOutline> = {}): ExplainOutline {
+  return {
+    symbols: [
+      sym("add_tax", "checked", { tests: ["shop/tests/tax.rs:adds_tax"], uses: ["shop/src/lib.rs:round_cents"] }),
+      sym("round_cents", "reached", { start: 6, end: 8, lines: 3 }),
+      sym("documented_alone", "assumed", { explained: true }),
+      sym("lonely_helper", "unexplained"),
+    ],
+    order: ["shop/src/lib.rs"],
+    other_files: [{ path: "README.md", kind: "docs", lines: 1 }],
+    tests_changed: 1,
+    cut: 0,
+    ...extra,
+  };
+}
+
+const read = async () => ({ ok: true as const, text: "" });
+
+describe("explain words", () => {
+  it("counts symbols and changed lines per mark and sums up in one line", () => {
+    const c = explainCounts(outline());
+    assert.deepEqual(c.checked, { symbols: 1, lines: 2 });
+    assert.deepEqual(c.reached, { symbols: 1, lines: 3 });
+    assert.equal(explainSummary(outline()), "4 changed symbols: 1 checked, 1 reached, 1 assumed, 1 unexplained; 1 test changed");
+    assert.equal(explainSummary(outline({ symbols: [sym("x", "checked")], tests_changed: 0 })), "1 changed symbol: 1 checked, 0 reached, 0 assumed, 0 unexplained");
+  });
+  it("names the four marks in reading order", () => {
+    assert.deepEqual(
+      EXPLAIN_MARKS.map((m) => m.mark),
+      ["checked", "reached", "assumed", "unexplained"],
+    );
+  });
+  it("splits test references at the first single colon", () => {
+    assert.deepEqual(testRef("shop/tests/tax.rs:adds_tax"), { path: "shop/tests/tax.rs", name: "adds_tax" });
+    assert.deepEqual(testRef("crates/a/src/lib.rs:tests::works#2"), { path: "crates/a/src/lib.rs", name: "works" });
+    assert.deepEqual(testRef("crates/a/tests/all.rs"), { path: "crates/a/tests/all.rs", name: null });
+  });
+  it("finds a test's line by plain search and cuts snippets", () => {
+    const text = "use x;\n\n#[test]\nfn adds_tax() {\n    assert!(true);\n}\n";
+    assert.equal(testLine(text, "adds_tax"), 4);
+    assert.equal(testLine("def test_x():\n  pass\n", "test_x"), 1);
+    assert.equal(testLine(text, "(.*)+$"), 1, "no pattern is built from the name");
+    const s = snippet(text, 4, 6);
+    assert.equal(s.text, "4  fn adds_tax() {\n5      assert!(true);\n6  }");
+    const big = Array.from({ length: 500 }, (_, i) => `line ${i + 1}`).join("\n");
+    const cut = snippet(big, 1, 500);
+    assert.equal(cut.text.split("\n").length, EXPLAIN_SNIPPET_LINES);
+    assert.equal(cut.cut, true);
+  });
+});
+
+describe("explain outline card", () => {
+  it("shows the legend, one table per file with marks and tests, and other files", () => {
+    const html = renderToStaticMarkup(createElement(ExplainResult, { outline: outline(), untracked: true, wsId: "ws_1", read }));
+    assert.ok(html.includes("4 changed symbols"));
+    for (const w of ["Checked 1", "Reached 1", "Assumed 1", "Unexplained 1", "review these first"]) assert.ok(html.includes(w), w);
+    assert.ok(html.includes('aria-label="Changes in shop/src/lib.rs"'));
+    assert.ok(html.includes("adds_tax") && html.includes("round_cents"));
+    assert.ok(html.includes("Other changed files (1)"));
+    assert.ok(html.includes("git add -N FILE"));
+  });
+  it("renders names and paths as plain text", () => {
+    const evil = outline({ symbols: [sym("<script>alert(1)</script>", "unexplained", { handle: "a.rs:<img src=x onerror=1>", path: "a.rs" })], order: ["a.rs"] });
+    const html = renderToStaticMarkup(createElement(ExplainResult, { outline: evil, untracked: false, wsId: "ws_1", read }));
+    assert.ok(!html.includes("<script>") && !html.includes("<img"), html);
+    assert.ok(html.includes("&lt;img src=x"));
+  });
+  it("says when the shell's limits cut the outline", () => {
+    const html = renderToStaticMarkup(createElement(ExplainResult, { outline: outline({ cut: 3 }), untracked: false, wsId: "ws_1", read }));
+    assert.ok(html.includes("Outline cut: 3"));
+  });
+});
+
+describe("explain from a reply and in the preview", () => {
+  it("a model may ask for explain only in Bypass; the window fills in the folder and project", () => {
+    assert.ok(BYPASS_ACTIONS.includes("explain"));
+    const reply = '```nexus-develop\n[{"action":"explain","payload":{"range":"main..HEAD"}}]\n```';
+    assert.equal(parseDevelopBlocks(reply).actions.length, 0, "refused outside Bypass");
+    const p = parseDevelopBlocks(reply, true);
+    assert.equal(p.actions.length, 1);
+    assert.deepEqual(withWindowContext(p.actions[0], { workspaceId: "ws_1", projectId: "pj_1" }).payload, { range: "main..HEAD", workspaceId: "ws_1", projectId: "pj_1" });
+  });
+  it("the preview needs a folder, refuses option-like ranges and a model outside Bypass", () => {
+    const g = mockDevelopGet();
+    if (!g.ok) throw new Error("board");
+    const pj = g.board.projects[0].id;
+    assert.equal(mockDevelopAct("explain", { projectId: pj }, "person").ok, false);
+    for (const bad of ["--output=/tmp/x", "a...b", "-x..HEAD", 7]) {
+      assert.equal(mockDevelopAct("explain", { projectId: pj, workspaceId: "ws_1", range: bad }, "person").ok, false, String(bad));
+    }
+    assert.equal(mockDevelopAct("explain", { projectId: pj, workspaceId: "ws_1" }, "model").ok, false);
+    const r = mockDevelopAct("explain", { projectId: pj, workspaceId: "ws_1", range: "main..HEAD" }, "person");
+    assert.ok(r.ok && r.explain, JSON.stringify(r));
+    assert.equal(r.explain.symbols[0].mark, "unexplained");
+    assert.equal(r.untrackedHint, false);
+  });
+});

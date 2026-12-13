@@ -392,7 +392,7 @@ async fn chat_requests_choose_a_library_adapter() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let post = |path: &str, body: serde_json::Value| {
         let c = c.clone();
         let url = format!("{base}{path}");

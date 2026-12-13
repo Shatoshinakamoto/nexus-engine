@@ -1,0 +1,76 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Why bees like blue</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f9f9f9;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      color: #222;
+    }
+    .author {
+      font-size: 0.9em;
+      color: #666;
+      margin-bottom: 10px;
+    }
+    .content {
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .content p {
+      margin-bottom: 10px;
+    }
+    .related {
+      background-color: #f0f0f0;
+      padding: 15px;
+      border-radius: 5px;
+      margin-top: 20px;
+    }
+    .related h2 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+    .related ul {
+      list-style-type: none;
+      padding: 0;
+      margin: 0;
+    }
+    .related li {
+      margin-bottom: 5px;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Why bees like blue</h1>
+    <p class="author">By the garden desk</p>
+    <p class="content">Bees see colour differently from people. Blue and violet flowers stand out to them, which is why lavender is always busy in summer.</p>
+    <p class="content">Plant a few blue flowers near your vegetables to bring more visitors.</p>
+  </div>
+  <div class="related">
+    <h2>Related</h2>
+    <ul>
+      <li><a href="#">Starting a herb bed</a></li>
+      <li><a href="#">Watering in hot weeks</a></li>
+      <li><a href="#">Compost basics</a></li>
+    </ul>
+  </div>
+</body>
+</html>
+```

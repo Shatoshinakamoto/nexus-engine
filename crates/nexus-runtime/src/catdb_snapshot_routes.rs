@@ -19,11 +19,14 @@
 //     partitions are refused by `seal_archive(..., for_sharing = true)`.
 //   - Integrity (CWE-345, CWE-347): snapshot archives are sealed with Ed25519 + SHA-256; remote
 //     fetcher verifies Ed25519 signature against `trusted_keys` and extent SHA-256 before use.
+//   - NTI-106 hybrid post-quantum: the manifest (and the sealed archive) also carry an ML-DSA-65
+//     (FIPS 204) signature over `nexus_pq_sign::hybrid::message("nexus-catdb-snapshot", ...)`;
+//     both must verify. Old (Ed25519-only) manifests still verify unless `NEXUS_REQUIRE_PQ=1`.
 //   - Rate limit & DoS bounds (CWE-400): per-IP minute window capped at `public_rate_limit_rpm`
 //     (429 Too Many Requests), max tracker entries capped at 10,000, HTTP Range requests capped at
 //     MAX_EXTENT_BYTES. Uses peer SocketAddr if available else single shared bucket (anti-spoof).
 //   - Path safety (CWE-22): `validate_db_name` enforced on both `:db` and `:id`.
-// Dependencies: axum, serde, serde_json, ring, sha2, hex, nexus_catdb, reqwest.
+// Dependencies: axum, serde, serde_json, ring, sha2, hex, nexus_catdb, reqwest, nexus-pq-sign.
 // =============================================================================
 
 use std::collections::HashMap;
@@ -38,7 +41,6 @@ use axum::extract::{ConnectInfo, Path as AxumPath, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use ring::signature::{KeyPair, UnparsedPublicKey, ED25519};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -71,7 +73,46 @@ static RATE_LIMITER: LazyLock<Mutex<RateState>> =
 pub struct SignedSnapshotManifest {
     pub body: String,
     pub public_key: String,
+    /// Ed25519: over `body` (v1) or over the hybrid message (v2, NTI-106).
     pub signature: String,
+    /// v2 only (NTI-106): `ml-dsa-65`; the three pq fields are present together or not at all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_alg: Option<String>,
+    /// v2 only: ML-DSA-65 public key, 3,904 lowercase hex characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_public_key: Option<String>,
+    /// v2 only: ML-DSA-65 signature over the hybrid message, 6,618 lowercase hex characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature: Option<String>,
+}
+
+/// Hybrid signature domain label of public snapshot manifests (inside the signed message; NTI-106).
+pub const SNAPSHOT_SIG_DOMAIN: &str = "nexus-catdb-snapshot";
+
+/// Checks a manifest's signatures (v1 Ed25519 over `body`, or v2 hybrid) under `policy` (NTI-106).
+///
+/// Errors: `bad_archive` (malformed or bad signature), `pq_required` (v1 while the policy asks for v2).
+/// Trust in the returned publisher key stays with the caller.
+pub fn verify_manifest_signatures(
+    env: &SignedSnapshotManifest,
+    policy: nexus_pq_sign::Policy,
+) -> Result<nexus_pq_sign::Checked, CatDbError> {
+    nexus_pq_sign::hybrid::verify(
+        SNAPSHOT_SIG_DOMAIN,
+        nexus_pq_sign::Presented {
+            public_key: &env.public_key,
+            signature: &env.signature,
+            pq_alg: env.pq_alg.as_deref(),
+            pq_public_key: env.pq_public_key.as_deref(),
+            pq_signature: env.pq_signature.as_deref(),
+        },
+        env.body.as_bytes(),
+        policy,
+    )
+    .map_err(|r| match r {
+        nexus_pq_sign::Refusal::PqRequired => CatDbError("pq_required"),
+        _ => CatDbError("bad_archive"),
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -287,11 +328,17 @@ pub fn publish_snapshot(models_dir: &Path, db: &str) -> Result<Value, CatDbError
     };
     let body_json = serde_json::to_string(&body).map_err(|_| CatDbError("encode"))?;
     let kp = load_or_create_key(&key_dir)?;
-    let sig = kp.sign(body_json.as_bytes());
+    // NTI-106: hybrid v2, Ed25519 + ML-DSA-65 over the same domain-separated bytes.
+    let pq = nexus_catdb::lesson_bundle::load_or_create_pq_key(&key_dir)?;
+    let s = nexus_pq_sign::hybrid::sign(SNAPSHOT_SIG_DOMAIN, &kp, Some(&pq), body_json.as_bytes())
+        .map_err(|_| CatDbError("bad_key"))?;
     let env = SignedSnapshotManifest {
         body: body_json,
-        public_key: hex::encode(kp.public_key().as_ref()),
-        signature: hex::encode(sig.as_ref()),
+        public_key: s.public_key,
+        signature: s.signature,
+        pq_alg: s.pq_alg,
+        pq_public_key: s.pq_public_key,
+        pq_signature: s.pq_signature,
     };
     let env_bytes = serde_json::to_vec_pretty(&env).map_err(|_| CatDbError("encode"))?;
     let mpath = out_dir.join("manifest.json");
@@ -485,16 +532,10 @@ pub async fn fetch_and_verify_remote_extent(
         .await
         .map_err(|_| CatDbError("bad_archive"))?;
 
-    if env.public_key.len() != 64 || env.signature.len() != 128 {
-        return Err(CatDbError("bad_archive"));
-    }
-    let pk = hex::decode(&env.public_key).map_err(|_| CatDbError("bad_archive"))?;
-    let sig = hex::decode(&env.signature).map_err(|_| CatDbError("bad_archive"))?;
-    // SECURITY: verify Ed25519 signature over raw `body` BEFORE parsing JSON (CWE-347).
-    UnparsedPublicKey::new(&ED25519, &pk)
-        .verify(env.body.as_bytes(), &sig)
-        .map_err(|_| CatDbError("bad_archive"))?;
-    let pk_lc = env.public_key.to_ascii_lowercase();
+    // SECURITY: verify the signature(s) over raw `body` BEFORE parsing JSON (CWE-347); in v2 the
+    // Ed25519 AND the ML-DSA-65 signature must both verify (NTI-106).
+    let checked = verify_manifest_signatures(&env, nexus_pq_sign::Policy::from_env())?;
+    let pk_lc = checked.public_key;
     if !trusted_keys.iter().any(|k| k.eq_ignore_ascii_case(&pk_lc)) {
         return Err(CatDbError("untrusted_publisher"));
     }

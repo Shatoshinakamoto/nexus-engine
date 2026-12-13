@@ -224,7 +224,7 @@ async fn real_vision_model_reads_a_picture_injected_over_http() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let mut resp = client
         .post(format!("{base}/api/chat"))
         .json(&serde_json::json!({

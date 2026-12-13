@@ -1,0 +1,13 @@
+PASS both calls are held (202) (202, 202)
+PASS the gateway token cannot list held calls
+PASS the approver token lists them (200) (200)
+PASS the saved list holds neither token
+PASS the desktop parser reads the real list (Rust test) (exit 0)
+PASS approve answers 200
+PASS the waiting caller runs the approved call once (200) (200)
+PASS the approval is used once (403 again)
+PASS decline answers 200
+PASS a declined call cannot run (403)
+PASS a call no longer waiting answers 404 (the desktop shows 'no longer waiting') (404)
+PASS nothing is left waiting
+12/12 checks passed

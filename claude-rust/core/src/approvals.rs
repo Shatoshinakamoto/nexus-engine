@@ -548,9 +548,11 @@ pub(crate) mod testdialog {
     use super::*;
     use std::sync::Mutex;
 
-    /// Answers with a fixed value after a delay, or never; records every question.
+    /// Answers with a fixed value after a delay, or never; records every question. Answers in `queue` (NTI-78:
+    /// a run that asks several times) are used first, in order.
     pub struct ScriptedDialog {
         pub answer: Mutex<Option<bool>>,
+        pub queue: Mutex<std::collections::VecDeque<bool>>,
         pub delay: Duration,
         pub asked: Mutex<Vec<DialogQuestion>>,
     }
@@ -559,6 +561,7 @@ pub(crate) mod testdialog {
         pub fn new(answer: Option<bool>, delay: Duration) -> Arc<Self> {
             Arc::new(ScriptedDialog {
                 answer: Mutex::new(answer),
+                queue: Mutex::new(Default::default()),
                 delay,
                 asked: Mutex::new(vec![]),
             })
@@ -568,7 +571,8 @@ pub(crate) mod testdialog {
     impl DialogPort for ScriptedDialog {
         fn confirm(&self, question: DialogQuestion) -> BoxFuture<bool> {
             self.asked.lock().unwrap().push(question);
-            let answer = *self.answer.lock().unwrap();
+            let queued = self.queue.lock().unwrap().pop_front();
+            let answer = queued.or(*self.answer.lock().unwrap());
             let delay = self.delay;
             Box::pin(async move {
                 tokio::time::sleep(delay).await;

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cf6015357e87222eec819b6a2550a182c6800923f207055e964497814ac6d0c8",
+   "size": 1937
+  },
+  "artifacts/model.sha256": {
+   "sha256": "b344e014cf13e77f2e13bfbf9d6cf8d31368ab447f68c5ba8bab33bf4563f7ae",
+   "size": 118
+  },
+  "command.txt": {
+   "sha256": "c1929c689f5cae2797a75351f88e4ee4feb53aad8bd09cff4e821667e58d2ea7",
+   "size": 249
+  },
+  "environment.md": {
+   "sha256": "cdc9810821fe95209f62d87d5f4caf3f274a20a1206952083533763657a8c556",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "2c7fc142584b3f420d2485927217d720846f3cf6d4e7b613e0181d884bbc4ea4",
+   "size": 1156
+  },
+  "results/report.json": {
+   "sha256": "4af6de4f9fd6c12c7dea9272cd0581cb736b72f97f6daec9e7564856d9c8864c",
+   "size": 15634
+  },
+  "results/summary.txt": {
+   "sha256": "5943d325dbff96bf94c35b0de4fa9f72d97f91976e84b2da2cb00e450d633599",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9f1e2fa14f5fc767a626c71c6c47bca8b602047d1155c34a61046cb837896cee",
+  "run_id": "2026-12-12_225848Z_ocr-study_51fa454"
+ },
+ "run": {
+  "area": "front-matter-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a54c17cedb0d87d131365b621086bbfc4749db4f",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:22:58Z",
+  "dirty": false,
+  "duration_s": 430.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_232258Z_front-matter-study_a54c17c",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-60 front matter: rules vs local Qwen2.5-1.5B vs model+grounding",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

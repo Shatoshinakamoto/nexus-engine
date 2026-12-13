@@ -12,6 +12,8 @@
 //!  - Only programs from the validated settings run, without a shell, bound to 127.0.0.1 (crate::launch reserves
 //!    the bind flags; CWE-78, NIST SC-7). Secrets are resolved from the key store only at start time and never
 //!    logged (CWE-532, CWE-798); the gateway token is 32 CSPRNG bytes held in memory for this session only.
+//!    NTI-86: the gateway's approver token (owner approvals, `/v1/approvals`) is another 32 CSPRNG bytes, also memory
+//!    only, never given to the proxy or the window, so the caller of a tool can never approve its own call (NIST AC-5).
 //!  - Never stops a process it did not start: a service that already answers on its port is "external" unless
 //!    the orphan check proves it is this app's own child from the last session (CWE-283).
 //!  - Bounded restarts (crash-loop guard), bounded logs, fixed timeouts (CWE-400).
@@ -457,6 +459,9 @@ pub struct Supervisor {
     ollama: Mutex<Option<AbortHandle>>,
     /// One gateway token per app session, shared by the proxy and the gateway (never written to disk).
     gateway_token: String,
+    /// NTI-86: one approver token per app session for the gateway's owner approvals; only the gateway and this
+    /// shell hold it (never the proxy, the window or a file).
+    approver_token: String,
     versions: Mutex<HashMap<String, Option<String>>>,
     pids: Mutex<Vec<(ServiceKind, PidRecord)>>,
     pid_writes: tokio::sync::Mutex<()>,
@@ -480,6 +485,8 @@ impl Supervisor {
     ) -> Result<Arc<Self>, &'static str> {
         // SECURITY: 32 bytes from the OS CSPRNG, memory only (CWE-330, CWE-798).
         let gateway_token = random_hex(32)?;
+        // SECURITY: a separate secret for approvals, so the token that calls tools cannot approve them (NIST AC-5).
+        let approver_token = random_hex(32)?;
         let cfg = host.config();
         let slots = ServiceId::ALL
             .iter()
@@ -511,11 +518,18 @@ impl Supervisor {
             disposed: AtomicBool::new(false),
             ollama: Mutex::new(None),
             gateway_token,
+            approver_token,
             versions: Mutex::new(HashMap::new()),
             pids: Mutex::new(vec![]),
             pid_writes: tokio::sync::Mutex::new(()),
             next_gen: AtomicU64::new(0),
         }))
+    }
+
+    /// NTI-86: the approver token for the gateway's `/v1/approvals` routes, for the shell's own calls (crate::bridge
+    /// `gatewayApprovals.*`). Never sent to the window.
+    pub fn approver_token(&self) -> &str {
+        &self.approver_token
     }
 
     fn lock(&self) -> MutexGuard<'_, Vec<Slot>> {
@@ -957,6 +971,7 @@ impl Supervisor {
             let secret_values = LaunchSecrets {
                 gateway_token: Some(self.gateway_token.clone()),
                 resolve_secret: Some(&resolve),
+                approver_token: Some(self.approver_token.clone()),
             };
             build_launch_plan(&cfg, kind, &paths, &secret_values, false)
         };

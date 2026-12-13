@@ -19,6 +19,7 @@ Gateway security settings are constructor options, not process environment varia
 | `NEXUS_MOCK_TOOLS` | unset | Opts in to deterministic local mock tool adapters with `1` or `true`; independent of mock Ollama mode. Do not use their responses as proof of live tool behavior. |
 | `NEXUS_TOKEN_BUDGET` | `2048` | Active prompt/working-memory token budget. |
 | `NEXUS_AIRLOCK_THRESHOLD` | `250` | Tool output threshold above which the Airlock archives the payload. |
+| `NEXUS_AIRLOCK_FOLD` | unset (off) | `1` turns on query-aware folding (`NTI-8`): an intercepted tool output is shown as the lines matching the ask (250-token budget) instead of the Concept Map; the raw output is still archived. See [nexus-airlock](../features/nexus-airlock.md#query-aware-folding-opt-in-nti-8-added-2026-12-12). |
 | `NEXUS_TOP_K_TOOLS` | `5` | Maximum number of ToolCards routed per turn. |
 
 Command-line flags take precedence over the corresponding host, port, upstream URL,
@@ -212,3 +213,28 @@ variables in this version.
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
 | `NEXUS_LMSTUDIO_API` | nexus-runtime `/api/v1/*` routes and the `/llm`, `/embedding`, `/system` WebSocket namespaces (read on every request and upgrade) | unset (off: every route answers 404 `not_enabled`) | `1` = on; anything else off | Turns on LM Studio's REST shape and the LM Studio SDK WebSocket subset (NTI-79) next to the OpenAI and Ollama routes (NIST CM-7: off unless asked). On the sockets, a browser `Origin` that is not local is refused (CWE-1385) and, with `NEXUS_MANAGEMENT_TOKEN` set, the SDK must send it as `clientPasskey` or as an `sk-lm-<8>:<20>` `apiToken` (CWE-306). Load, unload and download stay management routes (token, local Host and same-origin checks, CWE-306); chat is inference like `/v1/chat/completions`. Client-named MCP servers are refused (CWE-918). Stateful chats are kept in memory only, bounded and expiring. Secure default: unset. [feature page](../features/lmstudio-api.md) |
+
+## Added 2026-12-12 (site learning "render JavaScript", `NTI-11`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_RENDER_BIN` | nexus-runtime site learning and `nexus-sitelearn` (when the learner opens) | unset: `nexus-render` next to the running program | absolute path of the `nexus-render` helper ([command](../commands/nexus-render.md)) | A relative value is ignored; `PATH` is never searched (CWE-426) |
+| `NEXUS_CHROMIUM` | same | unset: "render JavaScript" unavailable (`render_unavailable`) | absolute path of Chromium, Chrome or chrome-headless-shell | The browser runs the site's scripts in its own sandbox, behind the broker's egress proxy (allow-list + public addresses only) with writes refused; point it only at a browser build you trust |
+| `NEXUS_RENDER_NO_SANDBOX` | same | unset | `1` = ask for Chromium without its sandbox | SECURITY-WARNING: INSECURE — DEV ONLY. The helper honours it only when it runs as root (throw-away containers, where Chromium will not start otherwise); as any other user the render is refused (`render-no-sandbox-refused`) |
+
+## Added 2026-12-13 (NEXUS Desktop browser agent, `NTI-78`)
+
+Read by the NEXUS Desktop core (`claude-rust/core/src/browse_bridge.rs`) when Tools › Browser agent starts a run.
+None of them reaches the `nexus-browse` program: it starts with a cleared environment and gets its values as flags.
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_BROWSE_BIN` | NEXUS Desktop, `browse.start` | unset: `nexus-browse` next to the app, in its `bin/` folder, or in absolute `PATH` folders | absolute path of `nexus-browse` | A relative value or a path that is not a file finds nothing (CWE-426); point it only at a build you trust, because the program gets the person's task and sites ([feature page](../features/browser-agent.md#desktop-tools--browser-agent-nti-78)) |
+| `NEXUS_CHROMIUM` | NEXUS Desktop, `browse.start` (also `nexus-browse`, site learning; see above) | unset: `chromium`, `chromium-browser`, `google-chrome` or `chrome-headless-shell` in absolute `PATH` folders | absolute path of Chromium, Chrome or chrome-headless-shell | Set but unusable = no browser (the desktop does not fall back to `PATH`); use a current build, the browser is the main attack surface |
+| `NEXUS_BROWSE_NO_SANDBOX` | NEXUS Desktop, `browse.start` | unset | `1` = pass `--insecure-no-sandbox` | SECURITY-WARNING: INSECURE — DEV ONLY. Honoured only when the desktop runs as root (a throw-away container, where Chromium will not start otherwise); ignored for any other user |
+
+## Added 2026-12-13 (hybrid post-quantum signatures, `NTI-106`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_REQUIRE_PQ` | every verifier of lesson bundles, `.dbar` archives, catdb snapshot manifests, site bundles and embodied packs (`nexus_pq_sign::Policy::from_env`, read on each verification): nexus-runtime, nexus-catdb, nexus-sitelearn, nexus-embodb | unset (off) | `1`, `true`, `yes`, `on` = on; unset, empty, `0`, `false`, `no`, `off` = off; **any other value = on** (fail closed) | On: Ed25519-only (v1) files are refused with `pq_required`, so only hybrid Ed25519 + ML-DSA-65 files are accepted (FIPS 204, CWE-757). Recommended: on once every peer runs a build from 2026-12-13 or later. A swarm peer that still sends v1 files is ignored, not struck. `.nxu` updates use their own `require_pq` setting ([post-quantum-tls](../features/post-quantum-tls.md)). [Feature page](../features/hybrid-signatures.md). |

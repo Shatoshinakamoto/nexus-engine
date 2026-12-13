@@ -20,7 +20,7 @@
 //     database drivers (fail closed, see docs/features/federation.md).
 //   - CWE-1427 / OWASP LLM01: results are labelled untrusted data when they reach the model.
 //   - NIST SP 800-53 AC-3, AC-6, SC-7, SI-10, AU-2 (every call is recorded in the in-memory audit trail).
-// Dependencies: duckdb (bundled, exact pin), arrow (IPC only), postgres, mysql (rustls-tls-ring, unused until a
+// Dependencies: duckdb (bundled, exact pin), arrow (IPC only), postgres, mysql (rustls-tls with aws-lc-rs since NTI-92, unused until a
 //          TLS path is enabled), sha2, serde_json, thiserror. Why: vetted drivers instead of home-made wire code.
 // =============================================================================
 

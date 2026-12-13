@@ -606,7 +606,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let r = rt.block_on(download_pinned(&spec, &client));
         assert!(matches!(r, Err(ArtexError::Disabled(_))));
     }

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "92dd97a6d31ace3ea30514ded342102b68245f80363491b6a7c69fa2d77d282b",
+   "size": 1798
+  },
+  "artifacts/nti65_run1_input.json": {
+   "sha256": "1d56c6568cf538ad4c54946c6f4c1d633e82954b865bf14f3c7728d0802b9a41",
+   "size": 20208
+  },
+  "command.txt": {
+   "sha256": "74a3a82382f3b266b181f0671d173d60eb45fe843c1762d906913c9a6298cbbe",
+   "size": 374
+  },
+  "environment.md": {
+   "sha256": "9805d42ec0568de9d6ad28ea2ef6755bbd0a7acfbc994ffeebfbe3ac4a107977",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "277931e3e7ef4d811ff14d08de09b66409cee6f9c0598236321f2fbccb2d9546",
+   "size": 3008
+  },
+  "results/nti65_attr2.json": {
+   "sha256": "4dca7c07b86e690be3032f5a7c527e5bf0fc54be9325cda5fafead7c41ef79db",
+   "size": 9822
+  },
+  "results/summary.txt": {
+   "sha256": "ae777f34560d5b2cf655ccb73b6e723555ad0574fbfabf457e48973320d3f42a",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "79993d857b488a3b7e70700e3d6f0984386beae894b2b50b4752caa7329317e4",
+  "run_id": "2026-12-12_233654Z_notebook-study_ba9cbd4"
+ },
+ "run": {
+  "area": "notebook-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "237e760eba4aec9c49b1c70f9c11268d63ad2eb1",
+  "count_unit": "packages",
+  "date_utc": "2026-12-12T23:57:22Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_235722Z_notebook-study_237e760",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-65 notebook: system-side citation attribution on the recorded model answers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

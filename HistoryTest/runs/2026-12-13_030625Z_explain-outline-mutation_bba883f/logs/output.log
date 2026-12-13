@@ -1,0 +1,29 @@
+checked crates/nexus-pq-sign/src/key_file.rs:lock_new_dir caught True
+checked crates/nexus-pq-sign/src/key_file.rs:create_private caught True
+checked crates/nexus-pq-sign/src/key_file.rs:check_private caught True
+checked crates/nexus-pq-sign/src/hybrid.rs:Policy::from_env caught True
+checked crates/nexus-pq-sign/src/hybrid.rs:Refusal::code survived False
+checked crates/nexus-pq-sign/src/hybrid.rs:message caught True
+checked crates/nexus-pq-sign/src/hybrid.rs:sign caught False
+checked crates/nexus-pq-sign/src/hybrid.rs:verify caught True
+checked crates/nexus-pq-sign/src/mldsa.rs:key_path_beside caught True
+checked crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret] caught True
+checked crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret] caught True
+checked crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret] caught False
+checked crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::key_id caught True
+checked crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret] caught True
+checked crates/nexus-pq-sign/src/mldsa.rs:key_id caught True
+checked crates/nexus-pq-sign/src/mldsa.rs:verify_hex caught True
+reached crates/nexus-pq-sign/src/hybrid.rs:is_lower_hex caught False
+reached crates/nexus-pq-sign/src/hybrid.rs:domain_ok caught False
+reached crates/nexus-pq-sign/src/mldsa.rs:is_lower_hex caught False
+assumed crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::fmt survived False
+reached crates/nexus-pq-sign/src/mldsa.rs:is_public_key_hex caught False
+reached crates/nexus-pq-sign/src/mldsa.rs:key_id_hex caught False
+reached crates/nexus-pq-sign/src/mldsa.rs:is_signature_hex caught False
+reached crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret] caught False
+{"checked": {"mutants": 16, "caught": 15, "caught_by_named": 13}, "reached": {"mutants": 7, "caught": 7, "caught_by_named": 0}, "assumed": {"mutants": 1, "caught": 0, "caught_by_named": 0}, "unexplained": {"mutants": 0, "caught": 0, "caught_by_named": 0}}
+{"checked": {"mutants": 16, "caught": 15, "caught_by_named": 13}, "reached": {"mutants": 7, "caught": 7, "caught_by_named": 0}, "assumed": {"mutants": 1, "caught": 0, "caught_by_named": 0}, "unexplained": {"mutants": 0, "caught": 0, "caught_by_named": 0}}
+checked+reached: 22/23 caught = 95.7%; gate >= 90%: PASS
+not caught: checked crates/nexus-pq-sign/src/hybrid.rs:Refusal::code survived
+not caught: assumed crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::fmt survived

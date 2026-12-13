@@ -119,6 +119,11 @@ pub trait ServicesPort: Send + Sync {
     fn restart(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
     /// "Left running from last session: Keep" (PR 4c).
     fn keep(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
+    /// NTI-86: the approver token the gateway was started with in this session, for `gatewayApprovals.*`. None when
+    /// the shell has none (the default), so those methods then refuse. Never sent to the window.
+    fn approver_token(&self) -> Option<String> {
+        None
+    }
 }
 
 impl ServicesPort for Arc<Supervisor> {
@@ -143,6 +148,9 @@ impl ServicesPort for Arc<Supervisor> {
     fn keep(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>> {
         let sup = Arc::clone(self);
         Box::pin(async move { Supervisor::keep(&sup, id.as_ref()).await })
+    }
+    fn approver_token(&self) -> Option<String> {
+        Some(Supervisor::approver_token(self).to_string())
     }
 }
 
@@ -371,6 +379,8 @@ pub struct Bridge {
     workspaces: Arc<Workspaces>,
     /// Connections changes run one at a time, so a confirmation always applies to the list it was shown for.
     connections_turn: tokio::sync::Mutex<()>,
+    /// Hugging Face download manager (plan NTI-32), created on first use (crate::hub_bridge).
+    hub: std::sync::OnceLock<Arc<crate::hub_downloads::Downloads>>,
 }
 
 impl Bridge {
@@ -388,6 +398,7 @@ impl Bridge {
             offered: crate::updates::Offered::default(),
             workspaces: Arc::new(Workspaces::default()),
             connections_turn: tokio::sync::Mutex::new(()),
+            hub: std::sync::OnceLock::new(),
         })
     }
 
@@ -619,6 +630,13 @@ impl Bridge {
             "docs.act" => self.docs_act(&p).await,
             // Agents library (NTI-56): the imported roster, read-only data.
             "roster.get" => self.roster_get(&p).await,
+            // NTI-88: usage panel (read-only). NTI-89: chat Run button (native dialog first, sandbox only).
+            "usage.summary" => self.usage_summary(&p).await,
+            "code.run" => self.code_run(&p).await,
+            // NTI-78: the browser agent from the desktop (native "Start" and per-action dialogs, one run).
+            "browse.start" => self.browse_start(&p).await,
+            "browse.status" => self.browse_status().await,
+            "browse.stop" => self.browse_stop().await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
             "quality.head" => self.audit_head(&p).await,
@@ -630,6 +648,23 @@ impl Bridge {
             // Web search and page reading (plan DEV-26): behind the Connections switch.
             "web.search" => self.web_search(&p).await,
             "web.fetch" => self.web_fetch(&p).await,
+            // LM Studio-style model management (plan NTI-31..37, 2026-12-12; crate::hub_bridge).
+            "hub.search" => self.hub_search(&p).await,
+            "hub.repo" => self.hub_repo(&p).await,
+            "hub.card" => self.hub_card(&p).await,
+            "hub.download" => self.hub_download(&p).await,
+            "hub.downloads" => Ok(self.hub_downloads()),
+            "hub.control" => self.hub_control(&p).await,
+            "hub.shelf" => Ok(self.hub_shelf()),
+            "hub.fit" => self.hub_fit(&p).await,
+            "modelPrefs.get" => self.model_prefs_get().await,
+            "modelPrefs.set" => self.model_prefs_set(&p).await,
+            "models.load" => self.models_load(&p).await,
+            "models.eject" => self.models_eject(&p).await,
+            "models.loaded" => self.models_loaded().await,
+            "models.estimate" => self.models_estimate(&p).await,
+            "system.stats" => Ok(crate::sysstats::read()),
+            "localMcp.fromLink" => self.local_mcp_from_link(&p).await,
 
             // Connections (desktop plan P26): other services the person added, behind their own switch.
             "connections.list" => match self.connections_state().await {
@@ -647,6 +682,9 @@ impl Bridge {
             "mcp.call" if local_target(&p) => self.local_call(&p).await,
             "mcp.tools" => self.mcp_tools(&p).await,
             "mcp.call" => self.mcp_call(&p).await,
+            // NTI-86: held gateway calls; approving always goes through the native dialog.
+            "gatewayApprovals.list" => self.gateway_approvals_list().await,
+            "gatewayApprovals.decide" => self.gateway_approvals_decide(&p).await,
             "voice.arm" => self.voice_arm(&p).await,
             "voice.transcribe" => self.voice_transcribe(&p).await,
             "voice.speak" => self.voice_speak(&p).await,
@@ -1878,6 +1916,12 @@ mod coord_bridge;
 // NTI-56: Agents library (roster.get), read-only.
 #[path = "roster_bridge.rs"]
 mod roster_bridge;
+// NTI-88 / NTI-89: usage.summary and code.run.
+#[path = "usage_run_bridge.rs"]
+mod usage_run_bridge;
+// NTI-78: browser agent runs (nexus-browse --approval-pipe); remove with its three match arms to drop it.
+#[path = "browse_bridge.rs"]
+mod browse_bridge;
 
 // Documenter panel (plan DOC-10); remove with its two match arms to drop it.
 #[path = "docs_bridge.rs"]
@@ -1892,11 +1936,18 @@ mod github_bridge;
 // Web search and page reading for Develop chats (plan DEV-26); remove with its two match arms to drop it.
 #[path = "web_bridge.rs"]
 mod web_bridge;
+// LM Studio-style model management (plan NTI-31..37, 2026-12-12).
+#[path = "hub_bridge.rs"]
+mod hub_bridge;
 
 // Connectors: remote MCP servers with token or OAuth sign-in (owner request 2026-12-06); remove with its four
 // match arms and the Mcp kind to drop it.
 #[path = "mcp_bridge.rs"]
 mod mcp_bridge;
+
+// NTI-86: the MCP gateway's held tool calls in Activity; remove with its two match arms to drop it.
+#[path = "gateway_approvals_bridge.rs"]
+mod gateway_approvals_bridge;
 
 // Local connectors: MCP programs started on this computer over stdio (plan DEV-36); remove with its six match
 // arms, crate::mcp_stdio and the `local-connectors` vault slot to drop it.
@@ -1988,6 +2039,9 @@ mod tests {
                 .push(format!("keep:{}", crate::js::js_to_string(id.as_ref())));
             let s = self.list.lock().unwrap()[0].clone();
             Box::pin(async move { Ok(s) })
+        }
+        fn approver_token(&self) -> Option<String> {
+            Some("a".repeat(64))
         }
     }
 
@@ -3902,7 +3956,7 @@ mod tests {
         let cid = ck["value"]["id"].as_str().unwrap().to_string();
         assert_eq!(ck["value"]["source"], "model");
         // The model actor cannot approve, run, scan or import.
-        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows"] {
+        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain"] {
             assert_eq!(code(&s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
         }
         s.answers(Some(true));
@@ -3930,6 +3984,74 @@ mod tests {
         assert_eq!(imp["value"]["added"], 1, "{imp}");
         let scan = s.ok("develop.act", json!({"action": "creditScan", "payload": {"workspaceId": ws}})).await;
         assert_eq!(scan["scan"]["findings"][0]["url"], "https://github.com/ggml-org/ggml");
+        // NTI-82: converge reads the attached folder and adds what is left; a model needs an open Bypass window.
+        let item = json!({"action": "itemAdd", "payload": {"projectId": pj, "title": "Engine", "detail": "file: no/such/file.rs"}});
+        assert_eq!(s.ok("develop.act", item).await["ok"], true);
+        let as_model = json!({"action": "converge", "as": "model", "payload": {"projectId": pj, "workspaceId": ws}});
+        assert_eq!(code(&s.ok("develop.act", as_model).await), "E_BAD_REQUEST");
+        let bad_opt = json!({"action": "converge", "payload": {"projectId": pj, "workspaceId": ws, "dryRun": "yes"}});
+        assert_eq!(code(&s.ok("develop.act", bad_opt).await), "E_BAD_REQUEST");
+        let person = json!({"action": "converge", "payload": {"projectId": pj, "workspaceId": ws}});
+        let cv = s.ok("develop.act", person).await;
+        let missing = &cv["converge"]["left"][0]["missing"][0];
+        assert_eq!(cv["converge"]["added"], 1, "{cv}");
+        assert_eq!(missing["line"], "file: no/such/file.rs", "{cv}");
+        // NTI-108: explain reads the attached folder's changes; a model needs an open Bypass window; ranges that
+        // look like options and folders that are not git repositories are refused before git starts.
+        let ex_model = json!({"action": "explain", "as": "model", "payload": {"projectId": pj, "workspaceId": ws}});
+        assert_eq!(code(&s.ok("develop.act", ex_model).await), "E_BAD_REQUEST");
+        let not_git = s
+            .ok(
+                "develop.act",
+                json!({"action": "explain", "payload": {"workspaceId": ws}}),
+            )
+            .await;
+        assert_eq!(code(&not_git), "E_BAD_REQUEST");
+        let bad_range = json!({"action": "explain", "payload": {"workspaceId": ws, "range": "--output=/tmp/x"}});
+        assert_eq!(code(&s.ok("develop.act", bad_range).await), "E_BAD_REQUEST");
+        let bad_type = json!({"action": "explain", "payload": {"workspaceId": ws, "range": 7}});
+        assert_eq!(code(&s.ok("develop.act", bad_type).await), "E_BAD_REQUEST");
+        // git only on this test's own scratch folder, with an empty HOME and no system config.
+        let git = |args: &[&str]| {
+            std::process::Command::new("git")
+                .args(args)
+                .current_dir(&project)
+                .env_clear()
+                .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+                .env("HOME", &project)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_AUTHOR_NAME", "t")
+                .env("GIT_AUTHOR_EMAIL", "t@invalid")
+                .env("GIT_COMMITTER_NAME", "t")
+                .env("GIT_COMMITTER_EMAIL", "t@invalid")
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        };
+        if git(&["init", "-q"]) && git(&["add", "."]) && git(&["commit", "-qm", "base"]) {
+            std::fs::write(project.join("a.rs"), "pub fn lonely_helper() -> u32 {\n    7\n}\n").unwrap();
+            let ex = s
+                .ok(
+                    "develop.act",
+                    json!({"action": "explain", "payload": {"workspaceId": ws}}),
+                )
+                .await;
+            assert_eq!(ex["explain"]["symbols"][0]["name"], "lonely_helper", "{ex}");
+            assert_eq!(ex["explain"]["symbols"][0]["mark"], "unexplained", "{ex}");
+            assert_eq!(ex["untrackedHint"], true);
+            let r = s
+                .ok(
+                    "develop.act",
+                    json!({"action": "explain", "payload": {"workspaceId": ws, "range": "HEAD"}}),
+                )
+                .await;
+            assert_eq!(r["ok"], true, "{r}");
+            assert_eq!(r["explain"]["symbols"].as_array().map(Vec::len), Some(0), "{r}");
+        } else {
+            eprintln!("git not available: explain part skipped");
+        }
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.checkRun"), "the run is in the activity log");
     }
@@ -3960,6 +4082,12 @@ mod tests {
         let h = s.ok("quality.head", json!({"id": ws})).await;
         assert_eq!(h["ok"], true, "{h}");
         assert_eq!(h["gitignored"], false, "{h}");
+        // NTI-38: a folder without .git has no branch; with `ref: refs/heads/main` the footer gets "main".
+        assert!(h["branch"].is_null(), "{h}");
+        std::fs::create_dir_all(project.join(".git")).unwrap();
+        std::fs::write(project.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        assert_eq!(s.ok("quality.head", json!({"id": ws})).await["branch"], "main");
+        std::fs::remove_dir_all(project.join(".git")).unwrap();
         let g = s.ok("quality.gitignore", json!({"id": ws})).await;
         assert_eq!(g["added"], true, "{g}");
         assert_eq!(s.ok("quality.head", json!({"id": ws})).await["gitignored"], true);
@@ -3988,6 +4116,62 @@ mod tests {
         assert!(one["profile"]["wrapped"].as_str().unwrap().contains("cannot grant tools"), "{one}");
         assert_eq!(one["profile"]["command"], "nexus --agent engineering-x");
         assert_eq!(code(&s.ok("roster.get", json!({"slug": "../etc"})).await), "E_BAD_REQUEST");
+    }
+
+    #[tokio::test]
+    async fn usage_summary_reads_fixed_files_and_refuses_bad_input() {
+        // NTI-88: no sessions -> zero totals; bad days and a damaged prices file are refused with fixed texts.
+        let s = setup("bridge-usage", vec![]);
+        let r = s.ok("usage.summary", json!({})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(r["days"], 30);
+        assert_eq!(r["pricesFile"], false);
+        assert_eq!(code(&s.ok("usage.summary", json!({"days": -1})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("usage.summary", json!({"days": "7"})).await), "E_BAD_REQUEST");
+        std::fs::create_dir_all(s.dir.join("cli")).unwrap();
+        std::fs::write(s.dir.join("cli/prices.json"), "{not json").unwrap();
+        let bad = s.ok("usage.summary", json!({"days": 7})).await;
+        assert_eq!(code(&bad), "E_BAD_REQUEST");
+        assert!(!bad["error"].as_str().unwrap().contains(s.dir.to_str().unwrap()), "no paths in errors");
+    }
+
+    #[tokio::test]
+    async fn code_run_asks_first_and_runs_only_in_the_sandbox() {
+        // NTI-89: bad input is refused before the dialog; a declined dialog runs nothing; an allowed block runs in
+        // the sandbox (skipped when this machine has no sandbox: then the run is refused, never run unisolated).
+        let s = setup("bridge-coderun", vec![]);
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "ruby", "code": "puts 1"})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "  "})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "x", "allowNet": "yes"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), 0, "nothing asked for refused input");
+        let marker = s.dir.join("ran.txt");
+        let code_text = format!("open({:?}, 'w').write('x')\nprint(6 * 7)", marker.to_string_lossy());
+        s.answers(Some(false));
+        let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
+        assert_eq!(r["ok"], false, "{r}");
+        assert_eq!(s.asked(), 1);
+        assert!(!marker.exists(), "declined = not run");
+        let detail = s.dialog.asked.lock().unwrap()[0].detail.clone();
+        assert!(detail.contains("Network: off") && detail.contains("print(6 * 7)"), "{detail}");
+        s.answers(Some(true));
+        let r = s.ok("code.run", json!({"lang": "python", "code": "print(6 * 7)"})).await;
+        // NTI-PC-64: Windows has no isolating sandbox yet, so the desktop button must refuse there (fail closed).
+        if cfg!(windows) {
+            assert_eq!(r["ok"], false, "{r}");
+            assert!(r["error"].as_str().unwrap().contains("Job Object"), "{r}");
+            return;
+        }
+        if r["ok"] == false {
+            assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
+            eprintln!("skipped run: {}", r["error"]);
+            return;
+        }
+        assert_eq!(r["passed"], true, "{r}");
+        assert!(r["output"].as_str().unwrap().contains("42"), "{r}");
+        // The block cannot write into the data folder (outside its own folder).
+        let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
+        assert_eq!(r["passed"], false, "{r}");
+        assert!(!marker.exists(), "sandboxed block wrote outside its folder");
     }
     #[tokio::test]
     async fn docs_get_and_act_use_attached_folders_and_opt_in() {
@@ -4075,6 +4259,13 @@ mod tests {
         let run = s.ok("develop.act", json!({"action": "checkRun", "as": "model", "payload": {"id": cid, "workspaceId": ws}})).await;
         assert_eq!(run["run"]["passed"], true, "{run}");
         assert_eq!(code(&s.ok("develop.act", json!({"action": "checkApprove", "as": "model", "payload": {"id": sh}})).await), "E_BAD_REQUEST");
+        // NTI-82: inside the window the model may converge (read-only on the folder; items added as the model).
+        let cv = json!({"action": "converge", "as": "model", "payload": {"projectId": pj, "workspaceId": ws, "dryRun": true}});
+        assert_eq!(s.ok("develop.act", cv).await["converge"]["dryRun"], true);
+        // NTI-108: inside the window the model may ask for the explain outline (read only); this folder is not a git
+        // repository, so the answer is that refusal, not "Only the person can do that".
+        let ex = s.ok("develop.act", json!({"action": "explain", "as": "model", "payload": {"projectId": pj, "workspaceId": ws}})).await;
+        assert_eq!(ex["error"], "this folder is not a git repository", "{ex}");
         // Still person-only inside the window.
         assert_eq!(code(&s.ok("develop.act", json!({"action": "routingSet", "as": "model", "payload": {"mode": "auto"}})).await), "E_BAD_REQUEST");
         // Kill switch: off without a dialog, and the model is refused again.
@@ -4609,5 +4800,589 @@ mod tests {
             assert_eq!(code(&s.ok("coord.export", json!({"projectId": p2})).await), "E_BAD_REQUEST");
             assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
         }
+    }
+
+    #[tokio::test]
+    async fn held_gateway_calls_are_approved_only_in_the_native_dialog() {
+        // NTI-86: the window lists and declines; approving needs the person's yes in the native dialog, which shows
+        // the gateway's own record of the call, whole. The approver token never reaches the window.
+        const ID: &str = "0123456789abcdef0123456789abcdef";
+        let tail = "~".repeat(3000);
+        let held: &'static str = Box::leak(
+            json!({"approvals": [{"id": ID, "server": "fs", "tool": "rm", "arguments": {"path": "notes/old.txt", "tail": tail},
+                   "status": "pending", "created_at": 1, "expires_at": 2}]})
+            .to_string()
+            .into_boxed_str(),
+        );
+        let s = setup("bridge-gateway-held", vec![]);
+        assert_eq!(
+            s.ok("gatewayApprovals.list", json!(null)).await,
+            json!({"ok": true, "enabled": false, "calls": []}),
+            "nothing to read while no tool is set to Ask me first"
+        );
+        assert!(s.http.sent.lock().unwrap().is_empty());
+        let cfg = validate_config(&json!({"services": {"gateway": {"enabled": true}}, "mcp": {
+            "servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}], "allowedTools": ["fs:rm"],
+            "toolPolicies": {"fs:rm": "destructive"}, "approvalTools": ["fs:rm"]}}))
+        .unwrap();
+        s.config.save(&cfg.to_value()).unwrap();
+        assert_eq!(
+            code(&s.ok("gatewayApprovals.list", json!(null)).await),
+            "E_UNAVAILABLE",
+            "gateway stopped"
+        );
+        s.services.list.lock().unwrap()[2].state = ServiceState::Running;
+
+        s.http
+            .replies
+            .lock()
+            .unwrap()
+            .push_back((200, "application/json", held, vec![]));
+        let l = s.ok("gatewayApprovals.list", json!(null)).await;
+        assert_eq!(
+            (l["enabled"].clone(), l["calls"][0]["tool"].clone()),
+            (json!(true), json!("rm"))
+        );
+        assert!(
+            l["calls"][0]["argumentsText"].as_str().unwrap().contains(&tail),
+            "whole arguments"
+        );
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(
+                (sent[0].port, sent[0].method, sent[0].path.as_str()),
+                (21437, "GET", "/v1/approvals")
+            );
+            assert_eq!(
+                sent[0].headers,
+                vec![("authorization".to_string(), format!("Bearer {}", "a".repeat(64)))]
+            );
+        }
+        assert!(
+            !l.to_string().contains(&"a".repeat(64)),
+            "the approver token stays in the shell"
+        );
+
+        // Malformed payloads are refused before the gateway is asked.
+        let before = s.http.sent.lock().unwrap().len();
+        for bad in [
+            json!({"id": "../x", "decision": "approve"}),
+            json!({"id": ID, "decision": "allow"}),
+            json!({"id": ID}),
+        ] {
+            assert_eq!(code(&s.ok("gatewayApprovals.decide", bad).await), "E_BAD_REQUEST");
+        }
+        assert_eq!(s.http.sent.lock().unwrap().len(), before);
+
+        // A call the gateway no longer holds: no dialog.
+        s.http
+            .replies
+            .lock()
+            .unwrap()
+            .push_back((200, "application/json", "{\"approvals\":[]}", vec![]));
+        let gone = s
+            .ok("gatewayApprovals.decide", json!({"id": ID, "decision": "approve"}))
+            .await;
+        assert_eq!((code(&gone), s.asked()), ("E_UNAVAILABLE", 0));
+
+        // Cancel in the dialog: the call is declined at the gateway; nothing is approved.
+        s.answers(Some(false));
+        s.http.replies.lock().unwrap().extend([
+            (200, "application/json", held, vec![]),
+            (200, "application/json", "{}", vec![]),
+        ]);
+        let r = s
+            .ok("gatewayApprovals.decide", json!({"id": ID, "decision": "approve"}))
+            .await;
+        assert_eq!(r["declined"], true);
+        assert_eq!(
+            s.http.sent.lock().unwrap().last().unwrap().body,
+            Some(json!({"id": ID, "decision": "decline"}))
+        );
+
+        // Run once in the dialog: the approval is sent, and the dialog showed the gateway's arguments whole.
+        s.answers(Some(true));
+        let asked_before = s.asked();
+        s.http.replies.lock().unwrap().extend([
+            (200, "application/json", held, vec![]),
+            (200, "application/json", "{}", vec![]),
+        ]);
+        let r = s
+            .ok("gatewayApprovals.decide", json!({"id": ID, "decision": "approve"}))
+            .await;
+        assert_eq!(r, json!({"ok": true, "decision": "approve"}));
+        {
+            let sent = s.http.sent.lock().unwrap();
+            let last = sent.last().unwrap();
+            assert_eq!((last.method, last.path.as_str()), ("POST", "/v1/approvals/decide"));
+            assert_eq!(last.body, Some(json!({"id": ID, "decision": "approve"})));
+            assert_eq!(last.headers[0].1, format!("Bearer {}", "a".repeat(64)));
+        }
+        // The long arguments are paged over more than one dialog page; together the pages hold all of them.
+        let pages: Vec<crate::approvals::DialogQuestion> = s.dialog.asked.lock().unwrap()[asked_before..].to_vec();
+        assert!(pages.len() >= 2, "{pages:?}");
+        assert!(pages.iter().all(|q| q.message == "Let an agent run rm on fs?"));
+        assert_eq!(
+            pages.last().unwrap().allow_label,
+            "Run once",
+            "the yes is offered only on the last page"
+        );
+        assert!(pages[..pages.len() - 1]
+            .iter()
+            .all(|q| q.allow_label == crate::approvals::NEXT_PAGE_LABEL));
+        let shown: String = pages.iter().map(|q| q.detail.as_str()).collect();
+        assert!(shown.contains("notes/old.txt"), "{shown}");
+        assert_eq!(
+            shown.matches('~').count(),
+            3000,
+            "every character of the arguments is in the dialog"
+        );
+
+        // Decline from the window: sent at once, logged without the arguments.
+        s.http.replies.lock().unwrap().extend([
+            (200, "application/json", held, vec![]),
+            (200, "application/json", "{}", vec![]),
+        ]);
+        let r = s
+            .ok("gatewayApprovals.decide", json!({"id": ID, "decision": "decline"}))
+            .await;
+        assert_eq!(r, json!({"ok": true, "decision": "decline"}));
+        let log = s.ok("audit.list", json!({"limit": 20})).await;
+        assert!(log
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["action"] == "gateway.decline" && e["target"] == "fs:rm"));
+        assert!(log
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["action"] == "gateway.approve" && e["decision"] == "allowed"));
+        assert!(!log.to_string().contains("notes/old.txt"), "arguments are never logged");
+
+        // A gateway kept from an earlier session answers 401 to this session's token.
+        s.http
+            .replies
+            .lock()
+            .unwrap()
+            .push_back((401, "application/json", "{}", vec![]));
+        let old = s.ok("gatewayApprovals.list", json!(null)).await;
+        assert!(old["error"].as_str().unwrap().contains("earlier session"), "{old}");
+    }
+
+    /// NTI-78: the browse tests share one run slot and the process-wide NEXUS_BROWSE_BIN, so they run one at a time.
+    static BROWSE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+    /// Writes an executable stand-in for `nexus-browse` (a /bin/sh script that speaks the pipe protocol).
+    #[cfg(unix)]
+    fn fake_browse(dir: &std::path::Path, name: &str, body: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let p = dir.join(name);
+        std::fs::write(&p, format!("#!/bin/sh\n{body}")).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o700)).unwrap();
+        p
+    }
+
+    /// Polls browse.status until the run leaves `asking`/`running` (at most 10 s).
+    #[cfg(unix)]
+    async fn browse_wait(s: &Setup) -> Value {
+        for _ in 0..200 {
+            let r = s.ok("browse.status", json!({})).await;
+            if !matches!(r["run"]["state"].as_str(), Some("asking" | "running")) {
+                return r["run"].clone();
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("the browse run did not end");
+    }
+
+    #[cfg(unix)]
+    fn browse_request() -> Value {
+        json!({
+            "task": "Send the contact form", "hosts": ["shop.test"], "startUrl": "http://shop.test/",
+            "allowHttp": true, "private": [{"host": "shop.test", "address": "127.0.0.1:9"}],
+            "model": "test-model", "maxSteps": 5
+        })
+    }
+
+    /// NTI-78: a run starts only after "Start", each risky action is relayed to the native dialog and the answer
+    /// goes back for that question only; the program gets a fixed argument list and a cleared environment.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn browse_start_asks_first_and_relays_each_answer() {
+        let _g = BROWSE_LOCK.lock().await;
+        let s = setup("bridge-browse", vec![]);
+        let d = s.dir.to_string_lossy().into_owned();
+        let bin = fake_browse(
+            &s.dir,
+            "fake-nexus-browse",
+            &format!(
+                r#"printf '%s\n' "$@" > '{d}/args.txt'
+export -p > '{d}/env.txt'
+echo '{{"type":"approval","n":1,"kind":"form_submit","url":"http://shop.test/contact","element":"[3] button Send","detail":"POST /contact","card":"abcd1234"}}'
+read -r a1
+echo '{{"type":"approval","n":2,"kind":"purchase","url":"http://shop.test/buy","element":"[5] button Buy","detail":"POST /buy","card":"efgh5678"}}'
+read -r a2
+printf '%s\n%s\n' "$a1" "$a2" > '{d}/answers.txt'
+echo '{{"type":"report","report":{{"stop":"done","answer":"sent"}}}}'
+"#
+            ),
+        );
+        std::env::set_var(super::browse_bridge::BIN_ENV, &bin);
+        std::env::set_var(super::browse_bridge::CHROMIUM_ENV, &bin);
+        std::env::set_var("NEXUS_BROWSE_TEST_MARK", "must-not-reach-the-program");
+
+        // A bad request is refused before any dialog.
+        let bad = s.ok("browse.start", json!({"task": "x", "hosts": ["10.0.0.1"]})).await;
+        assert_eq!(code(&bad), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), 0);
+
+        // "Start" declined: nothing runs.
+        s.answers(Some(false));
+        let no = s.ok("browse.start", browse_request()).await;
+        assert_eq!(no["declined"], true, "{no}");
+        assert_eq!(s.asked(), 1);
+        assert_eq!(s.ok("browse.status", json!({})).await["run"]["state"], "declined");
+        assert!(
+            !s.dir.join("args.txt").exists(),
+            "the program must not start without Start"
+        );
+
+        // Start yes, first action yes, second action no.
+        s.dialog.queue.lock().unwrap().extend([true, true, false]);
+        let started = s.ok("browse.start", browse_request()).await;
+        assert_eq!(started["ok"], true, "{started}");
+        let run = browse_wait(&s).await;
+        assert_eq!(run["state"], "done", "{run}");
+        assert_eq!(run["approvalsAsked"], 2);
+        assert_eq!(run["approvalsAllowed"], 1);
+        assert_eq!(run["report"]["answer"], "sent");
+        let answers: Vec<Value> = std::fs::read_to_string(s.dir.join("answers.txt"))
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(
+            answers,
+            vec![json!({"n": 1, "approve": true}), json!({"n": 2, "approve": false})]
+        );
+
+        let asked = s.dialog.asked.lock().unwrap().clone();
+        assert_eq!(asked.len(), 4);
+        assert!(asked[1].message.contains("work on these sites"), "{}", asked[1].message);
+        assert!(
+            asked[1].detail.contains("shop.test = 127.0.0.1:9"),
+            "{}",
+            asked[1].detail
+        );
+        assert!(
+            asked[2].message.contains("send a form on shop.test"),
+            "{}",
+            asked[2].message
+        );
+        assert!(
+            asked[3].message.contains("buy or pay on shop.test"),
+            "{}",
+            asked[3].message
+        );
+        assert_eq!(asked[2].allow_label, "Allow once");
+
+        let args = std::fs::read_to_string(s.dir.join("args.txt")).unwrap();
+        for want in [
+            "--approval-pipe",
+            "--task=Send the contact form",
+            "--allow=shop.test",
+            "--start=http://shop.test/",
+            "--private=shop.test=127.0.0.1:9",
+            "--endpoint=http://127.0.0.1:21436",
+            "--model=test-model",
+            "--max-steps=5",
+        ] {
+            assert!(args.lines().any(|l| l == want), "{want} missing in {args}");
+        }
+        assert!(!args.contains("--insecure-no-sandbox"));
+        let env = std::fs::read_to_string(s.dir.join("env.txt")).unwrap();
+        assert!(
+            !env.contains("must-not-reach") && !env.contains("NEXUS_BROWSE_BIN"),
+            "{env}"
+        );
+
+        // Every start and decision is in the activity log.
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap();
+        assert!(
+            log.contains("browse.start") && log.matches("browse.approve").count() >= 2,
+            "{log}"
+        );
+        std::env::remove_var("NEXUS_BROWSE_TEST_MARK");
+    }
+
+    /// NTI-78: Offline Mode is followed (unreadable = refused), bad program output and malformed questions fail
+    /// closed, a second run is refused while one goes, and Stop ends a run even while its dialog is open.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn browse_runs_fail_closed_and_stop() {
+        let _g = BROWSE_LOCK.lock().await;
+        let s = setup(
+            "bridge-browse-closed",
+            vec![(200, "application/json", "{\"offline_mode\":true}", vec![])],
+        );
+        let d = s.dir.to_string_lossy().into_owned();
+        let leaves = json!({"task": "Read the news", "hosts": ["news.example"], "model": "m"});
+
+        let hang = fake_browse(
+            &s.dir,
+            "hang",
+            r#"echo '{"type":"approval","n":1,"kind":"login","url":"https://news.example/login","element":"Sign in","detail":""}'
+read -r a
+"#,
+        );
+        std::env::set_var(super::browse_bridge::BIN_ENV, &hang);
+        std::env::set_var(super::browse_bridge::CHROMIUM_ENV, &hang);
+
+        // Offline Mode on: the start question says it is a one-time exception.
+        let off = s.ok("browse.start", leaves.clone()).await;
+        assert_eq!(off["declined"], true, "{off}");
+        assert!(s.dialog.asked.lock().unwrap()[0].detail.contains("Offline Mode is on"));
+        // Offline Mode unreadable (no usable answer from the runtime): refused before any dialog.
+        let unread = s.ok("browse.start", leaves.clone()).await;
+        assert_eq!(code(&unread), "E_UNAVAILABLE", "{unread}");
+        assert_eq!(s.asked(), 1);
+
+        // Output that is not the protocol stops the run.
+        s.answers(Some(true));
+        let junk = fake_browse(&s.dir, "junk", "echo 'not json'\nread -r a\n");
+        std::env::set_var(super::browse_bridge::BIN_ENV, &junk);
+        assert_eq!(s.ok("browse.start", browse_request()).await["ok"], true);
+        let run = browse_wait(&s).await;
+        assert_eq!(run["state"], "failed");
+        assert!(run["error"].as_str().unwrap().contains("does not understand"), "{run}");
+
+        // A question of an unknown kind is answered "no" without a dialog.
+        let odd = fake_browse(
+            &s.dir,
+            "odd",
+            &format!(
+                r#"echo '{{"type":"approval","n":1,"kind":"rm_rf","url":"","element":"","detail":""}}'
+read -r a
+printf '%s\n' "$a" > '{d}/odd.txt'
+echo '{{"type":"report","report":{{"stop":"done"}}}}'
+"#
+            ),
+        );
+        std::env::set_var(super::browse_bridge::BIN_ENV, &odd);
+        let before = s.asked();
+        assert_eq!(s.ok("browse.start", browse_request()).await["ok"], true);
+        let run = browse_wait(&s).await;
+        assert_eq!(run["state"], "done", "{run}");
+        assert_eq!(s.asked(), before + 1, "only the Start question");
+        let odd_answer: Value =
+            serde_json::from_str(std::fs::read_to_string(s.dir.join("odd.txt")).unwrap().trim()).unwrap();
+        assert_eq!(odd_answer, json!({"n": 1, "approve": false}));
+
+        // A run whose question stays open: a second start is refused, Stop ends it.
+        // Last, because a scripted dialog that never answers keeps the dialog turn (as an open macOS or Windows
+        // dialog does until it is closed).
+        s.dialog.queue.lock().unwrap().push_back(true);
+        s.answers(None);
+        let want = s.asked() + 2;
+        std::env::set_var(super::browse_bridge::BIN_ENV, &hang);
+        assert_eq!(s.ok("browse.start", browse_request()).await["ok"], true);
+        for _ in 0..200 {
+            if s.asked() == want {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(s.asked(), want, "the login question must reach the dialog");
+        assert_eq!(code(&s.ok("browse.start", browse_request()).await), "E_BUSY");
+        assert_eq!(s.ok("browse.stop", json!({})).await["ok"], true);
+        let run = browse_wait(&s).await;
+        assert_eq!(run["state"], "stopped", "{run}");
+        assert_eq!(code(&s.ok("browse.stop", json!({})).await), "E_UNAVAILABLE");
+
+        // Stop declined the open question through the inbox, and the refusal is in the activity log.
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap();
+        assert!(log.contains("Declined in Activity"), "{log}");
+    }
+
+    /// A tiny HTTP/1.1 server on loopback for the NTI-78 real test: `answer(method, path, body)` gives the reply
+    /// (content type, body). One request per connection.
+    #[cfg(unix)]
+    fn tiny_server(answer: impl Fn(&str, &str, &str) -> (String, String) + Send + Sync + 'static) -> u16 {
+        use std::io::{BufRead, BufReader, Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let answer = Arc::new(answer);
+        std::thread::spawn(move || {
+            for conn in l.incoming().flatten() {
+                let answer = Arc::clone(&answer);
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(conn.try_clone().unwrap());
+                    let mut first = String::new();
+                    if r.read_line(&mut first).is_err() {
+                        return;
+                    }
+                    let mut len = 0usize;
+                    loop {
+                        let mut h = String::new();
+                        if r.read_line(&mut h).is_err() || h.trim().is_empty() {
+                            break;
+                        }
+                        if let Some(v) = h.to_ascii_lowercase().strip_prefix("content-length:") {
+                            len = v.trim().parse().unwrap_or(0);
+                        }
+                    }
+                    let mut body = vec![0u8; len.min(1 << 20)];
+                    let _ = r.read_exact(&mut body);
+                    let mut parts = first.split_whitespace();
+                    let (m, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+                    let (ctype, text) = answer(m, path, &String::from_utf8_lossy(&body));
+                    let status = if ctype.is_empty() { "404 Not Found" } else { "200 OK" };
+                    let mut w = conn;
+                    let _ = write!(
+                        w,
+                        "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                        text.len()
+                    );
+                });
+            }
+        });
+        port
+    }
+
+    /// NTI-78 desktop click-through without a window: the real `nexus-browse` and a real headless Chromium on a
+    /// loopback site, driven by a scripted planner. The person allows the first form ("Send message") and refuses
+    /// the second ("Sign up"): exactly one POST reaches the site and the report is shown.
+    /// Run: NEXUS_BROWSE_BIN=<abs nexus-browse> NEXUS_CHROMIUM=<abs chrome-headless-shell> [NEXUS_BROWSE_NO_SANDBOX=1
+    /// as root, INSECURE — DEV ONLY] cargo test -p claude-rust-core --lib browse_real -- --ignored
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "needs nexus-browse and Chromium (NEXUS_BROWSE_BIN, NEXUS_CHROMIUM)"]
+    async fn browse_real_run_one_form_allowed_one_refused() {
+        let _g = BROWSE_LOCK.lock().await;
+        assert!(
+            std::env::var_os(super::browse_bridge::BIN_ENV).is_some(),
+            "set NEXUS_BROWSE_BIN"
+        );
+        assert!(
+            std::env::var_os(super::browse_bridge::CHROMIUM_ENV).is_some(),
+            "set NEXUS_CHROMIUM"
+        );
+        let posts: Arc<Mutex<Vec<String>>> = Arc::default();
+        let seen = Arc::clone(&posts);
+        let site = tiny_server(move |m, path, _| {
+            let page = |title: &str, body: &str| {
+                (
+                    "text/html".to_string(),
+                    format!("<!doctype html><html><head><title>{title}</title></head><body>{body}</body></html>"),
+                )
+            };
+            match (m, path) {
+                ("GET", "/") => page(
+                    "Shop",
+                    "<h1>Shop</h1><form method=post action=\"/contact\"><button type=submit>Send message</button></form>\
+                     <form method=post action=\"/newsletter\"><button type=submit>Sign up</button></form>",
+                ),
+                ("POST", p @ ("/contact" | "/newsletter")) => {
+                    seen.lock().unwrap().push(p.to_string());
+                    page("Thanks", "<p>Thanks.</p>")
+                }
+                _ => (String::new(), String::new()),
+            }
+        });
+        let calls = Arc::new(Mutex::new(0usize));
+        let prompts: Arc<Mutex<Vec<String>>> = Arc::default();
+        let (c2, p2) = (Arc::clone(&calls), Arc::clone(&prompts));
+        let planner = tiny_server(move |_, path, body| {
+            if path != "/v1/chat/completions" {
+                return (String::new(), String::new());
+            }
+            let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+            let user = v["messages"][1]["content"].as_str().unwrap_or("").to_string();
+            p2.lock().unwrap().push(user.clone());
+            let index_of = |label: &str| {
+                user.lines()
+                    .find(|l| l.contains(&format!("button \"{label}\"")))
+                    .and_then(|l| l.trim().strip_prefix('[')?.split(']').next()?.parse::<u32>().ok())
+                    .unwrap_or(1)
+            };
+            let n = {
+                let mut c = c2.lock().unwrap();
+                *c += 1;
+                *c
+            };
+            let action = match n {
+                1 => json!({"action": "click", "index": index_of("Send message")}),
+                2 => json!({"action": "navigate", "url": format!("http://shop.test:{site}/")}),
+                3 => json!({"action": "click", "index": index_of("Sign up")}),
+                _ => json!({"action": "done", "answer": "Sent the message; the sign-up was refused."}),
+            };
+            let reply = json!({"choices": [{"message": {"role": "assistant", "content": action.to_string()}}]});
+            ("application/json".to_string(), reply.to_string())
+        });
+
+        let s = setup("bridge-browse-real", vec![]);
+        {
+            let mut l = s.services.list.lock().unwrap();
+            for e in l.iter_mut() {
+                if e.id == ServiceId::Runtime {
+                    e.port = planner;
+                }
+            }
+        }
+        s.dialog.queue.lock().unwrap().extend([true, true, false]);
+        let started = s
+            .ok(
+                "browse.start",
+                json!({
+                    "task": "Send the contact message, then sign up for the newsletter.",
+                    "hosts": ["shop.test"], "startUrl": format!("http://shop.test:{site}/"), "allowHttp": true,
+                    "private": [{"host": "shop.test", "address": format!("127.0.0.1:{site}")}],
+                    "model": "scripted", "maxSteps": 8
+                }),
+            )
+            .await;
+        assert_eq!(started["ok"], true, "{started}");
+        let mut run = Value::Null;
+        for _ in 0..240 {
+            run = s.ok("browse.status", json!({})).await["run"].clone();
+            if !matches!(run["state"].as_str(), Some("asking" | "running")) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        let asked: Vec<String> = s
+            .dialog
+            .asked
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|q| q.message.clone())
+            .collect();
+        let report = serde_json::to_string_pretty(&run).unwrap();
+        if let Some(out) = std::env::var_os("NEXUS_BROWSE_REAL_REPORT") {
+            let _ = std::fs::write(
+                out,
+                serde_json::to_string_pretty(&json!({
+                    "run": run, "dialogTitles": asked, "posts": *posts.lock().unwrap(), "plannerCalls": *calls.lock().unwrap()
+                }))
+                .unwrap(),
+            );
+        }
+        assert_eq!(run["state"], "done", "{report}\nprompts: {:?}", prompts.lock().unwrap());
+        assert_eq!(*posts.lock().unwrap(), vec!["/contact".to_string()], "{report}");
+        assert_eq!(run["approvalsAsked"], 2, "{report}");
+        assert_eq!(run["approvalsAllowed"], 1, "{report}");
+        assert_eq!(asked.len(), 3, "{asked:?}");
+        assert!(
+            asked[1].contains("shop.test") && asked[2].contains("shop.test"),
+            "{asked:?}"
+        );
+        assert!(
+            run["report"]["answer"].as_str().unwrap_or("").contains("refused"),
+            "{report}"
+        );
+        let steps = run["report"]["steps"].as_array().cloned().unwrap_or_default();
+        assert!(steps.iter().any(|st| st["approval"][1] == false), "{report}");
     }
 }

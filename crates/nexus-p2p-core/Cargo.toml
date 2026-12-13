@@ -27,7 +27,10 @@ regex = "1"
 sha2 = "0.10.9"
 base64 = "0.23.1"
 # Gateway admin API on 127.0.0.1: rustls only (no native TLS, no gzip); roots set in code to the stack's own CA.
-ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
+# NTI-92: `rustls-no-provider` (no ring) + Mozilla roots; src/tls.rs passes the aws-lc-rs provider explicitly.
+ureq = { version = "3.5.2", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+# rustls (workspace pin, aws-lc-rs provider) only to hand ureq its crypto provider (src/tls.rs).
+rustls.workspace = true
 # OS CSPRNG for the account sign-in PKCE verifier and state (CWE-330).
 getrandom = "0.2.17"
 # Ed25519 verification of the master's signed lists (CWE-347).

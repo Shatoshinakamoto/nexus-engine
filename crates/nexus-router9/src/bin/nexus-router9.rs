@@ -28,6 +28,9 @@ struct Args {
 
 #[tokio::main]
 async fn main() {
+    // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
+    // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
+    nexus_tls::install_default_provider();
     let a = Args::parse();
     if a.print_default_config {
         println!("{}", serde_json::to_string_pretty(&nexus_router9::Config::default()).unwrap_or_default());

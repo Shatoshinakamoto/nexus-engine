@@ -95,6 +95,11 @@ pub struct LearnRequest {
     /// Background refresh for this site (default: config `auto_refresh`).
     #[serde(default)]
     pub auto_refresh: Option<bool>,
+    /// NTI-11: also render each HTML page with JavaScript (for sites that build their pages with scripts). Needs
+    /// config `render_javascript` on (else `render_disabled`) and a renderer installed (else `render_unavailable`).
+    /// Kept per site; a later request for an already learned site does not change it.
+    #[serde(default)]
+    pub render_javascript: bool,
 }
 
 /// Answer to a learn request.
@@ -167,6 +172,10 @@ pub struct TickReport {
     pub skipped_by_lastmod: u32,
     /// Sitemaps read.
     pub sitemaps_read: u32,
+    /// NTI-11: pages rendered with JavaScript (and learned from the rendered HTML).
+    pub rendered: u32,
+    /// NTI-11: renders that failed or left the site; the fetched HTML was learned instead.
+    pub render_failed: u32,
     /// Change summary of every site that finished in this tick (SL-8).
     pub finished: Vec<FinishedSite>,
 }
@@ -189,6 +198,8 @@ pub struct SiteLearner {
     resolver: Arc<dyn Resolver>,
     /// NTI-71: converts office files, PDFs and e-books to Markdown (the isolated `nexus-docconv` helper), or `None`.
     converter: Option<nexus_catdb::docs::DocConverter>,
+    /// NTI-11: renders pages with JavaScript (the `nexus-render` helper), or `None`.
+    renderer: Option<crate::render::PageRenderer>,
 }
 
 /// Validates a requester label (provenance + quota key).
@@ -233,6 +244,7 @@ impl SiteLearner {
             catdb_dir: catdb_dir.to_path_buf(),
             resolver,
             converter: None,
+            renderer: None,
         })
     }
 
@@ -245,6 +257,21 @@ impl SiteLearner {
     /// document itself.
     pub fn set_converter(&mut self, converter: Option<nexus_catdb::docs::DocConverter>) {
         self.converter = converter;
+    }
+
+    /// NTI-11: installs (or removes) the JavaScript renderer hook. With a hook and config `render_javascript` on, a
+    /// learn request may ask for `render_javascript`; each HTML page of that site is then rendered by the hook and
+    /// the rendered HTML is learned.
+    ///
+    /// Security: the hook must render in an isolated, read-only browser limited to the site's host (the runtime's
+    /// hook is `render::ExternalRenderer`, which runs the `nexus-render` helper on the CAP-306 broker).
+    pub fn set_renderer(&mut self, renderer: Option<crate::render::PageRenderer>) {
+        self.renderer = renderer;
+    }
+
+    /// True when "render JavaScript" can be asked for (a renderer is installed and `render_javascript` is on).
+    pub fn render_on(&self) -> bool {
+        self.cfg.render_javascript && self.renderer.is_some()
     }
 
     /// True when document links are learned (a converter is installed and `learn_documents` is on).
@@ -383,6 +410,15 @@ impl SiteLearner {
         {
             return Err(SiteLearnError("bad_config"));
         }
+        // NTI-11: rendering is the operator's opt-in, and needs the helper and a browser.
+        if req.render_javascript {
+            if !self.cfg.render_javascript {
+                return Err(SiteLearnError("render_disabled"));
+            }
+            if self.renderer.is_none() {
+                return Err(SiteLearnError("render_unavailable"));
+            }
+        }
         // SECURITY: per-user daily quota before any network work (CWE-770).
         if self.ledger.requests_since(who, now - DAY_MS)?
             >= self.cfg.requests_per_user_per_day as i64
@@ -470,6 +506,7 @@ impl SiteLearner {
             auto_refresh: req.auto_refresh.unwrap_or(self.cfg.auto_refresh),
             max_pages,
             max_depth,
+            render_js: req.render_javascript,
         };
         let id = self.ledger.insert_site(&new, &seed_key, now)?;
         Ok(RequestOutcome::Accepted {
@@ -929,10 +966,82 @@ impl SiteLearner {
                         }
                     }
                 }
+                // NTI-11: a site learned with "render JavaScript" has each HTML page rendered too; the rendered HTML
+                // (text and links the scripts added) replaces the fetched shell. A failed render keeps the fetched
+                // HTML, so a refusal never loses what plain fetching would learn.
+                if site.render_js
+                    && f.status == 200
+                    && f.doc_label.is_none()
+                    && is_html(&f.content_type)
+                {
+                    match self.render_page(&scope, &f.final_url).await {
+                        Some(html) => {
+                            f.body = html;
+                            rep.rendered += 1;
+                        }
+                        None => rep.render_failed += 1,
+                    }
+                }
                 self.learn_page(&site, &scope, &link, prev, f, rep, now)?;
             }
         }
         Ok(())
+    }
+
+    /// NTI-11: renders one fetched page with the hook and returns its rendered HTML, or `None` (no hook, a refusal,
+    /// or the page navigated out of the site's scope).
+    ///
+    /// # Security
+    /// The renderer may reach only the site's own host (CWE-918); a host the operator allowed to be private is passed
+    /// with the one address checked here (`resolve_checked`), so the browser cannot be pointed at another private
+    /// address. The result is untrusted: it is cut at `max_page_bytes` and goes through the same extractor and
+    /// scrubber as a fetched page. A page that navigated itself out of scope is not learned from (CWE-601).
+    async fn render_page(&mut self, scope: &SiteScope, url: &Url) -> Option<String> {
+        let hook = self.renderer.clone()?;
+        let host = host_string(url).ok()?;
+        let port = url.port_or_known_default()?;
+        let allow_private = self
+            .cfg
+            .insecure_allow_private_hosts
+            .iter()
+            .any(|h| h.eq_ignore_ascii_case(&host));
+        let mut private = Vec::new();
+        if allow_private {
+            let addr = resolve_checked(self.resolver.as_ref(), &host, port, true)
+                .await
+                .ok()?;
+            private.push((host.clone(), addr));
+        }
+        let req = crate::render::RenderRequest {
+            url: url.to_string(),
+            allow_hosts: vec![host],
+            plain_http: url.scheme() == "http",
+            private,
+            timeout: Duration::from_secs(self.cfg.timeout_secs.clamp(5, 120)),
+            // Characters, not bytes; the byte cap is applied below.
+            max_chars: usize::try_from(self.cfg.max_page_bytes)
+                .unwrap_or(usize::MAX)
+                .min(2 * 1024 * 1024),
+        };
+        let page = tokio::task::spawn_blocking(move || hook(&req))
+            .await
+            .ok()?
+            .ok()?;
+        let final_url = Url::parse(&page.final_url).ok()?;
+        // SECURITY: the rendered page must still be inside the site (a script may have navigated elsewhere).
+        if !scope.contains_with(&final_url, false) {
+            return None;
+        }
+        let mut html = page.html;
+        let cap = usize::try_from(self.cfg.max_page_bytes).unwrap_or(usize::MAX);
+        if html.len() > cap {
+            let mut end = cap;
+            while !html.is_char_boundary(end) {
+                end -= 1;
+            }
+            html.truncate(end);
+        }
+        Some(html)
     }
 
     /// Effective per-host gap: max(config gap, robots Crawl-delay).
@@ -1345,6 +1454,11 @@ impl SiteLearner {
         rep.learned += 1;
         Ok(())
     }
+}
+
+/// NTI-11: media types that are rendered with JavaScript (HTML only; text and Markdown have no scripts).
+fn is_html(content_type: &str) -> bool {
+    matches!(content_type, "text/html" | "application/xhtml+xml")
 }
 
 /// `scheme://host:port` (the politeness unit).

@@ -1,0 +1,18 @@
+# =============================================================================
+# File: crates/nexus-redact/Cargo.toml
+# Purpose: the secret/personal-detail redactor shared by `nexus pack` (claude-rust core, NTI-5), the service-log
+#          redaction in claude-rust (port of claude-ui shared/redact.ts) and the transcript importer in nexus-catdb
+#          (NTI-84 / NTI-46). One copy of the rules, so the importer redacts exactly like the measured pack redactor.
+# Security: CWE-532 / CWE-200 / CWE-798; regex crate (linear-time matching, CWE-1333). No I/O, no unsafe code.
+# =============================================================================
+[package]
+name = "nexus-redact"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Secret and personal-detail redaction rules shared by NEXUS tools"
+publish = false
+
+[dependencies]
+# Already in both Cargo.lock files (1.13.2); a range here so each workspace keeps its own pin (SP 800-161).
+regex = "1.10"

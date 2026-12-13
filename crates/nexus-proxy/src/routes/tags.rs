@@ -334,7 +334,7 @@ mod tests {
             cache: Arc::new(ToolCache::new()),
             failure_memory: Arc::new(FailureMemory::new()),
             verifier: Arc::new(Verifier::new()),
-            http_client: reqwest::Client::new(),
+            http_client: nexus_tls::http_client(),
             mcp_gateway: None,
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),

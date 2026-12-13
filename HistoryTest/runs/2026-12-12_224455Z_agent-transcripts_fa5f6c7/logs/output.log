@@ -1,0 +1,16 @@
+PASS rules: importer redaction leaks no planted secret (one-line forms)  {'pack_only_leaks': ['generic_token_kv', 'jwt_bare', 'npm_token'], 'importer_leaks': []}
+PASS every source is off by default
+PASS import of a source that is off is refused (source_off)
+PASS refused import wrote no transcript text
+PASS after enable: both sources import one session each (link not followed)
+PASS NTI-84 gate: no planted secret in the raw database files  {'leaked': []}
+PASS useful text survives redaction (5 keep facts)  {'kept': 5}
+PASS no user name from paths in the database
+PASS outside (linked) session not imported
+PASS search finds the transcripts under transcripts/<source>/<project>  {'categories': ['transcripts/codex/webapp', 'transcripts/claude-code/retroboard']}
+PASS NTI-46: later run recalls the Claude Code lesson with the fix the session used
+PASS NTI-46: later run recalls the Codex lesson with the fix
+PASS NTI-46: transcript fixes enter as agent fixes (low confidence, not verified)
+PASS re-import is idempotent (sessions unchanged)
+PASS forget removes that source's passages
+15/15 checks passed

@@ -3,7 +3,8 @@
 //! Purpose: the HTTP side of the NEXUS 9router port.
 //!  Client APIs (what Claude Code, Hermes, Codex, OpenCode, Cline, ... call):
 //!   - `POST /v1/chat/completions` (OpenAI), `POST /v1/messages` (Anthropic), `POST /v1/messages/count_tokens`,
-//!     `GET /v1/models` (combos + provider models with their REAL usable context length).
+//!     `GET /v1/models` (combos + provider models with their REAL usable context length), `POST /v1/responses`
+//!     (OpenAI Responses, `NTI-28`), `POST /v1beta/models/{model}:{method}` (Gemini API, `NTI-99`, gemini.rs).
 //!  Management APIs (desktop 9router tab, loopback only):
 //!   - `GET /api/status` (live request phases, counters, loaded models), `GET/PUT /api/config`,
 //!     `GET /api/providers` (the ported 9router provider registry), `GET /health`.
@@ -28,7 +29,7 @@ use crate::strategy::{self, MemberFacts, Needs, StrategyState};
 use crate::translate::{self, ClientApi, Collected, Ev, SseEncoder};
 use crate::upstream::{self, Fail, OllamaOpts};
 use axum::body::{Body, Bytes};
-use axum::extract::{DefaultBodyLimit, State};
+use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -55,6 +56,8 @@ pub struct AppState {
     pub(crate) strat: Mutex<StrategyState>,
     pub status: Mutex<Status>,
     gates: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    /// `NTI-21`: members cooled down after HTTP 429/503, with the moment the cooldown ends.
+    cooldowns: Mutex<HashMap<String, Instant>>,
     /// Warm-pool keeper status (pool.rs) and a wake-up for the keeper task after a plan is applied.
     pub(crate) keeper: Mutex<crate::pool::KeeperStatus>,
     pub(crate) keeper_wake: tokio::sync::Notify,
@@ -65,11 +68,11 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(cfg: Config, cfg_path: Option<PathBuf>) -> Arc<Self> {
-        let http = reqwest::Client::builder()
+        let http = nexus_tls::http_client_builder()
             .connect_timeout(Duration::from_secs(10))
             .pool_idle_timeout(Duration::from_secs(30))
             .build()
-            .unwrap_or_else(|_| reqwest::Client::new());
+            .unwrap_or_else(|_| nexus_tls::http_client());
         Arc::new(AppState {
             cfg: RwLock::new(cfg),
             cfg_path,
@@ -78,6 +81,7 @@ impl AppState {
             strat: Mutex::new(StrategyState::default()),
             status: Mutex::new(Status::default()),
             gates: Mutex::new(HashMap::new()),
+            cooldowns: Mutex::new(HashMap::new()),
             keeper: Mutex::new(Default::default()),
             keeper_wake: tokio::sync::Notify::new(),
             bench: Mutex::new(Default::default()),
@@ -95,6 +99,45 @@ impl AppState {
         g.entry(base.to_string()).or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))).clone()
     }
 
+    /// `NTI-21`: moves members that are cooling down after a rate limit to the end of `order`, keeping their relative
+    /// order, so they are tried only when every other member failed (last resort, never silently dropped).
+    /// Returns how many were moved.
+    pub(crate) fn demote_cooling(&self, order: &mut Vec<String>) -> usize {
+        let now = Instant::now();
+        let mut cd = self.cooldowns.lock().unwrap_or_else(|e| e.into_inner());
+        cd.retain(|_, until| *until > now);
+        let (warm, cold): (Vec<String>, Vec<String>) = order.drain(..).partition(|m| !cd.contains_key(m));
+        let moved = cold.len();
+        order.extend(warm);
+        order.extend(cold);
+        moved
+    }
+
+    /// `NTI-21`: starts (or extends) a member's cooldown after a 429/503. `retry_after_s` 0 = use the default.
+    pub(crate) fn cool(&self, member: &str, retry_after_s: u64, s: &crate::config::Settings) {
+        if s.cooldown_max_s == 0 {
+            return;
+        }
+        let secs = if retry_after_s == 0 { s.cooldown_default_s } else { retry_after_s };
+        // SECURITY: capped (CWE-400) so an upstream's huge Retry-After cannot bench a member for long.
+        let until = Instant::now() + Duration::from_secs(secs.clamp(1, s.cooldown_max_s));
+        let mut cd = self.cooldowns.lock().unwrap_or_else(|e| e.into_inner());
+        // Bounded map: one entry per configured member at most in practice; trim if a config churns names.
+        if cd.len() >= 4096 {
+            let now = Instant::now();
+            cd.retain(|_, u| *u > now);
+        }
+        let e = cd.entry(member.to_string()).or_insert(until);
+        if *e < until {
+            *e = until;
+        }
+    }
+
+    /// `NTI-21`: a member answered; any cooldown on it ends.
+    pub(crate) fn uncool(&self, member: &str) {
+        self.cooldowns.lock().unwrap_or_else(|e| e.into_inner()).remove(member);
+    }
+
     pub(crate) fn st<R>(&self, f: impl FnOnce(&mut Status) -> R) -> R {
         let mut s = self.status.lock().unwrap_or_else(|e| e.into_inner());
         f(&mut s)
@@ -107,7 +150,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/health", get(|| async { Json(json!({"ok":true,"service":"nexus-router9"})) }))
         .route("/v1/chat/completions", post(chat_completions))
         .route("/v1/messages", post(messages))
+        // NTI-28: OpenAI Responses API (Codex CLI speaks only this).
+        .route("/v1/responses", post(responses_api))
         .route("/v1/messages/count_tokens", post(count_tokens))
+        // NTI-99: Gemini API (Gemini CLI speaks only this): {model}:streamGenerateContent / :generateContent / :countTokens.
+        .route("/v1beta/models/*rest", post(gemini_api))
         .route("/v1/models", get(models))
         .route("/api/status", get(status))
         .route("/api/config", get(config_get).put(config_put).post(config_put))
@@ -156,7 +203,10 @@ pub(crate) fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 fn presented_key(h: &HeaderMap) -> Option<String> {
+    // `x-goog-api-key` is where the Gemini SDK sends its key (NTI-99). A `?key=` query parameter is NOT accepted:
+    // keys in URLs end up in logs and proxies (CWE-598).
     h.get("x-api-key")
+        .or_else(|| h.get("x-goog-api-key"))
         .and_then(|v| v.to_str().ok())
         .map(str::to_string)
         .or_else(|| h.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).map(str::to_string))
@@ -336,6 +386,12 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
             Err(e) => why = format!("{why}; router model unavailable ({e})"),
         }
     }
+    // NTI-21: rate-limited members go last until their Retry-After passes (OmniRoute / FreeLLMAPI / LiteLLM do the
+    // same; 9router retried them first on every request).
+    let cooling = state.demote_cooling(&mut order);
+    if cooling > 0 {
+        why = format!("{why}; {cooling} rate-limited member(s) moved last");
+    }
     state.st(|st| st.route(&job.id, &format!("{} [{}]: {why}", combo.name, order.join(", "))));
 
     if combo.strategy == Strategy::Fusion && order.len() > 1 {
@@ -351,6 +407,7 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
         let t0 = Instant::now();
         match attempt(&state, &cfg, &job, cand, &n, facts.get(cand), &tx, last).await {
             Ok((tin, tout)) => {
+                state.uncool(cand);
                 state.st(|st| {
                     st.attempt(&job.id, cand, "ok", t0.elapsed().as_millis());
                     st.finish(&job.id, true, tin, tout, "done")
@@ -370,6 +427,9 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
                 return;
             }
             Err(AttemptErr::Next(f)) => {
+                if let Some(ra) = f.retry_after_s {
+                    state.cool(cand, ra, &s);
+                }
                 state.st(|st| st.attempt(&job.id, cand, &f.reason, t0.elapsed().as_millis()));
                 if let (Some(sess), Strategy::Smart) = (&job.session, combo.strategy) {
                     state.strat.lock().unwrap_or_else(|e| e.into_inner()).clear_sticky(&combo.name, sess);
@@ -495,6 +555,8 @@ pub(crate) async fn attempt(state: &Arc<AppState>, cfg: &Config, job: &Job, cand
             }
         }
         let _ = fact;
+        // NTI-28: never ask for more output than the provider accepts (the NEXUS runtime refuses > 4096).
+        let num_predict = p.max_output_tokens.map_or(num_predict, |cap| num_predict.min(cap.max(1)));
         ol = Some((num_ctx, Some(num_predict), think, keep_alive));
     }
     state.st(|st| st.phase(&job.id, cand, "waiting for first token"));
@@ -763,6 +825,165 @@ async fn run(state: Arc<AppState>, api: ClientApi, headers: HeaderMap, raw: Valu
         ClientApi::Openai => col.to_openai(&requested),
     };
     ([("x-router9-request-id", id)], Json(v)).into_response()
+}
+
+/// `NTI-28`: `POST /v1/responses`. Translates the Responses request (responses.rs), runs it through the same
+/// dispatcher as the chat routes and answers as Responses SSE events or one Responses object.
+/// SECURITY: same client auth and body limit as the other client routes; translation caps items and tools.
+async fn responses_api(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(raw): Json<Value>) -> Response {
+    let api = ClientApi::Openai; // error bodies: the Responses API uses the same {"error":{...}} shape
+    if let Err(r) = client_auth(&headers) {
+        return *r;
+    }
+    let requested = raw.get("model").and_then(Value::as_str).unwrap_or("").to_string();
+    if requested.is_empty() || requested.len() > 256 {
+        return err(StatusCode::BAD_REQUEST, api, "request needs a model name (a combo, provider/model, or an alias)");
+    }
+    let (body, dropped) = match crate::responses::responses_to_internal(&raw) {
+        Ok(t) => t,
+        Err(e) => return err(StatusCode::BAD_REQUEST, api, &e),
+    };
+    let stream = body.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    let id = translate::rand_id("r9_");
+    state.st(|st| st.begin(&id, "responses", &requested));
+    if !dropped.is_empty() {
+        let note = format!("tools the router cannot run were left out: {}", dropped.join(", "));
+        state.st(|st| st.phase(&id, &requested, &note));
+    }
+    let job = Job { id: id.clone(), session: session_of(&headers, &raw), body, wants_thinking: false };
+    let (tx, mut rx) = mpsc::channel::<Out>(256);
+    tokio::spawn(dispatch(state.clone(), job, tx));
+    if stream {
+        let (btx, brx) = mpsc::channel::<Bytes>(256);
+        let model = requested.clone();
+        tokio::spawn(async move {
+            let mut enc = crate::responses::ResponsesEncoder::new(&model);
+            if btx.send(Bytes::from(enc.start())).await.is_err() {
+                return;
+            }
+            while let Some(o) = rx.recv().await {
+                let s = match o {
+                    Out::Ev(e) => enc.encode(&e),
+                    Out::Fail(m) => enc.error(&m),
+                };
+                if !s.is_empty() && btx.send(Bytes::from(s)).await.is_err() {
+                    return;
+                }
+            }
+            if !enc.finished {
+                let _ = btx.send(Bytes::from(enc.error("router stopped without an answer"))).await;
+            }
+        });
+        let body_stream = futures_util::stream::unfold(brx, |mut r| async move { r.recv().await.map(|b| (Ok::<Bytes, std::io::Error>(b), r)) });
+        return Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/event-stream")
+            .header(header::CACHE_CONTROL, "no-cache")
+            .header("x-accel-buffering", "no")
+            .header("x-router9-request-id", id)
+            .body(Body::from_stream(body_stream))
+            .unwrap_or_else(|_| err(StatusCode::INTERNAL_SERVER_ERROR, api, "response build failed"));
+    }
+    let mut col = Collected::default();
+    let mut fail = None;
+    while let Some(o) = rx.recv().await {
+        match o {
+            Out::Ev(e) => col.push(&e),
+            Out::Fail(m) => fail = Some(m),
+        }
+    }
+    if let Some(m) = fail {
+        if !col.has_content() {
+            return err(StatusCode::SERVICE_UNAVAILABLE, api, &m);
+        }
+    }
+    ([("x-router9-request-id", id)], Json(crate::responses::collected_to_response(&col, &requested))).into_response()
+}
+
+/// `NTI-99`: `POST /v1beta/models/{model}:{method}` (Gemini API). Translates the request (gemini.rs), runs it through
+/// the same dispatcher as the other client routes and answers as Gemini SSE chunks, one response object, or a token
+/// estimate for `:countTokens`.
+/// SECURITY: same client auth (key in `x-goog-api-key`, `x-api-key` or `Authorization: Bearer`) and body limit as the
+/// other client routes; the path is checked (allow-listed model characters, three known methods) and the body must be
+/// a JSON object; translation caps contents, parts, tools and text (CWE-20, CWE-400). Errors use the Gemini error shape
+/// with short messages (CWE-209).
+async fn gemini_api(State(state): State<Arc<AppState>>, Path(rest): Path<String>, headers: HeaderMap, raw: Bytes) -> Response {
+    use crate::gemini::{self, Method};
+    let gerr = |code: StatusCode, msg: &str| (code, Json(gemini::error_body(code.as_u16(), msg))).into_response();
+    if client_auth(&headers).is_err() {
+        return gerr(StatusCode::UNAUTHORIZED, "missing or wrong router key");
+    }
+    let (model, method) = match gemini::parse_target(&rest) {
+        Ok(t) => t,
+        Err(e) => return gerr(StatusCode::NOT_FOUND, &e),
+    };
+    let raw: Value = match serde_json::from_slice(&raw) {
+        Ok(v @ Value::Object(_)) => v,
+        _ => return gerr(StatusCode::BAD_REQUEST, "request body must be a JSON object"),
+    };
+    let stream = method == Method::Stream;
+    let t = match gemini::gemini_to_internal(&model, &raw, stream) {
+        Ok(t) => t,
+        Err(e) => return gerr(StatusCode::BAD_REQUEST, &e),
+    };
+    if method == Method::CountTokens {
+        // The same estimate the router uses to size the context window.
+        return Json(json!({"totalTokens": ollama::estimate_tokens(&t.body)})).into_response();
+    }
+    let id = translate::rand_id("r9_");
+    state.st(|st| st.begin(&id, "gemini", &model));
+    if !t.dropped.is_empty() {
+        let note = format!("parts and tools the router cannot use were left out: {}", t.dropped.join(", "));
+        state.st(|st| st.phase(&id, &model, &note));
+    }
+    let include_thoughts = t.include_thoughts;
+    let job = Job { id: id.clone(), session: session_of(&headers, &raw), body: t.body, wants_thinking: include_thoughts };
+    let (tx, mut rx) = mpsc::channel::<Out>(256);
+    tokio::spawn(dispatch(state.clone(), job, tx));
+    if stream {
+        let (btx, brx) = mpsc::channel::<Bytes>(256);
+        let m = model.clone();
+        tokio::spawn(async move {
+            let mut enc = gemini::GeminiEncoder::new(&m, include_thoughts);
+            while let Some(o) = rx.recv().await {
+                let s = match o {
+                    Out::Ev(e) => enc.encode(&e),
+                    // A failure after the answer finished changes nothing the client already has.
+                    Out::Fail(_) if enc.finished => String::new(),
+                    Out::Fail(msg) => enc.error(&msg),
+                };
+                if !s.is_empty() && btx.send(Bytes::from(s)).await.is_err() {
+                    return; // client gone: dropping rx stops the dispatcher at its next send
+                }
+            }
+            if !enc.finished {
+                let _ = btx.send(Bytes::from(enc.error("router stopped without an answer"))).await;
+            }
+        });
+        let body_stream = futures_util::stream::unfold(brx, |mut r| async move { r.recv().await.map(|b| (Ok::<Bytes, std::io::Error>(b), r)) });
+        return Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/event-stream")
+            .header(header::CACHE_CONTROL, "no-cache")
+            .header("x-accel-buffering", "no")
+            .header("x-router9-request-id", id)
+            .body(Body::from_stream(body_stream))
+            .unwrap_or_else(|_| gerr(StatusCode::INTERNAL_SERVER_ERROR, "response build failed"));
+    }
+    let mut col = Collected::default();
+    let mut fail = None;
+    while let Some(o) = rx.recv().await {
+        match o {
+            Out::Ev(e) => col.push(&e),
+            Out::Fail(m) => fail = Some(m),
+        }
+    }
+    if let Some(m) = fail {
+        if !col.has_content() {
+            return gerr(StatusCode::SERVICE_UNAVAILABLE, &m);
+        }
+    }
+    ([("x-router9-request-id", id)], Json(gemini::collected_to_response(&col, &model, include_thoughts))).into_response()
 }
 
 async fn chat_completions(State(s): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<Value>) -> Response {

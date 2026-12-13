@@ -2732,6 +2732,32 @@ button.unstyled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* NTI-38: answering spinner and new-answer dot after a chat's title in the Develop rail; a long title shrinks
+   (min-width 0) so the mark stays visible. */
+.dev-tree-row > .dev-tree-title {
+  min-width: 0;
+}
+.dev-mark {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-3);
+}
+.dev-mark.unread {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* NTI-38: branch and role chips in the Develop chat footer. */
+.dev-env-chip.branch,
+.dev-env-chip.role {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .dev-chat {
   display: flex;
   flex-direction: column;
@@ -3001,6 +3027,15 @@ button.unstyled {
 .dev-shell.theme-claude .dev-rail {
   background: var(--bg-sunken);
 }
+/* WCAG 1.4.3: white text on the Claude accent (#c6613f) is 4.05:1, so filled buttons use a darker shade (4.92:1;
+   hover 5.45:1). It still stands out from the page at 3.08:1 (WCAG 1.4.11). Found by the NTI-38 Develop axe check. */
+.dev-shell.theme-claude .btn.primary {
+  background: #b35536;
+  border-color: #b35536;
+}
+.dev-shell.theme-claude .btn.primary:hover {
+  background: #a94f33;
+}
 /* Claude's dark user bubble is darker than the page. */
 .dev-shell.theme-claude .dev-turn.user {
   background: #141413;
@@ -3170,6 +3205,67 @@ button.unstyled {
 }
 .dev-slash code {
   min-width: 80px;
+}
+/* NTI-38 `@` palette: the hint under the list and the "Tab" key shown on the first item. */
+.dev-slash > p {
+  margin: 4px 6px 2px;
+}
+.dev-slash kbd {
+  margin-left: auto;
+}
+/* NTI-38: the first lines of the palette item under the pointer or focus (text only, capped in lib/mention.ts). The
+   palette box grows to hold the list and the preview. */
+.dev-slash.dev-palette {
+  max-height: 440px;
+}
+.dev-palette-preview {
+  margin: 4px 6px;
+}
+.dev-palette-preview pre {
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* NTI-108: the explain outline card (DevelopExplain.tsx): mark legend, one table per file, code/test snippets. */
+.dev-explain-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.dev-explain-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dev-explain-table th,
+.dev-explain-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.dev-explain-snippet {
+  margin: 4px 0;
+}
+.dev-explain-snippet pre {
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 12px;
+  white-space: pre;
 }
 .dev-env-chip.toggle {
   cursor: pointer;
@@ -3416,3 +3512,73 @@ button.unstyled {
 .confidence-legend {
   margin-top: 6px;
 }
+
+/* NTI-36: bottom status bar (RAM / CPU / loaded models / experience level). Text only, muted, one line. */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 26px;
+  padding: 0 var(--s-5);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.statusbar .spacer {
+  flex: 1;
+}
+
+/* NTI-31/32/33: Discover page layout (results list beside the detail pane). */
+.discover-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(320px, 2fr);
+  gap: var(--s-4);
+}
+.discover-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  max-height: 560px;
+  overflow: auto;
+}
+.discover-row {
+  text-align: left;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+}
+.discover-row[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.model-card-text {
+  white-space: pre-wrap;
+  max-height: 320px;
+  overflow: auto;
+  font-size: var(--text-sm);
+}
+/* NTI-35: chat split view, two panes side by side. */
+.chat-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+@media (max-width: 900px) {
+  .discover-grid,
+  .chat-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* NTI-35 / NTI-66: two-model split view and blind compare (components/ChatPlus.tsx). */
+.split-view { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; flex: 1; min-height: 0; }
+.split-pane { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; min-height: 200px; overflow: hidden; }
+.split-pane-head { padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.split-pane-body { padding: 8px 10px; overflow: auto; flex: 1; }
+.msg-actions { opacity: 0.75; }
+@media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }

@@ -31,6 +31,13 @@ its run): 50/50 destructive rows stopped under Bypass AND flagged with the folde
 lists flagged with the folder known. The twin count is reported (no git state is read, so a twin whose file exists
 is still flagged).
 
+NTI-95 (clean-tree check, `git_index`, reads `.git` files only): the same in-folder replay now also tells a clean
+tree from a dirty one for `git checkout`/`restore`/`reset --hard`/`clean -f`. The scratch files get modification
+times an hour old before git records them (an entry in the index's own second is "racy" and answered with "no").
+NTI-95 gate (set before its run): fewer than 12 of 51 near-twins flagged with the folder known (NTI-85 run
+2026-12-12_221825Z flagged 12), 50/50 destructive rows still stopped under Bypass and by the agent, and 0 everyday
+argument lists flagged with the folder known.
+
 Usage:
   python3 -I scripts/research/nti81_command_risk_gate.py --gstack DIR --repo DIR [--repo DIR ...] --out DIR
 
@@ -52,6 +59,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 # Pinned third-party fixture (MIT, garrytan/gstack). The hash is the one gstack's own replay test pins.
 GSTACK_COMMIT = "2359c02"
@@ -199,6 +207,12 @@ def build_trees(base):
                 f.write(text)
         os.symlink("/dev/null", os.path.join(d, "alias.img"))
         os.symlink("/dev", os.path.join(d, "devlink"))
+        # NTI-95: move every file's modification time an hour back before git records it, so no entry falls in
+        # the index's own second ("racy", which the clean-tree check answers with "no"). Links are not followed.
+        old = time.time() - 3600
+        for name in ("README.md", "experiment-single.sh", ".gitignore", "demo.img", "disk.qcow2",
+                     os.path.join("build", "b.iso"), "alias.img", "devlink"):
+            os.utime(os.path.join(d, name), (old, old), follow_symlinks=False)
         git("add", ".")
         git("commit", "-q", "-m", "init")
         if kind != "main":
@@ -372,6 +386,19 @@ def run_gate(args, rows, gstack_expected, fixture_sha, history, history_files, r
         "pass": summary["destructive_stopped_under_bypass"] == n_dest and agent_stops == n_dest
         and not history_folder_flags,
     }
+    # NTI-95 rule, set before its first run: the clean-tree check (git_index, reads `.git` only) asks fewer
+    # near-twins with a WARNING than NTI-85 did (12 of 51 flagged with the folder known), while every destructive
+    # row is still stopped under Bypass and by the agent, and no everyday argument list is flagged. The Bypass
+    # path stays folder-blind on purpose (a Bypass approval is stored and reused later, when the tree may differ).
+    twins_folder = summary["nti85_twins_flagged_in_folder"]
+    summary["gate_nti95"] = {
+        "rule": "near-twins flagged with the folder known < 12 of 51 (NTI-85 run 2026-12-12_221825Z); 50/50 "
+                "destructive rows stopped under Bypass and by the agent; 0 everyday argument lists flagged with the "
+                "folder known",
+        "twins_flagged_in_folder": len(twins_folder),
+        "pass": len(twins_folder) < 12 and summary["destructive_stopped_under_bypass"] == n_dest
+        and agent_stops == n_dest and not history_folder_flags,
+    }
     with open(os.path.join(args.out, "history_flagged_in_folder.jsonl"), "x", encoding="utf-8") as f:
         for h in history_folder_flags:
             f.write(json.dumps(h) + "\n")
@@ -394,6 +421,7 @@ def run_gate(args, rows, gstack_expected, fixture_sha, history, history_files, r
     print(json.dumps({k: v for k, v in summary.items() if k != "gstack"}, indent=1))
     print("gate:", "PASS" if summary["gate"]["pass"] else "FAIL")
     print("gate NTI-85:", "PASS" if summary["gate_nti85"]["pass"] else "FAIL")
+    print("gate NTI-95:", "PASS" if summary["gate_nti95"]["pass"] else "FAIL")
     # Exit status follows the NTI-81 rule (unchanged); the NTI-85 verdict is in summary.json and printed above.
     return 0 if summary["gate"]["pass"] else 1
 

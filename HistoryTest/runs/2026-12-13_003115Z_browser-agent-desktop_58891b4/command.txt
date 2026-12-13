@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+scripts/research/nti78_cli_smoke.sh /home/user/nexus-engine/target/debug/nexus-browse

@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 89] = [
+pub const BRIDGE_METHODS: [&str; 112] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -104,6 +104,13 @@ pub const BRIDGE_METHODS: [&str; 89] = [
     "docs.get",
     "docs.act",
     "roster.get",
+    // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog, sandbox only), 2026-12-12.
+    "usage.summary",
+    "code.run",
+    // NTI-78: browser agent runs from the desktop (native dialogs for the start and every risky action).
+    "browse.start",
+    "browse.status",
+    "browse.stop",
     "quality.plan",
     "quality.findings",
     "quality.head",
@@ -115,6 +122,28 @@ pub const BRIDGE_METHODS: [&str; 89] = [
     // Web search and page reading in Develop (plan DEV-26, 2026-12-06): behind the Connections switch.
     "web.search",
     "web.fetch",
+    // LM Studio-style model management (plan NTI-31..37, 2026-12-12): Discover, downloads, shelf, My Models,
+    // status bar, Add to NEXUS links.
+    "hub.search",
+    "hub.repo",
+    "hub.card",
+    "hub.download",
+    "hub.downloads",
+    "hub.control",
+    "hub.shelf",
+    // NTI-97: exact fit badge from the GGUF header.
+    "hub.fit",
+    "modelPrefs.get",
+    "modelPrefs.set",
+    "models.load",
+    "models.eject",
+    "models.loaded",
+    "models.estimate",
+    "system.stats",
+    "localMcp.fromLink",
+    // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
+    "gatewayApprovals.list",
+    "gatewayApprovals.decide",
 ];
 
 /// True when `name` is a bridge method (exact match).

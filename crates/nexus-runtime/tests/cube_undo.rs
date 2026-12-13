@@ -289,7 +289,7 @@ async fn http_undo_takes_back_an_injection() {
         axum::serve(listener, app).await.unwrap();
     });
     let base = format!("http://{addr}");
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let body = |inject: bool| {
         serde_json::json!({
             "model": "tiny",
@@ -435,7 +435,7 @@ async fn real_model_http_undo_restores_the_plain_answer() {
         axum::serve(listener, app).await.unwrap();
     });
     let base = format!("http://{addr}");
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let body = |inject: bool| {
         serde_json::json!({
             "model": "real",

@@ -29,7 +29,8 @@ flowchart LR
 1. If `--challenge-sha256` is given, the challenge must hash to it before anything runs.
 2. The challenge must contain `sorry` (it is a statement list, not a proof).
 3. Both files compile with the real `lean` in a private temp folder; the solution compiles inside the `nexus`
-   sandbox (bubblewrap / Windows Job / Seatbelt) with only its own folder writable.
+   sandbox (bubblewrap / Seatbelt) with only its own folder writable. On Windows `--sandbox on` refuses: a Job Object does not
+   isolate files or network (NTI-PC-64 finding, 2026-12-13).
 4. The challenge `.olean` is hashed before and after the solution compiles, so a solution cannot overwrite it.
 5. A trusted script shipped inside NEXUS (`claude-rust/core/src/lean/NexusLeanCheck.lean`) loads both `.olean`
    files, **replays every constant of the solution through the Lean kernel** (the lean4checker method, so
@@ -68,6 +69,8 @@ nexus lean check --challenge challenge.lean --solution solution.lean \
 # MCP: add `nexus lean mcp --lean /opt/lean-4.22.0/bin/lean` to an agent's MCP servers; call lean_check with
 # {"challenge": "...", "solution": "...", "challenge_sha256": "..."}.
 # Cogentic: --cogentic-attempt ATTEMPT_ID also prints the verdict body to POST.
+# Mathlib (NTI-94): build the project once (lake exe cache get), then:
+nexus lean check --challenge ch.lean --solution sol.lean --lake-project /abs/path/to/project --lean /opt/lean-4.22.0/bin/lean
 ```
 
 ## 5. Dependencies
@@ -81,11 +84,15 @@ No new Rust crates.
 
 ## 6. Limitations and known risks
 
-- Mathlib/`lake` projects: pass the built library with `--lean-path`; `lake build` itself is not driven yet
-  (follow-up `NTI-94`).
+- Mathlib/`lake` projects (`NTI-94`, done 2026-12-12): `--lake-project DIR` adds the compiled library folders of a
+  built Lake project (`.lake/build/lib/lean` and each `.lake/packages/*/.lake/build/lib/lean`). Lake is **not run** by
+  NEXUS (a project's build scripts could execute code); build it yourself first (`lake exe cache get` for Mathlib).
+  The challenge should import everything the solution imports: statements are compared as kernel terms, and extra
+  imports can change which instance a statement elaborates to, which is refused as `statement-differs`.
 - Only theorems, definitions, axioms and opaques of the challenge are compared; `structure`/`inductive` declarations
   in a challenge are compared by kind, not by every constructor.
-- On Windows/macOS the sandbox is the Job object / Seatbelt; checked on Linux only so far (PC check `NTI-PC-23`).
+- On Windows there is no isolating sandbox yet, so `--sandbox on` (the default) refuses; `--sandbox off` checks proofs
+  you trust only (`NTI-109` brings AppContainer). macOS Seatbelt is untested here.
 
 ## 7. Troubleshooting
 
@@ -102,4 +109,6 @@ No new Rust crates.
 - `HistoryTest/runs/2026-12-12_220051Z_claude-rust_8967f79`: real Lean gate (good proof passes; sorry, extra axiom,
   weaker statement, evil instance, `native_decide`, `.olean` overwrite refused).
 - `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`: end-to-end gate through the `nexus` binary, 17/17.
+- `HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455`: Mathlib gate (Mathlib v4.22.0): sample proof accepted;
+  sorry and weaker statement refused; relative project refused. `..._224134Z_claude-rust_69e6455`: unit tests.
 - `HistoryTest/runs/2026-12-12_220105Z_runtime_8967f79`: Cogentic tests, 12 passed (5 new NTI-51 tests).

@@ -212,6 +212,15 @@ fn git_risk(args: &[String], root: Option<&Path>) -> CommandRisk {
     // Global options before the subcommand (`-C dir`, `--work-tree=...`).
     let global = &args[..args.len() - rest.len() - 1];
     let has = |names: &[&str]| rest.iter().any(|a| names.contains(&a.as_str()));
+    // NTI-95: with the folder known, a checkout/restore/`reset --hard`/clean that git itself would carry out
+    // without rewriting or deleting anything (every named file unchanged by git's own stat test, the index equal to
+    // HEAD where the command reads HEAD, no untracked file for clean) stays normal. Read from `.git` files only, no
+    // git process (CWE-94). Global options (`-C`, `--work-tree`, `-c`) point git elsewhere, so they never relax.
+    if let Some(root) = root {
+        if global.is_empty() && crate::git_index::nothing_to_lose(&sub, rest, root) {
+            return CommandRisk::Normal;
+        }
+    }
     match sub.as_str() {
         "push" => {
             // A dry run (`-n`, `--dry-run`) only reports what would be pushed.
@@ -239,7 +248,9 @@ fn git_risk(args: &[String], root: Option<&Path>) -> CommandRisk {
             CommandRisk::Normal
         }
         "reset" if has(&["--hard", "--merge"]) => CommandRisk::Destructive("throws away uncommitted work"),
-        "clean" if has_opt(rest, 'f', &["force"]) => CommandRisk::Destructive("deletes untracked files"),
+        // NTI-95: any clean that is not a dry run: `clean.requireForce=false` in a repository's config makes a
+        // clean without -f delete too, and a model's command should not depend on that setting (fail closed).
+        "clean" if !has_opt(rest, 'n', &["dry-run"]) => CommandRisk::Destructive("deletes untracked files"),
         "checkout" if has_opt(rest, 'f', &["force"]) || rest.iter().any(|a| a == "--" || a == ".") => {
             CommandRisk::Destructive("overwrites uncommitted changes")
         }
@@ -493,7 +504,7 @@ fn migration_risk(base: &str, args: &[String]) -> CommandRisk {
 
 /// `xargs CMD ...` runs CMD with paths read from its input, so a deleter behind xargs deletes paths nobody can see in
 /// the argv. Judged as the inner command; a deleter with no visible target still counts as destructive.
-fn xargs_risk(args: &[String], depth: usize, root: Option<&Path>) -> CommandRisk {
+fn xargs_risk(args: &[String], depth: usize) -> CommandRisk {
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -514,7 +525,12 @@ fn xargs_risk(args: &[String], depth: usize, root: Option<&Path>) -> CommandRisk
     if depth >= 4 {
         return CommandRisk::Destructive("runs a command through too many wrappers to check");
     }
-    match classify(inner, depth + 1, root) {
+    // NTI-95: xargs appends arguments read from its input, so the inner command is judged without the folder
+    // (no clean-tree relaxation can hold for arguments nobody has seen yet).
+    let inner_git = (base_name(&inner[0]) == "git")
+        .then(|| git_split(&inner[1..]).map(|(s, _)| s))
+        .flatten();
+    match classify(inner, depth + 1, None) {
         CommandRisk::Normal
             if matches!(
                 base_name(&inner[0]).as_str(),
@@ -522,6 +538,10 @@ fn xargs_risk(args: &[String], depth: usize, root: Option<&Path>) -> CommandRisk
             ) =>
         {
             CommandRisk::Destructive("deletes the paths it reads from its input")
+        }
+        // `xargs git checkout` overwrites the files named on its input (a plain `git restore` is already flagged).
+        CommandRisk::Normal if inner_git.as_deref() == Some("checkout") => {
+            CommandRisk::Destructive("overwrites the paths it reads from its input")
         }
         r => r,
     }
@@ -724,7 +744,7 @@ fn classify(argv: &[String], depth: usize, root: Option<&Path>) -> CommandRisk {
         "kill" if kill_targets_all(args) => CommandRisk::Catastrophic("signals every process (kill -1)"),
         "shutdown" | "reboot" | "halt" | "poweroff" => CommandRisk::Destructive("shuts down or restarts the computer"),
         "crontab" if args.iter().any(|a| a == "-r") => CommandRisk::Destructive("deletes the crontab"),
-        "xargs" => xargs_risk(args, depth, root),
+        "xargs" => xargs_risk(args, depth),
         _ => match migration_risk(&base, args) {
             CommandRisk::Normal => match infra_risk(&base, args) {
                 CommandRisk::Normal => publish_risk(&base, args),
@@ -1035,6 +1055,17 @@ mod tests {
             CommandRisk::Destructive(_)
         ));
         assert_eq!(CommandRisk::Normal.reason(), None);
+        // NTI-95: a clean without -f still deletes when a repository sets clean.requireForce=false; a dry run does
+        // not. `xargs git checkout` overwrites paths nobody can see in the argv.
+        assert!(matches!(tier("git clean -d"), CommandRisk::Destructive(_)));
+        assert_eq!(tier("git clean -nd"), CommandRisk::Normal);
+        assert_eq!(tier("git clean --dry-run -x"), CommandRisk::Normal);
+        assert!(matches!(tier("xargs git checkout"), CommandRisk::Destructive(_)));
+        assert!(matches!(
+            tier("xargs -0 git checkout HEAD --"),
+            CommandRisk::Destructive(_)
+        ));
+        assert_eq!(tier("xargs git restore --staged"), CommandRisk::Normal);
         assert!(tier("git reset --hard")
             .reason()
             .is_some_and(|r| r.contains("uncommitted")));

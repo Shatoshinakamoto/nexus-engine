@@ -1,0 +1,11 @@
+{
+  "common_problems": 40,
+  "a_pass@1": 12.5,
+  "b_pass@1": 10.0,
+  "delta_points": -2.5,
+  "delta_ci95": [
+    -10.0,
+    5.0
+  ],
+  "per_problem_identical": false
+}

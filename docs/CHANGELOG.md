@@ -13,6 +13,483 @@
   `..._034831Z_nti44-porting-eval_b8a8bbf-2`, `..._034831Z_nti44-porting-eval_764890e`,
   `..._034914Z_develop-fast-card_27bc328`.
 
+## 2026-12-13 - Develop "Explain the changes" card (NTI-108, part 2)
+### Added
+- Develop › Plan · Todos · Goals · Roadmap › **Explain the changes** (`claude-ui/src/components/develop/DevelopExplain.tsx`):
+  the explain outline of the attached folder (uncommitted changes or a commit range), one table per file in reading
+  order, an "Only assumed and unexplained" filter, and Code / test buttons that show the lines from the folder.
+- `develop.act` action `explain {workspaceId, range?}` (`develop_explain` in `claude-rust/core/src/develop_bridge.rs`),
+  returns `{ok, explain, untrackedHint}`; a model may ask for it only inside the Bypass permissions window.
+- claude-ui types `ExplainOutline`/`ExplainSymbol`, helpers `explainCounts`, `explainSummary`, `testRef`, `snippet`,
+  `testLine` (`src/lib/develop.ts`), mock bridge case, `tests/develop-explain.test.ts` (9), smoke steps in
+  `tests/ui-smoke.mjs`.
+### Changed
+- Feature pages [explain-outline.md](features/explain-outline.md) and [develop-tab.md](features/develop-tab.md); plan
+  row `NTI-108` (left: the "prove the marks" button, owned by another thread).
+
+## 2026-12-13 - `nexus explain`: where to look first in a large diff (NTI-108, part 1)
+### Added
+- `nexus_codescan::explain` (`crates/nexus-codescan/src/explain.rs`): the NTI-53 explain outline as a library
+  (checked / reached / assumed / unexplained per changed symbol, callees first), deterministic, bounded, read through
+  a `Tree` (`DirTree` for folders).
+- `nexus explain [BASE..HEAD | BASE | --diff FILE|-] [--message FILE] [--folder DIR] [--json] [-o FILE]`
+  (`claude-rust/core/src/explain_diff.rs`): ranges are read from git objects, no range means the uncommitted
+  changes. Feature page [explain-outline.md](features/explain-outline.md), command section in
+  [commands/nexus.md](commands/nexus.md).
+### Changed
+- `crates/nexus-codescan/examples/nti53_explain_diff.rs` wraps the library (same flags and JSON).
+- `scripts/research/nti53_mutation_check.py`: `--all`, `--skip-path`, `reached` in the summary, reads
+  `nexus explain --json`.
+### Tests
+- `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc` (23 passed),
+  `HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc` (same marks as the prototype on both study diffs).
+- Held-out mutation gate met: `HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f` (checked + reached
+  22 of 23 mutants caught, 95.7%, on the NTI-106 commit).
+
+## 2026-12-13 - Gemini CLI can use NEXUS through router9 (NTI-99)
+### Added
+- `crates/nexus-router9/src/gemini.rs` + route `POST /v1beta/models/{model}:{generateContent|streamGenerateContent|countTokens}`:
+  Gemini API requests (contents, systemInstruction, functionDeclarations with `parameters` or `parametersJsonSchema`,
+  functionCall/functionResponse with ids, toolConfig, generationConfig) are translated to router9's internal chat
+  request and answered in Gemini's shape (SSE with `alt=sse`, finishReason, usageMetadata). Thoughts are sent as
+  `thought: true` parts only when the client asks for them.
+- router9 reads the client key from `x-goog-api-key` as well; a `?key=` URL parameter is never accepted.
+- `scripts/research/nti28_client_matrix.py`: Gemini CLI settings (telemetry, usage statistics and auto-update off)
+  and `GEMINI_CLI_TRUST_WORKSPACE=true` for headless runs.
+- Docs: [router9](features/router9.md) Gemini section, [nexus-router9 command](commands/nexus-router9.md),
+  [router9.json](configuration/router9-json.md) alias example, [item 12 section 9](research/nti-items/12-client-matrix.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab` (55 passed),
+  `HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab` (real Gemini CLI 0.73.0, 2 of 2 protocol cells pass).
+
+## 2026-12-13 - Skills from other attached folders in the Develop `@` palette (NTI-38 done)
+### Added
+- Attach a second folder (such as `~/.claude/skills`) to a chat and the `@` palette also lists its skills, marked
+  "from FOLDER"; only skills come from folders after the first, never their plain files (`paletteFrom`,
+  `skillNameIn` in `claude-ui/src/lib/mention.ts`). The desktop mock has a demo `skills` folder.
+### Tests
+- `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 passed), `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f`
+  (245 browser checks passed).
+
+## 2026-12-13 - File preview in the Develop `@` palette (NTI-38)
+### Added
+- The `@` palette shows the first 12 lines (at most 2,000 characters) of the item under the pointer or keyboard focus,
+  else of the first item. Same capped inside-the-folder `workspace.read` as attaching; nothing is attached by a preview.
+  `previewText` (`claude-ui/src/lib/mention.ts`) shows bidi, zero-width and control characters as a visible mark.
+### Fixed
+- `claude-ui/tests/ui-smoke.mjs`: each axe scan waits (at most 1 s) for finite CSS animations to end; a toast still
+  fading in was once measured below 4.5:1 contrast.
+### Tests
+- `HistoryTest/runs/2026-12-13_021556Z_claude-ui_13df688` (553 passed), `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159`
+  (239 browser checks passed); `HistoryTest/runs/2026-12-13_021615Z_claude-ui_13df688` (238 passed, 1 axe timing failure, see its note).
+
+## 2026-12-13 - Hybrid post-quantum signatures for bundles, archives and packs (NTI-106, part 1)
+### Added
+- New workspace crate `crates/nexus-pq-sign`: the `NTI-91` ML-DSA-65 key code and the owner-only key file rules
+  (moved from `nexus-runtime`, which re-exports them unchanged as `pq_signing`, `key_file`, `winacl`) plus the shared
+  hybrid envelope (`hybrid::sign` / `hybrid::verify`, `Policy::from_env`).
+- Envelope v2 (Ed25519 + ML-DSA-65 over one domain-separated message naming both public keys; both required) for
+  catdb lesson bundles, sealed `.dbar` archives and public snapshot manifests, site bundles, and embodied packs (v1
+  and v2 content). Exports write v2; ML-DSA-65 keys sit next to each Ed25519 key (`*-mldsa65.pk8`, owner-only).
+- `NEXUS_REQUIRE_PQ=1` refuses Ed25519-only (v1) files in every one of these formats (`pq_required`); unknown values
+  count as on. Explicit-policy APIs: `verify_with`, `verify_head_with`, `verify_and_attach_archive_with`,
+  `verify_manifest_signatures`.
+- `nexus-embodb pack-key` and `pack-export` also print the ML-DSA-65 key id. Feature page
+  [hybrid-signatures.md](features/hybrid-signatures.md).
+### Changed
+- `nexus_embodb::pack::export` and `pack_v2::export` take the ML-DSA-65 key (`Some` = v2, `None` = v1).
+- Old NEXUS builds refuse v2 envelopes (strict field lists): upgrade both sides before sharing.
+### Tests
+- `HistoryTest/runs/2026-12-13_020126Z_pq-sign_8050619` (226 passed) (shared crate, catdb, sitelearn, embodb) and `HistoryTest/runs/2026-12-13_020324Z_pq-sign-runtime_8050619` (37 passed) (runtime library + snapshot, lesson, site and pack
+  sharing labs).
+## 2026-12-13 - NTI-111 held-out check (not built)
+### Changed
+- `docs/research/nti7-say-less-study.md`: held-out check on LCB v5 easy 40 with two models; the answer-only line
+  does not hold its pass gain (Qwen2.5-Coder-1.5B 5 → 4, SmolLM2-1.7B 2 → 4), so row NTI-111 is closed unbuilt.
+
+## 2026-12-13 - Desktop "Render JavaScript" switch for learned sites (NTI-11 follow-up)
+### Added
+- Learned sites card: a **Render JavaScript** switch sends `render_javascript: true` with the learn request; the
+  `render_disabled` / `render_unavailable` refusals are explained in plain words (`learnRefusal`).
+- Both desktop bridges (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`) pass the one
+  per-request key; parity fixtures regenerated with a render body and a non-boolean one.
+### Tests
+- `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (UI suite, 548 passed) and `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (TypeScript/Rust bridge parity, 13 passed).
+## 2026-12-13 - Browser agent route memory in the screen atlas (NTI-77)
+### Added
+- `mcp_nx/browser_memory.rs` and `run_task_with_memory`: pages and working steps are kept as hashes in the EMB-1
+  screen atlas; a repeated task walks its known route without model calls and asks the model on the answer page.
+- `nexus-browse --memory DIR` and `--forget-route`; the report gains `model_calls` and `replayed`.
+### Changed
+- The browser agent's step budget counts model calls (replayed steps do not use it); step numbers in the report
+  count all steps.
+### Tests
+- `HistoryTest/runs/2026-12-13_013651Z_browser-agent_acd3787` (14 unit tests pass).
+- `HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787` (16 browser tests pass; model gates ignored).
+## 2026-12-13 - Develop chat `@` palette for project skills and files, `/skill` from a chat (NTI-38, part 2)
+### Added
+- Develop chat: typing `@` lists the attached folder's skills (`skills/<name>/SKILL.md`) and files; click or Tab
+  attaches one to the next message (`claude-ui/src/lib/mention.ts`, `DevelopThreads.tsx`).
+- `/skill [WHAT]`: asks the model for one `.claude/skills/<name>/SKILL.md` from this chat, proposed for Keep/Discard.
+- `tests/ui-smoke.mjs` drives the Develop chat (palette, Tab, e-mail, `/skill`, deleting the open chat) with axe.
+### Fixed
+- Deleting the open Develop chat crashed the view (React error #300): the part-1 branch hook ran after the no-chat
+  return. All hooks now run before it.
+- Develop accessibility (WCAG 2.2 A/AA, axe): command/palette hints are button lists, rail chat lists are named trees,
+  status-pill rows are groups, filled buttons in the Claude-style theme reach 4.92:1 contrast (was 4.05:1).
+- `tests/ui-smoke.mjs`: the Workspace "Edit" click is scoped to the drawer (a chat answer now has its own Edit).
+### Tests
+- `HistoryTest/runs/2026-12-13_011444Z_claude-ui_83f0bcc` (547 passed, 2 skipped; `tests/mention.test.ts`, 14).
+- `HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc` (built UI in Chromium, 237 passed, 0 failed).
+## 2026-12-13 - Scanned PDFs read by OCR in nexus-docconv (NTI-104)
+### Added
+- `nexus-docconv` (and everything that uses it: documents ingest, catdb teach, site learning) reads PDF pages without a text layer with Tesseract 5 when it is installed, in a jailed child process; pages are stitched in order and marked `<!-- page N: OCR (tesseract) -->`; converter id `anydoc-0.2.5-nexus-1-ocr-tesseract`. Environment `NEXUS_DOCCONV_OCR`, `NEXUS_TESSERACT_BIN`, `NEXUS_DOCCONV_OCR_LANG`. Code `crates/nexus-runtime/src/doc_ocr.rs`; feature page section 10.
+### Changed
+- A PDF with one wrongly flagged page is no longer refused whole: the page is named in the Markdown with its reason.
+### Tests
+- `crates/nexus-runtime/tests/nti104_ocr.rs` (jail, OCR off, real Tesseract on 4 encodings); gate `scripts/research/nti104_ocr_gate.py`: 128/128 scanned PDFs converted, median CER 1.4% (runs `HistoryTest/runs/2026-12-13_005900Z_docconv-ocr_94726d1`, `HistoryTest/runs/2026-12-13_005825Z_docconv-ocr_94726d1`; first gate run `HistoryTest/runs/2026-12-13_004613Z_docconv-ocr_0e52b07` failed one check that compared a refusal with a conversion, see its note).
+## 2026-12-13 - Develop rail running/unread marks and chat footer branch and role (NTI-38, part 1)
+### Added
+- Develop rail: a spinner while a chat's model answers and a dot for an answer not opened yet
+  (`claude-ui/src/lib/thread-activity.ts`, `ActivityMark` in `DevelopRail.tsx`; memory only).
+- Develop chat footer: branch of the first attached folder and the chat's role (kind plus coordinator role).
+- `quality.head` also returns `branch` (`claude-rust/core/src/audit_kit.rs` `git_branch`: `.git/HEAD` only, no git run).
+### Tests
+- `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (532 passed, 3 skipped; `tests/thread-activity.test.ts`).
+- `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (525 passed, 4 ignored; hostile branch names refused).
+## 2026-12-13 - External coding CLIs as coordinator workers (NTI-62)
+### Added
+- `scripts/research/nti62_cli_workers.py`: runs any coding CLI from an agent spec on scratch task folders, counts
+  tokens through a loopback relay, grades in the LCB sandbox. Write-up `docs/research/nti62-cli-workers.md`.
+- Plan row NTI-112 (CWF "external CLI" worker kind) and PC check NTI-PC-62.
+
+## 2026-12-13 - Develop board "Converge": compare the code with the plan and add what is left (NTI-82)
+### Added
+- `claude-rust/core/src/develop_converge.rs`: reads acceptance lines (`file:`, `symbol:`, `test:`, `text: "..." in
+  PATH`, `check:`) from the detail and checklist of a project's plan, todo, goal and roadmap items, compares them with
+  the attached folder (read only), and adds one `Left: <title>` triage item (parent = the item, checklist = the
+  missing lines) for each item that is not built yet. A second run adds nothing while that item is open; existing
+  items are never changed. Report: built, left (missing lines and why), without lines, change size (none, fast, full),
+  files read, code files not read (over 1 MiB or not text).
+- Option "Ask for a failing test first" (`requireFailingTest`, `--require-failing-test`) and dry run.
+- Bridge action `converge` (`develop_bridge.rs`; a model only inside the Bypass permissions window), command
+  `nexus-develop converge`, desktop card **Converge with the code** under the Develop boards (`DevelopConverge.tsx`).
+- Gate `claude-rust/core/tests/nti82_converge.rs` with the fixture project `tests/fixtures/nti82-shop/`; real-folder
+  script `scripts/research/nti82_real_repo_smoke.sh`; UI tests `claude-ui/tests/develop-converge.test.ts`.
+- Docs: [`features/develop-converge.md`](features/develop-converge.md), `commands/nexus-develop.md` (`converge`),
+  `features/develop-tab.md`, `files/develop-board.md`; plan row `NTI-82` done.
+### Tests
+- `HistoryTest/runs/2026-12-13_004637Z_develop-converge_97a7d96` (9/9) and `..._005140Z_develop-converge_d2d4538`
+  (10/10): 3 planted unbuilt items added, nothing built added.
+- `HistoryTest/runs/2026-12-13_005150Z_develop-converge_d2d4538`: the nexus-engine checkout, 4 built rows and the 2
+  unbuilt ones (NTI-110, NTI-103) found; 2,626 code files read in 6.2 s (debug build).
+- `HistoryTest/runs/2026-12-13_004703Z_claude-rust_97a7d96` (524 passed, 4 ignored),
+  `..._004819Z_claude-ui_97a7d96` and `..._005245Z_claude-ui_d2d4538` (526 passed, 3 skipped).
+## 2026-12-13 - Say-less and tool-pruning studies (NTI-7, NTI-9)
+### Added
+- `scripts/research/nti9_agent_study.py`: LCB agent loop with native tool calls and four arms (all tools, pruned by
+  design-half usage, 3-confirmation micro-skill, rule-based failure-loop redirect); report
+  `docs/research/nti9-tool-pruning-study.md`.
+- `docs/research/nti7-say-less-study.md`: "say less" line measured on LCB v6 easy 40 (gate not met; pass gain kept
+  as plan row NTI-111).
+- Plan: rows NTI-7 and NTI-9 updated, new row NTI-111, PC check NTI-PC-9.
+
+## 2026-12-13 - Browser agent in NEXUS Desktop (NTI-78)
+### Added
+- NEXUS Desktop **Tools › Browser agent** (`claude-ui/src/components/BrowserAgent.tsx`, helpers `src/lib/browse.ts`):
+  task, sites (1 to 8 host names), optional start page, private addresses for a dev server, model and step budget;
+  Start, Stop, state, approvals asked and allowed, the answer and every step with its outcome, approval and refused
+  writes.
+- Bridge methods `browse.start`, `browse.status`, `browse.stop` (`claude-rust/core/src/browse_bridge.rs`;
+  BRIDGE_METHODS 109 → 112, parity fixtures regenerated). A run starts only after "Start" in a native dialog that
+  lists the task and every site; each risky action asks again in its own native dialog ("Allow once").
+- `nexus-browse --approval-pipe`: approvals as JSON lines over stdin/stdout for a parent program (NEXUS Desktop);
+  the report is one line `{"type":"report",...}`. Smoke script `scripts/research/nti78_cli_smoke.sh`.
+- Environment variables `NEXUS_BROWSE_BIN`, `NEXUS_BROWSE_NO_SANDBOX` (dev only); `NEXUS_CHROMIUM` is also read by
+  the desktop.
+- Tests: bridge tests with scripted `nexus-browse` stand-ins, an ignored real run (`browse_real_run_one_form_allowed_one_refused`)
+  with `nexus-browse` and headless Chromium, `claude-ui/tests/browse.test.ts`. Test dialogs take a queue of answers.
+- Plan row `NTI-110` (runtime route + MCP-NX tool, the rest of the old `NTI-78`); PC check `NTI-PC-78`.
+
+## 2026-12-13 - Private signing keys owner-only on Windows; PC-signed `.nxu` verified on Linux (NTI-PC-91)
+### Fixed
+- Windows key files (`ed25519.pk8`, `mldsa65.pk8`, media provenance key) only inherited their folder's ACL; they now
+  get a protected owner-only DACL before the key is written (`crates/nexus-runtime/src/key_file.rs`, `winacl.rs`).
+### Changed
+- Loading a key that others can read or change is refused (`signing-key-file-not-private`,
+  `pq-key-file-not-private`) on Windows and Unix, instead of being used.
+### Tests
+- `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233`: 34 passed, 0 failed.
+- `HistoryTest/runs/2026-12-13_001841Z_pq-keys_f16a233`: PC-signed v1/v2 files verify on Linux (`pq_required` for
+  v1 with `--require-pq`); a Linux-signed v2 file is in the project library (`nti91-linux-signed.zip`) for the PC.
+## 2026-12-13 - Code graph callers and smaller outlines (NTI-6); LCB extra instruction (NTI-7)
+### Added
+- `nexus-embodb` MCP tool `code_callers` (`CodeGraph::callers`): each reference to a name with its innermost
+  enclosing symbol and the line text (160 characters max, control characters removed).
+- `scripts/lcb/nexus_lcb.py gen --extra-instruction TEXT`: one extra system line (max 500 printable characters) for
+  answer-style studies.
+- Study harness `scripts/research/nti6_codegraph_study.py`, question sets `tests/fixtures/nti6/`, report
+  `docs/research/nti6-codegraph-study.md`.
+### Changed
+- `code_outline` returns `{name, kind, parent, lines, handle}` per symbol (no repeated path, sha256 and bytes):
+  the measured design question set went from 25,647 to 3,429 tokens together with `code_callers`.
+
+## 2026-12-13 - Fix: untrusted code no longer runs under a Windows Job that isolates nothing (NTI-PC-64)
+### Security
+- `agent_cli::jail_untrusted` / `untrusted_isolation_ok`: with `--sandbox on`, a Windows Job Object is refused for
+  untrusted code. Used by `nexus run-code`, the desktop **Run in sandbox** button (`code.run`) and `nexus lean`
+  (solutions run code while compiling). Real Windows isolation is row `NTI-109`.
+### Fixed
+- Windows: Python blocks start with `py -3 -I` (the `python3` Store alias exited 9009); shell blocks are refused with a
+  clear message (no `sh`); the temporary folder removal retries briefly after a killed run.
+### Tests
+- `HistoryTest/runs/2026-12-13_001020Z_claude-rust_efcb198` (lib 502 + parity 13 passed, incl.
+  `a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on`; Windows-only tests
+  `windows_refuses_sandbox_on_before_asking` and the `code.run` Windows branch run on the PC),
+  `..._001152Z_claude-rust_efcb198` (gate 17/17 on Linux).
+
+## 2026-12-13 - Explain layer and notebook studies (NTI-53, NTI-65)
+### Added
+- NTI-53: `crates/nexus-codescan/examples/nti53_explain_diff.rs` (dependency-ordered outline of a diff with checked / reached / assumed / unexplained marks) and `scripts/research/nti53_mutation_check.py`; write-up `docs/research/nti53-explain-layer-study.md`, outline for owner review `docs/research/data/nti53-outline-nti84.md`. Held-out mutation check: checked 8/8 and reached 8/8 caught. New plan row NTI-108. Runs `HistoryTest/runs/2026-12-12_233424Z_explain-diff-study_23bbf94`, `HistoryTest/runs/2026-12-12_235623Z_explain-diff-study_5473750`.
+- NTI-65: `scripts/research/nti65_notebook_study.py` and `tests/fixtures/nti65/questions.json`; write-up `docs/research/nti65-notebook-study.md`. A 1.5B local model labels 1 of 24 answers; system-side citations resolve 14/14. New plan row NTI-107. Runs `HistoryTest/runs/2026-12-12_233654Z_notebook-study_ba9cbd4`, `HistoryTest/runs/2026-12-12_235722Z_notebook-study_237e760`.
+
+## 2026-12-12 - Chat, research and automation apps on the native runtime (NTI-30)
+### Fixed
+- `nexus-runtime` chat route reads `max_completion_tokens` (LangChain apps such as GPT Researcher were cut off at the
+  32-token default) and accepts `presence_penalty` / `frequency_penalty` at 0 (NextChat always sends them).
+### Added
+- App smoke results in `docs/research/nti-items/12-client-matrix.md` §8: n8n, GPT Researcher and NextChat pass.
+
+## 2026-12-12 - Clean-tree git commands are not flagged as destructive (NTI-95)
+### Added
+- `claude-rust/core/src/git_index.rs`: reads `.git/index` (versions 2 to 4, cache tree), `HEAD`, refs and the
+  `HEAD` commit (loose or non-delta packed) without starting git, and answers whether `git checkout [HEAD] [--]
+  PATHS`, `git restore [-W|-SW] PATHS`, `git reset --hard [HEAD]` or `git clean -f[d][x]` would change any file.
+- Real-git tests `claude-rust/core/tests/nti95_clean_tree.rs`; fuzz test of 10,000 damaged index files; agent test
+  `a_clean_tree_verdict_is_judged_again_before_the_command_starts`.
+### Changed
+- `command_risk_in` (the `nexus` agent) keeps those commands normal when git would change nothing; the GEVA-560
+  replay now flags 7 of 51 near-twins with the folder known (12 before), with 50/50 destructive rows still stopped.
+- The `nexus` agent judges a normal command again right before it starts; if the tree changed while the person
+  read the question, it asks again with the `WARNING:` line.
+- Any `git clean` that is not a dry run is destructive (a repository may set `clean.requireForce=false`);
+  `xargs git checkout` is destructive.
+- `scripts/research/nti81_command_risk_gate.py`: scratch files are aged before git records them; new `gate_nti95`
+  block in `summary.json`.
+
+## 2026-12-12 - Post-quantum TLS everywhere in the workspace and hybrid `.nxu` signatures (NTI-92, NTI-91)
+### Added
+- Crate `crates/nexus-tls`: the one TLS crypto provider of the root workspace (aws-lc-rs 1.20.0 with
+  `prefer-post-quantum`: X25519MLKEM768 offered first, classical groups kept) plus `http_client()`,
+  `http_client_builder()`, `http_get()` and `install_default_provider()`. Test `tests/handshake.rs`.
+- `crates/nexus-p2p-core/src/tls.rs`: ureq TLS settings with the aws-lc-rs provider.
+- `crates/nexus-runtime/src/pq_signing.rs`: ML-DSA-65 (FIPS 204) keys (`mldsa65.pk8`, owner-only) and verification.
+- `.nxu` format **v2**: hybrid Ed25519 + ML-DSA-65 (`pq_alg`, `pq_peer`, `pq_sig`; prefix `NEXUS-NXU-V2`), both
+  signatures required; `nxu::load_update_key`; verify policy `require_pq` and `trusted_pq_keys`; refusal `pq_required`.
+- `update sign --classical` (write v1 for old peers), `update verify --require-pq`, `pq_key_id` in verify/inspect
+  output, `require_pq` in `network-training.json`.
+- Feature page [`features/post-quantum-tls.md`](features/post-quantum-tls.md); plan row `NTI-106`; PC checks
+  `NTI-PC-91`, `NTI-PC-92`.
+### Changed
+- rustls provider ring → aws-lc-rs for reqwest (no ring fallback: `rustls-tls-webpki-roots-no-provider`), quinn
+  (`rustls-aws-lc-rs`), tokio-rustls, the stage gateway (`p2pg_tls.rs`), the swarm transport/relay, ureq in
+  `nexus-p2p-core` and mysql in `nexus-federation`. 218 `reqwest::Client::new()/builder()/get()` call sites now use the
+  `nexus_tls` helpers; TLS-using binaries install the provider first in `main`.
+- Every `.nxu` NEXUS writes (update sign, passive training, aggregate, train-lora, network rounds) is format v2.
+### Fixed
+- `nexus-federation`: missing `DirBuilderExt` import in `artifacts.rs` and an undefined symlink path in
+  `tests/fourth_mode_federation.rs` (both stopped `cargo check --workspace --all-targets`).
+### Tests
+- `HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c`: 386 passed, 0 failed (nexus-tls, p2p-core, swarm, router9,
+  sitelearn, runtime nxu/pq/network-training/stage suites, proxy HTTP tests).
+- `HistoryTest/runs/2026-12-12_233627Z_pq-tls_607ec5c`: nexus-proxy library, 142 passed, 0 failed.
+- `HistoryTest/runs/2026-12-12_233522Z_pq-tls_607ec5c`: OSV.dev scan of Cargo.lock: new packages clean.
+
+## 2026-12-12 - Front matter study for converted documents (NTI-60)
+### Added
+- `docs/research/nti60-front-matter-study.md`, `scripts/research/nti60_front_matter_study.py` and held-out fixtures `tests/fixtures/nti60/heldout/`: rules vs a local Qwen2.5-1.5B on the native runtime vs model with grounding. Held-out field accuracy 51% (rules) vs 83% (model, grounded: 0 made-up values). New plan row NTI-105 builds the opt-in grounded version. Run `HistoryTest/runs/2026-12-12_232258Z_front-matter-study_a54c17c`.
+## 2026-12-12 - Site learning can render JavaScript (NTI-11)
+### Added
+- `nexus-render` helper (`crates/nexus-proxy/src/bin/nexus-render.rs`): renders one page in a throw-away headless
+  browser on the CAP-306 broker and returns its address and rendered HTML; JSON request on stdin, JSON answer on
+  stdout, fixed refusal codes. Broker methods `BrowserSession::wait_rendered` and `BrowserSession::rendered`
+  (isolated world).
+- Site learning "render JavaScript": config `render_javascript` (off by default), request field
+  `render_javascript`, CLI `nexus-sitelearn learn --render-javascript`, ledger column `site.render_js`, renderer hook
+  `nexus_sitelearn::render` (`PageRenderer`, `ExternalRenderer`), tick counts `rendered` / `render_failed`; the
+  runtime and the CLI install the hook when `nexus-render` and `NEXUS_CHROMIUM` are present.
+- Gate test `crates/nexus-proxy/tests/nti11_render_javascript.rs` (JS-only fixture site); command page
+  [`commands/nexus-render.md`](commands/nexus-render.md); feature section
+  [`features/site-learning.md`](features/site-learning.md) 2.5; config and environment-variable rows.
+## 2026-12-12 - Runtime fit counts every shard of a split GGUF set (NTI-102)
+### Fixed
+- `nexus_runtime::fit_facts::model_facts` (used by `nexus-fit`, `/v1/nexus/fit` and the desktop's Estimate memory)
+  read only shard 1 of a split GGUF set; it now reads every shard's header and uses shard 1's metadata. Qwen2.5-7B
+  Q4_K_M split: 8.09 GB resident (was 6.93 GB), equal to the desktop's `hub.fit`. Tests in
+  `crates/nexus-runtime/tests/direct_load.rs` (`nti102_*`) and the gate `tests/nti97_header_facts.rs`
+  (`nti102_split_set_equals_sum_of_shards`).
+
+## 2026-12-12 - Scanned-PDF OCR study (NTI-47)
+### Added
+- `docs/research/nti47-ocr-study.md` and `scripts/research/nti47_ocr_study.py`: Tesseract 5.3.4 vs ocrs 0.14.0 on 16 self-made pages (clean and simulated scan). Tesseract median CER 1.5% vs 13.0%; new plan row NTI-104 builds a Tesseract fallback inside the docconv jail. Run `HistoryTest/runs/2026-12-12_225848Z_ocr-study_51fa454`.
+
+## 2026-12-12 - Held tool calls: "Ask me first" for MCP gateway tools in NEXUS Desktop (NTI-86)
+### Added
+- `mcp.approvalTools` desktop setting and an **Ask me first** switch per allowed tool in Tools › Gateway (catalog
+  tools marked `requires_approval` start with it on). The launch gives the gateway `NEXUS_MCP_APPROVAL_TOOLS` and a
+  separate session approver token, and the proxy `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` for destructive tools on the list
+  (`launch.rs`/`launch.ts`, `supervisor.rs`, `config.rs`/`config.ts`, `config_diff.rs`/`config-diff.ts`).
+- Activity › **Held tool calls** (`Activity.tsx`) and bridge methods `gatewayApprovals.list` and
+  `gatewayApprovals.decide` (`claude-rust/core/src/gateway_approvals_bridge.rs`): whole arguments in the window;
+  Decline from the window; approve only with **Run once** in the native dialog built from the gateway's own record.
+- `scripts/research/nti86_real_gateway_check.mjs` (real gateway, 12 checks) and the ignored Rust test
+  `a_list_from_the_real_gateway_parses`.
+- Feature page [`features/held-tool-calls.md`](features/held-tool-calls.md); config rows in
+  [`configuration/claude-desktop-json.md`](configuration/claude-desktop-json.md); plan row NTI-103 (MCP-NX cards).
+### Changed
+- The TypeScript launch now also emits `NEXUS_ALLOW_WRITE_TOOLS`, as the Rust launch already did (parity).
+- `nexus` terminal approvals page long details instead of cutting them; tool arguments shown up to 16 KiB (NTI-86
+  first half, run `2026-12-12_222635Z_approval-pager_4efaec8`).
+
+## 2026-12-12 - Export a learned site as an Agent Skill (NTI-48)
+### Added
+- `nexus-catdb skills export --category PATH --name NAME [--description TEXT] --out DIR`
+  (`crates/nexus-catdb/src/skill_export.rs`): writes a learned site (or any catdb category) as `DIR/NAME/SKILL.md` +
+  `references/` and runs the skill-import checks on it. Gate `scripts/research/nti48_site_skill_gate.py`, questions
+  `tests/fixtures/nti48/questions.json`; plan row `NTI-48` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172`: three Rust doc folders learned live, every export passes the importer; pick top-1 13/15.
+- `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`: nexus-catdb 86 passed, 0 failed.
+## 2026-12-12 - Exact GGUF fit and clickable "Add to NEXUS" links in NEXUS Desktop (NTI-96, NTI-97)
+### Added
+- `hub.fit` bridge method and Discover "Check exact fit" with a context picker (`claude-rust/core/src/gguf_head.rs`,
+  `hub_bridge.rs`, `ModelDiscover.tsx`): reads only the GGUF header (each shard of a split set) and computes the
+  `nexus-fit` verdict with the KV cache at the chosen context. Gate: 16/16 shelf files equal `nexus-runtime`
+  `fit_facts` (`claude-rust/parity/gguf-header-facts.json`, `core/tests/nti97_header_fit.rs`).
+- OS `nexus://` scheme registration (`tauri-plugin-deep-link` 2.6.3, `src-tauri/src/deep_link.rs`,
+  `mcp_link::os_link_event`, `claude-ui/src/lib/deepLink.ts`): a clicked `nexus://add_mcp?...` link opens Settings ›
+  Local connectors with the "Add from link" card filled; saving still needs Save plus the native dialog.
+- Plan row NTI-102: runtime fit should sum every shard of a split GGUF set.
+### Changed
+- `tauri-plugin-single-instance` now built with its `deep-link` feature.
+
+## 2026-12-12 - Other agents' transcripts into catdb, and lessons from them (NTI-84, NTI-46)
+### Added
+- `crates/nexus-catdb/src/transcripts.rs` and `nexus-catdb transcripts status|enable|disable|import|forget`: opt-in,
+  read-only import of Claude Code and Codex session transcripts, redacted, taught under
+  `transcripts/<source>/<project>`; failed tool calls become experience-memory lessons with a session-hash provenance
+  table `lesson_source`.
+- Crate `crates/nexus-redact`: the claude-rust redaction rules (`redact`, and the `nexus pack` `redact_counted`),
+  moved unchanged so nexus-catdb can use them.
+- Gate `scripts/research/nti84_transcripts_gate.py`, probe `crates/nexus-catdb/examples/nti84_redaction_probe.rs`,
+  tests `crates/nexus-catdb/tests/nti84_transcripts.rs`; feature page `docs/features/agent-transcripts.md`.
+### Changed
+- claude-rust `redact.rs` and `pack.rs` re-export the rules from `nexus-redact` (no behaviour change).
+- Plan rows `NTI-84` and `NTI-46` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7`: gate 15/15 (0 of 20 planted secrets stored).
+- `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7`: regression 579 passed, 0 failed; NTI-5 fixture pack bytes unchanged.
+## 2026-12-12 - Router cooldown and Responses route, tool catalog, Airlock folding, client matrix (NTI-21/22/61/8/28)
+### Added
+- `nexus-router9`: rate-limit cooldown (429/503 + `Retry-After` move a member to the end of the order; settings
+  `cooldown_max_s`, `cooldown_default_s`); per-provider `max_output_tokens`; `POST /v1/responses` (OpenAI Responses
+  API, streaming) so Codex CLI works through NEXUS. Gate: limited member asked 1 time in 20 requests instead of 20.
+- `nexus-catalog` (`crates/nexus-detect`) and `registry/catalog/`: 1,363 self-hosted apps, 5,066 MCP servers and 676
+  curated lists, every entry with licence, evidence and source line; ND/NC lists refused. Pages
+  `docs/features/tool-catalog.md`, `docs/commands/nexus-catalog.md`, `docs/files/tool-catalog.md`.
+- Airlock query-aware folding (`crates/nexus-airlock/src/fold.rs`, opt-in `NEXUS_AIRLOCK_FOLD=1`, optional `ask`
+  field on `POST /v1/tools/execute`): held-out study 6/6 solved with 0 follow-ups vs 2/6 for the Concept Map.
+- Research: `docs/research/nti-items/11-router-feature-diff.md`, `12-client-matrix.md`; scripts
+  `scripts/research/nti22_fetch_licences.py`, `nti28_client_matrix.py`, `nti28_toolbot.py`.
+- Plan rows `NTI-99` (Gemini-API surface), `NTI-100` (runtime dialect gaps), `NTI-101` (folding with a model in the loop).
+### Changed
+- `registry/router9-providers.json`: both `nexus-runtime` entries set `max_output_tokens` 4096 (the runtime's cap).
+- Plan rows `NTI-8`, `NTI-21`, `NTI-22`, `NTI-28` (cloud half), `NTI-61` marked done.
+## 2026-12-12 - `nexus lean --lake-project` for Mathlib (NTI-94); Noise post-quantum study (NTI-93)
+### Added
+- `nexus lean check|mcp --lake-project DIR` (`lean_check::lake_library_folders`): a built Lake project's library
+  folders on the search path, Lake never run. Gate script `scripts/research/nti94_mathlib_gate.sh`, fixtures
+  `tests/fixtures/nti94/`.
+- `docs/research/nti93-noise-post-quantum.md`: design for an ML-KEM-768 step in the mesh's Noise channel.
+### Tests
+- `HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455` (Mathlib gate 4/4), `..._224134Z_claude-rust_69e6455`
+  (lean_check unit tests 10 passed).
+
+## 2026-12-12 - Screenshot-to-UI study on the native runtime (NTI-67)
+### Added
+- `docs/research/nti67-screenshot-to-ui-study.md`, harness `scripts/research/nti67_screenshot_to_code.py` +
+  `nti67_render.mjs`, five hand-made pages in `tests/fixtures/nti67/pages/`; plan row `NTI-98`.
+### Tests
+- `HistoryTest/runs/2026-12-12_222134Z_nti67-screenshot-ui_e72935b`: Qwen3-VL-2B, text F1 0.76, elements 0.67;
+  `..._221857Z_nti67-screenshot-ui_2871812` marked invalid (harness bug).
+
+## 2026-12-12 - Desktop Usage panel and chat "Run in sandbox" (NTI-88, NTI-89)
+### Added
+- Bridge methods `usage.summary` and `code.run` (`claude-rust/core/src/usage_run_bridge.rs`), allow-listed in
+  `methods.rs` / `methods.ts`; parity fixtures regenerated.
+- Develop › Agents & swarm › **Usage** panel (`claude-ui/src/components/develop/UsagePanel.tsx`).
+- Chat: **Run in sandbox** button on finished python/js/sh code blocks (`lib/markdown.tsx` `onRunCode`, `Chat.tsx`).
+### Tests
+- `HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e` (lib 443 + parity 13 passed),
+  `..._223047Z_claude-ui_4844f5e` (UI 483 passed).
+
+## 2026-12-12 - Agent memory contract on `nexus-catdb mcp` (NTI-58)
+### Added
+- `crates/nexus-catdb/src/memory.rs`: versioned agent memories in the catdb file (keys, append-only versions, head
+  pointer, FTS5 index); `remember`, `recall`, `search`, `rollback` (to a version, to the newest earlier version with
+  a tag such as `known-good`, or to the previous one) and person-only `forget`.
+- MCP tools `recall` and `search` (always) and `remember` and `rollback` (with `--allow-write`) on
+  `nexus-catdb mcp`, the contract the agency-agents "Memory Integration" pattern expects; `search` also returns
+  routed catdb passages.
+- CLI `nexus-catdb memory list|history|forget`.
+- Gate `scripts/research/nti58_memory_gate.py` (Agency `workflow-with-memory` over the official MCP Python SDK);
+  feature page `docs/features/agent-memory.md`; plan row `NTI-58` done, PC check `NTI-PC-58` added.
+### Tests
+- `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`: gate 22/22.
+- `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`: nexus-catdb 82 passed, 0 failed.
+## 2026-12-12 - Long approvals are paged on the `nexus` terminal, never cut (NTI-86, terminal part)
+### Changed
+- `agent_cli::ask_paged`: the `nexus` terminal shows a long approval detail whole, 40 lines a page, lines over 160
+  characters wrapped. Enter shows the next page, `q` or end of input declines, and the yes/no question is asked only
+  after the last page. `TerminalApprover` uses it for every question.
+- `agent_tools`: a tool call's approval shows its arguments whole (up to the 16 KiB argument cap) instead of cutting
+  them at 2,000 characters.
+- Plan row `NTI-86` partly done (desktop Approvals view still open); NTI-69 audit row 12 fixed.
+### Tests
+- `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8`: claude-rust-core 457 passed, 0 failed (new test
+  `long_approval_details_are_paged_not_cut`).
+## 2026-12-12 - LM Studio-style model management in NEXUS Desktop (NTI-31..37, NTI-66)
+### Added
+- Models › Discover (`claude-rust/core/src/hub.rs`, `hub_bridge.rs`, `claude-ui/src/components/ModelDiscover.tsx`):
+  Hugging Face search and pasted `huggingface.co` addresses, README as text, variants with size and a fit badge that
+  uses the `nexus-fit` formula (shared fixture `claude-rust/parity/fit-verdict-cases.json`, 59 cases, tested in the
+  shell and in `nexus-runtime`).
+- Download manager (`hub_downloads.rs`): resumable (HTTP Range) after pause, crash or restart; SHA-256 checked
+  against the Hub before a file is kept; mismatch deletes; disk-space floor; pause/resume/cancel/retry/remove; every
+  download asks in a native dialog and is audited. Real-Hub gate `claude-rust/core/tests/nti32_real_hub.rs` (ignored).
+- Curated model shelf (`claude-rust/core/model-shelf/model-shelf.json`, `hub_shelf.rs`): 15 Apache-2.0/MIT models
+  at pinned commits and hashes, compiled in with a pinned digest; recommended-for-this-PC and 8/16/32/64 GiB packs;
+  builder `scripts/research/nti33_shelf_build.py`.
+- My Models (`model_prefs.rs`, `MyModels.tsx`): Load/Eject, setting chips, per-model context length, idle unload
+  TTL, temperature, top-p and system prompt; Estimate memory. Runtime `crates/nexus-runtime/src/model_ttl.rs`:
+  NEXUS-only `nexus_ttl_secs` on `/api/generate`, `expires_at` in `/api/ps`, 5 s unload sweep.
+- Experience levels Simple / Power / Developer and a RAM/CPU/next-unload status bar (`sysstats.rs`, `StatusBar.tsx`).
+- "Add from link" for `nexus://add_mcp` / `lmstudio://add_mcp` links (`mcp_link.rs`, `AddFromLink.tsx`): fills the
+  local-connector form only; env values dropped; Save still asks natively.
+- Chat (`claude-ui/src/lib/chatPlus.ts`, `components/ChatPlus.tsx`): two-model split view, Branch, Edit and resend /
+  edit an answer, tok/s per answer, presets with import/export, and Blind compare (names hidden until the vote,
+  votes and local Elo scores on this computer, blinded third-model judge).
+- 15 bridge methods: `hub.search`, `hub.repo`, `hub.card`, `hub.download`, `hub.downloads`, `hub.control`,
+  `hub.shelf`, `modelPrefs.get`, `modelPrefs.set`, `models.load`, `models.eject`, `models.loaded`,
+  `models.estimate`, `system.stats`, `localMcp.fromLink` (TS/Rust parity fixtures regenerated).
+- Docs: `docs/features/lm-studio-model-management.md`, `docs/files/model-shelf.md`,
+  `docs/commands/nti33-shelf-build.md`; plan rows NTI-96 (OS link registration) and NTI-97 (header-based fit badge).
+- Tests: `claude-ui/tests/model-hub.test.ts`, `claude-ui/tests/chat-plus.test.ts`,
+  `crates/nexus-runtime/tests/nti34_model_ttl.rs`, unit tests in each new shell module.
+  Evidence: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
+### Changed
+- `nexus-runtime` `/api/ps` reports `expires_at` for models loaded with a TTL; a cache hit refreshes the TTL.
+- Layout preferences accept `"power"`; the chat list hides temporary split-view and blind-compare conversations.
 ## 2026-12-12 - fast-anything in the Develop tab, MCP catalog and installers (NTI-41/42/43/44)
 ### Added
 - Develop › Quality › Speed up card (`claude-ui/src/components/develop/DevelopFast.tsx`, bridge

@@ -1,0 +1,8 @@
+$ exit=1 seconds=0.2
+--- stdout
+API Error: API returned an empty or malformed response (HTTP 200) — check for a proxy or gateway intercepting the request. Response: content-type json, body is JSON but not a Message, 101 bytes, request-id absent. This was the non-streaming retry of streaming request (no Anthropic request-id), which failed with: no_events, StreamNoEventsError; 0 stream events received.
+
+--- stderr
+Claude Code doesn't recognize the model "qwen2.5-coder-1.5b-instruct-q4_k_m", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"qwen2.5-coder-1.5b-instruct-q4_k_m","query_source":"sdk"}
+

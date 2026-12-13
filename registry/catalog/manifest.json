@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "row": "NTI-22 / NTI-61",
+  "generated": "2026-12-12",
+  "generator": "nexus-catalog (crates/nexus-detect/src/bin/nexus-catalog.rs)",
+  "licence_texts_fetched_by": "scripts/research/nti22_fetch_licences.py (2026-12-12)",
+  "refused_lists": {
+    "hesreallyhim/awesome-claude-code": "CC-BY-NC-ND-4.0: no derived catalog; link only",
+    "glama.ai registry": "API needs a key and per-record attribution: link only"
+  },
+  "files": {
+    "selfhosted-apps.jsonl": {
+      "list": "awesome-selfhosted/awesome-selfhosted-data",
+      "commit": "6b8f3f302661cbaa530150a5dc0f49a4d59e6d70",
+      "list_licence": "CC-BY-SA-3.0",
+      "sha256": "7214d9035f4b5bf4a8d44ec9dc946e5f47a4323398b4e7e6a89d2be720fe0e32",
+      "entries": 1363
+    },
+    "mcp-servers.jsonl": {
+      "list": "punkpeye/awesome-mcp-servers",
+      "commit": "d0271aac34931b10ce8c839f3fefbd74e09b9f11",
+      "list_licence": "MIT",
+      "sha256": "ad9ad2ab19f1ab274afef0820df4fa5c0b678ef6e5534df164ae327d3d0ac961",
+      "entries": 5066
+    },
+    "awesome-lists.jsonl": {
+      "list": "sindresorhus/awesome",
+      "commit": "bc98e517ddca672f55f9857d714fc3ea3c3540b2",
+      "list_licence": "CC0-1.0",
+      "sha256": "fb5bdcc281d422a54154fcc9973a7c9c1dd2bbcc34cc02e685c39b8fcb8a66f7",
+      "entries": 676
+    }
+  }
+}

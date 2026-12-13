@@ -1,0 +1,11 @@
+id: 2026-12-13_020549Z_pq-sign-osv_8050619
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 1.6
+commit: 80506193b86c1187e3634fd62b24e8aa21cd9eb6
+machine: cloud

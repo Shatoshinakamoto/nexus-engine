@@ -1,0 +1,11 @@
+id: 2026-12-13_020324Z_pq-sign-runtime_8050619
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 37
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 13.9
+commit: 80506193b86c1187e3634fd62b24e8aa21cd9eb6
+machine: cloud

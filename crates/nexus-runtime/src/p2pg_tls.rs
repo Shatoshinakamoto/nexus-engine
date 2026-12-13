@@ -9,7 +9,8 @@
 //          PEM files named by the operator (CA, certificate, private key, CRL).
 // Outputs: a [`Channel`] that sends and receives `P2PG` frames with deadlines, and reports the authenticated peer id.
 // Security controls:
-//   - NIST SC-8 / SC-13 / SP 800-52r2: TLS 1.3 only (rustls, ring provider; no TLS 1.2, no plaintext mode at all).
+//   - NIST SC-8 / SC-13 / SP 800-52r2: TLS 1.3 only (rustls, aws-lc-rs provider since NTI-92 with
+//     X25519MLKEM768 offered first; no TLS 1.2, no plaintext mode at all).
 //   - CWE-287 / CWE-295 / NIST IA-3: client certificates required and chained to the pinned CA (webpki); the
 //     client checks the server certificate against the dialed IP address (CWE-297).
 //   - CWE-299: a configured CRL is enforced for end-entity certificates (C++ X509_V_FLAG_CRL_CHECK behaviour).
@@ -18,7 +19,7 @@
 //   - CWE-770: the frame header is checked against the channel's payload cap before the payload is read.
 //   - Known limit: webpki does not implement URI name constraints and refuses CAs that carry them (fail closed).
 //     P2P-AI's own p2psplit helper CA sets one; see docs/features/p2pg-stage-worker.md.
-// Dependencies: rustls 0.23.46 (workspace pin, ring provider, already in Cargo.lock), nexus-p2pg.
+// Dependencies: rustls 0.23.46 (workspace pin, aws-lc-rs provider via nexus-tls), nexus-p2pg.
 // =============================================================================
 
 //! Mutual TLS 1.3 channel for the P2P-AI stage protocol.
@@ -60,8 +61,13 @@ pub struct TlsFiles {
     pub trust_domain: String,
 }
 
+/// TLS provider for the stage channel.
+///
+/// # Security
+/// NTI-92: the workspace aws-lc-rs provider (explicit, not the process default) so a stage offers the hybrid
+/// X25519MLKEM768 group first (FIPS 203) and still completes with a classical-only peer such as an older C++ stage.
 fn provider() -> Arc<rustls::crypto::CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
+    nexus_tls::provider()
 }
 
 fn load_roots(f: &TlsFiles) -> TlsResult<Arc<RootCertStore>> {

@@ -45,7 +45,7 @@ async fn p2p_control_is_off_by_default_then_checks_choices_and_join_files() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     // SECURITY: deny by default.
     let r = c

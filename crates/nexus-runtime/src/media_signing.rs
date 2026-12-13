@@ -56,6 +56,9 @@ pub struct MarkSignature {
 /// This installation's signing key.
 pub struct SigningKey {
     pair: Ed25519KeyPair,
+    /// NTI-91: optional ML-DSA-65 companion. Only `.nxu` update keys get one (`nxu::load_update_key`); a media
+    /// provenance key never does, so marks stay Ed25519-only.
+    pq: Option<crate::pq_signing::PqSigningKey>,
 }
 
 impl std::fmt::Debug for SigningKey {
@@ -71,15 +74,7 @@ fn key_path(models_dir: &Path) -> PathBuf {
     models_dir.join(KEY_DIR).join(KEY_FILE)
 }
 
-#[cfg(unix)]
-fn restrict(path: &Path, mode: u32) -> std::io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
-}
-#[cfg(not(unix))]
-fn restrict(_path: &Path, _mode: u32) -> std::io::Result<()> {
-    Ok(())
-}
+// Owner-only creation and the "is it still private?" check live in `crate::key_file` (Unix modes, Windows DACLs).
 
 impl SigningKey {
     /// Loads the key, creating it on first use.
@@ -100,10 +95,12 @@ impl SigningKey {
     pub fn load_or_create_at(path: &Path) -> Result<Self, String> {
         let path = path.to_path_buf();
         if path.exists() {
+            // SECURITY (NTI-PC-91): refuse a key that anyone else can read or replace (CWE-732, CWE-345).
+            crate::key_file::check_private(&path).map_err(|e| format!("signing-{e}"))?;
             let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
             let pair = Ed25519KeyPair::from_pkcs8(&bytes)
                 .map_err(|_| "signing-key-malformed".to_string())?;
-            return Ok(Self { pair });
+            return Ok(Self { pair, pq: None });
         }
         // A bare file name ("k.pk8") has an empty parent: it means the current folder (it failed before 2026-12-07).
         let dir = match path.parent() {
@@ -116,9 +113,7 @@ impl SigningKey {
         // still created 0600 below (CWE-732). Before 2026-12-07 any existing parent folder was changed to 0700.
         let existed = dir.exists();
         std::fs::create_dir_all(dir).map_err(|_| "signing-key-folder-unavailable".to_string())?;
-        if !existed {
-            restrict(dir, 0o700).map_err(|_| "signing-key-folder-permissions".to_string())?;
-        }
+        crate::key_file::lock_new_dir(dir, existed).map_err(|e| format!("signing-{e}"))?;
         let rng = SystemRandom::new();
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng)
             .map_err(|_| "signing-key-generation-failed".to_string())?;
@@ -127,22 +122,45 @@ impl SigningKey {
             .and_then(|n| n.to_str())
             .ok_or("signing-key-path-invalid")?;
         let tmp = dir.join(format!("{file_name}.tmp-{}", std::process::id()));
-        std::fs::write(&tmp, pkcs8.as_ref()).map_err(|_| "signing-key-write-failed".to_string())?;
-        restrict(&tmp, 0o600).map_err(|_| "signing-key-permissions".to_string())?;
+        // SECURITY: owner-only (0600 / protected owner DACL on Windows) BEFORE the key bytes are written (CWE-732).
+        let wrote = crate::key_file::create_private(&tmp).and_then(|mut f| {
+            use std::io::Write;
+            f.write_all(pkcs8.as_ref())
+                .and_then(|_| f.sync_all())
+                .map_err(|_| "key-write-failed".to_string())
+        });
+        if let Err(e) = wrote {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(format!("signing-{e}"));
+        }
         // `hard_link` fails when another process created the key first: use theirs, never overwrite.
         let linked = std::fs::hard_link(&tmp, &path);
         let _ = std::fs::remove_file(&tmp);
         if linked.is_err() && !path.exists() {
             return Err("signing-key-write-failed".into());
         }
+        // A racing process may have created the key: it must pass the same check (CWE-367).
+        crate::key_file::check_private(&path).map_err(|e| format!("signing-{e}"))?;
         let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
         let pair =
             Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| "signing-key-malformed".to_string())?;
-        Ok(Self { pair })
+        Ok(Self { pair, pq: None })
     }
 
     pub fn public_key_hex(&self) -> String {
         hex::encode(self.pair.public_key().as_ref())
+    }
+
+    /// Attaches an ML-DSA-65 companion key (NTI-91): `.nxu` files signed with the result are format v2, carrying
+    /// both an Ed25519 and an ML-DSA-65 signature that must both verify.
+    pub fn with_pq(mut self, pq: crate::pq_signing::PqSigningKey) -> Self {
+        self.pq = Some(pq);
+        self
+    }
+
+    /// The ML-DSA-65 companion key, if any.
+    pub fn pq(&self) -> Option<&crate::pq_signing::PqSigningKey> {
+        self.pq.as_ref()
     }
 
     pub fn key_id(&self) -> String {
@@ -283,6 +301,17 @@ mod tests {
         let d = tmp("bad");
         std::fs::create_dir_all(d.join(KEY_DIR)).unwrap();
         std::fs::write(key_path(&d), b"not a key").unwrap();
+        // NTI-PC-91: a key file others can read (0644 from a plain write) is refused before it is even parsed.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(key_path(&d), std::fs::Permissions::from_mode(0o644)).unwrap();
+            assert_eq!(
+                SigningKey::load_or_create(&d).unwrap_err(),
+                "signing-key-file-not-private"
+            );
+            std::fs::set_permissions(key_path(&d), std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
         assert_eq!(
             SigningKey::load_or_create(&d).unwrap_err(),
             "signing-key-malformed"

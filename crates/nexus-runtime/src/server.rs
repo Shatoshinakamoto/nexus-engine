@@ -751,6 +751,8 @@ impl RuntimeAppState {
             if let Some(eng) = guard.get(&clean) {
                 self.residency.touch(&clean);
                 self.arbiter_touch(&clean);
+                // NTI-34: a use resets the model's idle TTL clock.
+                crate::model_ttl::touch(&clean);
                 return Ok(Arc::clone(eng));
             }
         }
@@ -3277,6 +3279,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
     // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).
     crate::idle_suspend::spawn_idle_task(Arc::clone(&state));
+    // NTI-34: unloads models whose idle TTL (set by a NEXUS load request) has passed.
+    crate::model_ttl::spawn_sweep(Arc::clone(&state));
     let router = build_router_with_limit(state, config.max_body_bytes);
     // CAP-435: opt-in ring listener (NEXUS_IPC_RING_DIR) answering through this same router; kept alive until exit.
     #[cfg(unix)]
@@ -3446,6 +3450,31 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
     }))
 }
 
+/// Output-token limit a chat request asked for: `max_completion_tokens` (newer OpenAI name) wins over
+/// `max_tokens`; `None` means the runtime default. Both go through the same safety cap in `GenParams`.
+fn chat_max_tokens(max_completion_tokens: Option<usize>, max_tokens: Option<usize>) -> Option<usize> {
+    max_completion_tokens.or(max_tokens)
+}
+
+#[cfg(test)]
+mod nti30_max_completion_tokens_tests {
+    use super::*;
+
+    fn pick(v: serde_json::Value) -> Option<usize> {
+        let r: OpenAiChatRequest = serde_json::from_value(v).expect("chat request parses");
+        chat_max_tokens(r.max_completion_tokens, r.max_tokens)
+    }
+
+    #[test]
+    fn max_completion_tokens_is_read_and_wins() {
+        let m = serde_json::json!([{"role": "user", "content": "hi"}]);
+        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_completion_tokens": 2000})), Some(2000));
+        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_tokens": 12, "max_completion_tokens": 5})), Some(5));
+        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_tokens": 12})), Some(12));
+        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m})), None);
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub(crate) struct OpenAiChatRequest {
     model: String,
@@ -3454,6 +3483,11 @@ pub(crate) struct OpenAiChatRequest {
     stream: bool,
     #[serde(default)]
     max_tokens: Option<usize>,
+    /// Newer OpenAI name for `max_tokens` (sent by LangChain / GPT Researcher, the OpenAI SDKs' newer models).
+    /// It wins when both are given, as in OpenAI's API. NTI-30: without it these clients got the 32-token
+    /// default and their answers were cut off. The same safety cap applies to whichever value is used.
+    #[serde(default)]
+    max_completion_tokens: Option<usize>,
     #[serde(default)]
     temperature: Option<f32>,
     #[serde(default)]
@@ -3709,7 +3743,7 @@ pub(crate) async fn handle_v1_chat_completions(
     };
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        req.max_tokens.or(Some(rt_cfg.default_max_tokens)),
+        chat_max_tokens(req.max_completion_tokens, req.max_tokens).or(Some(rt_cfg.default_max_tokens)),
         req.temperature.or(Some(rt_cfg.default_temperature)),
         req.top_k.or(Some(rt_cfg.default_top_k)),
         req.top_p.or(Some(rt_cfg.default_top_p)),
@@ -4297,8 +4331,8 @@ async fn handle_api_embed(
     .into_response())
 }
 
-/// `GET /api/ps` (Ollama shape): the models currently loaded in this process. `expires_at` is empty because the
-/// runtime keeps engines until restart; `size_vram` is 0 (CPU path).
+/// `GET /api/ps` (Ollama shape): the models currently loaded in this process. `expires_at` is empty unless a NEXUS
+/// client loaded the model with an idle TTL (`nexus_ttl_secs`, NTI-34); `size_vram` is 0 (CPU path).
 async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let guard = state.engines.read().await;
     let mut names: Vec<&String> = guard.keys().collect();
@@ -4314,7 +4348,8 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                 "size": size,
                 "digest": eng.manifest().payload_sha256.clone().unwrap_or_default(),
                 "details": { "format": "nexus", "family": eng.manifest().architecture.family },
-                "expires_at": "",
+                // NTI-34: set when a NEXUS client loaded the model with an idle TTL.
+                "expires_at": crate::model_ttl::expires_at(name).unwrap_or_default(),
                 "size_vram": 0,
                 // Serving counters (RRW1-09): batching scheduler and row-sharded matvec activity.
                 "nexus_serving": {
@@ -5330,6 +5365,10 @@ struct OllamaGenerateRequest {
     /// is acted on, and only for a request without a prompt; other values are accepted and ignored.
     #[serde(default)]
     keep_alive: Option<serde_json::Value>,
+    /// NTI-34: idle TTL for a load request (no prompt): unload after this many seconds without use (0 = none,
+    /// 60..=604,800). Only NEXUS clients send it, so Ollama's habitual `keep_alive: "5m"` keeps its old meaning.
+    #[serde(default)]
+    nexus_ttl_secs: Option<u64>,
     #[serde(default)]
     stream: Option<bool>,
     #[serde(default)]
@@ -5391,12 +5430,22 @@ async fn handle_api_generate(
     // "unload it". Nothing is generated, matching Ollama, so clients that pre-load models do not start a generation.
     if req.prompt.is_empty() {
         let unload = req.keep_alive.as_ref().is_some_and(keep_alive_is_zero);
+        // NTI-34: check the TTL before anything loads (CWE-20).
+        let ttl = match req.nexus_ttl_secs.map(crate::model_ttl::check) {
+            Some(Err(e)) => return Err(ApiError(RuntimeError::InvalidInput(e))),
+            Some(Ok(t)) => Some(t),
+            None => None,
+        };
         if unload {
             // SECURITY: only the validated name is used as the cache key (CWE-20); a model that is not loaded is a
             // no-op, not an error, as in Ollama.
             state.unload_engine(&clean_model).await;
+            crate::model_ttl::forget(&clean_model);
         } else {
             state.get_or_load_engine(&clean_model).await?;
+            if let Some(t) = ttl {
+                crate::model_ttl::set(&clean_model, t);
+            }
         }
         return Ok(Json(serde_json::json!({
             "model": clean_model,
@@ -13300,7 +13349,7 @@ mod tests {
             let _ = axum::serve(listener, router).await;
         });
 
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let base_url = format!("http://{addr}");
 
         // 1. Impossible target (600B @ 100 tok/s on single host) must report NOT_FEASIBLE_ON_THIS_PROFILE honestly
@@ -13517,7 +13566,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. Start a scan job; it must reach `completed` with real progress.
         let start = client
@@ -13664,7 +13713,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. A conversion through the job path: real synthetic GGUF source,
         //    completed record, real output container on disk.
@@ -13810,7 +13859,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. A preview job: it runs (the lease is free) and refuses
         //    honestly with the fixed message - never a fake preview.
@@ -13977,7 +14026,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. The contract: the tasks, the samplers, the fit rule, the
         //    dialect and the honest done-when.
@@ -14106,7 +14155,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // The ceilings: 5GB cpu, 3GB gpu:0 (small enough to press).
         for (device, ceiling) in [("cpu", 5_000_000_000u64), ("gpu:0", 3_000_000_000u64)] {
@@ -14328,7 +14377,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         let gguf_path = base_dir.join("imgjob-src.gguf");
         build_synthetic_transformer_gguf(&gguf_path)
@@ -14476,7 +14525,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         async fn plan(
             comps: serde_json::Value,
             client: &reqwest::Client,
@@ -14588,7 +14637,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // Register the cascade pieces and one declared any-to-any model.
         for comp in [
@@ -14709,7 +14758,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. The video contract: the tasks, the documented limits and
         //    the worker dialect.
@@ -14828,7 +14877,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. The contract: the events, the VAD settings, the barge-in
         //    budget, the delays and the honest boundary.
@@ -14916,7 +14965,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. A video job: accepted, queued, runs the stages, refuses
         //    the render honestly with progress_total 3.
@@ -15049,7 +15098,7 @@ mod tests {
             axum::serve(listener, app).await.unwrap();
         });
 
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. Registering a valid provider-declared record is accepted.
         let rec = provider_remote_record_json(0xAB01);
@@ -15295,7 +15344,7 @@ mod tests {
             axum::serve(listener, app).await.unwrap();
         });
 
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. GET /v1/nexus/quorums lists built-in + community starter presets
         let list_resp = client
@@ -15435,7 +15484,7 @@ mod tests {
             let _ = axum::serve(listener, app).await;
         });
 
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. Configure & evaluate Autonomous Governor with 1B tokens & 4 randomized/RR policies
         let gov_cfg = crate::fourth_mode::AutonomousGovernorConfig {
@@ -15619,7 +15668,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         async fn operate(
             body: serde_json::Value,
@@ -15835,7 +15884,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // Register the one conformant backend the graph needs.
         let registered = client
@@ -16104,7 +16153,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         let import = |format: &str, member: &str| {
             let url = format!("{base_url}/v1/nexus/datasets/import");
@@ -16245,7 +16294,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         let import = |body: serde_json::Value| {
             let url = format!("{base_url}/v1/nexus/datasets/import");
@@ -16400,7 +16449,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
@@ -16603,7 +16652,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         let register = |body: serde_json::Value| {
             let url = format!("{base_url}/v1/nexus/production/components");
@@ -16812,7 +16861,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
@@ -16943,7 +16992,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
             client.post(url).json(&body).send()
@@ -17072,7 +17121,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
             client.post(url).json(&body).send()
@@ -17176,7 +17225,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
             client.post(url).json(&body).send()
@@ -17352,7 +17401,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
             client.post(url).json(&body).send()
@@ -17498,7 +17547,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
             client.post(url).json(&body).send()
@@ -17615,7 +17664,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
             client.post(url).json(&body).send()
@@ -17747,7 +17796,7 @@ mod tests {
         tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let body = serde_json::json!({
             "job_kind": "merge",
             "tool": {"id": "mergekit", "version": "0.0.5.1", "spdx_license": "LGPL-3.0-only", "connection_mode": "user-installed-isolated"},
@@ -17796,7 +17845,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
             client.post(url).json(&body).send()
@@ -17924,7 +17973,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             let url = format!("{base_url}{path}");
             client.post(url).json(&body).send()
@@ -18018,7 +18067,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // (method, path, has_json_body) for each documented production route.
         let routes: [(&str, &str, bool); 7] = [
@@ -18113,7 +18162,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: serde_json::Value| {
             client.post(format!("{base_url}{path}")).json(&body).send()
         };
@@ -18251,7 +18300,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         let h = "a".repeat(64);
         let review = |tool_id: &str,
@@ -18396,7 +18445,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         let r = client
             .post(format!("{base_url}/v1/nexus/metadata/sanitize"))
@@ -18465,7 +18514,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. The record is generated for one produced model.
         let out = "1".repeat(64);
@@ -18572,7 +18621,7 @@ mod tests {
         let server_task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. No produced model reaches `available` without a report.
         let out = "1".repeat(64);

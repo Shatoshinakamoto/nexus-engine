@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MAX_MARKDOWN_CHARS, Markdown, headingSlugs, parseBlocks, slugify, splitRow } from "../src/lib/markdown.tsx";
+import { MAX_MARKDOWN_CHARS, Markdown, headingSlugs, parseBlocks, runnableLang, slugify, splitRow } from "../src/lib/markdown.tsx";
 import { fuzzyFilter, fuzzyScore } from "../src/lib/fuzzy.ts";
 import { buildLaunchPlan, launchPreview, reservedFlagIn } from "../src/shared/launch.ts";
 import { defaultConfig, validateConfig } from "../src/shared/config.ts";
@@ -214,4 +214,17 @@ test("previews never contain or ask for a secret", () => {
     assert.match(text, /•••• \(keychain: GITHUB_TOKEN\)/);
     assert.match(text, /•••• \(new random token each start\)/);
   }
+});
+
+/* ------------------------------------------------------- NTI-89 Run button */
+
+test("NTI-89: only python/js/sh blocks get a Run button, and only when the caller passes onRunCode", () => {
+  const text = "```python\nprint(1)\n```\n\n```ruby\nputs 1\n```\n\n```html\n<script>alert(1)</script>\n```";
+  const run = async () => ({ ok: true, passed: true, output: "1" });
+  const withRun = html(text, { onRunCode: run });
+  assert.equal((withRun.match(/aria-label="Run in sandbox"/g) ?? []).length, 1, "python only; ruby and html are not runnable");
+  assert.ok(!withRun.includes("<script>"), "code stays text (CWE-79)");
+  assert.ok(!html(text).includes("Run in sandbox"), "no Run button without onRunCode (help pages, streaming answers)");
+  for (const t of ["python", "py", "JS", "javascript", "sh", "bash", " shell "]) assert.equal(runnableLang(t), true, t);
+  for (const t of ["", "ruby", "html", "powershell", "cmd", "python;rm"]) assert.equal(runnableLang(t), false, t);
 });

@@ -87,7 +87,7 @@ fn apps() -> Vec<String> {
 fn peer_uses_pack_without_exploring() {
     let (a, lib, ids) = machine_a(10);
     let k = key();
-    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k).unwrap();
+    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k, None).unwrap();
     let pubk = pack::public_key_hex(&k);
     let trusted = [pubk.clone()];
 
@@ -130,7 +130,7 @@ fn peer_uses_pack_without_exploring() {
 
     // B never re-publishes A's knowledge under its own key (EMB-15).
     let kb = key();
-    let again = pack::export(Some(&b), Some(&bl), &apps(), true, &kb).unwrap();
+    let again = pack::export(Some(&b), Some(&bl), &apps(), true, &kb, None).unwrap();
     let seg: serde_json::Value = serde_json::from_str(&again.segments["atlas"]).unwrap();
     assert_eq!(
         (
@@ -147,7 +147,7 @@ fn peer_uses_pack_without_exploring() {
     }
     b.record(&ids[0], &acts()[0], &ids[1], true).unwrap();
     assert_eq!(b.edge_counts(&ids[0], &acts()[0], &ids[1]).unwrap(), (1, 0));
-    let again = pack::export(Some(&b), Some(&bl), &apps(), false, &kb).unwrap();
+    let again = pack::export(Some(&b), Some(&bl), &apps(), false, &kb, None).unwrap();
     let seg: serde_json::Value = serde_json::from_str(&again.segments["atlas"]).unwrap();
     assert_eq!(
         (
@@ -170,7 +170,7 @@ fn local_evidence_wins_and_labels_only_on_request() {
     }
     b.record(&ids[0], &acts()[0], &ids[1], false).unwrap();
     b.label(&ids[0], "start").unwrap();
-    let p = pack::export(Some(&a), Some(&lib), &apps(), true, &k).unwrap();
+    let p = pack::export(Some(&a), Some(&lib), &apps(), true, &k, None).unwrap();
     assert!(p.segments["atlas"].contains("my private name"));
     let rep = pack::import(
         &p,
@@ -203,7 +203,7 @@ fn signatures_publishers_and_merkle_root() {
     let k = key();
     let pubk = pack::public_key_hex(&k);
     let trusted = [pubk.clone()];
-    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k).unwrap();
+    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k, None).unwrap();
     let b = || Atlas::memory().unwrap();
     let imp = |p: &Pack, t: &[String], own: Option<&str>| {
         let bb = b();
@@ -285,6 +285,10 @@ fn signed_with(seg: &str, apps: &[&str], k: &Ed25519KeyPair) -> Pack {
         segments: [("atlas".to_string(), seg.to_string())]
             .into_iter()
             .collect(),
+        // An Ed25519-only (envelope v1) pack: old packs still verify (NTI-106).
+        pq_alg: None,
+        pq_public_key: None,
+        pq_signature: None,
     }
 }
 
@@ -372,7 +376,7 @@ fn files_keys_and_cli() {
     let k_again = pack::load_or_create_key(&dir).unwrap();
     assert_eq!(pack::public_key_hex(&k), pack::public_key_hex(&k_again));
     let (a, lib, _) = machine_a(3);
-    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k).unwrap();
+    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k, None).unwrap();
     let f = dir.join("ed.nxemb");
     pack::write_file(&f, &p).unwrap();
     assert_eq!(
@@ -491,5 +495,118 @@ fn files_keys_and_cli() {
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(v["skills_added"], serde_json::json!(["export"]));
     assert_eq!(v["atlas"]["states_added"], 4);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Flips one hex digit at `i` (keeps it valid lowercase hex).
+fn flip(s: &str, i: usize) -> String {
+    let mut b = s.as_bytes().to_vec();
+    b[i] = if b[i] == b'0' { b'1' } else { b'0' };
+    String::from_utf8(b).unwrap()
+}
+
+/// NTI-106: packs signed with the machine's ML-DSA-65 key are hybrid (envelope v2): both signatures needed, the pq
+/// fields survive the file round trip, stripping them is no downgrade, and old (v1) packs still verify unless the
+/// person requires post-quantum signatures (CWE-347, FIPS 204).
+#[test]
+fn hybrid_packs_need_both_signatures_and_old_packs_still_verify() {
+    use nexus_pq_sign::Policy;
+    let on = Policy { require_pq: true };
+    let off = Policy { require_pq: false };
+    let dir = std::env::temp_dir().join(format!("embodb-nti106-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let k = pack::load_or_create_key(&dir).unwrap();
+    let q = pack::load_or_create_pq_key(&dir).unwrap();
+    let (a, lib, ids) = machine_a(10);
+    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k, Some(&q)).unwrap();
+    let trusted = [pack::public_key_hex(&k)];
+    assert_eq!(p.pq_alg.as_deref(), Some("ml-dsa-65"));
+    assert_eq!(
+        p.pq_public_key.as_deref(),
+        Some(q.public_key_hex().as_str())
+    );
+    assert!(pack::verify_head_with(&p, &trusted, None, on).is_ok());
+
+    // The file keeps the pq fields; a v2 pack imports and the peer can plan without exploring.
+    let f = dir.join("hybrid.nxpack");
+    pack::write_file(&f, &p).unwrap();
+    let back = pack::read_file(&f).unwrap();
+    assert_eq!(back, p);
+    let b = Atlas::memory().unwrap();
+    let bl = SkillLibrary::memory().unwrap();
+    pack::import(&back, &trusted, None, Some(&b), Some(&bl), None).unwrap();
+    assert!(b.plan(&ids[0], &ids[3], 0.2).unwrap().is_some());
+
+    // Either broken signature refuses the pack; so do stripping and a partial pq field set.
+    let bad_pq = Pack {
+        pq_signature: Some(flip(p.pq_signature.as_ref().unwrap(), 33)),
+        ..p.clone()
+    };
+    assert_eq!(
+        pack::verify_head_with(&bad_pq, &trusted, None, off)
+            .unwrap_err()
+            .0,
+        "bad_pack"
+    );
+    let bad_ed = Pack {
+        signature: flip(&p.signature, 9),
+        ..p.clone()
+    };
+    assert_eq!(
+        pack::verify_head_with(&bad_ed, &trusted, None, off)
+            .unwrap_err()
+            .0,
+        "bad_pack"
+    );
+    let stripped = Pack {
+        pq_alg: None,
+        pq_public_key: None,
+        pq_signature: None,
+        ..p.clone()
+    };
+    assert_eq!(
+        pack::verify_head_with(&stripped, &trusted, None, off)
+            .unwrap_err()
+            .0,
+        "bad_pack"
+    );
+    let partial = Pack {
+        pq_alg: None,
+        ..p.clone()
+    };
+    assert_eq!(
+        pack::verify_head_with(&partial, &trusted, None, off)
+            .unwrap_err()
+            .0,
+        "bad_pack"
+    );
+
+    // An old pack (Ed25519 over the bare head) still verifies, and is refused only when pq is required.
+    let v1 = pack::export(Some(&a), Some(&lib), &apps(), false, &k, None).unwrap();
+    assert!(v1.pq_alg.is_none());
+    assert!(!serde_json::to_string(&v1).unwrap().contains("pq_"));
+    assert!(pack::verify_head_with(&v1, &trusted, None, off).is_ok());
+    assert_eq!(
+        pack::verify_head_with(&v1, &trusted, None, on)
+            .unwrap_err()
+            .0,
+        "pq_required"
+    );
+
+    // The ML-DSA-65 key file is owner-only and stable.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(dir.join(pack::PQ_KEY_FILE))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+    assert_eq!(
+        pack::load_or_create_pq_key(&dir).unwrap().key_id(),
+        q.key_id()
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

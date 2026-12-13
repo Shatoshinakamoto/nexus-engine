@@ -65,6 +65,10 @@ enum Cmd {
         /// Do not refresh in the background.
         #[arg(long)]
         no_auto_refresh: bool,
+        /// NTI-11: also render each page with JavaScript (needs `render_javascript` on in the config, the
+        /// `nexus-render` helper and `NEXUS_CHROMIUM`). For sites that build their pages with scripts.
+        #[arg(long)]
+        render_javascript: bool,
     },
     /// List sites with status, pages learned, queue and next refresh.
     Status,
@@ -149,6 +153,9 @@ enum Cmd {
 }
 
 fn main() -> ExitCode {
+    // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
+    // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
+    nexus_tls::install_default_provider();
     let cli = Cli::parse();
     let rt = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -187,6 +194,8 @@ async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
     // NTI-71: follow PDF/DOCX/... links only when the isolated `nexus-docconv` helper is found (absolute
     // NEXUS_DOCCONV_BIN or next to this program; never PATH, CWE-426). Without it documents stay skipped.
     sl.set_converter(nexus_catdb::docs::ExternalConverter::from_env().map(|c| c.into_hook()));
+    // NTI-11: the JavaScript renderer, when the helper and a browser are present (else `render_unavailable`).
+    sl.set_renderer(nexus_sitelearn::render::ExternalRenderer::from_env().map(|r| r.hook()));
     let v = match cli.cmd {
         Cmd::Learn {
             url,
@@ -198,6 +207,7 @@ async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
             max_depth,
             refresh_days,
             no_auto_refresh,
+            render_javascript,
         } => {
             let req = LearnRequest {
                 url,
@@ -209,6 +219,7 @@ async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
                 max_depth,
                 refresh_days,
                 auto_refresh: no_auto_refresh.then_some(false),
+                render_javascript,
             };
             serde_json::to_value(sl.request(&req).await?)
         }

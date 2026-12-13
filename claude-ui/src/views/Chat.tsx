@@ -5,7 +5,9 @@
  *          model picker, stop/retry, rename, delete and Markdown export (plan §5.4 Chat, ideas 1, 16, 44), and the
  *          Workspace drawer (components/WorkspacePanel.tsx, P22/P51) that adds files from an attached folder, and the
  *          "Answer from a document" drawer (components/DocumentAnswer.tsx, SWP-C7) that sweeps a document with a
- *          native runtime model instead of one-shot chat.
+ *          native runtime model instead of one-shot chat. NTI-35/NTI-66 (lib/chatPlus.ts, components/ChatPlus.tsx):
+ *          branch at a message, edit and continue, per-message speed stats, presets, two-model split view and
+ *          blind compare.
  * Inputs: the person's text (untrusted, capped in lib/chat.ts), model output (untrusted).
  * Security: model output is rendered by lib/markdown.tsx as React nodes only (CWE-79); links open through the
  *          shell allow-list; deleting a conversation asks first; nothing is sent anywhere except the local proxy.
@@ -23,6 +25,8 @@ import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
 import { WorkspacePanel } from "../components/WorkspacePanel";
 import { DirectLoadQuick, isDirectFormat } from "../components/DirectLoad";
+import { BlindCompare, PresetsPanel, SplitChat } from "../components/ChatPlus";
+import { branchConversation, editAndContinue, isLocalModel, listableConversations, openSplit, turnStatsText } from "../lib/chatPlus";
 
 const VISION_RE = /vision|\bvl\b|llava|minicpm|pixtral|gemma-?3|gemma3|qwen2\.5-vl|qwen3-?vl|moondream|mmproj/i;
 const QUICK_MODES = [
@@ -158,7 +162,17 @@ function Inspector({ turn, prompt, savingsSeries, onClose }: { turn: ChatTurn | 
   );
 }
 
-type MessageProps = { turn: ChatTurn; isLatestAssistant: boolean; onInspect: () => void; onRetry: () => void; onRegenerate: () => void };
+type MessageProps = {
+  turn: ChatTurn;
+  isLatestAssistant: boolean;
+  onInspect: () => void;
+  onRetry: () => void;
+  onRegenerate: () => void;
+  /** NTI-35: start a new chat from this message. */
+  onBranch?: () => void;
+  /** NTI-35: edit this message and continue from it. */
+  onEdit?: () => void;
+};
 
 /**
  * LAT-D1 (latency plan): a finished message re-renders only when its own turn object or its "latest reply" flag
@@ -201,7 +215,7 @@ function ConfidenceText({ text, spans }: { text: string; spans: EpiSpan[] }) {
   );
 }
 
-function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: MessageProps) {
+function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit }: MessageProps) {
   const bridge = useBridge();
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
   const assistant = turn.role === "assistant";
@@ -220,7 +234,12 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: 
               {turn.epistemic?.length ? (
                 <ConfidenceText text={turn.content} spans={turn.epistemic} />
               ) : (
-                <Markdown text={turn.content} onLink={(url) => void bridge.app.openExternal(url)} />
+                <Markdown
+                  text={turn.content}
+                  onLink={(url) => void bridge.app.openExternal(url)}
+                  // NTI-89: code blocks of a finished answer can run in the sandbox after the native dialog's "Run".
+                  onRunCode={turn.streaming ? undefined : (lang, code) => bridge.code.run(lang, code)}
+                />
               )}
               {turn.streaming ? <span className="cursor" aria-label="Writing" /> : null}
             </>
@@ -246,6 +265,22 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: 
                 Regenerate
               </Button>
             ) : null}
+            {/* NTI-35: speed per answer (tokens per second from the shell's own stats). */}
+            {turnStatsText(turn.stats) ? <span className="small muted">{turnStatsText(turn.stats)}</span> : null}
+          </div>
+        ) : null}
+        {!turn.streaming && (onBranch || onEdit) ? (
+          <div className="row msg-actions" style={{ gap: 4 }}>
+            {onEdit ? (
+              <Button size="sm" variant="ghost" icon="edit" onClick={onEdit}>
+                {assistant ? "Edit" : "Edit and resend"}
+              </Button>
+            ) : null}
+            {onBranch ? (
+              <Button size="sm" variant="ghost" icon="flow" onClick={onBranch}>
+                Branch
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -258,7 +293,7 @@ export function ChatView() {
   const conversations = useApp((s) => s.conversations);
   const activeId = useApp((s) => s.activeConversation);
   const defaultModel = useApp((s) => s.config?.chat.defaultModel || "llama3.2");
-  const temperature = useApp((s) => s.config?.chat.temperature ?? 0.7);
+  const configTemperature = useApp((s) => s.config?.chat.temperature ?? 0.7);
   const activeMode = useApp((s) => String(s.config?.tuning?.active_model_mode ?? "standard_proxy"));
   const activeTier = useApp((s) => String(s.config?.tuning?.quality_tier ?? "medium"));
   const vaultAvailable = useApp((s) => s.vaultAvailable);
@@ -273,6 +308,12 @@ export function ChatView() {
   const [paramsOpen, setParamsOpen] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState("");
   const [topP, setTopP] = useState("0.92");
+  // NTI-35: per-chat temperature (starts from Settings; a preset can change it for this window).
+  const [tempOverride, setTempOverride] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ turnId: string; text: string; assistant: boolean } | null>(null);
+  const [splitPick, setSplitPick] = useState<string | null>(null);
+  const [splitRight, setSplitRight] = useState<string | null>(null);
+  const [blindOpen, setBlindOpen] = useState(false);
   // CAP-358: ask the native runtime for confidence colours (direct runtime models only).
   const [confidenceOn, setConfidenceOn] = useState(false);
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
@@ -283,6 +324,8 @@ export function ChatView() {
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const conv = conversations.find((c) => c.id === activeId) ?? null;
+  const parsedTemp = tempOverride === null ? NaN : Number(tempOverride);
+  const temperature = Number.isFinite(parsedTemp) && parsedTemp >= 0 && parsedTemp <= 2 ? parsedTemp : configTemperature;
   const streaming = conv ? conv.turns.some((t) => t.streaming) : false;
   // MPI-12: while a reply streams and accepts added messages, the composer adds to it instead of waiting.
   const injectMode = conv?.turns.find((t) => t.streaming)?.injectMode ?? null;
@@ -428,7 +471,7 @@ export function ChatView() {
     if (s) void bridge.chat.cancel(s);
   };
 
-  const shown = conversations
+  const shown = listableConversations(conversations)
     .filter((c) => c.title.toLowerCase().includes(filter.toLowerCase()))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
 
@@ -477,8 +520,10 @@ export function ChatView() {
           <Button size="sm" variant="ghost" icon="settings" label="Generation parameters" onClick={() => setParamsOpen(true)} />
           <Button size="sm" variant="ghost" icon="folder" label="Workspace: files from a folder" onClick={() => setWorkspaceOpen(true)} />
           <Button size="sm" variant="ghost" icon="search" label="Answer from a document" onClick={() => setDocumentOpen(true)} />
+          <Button size="sm" variant="ghost" icon="eye" label="Blind compare" onClick={() => (setSplitRight(null), setBlindOpen(true))} />
           {conv ? (
             <>
+              <Button size="sm" variant="ghost" icon="panel" label="Split view: two models side by side" disabled={!!splitRight} onClick={() => setSplitPick("")} />
               <Button size="sm" variant="ghost" icon="download" label="Export JSON" onClick={exportJson} />
               <Button size="sm" variant="ghost" icon="edit" label="Rename" onClick={() => setRenaming(conv.title)} />
               <Button
@@ -522,6 +567,18 @@ export function ChatView() {
             <Field label="top_p sampling" htmlFor="chat-top-p" hint="0.05 to 1.00">
               <Input id="chat-top-p" type="number" min={0.05} max={1} step={0.05} value={topP} onChange={(e) => setTopP(e.target.value)} />
             </Field>
+            <Field label="Temperature" htmlFor="chat-temp" hint="0 to 2, for this window (Settings holds the default).">
+              <Input id="chat-temp" type="number" min={0} max={2} step={0.05} value={tempOverride ?? String(configTemperature)} onChange={(e) => setTempOverride(e.target.value)} />
+            </Field>
+            <PresetsPanel
+              current={{ systemPrompt, temperature, topP: Number.isFinite(Number(topP)) ? Number(topP) : 0.92 }}
+              onApply={(p) => {
+                setSystemPrompt(p.systemPrompt);
+                setTempOverride(String(p.temperature));
+                setTopP(String(p.topP));
+                toast("ok", `Preset "${p.name}" applied`);
+              }}
+            />
           </div>
         </Drawer>
 
@@ -550,6 +607,12 @@ export function ChatView() {
           ) : null}
         </Drawer>
 
+        {blindOpen ? (
+          <BlindCompare bridge={bridge} models={(models.data ?? []).filter(isLocalModel)} options={{ temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setBlindOpen(false)} />
+        ) : splitRight && conv ? (
+          <SplitChat bridge={bridge} leftId={conv.id} rightId={splitRight} options={{ temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setSplitRight(null)} />
+        ) : (
+        <>
         <div className="chat-scroll" ref={scrollRef}>
           <div className="chat-thread">
             {!conv || conv.turns.length === 0 ? (
@@ -565,6 +628,8 @@ export function ChatView() {
                   onInspect={() => setInspect(t)}
                   onRetry={() => void retryLast(bridge, conv.id)}
                   onRegenerate={() => void retryLast(bridge, conv.id)}
+                  onBranch={() => void branchConversation(bridge, conv.id, t.id)}
+                  onEdit={streaming || t.error ? undefined : () => setEditing({ turnId: t.id, text: t.content, assistant: t.role === "assistant" })}
                 />
               ))
             )}
@@ -704,6 +769,8 @@ export function ChatView() {
             </div>
           </div>
         </div>
+        </>
+        )}
       </section>
 
       <Inspector turn={inspect} prompt={lastUserPrompt} savingsSeries={savingsSeries} onClose={() => setInspect(null)} />
@@ -728,6 +795,74 @@ export function ChatView() {
         }
       >
         <Input aria-label="Title" value={renaming ?? ""} maxLength={120} onChange={(e) => setRenaming(e.target.value)} />
+      </Dialog>
+
+      <Dialog
+        open={editing !== null}
+        title={editing?.assistant ? "Edit answer" : "Edit and resend"}
+        onClose={() => setEditing(null)}
+        footer={
+          <>
+            <Button onClick={() => setEditing(null)}>Cancel</Button>
+            <Button
+              variant="primary"
+              disabled={!editing?.text.trim()}
+              onClick={() => {
+                if (!conv || !editing) return;
+                const e = editing;
+                setEditing(null);
+                void editAndContinue(bridge, conv.id, e.turnId, e.text, { temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }).then((r) => {
+                  if (!r.ok) toast("danger", "Edit not applied", r.error);
+                });
+              }}
+            >
+              {editing?.assistant ? "Save" : "Resend"}
+            </Button>
+          </>
+        }
+      >
+        <div className="small muted" style={{ marginBottom: 6 }}>
+          {editing?.assistant
+            ? "The answer is changed in place; the next message builds on your version."
+            : "Messages after this one are removed and the model answers your edited message again. Use Branch to keep the old ones."}
+        </div>
+        <TextArea aria-label="Message text" rows={8} maxLength={100_000} value={editing?.text ?? ""} onChange={(e) => setEditing((x) => (x ? { ...x, text: e.target.value } : x))} />
+      </Dialog>
+
+      <Dialog
+        open={splitPick !== null}
+        title="Split view"
+        onClose={() => setSplitPick(null)}
+        footer={
+          <>
+            <Button onClick={() => setSplitPick(null)}>Cancel</Button>
+            <Button
+              variant="primary"
+              disabled={!splitPick}
+              onClick={() => {
+                if (!conv || !splitPick) return;
+                const r = openSplit(bridge, conv.id, splitPick);
+                setSplitPick(null);
+                if (!r.ok) toast("danger", "Split view not opened", r.error);
+                else {
+                  setBlindOpen(false);
+                  setSplitRight(r.rightId);
+                }
+              }}
+            >
+              Open
+            </Button>
+          </>
+        }
+      >
+        <Field label="Second model" htmlFor="split-model" hint="It gets a copy of this chat; each new message goes to both models.">
+          <Select
+            id="split-model"
+            value={splitPick ?? ""}
+            options={[{ value: "", label: "Choose a model" }, ...(models.data ?? []).filter((m) => isLocalModel(m) && m !== conv?.model).map((m) => ({ value: m, label: m }))]}
+            onChange={(e) => setSplitPick(e.target.value)}
+          />
+        </Field>
       </Dialog>
 
       <Dialog

@@ -236,6 +236,10 @@ fn gguf_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> 
     let h = read_gguf_header(&mut f, len, &limits).map_err(|_| fail("not a readable GGUF file"))?;
     let tensors =
         read_gguf_tensors(&mut f, len, &h, &limits).map_err(|_| fail("bad GGUF tensor table"))?;
+    // NTI-102 (2026-12-12): a split set (`<stem>-00001-of-0000N.gguf`) is counted whole. Shards 2..N carry only
+    // tensors and `split.*` keys, so the model's metadata always comes from shard 1 (`h`).
+    let mut shards: Vec<Vec<GgufTensor>> = vec![tensors];
+    shards.extend(split_siblings(path, &h, &limits).map_err(|e| fail(&e))?);
     let arch = meta_str(&h, "general.architecture").unwrap_or_else(|| "unknown".into());
     let n_expert = meta_u64(&h, &format!("{arch}.expert_count")).unwrap_or(0);
     let n_used = meta_u64(&h, &format!("{arch}.expert_used_count")).unwrap_or(0);
@@ -271,65 +275,68 @@ fn gguf_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> 
         });
     let q_width = heads.zip(head_dim).and_then(|(n, d)| n.checked_mul(d));
 
-    // Unknown types: size from the gap to the next tensor offset (offsets are sorted
-    // by the writer; we sort to be safe). The last tensor ends at the file end.
-    let mut by_off: Vec<&GgufTensor> = tensors.iter().collect();
-    by_off.sort_by_key(|t| t.offset);
-    let has_output = tensors.iter().any(|t| t.name == "output.weight");
+    // The output head may sit in a later shard than the embedding, so look across the whole set.
+    let has_output = shards.iter().flatten().any(|t| t.name == "output.weight");
 
     let (mut params, mut file_b, mut res_b, mut active_b, mut kv_b) =
         (0u64, 0u64, 0u64, 0u64, 0u64);
     let mut dtype_bytes = std::collections::BTreeMap::<String, u64>::new();
-    for (i, t) in by_off.iter().enumerate() {
-        let stored = stored_bytes(t).unwrap_or_else(|| {
-            let next = by_off.get(i + 1).map(|n| n.offset).unwrap_or(t.offset);
-            next.saturating_sub(t.offset)
-        });
-        let res = resident_bytes(t, stored, layout);
-        let n = elems(t);
-        params = params.saturating_add(n);
-        file_b = file_b.saturating_add(stored);
-        let e = dtype_bytes
-            .entry(nexus_detect::gguf::ggml_type_name(t.ggml_type))
-            .or_insert(0);
-        *e = e.saturating_add(stored);
-        if is_nextn(&t.name) {
-            continue;
-        }
-        res_b = res_b.saturating_add(res);
-        // Bytes streamed for one decoded token.
-        let active = if t.name == "token_embd.weight" {
-            // One embedding row is gathered per token; when the output head is tied to the
-            // embedding, the whole matrix is also read by the final projection.
-            // `nexus_detect` reports shapes outermost first: [rows, n_embd].
-            let rows = t.shape.first().copied().unwrap_or(1).max(1);
-            let row = res / rows;
-            if has_output {
-                row
+    for tensors in &shards {
+        // Unknown types: size from the gap to the next tensor offset within the same shard (offsets are sorted by the
+        // writer; we sort to be safe). The last tensor of a shard gets 0 for an unknown type.
+        let mut by_off: Vec<&GgufTensor> = tensors.iter().collect();
+        by_off.sort_by_key(|t| t.offset);
+        for (i, t) in by_off.iter().enumerate() {
+            let stored = stored_bytes(t).unwrap_or_else(|| {
+                let next = by_off.get(i + 1).map(|n| n.offset).unwrap_or(t.offset);
+                next.saturating_sub(t.offset)
+            });
+            let res = resident_bytes(t, stored, layout);
+            let n = elems(t);
+            params = params.saturating_add(n);
+            file_b = file_b.saturating_add(stored);
+            let e = dtype_bytes
+                .entry(nexus_detect::gguf::ggml_type_name(t.ggml_type))
+                .or_insert(0);
+            *e = e.saturating_add(stored);
+            if is_nextn(&t.name) {
+                continue;
+            }
+            res_b = res_b.saturating_add(res);
+            // Bytes streamed for one decoded token.
+            let active = if t.name == "token_embd.weight" {
+                // One embedding row is gathered per token; when the output head is tied to the
+                // embedding, the whole matrix is also read by the final projection.
+                // `nexus_detect` reports shapes outermost first: [rows, n_embd].
+                let rows = t.shape.first().copied().unwrap_or(1).max(1);
+                let row = res / rows;
+                if has_output {
+                    row
+                } else {
+                    res.saturating_add(row)
+                }
+            } else if t.name.contains("_exps") {
+                // Routed experts: only `used / total` of them are read per token on average.
+                match moe {
+                    Some((u, e)) => ((res as u128 * u as u128) / e as u128) as u64,
+                    None => res,
+                }
             } else {
-                res.saturating_add(row)
+                res
+            };
+            active_b = active_b.saturating_add(active);
+            // KV: K and V projections' output width per attention layer.
+            if t.name.ends_with("attn_k.weight") || t.name.ends_with("attn_v.weight") {
+                // Shapes are outermost first ([out, in]); the out dim is the per-token KV width.
+                let out = t.shape.first().copied().unwrap_or(0);
+                kv_b = kv_b.saturating_add(out.saturating_mul(kv_elem));
+            } else if t.name.ends_with("attn_qkv.weight") {
+                // Fused Q|K|V (Phi-3/4 and others): KV width = fused out - query width, where the
+                // query width is head_count * head_dim from the metadata.
+                let out = t.shape.first().copied().unwrap_or(0);
+                let q = q_width.unwrap_or(out);
+                kv_b = kv_b.saturating_add(out.saturating_sub(q).saturating_mul(kv_elem));
             }
-        } else if t.name.contains("_exps") {
-            // Routed experts: only `used / total` of them are read per token on average.
-            match moe {
-                Some((u, e)) => ((res as u128 * u as u128) / e as u128) as u64,
-                None => res,
-            }
-        } else {
-            res
-        };
-        active_b = active_b.saturating_add(active);
-        // KV: K and V projections' output width per attention layer.
-        if t.name.ends_with("attn_k.weight") || t.name.ends_with("attn_v.weight") {
-            // Shapes are outermost first ([out, in]); the out dim is the per-token KV width.
-            let out = t.shape.first().copied().unwrap_or(0);
-            kv_b = kv_b.saturating_add(out.saturating_mul(kv_elem));
-        } else if t.name.ends_with("attn_qkv.weight") {
-            // Fused Q|K|V (Phi-3/4 and others): KV width = fused out - query width, where the
-            // query width is head_count * head_dim from the metadata.
-            let out = t.shape.first().copied().unwrap_or(0);
-            let q = q_width.unwrap_or(out);
-            kv_b = kv_b.saturating_add(out.saturating_sub(q).saturating_mul(kv_elem));
         }
     }
     Ok(ModelFacts {
@@ -343,6 +350,63 @@ fn gguf_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> 
         moe,
         dtype_bytes,
     })
+}
+
+/// Tensor tables of shards 2..N when `path` is shard 1 of a split GGUF set; empty for a single file or a later shard.
+///
+/// `first` is shard 1's header. Every shard must exist next to shard 1, declare the same `split.count` and its own
+/// `split.no`, exactly as the loader (`nexus_ollama::big_model::ShardSet::open`) requires, so the fit counts what
+/// a load would open.
+///
+/// # Errors
+/// A display-safe reason (no path): too many shards, a missing or foreign shard, a mismatched split key, or an
+/// unreadable header.
+///
+/// # Security
+/// Sibling names are built only from shard 1's own parsed name and an index, never from file content (CWE-22);
+/// each sibling must resolve to a regular file in the same folder as shard 1 after following links (CWE-59); the
+/// shard count is capped by the loader's `MAX_SHARDS` and every header is read with the bounded parsers (CWE-400).
+fn split_siblings(path: &Path, first: &GgufHeader, limits: &Limits) -> Result<Vec<Vec<GgufTensor>>, String> {
+    let Some(fname) = path.file_name().and_then(|n| n.to_str()) else {
+        return Ok(Vec::new());
+    };
+    let Some((stem, idx, total)) = nexus_ollama::big_model::parse_split_name(fname) else {
+        return Ok(Vec::new());
+    };
+    if idx != 1 || total < 2 {
+        return Ok(Vec::new());
+    }
+    // SECURITY: shard count capped before any file is opened (CWE-400).
+    if total > nexus_ollama::big_model::MAX_SHARDS {
+        return Err("split set declares too many shards".into());
+    }
+    if meta_u64(first, "split.count") != Some(total as u64) || meta_u64(first, "split.no") != Some(0) {
+        return Err("shard 1 split keys do not match its name".into());
+    }
+    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let canon_dir = std::fs::canonicalize(dir).map_err(|_| "cannot resolve the model folder".to_string())?;
+    let mut out = Vec::with_capacity(total - 1);
+    for i in 2..=total {
+        let p = dir.join(format!("{stem}-{i:05}-of-{total:05}.gguf"));
+        // SECURITY: a shard linked from another folder is refused, as the desktop listing does (CWE-59, CWE-22).
+        let canon = std::fs::canonicalize(&p).map_err(|_| format!("shard {i} of {total} missing"))?;
+        if canon.parent() != Some(canon_dir.as_path()) {
+            return Err(format!("shard {i} of {total} is outside the model folder"));
+        }
+        let mut f = File::open(&canon).map_err(|_| format!("cannot open shard {i}"))?;
+        let meta = f.metadata().map_err(|_| format!("cannot stat shard {i}"))?;
+        if !meta.is_file() {
+            return Err(format!("shard {i} of {total} is not a file"));
+        }
+        let len = meta.len();
+        let h = read_gguf_header(&mut f, len, limits).map_err(|_| format!("shard {i} is not a readable GGUF file"))?;
+        if meta_u64(&h, "split.count") != Some(total as u64) || meta_u64(&h, "split.no") != Some(i as u64 - 1) {
+            return Err(format!("shard {i} split keys do not match its name"));
+        }
+        let t = read_gguf_tensors(&mut f, len, &h, limits).map_err(|_| format!("shard {i} has a bad tensor table"))?;
+        out.push(t);
+    }
+    Ok(out)
 }
 
 /// True for tensor names of the token embedding in either naming style.
@@ -640,6 +704,25 @@ mod tests {
             verdict(gib, 1 << 20, 4096, 16 * gib).kv_bytes_at_ctx,
             4 * gib
         );
+    }
+
+    /// NTI-31: the desktop Discover fit badge (claude-rust core `hub::fit_verdict`) checks the same shared cases,
+    /// so the badge and `nexus-fit` cannot drift apart.
+    #[test]
+    fn verdict_matches_shared_desktop_fixture() {
+        let text = include_str!("../../../claude-rust/parity/fit-verdict-cases.json");
+        let cases: serde_json::Value = serde_json::from_str(text).unwrap();
+        let list = cases["cases"].as_array().unwrap();
+        assert!(list.len() >= 20);
+        for c in list {
+            let v = verdict(
+                c["resident"].as_u64().unwrap(),
+                c["kvPerToken"].as_u64().unwrap(),
+                c["ctx"].as_u64().unwrap(),
+                c["available"].as_u64().unwrap(),
+            );
+            assert_eq!(v.verdict, c["verdict"].as_str().unwrap(), "{c}");
+        }
     }
 
     #[test]

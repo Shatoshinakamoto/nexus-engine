@@ -1,0 +1,109 @@
+{
+  "catdb": "cargo",
+  "category": "sites/cargo-commands",
+  "estimated_minutes": 8,
+  "max_pages": 30,
+  "outcome": "accepted",
+  "refresh_days": 30,
+  "scope": "https://doc.rust-lang.org:443/cargo/commands",
+  "site_id": 1
+}
+{
+  "catdb": "cargo",
+  "category": "sites/rustup-book",
+  "estimated_minutes": 8,
+  "max_pages": 30,
+  "outcome": "accepted",
+  "refresh_days": 30,
+  "scope": "https://rust-lang.github.io:443/rustup",
+  "site_id": 2
+}
+{
+  "catdb": "cargo",
+  "category": "sites/rustc-book",
+  "estimated_minutes": 8,
+  "max_pages": 30,
+  "outcome": "accepted",
+  "refresh_days": 30,
+  "scope": "https://doc.rust-lang.org:443/rustc",
+  "site_id": 3
+}
+[
+  {
+    "auto_refresh": true,
+    "catdb": "cargo",
+    "category": "sites/rustc-book",
+    "created_at": 1797116013488,
+    "generation": 1,
+    "id": 3,
+    "last_completed_at": 1797116070150,
+    "last_error": null,
+    "last_requested_at": 1797116013488,
+    "last_started_at": 1797116013488,
+    "max_depth": 2,
+    "max_pages": 30,
+    "next_refresh_at": 1799708070150,
+    "origin": null,
+    "pages_learned": 11,
+    "queued": 0,
+    "refresh_days": 30,
+    "requested_by": "cli",
+    "scope": "https://doc.rust-lang.org:443/rustc",
+    "seed_url": "https://doc.rust-lang.org/rustc/index.html",
+    "status": "idle"
+  },
+  {
+    "auto_refresh": true,
+    "catdb": "cargo",
+    "category": "sites/rustup-book",
+    "created_at": 1797116013477,
+    "generation": 1,
+    "id": 2,
+    "last_completed_at": 1797116049829,
+    "last_error": null,
+    "last_requested_at": 1797116013477,
+    "last_started_at": 1797116013477,
+    "max_depth": 2,
+    "max_pages": 30,
+    "next_refresh_at": 1799708049829,
+    "origin": null,
+    "pages_learned": 14,
+    "queued": 0,
+    "refresh_days": 30,
+    "requested_by": "cli",
+    "scope": "https://rust-lang.github.io:443/rustup",
+    "seed_url": "https://rust-lang.github.io/rustup/index.html",
+    "status": "idle"
+  },
+  {
+    "auto_refresh": true,
+    "catdb": "cargo",
+    "category": "sites/cargo-commands",
+    "created_at": 1797116013454,
+    "generation": 1,
+    "id": 1,
+    "last_completed_at": 1797116107780,
+    "last_error": null,
+    "last_requested_at": 1797116013454,
+    "last_started_at": 1797116013454,
+    "max_depth": 2,
+    "max_pages": 30,
+    "next_refresh_at": 1799708107780,
+    "origin": null,
+    "pages_learned": 30,
+    "queued": 0,
+    "refresh_days": 30,
+    "requested_by": "cli",
+    "scope": "https://doc.rust-lang.org:443/cargo/commands",
+    "seed_url": "https://doc.rust-lang.org/cargo/commands/index.html",
+    "status": "idle"
+  }
+]
+PASS sites/cargo-commands: export accepted by the skill importer (0 errors, 0 SKILL.md flags, 1 reference per page)
+PASS sites/rustup-book: export accepted by the skill importer (0 errors, 0 SKILL.md flags, 1 reference per page)
+PASS sites/rustc-book: export accepted by the skill importer (0 errors, 0 SKILL.md flags, 1 reference per page)
+PASS skills import of the exported folder: all imported, no errors, no flags, no tools requested, no scripts
+  sites/cargo-commands: pages=30 passages=133 page_flags=[]
+  sites/rustup-book: pages=14 passages=25 page_flags=[]
+  sites/rustc-book: pages=11 passages=79 page_flags=[]
+pick top-1: 13/15

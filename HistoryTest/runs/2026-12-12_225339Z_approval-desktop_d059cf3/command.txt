@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node scripts/research/nti86_real_gateway_check.mjs --out /tmp/ntiwork/nti86/real2

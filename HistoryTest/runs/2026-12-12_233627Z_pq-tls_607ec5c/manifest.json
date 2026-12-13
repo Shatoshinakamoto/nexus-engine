@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b30eb914e550b2adee73103ab992a951b10cc7e994415a5d5fc13127be57f3a1",
+   "size": 1448
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "70c4bf0d492db5ac539988140e2656f93dd0a94407be9af0d183526ebfa4bb15",
+   "size": 125
+  },
+  "logs/nti92_proxylib.log": {
+   "sha256": "8032c1812d0c4845e9260c2afcbde1a2058f7a2dde8fa6025bfcf44a6a0c80d1",
+   "size": 11025
+  },
+  "results/summary.txt": {
+   "sha256": "c4d71df74d1e1710db67bfe903a845c7b2d90ce396e66da1af90fe85d5694347",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1875aa1bb5211e289ec589cb7dfc57b7629ddbf3b77ce430affd7f66adceb395",
+  "run_id": "2026-12-12_233522Z_pq-tls_607ec5c"
+ },
+ "run": {
+  "area": "pq-tls",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T23:36:27Z",
+  "commit": "607ec5c6",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:36:27Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_233627Z_pq-tls_607ec5c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 142,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Add post-quantum signatures to NEXUS (NTI-91, NTI-92)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-92: nexus-proxy library tests on nexus_tls clients",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

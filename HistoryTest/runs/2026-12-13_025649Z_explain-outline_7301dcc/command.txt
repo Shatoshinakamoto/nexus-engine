@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; nice -n 19 cargo test -p nexus-codescan --lib -j 2 2>&1; cd claude-rust && nice -n 19 cargo test -p claude-rust-core --lib -j 2 explain_diff 2>&1

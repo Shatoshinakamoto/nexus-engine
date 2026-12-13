@@ -104,6 +104,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ---
 
+### Query-aware folding (opt-in, `NTI-8`, added 2026-12-12)
+
+Set `NEXUS_AIRLOCK_FOLD=1` on `nexus-proxy` to replace the Concept Map with a **fold**: the lines of the big tool
+output that match the agent's ask, with one line of context each, inside a 250-token budget, and
+`[... N lines folded ...]` markers for the rest. The raw output is still archived and `artifact.query` still works
+on the `artifact_id` in the fold's header. The ask is the optional `ask` field of `POST /v1/tools/execute`; when it
+is absent the tool's own string arguments (for example a grep pattern or a test name) are used. Diagnostic lines
+(`error`, `FAILED`, `panicked`, `warning`) score a little higher. Code: `crates/nexus-airlock/src/fold.rs`
+(`fold_for_query`), wiring in `crates/nexus-proxy/src/executor.rs`.
+
+Why: on 19 recorded tool outputs from this repository (13 design + 6 held-out) with a scripted follow-up policy,
+the fold solved every held-out case with no follow-up query, against 2 of 6 for the Concept Map (which needed 12
+follow-ups): held-out tokens 1,681 (fold-250) vs 2,409 (Concept Map). All 19: fold-250 solved 18 with 6,565
+tokens and 3 follow-ups; Concept Map solved 11 with 9,110 tokens and 35 follow-ups. The design cases were used
+to tune the stop-word list, so only the held-out six are out of sample; no model was in the loop.
+
+Security: the ask is capped at 2,000 bytes and only used for literal word matching (no regex built from it, no
+ReDoS, CWE-1333); each shown line is capped at 400 bytes; the fold never shows more than the budget plus markers,
+so it cannot be used to pull the whole artifact past the Airlock (CWE-400). A fold shows lines of the same tool
+output that would pass through whole if it were small, so it exposes nothing a pass-through would not.
+
 ## 5. Dependencies
 
 | Crate | Pinned Version | Purpose | CVE Check Status & Date |
@@ -119,7 +140,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ## 6. Limitations & Known Risks
 
 1. **Heuristic Token Estimation**: `estimate_tokens` uses a deterministic word + character-density formula rather than a model-specific BPE tokenizer vocabulary. Callers can tune the threshold via `Airlock::with_threshold(...)` or `--airlock-threshold`.
-2. **Subset JSONPath Grammar**: Supports root `$`, dot keys (`.field`), bracket keys (`['field']`), array indices (`[0]`), and wildcards (`.*`, `[*]`), but does not evaluate arbitrary script filter expressions (`[?(@.price > 10)]`), which also avoids expression-injection risks.
+2. **Folding is word matching**: a fold only finds lines that share words with the ask; when the answer has no word in common the agent still needs `artifact.query`. Off by default until it is measured with a real model in the loop.
+3. **Subset JSONPath Grammar**: Supports root `$`, dot keys (`.field`), bracket keys (`['field']`), array indices (`[0]`), and wildcards (`.*`, `[*]`), but does not evaluate arbitrary script filter expressions (`[?(@.price > 10)]`), which also avoids expression-injection risks.
 
 ---
 
@@ -135,3 +157,4 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 - The airlock crate's unit tests (14 `#[test]` cases in `crates/nexus-airlock/src/`) plus its integration test pin the output interceptor: the `> 250`-token interception threshold, the lossless raw payload archive, the `~30`-token structural Concept Map (`artifact_id`, JSON keys, line counts, section headers), the `artifact.query` structural extraction (line slicing, JSONPath, section headers, ReDoS-safe regex) and the provenance citations (F-05, `M1`).
 - Run with `cargo test -p nexus-airlock`; the full workspace suite is the release gate.
+- Folding study (`NTI-8`): [`HistoryTest/runs/2026-12-12_223014Z_airlock-nti8_5c19dcb`](../../HistoryTest/runs/2026-12-12_223014Z_airlock-nti8_5c19dcb/RUN.md), test `crates/nexus-airlock/tests/nti8_fold_study.rs`, fixtures `crates/nexus-airlock/tests/fixtures/nti8/`.

@@ -114,6 +114,12 @@ enum Cmd {
     /// Experience memory: lessons learned from failures (LRN-1).
     #[command(subcommand)]
     Lessons(LessonCmd),
+    /// Other agents' local transcripts (NTI-84 / NTI-46): opt-in per source, read-only, redacted.
+    #[command(subcommand)]
+    Transcripts(TranscriptsCmd),
+    /// Agent memories (NTI-58): list, show the history of a key, forget a key (person only).
+    #[command(subcommand)]
+    Memory(MemoryCmd),
     /// Specialist roles (NTI-12): import an agent roster (agency-agents shape), pick a specialist for a task.
     #[command(subcommand)]
     Roles(RolesCmd),
@@ -165,9 +171,9 @@ enum Cmd {
         #[arg(long = "trust")]
         trust: Vec<String>,
     },
-    /// Serve lesson and context tools over MCP (stdio). Write tools only with --allow-write.
+    /// Serve lesson, context and memory tools over MCP (stdio). Write tools only with --allow-write.
     Mcp {
-        /// Let agents record failures, fixes and verifications.
+        /// Let agents record failures, fixes and verifications, and remember / roll back memories.
         #[arg(long)]
         allow_write: bool,
         /// Include similar-lesson hints in lesson_lookup (off: measured precision 0.06 on real errors, LRN-PC-2).
@@ -180,6 +186,50 @@ enum Cmd {
         #[arg(long)]
         clear: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum TranscriptsCmd {
+    /// Each source: on/off, its usual folder, sessions imported.
+    Status,
+    /// Turn a source on (`claude-code`, `codex`). Nothing is imported until you do.
+    Enable { source: String },
+    /// Turn a source off (keeps what was imported; see `forget`).
+    Disable { source: String },
+    /// Import every source that is on (or one with --source), redacted, into `transcripts/<source>/<project>`;
+    /// failed tool calls become lessons unless --no-lessons.
+    Import {
+        #[arg(long)]
+        source: Option<String>,
+        /// Read this folder instead of the source's usual one (needs --source).
+        #[arg(long, requires = "source")]
+        root: Option<PathBuf>,
+        #[arg(long)]
+        no_lessons: bool,
+    },
+    /// Forget everything imported from a source (passages and provenance; lessons stay).
+    Forget { source: String },
+}
+
+#[derive(Subcommand)]
+enum MemoryCmd {
+    /// Current memories, newest first (or best match for --query), optionally only those with all --tag values.
+    List {
+        #[arg(long)]
+        query: Option<String>,
+        #[arg(long = "tag")]
+        tags: Vec<String>,
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+    },
+    /// Every version of one key, newest first.
+    History {
+        key: String,
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+    },
+    /// Delete every version of one key (not offered to agents).
+    Forget { key: String },
 }
 
 #[derive(Subcommand)]
@@ -236,6 +286,22 @@ enum SkillsCmd {
         /// Also write the skill set JSON (nexus-skills-v1) here; the file must not exist yet (created 0600).
         #[arg(long)]
         out: Option<PathBuf>,
+    },
+    /// NTI-48: write what was learned under --category (a learned site, documents) as an Agent Skills folder
+    /// `<out>/<name>` (SKILL.md + references/), checked by the same rules as `skills import`.
+    Export {
+        /// The category to export, e.g. `sites/docs-example-org`.
+        #[arg(long)]
+        category: String,
+        /// Skill name ([a-z0-9-], at most 64).
+        #[arg(long)]
+        name: String,
+        /// One-line description (default: generated from the pages' frequent words).
+        #[arg(long)]
+        description: Option<String>,
+        /// An existing folder; `<out>/<name>` must not exist.
+        #[arg(long)]
+        out: PathBuf,
     },
     /// Suggest skills for a task, best first.
     Pick {
@@ -456,6 +522,33 @@ fn pick_mode(mode: &str, k: usize) -> Result<nexus_catdb::roles::PickMode, CatDb
 fn run_skills(db: &mut CatDb, c: SkillsCmd) -> Result<serde_json::Value, CatDbError> {
     use nexus_catdb::skills;
     match c {
+        SkillsCmd::Export {
+            category,
+            name,
+            description,
+            out,
+        } => {
+            let x = nexus_catdb::skill_export::export_category_skill(
+                db,
+                &category,
+                &name,
+                description.as_deref(),
+                &out,
+            )?;
+            // The written folder goes through the importer's checks at once, so the person sees the same verdict
+            // a downloaded skill would get.
+            let set = skills::import_dir(&out, "local", "")?;
+            let me = set.skills.iter().find(|s| s.name == name);
+            Ok(serde_json::json!({
+                "export": x,
+                "import_check": {
+                    "ok": me.is_some() && set.errors.iter().all(|e| !e.path.starts_with(&format!("{name}/"))),
+                    "errors": set.errors,
+                    "flags": me.map(|s| s.flags.clone()).unwrap_or_default(),
+                    "resources": me.map(|s| s.resources.len()).unwrap_or(0),
+                }
+            }))
+        }
         SkillsCmd::Import { from, collection, upstream, out } => {
             let set = skills::import_dir(&from, &collection, &upstream)?;
             let taught = skills::teach_set(db, &set)?;
@@ -705,6 +798,62 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
             &out,
             &nexus_catdb::dbrt_export::DbrtExportOptions { category, f32 },
         )?)),
+        Cmd::Transcripts(c) => {
+            use nexus_catdb::transcripts::{Source, SOURCES};
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0);
+            match c {
+                TranscriptsCmd::Status => enc(serde_json::to_value(db.transcripts_status()?)),
+                TranscriptsCmd::Enable { source } => {
+                    db.transcripts_enable(Source::parse(&source)?, true)?;
+                    Ok(serde_json::json!({"enabled": source}))
+                }
+                TranscriptsCmd::Disable { source } => {
+                    db.transcripts_enable(Source::parse(&source)?, false)?;
+                    Ok(serde_json::json!({"disabled": source}))
+                }
+                TranscriptsCmd::Import {
+                    source,
+                    root,
+                    no_lessons,
+                } => {
+                    let list: Vec<Source> = match &source {
+                        Some(s) => vec![Source::parse(s)?],
+                        None => SOURCES
+                            .into_iter()
+                            .filter(|s| db.transcripts_enabled(*s).unwrap_or(false))
+                            .collect(),
+                    };
+                    let mut out = serde_json::Map::new();
+                    for s in list {
+                        let r = db.transcripts_import(s, root.as_deref(), !no_lessons, now)?;
+                        out.insert(s.name().into(), enc(serde_json::to_value(r))?);
+                    }
+                    Ok(serde_json::Value::Object(out))
+                }
+                TranscriptsCmd::Forget { source } => {
+                    let n = db.transcripts_forget(Source::parse(&source)?)?;
+                    Ok(serde_json::json!({"source": source, "passages_forgotten": n}))
+                }
+            }
+        }
+        Cmd::Memory(c) => {
+            match c {
+                MemoryCmd::List { query, tags, limit } => enc(serde_json::to_value(
+                    db.memory_recall(query.as_deref(), &tags, limit)?,
+                )),
+                MemoryCmd::History { key, limit } => {
+                    enc(serde_json::to_value(db.memory_history(&key, limit)?))
+                }
+                // Person only (CLI): agents cannot erase memories over MCP.
+                MemoryCmd::Forget { key } => {
+                    let n = db.memory_forget(&key)?;
+                    Ok(serde_json::json!({"forgotten": key, "versions": n}))
+                }
+            }
+        }
         Cmd::Roles(c) => run_roles(&mut db, c),
         Cmd::Skills(c) => run_skills(&mut db, c),
         Cmd::Lessons(c) => {

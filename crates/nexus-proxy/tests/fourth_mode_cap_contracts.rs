@@ -31,7 +31,7 @@ fn state(store: Arc<NexusStore>) -> AppState {
         cache: Arc::new(ToolCache::new()),
         failure_memory: Arc::new(FailureMemory::new()),
         verifier: Arc::new(Verifier::new()),
-        http_client: reqwest::Client::new(),
+        http_client: nexus_tls::http_client(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),
@@ -79,7 +79,7 @@ async fn cap541_artifact_slice_modes_and_byte_pointers() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let get = |id: String, q: String| {
         let client = client.clone();
         let base = base.clone();
@@ -317,7 +317,7 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
     let off_l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let off_base = format!("http://{}", off_l.local_addr().unwrap());
     let off_srv = tokio::spawn(async move { axum::serve(off_l, off_app).await.unwrap() });
-    let r = reqwest::Client::new()
+    let r = nexus_tls::http_client()
         .post(format!("{off_base}/v1/nexus/db/query"))
         .json(&json!({}))
         .send()
@@ -334,7 +334,7 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |path: &str, body: Value| {
         let rb = client
             .post(format!("{base}/v1/nexus/db{path}"))
@@ -638,6 +638,7 @@ fn calc(session: &str, expr: &str) -> nexus_proxy::executor::ToolExecuteRequest 
         mock_output: None,
         simulate_failure: None,
         approval_id: None,
+        ask: None,
     }
 }
 
@@ -756,7 +757,7 @@ async fn cap556_raw_airlock_ingest_is_lossless_with_concept_map() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |body: Vec<u8>, query: &'static str| {
         let client = client.clone();
         let url = format!("{base}/v1/nexus/airlock/ingest{query}");
@@ -853,7 +854,7 @@ async fn cap555_context_pack_route_is_deterministic_with_prefix_hash() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |body: Value| {
         let client = client.clone();
         let url = format!("{base}/v1/nexus/context/pack");

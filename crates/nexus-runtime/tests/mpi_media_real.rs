@@ -50,7 +50,7 @@ async fn media_inject_route_refuses_unknown_ids_and_bad_bodies() {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mpi_media_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let base = serve(&dir).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let body = serde_json::json!({"kind": "prompt", "content": "jazz"});
     for id in ["0123456789abcdef0123456789abcdef", "..%2F..%2Fetc", "ABCDEF0123456789abcdef0123456789"] {
         let r = c.post(format!("{base}/v1/nexus/media/{id}/inject")).json(&body).send().await.unwrap();
@@ -167,7 +167,7 @@ async fn speech_stream_speaks_an_appended_sentence() {
         return;
     };
     let base = serve(&models).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let req = |inject: bool| {
         // OGEC-6c: `engine: parler` keeps this test on Parler (VITS is chosen by default when installed and has its
         // own live check, tests/real/production/live_ogec_vits_speech.py).

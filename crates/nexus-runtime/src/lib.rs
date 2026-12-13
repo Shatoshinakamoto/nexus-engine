@@ -78,6 +78,8 @@ pub mod lmstudio_api;
 pub mod lmstudio_ws;
 // NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
 pub mod doc_convert;
+// NTI-104: scanned-PDF OCR fallback (page images from the imprisoned helper, Tesseract in a jail).
+pub mod doc_ocr;
 // NTI-72: repairs PDF tables that swallowed the following list (runs inside the docconv helper).
 pub mod pdf_table_repair;
 // NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
@@ -96,6 +98,7 @@ pub mod cognitive_workspace;
 pub mod latent_bus;
 /// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
 pub mod idle_suspend;
+pub mod model_ttl;
 pub mod interrupt;
 pub mod qos;
 pub mod ram_ceiling;
@@ -285,6 +288,13 @@ pub mod c2pa_manifest;
 pub mod media_safeguards;
 pub mod media_safety_models;
 pub mod media_signing;
+// NTI-91: ML-DSA-65 (FIPS 204) keys for hybrid Ed25519 + ML-DSA-65 `.nxu` signatures. Moved to crates/nexus-pq-sign
+// for NTI-106 (catdb, sitelearn and embodb sign with it too); re-exported so every `pq_signing` path keeps working.
+pub use nexus_pq_sign::mldsa as pq_signing;
+// Owner-only creation and checks for private key files (NTI-PC-91 follow-up); moved with `pq_signing`.
+pub use nexus_pq_sign::key_file;
+#[cfg(windows)]
+pub use nexus_pq_sign::winacl;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
 // RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.

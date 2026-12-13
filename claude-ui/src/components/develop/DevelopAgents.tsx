@@ -16,6 +16,8 @@ import { Skeleton } from "../ui";
 
 // NTI-56: the imported agent roster, below the orchestration overview.
 const AgentLibrary = lazy(() => import("./AgentLibrary"));
+// NTI-88: token and cost usage of saved nexus runs.
+const UsagePanel = lazy(() => import("./UsagePanel"));
 
 function Worker({ n, props, depth }: { n: ThreadNode; props: DevPanelProps; depth: number }) {
   const ctx = contextState(n.thread.contextTokens, n.thread.contextLimit);
@@ -85,6 +87,9 @@ export default function DevelopAgents(props: DevPanelProps) {
     </div>
     <Suspense fallback={<Skeleton lines={4} />}>
       <AgentLibrary {...props} />
+    </Suspense>
+    <Suspense fallback={<Skeleton lines={3} />}>
+      <UsagePanel />
     </Suspense>
     </>
   );

@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1a91bd8b13af27bb2b2e9bee1fc54973f67f34199c968d754c01bf2266cdf2f3",
+   "size": 3010
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4e207180c526068927b4189455a9537f2d68b2e9c8efd4ad8e6977bb52d9d1b9",
+   "size": 270
+  },
+  "logs/log.txt": {
+   "sha256": "cb898ab0dd820228ff5bc2be64576392f9615c19850da2327496fce1ca5ce383",
+   "size": 2121
+  },
+  "projects/input/agent.txt": {
+   "sha256": "e2c404c4927178e02ba386d1ddbc5df18d5f2883103603f67665d775b8a6a485",
+   "size": 417
+  },
+  "projects/input/model-metadata.json": {
+   "sha256": "3c39aa112b4d30a03301f41590cc64eaefb7994102a373ba1ce73aba85ce6e58",
+   "size": 203
+  },
+  "projects/input/model-settings.yml": {
+   "sha256": "92b163ae40081657cd3f7cf155eb1bfaff1eb4920674059121cee1c4b19f98bf",
+   "size": 287
+  },
+  "results/res/aider-nolint-results.jsonl": {
+   "sha256": "1eab11a6c1e98773e5080ab5642ad2e083cccd8810042ce699ece9a604dddeae",
+   "size": 9649
+  },
+  "results/res/aider-nolint-summary.json": {
+   "sha256": "b4b38fc36d359c7aa061ac9576f30d85dd43999e30768b304795e5404df6202f",
+   "size": 580
+  },
+  "results/res/aider-results.jsonl": {
+   "sha256": "2a776d67068c70ddd74228126b5dfd126a22c7dac80873a5036aed3103d74c2f",
+   "size": 18485
+  },
+  "results/res/aider-summary.json": {
+   "sha256": "1491e54aef1287422afef8d67549b0e335863d70f1a650dbe7bab929c3208784",
+   "size": 565
+  },
+  "results/summary.txt": {
+   "sha256": "f2ac60c0d2edc092419de7ff3ef5e4ab0e5450401969ffb2be3bbd305ac94970",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "77834362144937f3e3aee369c8508ad2ff05631ee62396d014f4b6310312f020",
+  "run_id": "2026-12-13_003750Z_agent-nti9_581dc49"
+ },
+ "run": {
+  "area": "cli-worker-nti62",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T01:00:46Z",
+  "commit": "45d0607f93690f30e28ff7269cb4aa1380c087f8",
+  "count_unit": "",
+  "date_utc": "2026-12-13T01:00:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 9,
+  "files_changed_in_project": null,
+  "harness_commit": "45d0607f",
+  "id": "2026-12-13_010046Z_cli-worker-nti62_45d0607",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-62: Aider 0.86.2 as a coordinator worker on 10 LCB v6 easy problems, Qwen2.5-Coder-1.5B native, default vs --no-auto",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

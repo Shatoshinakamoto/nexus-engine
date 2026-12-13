@@ -29,6 +29,8 @@ name = "nexus-sitelearn"
 path = "src/bin/nexus_sitelearn.rs"
 
 [dependencies]
+# NTI-92: workspace TLS provider (aws-lc-rs, post-quantum hybrid key exchange first) and reqwest client helpers.
+nexus-tls.workspace = true
 # The category database the learned pages go into (research cache = per-link provenance).
 nexus-catdb.workspace = true
 # Ledger of sites, crawl frontier, hosts and usage (workspace pin, bundled SQLite; CWE-89 safe binding).
@@ -40,6 +42,9 @@ sha2.workspace = true
 hex.workspace = true
 # SECURITY: Ed25519 signatures for shared site bundles (SL-7); workspace pin ring =0.17.14, already in the tree via rustls (CWE-327: vetted library).
 ring.workspace = true
+# NTI-106: ML-DSA-65 key + the shared hybrid envelope for site bundles (workspace crate; aws-lc-rs =1.20.0 is
+# already the workspace TLS provider, so no new crate enters the build).
+nexus-pq-sign.workspace = true
 # Linear-time regex (no ReDoS, CWE-1333) for the secret scrubber.
 regex.workspace = true
 # Async HTTP client (rustls, no OpenSSL); redirects off, proxy off, cookies off by construction.

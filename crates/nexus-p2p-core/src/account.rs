@@ -522,6 +522,8 @@ impl Home {
     fn new(base: &str) -> Result<Home, AccountError> {
         let base = home_url(base)?;
         let agent: ureq::Agent = ureq::Agent::config_builder()
+            // SECURITY (NTI-92): aws-lc-rs provider, hybrid X25519MLKEM768 offered first; Mozilla roots.
+            .tls_config(crate::tls::tls_builder().build())
             .https_only(base.starts_with("https://"))
             .proxy(None)
             .max_redirects(0)

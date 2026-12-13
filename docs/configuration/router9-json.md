@@ -15,7 +15,7 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 |---|---|---|---|---|---|
 | `providers` | array | one `ollama-local` at `http://127.0.0.1:11434` | ≤ 128 | no | Where models are served. |
 | `combos` | array | `[]` | ≤ 128 | no | Named model groups with a strategy. Clients send the combo name as the model. |
-| `aliases` | object | `{}` | ≤ 128 | no | Client model name (exact, or prefix ending in `*`) → combo or `provider/model`. E.g. `"claude-*": "local"` for Claude Code. Longest prefix wins; up to 3 hops. |
+| `aliases` | object | `{}` | ≤ 128 | no | Client model name (exact, or prefix ending in `*`) → combo or `provider/model`. E.g. `"claude-*": "local"` for Claude Code, `"gemini-*": "local"` for Gemini CLI (`NTI-99`). Longest prefix wins; up to 3 hops. |
 | `default_model` | string | none | combo or `provider/model` | no | Used when nothing matches. |
 | `settings` | object | see below | — | no | Router behaviour. |
 | `pool` | object | off | see below | no | Warm pool (NEXUS): models kept loaded together. |
@@ -29,6 +29,7 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 | `base_url` | string | — | `http`/`https`, no userinfo, no `{…}`, no spaces | yes | Server address without the endpoint path. Use `https` for anything not on this machine (NIST SC-8). Pointing at an internal host is possible by design (local servers); see feature §6. |
 | `key_env` | string | none | UPPERCASE env var name `[A-Z0-9_]`, ≤ 128 | no | Variable holding the API key; never the key (CWE-798). |
 | `enabled` | bool | `true` | — | no | Disabled providers are skipped. |
+| `max_output_tokens` | int | none | ≥ 1 | no | Most output tokens this provider accepts. A client's `max_tokens` / `max_completion_tokens` (and Ollama `num_predict`) above it is lowered to it, never raised (added 2026-12-12, `NTI-28`). The shipped `nexus-runtime` entries set 4096, the native runtime's safety cap: without it Claude Code (8,172+) and Qwen Code (32,768) get a 400. Security: a lower cap bounds the cost and length of each answer (CWE-400). |
 
 ## `combos[]`
 
@@ -62,6 +63,8 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 | `local_round_robin_warm_only` | bool | `true` | — | Round robin rotates only among loaded local models. |
 | `warm_first_everywhere` | bool | `false` | — | All strategies (not fusion) prefer loaded members when the head is cold. |
 | `rescue_text_tool_calls` | bool | `true` | — | Convert a whole-answer JSON tool call written as text into a real tool call, only for offered tools. |
+| `cooldown_max_s` | int | 300 | 0..3600 (0 = off) | After a member answers HTTP 429 or 503 it is moved to the end of the order for the `Retry-After` seconds it sent, at most this long; it is never removed, so it stays the last resort. Added 2026-12-12 (`NTI-21`). Availability: stops every request paying a wasted round trip to a rate-limited provider. |
+| `cooldown_default_s` | int | 30 | 1..3600 | Cooldown when the 429/503 has no usable `Retry-After` (only delta-seconds are read; dates and long values fall back to this). |
 
 Timeouts and `heartbeat_s` are clamped by `Config::clamped()`; the other ranges are refused by `Config::validate()` (`crates/nexus-router9/src/config.rs`). Values that look like keys in `key_env` are refused.
 

@@ -426,6 +426,8 @@ fn federation_is_off_by_default_and_denies_unknown_or_escaping_mounts() {
     // SECURITY: a symlink that escapes the root must be refused, so the test needs one; on Windows there is no
     // symlink API without privileges, so the escape test is skipped there (the canonize+prefix test still runs).
     #[cfg(unix)]
+    let link = root.p().join("escape.parquet");
+    #[cfg(unix)]
     std::os::unix::fs::symlink(&pq_out, &link).unwrap();
     #[cfg(not(unix))]
     let link = PathBuf::new();

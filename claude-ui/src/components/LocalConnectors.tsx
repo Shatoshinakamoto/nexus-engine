@@ -12,10 +12,11 @@
  * Dependencies: React; components/ui; lib/localConnectors.
  */
 
+import { AddFromLink } from "./AddFromLink";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, Select, Switch } from "./ui";
 import { useBridge } from "../lib/bridge-context";
-import { toast } from "../lib/store";
+import { setState, toast, useApp } from "../lib/store";
 import type { LocalConnectorDraft, LocalConnectorInfo, SecretMeta } from "../bridge/types";
 import { LOCAL_PRESETS, envVarAllowed, joinCommandLine, localId, localProblem, presetArgv, splitCommandLine } from "../lib/localConnectors";
 
@@ -44,6 +45,17 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Record<string, { ok: boolean; text: string }>>({});
+  // NTI-37: "Add to NEXUS" link reader; its draft only pre-fills the form below (Save still asks natively).
+  const [linkOpen, setLinkOpen] = useState(false);
+  // NTI-96: a link the OS opened the app with is taken once and shown in the review card.
+  const pendingLink = useApp((s) => s.pendingLink);
+  const [initialLink, setInitialLink] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!pendingLink) return;
+    setInitialLink(pendingLink);
+    setLinkOpen(true);
+    setState({ pendingLink: null });
+  }, [pendingLink]);
 
   const reload = async () => {
     const r = await bridge.localMcp.list();
@@ -113,12 +125,28 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
       title="Local connectors"
       subtitle="MCP servers that run on this computer, like the npx and uvx servers Claude Desktop, LM Studio and AnythingLLM use. You approve the exact command line, and every tool call."
       actions={
-        <Button size="sm" icon="plus" onClick={() => setForm({ ...EMPTY_FORM })}>
-          Add local connector
-        </Button>
+        <>
+          <Button size="sm" variant="ghost" icon="link" onClick={() => setLinkOpen(true)}>
+            Add from link
+          </Button>
+          <Button size="sm" icon="plus" onClick={() => setForm({ ...EMPTY_FORM })}>
+            Add local connector
+          </Button>
+        </>
       }
     >
       <div className="stack small">
+        {linkOpen ? (
+          <AddFromLink
+            key={initialLink ?? "manual"}
+            initialLink={initialLink}
+            onClose={() => (setLinkOpen(false), setInitialLink(undefined))}
+            onDraft={(d) => {
+              setLinkOpen(false);
+              setForm({ id: localId(d.name, items.map((i) => i.id)), name: d.name, command: joinCommandLine(d.argv), folder: "", env: d.env, network: d.network, preset: "" });
+            }}
+          />
+        ) : null}
         {isolation === "bubblewrap" ? (
           <Callout tone="info" title="Isolated with bubblewrap">
             Each program sees the system read-only and an empty home folder. It can change only its own folder and the folder you share.

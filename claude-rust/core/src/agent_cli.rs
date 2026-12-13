@@ -220,6 +220,72 @@ pub fn terminal_safe(s: &str) -> String {
 /// Asks on the terminal (stderr for the question, stdin for the answer). Without a terminal the answer is no.
 pub struct TerminalApprover;
 
+/// Lines shown per page of a long approval detail (NTI-86).
+pub const APPROVAL_PAGE_LINES: usize = 40;
+/// Longest shown line; longer lines (a one-line JSON argument) are wrapped, never cut (NTI-86).
+pub const APPROVAL_LINE_CHARS: usize = 160;
+
+/// Splits an approval detail into display lines of at most [`APPROVAL_LINE_CHARS`] characters, keeping every
+/// character (wrapping, not cutting).
+pub fn approval_lines(detail: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in detail.split('\n') {
+        let chars: Vec<char> = line.chars().collect();
+        if chars.is_empty() {
+            out.push(String::new());
+        }
+        for chunk in chars.chunks(APPROVAL_LINE_CHARS) {
+            out.push(chunk.iter().collect());
+        }
+    }
+    out
+}
+
+/// NTI-86: one terminal approval, with a pager for long details. Shows `detail` whole, [`APPROVAL_PAGE_LINES`] lines
+/// at a time; between pages the person presses Enter for more or `q` to decline. Only after the last page is the
+/// question asked, so a yes is never given to a part of the action that was not shown.
+///
+/// `input` and `out` are the terminal (stdin and stderr) in [`TerminalApprover`], and buffers in tests. Both texts
+/// must already be [`terminal_safe`]. Returns true only for `y` or `yes`.
+///
+/// Security: CWE-451 (the raw action shown whole before the decision), NIST AC-3 (deny on `q`, on end of input or on
+/// a read error).
+pub fn ask_paged(question: &str, detail: &str, input: &mut dyn BufRead, out: &mut dyn Write) -> bool {
+    let lines = approval_lines(detail);
+    let total = lines.len();
+    let _ = writeln!(out);
+    for (k, page) in lines.chunks(APPROVAL_PAGE_LINES).enumerate() {
+        for l in page {
+            let _ = writeln!(out, "{l}");
+        }
+        let shown = (k * APPROVAL_PAGE_LINES + page.len()).min(total);
+        if shown < total {
+            let _ = write!(
+                out,
+                "-- {shown} of {total} lines shown: Enter for more, q to decline -- "
+            );
+            let _ = out.flush();
+            let mut line = String::new();
+            // SECURITY: end of input or a read error declines (NIST AC-3).
+            match input.take_line(&mut line) {
+                Ok(0) | Err(_) => return false,
+                Ok(_) if line.trim().eq_ignore_ascii_case("q") => {
+                    let _ = writeln!(out, "declined (not read to the end)");
+                    return false;
+                }
+                Ok(_) => {}
+            }
+        }
+    }
+    let _ = write!(out, "{question} [y/N] ");
+    let _ = out.flush();
+    let mut line = String::new();
+    if input.take_line(&mut line).is_err() {
+        return false;
+    }
+    matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+}
+
 impl Approver for TerminalApprover {
     fn ask(&mut self, question: &str, detail: &str) -> bool {
         // SECURITY: deny by default when nobody can answer (piped stdin, CI): a script cannot pre-feed "y" lines to
@@ -230,13 +296,8 @@ impl Approver for TerminalApprover {
             eprintln!("nexus: {question} -> no (no terminal to ask on)");
             return false;
         }
-        eprintln!("\n{detail}\n{question} [y/N] ");
-        let _ = std::io::stderr().flush();
-        let mut line = String::new();
-        if std::io::stdin().lock().take_line(&mut line).is_err() {
-            return false;
-        }
-        matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+        // NTI-86: long details are paged, never cut.
+        ask_paged(&question, &detail, &mut std::io::stdin().lock(), &mut std::io::stderr())
     }
 }
 
@@ -244,7 +305,7 @@ impl Approver for TerminalApprover {
 trait TakeLine {
     fn take_line(&mut self, out: &mut String) -> std::io::Result<usize>;
 }
-impl<R: BufRead> TakeLine for R {
+impl<R: BufRead + ?Sized> TakeLine for R {
     fn take_line(&mut self, out: &mut String) -> std::io::Result<usize> {
         let mut buf = Vec::new();
         let n = std::io::Read::take(self, 256).read_until(b'\n', &mut buf)?;
@@ -307,6 +368,28 @@ impl Sandbox {
             _ => None,
         }
     }
+}
+
+/// Refusal text when the only "sandbox" is a Windows Job Object (NTI-PC-64, 2026-12-13).
+pub const NO_UNTRUSTED_ISOLATION: &str = "this computer has no sandbox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network); --sandbox on refuses to run it. Use --sandbox off only for code you would run yourself";
+
+/// NTI-64 fix (PC check NTI-PC-64 failed on Windows at a9935428f): decides whether a `jail` result may run
+/// UNTRUSTED code (a chat code block, a Lean solution). `win_job` is the second value `jail` returns.
+/// With `Sandbox::On` a Windows Job is refused: it neither confines file access nor blocks the network, so running
+/// model-written code under it while saying "sandbox" and "network off" would be false (CWE-693, NIST SC-39, SC-7).
+/// Fail closed until real isolation (AppContainer or a restricted token plus a firewall rule) exists.
+pub fn untrusted_isolation_ok(sandbox: Sandbox, win_job: bool) -> Result<(), String> {
+    if sandbox == Sandbox::On && win_job {
+        return Err(NO_UNTRUSTED_ISOLATION.into());
+    }
+    Ok(())
+}
+
+/// `jail` for UNTRUSTED code: the same, plus `untrusted_isolation_ok` (refuses a Windows Job under `Sandbox::On`).
+pub fn jail_untrusted(argv: &[String], root: &Path, sandbox: Sandbox, allow_net: bool) -> Result<(Vec<String>, bool, &'static str), String> {
+    let r = jail(argv, root, sandbox, allow_net)?;
+    untrusted_isolation_ok(sandbox, r.1)?;
+    Ok(r)
 }
 
 /// CLI-3: wraps a command for this computer's sandbox. Returns (argv to start, put it in a Windows job, label).
@@ -925,6 +1008,28 @@ fn do_run(
         }
         if destructive.is_none() {
             approved.push(digest);
+        }
+    }
+    // SECURITY: NTI-95: a clean-tree verdict ("git checkout . has nothing to throw away") can go stale while the
+    // person reads the question (CWE-367). Judge again right before the process starts: if the command now throws
+    // work away, ask again with the WARNING (that yes is not remembered); if it now falls in the refused tier, stop.
+    if destructive.is_none() {
+        match crate::command_risk::command_risk_in(argv, root) {
+            crate::command_risk::CommandRisk::Normal => {}
+            crate::command_risk::CommandRisk::Catastrophic(family) => {
+                return Err(format!(
+                    "refused: this command {family}, which is never run on a model's request. Run it yourself if you need it."
+                ));
+            }
+            crate::command_risk::CommandRisk::Destructive(family) => {
+                let detail = format!(
+                    "WARNING: this command {family}. It may not be undoable.\nThe project folder changed after the last question.\nCommand (no shell): {}",
+                    serde_json::to_string(argv).unwrap_or_default()
+                );
+                if !approver.ask(&format!("Run this command? It {family}."), &detail) {
+                    return Err(no_text(approver));
+                }
+            }
         }
     }
     // Windows: resolve to an absolute .exe; batch files refused, npx/npm run through node.exe (CVE-2024-24576 class).
@@ -1785,6 +1890,73 @@ mod tests {
         assert_eq!(terminal_safe("a\tb\nc"), "a\tb\nc");
     }
 
+    /// NTI-95: says yes to the first question and, while it is being asked, edits a tracked file (the person's own
+    /// edit arriving while they read the card); says no to every later question.
+    #[cfg(unix)]
+    struct EditsWhileAsked(PathBuf, Vec<(String, String)>);
+    #[cfg(unix)]
+    impl Approver for EditsWhileAsked {
+        fn ask(&mut self, q: &str, d: &str) -> bool {
+            self.1.push((q.to_string(), d.to_string()));
+            if self.1.len() == 1 {
+                std::fs::write(self.0.join("notes.txt"), "the person's unsaved work\n").unwrap();
+                return true;
+            }
+            false
+        }
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_clean_tree_verdict_is_judged_again_before_the_command_starts() {
+        // NTI-95: `git checkout .` on a clean tree is asked without a warning; when the tree changes while the
+        // person reads that question, the command is judged again and asked with the WARNING before it runs.
+        // git runs here only on this test's own scratch folder, with an empty HOME and no system config.
+        let r = tmp();
+        let git = |args: &[&str]| {
+            std::process::Command::new("git")
+                .args(args)
+                .current_dir(&r)
+                .env_clear()
+                .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+                .env("HOME", &r)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_AUTHOR_NAME", "t")
+                .env("GIT_AUTHOR_EMAIL", "t@invalid")
+                .env("GIT_COMMITTER_NAME", "t")
+                .env("GIT_COMMITTER_EMAIL", "t@invalid")
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
+        };
+        if !git(&["init", "-q"]) {
+            eprintln!("git not available: skipped");
+            let _ = std::fs::remove_dir_all(&r);
+            return;
+        }
+        std::fs::write(r.join("notes.txt"), "committed\n").unwrap();
+        // An older modification time keeps the entry from being "racy" (changed in the index's own clock tick).
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+        std::fs::File::options().write(true).open(r.join("notes.txt")).unwrap().set_modified(old).unwrap();
+        assert!(git(&["add", "notes.txt"]) && git(&["commit", "-q", "-m", "init"]));
+        let sp = AgentSpec {
+            max_steps: 4,
+            sandbox: Sandbox::Off,
+            ..spec(&r, Mode::AutoEdit)
+        };
+        let mut m = Script(vec!["RUN: [\"git\", \"checkout\", \".\"]".into(), "DONE: stopped".into()], vec![]);
+        let mut a = EditsWhileAsked(r.clone(), vec![]);
+        let _ = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
+        assert_eq!(a.1.len(), 2, "{:?}", a.1);
+        assert_eq!(a.1[0].0, "Run this command?");
+        assert!(!a.1[0].1.contains("WARNING"), "{}", a.1[0].1);
+        assert!(a.1[1].0.contains("overwrites uncommitted changes"), "{}", a.1[1].0);
+        assert!(a.1[1].1.starts_with("WARNING:") && a.1[1].1.contains("changed after the last question"));
+        let kept = std::fs::read_to_string(r.join("notes.txt")).unwrap();
+        assert_eq!(kept, "the person's unsaved work\n", "the second no kept the edit");
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
     /// Records every question and detail; answers with a fixed choice.
     struct Rec(Vec<(String, String)>, bool);
     impl Approver for Rec {
@@ -1836,6 +2008,44 @@ mod tests {
         let left = std::fs::read(r.join("log.txt")).unwrap();
         assert!(left.is_empty(), "the approved truncate ran");
         let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn long_approval_details_are_paged_not_cut() {
+        // NTI-86: a long tool argument is shown whole, page by page; q or end of input declines; the question comes
+        // only after the last page.
+        let long = format!("Tool: fs:write (write)\nArguments: {}", "x".repeat(16 * 1024));
+        let lines = approval_lines(&long);
+        assert!(lines.iter().all(|l| l.chars().count() <= APPROVAL_LINE_CHARS));
+        assert_eq!(
+            lines.concat().len(),
+            long.len() - 1,
+            "every character kept (only the newline is a break)"
+        );
+        let pages = lines.len().div_ceil(APPROVAL_PAGE_LINES);
+        assert!(pages >= 3, "{pages}");
+        // Enter through every page, then yes.
+        let answers = format!("{}y\n", "\n".repeat(pages - 1));
+        let mut out = Vec::new();
+        assert!(ask_paged("Call this tool?", &long, &mut answers.as_bytes(), &mut out));
+        let shown = String::from_utf8(out).unwrap();
+        assert_eq!(shown.matches('x').count(), 16 * 1024, "every character shown once");
+        assert!(shown.contains(&"x".repeat(APPROVAL_LINE_CHARS)));
+        assert_eq!(shown.matches("Enter for more").count(), pages - 1);
+        assert!(shown.trim_end().ends_with("Call this tool? [y/N]"));
+        // q on the first page declines before the question is shown.
+        let mut out = Vec::new();
+        assert!(!ask_paged("Call this tool?", &long, &mut "q\ny\n".as_bytes(), &mut out));
+        let shown = String::from_utf8(out).unwrap();
+        assert!(!shown.contains("[y/N]") && shown.contains("declined (not read to the end)"));
+        // End of input in the middle declines too.
+        let mut sink = Vec::new();
+        assert!(!ask_paged("Call this tool?", &long, &mut "".as_bytes(), &mut sink));
+        // A short detail is one page: no pager line, just the question.
+        let mut out = Vec::new();
+        let short = "[\"ls\"]";
+        assert!(ask_paged("Run this command?", short, &mut "yes\n".as_bytes(), &mut out));
+        assert!(!String::from_utf8(out).unwrap().contains("Enter for more"));
     }
 
     #[test]

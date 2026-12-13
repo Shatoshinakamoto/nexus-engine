@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "03a5959f198e420d4f05c7b287474eabd3bc7e4729bfc135a105fe1d548ba8be",
+   "size": 1901
+  },
+  "command.txt": {
+   "sha256": "dadee6fc289693d554b29730ee0be2d943d037f839032a1064092ffdadfc2d8e",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "5694476f2d067acde2ce7f5caff68f18856a676afedad8d49f6d1ab8b128caee",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "d98d7a221ca2606df57dace20734c2cdd216d5a054e3bf481ba5bfa3e3adbc84",
+   "size": 111144
+  },
+  "results/summary.txt": {
+   "sha256": "6cd5950cc6ea47825f214917a835df68fc3b14559a88375ef20988ba94cb428d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0b153ea79d74f220cb37a9f17104058f6a5ecf4e696972f62a2af747e5473d7",
+  "run_id": "2026-12-13_005245Z_claude-ui_d2d4538"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "431ded73ca0bb2d83c13df6422ced6260a5409ba",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:59:53Z",
+  "dirty": false,
+  "duration_s": 20.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_005953Z_claude-ui_431ded7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 532,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-38",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui typecheck, i18n and tests after NTI-38 rail marks and footer chips",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

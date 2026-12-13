@@ -166,6 +166,15 @@ fn agent_flow_over_all_faculties() {
         call(&mut s, "code_refs", json!({"name": "add"}))["refs"],
         json!([{"path": "lib.rs", "line": 6}])
     );
+    // NTI-6: callers name the enclosing function and carry the line; the outline is compact (no sha256/bytes).
+    let callers = call(&mut s, "code_callers", json!({"name": "add"}));
+    assert_eq!(callers["callers"][0]["in"], json!("twice"));
+    assert_eq!(callers["callers"][0]["line"], json!(6));
+    assert_eq!(callers["callers"][0]["text"], json!("add(x, x)"));
+    let outline = call(&mut s, "code_outline", json!({"path": "lib.rs"}));
+    assert_eq!(outline["symbols"][1]["name"], json!("twice"));
+    assert_eq!(outline["symbols"][1]["lines"], json!([5, 7]));
+    assert!(outline["symbols"][0].get("sha256").is_none());
     let read = call(&mut s, "code_read", json!({"handle": handle}));
     assert!(read["file_content"].as_str().unwrap().contains("a - b"));
     let sha = read["symbol"]["sha256"].as_str().unwrap();

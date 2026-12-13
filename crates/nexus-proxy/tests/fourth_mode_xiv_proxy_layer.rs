@@ -98,7 +98,7 @@ async fn server(_tag: &str) -> (String, ()) {
         cache: std::sync::Arc::new(ToolCache::new()),
         failure_memory: std::sync::Arc::new(FailureMemory::new()),
         verifier: std::sync::Arc::new(Verifier::new()),
-        http_client: reqwest::Client::new(),
+        http_client: nexus_tls::http_client(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),
@@ -133,7 +133,7 @@ async fn call(
     query: &str,
     auth: bool,
 ) -> Reply {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let u = format!("{}{}", url(base, path), query);
     let mut r = if method == "POST" {
         c.post(u)
@@ -1203,7 +1203,7 @@ async fn xiv_proxy_layer_verifier_gate_every_endpoint() {
         } else {
             (b"[1,2".to_vec(), "verifier_not_json", deep.into_bytes())
         };
-        let c = reqwest::Client::new();
+        let c = nexus_tls::http_client();
         let raw = |b: Vec<u8>| {
             let u = url(&base, p);
             let c = c.clone();
@@ -1746,7 +1746,7 @@ async fn xiv_proxy_api_shape_schema_validation_every_endpoint() {
             }
             let deep = serde_json::to_vec(&nested(17)).unwrap();
             // reqwest's GET in `call` sends no body, so this one is built by hand.
-            let d = reqwest::Client::new().get(url(&base, p)).bearer_auth(TOKEN).header("x-nexus-schema", "strict").header("content-type", "application/json").body(deep).send().await.unwrap();
+            let d = nexus_tls::http_client().get(url(&base, p)).bearer_auth(TOKEN).header("x-nexus-schema", "strict").header("content-type", "application/json").body(deep).send().await.unwrap();
             let (ds, dh) = (d.status().as_u16(), d.headers().get("x-nexus-schema").map(|v| v.to_str().unwrap().to_string()));
             let dv: serde_json::Value = serde_json::from_slice(&d.bytes().await.unwrap()).unwrap_or_default();
             if ds != 400 || dh.as_deref() != Some("refused") || dv["error"]["code"] != "schema_too_deep" {
