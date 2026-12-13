@@ -1,3 +1,19 @@
+## 2026-12-13 — Runtime dialect adapters v2 keep named refusals and bounds (NTI-100)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-117, CWE-400 considered)
+- **Severity:** n/a (adapters stay off by default)
+- **Affected:** `crates/nexus-runtime/src/dialects.rs`, `unx_routes.rs`, `server.rs`
+- **What changed:** the adapters now accept tools, tool turns and streaming. Unknown roles, item types and block
+  types are still refused by name. Messages/items are capped at 4,096 and tools at 256. Client-supplied words copied
+  into notes are reduced to one plain token of at most 40 characters (no newlines, so no SSE or log injection).
+  Streamed frames from the neutral surface are size-capped (4 MiB) and parsed as JSON only. Tool names and schemas
+  still pass the runtime's own tool validation. Remote image sources stay refused. The 4,096-token generation cap is
+  unchanged; the new clamp only lowers an oversized ask, and only when the operator sets
+  `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`. Translation refusals are HTTP 400 instead of 200.
+- **Why it is secure now:** allow-list input validation and resource bounds (OWASP ASVS V5.1, NIST SI-10, SC-5).
+- **Verification:** `cargo test -p nexus-runtime --lib dialects nti100`; live client gate in the NTI-100 HistoryTest
+  run.
+
 ## 2026-12-13 — The desktop window may ask for rendering, never turn it on (NTI-11 follow-up)
 - **Type:** hardening (new window-passable key with its limits)
 - **CVE / CWE / advisory:** none; controls for CWE-915 (mass assignment), CWE-94; OWASP LLM06

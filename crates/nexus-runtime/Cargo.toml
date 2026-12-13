@@ -71,6 +71,9 @@ nexus-ternary-kernels.workspace = true
 # Read-only model detection (universal .nxm plan, UNX-API-01): Tag Records for the
 # inspect, list, taxonomy and explain routes. Workspace crate; no new third-party code.
 nexus-detect.workspace = true
+# NTI-100: shared wire translators (OpenAI SSE frame parser, Anthropic and Responses SSE encoders) for the
+# streaming dialect adapters, so the runtime and router9 speak the same SSE. Workspace crate, no new third-party code.
+nexus-router9.workspace = true
 # Fourth mode XII topic 0 (fourth_mode_world_swe_profiles.rs, 2026-12-08): the extended rows run the real Data
 # Airlock interception (magic-byte inspector) on an in-memory NexusStore. Both are workspace crates (no download);
 # neither depends on nexus-runtime, so there is no cycle.
