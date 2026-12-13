@@ -59,6 +59,11 @@ async fn chosen_and_default_library_folders_are_both_listed() {
     assert_eq!(r.status(), reqwest::StatusCode::OK);
     let v: serde_json::Value = r.json().await.unwrap();
     assert!(v["fit"]["total_estimated_bytes"].as_u64().unwrap_or(0) > 0, "{v}");
+    // The window's Estimate memory text is tested against this exact answer: NEXUS_FIT_FIXTURE_OUT=<file> writes it
+    // (claude-ui/tests/fixtures/runtime-fit-response.json).
+    if let Some(out) = std::env::var_os("NEXUS_FIT_FIXTURE_OUT") {
+        std::fs::write(out, serde_json::to_string_pretty(&v).unwrap() + "\n").unwrap();
+    }
     let r = client.get(format!("http://{addr}/nexus/models/fit?path=hf--acme--nope")).send().await.unwrap();
     assert_eq!(r.status(), reqwest::StatusCode::BAD_REQUEST);
     server.abort();
