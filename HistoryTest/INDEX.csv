@@ -2437,3 +2437,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_132703Z_runtime-pool-osub_ba50ab8,2026-12-13T13:27:03Z,runtime-pool-osub,ba50ab8,,cloud container,pass,2,0,,"BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix"
 2026-12-13_133257Z_cs-dbpedia-census_3f5767b,2026-12-13T13:32:57Z,cs-dbpedia-census,3f5767b,,cloud container,partial,,,,DBpedia child-safety census + 100 turns on main before the catdb fix
 2026-12-13_133309Z_cs-gate-and-run-log_3f5767b,2026-12-13T13:33:09Z,cs-gate-and-run-log,3f5767b,,cloud container,pass,40,0,1,"Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged"
+2026-12-13_141953Z_basalt-wave2_b1dc3c7,2026-12-13T14:19:53Z,basalt-wave2,b1dc3c7,,cloud container,pass,4,0,,"Basalt wave 2: BSL-7 multi-input native K-quant kernels, BSL-6 worker pinning"

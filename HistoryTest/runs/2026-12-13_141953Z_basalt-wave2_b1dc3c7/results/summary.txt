@@ -1,0 +1,11 @@
+id: 2026-12-13_141953Z_basalt-wave2_b1dc3c7
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b1dc3c75
+machine: cloud

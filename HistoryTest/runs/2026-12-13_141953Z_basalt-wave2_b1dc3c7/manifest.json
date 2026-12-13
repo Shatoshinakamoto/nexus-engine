@@ -1,0 +1,77 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "704382d51f316182a81835e02848cccbc0bdb29fbee2c7d5a43616cb013484f8",
+   "size": 2208
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a1b38dc77c3a4749f37bfb0961f01cd6e6ddd4c5cb678b785a4779f5642a9317",
+   "size": 131
+  },
+  "results/results/bench7.sh": {
+   "sha256": "8a17af022664212306dc85c2c8d6ee21aee56b8a6c6777d9a0375a3ea0c423e2",
+   "size": 1466
+  },
+  "results/results/bench7b.sh": {
+   "sha256": "5a959c8f18f65422f58e7ac5973602b234f762a298d6b58f0eea2f202ecb090c",
+   "size": 1475
+  },
+  "results/results/bsl7_ident.txt": {
+   "sha256": "11edee14f14e2f7479848d2fa2c1ddc86d7f565e96371b11ec4505f8ccc914e7",
+   "size": 203
+  },
+  "results/results/measurements.txt": {
+   "sha256": "f37e13374115b0230d8b1afd5c7c1facedc821cb94a14868dba147307302932d",
+   "size": 1349
+  },
+  "results/summary.txt": {
+   "sha256": "27c6468cfc9891e363f18087b0cf0a4aa3279cc2e93373fdba1ef5cabf06b7b0",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c7101b4d4b99a39f1976a5d749bd15db37121e0344e72c8dfe02d1633b66911",
+  "run_id": "2026-12-13_133309Z_cs-gate-and-run-log_3f5767b"
+ },
+ "run": {
+  "area": "basalt-wave2",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T14:19:53Z",
+  "commit": "b1dc3c75",
+  "count_unit": "",
+  "date_utc": "2026-12-13T14:19:53Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_141953Z_basalt-wave2_b1dc3c7",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {
+   "results/results/bench7.sh": {
+    "hostname": 2
+   },
+   "results/results/bench7b.sh": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "thread: Plan Basalt speed optimizations",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Basalt wave 2: BSL-7 multi-input native K-quant kernels, BSL-6 worker pinning",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
