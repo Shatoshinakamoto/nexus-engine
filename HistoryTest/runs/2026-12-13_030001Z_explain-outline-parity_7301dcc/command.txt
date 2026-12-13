@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/ntiwork/nti108/scripts/parity_run.sh /tmp/ntiwork/nti108/parity.fmiG

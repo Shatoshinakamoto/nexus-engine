@@ -1,3 +1,20 @@
+## 2026-12-13 - `nexus explain`: where to look first in a large diff (NTI-108, part 1)
+### Added
+- `nexus_codescan::explain` (`crates/nexus-codescan/src/explain.rs`): the NTI-53 explain outline as a library
+  (checked / reached / assumed / unexplained per changed symbol, callees first), deterministic, bounded, read through
+  a `Tree` (`DirTree` for folders).
+- `nexus explain [BASE..HEAD | BASE | --diff FILE|-] [--message FILE] [--folder DIR] [--json] [-o FILE]`
+  (`claude-rust/core/src/explain_diff.rs`): ranges are read from git objects, no range means the uncommitted
+  changes. Feature page [explain-outline.md](features/explain-outline.md), command section in
+  [commands/nexus.md](commands/nexus.md).
+### Changed
+- `crates/nexus-codescan/examples/nti53_explain_diff.rs` wraps the library (same flags and JSON).
+- `scripts/research/nti53_mutation_check.py`: `--all`, `--skip-path`, `reached` in the summary, reads
+  `nexus explain --json`.
+### Tests
+- `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc` (23 passed),
+  `HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc` (same marks as the prototype on both study diffs).
+
 ## 2026-12-13 - Gemini CLI can use NEXUS through router9 (NTI-99)
 ### Added
 - `crates/nexus-router9/src/gemini.rs` + route `POST /v1beta/models/{model}:{generateContent|streamGenerateContent|countTokens}`:

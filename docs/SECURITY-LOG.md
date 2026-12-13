@@ -1,3 +1,22 @@
+## 2026-12-13 — `nexus explain` runs git only in a plain repository (NTI-108)
+- **Type:** hardening (new feature built hardened)
+- **CVE / CWE / advisory:** none; controls for CWE-94 (repository config starting programs), CWE-78, CWE-88,
+  CWE-22, CWE-59, CWE-400, CWE-116, CWE-150, CWE-209, CWE-276; NIST CM-7, SI-10.
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** new `crates/nexus-codescan/src/explain.rs`, `claude-rust/core/src/explain_diff.rs`,
+  `claude-rust/core/src/bin/nexus.rs` (`explain_cmd`).
+- **What changed:** before git starts, NEXUS reads `.git/config` and requires every key to be on an allow-list of
+  keys git never runs a program for (deny by default); includes, unreadable lines and a `.git` file or link refuse.
+  git then runs with fixed arguments, config overrides (`core.fsmonitor=false`, `log.showSignature=false`,
+  `protocol.allow=never`, ...), `--no-ext-diff --no-textconv`, `--end-of-options`, and `GIT_DIR`/`GIT_WORK_TREE`
+  pinned. Range mode reads regular-file blobs from git objects only. `--diff` never runs anything.
+- **Why it is secure now:** an agent that wrote `core.fsmonitor`, a filter or textconv driver, an include or a gpg
+  program into the repository cannot get it run by `nexus explain` (the `NTI-85` rule, NIST CM-7); crafted diff
+  paths are never opened; work and output are bounded.
+- **Verification:** `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc` (23 passed, incl. 8 planted
+  configs refused with no program run, and the git flags alone blocking fsmonitor/pager/external/textconv/gpg),
+  `HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc`.
+
 ## 2026-12-13 — Gemini API surface in router9 (NTI-99)
 - **Type:** hardening (new attack surface built hardened)
 - **CVE / CWE / advisory:** none; controls for CWE-598 (secret in URL), CWE-306/287, CWE-20, CWE-400, CWE-674,
