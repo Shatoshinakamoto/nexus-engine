@@ -36,7 +36,7 @@ on main on 2026-12-12 (searches for unread markers, reasoning level, "worked for
 | Coding | automatic checkpoints with roll-back | Develop Changes Undo; `nexus sessions` resume | partial | `NTI-38` |
 | Work projects | managed sandbox that makes decks, reports, sheets | document conversion in (`NTI-1`, `NTI-45`); no deck/sheet writer | gap | `NTI-38` (previews); new writer not planned |
 | Work projects | file previews with "Open with …" | none | gap | `NTI-38` |
-| Skills | `SKILL.md`, `@` palette, skill from session, other apps' skills | skill library (`EMB-5`), slash commands; skill import `NTI-26` | partial | `NTI-26`, `NTI-38` |
+| Skills | `SKILL.md`, `@` palette, skill from session, other apps' skills | skill library (`EMB-5`), slash commands; skill import `NTI-26`; Develop chat `@` palette for project skills and files and `/skill` from a chat (`NTI-38` part 2, 2026-12-13) | partial (other apps' skills left) | `NTI-26`, `NTI-38` |
 | Local models | Explore with format filter + device fit | "Search Hugging Face" opens the browser; `nexus-fit` separate | gap | `NTI-31` |
 | Local models | download with pause / resume / cancel / retry | Ollama pull queue only | gap | `NTI-32` |
 | Local models | choose destination device | none | gap | peer swarm plan (SWM) with `NTI-32` |

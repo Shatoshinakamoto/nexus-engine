@@ -203,6 +203,8 @@ export type DevelopAction =
   | "importWorkflows"
   // NTI-82: compare the attached folder with the project's acceptance lines (claude-rust core/src/develop_converge.rs).
   | "converge"
+  // NTI-108: the explain outline of the attached folder's changes (claude-rust core/src/explain_diff.rs).
+  | "explain"
   | "bypassSet"
   // NTI-41: the "Speed up this project" card (claude-rust core/src/fast_bridge.rs); the model may only read status.
   | "fastStatus"
@@ -314,4 +316,44 @@ export interface ConvergeReport {
   dryRun: boolean;
 }
 
-export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport } | DevelopFail;
+/** How well a changed symbol is covered (NTI-108, nexus_codescan::explain::Mark). */
+export type ExplainMark = "checked" | "reached" | "assumed" | "unexplained";
+
+/** One changed code symbol of an explain outline (field names as the shell sends them). */
+export interface ExplainSymbol {
+  /** `path:Parent::name` (with `#n` for duplicates). */
+  handle: string;
+  path: string;
+  name: string;
+  kind: string;
+  /** 1-based first and last line at the new side. */
+  start: number;
+  end: number;
+  /** Changed lines inside the symbol. */
+  lines: number;
+  mark: ExplainMark;
+  /** Tests that name it: `path:name` for a changed test, or a test file path. */
+  tests: string[];
+  /** Handles of the other changed symbols it uses. */
+  uses: string[];
+  explained: boolean;
+}
+
+/** A changed file without marked symbols (docs, deleted, other languages, refused paths, cut by the limits). */
+export interface ExplainOtherFile {
+  path: string;
+  kind: string;
+  lines: number;
+}
+
+/** The explain outline (NTI-108): symbols in reading order (callees first), file order, other files. */
+export interface ExplainOutline {
+  symbols: ExplainSymbol[];
+  order: string[];
+  other_files: ExplainOtherFile[];
+  tests_changed: number;
+  /** Files or symbols the shell's limits left out (0 when the whole change was marked). */
+  cut: number;
+}
+
+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean } | DevelopFail;

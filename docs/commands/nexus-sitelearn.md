@@ -92,7 +92,8 @@ on first use. Give this key to nodes that should trust your bundles.
 
 ### `export <site> --out <file>`
 
-Signs a bundle of a learned site (`nexus-site-bundle-v1`: pages, passages, provenance, crawl time) and writes it to
+Signs a bundle of a learned site (`nexus-site-bundle-v1`: pages, passages, provenance, crawl time; since 2026-12-13
+signed with Ed25519 AND ML-DSA-65, envelope v2, [hybrid-signatures.md](../features/hybrid-signatures.md)) and writes it to
 `<file>`, which must not exist yet (no overwrite, no symlink following). Error `not_learned` if the site never
 finished a crawl.
 

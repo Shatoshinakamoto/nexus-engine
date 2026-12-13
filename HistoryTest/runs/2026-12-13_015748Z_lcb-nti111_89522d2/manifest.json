@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "baf26a7fc8f3f44207b15ab3c546f9633d684206ac0e0deb28cbaf7cff9510d0",
+   "size": 3104
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b3550f1a17bec8655c4bf75898e061f053c9933d372544a7f2d65f53c814d97c",
+   "size": 235
+  },
+  "logs/log.txt": {
+   "sha256": "e5d3cd072ba130f3b56c79e65cfb31e82434b34005222c03a9c249aa63d4871d",
+   "size": 6439
+  },
+  "results/res/qwen2.5-coder-1.5b-instruct-q4_k_m-compare.json": {
+   "sha256": "4ac0312b05edd9f432b16b45a02aafdb332fd1983fb00f6471dbefe6fae18aea",
+   "size": 168
+  },
+  "results/res/qwen2.5-coder-1.5b-instruct-q4_k_m-line-eval.jsonl": {
+   "sha256": "2f0b97a0c6a7c93f0df285009f539c6b17a89b17e9ddc98fb3075cca410abe00",
+   "size": 7845
+  },
+  "results/res/qwen2.5-coder-1.5b-instruct-q4_k_m-line.jsonl": {
+   "sha256": "32a5ca3466cfa8b133465e1688b320269fd4881588957eff892e41650b7082fc",
+   "size": 33886
+  },
+  "results/res/qwen2.5-coder-1.5b-instruct-q4_k_m-normal-eval.jsonl": {
+   "sha256": "1556f817cef3113c6a4c9eb42e946d3b350d45e52133ae5d64773112199e5f10",
+   "size": 7824
+  },
+  "results/res/qwen2.5-coder-1.5b-instruct-q4_k_m-normal.jsonl": {
+   "sha256": "4fd1efb57a1a87e61b23ae14567a2fe0591d448702337450102ddc9411b02d5e",
+   "size": 40487
+  },
+  "results/res/smollm2-1.7b-instruct-q4_k_m-compare.json": {
+   "sha256": "e8065e50ea2dd375919c0a51c1d73381f65b08a58cbc3268ba2b8f6c29c212b4",
+   "size": 166
+  },
+  "results/res/smollm2-1.7b-instruct-q4_k_m-line-eval.jsonl": {
+   "sha256": "7a9654fed964aea19ab04e87dc284fd838cabd7bc8242c9f0c4f47f53d2dccf5",
+   "size": 7839
+  },
+  "results/res/smollm2-1.7b-instruct-q4_k_m-line.jsonl": {
+   "sha256": "496d85434d1f0710324471040bb093825c67299ed33bd7af3c5daab98cb828c4",
+   "size": 31484
+  },
+  "results/res/smollm2-1.7b-instruct-q4_k_m-normal-eval.jsonl": {
+   "sha256": "ebad28fa684da4e633625711dc641542fbb2a1019702673757b1a29637044137",
+   "size": 7839
+  },
+  "results/res/smollm2-1.7b-instruct-q4_k_m-normal.jsonl": {
+   "sha256": "692c163a706a8c64de04f6cb8178a86d371df0e1b82b7572f5888be942a79406",
+   "size": 34477
+  },
+  "results/summary.txt": {
+   "sha256": "eef61d746c34aa5a619a80696af3779912f7054f01f9de42ad42d703d64d2d16",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f6f5e915b3100bd271ef0cf223cb5f886a9ba93035047482101b71370a6bccc0",
+  "run_id": "2026-12-13_014113Z_claude-rust_921722a"
+ },
+ "run": {
+  "area": "lcb-nti111",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T01:57:48Z",
+  "commit": "89522d24769116037d5d46df8692e0acc827fd8b",
+  "count_unit": "",
+  "date_utc": "2026-12-13T01:57:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 72,
+  "files_changed_in_project": null,
+  "harness_commit": "44ed2591",
+  "id": "2026-12-13_015748Z_lcb-nti111_89522d2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-111 held-out check: say-less line on LCB v5 easy 40 (seed 2), Qwen2.5-Coder-1.5B and SmolLM2-1.7B, native runtime",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,7 +1,8 @@
 # =============================================================================
 # File: crates/nexus-codescan/Cargo.toml
 # Purpose: dependency-light code scanners shared by the EMB-3 code graph (nexus-embodb) and `nexus pack`
-#          signatures (claude-rust core, NTI-74). No I/O, no SQLite.
+#          signatures (claude-rust core, NTI-74), and the NTI-108 explain outline (`nexus explain`). No SQLite;
+#          the only I/O is explain::DirTree (reads files inside one folder, links not followed, capped).
 # Security: workspace-pinned dependencies only (NIST SP 800-161); no unsafe code.
 # =============================================================================
 [package]

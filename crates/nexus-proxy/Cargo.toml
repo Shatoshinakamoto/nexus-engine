@@ -44,6 +44,10 @@ nexus-airlock.workspace = true
 # LRN-3: optional experience memory for Failure Memory (NEXUS_PROXY_LESSONS_DB); workspace crate, no new
 # third-party code.
 nexus-catdb.workspace = true
+# NTI-77: browser agent route memory in the EMB-1 screen atlas (mcp_nx/browser_memory.rs). Workspace path crate
+# already built for nexus-runtime; its third-party crates (rusqlite, sha2, hex, serde, clap, getrandom, ring) are
+# existing workspace pins, so no new third-party code.
+nexus-embodb.workspace = true
 nexus-packer.workspace = true
 # Opt-in 9router port mounted under /r9 when NEXUS_ROUTER9=1 (workspace crate, no new third-party code).
 nexus-router9.workspace = true

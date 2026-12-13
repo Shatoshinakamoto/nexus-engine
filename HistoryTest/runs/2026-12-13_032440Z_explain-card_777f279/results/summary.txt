@@ -1,0 +1,11 @@
+id: 2026-12-13_032440Z_explain-card_777f279
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 19
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 30.5
+commit: 777f2791248190eb7f2480630ab44d9c1e2f0e46
+machine: cloud

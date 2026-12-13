@@ -26,11 +26,13 @@
 //   - CWE-22 / CWE-732: downloads go only to --download-dir, which must be a real directory
 //     closed to other users (0700); files are named by a random id, never by the site.
 //   - CWE-532: typed passwords appear as *** in the report; nothing is logged elsewhere.
+//   - NTI-77 --memory: the folder must be 0700 and not a link (CWE-59, CWE-732); it holds only hashes of pages and
+//     steps (no page text, URLs, typed text or task text); replayed steps pass the same approval checks.
 //   - NTI-78 pipe mode: a question names its number; only the exact answer `{"n":N,"approve":true}`
 //     for that number allows the action; anything else (no answer, a longer or malformed line,
 //     another number, a closed pipe) refuses it (fail closed, NIST AC-3). The pipe belongs to the
 //     parent that started this program (NEXUS Desktop), which asks the person in a native dialog.
-// Dependencies: nexus_proxy::mcp_nx::{browser, browser_agent}, clap (workspace), serde_json.
+// Dependencies: nexus_proxy::mcp_nx::{browser, browser_agent, browser_memory}, clap (workspace), serde_json.
 // =============================================================================
 
 use clap::Parser;
@@ -39,9 +41,10 @@ use nexus_proxy::mcp_nx::browser::{
     BrowserConfig, BrowserSession, EgressPolicy, Resolver, SystemResolver,
 };
 use nexus_proxy::mcp_nx::browser_agent::{
-    display_safe, run_task, AgentConfig, ApprovalRequest, Approver, Budgets, CardApprover, DenyAll,
-    LoopbackPlanner, RiskKind,
+    display_safe, run_task_with_memory, AgentConfig, ApprovalRequest, Approver, Budgets,
+    CardApprover, DenyAll, LoopbackPlanner, RiskKind,
 };
+use nexus_proxy::mcp_nx::browser_memory::RouteMemory;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, Read, Write};
 use std::net::{IpAddr, SocketAddr};
@@ -110,6 +113,15 @@ struct Cli {
     /// throw-away container, where Chromium will not start with its sandbox.
     #[arg(long)]
     insecure_no_sandbox: bool,
+    /// NTI-77 route memory folder (created 0700; must not be a link or open to other users). Pages and steps are
+    /// kept as hashes in a screen atlas; a task run before walks its known route without model calls, and the
+    /// model answers on the page it answered on last time. Typed text, form submits and risky clicks are never
+    /// replayed.
+    #[arg(long)]
+    memory: Option<PathBuf>,
+    /// With --memory: forget this task's remembered answer page first (for example after a wrong answer).
+    #[arg(long, requires = "memory")]
+    forget_route: bool,
 }
 
 /// Exit codes: 0 done, 1 run error, 2 bad arguments, 3 stopped by a budget, 4 model or browser error.
@@ -315,6 +327,28 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
     }
     let pol = policy(&cli)?;
     let dl = cli.download_dir.as_deref().map(download_dir).transpose()?;
+    // NTI-77: the route memory is opened before the browser starts, so a bad folder is a usage error.
+    let mut memory = match &cli.memory {
+        Some(dir) => Some(RouteMemory::open(dir).map_err(|_| {
+            usage("--memory must be a folder closed to other users (chmod 700), not a link, holding a route memory")
+        })?),
+        None => None,
+    };
+    if cli.forget_route {
+        if let Some(m) = memory.as_mut() {
+            let had = m
+                .forget(&cli.task, cli.start.as_deref())
+                .map_err(|_| (EXIT_RUN, "cannot update --memory".to_string()))?;
+            eprintln!(
+                "nexus-browse: {}",
+                if had {
+                    "forgot this task's route"
+                } else {
+                    "no route was remembered for this task"
+                }
+            );
+        }
+    }
     if cli.insecure_no_sandbox {
         // SECURITY-WARNING: INSECURE — DEV ONLY. Chromium's sandbox is the main wall between a hostile page
         // and this account; turn it off only as root in a throw-away container.
@@ -375,13 +409,14 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
             .map_err(|_| (EXIT_RUN, "random source unavailable".to_string()))?;
         &mut card_approver
     };
-    let report = run_task(
+    let report = run_task_with_memory(
         &mut session,
         &mut planner,
         approver,
         &cli.task,
         cli.start.as_deref(),
         &agent,
+        memory.as_mut(),
     )
     .map_err(|_| {
         (

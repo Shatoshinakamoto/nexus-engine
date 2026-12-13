@@ -9,7 +9,8 @@
 //! Binary layout (`DBAR\0\1\0\0`):
 //!   - `0..8`      magic `DBAR\0\x01\0\0`
 //!   - `8..16`     little-endian u64 envelope JSON byte length `H` (`<= MAX_ARCHIVE_HEADER`)
-//!   - `16..16+H`  UTF-8 JSON `ArchiveEnvelope { body, manifest_sha256, public_key, signature }`
+//!   - `16..16+H`  UTF-8 JSON `ArchiveEnvelope { body, manifest_sha256, public_key, signature }`, plus
+//!     `pq_alg`, `pq_public_key`, `pq_signature` in envelope v2 (NTI-106, see below)
 //!   - `align4096` page-aligned extent payloads concatenated in ascending offset order
 //!
 //! Inputs: untrusted archive files on attach/verify, trusted key list, expected previous seal SHA-256.
@@ -22,22 +23,27 @@
 //! - CWE-345 / CWE-347 / NIST SI-7: Ed25519 signature verified over exact `body` bytes BEFORE
 //!   trusting any metadata when signed or when `trusted_keys` is provided; `manifest_sha256` and
 //!   every extent's SHA-256 verified before use.
+//! - NTI-106 hybrid post-quantum (envelope v2): a signed archive also carries an ML-DSA-65 (FIPS 204)
+//!   signature; both signatures cover `nexus_pq_sign::hybrid::message("nexus-catdb-archive", ...)`
+//!   (both public keys + body) and both must verify. New signed archives are v2; signed v1 archives
+//!   still verify unless the person sets `NEXUS_REQUIRE_PQ=1` (`pq_required`). Unsigned archives are
+//!   unchanged (integrity by seal chain only; refused whenever `trusted_keys` is given).
 //! - CWE-359 / NIST AC-3: private partitions are refused when sealing with `for_sharing = true`.
 //! - CWE-59 / CWE-367 / CWE-732: atomic `create_new` `.tmp` file (mode 0600 on Unix), synced,
 //!   renamed; symlinks refused on both write and read.
 //! - CWE-209: fixed error codes via `CatDbError`.
 //!
-//! Dependencies: sha2, hex, serde, serde_json, ring.
+//! Dependencies: sha2, hex, serde, serde_json, ring, nexus-pq-sign (ML-DSA-65 + the hybrid envelope).
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-use ring::signature::{KeyPair, UnparsedPublicKey, ED25519};
+use nexus_pq_sign::hybrid::{self, Policy, Presented, Refusal};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::lesson_bundle::load_or_create_key;
+use crate::lesson_bundle::{load_or_create_key, load_or_create_pq_key};
 use crate::{validate_db_name, CatDbError};
 
 /// Binary magic header of a sealed partition archive (`DBA-4`).
@@ -46,6 +52,8 @@ pub const DBAR_MAGIC: [u8; 8] = *b"DBAR\x00\x01\x00\x00";
 pub const DBAR_ALIGN: u64 = 4096;
 /// Current archive format version.
 pub const DBAR_FORMAT: u32 = 1;
+/// Hybrid signature domain label of sealed archives (inside the signed message; NTI-106).
+pub const ARCHIVE_SIG_DOMAIN: &str = "nexus-catdb-archive";
 /// Maximum JSON envelope length (4 MiB, CWE-400).
 pub const MAX_ARCHIVE_HEADER: u64 = 4 * 1024 * 1024;
 /// Maximum number of extents per archive (CWE-400).
@@ -88,6 +96,15 @@ pub struct ArchiveEnvelope {
     pub public_key: Option<String>,
     #[serde(default)]
     pub signature: Option<String>,
+    /// Envelope v2 (NTI-106): `ml-dsa-65`; the three pq fields are present together, and only when signed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_alg: Option<String>,
+    /// Envelope v2: ML-DSA-65 public key (3,904 lowercase hex characters).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_public_key: Option<String>,
+    /// Envelope v2: ML-DSA-65 signature over the hybrid message (6,618 lowercase hex characters).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature: Option<String>,
 }
 
 /// Output summary produced by [`seal_archive`].
@@ -99,6 +116,8 @@ pub struct SealReport {
     pub extents: usize,
     pub signed: bool,
     pub public_key: Option<String>,
+    /// Key id of the ML-DSA-65 key when the archive is hybrid-signed (NTI-106).
+    pub pq_key_id: Option<String>,
 }
 
 /// Verified archive header returned by [`verify_archive`] / [`verify_and_attach_archive`].
@@ -106,6 +125,8 @@ pub struct SealReport {
 pub struct VerifiedArchive {
     pub seal_sha256: String,
     pub publisher_key: Option<String>,
+    /// Key id of the publisher's ML-DSA-65 key when the archive is hybrid-signed (NTI-106).
+    pub pq_key_id: Option<String>,
     pub body: ArchiveBody,
 }
 
@@ -153,7 +174,8 @@ fn align_up(n: u64, align: u64) -> Result<u64, CatDbError> {
 ///
 /// * `out`: target file path (never overwritten if symlink; created atomically via sibling `.tmp`).
 /// * `for_sharing`: when `true`, refuses `is_private == true` (`CWE-359` deny sharing private partitions).
-/// * `sign_key_dir`: when `Some(dir)`, signs the archive body using `lessons-signing.key` in `dir`.
+/// * `sign_key_dir`: when `Some(dir)`, signs the archive body with `lessons-signing.key` (Ed25519) AND
+///   `lessons-signing-mldsa65.pk8` (ML-DSA-65) in `dir`: envelope v2, both signatures required (NTI-106).
 pub fn seal_archive(
     out: &Path,
     archive_id: &str,
@@ -203,6 +225,11 @@ pub fn seal_archive(
         });
     }
 
+    // Keys are loaded once; the envelope is built twice (placeholder offsets, then the real ones).
+    let keys = match sign_key_dir {
+        Some(dir) => Some((load_or_create_key(dir)?, load_or_create_pq_key(dir)?)),
+        None => None,
+    };
     let make_envelope = |entries: Vec<ArchiveExtentEntry>| -> Result<Vec<u8>, CatDbError> {
         let body = ArchiveBody {
             format: DBAR_FORMAT,
@@ -215,22 +242,30 @@ pub fn seal_archive(
         };
         let body_json = serde_json::to_string(&body).map_err(|_| CatDbError("encode"))?;
         let manifest_sha256 = hex::encode(Sha256::digest(body_json.as_bytes()));
-        let (public_key, signature) = match sign_key_dir {
-            Some(dir) => {
-                let kp = load_or_create_key(dir)?;
-                let sig = kp.sign(body_json.as_bytes());
-                (
-                    Some(hex::encode(kp.public_key().as_ref())),
-                    Some(hex::encode(sig.as_ref())),
-                )
+        let env = match &keys {
+            Some((ed, pq)) => {
+                // SECURITY: hybrid v2, Ed25519 + ML-DSA-65 over the same domain-separated bytes (NTI-106).
+                let s = hybrid::sign(ARCHIVE_SIG_DOMAIN, ed, Some(pq), body_json.as_bytes())
+                    .map_err(|_| CatDbError("bad_key"))?;
+                ArchiveEnvelope {
+                    body: body_json,
+                    manifest_sha256,
+                    public_key: Some(s.public_key),
+                    signature: Some(s.signature),
+                    pq_alg: s.pq_alg,
+                    pq_public_key: s.pq_public_key,
+                    pq_signature: s.pq_signature,
+                }
             }
-            None => (None, None),
-        };
-        let env = ArchiveEnvelope {
-            body: body_json,
-            manifest_sha256,
-            public_key,
-            signature,
+            None => ArchiveEnvelope {
+                body: body_json,
+                manifest_sha256,
+                public_key: None,
+                signature: None,
+                pq_alg: None,
+                pq_public_key: None,
+                pq_signature: None,
+            },
         };
         serde_json::to_vec(&env).map_err(|_| CatDbError("encode"))
     };
@@ -331,6 +366,10 @@ pub fn seal_archive(
         extents: extents.len(),
         signed: parsed_env.signature.is_some(),
         public_key: parsed_env.public_key,
+        pq_key_id: parsed_env
+            .pq_public_key
+            .as_deref()
+            .map(nexus_pq_sign::mldsa::key_id_hex),
     })
 }
 
@@ -338,11 +377,23 @@ pub fn seal_archive(
 ///
 /// Refuses symlinks, malformed headers, untrusted or corrupted Ed25519 signatures, broken
 /// `prev_seal_sha256` links (when `expected_prev_seal` is provided), overlapping/unaligned extents,
-/// and any extent whose SHA-256 fails to match the manifest.
+/// and any extent whose SHA-256 fails to match the manifest. The post-quantum policy comes from
+/// `NEXUS_REQUIRE_PQ` (see [`verify_and_attach_archive_with`]).
 pub fn verify_and_attach_archive(
     path: &Path,
     expected_prev_seal: Option<&str>,
     trusted_keys: &[String],
+) -> Result<VerifiedArchive, CatDbError> {
+    verify_and_attach_archive_with(path, expected_prev_seal, trusted_keys, Policy::from_env())
+}
+
+/// [`verify_and_attach_archive`] with an explicit post-quantum policy (NTI-106): a v2 (hybrid) signature
+/// needs both halves; a v1 signature is refused with `pq_required` when `policy.require_pq`.
+pub fn verify_and_attach_archive_with(
+    path: &Path,
+    expected_prev_seal: Option<&str>,
+    trusted_keys: &[String],
+    policy: Policy,
 ) -> Result<VerifiedArchive, CatDbError> {
     let bad = CatDbError("bad_archive");
     let meta = fs::symlink_metadata(path).map_err(|_| CatDbError("not_found"))?;
@@ -375,30 +426,43 @@ pub fn verify_and_attach_archive(
         return Err(bad);
     }
 
-    // SECURITY: verify Ed25519 signature over raw `body` BEFORE parsing body JSON (CWE-347).
-    let publisher_key = match (&env.public_key, &env.signature) {
+    // SECURITY: verify the signature(s) over raw `body` BEFORE parsing body JSON (CWE-347); in v2 the
+    // Ed25519 AND the ML-DSA-65 signature must both verify (NTI-106).
+    let (publisher_key, pq_key_id) = match (&env.public_key, &env.signature) {
         (Some(pk_hex), Some(sig_hex)) => {
-            if pk_hex.len() != 64 || sig_hex.len() != 128 {
-                return Err(bad);
-            }
-            let pk = hex::decode(pk_hex).map_err(|_| bad)?;
-            let sig = hex::decode(sig_hex).map_err(|_| bad)?;
-            UnparsedPublicKey::new(&ED25519, &pk)
-                .verify(env.body.as_bytes(), &sig)
-                .map_err(|_| bad)?;
-            let pk_lc = pk_hex.to_ascii_lowercase();
+            let checked = hybrid::verify(
+                ARCHIVE_SIG_DOMAIN,
+                Presented {
+                    public_key: pk_hex,
+                    signature: sig_hex,
+                    pq_alg: env.pq_alg.as_deref(),
+                    pq_public_key: env.pq_public_key.as_deref(),
+                    pq_signature: env.pq_signature.as_deref(),
+                },
+                env.body.as_bytes(),
+                policy,
+            )
+            .map_err(|r| match r {
+                Refusal::PqRequired => CatDbError("pq_required"),
+                Refusal::Malformed | Refusal::BadSignature => bad,
+            })?;
+            let pk_lc = checked.public_key;
             if !trusted_keys.is_empty()
                 && !trusted_keys.iter().any(|k| k.eq_ignore_ascii_case(&pk_lc))
             {
                 return Err(CatDbError("untrusted_publisher"));
             }
-            Some(pk_lc)
+            (Some(pk_lc), checked.pq_key_id)
         }
         (None, None) => {
+            // SECURITY: pq fields without a classical signature are malformed (never "unsigned").
+            if env.pq_alg.is_some() || env.pq_public_key.is_some() || env.pq_signature.is_some() {
+                return Err(bad);
+            }
             if !trusted_keys.is_empty() {
                 return Err(CatDbError("untrusted_publisher"));
             }
-            None
+            (None, None)
         }
         _ => return Err(bad),
     };
@@ -462,6 +526,7 @@ pub fn verify_and_attach_archive(
     Ok(VerifiedArchive {
         seal_sha256: env.manifest_sha256,
         publisher_key,
+        pq_key_id,
         body,
     })
 }

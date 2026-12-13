@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "14929be768bf97bba4ffc8ccfc84173ee7421a81bcd3e1395b1ace499c7356e0",
+   "size": 1754
+  },
+  "command.txt": {
+   "sha256": "c24f9a8c324176d4370d6a52eac666eea0a5fd4c7a7c01fca93be6dfb89ff8e8",
+   "size": 303
+  },
+  "environment.md": {
+   "sha256": "9e6111f6d3cdf588e24e8306d574303dde967d06ecfd33b12e1e5925b9a85a3d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "1a00d1be62ac39939907cfe290e1c1e759cd0502c2d64924301ab6f9e6a77149",
+   "size": 11015
+  },
+  "results/summary.txt": {
+   "sha256": "ccf39594da6dced794a3cdda0c77893d8d2e99c47cc68382befadc013b4cd9a0",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "373a023eafb01f7dab10e16d5e6540bfea03f5ec0eeebd583b16bfee59df8d82",
+  "run_id": "2026-12-13_011444Z_claude-ui_83f0bcc"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "83f0bcc3b0c79a11249fbfd4c15e7e8797e75c02",
+  "count_unit": "",
+  "date_utc": "2026-12-13T01:15:10Z",
+  "dirty": false,
+  "duration_s": 91.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_011510Z_claude-ui_83f0bcc",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-38 part 2: built UI smoke in Chromium incl. Develop @ palette and chat delete",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

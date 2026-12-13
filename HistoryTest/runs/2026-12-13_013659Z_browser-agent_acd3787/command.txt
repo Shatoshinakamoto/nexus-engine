@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 nice -n 19 cargo test -q -j 2 -p nexus-proxy --test nti10_browser_agent -- --test-threads=2

@@ -1,0 +1,180 @@
+{
+  "humaneval_sha256": "b796127e635a67f93fb35c04f4cb03cf06f38c8072ee7cee8833d7bee06979ef",
+  "seed": 80,
+  "min_lines": 6,
+  "pairs": 40,
+  "per_operator": {
+    "off_by_one": 10,
+    "flipped_comparison": 9,
+    "wrong_variable": 10,
+    "dropped_edge_case": 3,
+    "swapped_arguments": 8
+  },
+  "sandbox": "unshare -rn",
+  "skipped": [
+    {
+      "task": "HumanEval/112",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/120",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/73",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/83",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/2",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/62",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/151",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/162",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/42",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/30",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/14",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/160",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/28",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/133",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/60",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/22",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/97",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/91",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/113",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/26",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/24",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/23",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/152",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/158",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/7",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/17",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/54",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/121",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/29",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/104",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/41",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/51",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/87",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/50",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/19",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/18",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/48",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/55",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/92",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/53",
+      "skip": "fewer than 6 code lines"
+    },
+    {
+      "task": "HumanEval/16",
+      "skip": "fewer than 6 code lines"
+    }
+  ]
+}

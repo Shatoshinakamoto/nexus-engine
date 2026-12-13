@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e6124ab39a6708d2bccbe841eb8673b9a2911f60bf179bfdae29a04ee107ded7",
+   "size": 2824
+  },
+  "artifacts/arch/logs-alias/gemini-cli-router9-runtime-alias-chat.log": {
+   "sha256": "b53ccd4f8b417561447e91d8a5f77b564cbddf8c27907d7669a2fb45c58a7b37",
+   "size": 1590
+  },
+  "artifacts/arch/logs-direct-name/gemini-cli-router9-runtime-direct-chat.log": {
+   "sha256": "2a0b38d60bca99b5d84c1d97f25a4e85e65f0c46a4da86da9b0ecef99fcf8806",
+   "size": 481
+  },
+  "artifacts/arch/matrix.jsonl": {
+   "sha256": "ae768783f15c49336c7aa0e10bc1af0b0477da48d03736ae5d81badb8313360d",
+   "size": 380
+  },
+  "artifacts/arch/router9.json": {
+   "sha256": "bca6414c0b165bae3548f374c45a16ae8df9dabf62900aa7e71df15d82411527",
+   "size": 204
+  },
+  "command.txt": {
+   "sha256": "a73852e65bb1ce6a8b82518c7c85d5435a6c07716947b048f0ca5d1226c84087",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "d623f4aedbda17707fceaa3d833e594ddcf44c66bb56a5f8315ab918e65a2e9b",
+   "size": 321
+  },
+  "logs/output.log": {
+   "sha256": "648a0a94835b164c7eb5cf568bb47eeb2d7a99b4f22cedec34cb9f695a1904c3",
+   "size": 398
+  },
+  "results/summary.txt": {
+   "sha256": "af0364c6ccff48637ced41055dcafd1b991db51c32af5645fb2d27a5ab75459b",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7937338281700f11fae97581bad14d3fbffc28f6e36a4976175107bfb88b1953",
+  "run_id": "2026-12-13_032602Z_claude-ui_777f279"
+ },
+ "run": {
+  "area": "client-matrix-nti99",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9a2f6a504d0286ad9db027ca361a4dcbcce7a775",
+  "count_unit": "",
+  "date_utc": "2026-12-13T03:45:41Z",
+  "dirty": false,
+  "duration_s": 488.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_034541Z_client-matrix-nti99_9a2f6a5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-99 chat cells: Gemini CLI 0.73.0 through router9 to the native runtime (real Qwen2.5-Coder 1.5B)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

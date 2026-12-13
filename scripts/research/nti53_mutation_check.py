@@ -16,6 +16,10 @@ Inputs
     --sample N          non-checked functions sampled (seeded) in addition to every checked one; default 10
     --out FILE.json     results (mode "x")
     --target DIR        CARGO_TARGET_DIR to share builds between mutants
+    --all               (NTI-108 gate) mutate every changed function instead of checked + a sample
+    --skip-path TEXT    leave out functions whose path contains TEXT (repeatable; e.g. Windows-only files that
+                        are not compiled on Linux, so their mutants could never be caught here)
+    Marks may come from the prototype's --json (a list) or from `nexus explain --json` (an object with "symbols").
 
 Security
     Runs only cargo on this repository's own code in a throw-away worktree (never on untrusted repositories:
@@ -81,16 +85,20 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=53)
     ap.add_argument("--target", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--all", action="store_true")
+    ap.add_argument("--skip-path", action="append", default=[])
     a = ap.parse_args()
     tree = Path(a.tree)
     marks = json.load(open(a.marks, encoding="utf-8"))
+    if isinstance(marks, dict):  # `nexus explain --json` (NTI-108)
+        marks = marks["symbols"]
     roots = tuple(f"crates/{c}/src/" for c in a.crates)
     fns = [m for m in marks if m["kind"] in ("fn", "method") and m["path"].endswith(".rs")
-           and m["path"].startswith(roots)]
+           and m["path"].startswith(roots) and not any(s in m["path"] for s in a.skip_path)]
     checked = [m for m in fns if m["mark"] == "checked"]
     rest = [m for m in fns if m["mark"] != "checked"]
     random.Random(a.seed).shuffle(rest)
-    pick = checked + rest[: a.sample]
+    pick = checked + (rest if a.all else rest[: a.sample])
     built, failed, tail = run_tests(a.crates, tree, a.target)
     if not built or failed:
         print("baseline not green:", failed, tail, file=sys.stderr)
@@ -121,7 +129,7 @@ def main() -> int:
             rows.append(row)
             print(row["mark"], row["handle"], row["result"], row.get("caught_by_named"), flush=True)
         summary = {}
-        for mk in ("checked", "assumed", "unexplained"):
+        for mk in ("checked", "reached", "assumed", "unexplained"):
             rs = [r for r in rows if r["mark"] == mk and r["result"] in ("caught", "survived")]
             summary[mk] = {"mutants": len(rs), "caught": sum(r["result"] == "caught" for r in rs),
                            "caught_by_named": sum(bool(r.get("caught_by_named")) for r in rs)}

@@ -708,7 +708,12 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             json!({"filled": open_vault(&vault, &key_dir)?.fill(&t, &target, approved)?})
         }
         Cmd::PackKey { key_dir } => {
-            json!({"public_key": pack::public_key_hex(&pack::load_or_create_key(&key_dir)?)})
+            // NTI-106: both halves of this machine's hybrid publisher identity.
+            json!({
+                "public_key": pack::public_key_hex(&pack::load_or_create_key(&key_dir)?),
+                "pq_alg": nexus_pq_sign::mldsa::ALG,
+                "pq_key_id": pack::load_or_create_pq_key(&key_dir)?.key_id(),
+            })
         }
         Cmd::PackExport {
             key_dir,
@@ -723,6 +728,8 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             vocal,
         } => {
             let key = pack::load_or_create_key(&key_dir)?;
+            // NTI-106: packs are always hybrid-signed (Ed25519 + ML-DSA-65, envelope v2).
+            let pq = pack::load_or_create_pq_key(&key_dir)?;
             let a = atlas.map(Atlas::open).transpose()?;
             let l = skills.map(SkillLibrary::open).transpose()?;
             let v2 =
@@ -761,7 +768,8 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                     .collect::<Result<Vec<_>, EmbError>>()?;
                 // Build the v1 segments first (same rules: only what this machine learned), then sign as v2.
                 let base = if a.is_some() || l.is_some() {
-                    pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key)?.segments
+                    pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key, None)?
+                        .segments
                 } else {
                     Default::default()
                 };
@@ -771,13 +779,32 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                     sounds: seg(sounds)?,
                     vocal: seg(vocal)?,
                 };
-                v2m::export(&apps, base, &content, &key, nexus_embodb::store::now_ms())?
+                v2m::export(
+                    &apps,
+                    base,
+                    &content,
+                    &key,
+                    Some(&pq),
+                    nexus_embodb::store::now_ms(),
+                )?
             } else {
-                pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key)?
+                pack::export(
+                    a.as_ref(),
+                    l.as_ref(),
+                    &apps,
+                    include_labels,
+                    &key,
+                    Some(&pq),
+                )?
             };
             pack::write_file(&out, &p)?;
             let h: Value = serde_json::from_str(&p.head).unwrap_or(Value::Null);
-            json!({"public_key": p.public_key, "merkle_root": h["merkle_root"], "segments": h["segments"]})
+            json!({
+                "public_key": p.public_key,
+                "pq_key_id": p.pq_public_key.as_deref().map(nexus_pq_sign::mldsa::key_id_hex),
+                "merkle_root": h["merkle_root"],
+                "segments": h["segments"],
+            })
         }
         Cmd::PackVerify {
             input,

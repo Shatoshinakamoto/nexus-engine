@@ -334,7 +334,11 @@ impl Isolation {
 
 /// The folders under `home` that the program needs to read to start: PATH entries under home (with their
 /// toolchain folder when the entry is a `bin` folder, as nvm and volta lay them out), plus uv's own tools.
-/// The home folder itself and `~/.local` are never shared whole.
+/// The home folder itself and `~/.local` are never shared whole. When `~/.cargo/bin` is on PATH, `~/.rustup` is
+/// shared too: rustup's `cargo`/`rustc` there are proxies that need rustup's settings and toolchains, or every
+/// `cargo` in the sandbox fails with "no default is configured" (found by NTI-44, 2026-12-13). It holds compilers
+/// and settings only, no credentials. Registry tokens inside a shared folder (`~/.cargo/credentials.toml`) are
+/// masked by [`masked_secret_files`].
 pub fn home_tool_dirs(home: &Path, path_var: &str) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     let local = home.join(".local");
@@ -355,7 +359,21 @@ pub fn home_tool_dirs(home: &Path, path_var: &str) -> Vec<PathBuf> {
         }
     }
     add(home.join(".local/share/uv"));
+    // NTI-44: rustup proxies in ~/.cargo/bin need ~/.rustup (read-only, like every entry here).
+    if std::env::split_paths(path_var).any(|e| e == home.join(".cargo/bin")) {
+        add(home.join(".rustup"));
+    }
     out
+}
+
+/// Credential files that live inside a shared tool folder and must stay hidden from the sandboxed program:
+/// Cargo keeps registry tokens in `credentials.toml` (and the older `credentials`) inside `~/.cargo`, which is
+/// shared read-only when `~/.cargo/bin` is on PATH. Returns `<dir>/<name>` for every shared folder and name, whether
+/// or not the file exists (callers decide: bubblewrap masks the ones that exist, Seatbelt denies all of them).
+/// Security: CWE-522 / CWE-552 (credentials readable by an untrusted program), NIST AC-6, IA-5(7).
+pub fn masked_secret_files(dirs: &[PathBuf]) -> Vec<PathBuf> {
+    const NAMES: [&str; 2] = ["credentials.toml", "credentials"];
+    dirs.iter().flat_map(|d| NAMES.iter().map(move |n| d.join(n))).collect()
 }
 
 /// Certificate files and folders the computer's TLS settings name (SSL_CERT_FILE, NODE_EXTRA_CA_CERTS, …). When
@@ -389,8 +407,20 @@ pub fn spawn_argv(c: &LocalConnector, iso: &Isolation, workdir: &Path, home: &Pa
         a.push(x.into());
     }
     a.extend(["--tmpfs".into(), s(home)]);
-    for d in home_tool_dirs(home, path_var) {
-        a.extend(["--ro-bind-try".into(), s(&d), s(&d)]);
+    let tools = home_tool_dirs(home, path_var);
+    for d in &tools {
+        a.extend(["--ro-bind-try".into(), s(d), s(d)]);
+    }
+    // SECURITY: registry tokens inside a shared tool folder read as an empty file (CWE-522). Only files
+    // that exist can be covered; one that does not cannot be created inside, the folder is read-only. A link is
+    // masked too: bubblewrap binds over the link's own path, so its target is never read.
+    for f in masked_secret_files(&tools) {
+        if std::fs::symlink_metadata(&f).is_ok() {
+            // `--dev-bind`, not `--ro-bind`: a read-only bind adds `nodev`, so reading the file would fail with
+            // "permission denied" and break programs that read it; this way it reads as empty (writes are
+            // discarded), the same masking container runtimes use for /proc paths.
+            a.extend(["--dev-bind".into(), "/dev/null".into(), s(&f)]);
+        }
     }
     if c.network {
         for p in ca.iter().filter(|p| p.starts_with(home)) {
@@ -434,6 +464,13 @@ fn seatbelt_argv(c: &LocalConnector, sb: &Path, workdir: &Path, home: &Path, pat
     for (i, d) in ro.iter().take(SB_MAX_TOOLS).enumerate() {
         profile.push_str(&format!("(allow file-read* (subpath (param \"T{i}\")))\n"));
         params.push(format!("T{i}={}", s(d)));
+    }
+    // SECURITY: credential files inside the shared tool folders are denied after the allows (the last matching
+    // rule wins in a Seatbelt profile); paths go in as parameters only, never into the profile text (CWE-522).
+    let tools: Vec<PathBuf> = ro.iter().take(SB_MAX_TOOLS).cloned().collect();
+    for (i, f) in masked_secret_files(&tools).iter().enumerate() {
+        profile.push_str(&format!("(deny file-read* file-write* (literal (param \"C{i}\")))\n"));
+        params.push(format!("C{i}={}", s(f)));
     }
     if c.network {
         // SECURITY: the network only when the person allowed it (NIST SC-7).
@@ -871,6 +908,120 @@ mod tests {
         let on = spawn_argv(&c, &Isolation::Bubblewrap("/usr/bin/bwrap".into()), work, home, path, &["/home/u/ca.pem".into()]);
         assert!(on.contains(&"--share-net".to_string()) && on.contains(&"/home/u/ca.pem".to_string()));
         assert_eq!(spawn_argv(&c, &Isolation::None, work, home, path, &[]), c.argv);
+    }
+
+    #[test]
+    fn rustup_home_is_shared_only_with_cargo_on_path() {
+        // NTI-44: rustup's cargo proxy in ~/.cargo/bin needs ~/.rustup, or `cargo` fails with no default toolchain.
+        let home = Path::new("/home/u");
+        let with = home_tool_dirs(home, "/home/u/.cargo/bin:/usr/bin");
+        assert!(with.contains(&PathBuf::from("/home/u/.cargo")) && with.contains(&PathBuf::from("/home/u/.rustup")));
+        let without = home_tool_dirs(home, "/home/u/.nvm/versions/node/v22/bin:/usr/bin");
+        assert!(
+            !without.iter().any(|d| d.ends_with(".rustup")),
+            "no cargo on PATH, no rustup folder"
+        );
+        assert!(!with.iter().any(|d| d == home), "the home folder is never shared whole");
+    }
+
+    /// A scratch home with `.cargo/bin` and a planted registry token (the token text is fake test data).
+    fn scratch_cargo_home(tag: &str) -> PathBuf {
+        let home = std::env::temp_dir().join(format!("nexus-mask-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join(".cargo/bin")).unwrap();
+        std::fs::write(
+            home.join(".cargo/credentials.toml"),
+            concat!("[registry]\ntoken = \"fake-", "test-value\"\n"),
+        )
+        .unwrap();
+        home
+    }
+
+    #[test]
+    fn bubblewrap_masks_cargo_credentials_that_exist() {
+        let home = scratch_cargo_home("bwrap");
+        let path = format!("{}/.cargo/bin:/usr/bin", home.display());
+        let c = ok(json!({"id":"stdio-x","name":"X","argv":["cargo","check"],"network":false}));
+        let a = spawn_argv(
+            &c,
+            &Isolation::Bubblewrap("/usr/bin/bwrap".into()),
+            &home.join("w"),
+            &home,
+            &path,
+            &[],
+        );
+        let joined = a.join(" ");
+        let cargo = home.join(".cargo");
+        let share = format!("--ro-bind-try {0} {0}", cargo.display());
+        let mask = format!("--dev-bind /dev/null {}", cargo.join("credentials.toml").display());
+        assert!(joined.contains(&share) && joined.contains(&mask), "{joined}");
+        assert!(
+            joined.find(&share) < joined.find(&mask),
+            "the mask must come after the folder it covers"
+        );
+        assert!(
+            !joined.contains(&format!("{}/credentials ", cargo.display())),
+            "a missing file is not bound"
+        );
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn seatbelt_denies_cargo_credentials_after_the_allows() {
+        let c = ok(json!({"id":"stdio-x","name":"X","argv":["cargo","check"],"network":false}));
+        let home = Path::new("/Users/u");
+        let a = spawn_argv(
+            &c,
+            &Isolation::Seatbelt("/usr/bin/sandbox-exec".into()),
+            Path::new("/Users/u/w"),
+            home,
+            "/Users/u/.cargo/bin:/usr/bin",
+            &[],
+        );
+        let profile = &a[2];
+        let allow = profile
+            .find("(allow file-read* (subpath (param \"T0\")))")
+            .expect("tool folder allowed");
+        let deny = profile
+            .find("(deny file-read* file-write* (literal (param \"C0\")))")
+            .expect("token denied");
+        assert!(allow < deny, "the deny must follow the allow (last match wins)");
+        let joined = a.join("|");
+        assert!(joined.contains("|-D|C0=/Users/u/.cargo/credentials.toml|"), "{joined}");
+        assert!(joined.contains("|-D|C1=/Users/u/.cargo/credentials|"));
+        assert!(!profile.contains("/Users"), "paths only as parameters");
+    }
+
+    /// Real bubblewrap: the sandboxed program reads an empty file where the token was. Skips (passes) when this
+    /// computer has no working bubblewrap (macOS, Windows, containers without user namespaces).
+    #[test]
+    fn real_bubblewrap_hides_the_token() {
+        let Isolation::Bubblewrap(bwrap) = Isolation::detect() else {
+            return;
+        };
+        let home = scratch_cargo_home("real");
+        let work = home.join("w");
+        std::fs::create_dir_all(&work).unwrap();
+        let path = format!("{}/.cargo/bin:/usr/bin:/bin", home.display());
+        let token = home.join(".cargo/credentials.toml");
+        let c = ok(json!({"id":"stdio-x","name":"X","argv":["cat", token.to_string_lossy()],"network":false}));
+        let a = spawn_argv(&c, &Isolation::Bubblewrap(bwrap), &work, &home, &path, &[]);
+        let out = std::process::Command::new(&a[0])
+            .args(&a[1..])
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .output()
+            .unwrap();
+        let _ = std::fs::remove_dir_all(&home);
+        if !out.status.success() && String::from_utf8_lossy(&out.stderr).contains("namespace") {
+            return; // no user namespaces here: nothing to check
+        }
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert!(
+            out.stdout.is_empty(),
+            "the token leaked into the sandbox: {:?}",
+            String::from_utf8_lossy(&out.stdout)
+        );
     }
 
     #[test]

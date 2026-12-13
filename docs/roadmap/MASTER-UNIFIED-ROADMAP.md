@@ -285,6 +285,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Held tool calls: "Ask me first" for MCP gateway tools, approved only in the native dialog (NTI-86)](../features/held-tool-calls.md)
 - [`nexus-render`: render one page with JavaScript for site learning (NTI-11)](../commands/nexus-render.md)
 - [Post-quantum TLS (aws-lc-rs, X25519MLKEM768 first) and hybrid Ed25519 + ML-DSA-65 `.nxu` signatures (NTI-92, NTI-91)](../features/post-quantum-tls.md)
+- [Hybrid Ed25519 + ML-DSA-65 signatures for lesson bundles, archives, snapshot manifests, site bundles and embodied packs (NTI-106)](../features/hybrid-signatures.md)
 - [Agent roster: specialist roles imported as data, suggested per task (NTI-12)](../features/agent-roster.md)
 - [Agent memory contract: remember / recall / rollback / search on `nexus-catdb mcp` (NTI-58)](../features/agent-memory.md)
 - [Other agents' transcripts in catdb: opt-in, redacted, search and lessons (NTI-84, NTI-46)](../features/agent-transcripts.md)
@@ -322,6 +323,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Fourth mode Domain XIV: engine quality columns (6, 8, 14, 16, 17, 19)](../features/fourth-mode-xiv-engine-qualities.md)
 - [NEXUS Desktop "P2P-AI Network" workspace (E6, E7; PRC-F-16/17)](../features/p2p-ai-network-workspace.md)
 - [Develop board "Converge": compare the code with the plan items, add what is left (NTI-82)](../features/develop-converge.md)
+- [`nexus explain`: explain outline of a large diff, where to look first (NTI-108)](../features/explain-outline.md)
 
 ## Command reference
 
@@ -585,6 +587,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NTI-67: screenshot-to-UI-code study on a native vision model](../research/nti67-screenshot-to-ui-study.md)
 - [NTI-93: post-quantum hybrid for the Noise channels (study)](../research/nti93-noise-post-quantum.md)
 - [NTI-3 study: LLMLingua-2 prompt compression on NEXUS's local model (gate not met)](../research/nti3-compression-study.md)
+- [NTI-80 study: review panel versus one read on planted bugs (gate not met)](../research/nti80-review-panel-study.md)
 - [NTI-72 study: PDF tables that swallow the next list, root cause and repair](../research/nti72-pdf-tables.md)
 - [NTI-6 study: code-graph tools (grep, EMB-3, TokenSave, Serena), tokens per solved task](../research/nti6-codegraph-study.md)
 - [NTI-7 study: "say less" answer-style line on a local coding model (token gate not met, passes up)](../research/nti7-say-less-study.md)

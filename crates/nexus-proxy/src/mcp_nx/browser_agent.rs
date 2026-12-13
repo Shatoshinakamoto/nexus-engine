@@ -1097,6 +1097,10 @@ pub struct RunReport {
     pub popups_closed: usize,
     /// Downloads (state, bytes, SHA-256).
     pub downloads: Vec<(String, u64, String)>,
+    /// NTI-77: model calls made (each counts against `Budgets::max_steps`).
+    pub model_calls: usize,
+    /// NTI-77: steps replayed from route memory without a model call.
+    pub replayed: usize,
 }
 
 /// NTI-87: resolves a relative link the model wrote (`/contact`, `product/green-mug`, `?page=2`, `../faq`) against
@@ -1242,6 +1246,37 @@ impl Run<'_> {
             self.report.approvals_granted += 1;
         }
         ok
+    }
+
+    /// After an action: closes stray tabs, collects the write log, keeps or clears the pending page write and
+    /// adds the blocked-write note to `outcome`. Returns the writes the browser blocked.
+    fn settle_writes(
+        &mut self,
+        state: &PageState,
+        action: &Action,
+        approval: Option<(RiskKind, bool)>,
+        outcome: &mut String,
+    ) -> Vec<String> {
+        let _ = self.session.close_stray_tabs();
+        let (blocked, passed, popups) = self.session.take_write_log();
+        self.report.writes_passed.extend(passed);
+        self.report.popups_closed += popups;
+        if !blocked.is_empty() {
+            if let Action::Click(i) = action {
+                self.pending_write = Some((
+                    state.url.clone(),
+                    *i,
+                    format!("the page tried to send: {}", blocked.join("; ")),
+                ));
+            }
+            outcome.push_str(&format!(
+                " (the page tried to send data and the browser blocked it: {}; repeat the same action to ask the person)",
+                blocked.first().cloned().unwrap_or_default()
+            ));
+        } else if approval.is_some_and(|(k, ok)| k == RiskKind::PageWrite && ok) {
+            self.pending_write = None;
+        }
+        blocked
     }
 
     /// Re-reads element `i` and refuses when it is gone or no longer the element the model chose.
@@ -1487,6 +1522,30 @@ pub fn run_task(
     start_url: Option<&str>,
     cfg: &AgentConfig,
 ) -> Result<RunReport> {
+    run_task_with_memory(session, planner, approver, task, start_url, cfg, None)
+}
+
+/// [`run_task`] with NTI-77 route memory: when `memory` knows the page where this task was answered before, the
+/// agent walks the most reliable known route there without asking the model, checking after each step that it
+/// landed on the expected page (a surprise stops replay for the rest of the run). Steps the model takes are
+/// learnt; a finished run (`done`) remembers its answer page.
+///
+/// # Errors
+/// As [`run_task`].
+///
+/// # Security
+/// A replayed action runs through the same checks as a model action (element re-check, risk classes, the person's
+/// approval, the write gate, the egress allow-list); approvals are never remembered (OWASP LLM06, NIST AC-6).
+/// Typed text is never stored or replayed (CWE-359).
+pub fn run_task_with_memory(
+    session: &mut BrowserSession,
+    planner: &mut dyn Planner,
+    approver: &mut dyn Approver,
+    task: &str,
+    start_url: Option<&str>,
+    cfg: &AgentConfig,
+    mut memory: Option<&mut super::browser_memory::RouteMemory>,
+) -> Result<RunReport> {
     let task: String = task.chars().take(MAX_TASK_CHARS).collect();
     let started = Instant::now();
     session.enable_write_gate()?;
@@ -1506,6 +1565,8 @@ pub fn run_task(
             writes_passed: Vec::new(),
             popups_closed: 0,
             downloads: Vec::new(),
+            model_calls: 0,
+            replayed: 0,
         },
         pending_write: None,
     };
@@ -1519,7 +1580,10 @@ pub fn run_task(
     let mut last_shown: Option<String> = None;
     let mut last_extract_url: Option<String> = None;
     let mut done_rechecked = false;
-    for n in 1..=cfg.budgets.max_steps {
+    // NTI-77: the remembered answer page of this task, and whether replay is still on for this run.
+    let goal = memory.as_deref().and_then(|m| m.goal(&task, start_url));
+    let mut replay_on = goal.is_some();
+    loop {
         if started.elapsed().as_secs() >= cfg.budgets.max_seconds {
             run.report.stop = "time_budget".into();
             break;
@@ -1538,8 +1602,60 @@ pub fn run_task(
                 }
             }
         };
+        let k = run.report.steps.len() + 1;
+        let from_id = memory.as_deref().and_then(|m| m.state_id(&state));
+        // NTI-77: replay one known step toward the answer page, without a model call.
+        if let (Some(mem), Some(goal), Some(from), true) = (
+            memory.as_deref_mut(),
+            goal.as_deref(),
+            from_id.as_deref(),
+            replay_on,
+        ) {
+            if run.report.replayed >= super::browser_memory::MAX_REPLAYS {
+                replay_on = false;
+            } else if let Some(step) = mem.next_step(from, goal, &state) {
+                let shown = display(&step.action, &state);
+                let (mut outcome, approval, _) = run.act(&state, &step.action)?;
+                let blocked = run.settle_writes(&state, &step.action, approval, &mut outcome);
+                let after = observe(run.session).ok();
+                let url = after.as_ref().map(|s| s.url.clone()).unwrap_or_default();
+                let to = after.as_ref().and_then(|a| mem.state_id(a));
+                let ok = outcome == "ok" || outcome.starts_with("ok ");
+                let refused_by_person = approval.is_some_and(|(_, granted)| !granted);
+                if !refused_by_person {
+                    if let (true, Some(to)) = (ok, to.as_deref()) {
+                        mem.record(from, &step.key, to, true);
+                    }
+                    if to.as_deref() != Some(step.to.as_str()) {
+                        // The page was not the one the atlas expected: lower that edge and let the model lead.
+                        mem.record(from, &step.key, &step.to, false);
+                    }
+                }
+                if !ok || to.as_deref() != Some(step.to.as_str()) {
+                    replay_on = false;
+                }
+                run.report.replayed += 1;
+                outcome.push_str(" (replayed from memory, no model call)");
+                last_shown = Some(shown.clone());
+                history.push(format!("{k}. {shown} -> {outcome}"));
+                run.report.steps.push(StepLog {
+                    n: k,
+                    action: shown,
+                    outcome,
+                    approval,
+                    url,
+                    blocked_writes: blocked,
+                });
+                continue;
+            }
+        }
+        if run.report.model_calls >= cfg.budgets.max_steps {
+            run.report.stop = "step_budget".into();
+            break;
+        }
         let prompt = build_prompt(&task, &history, &state, extra.as_deref());
         extra = None;
+        run.report.model_calls += 1;
         let reply = match planner.next(&prompt) {
             Ok(r) => r,
             Err(_) => {
@@ -1551,9 +1667,9 @@ pub fn run_task(
             Ok(a) => a,
             Err(code) => {
                 failures += 1;
-                history.push(format!("{n}. (your reply was not a valid action: {code})"));
+                history.push(format!("{k}. (your reply was not a valid action: {code})"));
                 run.report.steps.push(StepLog {
-                    n,
+                    n: k,
                     action: format!("invalid reply ({code})"),
                     outcome: code.into(),
                     approval: None,
@@ -1581,9 +1697,9 @@ pub fn run_task(
                      (extract) and answer again",
                     state.url
                 );
-                history.push(format!("{n}. {shown} -> {note}"));
+                history.push(format!("{k}. {shown} -> {note}"));
                 run.report.steps.push(StepLog {
-                    n,
+                    n: k,
                     action: shown,
                     outcome: note,
                     approval: None,
@@ -1597,41 +1713,38 @@ pub fn run_task(
             run.report.answer = Some(answer.clone());
             run.report.stop = "done".into();
             run.report.steps.push(StepLog {
-                n,
+                n: k,
                 action: shown,
                 outcome: "ok".into(),
                 approval: None,
                 url: state.url.clone(),
                 blocked_writes: Vec::new(),
             });
+            // NTI-77: remember the page the answer was read on. A failure to save only costs a future replay.
+            if let (Some(mem), Some(here)) = (memory.as_deref_mut(), from_id.as_deref()) {
+                let _ = mem.remember(&task, start_url, here);
+            }
             break;
         }
         let (mut outcome, approval, extracted) = run.act(&state, &action)?;
-        let _ = run.session.close_stray_tabs();
-        let (blocked, passed, popups) = run.session.take_write_log();
-        run.report.writes_passed.extend(passed);
-        run.report.popups_closed += popups;
-        if !blocked.is_empty() {
-            if let Action::Click(i) = action {
-                run.pending_write = Some((
-                    state.url.clone(),
-                    i,
-                    format!("the page tried to send: {}", blocked.join("; ")),
-                ));
-            }
-            outcome.push_str(&format!(
-                " (the page tried to send data and the browser blocked it: {}; repeat the same action to ask the person)",
-                blocked.first().cloned().unwrap_or_default()
-            ));
-        } else if approval.is_some_and(|(k, ok)| k == RiskKind::PageWrite && ok) {
-            run.pending_write = None;
-        }
+        let blocked = run.settle_writes(&state, &action, approval, &mut outcome);
         let ok = outcome == "ok" || outcome.starts_with("ok ");
         failures = if ok { 0 } else { failures + 1 };
         extra = extracted;
         let after = observe(run.session).ok();
         let url = after.as_ref().map(|s| s.url.clone()).unwrap_or_default();
         if ok {
+            // NTI-77: learn the step (hashed page, hashed target; typed text is never part of the key).
+            if let (Some(mem), Some(from), Some(after)) =
+                (memory.as_deref(), from_id.as_deref(), after.as_ref())
+            {
+                if let (Some(key), Some(to)) = (
+                    super::browser_memory::key_of(&action, &state),
+                    mem.state_id(after),
+                ) {
+                    mem.record(from, &key, &to, true);
+                }
+            }
             if matches!(action, Action::Extract) {
                 last_extract_url = Some(state.url.clone());
             }
@@ -1645,9 +1758,9 @@ pub fn run_task(
             }
         }
         last_shown = Some(shown.clone());
-        history.push(format!("{n}. {shown} -> {outcome}"));
+        history.push(format!("{k}. {shown} -> {outcome}"));
         run.report.steps.push(StepLog {
-            n,
+            n: k,
             action: shown,
             outcome,
             approval,

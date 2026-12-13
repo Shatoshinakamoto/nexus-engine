@@ -1,0 +1,2 @@
+{"client": "gemini-cli", "endpoint": "router9-protocol", "model": "bot/script", "cell": "task", "result": "pass", "exit": 0, "seconds": 1.3, "file_written": true}
+{"client": "gemini-cli", "endpoint": "router9-protocol-alias", "model": "gemini-2.5-flash", "cell": "task", "result": "pass", "exit": 0, "seconds": 1.2, "file_written": true}

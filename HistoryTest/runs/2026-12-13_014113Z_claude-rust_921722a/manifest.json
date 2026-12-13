@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e90609954e3a054165b07c7f531b6f3f0dd187353f66f71c26efb8753bab4df3",
+   "size": 1862
+  },
+  "command.txt": {
+   "sha256": "b933c60f40f045ef3a54562c1ab424bcf3e3e71b3b40a6aeed4d948078d964c8",
+   "size": 309
+  },
+  "environment.md": {
+   "sha256": "d94bd900c629dd69fd31f0b57119b06cca29b60d9a5bbd07fbbb26dc23a37377",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "d0143ac99a3c95a9e4111734ff07fc21173c85fb91109a0c8e85c92b28b48572",
+   "size": 164
+  },
+  "results/summary.txt": {
+   "sha256": "e82cba1da4db8909f02572ce3c918febde56d6112ed170819acb706ea736b201",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f569633ad5f557cc46c37e0db0bd5d96eddfb4064c6554ae98675a8e23984120",
+  "run_id": "2026-12-13_014047Z_claude-ui_921722a"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "921722a09d48332e1d143b733523229472db5ab0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T01:41:13Z",
+  "dirty": true,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_014113Z_claude-rust_921722a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-11 follow-up: TypeScript/Rust bridge parity with the render_javascript learn key",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

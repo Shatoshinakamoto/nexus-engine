@@ -17,7 +17,7 @@
  *          (https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban). Ideas only; no code copied.
  */
 
-import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ItemState, ThreadKind } from "../bridge/develop-types";
+import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ExplainMark, ExplainOutline, ItemState, ThreadKind } from "../bridge/develop-types";
 
 /** Actions a model may ask for from a reply (the shell enforces the same list for the model actor). */
 export const MODEL_ACTIONS: readonly DevelopAction[] = [
@@ -38,7 +38,7 @@ export const MODEL_ACTIONS: readonly DevelopAction[] = [
 
 /** Extra actions a reply may ask for while the project's Bypass permissions window is open; the shell checks the
  *  window again and refuses shells, inline code and sudo (core develop::bypass_refusal). */
-export const BYPASS_ACTIONS: readonly DevelopAction[] = ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge"];
+export const BYPASS_ACTIONS: readonly DevelopAction[] = ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain"];
 
 /** Most actions applied from one reply, and most characters in one block (CWE-400). */
 export const MAX_REPLY_ACTIONS = 24;
@@ -626,6 +626,7 @@ export const SLASH_COMMANDS: { cmd: string; args?: string; help: string }[] = [
   { cmd: "/panels", help: "Show or hide the side panels" },
   { cmd: "/export", help: "Download the chat as Markdown" },
   { cmd: "/rename", args: "TITLE", help: "Rename the chat" },
+  { cmd: "/skill", args: "WHAT", help: "Draft a reusable skill from this chat (a SKILL.md you keep or discard)" },
   { cmd: "/help", help: "List the commands" },
 ];
 
@@ -692,10 +693,11 @@ export function bypassLeft(project: { bypassUntil?: number } | null | undefined,
 
 /**
  * Fills in what a model cannot know for actions that need the window's folders (checkRun, creditScan,
- * importWorkflows, converge): the attached workspace and the project. The shell still checks Bypass and every other rule.
+ * importWorkflows, converge, explain): the attached workspace and the project. The shell still checks Bypass and every
+ * other rule.
  */
 export function withWindowContext(a: ParsedAction, ctx: { workspaceId?: string; projectId: string }): ParsedAction {
-  if (!["checkRun", "creditScan", "importWorkflows", "converge"].includes(a.action)) return a;
+  if (!["checkRun", "creditScan", "importWorkflows", "converge", "explain"].includes(a.action)) return a;
   const payload = { ...a.payload };
   if (ctx.workspaceId && typeof payload.workspaceId !== "string") payload.workspaceId = ctx.workspaceId;
   if (a.action !== "checkRun" && typeof payload.projectId !== "string") payload.projectId = ctx.projectId;
@@ -727,6 +729,78 @@ export function laneLabel(lane: ConvergeReport["lane"]): string {
   if (lane === "none") return "Nothing left to build";
   if (lane === "fast") return "Small change: fine to do straight away";
   return "Larger change: plan it before building";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Explain (NTI-108): where to look first in a large change (core explain_diff.rs over nexus_codescan::explain).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The four marks in the order the outline explains them, with plain words for each. */
+export const EXPLAIN_MARKS: readonly { mark: ExplainMark; label: string; meaning: string }[] = [
+  { mark: "checked", label: "Checked", meaning: "a test names it: read the test" },
+  { mark: "reached", label: "Reached", meaning: "no test names it, but a checked function uses it" },
+  { mark: "assumed", label: "Assumed", meaning: "only explained (doc comment, commit message or docs): check the words against the code" },
+  { mark: "unexplained", label: "Unexplained", meaning: "neither: review these first" },
+];
+
+/** Count and changed lines per mark. */
+export function explainCounts(o: Pick<ExplainOutline, "symbols">): Record<ExplainMark, { symbols: number; lines: number }> {
+  const out = { checked: { symbols: 0, lines: 0 }, reached: { symbols: 0, lines: 0 }, assumed: { symbols: 0, lines: 0 }, unexplained: { symbols: 0, lines: 0 } };
+  for (const s of o.symbols) {
+    out[s.mark].symbols += 1;
+    out[s.mark].lines += s.lines;
+  }
+  return out;
+}
+
+/** One line that sums up an outline, e.g. "12 changed functions: 4 checked, 5 reached, 1 assumed, 2 unexplained". */
+export function explainSummary(o: Pick<ExplainOutline, "symbols" | "tests_changed">): string {
+  const c = explainCounts(o);
+  const n = o.symbols.length;
+  const tests = o.tests_changed ? `; ${o.tests_changed} test${o.tests_changed === 1 ? "" : "s"} changed` : "";
+  return `${n} changed symbol${n === 1 ? "" : "s"}: ${c.checked.symbols} checked, ${c.reached.symbols} reached, ${c.assumed.symbols} assumed, ${c.unexplained.symbols} unexplained${tests}`;
+}
+
+/**
+ * Splits a test reference from the outline: `path:name` for a test changed in the diff, or a plain test file path.
+ * Only the part before the first single `:` is the path (Rust paths in the name use `::`).
+ */
+export function testRef(ref: string): { path: string; name: string | null } {
+  const m = /^([^:]+):(?!:)(.+)$/.exec(ref);
+  if (!m) return { path: ref, name: null };
+  const name = m[2].split("::").pop() ?? m[2];
+  return { path: m[1], name: name.replace(/#\d+$/, "") };
+}
+
+/** Most lines a code or test snippet shows (CWE-400). */
+export const EXPLAIN_SNIPPET_LINES = 120;
+
+/**
+ * Lines `start`..`end` (1-based, inclusive) of a file's text with their numbers, at most EXPLAIN_SNIPPET_LINES; the
+ * caller shows them as plain text after previewText's hidden-character marking.
+ */
+export function snippet(text: string, start: number, end: number): { text: string; cut: boolean } {
+  const lines = text.split("\n");
+  const a = Math.max(1, Math.min(start, lines.length));
+  const b = Math.max(a, Math.min(end, lines.length, a + EXPLAIN_SNIPPET_LINES - 1));
+  const width = String(b).length;
+  const out = lines.slice(a - 1, b).map((l, i) => `${String(a + i).padStart(width, " ")}  ${l}`);
+  return { text: out.join("\n"), cut: b < Math.min(end, lines.length) };
+}
+
+/**
+ * Where a test sits in its file: the first line that declares it (`fn NAME`, `def NAME`, `NAME(` in a test call,
+ * or `"NAME"`), else the first line naming it, else the top. Plain string search: no pattern is built from the
+ * name (CWE-1333).
+ */
+export function testLine(text: string, name: string | null): number {
+  if (!name) return 1;
+  const lines = text.split("\n");
+  const decl = [`fn ${name}`, `def ${name}`, `function ${name}`, `func ${name}`, `"${name}"`, `'${name}'`];
+  const i = lines.findIndex((l) => decl.some((d) => l.includes(d)));
+  if (i >= 0) return i + 1;
+  const j = lines.findIndex((l) => l.includes(name));
+  return j >= 0 ? j + 1 : 1;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

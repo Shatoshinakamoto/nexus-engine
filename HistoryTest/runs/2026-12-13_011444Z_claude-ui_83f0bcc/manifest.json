@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c62e7dae1ccca6ee0b022dfdd1d76a1395d5a435fe033898fd42887b3be8891b",
+   "size": 1555
+  },
+  "command.txt": {
+   "sha256": "332628d7a2d996bdfb0264efb26533653247bc1de4a595efcbfde7693610ccbf",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "a821ff3f33167be4ba525c2b05354ba592dece40e65f4c6bcf1f7f0f5804a475",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "537d1f9d7b7dca56b5e310f3296b7f2a2ad6f8f030bddf70499b10c4439968f2",
+   "size": 114941
+  },
+  "results/summary.txt": {
+   "sha256": "9abc77eedd0fb81abf89fc0cd230bed2e7d98919c6dd61701d2a833451325628",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2eea58a5a3d321bda9853d90012ec3368d005d30254db18f24d007cf07f007f8",
+  "run_id": "2026-12-13_010046Z_cli-worker-nti62_45d0607"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "83f0bcc3b0c79a11249fbfd4c15e7e8797e75c02",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T01:14:44Z",
+  "dirty": false,
+  "duration_s": 20.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_011444Z_claude-ui_83f0bcc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 547,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-38 part 2: claude-ui typecheck, i18n and unit suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

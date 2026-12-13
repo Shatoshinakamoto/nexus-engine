@@ -1,0 +1,11 @@
+id: 2026-12-13_030625Z_explain-outline-mutation_bba883f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 45.0
+commit: bba883f3151c1b5183d6c50ed7adaa5d3af31bfa
+machine: cloud

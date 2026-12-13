@@ -760,7 +760,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                         &lo,
                         &[
                             "url", "requested_by", "catdb", "category", "whole_host", "max_pages", "max_depth", "refresh_days",
-                            "auto_refresh",
+                            // NTI-11 follow-up: the runtime refuses it unless the operator turned `render_javascript` on in
+                            // sitelearn.json (not a window setting) and the render helper is installed.
+                            "auto_refresh", "render_javascript",
                         ],
                     )),
                 );

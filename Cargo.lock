@@ -5178,6 +5178,7 @@ dependencies = [
  "clap",
  "hex",
  "memmap2",
+ "nexus-pq-sign",
  "nexus-redact",
  "ring",
  "rusqlite",
@@ -5220,6 +5221,7 @@ dependencies = [
  "getrandom 0.2.17",
  "hex",
  "nexus-codescan",
+ "nexus-pq-sign",
  "ring",
  "rusqlite",
  "serde",
@@ -5367,6 +5369,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-pq-sign"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "hex",
+ "libc",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "nexus-proxy"
 version = "0.1.0"
 dependencies = [
@@ -5378,6 +5394,7 @@ dependencies = [
  "libc",
  "nexus-airlock",
  "nexus-catdb",
+ "nexus-embodb",
  "nexus-fm-sys",
  "nexus-mesh",
  "nexus-p2p-profile",
@@ -5433,7 +5450,6 @@ dependencies = [
  "aes 0.8.4",
  "anydoc",
  "ash",
- "aws-lc-rs",
  "axum",
  "base64 0.22.1",
  "blake3",
@@ -5470,6 +5486,7 @@ dependencies = [
  "nexus-p2p-profile",
  "nexus-p2pg",
  "nexus-packer",
+ "nexus-pq-sign",
  "nexus-sitelearn",
  "nexus-store",
  "nexus-swarm",
@@ -5512,6 +5529,7 @@ dependencies = [
  "clap",
  "hex",
  "nexus-catdb",
+ "nexus-pq-sign",
  "nexus-tls",
  "regex",
  "reqwest",

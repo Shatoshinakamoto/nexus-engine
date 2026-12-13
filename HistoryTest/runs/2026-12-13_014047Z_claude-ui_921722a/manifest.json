@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b80b367d6c604b14138e6c7164beb1243aec7b6628234759bb0994775274e51a",
+   "size": 1691
+  },
+  "command.txt": {
+   "sha256": "332628d7a2d996bdfb0264efb26533653247bc1de4a595efcbfde7693610ccbf",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "7a779cd524909a7b876a0d6e254659ee42ccd6a7088d8796a627e2147b5a96c0",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "db4d76ba226dbca3e55932ae83936de394a9c9283360c856e63ebeb1b6e9dfe4",
+   "size": 115173
+  },
+  "results/summary.txt": {
+   "sha256": "4df3f4de5628f524c1dd37b14c26c9212fbaf3edbaa8e9e4457e7a105cc644b2",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "194a6aced21283695ef4585681036de5193a553cc121ee3460e8ff9421a365fe",
+  "run_id": "2026-12-13_013659Z_browser-agent_acd3787"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "921722a09d48332e1d143b733523229472db5ab0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T01:40:47Z",
+  "dirty": true,
+  "duration_s": 20.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_014047Z_claude-ui_921722a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 548,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-11 follow-up: claude-ui typecheck, i18n and unit suite with the Render JavaScript switch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

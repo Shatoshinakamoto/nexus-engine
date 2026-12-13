@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "af794b6e9126bb70a24dbbb951f06bd3bbb94ff532f15a8505389bdccf214a56",
+   "size": 3611
+  },
+  "artifacts/run1/answers.jsonl": {
+   "sha256": "492e1a9c1be3dfee1965edc6992b37b60d30bad008ceb68fdf2472a4874670cc",
+   "size": 255267
+  },
+  "artifacts/run1/build_summary.json": {
+   "sha256": "6270483f6c48cc03773d725824b5e52957fa45420b0e499e26e18f3dab6ad56b",
+   "size": 3755
+  },
+  "artifacts/run1/items.jsonl": {
+   "sha256": "138a8944d7e84128ef72191647671baea8e9aa4c63f22e6d9eb01aa7376618f9",
+   "size": 77982
+  },
+  "artifacts/run1/score.json": {
+   "sha256": "75e1ce7685d6fc1d299e7d2bf13f02843f32ac779deed5b908adb586e4d681a0",
+   "size": 7947
+  },
+  "artifacts/run1/score.md": {
+   "sha256": "628cb369b813cb103bdf13e971bc49a03556a9699f742ad9a6dc386acf7d9557",
+   "size": 1498
+  },
+  "command.txt": {
+   "sha256": "4a3870e5bfd57876055fe276aa6bc16e005631917f25bd3c3f44ca0abc85bd86",
+   "size": 335
+  },
+  "environment.md": {
+   "sha256": "7419c7a18a0722d0bcdf308661e7ece0c4eaacae4f452f5ebbe09c634d69bea1",
+   "size": 301
+  },
+  "logs/output.log": {
+   "sha256": "e60733a426b3a87850a7a65a07a4badbc8c52a5a27fdb72aa9f5821c4747c871",
+   "size": 78359
+  },
+  "results/summary.txt": {
+   "sha256": "fad7cfad72ae01c9034d82c13182111a9da483054351c6cd79c946ad849087a4",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "148e7d28f47135e138d885571e35da0ca9f266d38859dafc194b3f979ea57b5e",
+  "run_id": "2026-12-12_212159Z_command-risk_7b4eba4"
+ },
+ "run": {
+  "area": "review-panel",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c8b35af5",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:53:35Z",
+  "dirty": false,
+  "duration_s": 14649.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "9f1508a8",
+  "id": "2026-12-12_215335Z_review-panel_c8b35af",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-80 review-panel study",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-80: review panel vs one read on 40 planted bugs + 40 controls (Qwen2.5-Coder 1.5B and 7B, native runtime)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

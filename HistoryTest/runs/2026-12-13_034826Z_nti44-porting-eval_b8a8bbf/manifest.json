@@ -1,0 +1,202 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1cae98f3e1f50462df4a26285640250d99a8973627d5fbb8a42d130a0856c743",
+   "size": 4670
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e8f061a7f9e101ffafe33b69c625a8788f59bee8436679fd08e3a61c2c183a71",
+   "size": 137
+  },
+  "logs/reference.log": {
+   "sha256": "cdae026d072299a6170daca55048c6b8a2234fc77d83b2e48bb7b1b883b278f5",
+   "size": 3404
+  },
+  "results/reference/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/Cargo.toml": {
+   "sha256": "2285ed9e3ef4be0fccecd6c024b5e97ab32b150f2fdafe292131373286cce41e",
+   "size": 425
+  },
+  "results/reference/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/TASK.md": {
+   "sha256": "42343f0c5ea938aa0ec01f9933b84ce165453cf5c75ab8dfab9722666ce8c385",
+   "size": 3713
+  },
+  "results/reference/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/agent.log": {
+   "sha256": "872c73efcd04116630e00f1152145240ac61391fe70226f53dde816874082ed9",
+   "size": 445
+  },
+  "results/reference/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/src/lib.rs": {
+   "sha256": "152393fb81158a6bbdc309dc204f61d1a7590df698e0cb89c778eb098f51aa53",
+   "size": 16477
+  },
+  "results/reference/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/src/port.rs": {
+   "sha256": "429622810f763bb016202b4dfab06c34b28e4032a33ab79c88cdf3a0acc14abc",
+   "size": 3160
+  },
+  "results/reference/apps/fuzzy-dedupe-go/main.findDuplicates/Cargo.toml": {
+   "sha256": "84fbba986beb44b8938aed3118a86f2d227caefb9e6cf6769e95a35151cfb36d",
+   "size": 419
+  },
+  "results/reference/apps/fuzzy-dedupe-go/main.findDuplicates/TASK.md": {
+   "sha256": "978cd9b2a27bd5a863a9e266594567cd32bd4e1ecc7ede3fed96a7647bb44a26",
+   "size": 3408
+  },
+  "results/reference/apps/fuzzy-dedupe-go/main.findDuplicates/agent.log": {
+   "sha256": "db3820579abfee53a7f922f6c28a36fa866c37773693024926e996d5fd71e909",
+   "size": 445
+  },
+  "results/reference/apps/fuzzy-dedupe-go/main.findDuplicates/src/lib.rs": {
+   "sha256": "ce9607edb71768338027667880ab230917b6012bbd64e2ff22dfecf9e9176366",
+   "size": 16474
+  },
+  "results/reference/apps/fuzzy-dedupe-go/main.findDuplicates/src/port.rs": {
+   "sha256": "dbfe416f4a48b20caa62a347160d754494c8239ecdfb4d557ca927bcb56376f3",
+   "size": 3041
+  },
+  "results/reference/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/Cargo.toml": {
+   "sha256": "fb22d9b0520893b3d988fbfd74023e45bddb138db434179eedb8dfc143b3467c",
+   "size": 440
+  },
+  "results/reference/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/TASK.md": {
+   "sha256": "da6b96e352b7dfc0b0a01dfa4477a3bba9fc5c1e715365986715b6ea149834cb",
+   "size": 3330
+  },
+  "results/reference/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/agent.log": {
+   "sha256": "7f1964fc53e6e087470e4c8a78e8d59713c773fd5b42823134b119ff364ff447",
+   "size": 445
+  },
+  "results/reference/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/src/lib.rs": {
+   "sha256": "adbcf81a3001fdd24e72e2c43c3ea4ffdcbc3491a9ef5522a2265e9bf425a563",
+   "size": 16486
+  },
+  "results/reference/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/src/port.rs": {
+   "sha256": "28adac2327469af8d96dc3176813cae905693ef08f652b43af1007f8be0eb022",
+   "size": 3322
+  },
+  "results/reference/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/Cargo.toml": {
+   "sha256": "2285ed9e3ef4be0fccecd6c024b5e97ab32b150f2fdafe292131373286cce41e",
+   "size": 425
+  },
+  "results/reference/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/TASK.md": {
+   "sha256": "501c826f39b3135c7da4a215d3c7e3ba954ab2090c16b0e0c00a7b32ce701dd9",
+   "size": 2799
+  },
+  "results/reference/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/agent.log": {
+   "sha256": "6b9e3958e759b63c33645ae5c95a3390309c3471419c9ac637c4fff3eafac199",
+   "size": 445
+  },
+  "results/reference/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/src/lib.rs": {
+   "sha256": "33106315d5c600b9d5f2151156a2cbd1773c8bd00fd1b012be5566537be82885",
+   "size": 16482
+  },
+  "results/reference/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/src/port.rs": {
+   "sha256": "e1ff6fbeae9787a5c177c76b7e9ce44088867228fa6a13786427d916b560150f",
+   "size": 3221
+  },
+  "results/reference/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/Cargo.toml": {
+   "sha256": "4c4c8440a9361129e1d59dfcf6c3cbfe1d1d251af4ee210818c23dc59909fcbf",
+   "size": 482
+  },
+  "results/reference/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/TASK.md": {
+   "sha256": "664548bf1c4bb5a4fc3a50d6a85e64ac21546ab1aff14fd390a9d260583b1668",
+   "size": 2964
+  },
+  "results/reference/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/agent.log": {
+   "sha256": "67e4e8ac020fb56b2a6038fbb279b4df5e4a1c9f88e7747df6dab2c3aeac7c25",
+   "size": 443
+  },
+  "results/reference/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/src/lib.rs": {
+   "sha256": "5e83357f416b5958deccfed7d91a4db98e25cb6e82ede1068d5904921cdab5a1",
+   "size": 3311
+  },
+  "results/reference/apps/fuzzy-dedupe/fuzzy.find_duplicates/Cargo.toml": {
+   "sha256": "ab2934df992d881370fa07025c93adb83799974bbe7a49407ae7ff10de46fb80",
+   "size": 434
+  },
+  "results/reference/apps/fuzzy-dedupe/fuzzy.find_duplicates/TASK.md": {
+   "sha256": "789c94b38692673d5ebd31593d0ee00e2ad4b5fb6ea08118d107eb1b2e0a443f",
+   "size": 3442
+  },
+  "results/reference/apps/fuzzy-dedupe/fuzzy.find_duplicates/agent.log": {
+   "sha256": "66242921e154b4134d105d407d48504d9fad5de028e3e88fa6de4e16b45c6954",
+   "size": 443
+  },
+  "results/reference/apps/fuzzy-dedupe/fuzzy.find_duplicates/src/lib.rs": {
+   "sha256": "ace81240f84022758f534ffccdc9675a921aec92150d66aaeff4f29b5eaca5cd",
+   "size": 3412
+  },
+  "results/reference/apps/mandelbrot-c/mandelbrot.mandelbrot/Cargo.toml": {
+   "sha256": "9c4631356e7ac535bdb043b1467092e430df9fa283d1eab03d18d354f2b72a00",
+   "size": 425
+  },
+  "results/reference/apps/mandelbrot-c/mandelbrot.mandelbrot/TASK.md": {
+   "sha256": "e5a8d0d1725f32ab3c1885a2af45327457176828af688cad73361867b5137606",
+   "size": 3245
+  },
+  "results/reference/apps/mandelbrot-c/mandelbrot.mandelbrot/agent.log": {
+   "sha256": "610b24f01ca9c322556433f775b6dd9465ef6f4066b12e8d30693bfe275483e7",
+   "size": 445
+  },
+  "results/reference/apps/mandelbrot-c/mandelbrot.mandelbrot/src/lib.rs": {
+   "sha256": "8943ab5842deebcda5586cb7925af5c7b22642f2cde3b00f9e384794cca10bf1",
+   "size": 31471
+  },
+  "results/reference/apps/mandelbrot-c/mandelbrot.mandelbrot/src/port.rs": {
+   "sha256": "75bd63a129f437417c8edca19679653b5ce599190ddcc6dd50a24b3c8f672b1b",
+   "size": 1634
+  },
+  "results/reference/results.jsonl": {
+   "sha256": "0d11a701429d1d12a917d92b44df1f4e1c3c613a7b064ebb8a412788823b7e37",
+   "size": 3151
+  },
+  "results/reference/summary.json": {
+   "sha256": "d343e9e8cbffa64a7ed83ccb0ae2fd271f9fc12eece1d0d64d0aeb12e0041033",
+   "size": 277
+  },
+  "results/reference/summary.md": {
+   "sha256": "12aa25c585297723d149190f32370203c9bf23fdb669f8bc7035edde6486a9a8",
+   "size": 981
+  },
+  "results/summary.txt": {
+   "sha256": "7217188301e4aa9e3063b76a4dde810d8abf715fb82cfe6a49cc94ce3fec833e",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2df52198bb72c110df99b2a97de8c44b24a84e01036a81a6648cfb758e7620f2",
+  "run_id": "2026-12-12_222332Z_claude-rust_e72935b-2"
+ },
+ "run": {
+  "area": "nti44-porting-eval",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T03:48:27Z",
+  "commit": "b8a8bbf4",
+  "count_unit": "",
+  "date_utc": "2026-12-13T03:48:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_034826Z_nti44-porting-eval_b8a8bbf",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NTI-44",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-44 reference ceiling (MOCK agent pastes upstream ports)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

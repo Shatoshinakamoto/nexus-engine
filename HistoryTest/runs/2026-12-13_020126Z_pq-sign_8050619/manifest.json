@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "37e2307e4bc9274dd0721aebd5164d33e0e004cd863b771a8f6ed6f50616a65f",
+   "size": 1922
+  },
+  "command.txt": {
+   "sha256": "bdec28d5754b44cd53e23c645d3328c87706ec4a61af2326497a863058aa2b17",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "6aef5c05fc431231e9ceb70552f4f3e6fb067e7f996faca6bf53bcc3c7452695",
+   "size": 277
+  },
+  "logs/output.log": {
+   "sha256": "f183c3fc33a0e219f1c42270173aa6ae0376491accde466ba340b6df65465147",
+   "size": 20392
+  },
+  "results/summary.txt": {
+   "sha256": "ccea612d269b3b35fffbb6051b9b81db7605d4c975ac5abf421e282e80304abb",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f6f5e915b3100bd271ef0cf223cb5f886a9ba93035047482101b71370a6bccc0",
+  "run_id": "2026-12-13_014113Z_claude-rust_921722a"
+ },
+ "run": {
+  "area": "pq-sign",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80506193b86c1187e3634fd62b24e8aa21cd9eb6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T02:01:26Z",
+  "dirty": true,
+  "duration_s": 106.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_020126Z_pq-sign_8050619",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 226,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-106 hybrid signatures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

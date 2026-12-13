@@ -3958,7 +3958,7 @@ mod tests {
         let cid = ck["value"]["id"].as_str().unwrap().to_string();
         assert_eq!(ck["value"]["source"], "model");
         // The model actor cannot approve, run, scan or import.
-        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge"] {
+        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain"] {
             assert_eq!(code(&s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
         }
         s.answers(Some(true));
@@ -3998,6 +3998,62 @@ mod tests {
         let missing = &cv["converge"]["left"][0]["missing"][0];
         assert_eq!(cv["converge"]["added"], 1, "{cv}");
         assert_eq!(missing["line"], "file: no/such/file.rs", "{cv}");
+        // NTI-108: explain reads the attached folder's changes; a model needs an open Bypass window; ranges that
+        // look like options and folders that are not git repositories are refused before git starts.
+        let ex_model = json!({"action": "explain", "as": "model", "payload": {"projectId": pj, "workspaceId": ws}});
+        assert_eq!(code(&s.ok("develop.act", ex_model).await), "E_BAD_REQUEST");
+        let not_git = s
+            .ok(
+                "develop.act",
+                json!({"action": "explain", "payload": {"workspaceId": ws}}),
+            )
+            .await;
+        assert_eq!(code(&not_git), "E_BAD_REQUEST");
+        let bad_range = json!({"action": "explain", "payload": {"workspaceId": ws, "range": "--output=/tmp/x"}});
+        assert_eq!(code(&s.ok("develop.act", bad_range).await), "E_BAD_REQUEST");
+        let bad_type = json!({"action": "explain", "payload": {"workspaceId": ws, "range": 7}});
+        assert_eq!(code(&s.ok("develop.act", bad_type).await), "E_BAD_REQUEST");
+        // git only on this test's own scratch folder, with an empty HOME and no system config.
+        let git = |args: &[&str]| {
+            std::process::Command::new("git")
+                .args(args)
+                .current_dir(&project)
+                .env_clear()
+                .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+                .env("HOME", &project)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_AUTHOR_NAME", "t")
+                .env("GIT_AUTHOR_EMAIL", "t@invalid")
+                .env("GIT_COMMITTER_NAME", "t")
+                .env("GIT_COMMITTER_EMAIL", "t@invalid")
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        };
+        if git(&["init", "-q"]) && git(&["add", "."]) && git(&["commit", "-qm", "base"]) {
+            std::fs::write(project.join("a.rs"), "pub fn lonely_helper() -> u32 {\n    7\n}\n").unwrap();
+            let ex = s
+                .ok(
+                    "develop.act",
+                    json!({"action": "explain", "payload": {"workspaceId": ws}}),
+                )
+                .await;
+            assert_eq!(ex["explain"]["symbols"][0]["name"], "lonely_helper", "{ex}");
+            assert_eq!(ex["explain"]["symbols"][0]["mark"], "unexplained", "{ex}");
+            assert_eq!(ex["untrackedHint"], true);
+            let r = s
+                .ok(
+                    "develop.act",
+                    json!({"action": "explain", "payload": {"workspaceId": ws, "range": "HEAD"}}),
+                )
+                .await;
+            assert_eq!(r["ok"], true, "{r}");
+            assert_eq!(r["explain"]["symbols"].as_array().map(Vec::len), Some(0), "{r}");
+        } else {
+            eprintln!("git not available: explain part skipped");
+        }
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.checkRun"), "the run is in the activity log");
     }
@@ -4208,6 +4264,10 @@ mod tests {
         // NTI-82: inside the window the model may converge (read-only on the folder; items added as the model).
         let cv = json!({"action": "converge", "as": "model", "payload": {"projectId": pj, "workspaceId": ws, "dryRun": true}});
         assert_eq!(s.ok("develop.act", cv).await["converge"]["dryRun"], true);
+        // NTI-108: inside the window the model may ask for the explain outline (read only); this folder is not a git
+        // repository, so the answer is that refusal, not "Only the person can do that".
+        let ex = s.ok("develop.act", json!({"action": "explain", "as": "model", "payload": {"projectId": pj, "workspaceId": ws}})).await;
+        assert_eq!(ex["error"], "this folder is not a git repository", "{ex}");
         // Still person-only inside the window.
         assert_eq!(code(&s.ok("develop.act", json!({"action": "routingSet", "as": "model", "payload": {"mode": "auto"}})).await), "E_BAD_REQUEST");
         // Kill switch: off without a dialog, and the model is refused again.

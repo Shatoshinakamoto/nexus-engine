@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f44132e6e8199fc8dd6e6ec69e224a175714a737a9b7d0bdf83fd7a4bb83735",
+   "size": 2764
+  },
+  "artifacts/arch1/logs-alias/gemini-cli-router9-protocol-alias-task.log": {
+   "sha256": "cebb6e9ddc22c74f1955891b4209109992ba0db206a3d395ed98165050c69491",
+   "size": 478
+  },
+  "artifacts/arch1/logs-direct-name/gemini-cli-router9-protocol-task.log": {
+   "sha256": "f707008f3ad0427e4a3c992ace6b76cf3fd9b7af4cfa00fab9bd3f8d218e1692",
+   "size": 478
+  },
+  "artifacts/arch1/matrix.jsonl": {
+   "sha256": "7834b51b40c8cccfcbaa218e5e86c66658b6dad4d31a77723c0c47a08e90942d",
+   "size": 338
+  },
+  "artifacts/arch1/router9.json": {
+   "sha256": "a3d01c0d124bcc3eb33308943c5cf69b437a6e740de48db972877b03bff8244f",
+   "size": 132
+  },
+  "command.txt": {
+   "sha256": "be9982b53a6a7db2038b6b21dc764e5cdf99d3a265bd5c64140f4538ded089e8",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "bf71708acb04c3f4789bcfa63af79ace58dc2ae6b138513e4b1799256f0f4033",
+   "size": 286
+  },
+  "logs/output.log": {
+   "sha256": "4dfe6eeade826cdc994743d7ca949eff35013a6ad2181ff2c3c908aff2ffefd9",
+   "size": 356
+  },
+  "results/summary.txt": {
+   "sha256": "4f11189c3d6e1225b50a9a46326e50efc2b1badae94627448fa506851b25aa9a",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30fdf46495a9d49fd0a05350d0479c73431b4d1f61067bb38e43a0d872b6a20c",
+  "run_id": "2026-12-13_023225Z_router9-gemini_277c4ab"
+ },
+ "run": {
+  "area": "client-matrix-nti99",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "277c4ab05cf44622da075d017f5b2ec23cccae6b",
+  "count_unit": "",
+  "date_utc": "2026-12-13T02:32:42Z",
+  "dirty": false,
+  "duration_s": 2.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_023242Z_client-matrix-nti99_277c4ab",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-99 protocol cells: Gemini CLI 0.73.0 through router9's Gemini surface",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

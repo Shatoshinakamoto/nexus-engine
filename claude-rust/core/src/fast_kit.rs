@@ -113,6 +113,9 @@ pub fn scan_args(app: &[String], duration: Option<u64>) -> Vec<String> {
 /// Returns an error when the path holds whitespace (fast-anything would split it) and PATH cannot be used either.
 /// Security: loopback endpoint only (CWE-918); mode `auto-edit` edits only inside the port crate (agent_cli path
 /// checks) and refuses every command when the task comes on standard input (NTI-40); no key on the command line.
+/// The one thing that does run is the fixed [`AGENT_CHECK`] (`cargo check --offline`), chosen here and never by
+/// the model, inside the `nexus` sandbox (no network, writes only in the port crate): measured in NTI-44, the
+/// compiler's errors going back to the model turned a 7B's Go port from "does not build" into verified 37/37.
 pub fn agent_spec(nexus: Option<&Path>, port: u16, model: &str) -> Result<String, String> {
     if !is_model_name(model) {
         return Err("Pick a model name without spaces.".into());
@@ -124,9 +127,13 @@ pub fn agent_spec(nexus: Option<&Path>, port: u16, model: &str) -> Result<String
     };
     // `--no-save`: the port's own agent.log keeps the run; the person's session list is not filled with port attempts.
     Ok(format!(
-        "{program} --endpoint http://127.0.0.1:{port} --model {model} --mode auto-edit --no-save -"
+        "{program} --endpoint http://127.0.0.1:{port} --model {model} --mode auto-edit --no-save --check {AGENT_CHECK} -"
     ))
 }
+
+/// NTI-44: the agent's `--check`, a JSON argv without spaces (fast-anything splits `--agent` on whitespace).
+/// `--offline`: the sandbox has no network; crates come from the cache the first fast-anything build fills.
+pub const AGENT_CHECK: &str = r#"["cargo","check","--offline"]"#;
 
 /// `fast-anything --json port <id> --agent <spec> --attempts N`.
 pub fn port_args(id: &str, agent: &str, attempts: u32) -> Vec<String> {
@@ -426,7 +433,16 @@ mod tests {
         let s = agent_spec(Some(Path::new("/usr/bin/nexus")), 11436, "qwen2.5-coder-7b").unwrap();
         assert_eq!(
             s,
-            "/usr/bin/nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder-7b --mode auto-edit --no-save -"
+            "/usr/bin/nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder-7b --mode auto-edit --no-save \
+             --check [\"cargo\",\"check\",\"--offline\"] -"
+        );
+        assert!(
+            !AGENT_CHECK.chars().any(char::is_whitespace),
+            "fast-anything splits the agent string on whitespace"
+        );
+        assert_eq!(
+            serde_json::from_str::<Vec<String>>(AGENT_CHECK).unwrap(),
+            ["cargo", "check", "--offline"]
         );
         let spaced = agent_spec(Some(Path::new("/opt/NEXUS Desktop/bin/nexus")), 1, "m").unwrap();
         assert!(spaced.starts_with("nexus --endpoint"), "{spaced}");

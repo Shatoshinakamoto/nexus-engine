@@ -35,6 +35,8 @@ nexus-browse --task TEXT --allow HOST [--allow HOST ...] --model NAME --chromium
 | `--deny-all` | switch | off | — | Refuse every risky action without asking (unattended runs). | The safe choice for scripts. |
 | `--approval-pipe` | switch | off | not with `--deny-all` | `NTI-78`: ask approvals over stdin/stdout instead of the terminal. NEXUS Desktop starts the program this way and shows each question in a native dialog (see [Pipe protocol](#pipe-protocol---approval-pipe)). | The program trusts its parent with the answers: use it only from NEXUS Desktop or another program that asks a person. |
 | `--insecure-no-sandbox` | switch | off | — | Turn off Chromium's sandbox. | **INSECURE — DEV ONLY.** Only for root in a throw-away container. Prints a warning. |
+| `--memory` | path | none | a folder you own, mode 0700 (created 0700 if missing); not a link | `NTI-77` route memory: pages and steps are kept as hashes in a screen atlas (`browse-atlas.sqlite`) and each finished task's answer page in `browse-routes.json`. A repeated task walks its known route without model calls; the model answers on the remembered page. | Stores no page text, URLs, host names, typed text or task text (hashes only). Replayed steps pass the same approval checks; form submits, purchases, log-ins, downloads and typing are never replayed. |
+| `--forget-route` | switch | off | needs `--memory` | Forget this task's remembered answer page before the run (for example after a wrong answer); the run then learns it again. | — |
 | `-h`, `--help` / `-V`, `--version` | — | — | — | Help and version. | — |
 
 ## Approvals
@@ -74,7 +76,8 @@ The browser runs with a cleaned environment (no inherited secrets).
 
 stdout: the run report as pretty JSON (`task`, `answer`, `stop`, `steps[]` with `action`, `outcome`, `approval`,
 `url`, `blocked_writes`, then `approvals_asked`, `approvals_granted`, `writes_passed`, `popups_closed`,
-`downloads[]` as `[state, bytes, sha256]`). Typed passwords appear as `***`.
+`downloads[]` as `[state, bytes, sha256]`, `model_calls`, and `replayed` = steps taken from `--memory` without a
+model call). Typed passwords appear as `***`.
 With `--approval-pipe` the report is one line instead, wrapped as `{"type":"report","report":{...}}`, after the
 question lines.
 
@@ -112,6 +115,14 @@ NEXUS_CHROMIUM=/opt/chrome-headless-shell/chrome-headless-shell \
 nexus-browse --task "List the product names on page 2" --start https://shop.example/products \
   --allow shop.example --allow '*.cdn.shop.example' --model qwen2.5-7b-instruct-q4_k_m \
   --deny-all --max-steps 8 --max-seconds 120 | jq -r .answer
+```
+
+Route memory (`NTI-77`): run a task twice; the second run replays the known route and asks the model on the answer
+page only.
+
+```bash
+nexus-browse --task "What is the price of the Wool Rug?" --start https://shop.example/ --allow shop.example \
+  --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory --deny-all | jq '{answer, model_calls, replayed}'
 ```
 
 ## See also

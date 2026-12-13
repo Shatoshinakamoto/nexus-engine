@@ -62,8 +62,19 @@ def client_cmd(name, prompt, a, home):
     if name == "gemini-cli":
         if not a.gemini_base:
             return None
+        # NTI-99: Gemini CLI 0.73 settings in the throw-away HOME: usage statistics and telemetry off (third-party
+        # study tools run with telemetry off), no update check, API-key auth (the dummy key; the base URL is loopback).
+        cfg = os.path.join(home, ".gemini")
+        os.makedirs(cfg, exist_ok=True)
+        with open(os.path.join(cfg, "settings.json"), "w") as f:
+            json.dump({"privacy": {"usageStatisticsEnabled": False}, "telemetry": {"enabled": False},
+                       "general": {"disableAutoUpdate": True, "disableUpdateNag": True},
+                       "security": {"auth": {"selectedType": "gemini-api-key"}}}, f)
+        # GEMINI_CLI_TRUST_WORKSPACE: headless runs refuse an untrusted folder since 0.7x; the work folder is a fresh
+        # temporary folder made by this harness.
         return ([a.npx_bin + "/gemini", "-p", prompt, "-m", m, "--yolo"],
-                {"GEMINI_API_KEY": "dummy-local", "GOOGLE_GEMINI_BASE_URL": a.gemini_base, "GEMINI_CLI_NO_RELAUNCH": "1"})
+                {"GEMINI_API_KEY": "dummy-local", "GOOGLE_GEMINI_BASE_URL": a.gemini_base, "GEMINI_CLI_NO_RELAUNCH": "1",
+                 "GEMINI_CLI_TRUST_WORKSPACE": "true"})
     if name == "qwen-code":
         if not a.openai_base:
             return None

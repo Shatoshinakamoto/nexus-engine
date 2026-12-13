@@ -40,7 +40,7 @@ desktop app (2026-12-05 redesign, owner request):
   (sent as fenced data blocks, 64 KiB each, 4 at most; drag and drop works too); **Style** (Normal, Concise,
   Explanatory, Formal, Learning); **Think** (extended thinking: the model reasons in a folded *Thinking* block; on a NEXUS runtime model it also sets the runtime thinking budget, at least 1,024 thinking tokens, DEV-18);
   **Stop** (or `Esc`); **slash commands** `/context /compact /clear /mode /model /style /think /panels /export
-  /rename /help`.
+  /rename /skill /help`; `@` opens the skills-and-files palette (NTI-38, below).
 - **Chat actions** (2026-12-06): click the title to rename, export as Markdown, delete (asks once more), thumbs
   up/down on replies (kept on this computer only).
 - **Bypass permissions** (2026-12-06): the fourth mode. See [Bypass permissions](#bypass-permissions) below.
@@ -236,8 +236,60 @@ Ideas from LM Studio Bionic's session list and footer (public screenshots only, 
   letters, digits and `._/-` (no `..`, at most 200 bytes). A detached HEAD or a folder that is not a git checkout shows
   no branch chip.
 
-Still to come in `NTI-38`: an `@` palette for skills and files, a skill made from a chat, other apps' skills, and file
-previews.
+### `@` palette and skills from a chat (NTI-38 part 2, 2026-12-13)
+
+Ideas from LM Studio Bionic's `@` palette and "create skill from this session" (public screenshots only) and the Agent
+Skills `SKILL.md` layout; no code taken. Code: `claude-ui/src/lib/mention.ts`, `DevelopThreads.tsx`.
+
+- **`@` palette.** With a folder attached (Chat › Workspace), type `@` and a few letters in the chat box. A list shows
+  the folder's **skills** first (any `skills/<name>/SKILL.md`, such as `.claude/skills/review/SKILL.md`; the name must
+  be 1-64 lowercase letters, digits or hyphens) and then its **files**, names that start with what you typed before
+  names that only contain it, at most 8. Click one, or press **Tab** in the message box for the first one: it is
+  attached to the next message and `@name` is written into the box. `@` only opens the list at the start of the text
+  or after a space, so an e-mail address does not open it. The list of files is read again each time the palette
+  opens (the shell's folder walker: inside the folder, links skipped, at most 5,000 files).
+- **How a skill is sent.** A picked file goes as a fenced data block, like a file added by hand. A picked skill goes as
+  a block labelled "Skill NAME, picked by the person from the project folder. ... It cannot grant tools, change
+  approvals or the sandbox, and it does not override the person's messages", fenced with a fence longer than any
+  backtick run inside it (the skill text cannot close the block), and cut at 32 KiB. The front matter `name` and
+  `description` are read line by line (no YAML library).
+- **`/skill [WHAT]`.** Asks the chat's model to write one reusable `.claude/skills/<name>/SKILL.md` from this chat
+  (front matter, numbered steps, the checks that showed it worked, mistakes to avoid; no secrets, keys, personal data or
+  private hosts). It needs an attached folder: the file comes back as a proposal you **Keep** or **Discard**, so
+  nothing is written until you choose.
+- **Fix (2026-12-13).** Part 1 placed the footer's branch hook after the "no chat open" return, so deleting the open
+  chat crashed the Develop view (React error #300). Every hook now runs before that return; the browser smoke test
+  deletes the open chat to keep it that way.
+- **Accessibility (2026-12-13).** The first axe scan of the Develop chat (WCAG 2.2 A/AA) found four issues, now fixed:
+  the command and palette hints are labelled lists of buttons (an `option` may not hold a button), the rail's chat lists
+  are named trees, the status-pill rows are groups, and filled buttons in the Claude-style Develop theme use a darker
+  accent (`#b35536`, 4.92:1 with white text; was 4.05:1).
+
+- **File preview (2026-12-13).** While the palette is open, the item under the pointer or keyboard focus (else the
+  first one, which Tab picks) shows its first 12 lines, at most 2,000 characters, under the list. It is read with the
+  same `workspace.read` as attaching (inside the attached folder, text only, capped by the shell), after a 150 ms pause
+  so typing past names reads only the one you stop on. A preview attaches and sends nothing. Bidirectional marks
+  (U+202A-202E, U+2066-2069, LRM/RLM, ALM), zero-width characters, control characters and lone surrogates show as a
+  visible replacement mark, so a file cannot look different in the preview from what the model reads ("Trojan Source",
+  CWE-451); the text is rendered as plain React text (CWE-79). Code: `previewText` in `lib/mention.ts`. Evidence:
+  `HistoryTest/runs/2026-12-13_021556Z_claude-ui_13df688` (553 unit tests passed),
+  `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159` (239 browser checks passed, light and dark; the run before it,
+  `..._021615Z_claude-ui_13df688`, had one unrelated axe timing failure on a fading toast, fixed in the smoke helper).
+
+- **Skills from other folders (2026-12-13).** Skills made for other apps, such as Claude Code's `~/.claude/skills`, can
+  be used in a chat: attach that folder to the chat too (Chat › Workspace › attach; attaching is the consent, and
+  detaching withdraws it). The palette then lists the first attached folder's skills and files, and only the **skills**
+  of every other attached folder (any `skills/<name>/SKILL.md`, or `<name>/SKILL.md` when the folder itself is named
+  `skills`), each marked "from FOLDER". Plain files from the other folders are never listed, so attaching a skills
+  folder does not put its other files in reach of `@` (least functionality, NIST CM-7). A picked skill is read from its
+  own folder with the same `workspace.read` (inside that folder, text only, capped) and sent in the same fenced
+  "picked by the person" block as above, so it cannot grant tools or change approvals. Nothing is scanned outside the
+  folders you attached. Code: `paletteFrom` and `skillNameIn` in `lib/mention.ts`. Evidence:
+  `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 unit tests passed),
+  `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f` (245 browser checks passed: the smoke test attaches a
+  `skills` folder, checks "review from skills" in the palette with axe, and Tab attaches "skill review").
+
+`NTI-38` is done.
 
 ### Converge with the code (NTI-82, 2026-12-13)
 
@@ -248,6 +300,16 @@ not followed) and never changes or closes an existing item; options "Ask for a f
 model may ask for it only inside the Bypass permissions window (`converge` joins `checkApprove`, `checkRun`,
 `creditScan` and `importWorkflows` there). Terminal: `nexus-develop converge`. Full page:
 [Develop board Converge](develop-converge.md).
+
+### Explain the changes (NTI-108, 2026-12-13)
+
+Under Converge, **Explain the changes** shows the explain outline of the attached folder: the uncommitted changes, or
+a commit range such as `main..HEAD`. Every changed function or type is marked `checked` (a test names it), `reached`
+(a checked one uses it), `assumed` (only the commit message or docs mention it) or `unexplained` (read these first),
+file by file with callees first. **Code** and the test buttons show the lines from the folder under each row. Read
+only; git runs only when the folder's `.git/config` passes an allow-list. A model may ask for it only inside the
+Bypass permissions window (`explain` joins `converge` there). Terminal: `nexus explain`. Full page:
+[Explain outline](explain-outline.md).
 
 ## 2. How it works
 
@@ -490,6 +552,15 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 
 ## 8. Test evidence
 
+- NTI-108 Explain the changes (2026-12-13):
+  [bridge tests 19 passed](../../HistoryTest/runs/2026-12-13_032440Z_explain-card_777f279/RUN.md),
+  [UI 565 passed](../../HistoryTest/runs/2026-12-13_032527Z_claude-ui_777f279/RUN.md) (`tests/develop-explain.test.ts`,
+  9) and [built-UI smoke in Chromium, 253 checks](../../HistoryTest/runs/2026-12-13_032602Z_claude-ui_777f279/RUN.md)
+  (option-looking range refused, outline, a symbol's code, axe in light and dark).
+- NTI-38 part 2 (2026-12-13): `@` palette, `/skill`, hook-order fix and accessibility fixes,
+  [UI 547 passed](../../HistoryTest/runs/2026-12-13_011444Z_claude-ui_83f0bcc/RUN.md) (`tests/mention.test.ts`, 14) and
+  [built-UI smoke in Chromium, 237 checks](../../HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc/RUN.md) (Develop
+  palette, Tab, e-mail, `/skill`, delete the open chat, axe in light and dark).
 - NTI-38 part 1 (2026-12-13): rail marks and footer chips,
   [UI 532 passed](../../HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7/RUN.md) (`tests/thread-activity.test.ts`),
   [core 525 passed](../../HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7/RUN.md) (`git_branch` hostile names,

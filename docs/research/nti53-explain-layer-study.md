@@ -64,6 +64,18 @@ rule: never run git on an untrusted repository), with the outline above, links f
 test, and the same mutation check available as an opt-in "prove the marks" button. The owner first reviews the
 NTI-84 outline (`NTI-PC-53`); its feedback shapes the layout before the build.
 
+## Built (2026-12-13)
+
+`NTI-108` moved the prototype into the library module `nexus_codescan::explain` and added `nexus explain`
+([feature page](../features/explain-outline.md)). The example above now wraps the library; on both study diffs it,
+the prototype and `nexus explain BASE..HEAD` give the same handles and marks (run
+`2026-12-13_030001Z_explain-outline-parity_7301dcc`). The library takes symbols in scan order, so its outline is the
+same on every run (the prototype iterated a hash map: which 3 of more than 3 naming tests it listed could vary).
+
+Held-out check of the built version (the `NTI-108` gate): on the `NTI-106` commit `80506193`, every changed function
+of `nexus-pq-sign` mutated: checked 15/16 caught (13 by the named test), reached 7/7, assumed 0/1; checked + reached
+95.7% (run `2026-12-13_030625Z_explain-outline-mutation_bba883f`).
+
 ## Limitations
 
 - Name matching, not a type-aware call graph: a common name can make a false `checked`/`reached` (generic names

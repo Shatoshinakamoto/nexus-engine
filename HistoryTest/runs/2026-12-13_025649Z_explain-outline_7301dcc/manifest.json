@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "394a633d93709e65ba844c65a15a55583ed3b3124e6282366239b917001bb919",
+   "size": 2437
+  },
+  "command.txt": {
+   "sha256": "008a455be1555544bf30330105b7690d13e6da07f63e990f757ec805dd311fc3",
+   "size": 236
+  },
+  "environment.md": {
+   "sha256": "9779157fe6bc21138e4be636454a2f4a564d8d1378d4cb5b277f86f53680df78",
+   "size": 299
+  },
+  "logs/output.log": {
+   "sha256": "fb8f7b4a541c0d87bda4786e95e5c04b0afed06564e54523d7090c310cc528ee",
+   "size": 9336
+  },
+  "results/summary.txt": {
+   "sha256": "3813d6437375efda662797286b696f071b3030a1e84067097e47d0b284af3ca6",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d332f227885cea591845544d38e882c9be09a29aa415065657e6c7695c45f5fa",
+  "run_id": "2026-12-13_023851Z_claude-ui_3a7079f"
+ },
+ "run": {
+  "area": "explain-outline",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7301dcc0c1f652874b3574023297f04b9ad8a4ec",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T02:56:49Z",
+  "dirty": false,
+  "duration_s": 164.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_025649Z_explain-outline_7301dcc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations (NTI-108)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-108 explain outline: nexus-codescan explain module + claude-rust explain_diff (nexus explain) unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

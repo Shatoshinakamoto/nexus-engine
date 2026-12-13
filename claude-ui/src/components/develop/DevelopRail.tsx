@@ -74,22 +74,29 @@ export function ActivityMark({ mark }: { mark: ThreadMark | undefined }) {
   return null;
 }
 
-/** One row of the thread tree; subthreads are indented under their parent like Claude's threads. */
+/**
+ * One row of the thread tree; subthreads are indented under their parent like Claude's threads.
+ * ARIA (WCAG 4.1.2): the top list is a named `tree`; a list under a chat (its subthreads) is a `group` inside that
+ * `treeitem`. `depth` only sets the indent, so a project's chats can start indented and still be a valid tree.
+ */
 function TreeRows({
   nodes,
   selected,
   onOpen,
   depth,
   marks,
+  label,
 }: {
   nodes: ThreadNode[];
   selected: string | null;
   onOpen: (id: string) => void;
   depth: number;
   marks: Map<string, ThreadMark>;
+  /** Name of the tree; set on the top list only (subthread lists leave it out and become groups). */
+  label?: string;
 }) {
   return (
-    <ul className="dev-tree" role={depth === 0 ? "tree" : "group"}>
+    <ul className="dev-tree" role={label ? "tree" : "group"} aria-label={label}>
       {nodes.map((n) => (
         <li key={n.thread.id} role="treeitem" aria-selected={selected === n.thread.id} aria-expanded={n.children.length ? true : undefined}>
           <button
@@ -209,7 +216,7 @@ export default function DevelopRail({ board, projectId, section, selectedThread,
                 </div>
                 {open || archived ? (
                   nodes.length ? (
-                    <TreeRows nodes={nodes} selected={selectedThread} onOpen={openThread} depth={1} marks={marks} />
+                    <TreeRows nodes={nodes} selected={selectedThread} onOpen={openThread} depth={1} marks={marks} label={`Chats in ${p.name}`} />
                   ) : (
                     <p className="muted small dev-rail-empty">{q ? "No chats match." : "No chats here yet."}</p>
                   )

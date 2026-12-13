@@ -1,0 +1,11 @@
+id: 2026-12-13_015748Z_lcb-nti111_89522d2
+verdict: fail
+verdict_reason: not recorded
+passed: 8
+failed: 72
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 89522d24769116037d5d46df8692e0acc827fd8b
+machine: cloud

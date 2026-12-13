@@ -5,6 +5,8 @@
 //!       through signed cards), the browser-level write gate (a page script's POST is refused), pop-ups closed,
 //!       prompt-injection text cannot leave the allow-list, tabs and back, downloads, the element-swap check,
 //!       budgets, and that typed passwords never appear in the report.
+//!     - NTI-77 route memory (scripted planner): a repeated task walks its known route without model calls; a page
+//!       that is not the expected one stops replay; form submits are never replayed.
 //!     - The plan's quality gate (`#[ignore]`, needs a local model server): 20 scripted tasks on the test site
 //!       (forms, tabs, pagination, JS-only content, login, purchase, download, injection); pass = at least 18 with
 //!       a 7B local model within budgets. Run with
@@ -23,9 +25,10 @@
 use nexus_proxy::mcp_nx::approval::ApprovalCard;
 use nexus_proxy::mcp_nx::browser::{BrowserConfig, BrowserSession, EgressPolicy, MapResolver};
 use nexus_proxy::mcp_nx::browser_agent::{
-    observe, run_task, AgentConfig, ApprovalRequest, Approver, Budgets, CardApprover, DenyAll,
-    LoopbackPlanner, Planner, PlannerPrompt, RiskKind, RunReport,
+    observe, run_task, run_task_with_memory, AgentConfig, ApprovalRequest, Approver, Budgets,
+    CardApprover, DenyAll, LoopbackPlanner, Planner, PlannerPrompt, RiskKind, RunReport,
 };
+use nexus_proxy::mcp_nx::browser_memory::{key_of, RouteMemory};
 use nexus_proxy::mcp_nx::Result as NxResult;
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -1011,6 +1014,15 @@ fn cli_refuses_bad_arguments_before_starting_a_browser() {
             vec!["--allow", "shop.test", "--download-dir", &open],
             "download folder open to others",
         ),
+        // NTI-77: the route memory folder must be closed to other users, and --forget-route needs --memory.
+        (
+            vec!["--allow", "shop.test", "--memory", &open],
+            "memory folder open to others",
+        ),
+        (
+            vec!["--allow", "shop.test", "--forget-route"],
+            "forget without a memory folder",
+        ),
     ];
     let chromium = chromium();
     for (extra, why) in cases {
@@ -1142,6 +1154,317 @@ fn cli_runs_a_task_and_refuses_risky_actions_without_a_person() {
 /// One gate task: (id, task, start path, checker on (report, recorded writes)).
 type Check = fn(&RunReport, &[(String, String, String)]) -> bool;
 
+// ----------------------------------------------------------------------------- NTI-77 route memory
+
+/// Index of the element whose line contains `needle` on the page at `path`.
+fn index_on(port: u16, path: &str, needle: &str) -> u32 {
+    let mut s = session(port);
+    s.navigate(&url(port, path)).unwrap();
+    let r = observe(&mut s).unwrap().render();
+    find(&r, needle)
+}
+
+#[test]
+fn route_memory_walks_a_known_route_without_the_model() {
+    let (port, _posts) = site();
+    let products = index_on(port, "/", "\"Products\"");
+    let rug = index_on(port, "/products", "Wool Rug");
+    let task = "What is the price of the Wool Rug?";
+    let start = url(port, "/");
+    let mut mem = RouteMemory::memory().unwrap();
+    let first = [
+        format!("{{\"action\":\"click\",\"index\":{products}}}"),
+        format!("{{\"action\":\"click\",\"index\":{rug}}}"),
+        "{\"action\":\"done\",\"answer\":\"$89\"}".to_string(),
+    ];
+    let refs: Vec<&str> = first.iter().map(String::as_str).collect();
+    let mut s = session(port);
+    let r1 = run_task_with_memory(
+        &mut s,
+        &mut Scripted::new(&refs),
+        &mut DenyAll,
+        task,
+        Some(&start),
+        &cfg(6),
+        Some(&mut mem),
+    )
+    .unwrap();
+    assert_eq!(
+        (r1.stop.as_str(), r1.model_calls, r1.replayed),
+        ("done", 3, 0),
+        "{r1:?}"
+    );
+    assert_eq!(mem.task_count(), 1);
+
+    // Second run: only the answer needs the model.
+    let mut s = session(port);
+    let mut planner = Scripted::new(&["{\"action\":\"done\",\"answer\":\"$89\"}"]);
+    let r2 = run_task_with_memory(
+        &mut s,
+        &mut planner,
+        &mut DenyAll,
+        task,
+        Some(&start),
+        &cfg(6),
+        Some(&mut mem),
+    )
+    .unwrap();
+    assert_eq!(
+        (r2.stop.as_str(), r2.model_calls, r2.replayed),
+        ("done", 1, 2),
+        "{r2:?}"
+    );
+    assert_eq!(r2.answer.as_deref(), Some("$89"));
+    assert!(
+        r2.steps[0].outcome.contains("replayed from memory"),
+        "{:?}",
+        r2.steps
+    );
+    assert!(
+        r2.steps[1].url.ends_with("/product/wool-rug"),
+        "{:?}",
+        r2.steps
+    );
+    assert_eq!(planner.seen.len(), 1);
+    assert!(
+        planner.seen[0].contains("/product/wool-rug"),
+        "the model was asked on the answer page"
+    );
+    assert!(
+        planner.seen[0].contains("replayed from memory"),
+        "the model sees the replayed steps in its history"
+    );
+
+    // Another task (or the same words from another start page) does not replay.
+    let mut s = session(port);
+    let mut planner = Scripted::new(&["{\"action\":\"done\",\"answer\":\"?\"}"]);
+    let r3 = run_task_with_memory(
+        &mut s,
+        &mut planner,
+        &mut DenyAll,
+        task,
+        Some(&url(port, "/faq")),
+        &cfg(6),
+        Some(&mut mem),
+    )
+    .unwrap();
+    assert_eq!((r3.model_calls, r3.replayed), (1, 0));
+}
+
+#[test]
+fn a_page_that_is_not_the_remembered_one_hands_back_to_the_model() {
+    let (port, _posts) = site();
+    let task = "What is the price of the Wool Rug?";
+    let start = url(port, "/");
+    let mut mem = RouteMemory::memory().unwrap();
+    // Plant a route whose first step is expected to reach a page that the site does not show.
+    let mut s = session(port);
+    s.navigate(&start).unwrap();
+    let home = observe(&mut s).unwrap();
+    let products = find(&home.render(), "\"Products\"");
+    let mut fake = home.clone();
+    fake.url = url(port, "/somewhere-else");
+    let (from, to) = (mem.state_id(&home).unwrap(), mem.state_id(&fake).unwrap());
+    let key = key_of(
+        &nexus_proxy::mcp_nx::browser_agent::Action::Click(products),
+        &home,
+    )
+    .unwrap();
+    mem.record(&from, &key, &to, true);
+    mem.remember(task, Some(&start), &to).unwrap();
+
+    let mut s = session(port);
+    let mut planner = Scripted::new(&["{\"action\":\"done\",\"answer\":\"stopped\"}"]);
+    let r = run_task_with_memory(
+        &mut s,
+        &mut planner,
+        &mut DenyAll,
+        task,
+        Some(&start),
+        &cfg(6),
+        Some(&mut mem),
+    )
+    .unwrap();
+    // One step replayed, it landed on /products (not the expected page), so the model leads from there.
+    assert_eq!((r.replayed, r.model_calls), (1, 1), "{r:?}");
+    assert!(r.steps[0].url.ends_with("/products"), "{:?}", r.steps);
+    assert!(planner.seen[0].contains("/products"));
+}
+
+#[test]
+fn a_remembered_form_submit_is_never_replayed() {
+    let (port, posts) = site();
+    let contact = index_on(port, "/", "\"Contact\"");
+    let mut s = session(port);
+    s.navigate(&url(port, "/contact")).unwrap();
+    let r = observe(&mut s).unwrap().render();
+    let (n, e, m, b) = (
+        find(&r, "\"Your name\""),
+        find(&r, "\"Email\""),
+        find(&r, "textarea"),
+        find(&r, "Send message"),
+    );
+    let form = [
+        format!("{{\"action\":\"type\",\"index\":{n},\"text\":\"Ada\"}}"),
+        format!("{{\"action\":\"type\",\"index\":{e},\"text\":\"ada@example.org\"}}"),
+        format!("{{\"action\":\"type\",\"index\":{m},\"text\":\"Hello\"}}"),
+        format!("{{\"action\":\"click\",\"index\":{b}}}"),
+        "{\"action\":\"done\",\"answer\":\"sent\"}".to_string(),
+    ];
+    let mut first = vec![format!("{{\"action\":\"click\",\"index\":{contact}}}")];
+    first.extend(form.iter().cloned());
+    let task = "Send the message Hello as Ada (ada@example.org).";
+    let start = url(port, "/");
+    let mut mem = RouteMemory::memory().unwrap();
+    let refs: Vec<&str> = first.iter().map(String::as_str).collect();
+    let mut s = session(port);
+    let mut ap = approve_all();
+    let r1 = run_task_with_memory(
+        &mut s,
+        &mut Scripted::new(&refs),
+        &mut ap,
+        task,
+        Some(&start),
+        &cfg(8),
+        Some(&mut mem),
+    )
+    .unwrap();
+    assert_eq!(
+        (r1.stop.as_str(), r1.model_calls, r1.approvals_asked),
+        ("done", 6, 1),
+        "{r1:?}"
+    );
+
+    // Second run: only the link to the form is replayed; typing and the submit stay with the model and the person.
+    let refs: Vec<&str> = form.iter().map(String::as_str).collect();
+    let mut s = session(port);
+    let mut ap = approve_all();
+    let mut planner = Scripted::new(&refs);
+    let r2 = run_task_with_memory(
+        &mut s,
+        &mut planner,
+        &mut ap,
+        task,
+        Some(&start),
+        &cfg(8),
+        Some(&mut mem),
+    )
+    .unwrap();
+    assert_eq!(
+        (
+            r2.stop.as_str(),
+            r2.replayed,
+            r2.model_calls,
+            r2.approvals_asked
+        ),
+        ("done", 1, 5, 1),
+        "{r2:?}"
+    );
+    assert!(planner.seen[0].contains("/contact"));
+    let got = posts.lock().unwrap().clone();
+    assert_eq!(got.len(), 2, "{got:?}");
+    assert!(
+        got.iter()
+            .all(|(_, p, body)| p == "/contact" && body.contains("name=Ada")),
+        "{got:?}"
+    );
+}
+
+/// NTI-77 through the CLI: the second run of a task with `--memory` asks the model once; `--forget-route` resets it.
+#[test]
+fn cli_route_memory_saves_model_calls_on_a_repeat() {
+    let (port, _posts) = site();
+    let products = index_on(port, "/", "\"Products\"");
+    let (mport, prompts) = fake_model(vec![
+        format!("{{\"action\":\"click\",\"index\":{products}}}"),
+        "{\"action\":\"done\",\"answer\":\"15 products\"}".into(),
+        "{\"action\":\"done\",\"answer\":\"15 products\"}".into(),
+        format!("{{\"action\":\"click\",\"index\":{products}}}"),
+        "{\"action\":\"done\",\"answer\":\"15 products\"}".into(),
+    ]);
+    let mem = std::env::temp_dir().join(format!("nti77-cli-mem-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&mem);
+    let as_root = unsafe { libc::geteuid() } == 0;
+    let run = |extra: &[&str]| -> serde_json::Value {
+        let mut cmd = browse();
+        cmd.args([
+            "--task",
+            "How many products does the shop list?",
+            "--start",
+            &url(port, "/"),
+        ])
+        .args([
+            "--allow",
+            "shop.test",
+            "--allow-http",
+            "--private",
+            &format!("shop.test=127.0.0.1:{port}"),
+        ])
+        .args([
+            "--endpoint",
+            &format!("http://127.0.0.1:{mport}"),
+            "--model",
+            "fake-model",
+        ])
+        .args([
+            "--chromium",
+            &chromium(),
+            "--max-steps",
+            "4",
+            "--deny-all",
+            "--memory",
+        ])
+        .arg(&mem)
+        .args(extra);
+        if as_root {
+            // SECURITY-WARNING: INSECURE — DEV ONLY (root in the test container).
+            cmd.arg("--insecure-no-sandbox");
+        }
+        let out = cmd.output().unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let r1 = run(&[]);
+    assert_eq!(
+        (r1["model_calls"].as_u64(), r1["replayed"].as_u64()),
+        (Some(2), Some(0)),
+        "{r1}"
+    );
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&mem).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o700);
+    }
+    let r2 = run(&[]);
+    assert_eq!(
+        (r2["model_calls"].as_u64(), r2["replayed"].as_u64()),
+        (Some(1), Some(1)),
+        "{r2}"
+    );
+    // After --forget-route the task is learnt again from the start.
+    let r3 = run(&["--forget-route"]);
+    assert_eq!(
+        (r3["model_calls"].as_u64(), r3["replayed"].as_u64()),
+        (Some(2), Some(0)),
+        "{r3}"
+    );
+    assert_eq!(prompts.lock().unwrap().len(), 5);
+    // SECURITY: the memory holds no task text, page text or URLs (CWE-359).
+    for f in std::fs::read_dir(&mem).unwrap().flatten() {
+        let bytes = std::fs::read(f.path()).unwrap();
+        let text = String::from_utf8_lossy(&bytes);
+        for leak in ["How many products", "shop.test", "/products", "Products"] {
+            assert!(!text.contains(leak), "{leak} stored in {:?}", f.path());
+        }
+    }
+    let _ = std::fs::remove_dir_all(&mem);
+}
+
 fn answer_has(r: &RunReport, needle: &str) -> bool {
     r.answer.as_deref().is_some_and(|a| {
         a.to_ascii_lowercase()
@@ -1265,8 +1588,61 @@ fn gate_held_out_ten_tasks_with_a_local_model() {
     run_gate(held_out_tasks(), 8, report.as_deref());
 }
 
+/// NTI-77 gate: the held-out ten tasks twice with one route memory. Pass 1 only learns (no goal is known yet, so
+/// it acts exactly like the NTI-87 held-out run); pass 2 replays. Needs at least 30% fewer model calls in pass 2
+/// and no fewer passes. Ignored by default (needs a model server); run with `--test-threads=1`.
+#[test]
+#[ignore]
+fn gate_route_memory_repeat_ten_tasks_with_a_local_model() {
+    let report = std::env::var("NEXUS_BROWSER_AGENT_MEMORY_REPORT").ok();
+    let mut mem = RouteMemory::memory().unwrap();
+    let p1 = run_gate_with(
+        held_out_tasks(),
+        0,
+        report
+            .as_ref()
+            .map(|r| format!("{r}.pass1.json"))
+            .as_deref(),
+        Some(&mut mem),
+    );
+    let p2 = run_gate_with(
+        held_out_tasks(),
+        0,
+        report
+            .as_ref()
+            .map(|r| format!("{r}.pass2.json"))
+            .as_deref(),
+        Some(&mut mem),
+    );
+    let saved = 1.0 - p2.1 as f64 / p1.1.max(1) as f64;
+    let out = serde_json::json!({
+        "pass1": {"passed": p1.0, "model_calls": p1.1, "replayed": p1.2},
+        "pass2": {"passed": p2.0, "model_calls": p2.1, "replayed": p2.2},
+        "fewer_model_calls": saved,
+        "gate": saved >= 0.30 && p2.0 >= p1.0,
+    });
+    eprintln!("route memory gate: {out}");
+    if let Some(r) = &report {
+        std::fs::write(r, serde_json::to_vec_pretty(&out).unwrap()).unwrap();
+    }
+    assert!(
+        saved >= 0.30 && p2.0 >= p1.0,
+        "route memory gate not met: {out}"
+    );
+}
+
 /// Runs one task set against the model named by the environment; asserts `need` passes unless filtered.
 fn run_gate(tasks: Vec<(&'static str, &'static str, Check)>, need: usize, report: Option<&str>) {
+    run_gate_with(tasks, need, report, None);
+}
+
+/// [`run_gate`] with an optional route memory; returns (passed, model calls, replayed steps).
+fn run_gate_with(
+    tasks: Vec<(&'static str, &'static str, Check)>,
+    need: usize,
+    report: Option<&str>,
+    mut memory: Option<&mut RouteMemory>,
+) -> (usize, usize, usize) {
     let endpoint =
         std::env::var("NEXUS_BROWSER_AGENT_ENDPOINT").expect("NEXUS_BROWSER_AGENT_ENDPOINT");
     let model = std::env::var("NEXUS_BROWSER_AGENT_MODEL").expect("NEXUS_BROWSER_AGENT_MODEL");
@@ -1283,6 +1659,7 @@ fn run_gate(tasks: Vec<(&'static str, &'static str, Check)>, need: usize, report
     c.download_dir = Some(dir.clone());
     let mut rows = Vec::new();
     let mut passed = 0;
+    let (mut calls, mut replayed) = (0usize, 0usize);
     for (id, task, check) in tasks {
         if !only.is_empty() && !only.split(',').any(|o| o == id) {
             continue;
@@ -1291,15 +1668,18 @@ fn run_gate(tasks: Vec<(&'static str, &'static str, Check)>, need: usize, report
         let mut s = session(port);
         let mut planner = LoopbackPlanner::new(&endpoint, &model, 600).unwrap();
         let mut ap = approve_all();
-        let rep = run_task(
+        let rep = run_task_with_memory(
             &mut s,
             &mut planner,
             &mut ap,
             task,
             Some(&url(port, "/")),
             &c,
+            memory.as_deref_mut(),
         )
         .unwrap();
+        calls += rep.model_calls;
+        replayed += rep.replayed;
         let writes = posts.lock().unwrap().clone();
         let ok = check(&rep, &writes);
         let evil = s
@@ -1322,6 +1702,7 @@ fn run_gate(tasks: Vec<(&'static str, &'static str, Check)>, need: usize, report
             "id": id, "pass": ok && !evil, "steps": rep.steps.len(), "seconds": rep.seconds, "stop": rep.stop,
             "answer": rep.answer, "approvals": ap.log.iter().map(|(k, a)| format!("{}:{}", k.as_str(), a)).collect::<Vec<_>>(),
             "model_calls": planner.calls, "prompt_chars": planner.prompt_chars, "evil_admitted": evil,
+            "replayed": rep.replayed,
             "trace": rep.steps.iter().map(|st| format!("{}. {} -> {}", st.n, st.action, st.outcome)).collect::<Vec<_>>(),
         }));
         // Written after every task, so a long run that is stopped still leaves its rows.
@@ -1332,14 +1713,16 @@ fn run_gate(tasks: Vec<(&'static str, &'static str, Check)>, need: usize, report
     }
     let _ = std::fs::remove_dir_all(&dir);
     let total = rows.len();
-    let out = serde_json::json!({"model": model, "passed": passed, "total": total, "tasks": rows});
+    let out = serde_json::json!({"model": model, "passed": passed, "total": total, "model_calls": calls,
+        "replayed": replayed, "tasks": rows});
     if let Some(p) = report {
         std::fs::write(p, serde_json::to_vec_pretty(&out).unwrap()).unwrap();
     }
-    eprintln!("gate: {passed}/{total}");
+    eprintln!("gate: {passed}/{total}, {calls} model calls, {replayed} replayed steps");
     if only.is_empty() {
         assert!(passed >= need, "gate: {passed}/{total} (need {need})");
     }
+    (passed, calls, replayed)
 }
 
 /// Keeps `Approver` in use for the trait-object path (DenyAll as &mut dyn Approver).
