@@ -25,7 +25,7 @@
 //!                                                          background thread runner (crate::coord_runner, CWF-14):
 //!                                                          runs a kept thread's next turn when mail arrives
 //!   nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME
-//!                      [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files]
+//!                      [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files] [--candidates N] [--candidate-temperature T]
 //!                                                          local-model work loop (crate::work_loop, CWF-10/DEV-10);
 //!                                                          runs ONLY the person-approved check; key from
 //!                                                          NEXUS_WORK_API_KEY
@@ -99,7 +99,7 @@ fn usage() -> &'static str {
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
        \x20\x20nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once] [--max-tokens N] [--show-answer]\n\
-       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files]\n\
+       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files] [--candidates N] [--candidate-temperature T]\n\
      \n\
      options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --channel=NAME          serve MCP to a chat bot on an allowed channel (DEV-20)\n  -h, --help              this text\n"
 }
@@ -833,6 +833,18 @@ fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCod
     };
     // CWF-15: `--warm` resumes each worker's previous KV on nexus-runtime (same answers, less prefill).
     m.warm = more.contains(&"--warm");
+    // ACC-1 (opt-in, accuracy over speed): `--candidates N` (1..8, default 1 = off) asks each failing item for up to
+    // N-1 sampled answers and keeps the first that passes the approved check; `--candidate-temperature T` (0..2).
+    let Some(candidates) = num("--candidates", 1).filter(|n| (1..=claude_rust_core::work_loop::MAX_CANDIDATES).contains(n)) else {
+        eprintln!("nexus-develop: --candidates takes 1..{}", claude_rust_core::work_loop::MAX_CANDIDATES);
+        return ExitCode::from(2);
+    };
+    let Some(candidate_temperature) = opt("--candidate-temperature")
+        .map_or(Some(0.8f32), |v| v.parse::<f32>().ok().filter(|t| t.is_finite() && (0.0..=2.0).contains(t)))
+    else {
+        eprintln!("nexus-develop: --candidate-temperature takes 0..2");
+        return ExitCode::from(2);
+    };
     let spec = claude_rust_core::work_loop::WorkSpec {
         project_id: project,
         goal,
@@ -842,6 +854,8 @@ fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCod
         max_rounds: rounds,
         map_chars,
         whole_files: more.contains(&"--whole-files"),
+        candidates,
+        candidate_temperature,
     };
     match claude_rust_core::work_loop::run(&spec, &mut m, store, cstore, &mut io::stderr()) {
         Ok(rep) => {

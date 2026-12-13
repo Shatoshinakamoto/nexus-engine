@@ -42,6 +42,8 @@ PLAN = {"items": [
 def answer(system, user):
     """Scripted model: plan for the coordinator, files for workers (a planted bug fixed after a failed check)."""
     if "coordinator of a small software project" in system:
+        if "Goal:\nFix lucky.py" in user:
+            return json.dumps({"items": [{"title": "Lucky helper", "files": ["lucky.py"], "instructions": "g() returns 3."}]})
         if "Goal:\nFix stuck.py" in user:
             return json.dumps({"items": [{"title": "Stuck helper", "files": ["stuck.py"], "instructions": "f() returns 2."}]})
         if "Goal:\nRewrite long.py" in user:
@@ -79,7 +81,18 @@ class Fake(http.server.BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(min(n, 1 << 22)))
         system = body["messages"][0]["content"]
         user = body["messages"][1]["content"]
-        PROMPTS.append({"system": system, "user": user})
+        PROMPTS.append({"system": system, "user": user, "temperature": body.get("temperature"), "seed": body.get("seed")})
+        if "Your item: Lucky helper" in user:
+            # ACC-1: greedy answers are wrong; the sampled candidate with seed ending in 2 (third answer) is right.
+            right = body.get("seed") is not None and body["seed"] % 10 == 2
+            out = json.dumps({"choices": [{"message": {"role": "assistant", "content":
+                  "FILE: lucky.py\n```python\ndef g():\n    return %d\n```\n" % (3 if right else 0)}}]}).encode()
+            self.send_response(200)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+            return
         out = json.dumps({"choices": [{"message": {"role": "assistant", "content": answer(system, user)}}]}).encode()
         self.send_response(200)
         self.send_header("content-type", "application/json")
@@ -153,7 +166,7 @@ def main():
         check("three threads: one coordinator, two workers done", len(roles) == 3 and sum(x["role"] == "coordinator" for x in roles) == 1
               and all(x.get("status") == "done" for x in roles if x["role"] == "worker"), [(x["role"], x.get("status")) for x in roles])
 
-        def scenario(name, files, goal, rounds):
+        def scenario(name, files, goal, rounds, *extra):
             d = os.path.join(tmp, name)
             os.makedirs(d)
             for fn, text in files.items():
@@ -167,7 +180,7 @@ def main():
                     c["approvedDigest"] = digest
             json.dump(bd, open(board_path, "w"))
             r2 = run(binary, data, "work", "--project", p2, "--check", c2, "--root", d, "--goal", goal, "--endpoint", endpoint,
-                     "--model", model, "--workers", "1", "--rounds", str(rounds))
+                     "--model", model, "--workers", "1", "--rounds", str(rounds), *extra)
             return d, (json.loads(r2.stdout) if r2.stdout.strip() else {}), r2.stderr
 
         _, r2, log2 = scenario("stuck", {"check.py": "from stuck import f\nassert f() == 2\n"}, "Fix stuck.py so check.py passes.", 3)
@@ -185,6 +198,22 @@ def main():
         check("DEV-10 delta repair: a whole rewrite of a file shown only as outline is refused, the worker is told, round 2 EDIT passes",
               r4.get("passed") and r4.get("rounds") == 2 and r4.get("editsApplied") == 1 and after4 == filler.replace("return 1\n", "return 2\n")
               and any("too long to rewrite whole" in w for w in r4.get("refusedWrites") or []), [r4, log4[-300:]])
+        # ACC-1 (opt-in): with --candidates 3 one round is enough, the failing candidate is rolled back and the
+        # passing one kept; without it the same scripted model never passes in one round.
+        d5, r5, log5 = scenario("lucky-off", {"check.py": "from lucky import g\nassert g() == 3\n"}, "Fix lucky.py so check.py passes.", 1)
+        check("ACC-1 off by default: one greedy round fails", not r5.get("passed") and r5.get("candidateCalls") == 0, [r5, log5[-300:]])
+        n_before = len(PROMPTS)
+        d6, r6, log6 = scenario("lucky-on", {"check.py": "from lucky import g\nassert g() == 3\n"}, "Fix lucky.py so check.py passes.", 1,
+                                "--candidates", "3", "--candidate-temperature", "0.7")
+        sampled = [p for p in PROMPTS[n_before:] if p.get("seed") is not None]
+        check("ACC-1 --candidates 3: second extra candidate passes in round 1, kept on disk",
+              r6.get("passed") and r6.get("rounds") == 1 and r6.get("candidateCalls") == 2 and r6.get("candidateWins") == 1
+              and "return 3" in open(os.path.join(d6, "lucky.py")).read() and "candidate 3 check passed" in log6, [r6, log6[-400:]])
+        check("ACC-1 candidates are sampled at the asked temperature with distinct seeds",
+              len(sampled) == 2 and all(p["temperature"] == 0.7 for p in sampled) and len({p["seed"] for p in sampled}) == 2, sampled)
+        r7 = run(binary, data, "work", "--project", pj, "--check", ck, "--root", d6, "--goal", "g", "--endpoint", endpoint,
+                 "--model", model, "--candidates", "9")
+        check("ACC-1 --candidates above 8 is refused (usage 2)", r7.returncode == 2 and "1..8" in r7.stderr, r7.stderr[-200:])
     finally:
         srv.shutdown()
         shutil.rmtree(tmp, ignore_errors=True)
