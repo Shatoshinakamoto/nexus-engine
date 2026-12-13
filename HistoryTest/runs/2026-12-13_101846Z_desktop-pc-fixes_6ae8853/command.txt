@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0; (cd claude-rust && cargo test -q -p claude-rust-core --lib 2>&1 | tail -3 && cargo clippy -q -p claude-rust --bins 2>&1 | grep -cE "^(warning|error)" || true); cargo test -q -p nexus-runtime --lib -- doc_convert catdb 2>&1 | tail -2; cargo test -q -p nexus-runtime --test nti1_html_json 2>&1 | tail -2

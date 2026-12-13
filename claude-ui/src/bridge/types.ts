@@ -1030,6 +1030,13 @@ export interface Bridge extends HubBridgeParts {
     pack(id: string, opts: { signatures?: boolean; format?: "md" | "xml" }): Promise<
       { ok: true; text: string; files: number; leftOut: number; tokens: number; redactions: number; sha256: string; signatures: boolean; bytes: number } | WorkspaceFail
     >;
+    /**
+     * NTI-PC-7: the same pack, written where the person chooses in the native "Save as" dialog (the page never
+     * names a path). `cancelled` when the person closed the dialog; `saved` is the chosen file name.
+     */
+    savePack(id: string, opts: { signatures?: boolean; format?: "md" | "xml" }): Promise<
+      { ok: true; cancelled: true } | { ok: true; cancelled?: undefined; saved: string; bytes: number; sha256: string } | WorkspaceFail
+    >;
   };
   /**
    * Connections to other services (desktop plan P26). Adding one, or changing its address or key, asks in a native

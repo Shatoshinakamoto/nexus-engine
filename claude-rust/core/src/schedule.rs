@@ -184,6 +184,9 @@ impl ScheduleStore {
 
     /// All schedules (an absent file is an empty list; a broken one is an error, never silently replaced).
     pub fn load(&self) -> Result<Vec<Schedule>, String> {
+        // SECURITY: on Windows a file another account wrote is refused and ours is re-locked before reading
+        // (NTI-PC-63; CWE-732, CWE-345).
+        lock_existing(&self.path)?;
         match crate::fsutil::read_bytes_capped(&self.path, MAX_FILE) {
             Ok(Some(b)) => {
                 let v: Value = serde_json::from_slice(&b).map_err(|_| "the schedules file is damaged".to_string())?;
@@ -204,7 +207,9 @@ impl ScheduleStore {
         let v = json!({"version": 1, "schedules": all.iter().map(Schedule::to_json).collect::<Vec<_>>()});
         let body = serde_json::to_vec_pretty(&v).map_err(|e| e.to_string())?;
         crate::fsutil::write_file_atomic(&self.path, &body)
-            .map_err(|_| "the schedules file could not be written".to_string())
+            .map_err(|_| "the schedules file could not be written".to_string())?;
+        // SECURITY: fail closed when the new file cannot be made owner-only (NTI-PC-63; CWE-732, NIST AC-6).
+        lock_written(&self.path)
     }
 
     /// Adds a schedule (first run at `now + every` unless `run_now`). Returns its id.
@@ -298,6 +303,55 @@ impl ScheduleStore {
     }
 }
 
+/// Windows: before `schedules.json` is read, refuse it when another standard account owns it, then replace its
+/// DACL with one owner-only entry. Elsewhere: nothing (the file is written 0600 inside a 0700 folder).
+///
+/// A missing file is fine (no schedules yet).
+///
+/// # Security
+/// NTI-PC-63 finding 1: under `--nexus-data-dir` on a shared drive the file inherited
+/// `Authenticated Users: Modify`; another account could add a task that later runs as the person (CWE-732).
+/// A file planted by that account is owned by it and is refused (CWE-345); our own file is re-locked so an
+/// older, wide ACL is fixed on the next load.
+#[cfg(windows)]
+fn lock_existing(path: &Path) -> Result<(), String> {
+    match std::fs::symlink_metadata(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        // Links and other errors are refused by read_bytes_capped right after.
+        Err(_) => return Ok(()),
+        Ok(m) if !m.is_file() => return Ok(()),
+        Ok(_) => {}
+    }
+    match crate::winacl::owned_by_current_user(path) {
+        Ok(true) => {}
+        Ok(false) => {
+            return Err(
+                "the schedules file belongs to another account; it was not used. Remove it if you did not \
+                        make it"
+                    .into(),
+            )
+        }
+        Err(_) => return Err("the owner of the schedules file could not be checked".into()),
+    }
+    crate::winacl::restrict_to_owner(path).map_err(|_| "the schedules file could not be made private".to_string())
+}
+
+#[cfg(not(windows))]
+fn lock_existing(_path: &Path) -> Result<(), String> {
+    Ok(())
+}
+
+/// Windows: replace the DACL of a just-written `schedules.json` with one owner-only entry.
+#[cfg(windows)]
+fn lock_written(path: &Path) -> Result<(), String> {
+    crate::winacl::restrict_to_owner(path).map_err(|_| "the schedules file could not be made private".to_string())
+}
+
+#[cfg(not(windows))]
+fn lock_written(_path: &Path) -> Result<(), String> {
+    Ok(())
+}
+
 /// Approver for runs with nobody at the terminal: every question is answered "no" and kept for the run record.
 #[derive(Default)]
 pub struct Unattended {
@@ -319,6 +373,22 @@ impl Approver for Unattended {
             ));
         }
         false
+    }
+
+    fn refused_by_rule(&mut self, argv_json: &str, why: &str) {
+        // NTI-PC-63 finding 2: a command the rules refused without asking (e.g. `["cmd","/c",...]`) is listed in
+        // the run record too, so the person sees everything the scheduled run tried. Bounded like `ask`
+        // (CWE-400); the text is the model's argv, so it is cut to 300 chars and only ever shown, never run.
+        if self.asked.len() < 50 {
+            self.asked.push(crate::develop::tail_text(
+                format!("Refused by rule: {argv_json} ({why})")
+                    .chars()
+                    .take(300)
+                    .collect::<String>()
+                    .as_bytes(),
+                300,
+            ));
+        }
     }
 }
 
@@ -439,6 +509,42 @@ mod tests {
         st.remove(&id).unwrap();
         assert!(st.load().unwrap().is_empty());
         assert!(st.remove(&id).is_err());
+    }
+
+    /// NTI-PC-63 finding 2: commands refused by rule (no question asked) are in the run record too.
+    #[test]
+    fn commands_refused_by_rule_are_recorded_as_unanswered() {
+        let proj = tmp();
+        let spec = AgentSpec {
+            task: "write b.txt".into(),
+            root: proj.clone(),
+            mode: Mode::parse("ask").unwrap(),
+            max_steps: 4,
+            project_id: None,
+            command_timeout_secs: 30,
+            check: vec![],
+            show_answers: false,
+            sandbox: Sandbox::Off,
+            allow_net: false,
+            persona: None,
+            plan_files: false,
+            challenge: None,
+        };
+        let mut ap = Unattended::default();
+        let mut m = Script(vec![
+            "RUN: [\"cmd\", \"/c\", \"echo hi> b.txt\"]".into(),
+            "RUN: [\"sh\", \"-c\", \"echo hi > b.txt\"]".into(),
+            "RUN: [\"node\", \"w.mjs\"]".into(),
+            "DONE: gave up".into(),
+        ]);
+        let _ = agent_cli::run(&spec, &mut m, &mut ap, None, &mut std::io::sink());
+        assert!(!proj.join("b.txt").exists());
+        let all = ap.asked.join("\n");
+        assert!(all.contains("Refused by rule: [\"cmd\",\"/c\""), "{all}");
+        assert!(all.contains("Refused by rule: [\"sh\",\"-c\""), "{all}");
+        // The asked-and-refused command is still there as before.
+        assert!(all.contains("\"node\",\"w.mjs\""), "{all}");
+        assert_eq!(ap.asked.len(), 3, "{all}");
     }
 
     #[test]

@@ -288,6 +288,34 @@ fn is_approval_id(id: &str) -> bool {
         })
 }
 
+/// File name stem for a saved pack: the folder's name with only ASCII letters, digits, `.`, `_` and `-` kept, at
+/// most 60 characters, never empty and never starting with a dot.
+///
+/// Security: the name is only a suggestion in the "Save as" dialog, but it is still kept to a plain file name so
+/// it can hold no path separators, control characters or a hidden-file dot (CWE-22, CWE-150).
+fn pack_file_stem(name: &str) -> String {
+    let s: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .take(60)
+        .collect();
+    let s = s
+        .trim_start_matches(['.', '-'])
+        .trim_end_matches('-')
+        .to_string();
+    if s.is_empty() {
+        "project".into()
+    } else {
+        s
+    }
+}
+
 fn field<'a>(payload: &'a Value, key: &str) -> Option<&'a Value> {
     payload.as_object().and_then(|m| m.get(key))
 }
@@ -1288,6 +1316,51 @@ impl Bridge {
             );
         }
         let redactions: usize = packed.files.iter().map(|f| f.redactions).sum();
+        // NTI-PC-7 (2026-12-13): `save: true` asks where to save with the native "Save as" dialog and writes the
+        // same bytes there; before, the page made a browser download that landed in Downloads with no choice.
+        if field(p, "save").and_then(Value::as_bool).unwrap_or(false) {
+            let ext = if format == Some(crate::pack::PackFormat::Xml) {
+                "xml"
+            } else {
+                "md"
+            };
+            let name = format!("{}-pack.{ext}", pack_file_stem(&w.name));
+            // SECURITY: the person picks the place in an OS dialog; the page never names a path (CWE-22, CWE-73).
+            let Some(target) = self.deps.approvals.dialog().pick_save_path(&name).await else {
+                return Ok(json!({ "ok": true, "cancelled": true }));
+            };
+            let bytes = text.into_bytes();
+            let len = bytes.len();
+            let to = target.clone();
+            let written =
+                blocking(move || Ok(crate::fsutil::write_file_atomic(&to, &bytes))).await?;
+            let saved_name = target
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            if written.is_err() {
+                return Ok(
+                    json!({ "ok": false, "error": "The pack could not be written there.", "code": "E_IO" }),
+                );
+            }
+            self.audit(NewAuditEntry {
+                action: "workspace.pack".into(),
+                target: w.name.clone(),
+                decision: "allowed".into(),
+                detail: format!(
+                    "saved as {}: {} files, {} left out, {} redactions",
+                    clean_text(&saved_name, 120),
+                    packed.files.len(),
+                    packed.left_out.len(),
+                    redactions
+                ),
+                digest: NO_DIGEST.into(),
+            })
+            .await;
+            return Ok(
+                json!({ "ok": true, "saved": saved_name, "bytes": len, "sha256": packed.sha256 }),
+            );
+        }
         self.audit(NewAuditEntry {
             action: "workspace.pack".into(),
             target: w.name.clone(),
@@ -4985,6 +5058,53 @@ mod tests {
             log.contains("workspace.pack") && !log.contains("pub fn a"),
             "{log}"
         );
+        // NTI-PC-7: `save: true` opens "Save as" with a clean suggested name; cancel writes nothing; a chosen path
+        // gets the same bytes, and the reply carries no text.
+        let cancelled = s
+            .ok(
+                "workspace.pack",
+                json!({"id": ws, "signatures": true, "save": true}),
+            )
+            .await;
+        assert_eq!(cancelled["cancelled"], json!(true), "{cancelled}");
+        let names = s.dialog.save_names.lock().unwrap().clone();
+        assert_eq!(names, vec!["proj-pack.md".to_string()]);
+        let out = s.dir.join("chosen-pack.md");
+        *s.dialog.picks.lock().unwrap() = Some(vec![out.clone()]);
+        let saved = s
+            .ok(
+                "workspace.pack",
+                json!({"id": ws, "signatures": true, "save": true}),
+            )
+            .await;
+        assert_eq!(
+            (saved["ok"].clone(), saved["saved"].clone()),
+            (json!(true), json!("chosen-pack.md")),
+            "{saved}"
+        );
+        assert!(saved.get("text").is_none());
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), want);
+        let xml = s
+            .ok(
+                "workspace.pack",
+                json!({"id": ws, "format": "xml", "save": true}),
+            )
+            .await;
+        assert_eq!(xml["ok"], json!(true));
+        assert_eq!(
+            s.dialog.save_names.lock().unwrap().last().unwrap(),
+            "proj-pack.xml"
+        );
+    }
+
+    #[test]
+    fn pack_file_stems_are_plain_file_names() {
+        assert_eq!(pack_file_stem("my app"), "my-app");
+        assert_eq!(pack_file_stem("../../etc"), "etc");
+        assert_eq!(pack_file_stem(".hidden"), "hidden");
+        assert_eq!(pack_file_stem("a\\b/c:d\u{7}"), "a-b-c-d");
+        assert_eq!(pack_file_stem("..."), "project");
+        assert_eq!(pack_file_stem(&"x".repeat(200)).len(), 60);
     }
 
     /// Teach a file (NTI-75): a picked document goes to the runtime's catdb `teach` with `document` + `name`; bad
@@ -5044,7 +5164,8 @@ mod tests {
         }
         let r = s.ok("catdb.teachFile", ok).await;
         assert!(
-            r["error"].as_str().unwrap().contains("document_needs_ocr"),
+            // NTI-PC-7: the runtime's code is shown in plain words, not as `document_needs_ocr`.
+            r["error"].as_str().unwrap().contains("no text layer"),
             "{r}"
         );
         let log: String = s

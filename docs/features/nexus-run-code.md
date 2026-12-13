@@ -61,8 +61,11 @@ None new. Needs `python3`, `node` or `sh` on the machine, and bubblewrap on Linu
   `nexus run-code` and the desktop **Run in sandbox** button refuse with `--sandbox on` (the desktop always uses
   on), and nothing is asked. `--sandbox off` still runs, with **no isolation**, for code you would run yourself.
   Real isolation (AppContainer, or a restricted token plus a firewall rule) is row `NTI-109`.
-- On Windows, Python blocks start with the `py -3 -I` launcher (`python3` is often the Microsoft Store alias, exit
-  9009) and shell blocks are refused (no `sh`).
+- On Windows, Python blocks start with the first interpreter that answers a 10-second probe
+  (`-c "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)"`): `py -3 -I`, then `python -I`, then
+  `python3 -I` (NTI-PC-64b, 2026-12-13: the PC's `py -3` picked a registered Python 3.15 in a deleted temp folder
+  and exited 101; `python3` is often the Microsoft Store alias, exit 9009). The probe is a fixed program and fixed
+  arguments, no shell and no block text. Shell blocks are refused (no `sh`).
 - macOS Seatbelt path untested here.
 
 ## 7. Troubleshooting
@@ -73,8 +76,12 @@ None new. Needs `python3`, `node` or `sh` on the machine, and bubblewrap on Linu
 | `this computer has no sandbox that keeps untrusted code away from your files and the network` (Windows) | expected until `NTI-109`; use `--sandbox off` only for code you would run yourself |
 | `with code on standard input there is no terminal to ask` | read the block, then add `--yes` |
 | `N runnable blocks found; pick one with --block 1..N` | pass `--block` |
+| `no working Python 3 was found (tried py -3, python, python3)` (Windows) | install Python from python.org, or run `py --list` and remove the broken entry |
 
 ## 8. Test evidence
+
+- `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9`: `a_broken_py_launcher_falls_back_to_the_next_python` (NTI-PC-64b; the Windows probe itself is PC check
+  `NTI-PC-64b`).
 
 - `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`: runs after `--yes`, not run without a terminal, sandboxed
   block cannot write outside its folder.

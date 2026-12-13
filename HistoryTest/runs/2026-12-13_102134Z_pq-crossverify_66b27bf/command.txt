@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+scripts/research/nti106_pc_crossverify.sh target/debug/nexus-embodb /tmp/ntiwork/pc106.2tTC/x

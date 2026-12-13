@@ -1,0 +1,11 @@
+id: 2026-12-13_102134Z_pq-crossverify_66b27bf
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: 66b27bf183095ca4e1ada5ee40ffbf6437a4a23f
+machine: cloud

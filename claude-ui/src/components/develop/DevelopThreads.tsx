@@ -907,10 +907,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setEditFrom(i);
   };
 
-  // A chat started from the project home or a prompt card sends its first message once, when it opens.
+  // A chat started from the project home or a prompt card sends its first message once, when it opens; one started
+  // from the Agents library only fills the message box (NTI-PC-7), so nothing goes to a model until the person
+  // picks one and presses Send.
   useEffect(() => {
     if (!thread || !pendingPrompt || pendingPrompt.threadId !== thread.id) return;
     clearPending();
+    if (pendingPrompt.insertOnly) {
+      setText(pendingPrompt.text);
+      return;
+    }
     void send(pendingPrompt.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.id, pendingPrompt]);

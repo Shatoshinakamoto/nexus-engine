@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3ad2370d9e10bab0e3db285bdbc5364791e54b44d4d34cd4a7cb2e3d2aaf940c",
+   "size": 1758
+  },
+  "command.txt": {
+   "sha256": "e563dd2f0752aa33dd1337e525672d162503e9c975b7141ad75bfc0e98c8356c",
+   "size": 462
+  },
+  "environment.md": {
+   "sha256": "96772ab7364a0a7afd05d4d7f9fed5147a87de27ecfd41f7517e22ccb70ca19d",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "cf53fb9af764aa593d400af499eb90a2da04fc7e985a4107af683907cde91eb9",
+   "size": 370
+  },
+  "results/summary.txt": {
+   "sha256": "f02e44be3c7d587fa407bff47ef9fd6d0a74981289151d56ce17cc43743cadb8",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87ba1182a5968c92189d326ae60468bae4a10025fd89d544054a91f8ec6fc1a7",
+  "run_id": "2026-12-13_101658Z_claude-ui_6ae8853"
+ },
+ "run": {
+  "area": "desktop-pc-fixes",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6ae8853df43284c48838aa7a943af1612688991c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T10:18:46Z",
+  "dirty": true,
+  "duration_s": 42.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_101846Z_desktop-pc-fixes_6ae8853",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 608,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-7 fixes: pack Save as (workspace.pack save), plain teach refusals, Markdown teach in the runtime",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

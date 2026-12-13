@@ -94,6 +94,11 @@ pub const NATIVE_LABELS: &[&str] = &["html", "htm", "xhtml", "json"];
 pub const HTML_CONVERTER_ID: &str = "nexus-html-1";
 /// Converter id recorded next to JSON converted natively.
 pub const JSON_CONVERTER_ID: &str = "nexus-json-1";
+/// Plain-text formats that are already Markdown or text and need no conversion at all (NTI-PC-7, 2026-12-13: the
+/// desktop "Teach a file" offered `.md`, but the catdb teach route refused it as `unsupported_format`).
+pub const PLAIN_LABELS: &[&str] = &["md", "markdown", "txt"];
+/// Converter id recorded next to plain text and Markdown taken as they are.
+pub const PLAIN_CONVERTER_ID: &str = "nexus-text-1";
 
 /// Finds `label` in `list`, compared case-insensitively. Labels longer than 8 bytes or with non-ASCII bytes are
 /// refused before any comparison (CWE-20).
@@ -126,6 +131,51 @@ pub fn native_label(label: &str) -> Option<&'static str> {
 pub fn native_label_for_name(name: &str) -> Option<&'static str> {
     let (_, ext) = name.rsplit_once('.')?;
     native_label(ext)
+}
+
+/// NTI-PC-7: the plain-text label a file name implies (`md`, `markdown`, `txt`), if any.
+pub fn plain_label_for_name(name: &str) -> Option<&'static str> {
+    let (_, ext) = name.rsplit_once('.')?;
+    pick_label(PLAIN_LABELS, ext)
+}
+
+/// NTI-PC-7: takes a Markdown or plain-text document as it is (UTF-8, invalid sequences replaced, a leading
+/// byte-order mark dropped), with the same size, emptiness and control-character rules as [`convert_native`].
+///
+/// # Returns
+/// The text with provenance [`PLAIN_CONVERTER_ID`], or a `docconv-` refusal code.
+///
+/// # Security
+/// No parser runs at all; input is capped before decoding (CWE-400), control characters (terminal escapes, CR
+/// for forged log lines) are stripped (CWE-150, CWE-117) and an over-size result is refused, never cut.
+pub fn convert_plain(bytes: &[u8], label: &str) -> Result<Converted, String> {
+    let label =
+        pick_label(PLAIN_LABELS, label).ok_or_else(|| "docconv-unsupported-format".to_string())?;
+    if bytes.is_empty() {
+        return Err("docconv-empty-input".into());
+    }
+    if bytes.len() > MAX_INPUT_BYTES {
+        return Err(format!(
+            "docconv-too-large:{}>{}",
+            bytes.len(),
+            MAX_INPUT_BYTES
+        ));
+    }
+    let input_sha256 = sha256_hex(bytes);
+    let body = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let clean = strip_controls(&String::from_utf8_lossy(body));
+    if clean.trim().is_empty() {
+        return Err("docconv-empty".into());
+    }
+    if clean.len() > MAX_MARKDOWN_BYTES {
+        return Err("docconv-output-too-large".into());
+    }
+    Ok(Converted {
+        markdown: clean,
+        label,
+        converter: PLAIN_CONVERTER_ID,
+        input_sha256,
+    })
 }
 
 /// NTI-1: converts an HTML or JSON document to Markdown in this process (no helper, every platform).
@@ -863,6 +913,25 @@ mod tests {
             None
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn plain_text_and_markdown_are_taken_as_they_are() {
+        assert_eq!(plain_label_for_name("Notes.MD"), Some("md"));
+        assert_eq!(plain_label_for_name("a.txt"), Some("txt"));
+        assert_eq!(plain_label_for_name("a.docx"), None);
+        let c = convert_plain(b"\xEF\xBB\xBF# Title\r\n\x1b[31mred\n", "md").unwrap();
+        assert_eq!(c.markdown, "# Title\n[31mred\n");
+        assert_eq!((c.label, c.converter), ("md", PLAIN_CONVERTER_ID));
+        assert_eq!(convert_plain(b"", "md").unwrap_err(), "docconv-empty-input");
+        assert_eq!(
+            convert_plain(b" \n\x07", "txt").unwrap_err(),
+            "docconv-empty"
+        );
+        assert_eq!(
+            convert_plain(b"x", "docx").unwrap_err(),
+            "docconv-unsupported-format"
+        );
     }
 
     #[test]

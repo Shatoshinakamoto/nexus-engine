@@ -99,6 +99,11 @@ nexus-catdb --db roles.catdb roles eval --tasks my_tasks.jsonl --mode search --k
 
 All flags are listed in [`commands/nexus-catdb.md`](../commands/nexus-catdb.md).
 
+**NEXUS Desktop.** Develop › Agents & swarm › Agents library › **Use in Develop** opens a new chat with the wrapped
+profile in the message box. Nothing is sent: read it, pick a model, add your task and press **Send** (PC check
+`NTI-PC-7`, 2026-12-13: it used to send at once, and with no model chosen the chat failed with
+`upstream /api/chat returned HTTP 404`).
+
 ## 5. Dependencies
 
 No new crates or packages. The importer uses crates `nexus-catdb` already depends on (`serde`, `serde_json`, `sha2`,
@@ -157,3 +162,4 @@ files and a scan found no hidden or bidi characters (2026-12-12).
   numbers above were recorded (the buggy version measured 66% top-1, 74% in suggestions).
 - [`HistoryTest/runs/2026-12-12_221749Z_nti76-routing_1dd1e7a`](../../HistoryTest/runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md) (fail: gate not met): `NTI-76` held-out routing study.
 - `HistoryTest/runs/2026-12-12_215757Z_roster-followups_1dd1e7a` (pass): `NTI-57` persona gate, `NTI-56` bridge and UI tests.
+- `HistoryTest/runs/2026-12-13_101658Z_claude-ui_6ae8853` (pass): "Use in Develop" only fills the message box (`roster.test.ts`), UI smoke 253/253.

@@ -1731,6 +1731,14 @@ export function createMockBridge(): Bridge {
         const tokens = Math.ceil(text.length / 4);
         return delay({ ok: true as const, text, files: paths.length, leftOut: 0, tokens, redactions: 0, sha256: await webSha256Hex(text), signatures: !!opts.signatures, bytes: text.length }, 200);
       },
+      async savePack(id, opts) {
+        // Preview: the browser has no "Save as" dialog the page can drive, so the demo reports the name the app
+        // would suggest and writes nothing.
+        const f = demoFolder(id);
+        if (!f) return delay(notAttached());
+        const text = `# Pack of ${f.info.name} (browser preview: not a real pack)\n`;
+        return delay({ ok: true as const, saved: `${f.info.name}-pack.${opts.format === "xml" ? "xml" : "md"}`, bytes: text.length, sha256: await webSha256Hex(text) }, 200);
+      },
     },
     // Connections in the demo: kept in memory; "save" and "setEnabled" stand in for the native dialogs.
     connections: {

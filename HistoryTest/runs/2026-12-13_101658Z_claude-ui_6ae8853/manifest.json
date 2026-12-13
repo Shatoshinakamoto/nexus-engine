@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "87b877fc9b4f8a38c18765ab394ac6ee8c982a25179739318988ac2574e0a44b",
+   "size": 1723
+  },
+  "command.txt": {
+   "sha256": "d473353ecaf340bbe0a8a27266782416132b31fce7c0465a7dddeb53b374231b",
+   "size": 406
+  },
+  "environment.md": {
+   "sha256": "9861120798ef6df17401eebbe6692cff0f48db3d26810ac7514f06210a8a066b",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "bd91d13bc9096e077887d642fd57e5e01701e833963847b45925ac01c2ef92d7",
+   "size": 270
+  },
+  "results/summary.txt": {
+   "sha256": "b4dada96948c42caebd1ebd3f291233012109b9939084c05025b78e911bd23e8",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "504821fd0eabfa20f1faffff474b614260316d2d0ceee388f529796889d2cdec",
+  "run_id": "2026-12-13_100205Z_claude-rust_f9ffbf9"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6ae8853df43284c48838aa7a943af1612688991c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T10:16:58Z",
+  "dirty": true,
+  "duration_s": 97.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_101658Z_claude-ui_6ae8853",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-7 desktop fixes: pack Save as, Use in Develop inserts only",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

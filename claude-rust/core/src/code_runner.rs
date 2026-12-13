@@ -54,7 +54,8 @@ impl Lang {
         match self {
             // -I: isolated mode (no user site, no PYTHON* variables, script folder not trusted for imports).
             // NTI-PC-64: on Windows `python3` is often the Microsoft Store alias (exit 9009); the `py` launcher that
-            // python.org installs picks the real interpreter.
+            // python.org installs picks the real interpreter. NTI-PC-64b: the launcher can pick a registered Python
+            // whose folder was deleted (exit 101), so `run` probes the candidates first (`windows_python`).
             Lang::Python if cfg!(windows) => ("main.py", vec!["py".into(), "-3".into(), "-I".into()]),
             Lang::Python => ("main.py", vec!["python3".into(), "-I".into()]),
             Lang::JavaScript => ("main.mjs", vec!["node".into()]),
@@ -67,6 +68,59 @@ impl Lang {
             Lang::Python => "python",
             Lang::JavaScript => "javascript",
             Lang::Shell => "sh",
+        }
+    }
+}
+
+/// Windows Python candidates in order (NTI-PC-64b): the python.org launcher, then a `python` / `python3` on PATH.
+/// The Microsoft Store alias fails the probe (exit 9009), and so does a launcher entry whose folder is gone (101).
+pub const WINDOWS_PYTHONS: &[&[&str]] = &[&["py", "-3", "-I"], &["python", "-I"], &["python3", "-I"]];
+
+/// Seconds one interpreter probe may take.
+const PROBE_SECS: u64 = 10;
+
+/// The first candidate whose probe succeeds, as an owned argv (interpreter and its flags, without the file name).
+///
+/// `probe` gets the candidate's argv and returns true when it can run Python 3. Pure, so tests can drive it.
+pub fn pick_python(candidates: &[&[&str]], probe: &dyn Fn(&[&str]) -> bool) -> Option<Vec<String>> {
+    candidates
+        .iter()
+        .find(|c| probe(c))
+        .map(|c| c.iter().map(|a| a.to_string()).collect())
+}
+
+/// Runs `argv -c "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)"` and reports exit 0 within
+/// [`PROBE_SECS`].
+///
+/// # Security
+/// A fixed program with fixed arguments, no model text and no shell (CWE-78); stdin/stdout/stderr are closed;
+/// a probe that hangs is killed after the time limit (CWE-400).
+fn probe_interpreter(argv: &[&str]) -> bool {
+    let Some((prog, args)) = argv.split_first() else {
+        return false;
+    };
+    let child = std::process::Command::new(prog)
+        .args(args)
+        .args(["-c", "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+    let Ok(mut child) = child else {
+        return false;
+    };
+    let start = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) if start.elapsed().as_secs() < PROBE_SECS => {
+                std::thread::sleep(std::time::Duration::from_millis(50))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return false;
+            }
         }
     }
 }
@@ -133,6 +187,11 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
     }
     // Resolve the sandbox before asking, so the question says what protects the person.
     let (file, mut argv) = req.lang.command();
+    if cfg!(windows) && req.lang == Lang::Python {
+        argv = pick_python(WINDOWS_PYTHONS, &probe_interpreter).ok_or(
+            "no working Python 3 was found (tried `py -3`, `python`, `python3`); install Python from python.org",
+        )?;
+    }
     argv.push(file.to_string());
     let name = crate::rng::random_hex(12).map_err(|e| e.to_string())?;
     let dir = std::env::temp_dir().join(format!("nexus-run-{name}"));
@@ -232,6 +291,28 @@ mod tests {
         fn ask(&mut self, _q: &str, _d: &str) -> bool {
             self.1 += 1;
             self.0
+        }
+    }
+
+    /// NTI-PC-64b: a broken `py -3` (exit 101, registered Python in a deleted folder) falls back to `python`.
+    #[test]
+    fn a_broken_py_launcher_falls_back_to_the_next_python() {
+        let broken_py = |a: &[&str]| a[0] != "py";
+        assert_eq!(
+            pick_python(WINDOWS_PYTHONS, &broken_py),
+            Some(vec!["python".to_string(), "-I".to_string()])
+        );
+        let only_python3 = |a: &[&str]| a[0] == "python3";
+        assert_eq!(
+            pick_python(WINDOWS_PYTHONS, &only_python3),
+            Some(vec!["python3".to_string(), "-I".to_string()])
+        );
+        assert_eq!(pick_python(WINDOWS_PYTHONS, &|_: &[&str]| false), None);
+        assert_eq!(pick_python(WINDOWS_PYTHONS, &|_: &[&str]| true).unwrap()[0], "py");
+        // The real probe: a missing program is not a Python; this machine's python3 is (Linux CI).
+        assert!(!probe_interpreter(&["nexus-no-such-python-xyz"]));
+        if cfg!(unix) {
+            assert!(probe_interpreter(&["python3", "-I"]));
         }
     }
 

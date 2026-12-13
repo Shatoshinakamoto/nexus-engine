@@ -162,3 +162,7 @@ No new crate entered Cargo.lock: `nexus-pq-sign` is a workspace crate built from
 - Run folders: `HistoryTest/runs/2026-12-13_020126Z_pq-sign_8050619` (226 passed),
   `HistoryTest/runs/2026-12-13_020324Z_pq-sign-runtime_8050619` (37 passed) and the dependency scan
   `HistoryTest/runs/2026-12-13_020549Z_pq-sign-osv_8050619`. PC check `NTI-PC-106` (Windows key ACLs, cross-verify).
+- `HistoryTest/runs/2026-12-13_102134Z_pq-crossverify_66b27bf` (pass): `NTI-PC-106` Linux half. The pack signed on the owner's Windows PC (`nti106-pc-signed.zip`,
+  ML-DSA key id `ec291ef696f4bd91`) verifies on Linux with `NEXUS_REQUIRE_PQ=1`; a wrong publisher key
+  (`untrusted_publisher`) and one flipped byte (`bad_pack`) are refused. Script
+  `scripts/research/nti106_pc_crossverify.sh`. The PC half passed 13/13 on 2026-12-13.

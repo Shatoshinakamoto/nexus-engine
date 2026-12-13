@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea5a80046b799ab556fc4a23e36628bf19fca79c921181c16b189f01a08832ec",
+   "size": 1902
+  },
+  "artifacts/pc-public-key.json": {
+   "sha256": "640c389796ec955d2198a9c15ba40fecf4f5ebd649647f3709a717bb72f80034",
+   "size": 153
+  },
+  "command.txt": {
+   "sha256": "f87c27eef2cfe175f66a1041c5f1c5e6013b388ed1680d5abacc57d4d578359e",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "d4e6eceeb232185aa3ee6eb1013edea4d73d7a8361fd03bbeced6d089c18727c",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "dfaf1691b8fb8a29c7b66a22996289ca034b2662ad5a9425e11a882d174435c8",
+   "size": 1175
+  },
+  "results/summary.txt": {
+   "sha256": "01ffd8b97670d31a0a853e591bdb67eab0477ee76d43547c9bc3df59d465fed3",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3cc300ad1673ee7ad1f8be399f13df9aabc4d64569d7e716e30a296a9821b10",
+  "run_id": "2026-12-13_101846Z_desktop-pc-fixes_6ae8853"
+ },
+ "run": {
+  "area": "pq-crossverify",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "66b27bf183095ca4e1ada5ee40ffbf6437a4a23f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T10:21:34Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_102134Z_pq-crossverify_66b27bf",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/pc-public-key.json": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-106 Linux half: PC-signed hybrid embodied pack verifies on Linux",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

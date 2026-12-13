@@ -8,7 +8,8 @@
  * Inputs: `roster.get` (read-only, core/src/roster_bridge.rs). Outputs: a new Develop chat or clipboard text.
  * Security:
  *   - Imported text never changes tool permissions (OWASP LLM01/LLM06, NIST AC-6): "Use in Develop" only calls
- *     `startThread("chat", title, null, prompt)` via lib/roster.ts `useInDevelopPlan`; there is no path from a profile
+ *     `startThread("chat", title, null, prompt, { insertOnly: true })` via lib/roster.ts `useInDevelopPlan` (the
+ *     profile fills the message box and is sent only when the person presses Send, NTI-PC-7); there is no path from a profile
  *     to tools, modes, approvals, connectors or settings. "Tools it asks for" is shown as text with "not granted".
  *   - React text rendering only (CWE-79); division colours pass the `#RRGGBB` allow-list (lib/roster.ts safeColor).
  *   - Flagged profiles (override/tool-grant phrases found at import) carry a visible warning.
@@ -66,7 +67,10 @@ export default function AgentLibrary(props: DevPanelProps) {
     if (!chosen) return;
     // SECURITY: a plain chat with the persona as text; nothing else is passed (lib/roster.ts useInDevelopPlan).
     const plan = useInDevelopPlan(chosen);
-    await props.startThread(plan.kind, plan.title, null, plan.prompt);
+    // NTI-PC-7: the profile goes into the message box, not to the model: the person reads it, picks a model and
+    // presses Send (before, it was sent at once and failed with "upstream /api/chat returned HTTP 404").
+    await props.startThread(plan.kind, plan.title, null, plan.prompt, { insertOnly: true });
+    toast("info", "Agents library", "The profile is in the message box. Pick a model, add your task, then press Send.");
   }, [chosen, props]);
 
   if (error) {

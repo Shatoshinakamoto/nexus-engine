@@ -17,6 +17,38 @@
 ### Tests
 - [`2026-12-13_102437Z_claude-rust_8a7053b`](../HistoryTest/runs/2026-12-13_102437Z_claude-rust_8a7053b/RUN.md) (core 589), [`2026-12-13_102518Z_claude-ui_8a7053b`](../HistoryTest/runs/2026-12-13_102518Z_claude-ui_8a7053b/RUN.md) (UI 593), [`2026-12-13_102536Z_claude-ui_8a7053b`](../HistoryTest/runs/2026-12-13_102536Z_claude-ui_8a7053b/RUN.md) (UI smoke 257), [`2026-12-13_102712Z_runtime_8a7053b`](../HistoryTest/runs/2026-12-13_102712Z_runtime_8a7053b/RUN.md) (runtime direct_load 5).
 
+## 2026-12-13 - NTI-PC-106 cross-verify (Linux half)
+### Added
+- `scripts/research/nti106_pc_crossverify.sh`: verifies a PC-signed hybrid embodied pack on Linux with
+  `NEXUS_REQUIRE_PQ=1`, plus wrong-key and one-byte-tamper refusals.
+### Tests
+- `HistoryTest/runs/2026-12-13_102134Z_pq-crossverify_66b27bf` (pass): the PC-signed pack verifies on Linux.
+## 2026-12-13 - Desktop PC findings: pack Save as, Use in Develop, Teach a file (NTI-PC-7, NTI-PC-56)
+### Fixed
+- Develop › Pack for a model › **Save…** opens the system "Save as" dialog (GTK on Linux, rfd on Windows/macOS) and
+  the app core writes the same bytes there (`workspace.pack` with `save: true`, new `DialogPort::pick_save_path`).
+  The shared download notice now says "File saved" instead of "Settings saved".
+- Agents library › **Use in Develop** puts the profile in the new chat's message box instead of sending it (with no
+  model chosen it failed with `upstream /api/chat returned HTTP 404`).
+- Teach a file: `.md` (and `.markdown`, `.txt` in the runtime) is taught as it is on every platform
+  (`doc_convert::convert_plain`, converter `nexus-text-1`); before, the runtime refused it as `unsupported_format`.
+  Runtime refusal codes (`docconv_unavailable`, `unsupported_format`, ...) are shown in plain words, and the
+  `.docx` refusal on Windows says the converter is Linux-only for now (`NTI-70`).
+### Tests
+- `HistoryTest/runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853`, `HistoryTest/runs/2026-12-13_101658Z_claude-ui_6ae8853` (UI smoke 253/253).
+## 2026-12-13 - PC findings: run-code Python fallback, private schedules file on Windows (NTI-PC-64b, NTI-PC-63)
+### Fixed
+- `nexus run-code` on Windows: Python blocks use the first of `py -3 -I`, `python -I`, `python3 -I` that passes a
+  10-second probe (the PC's `py -3` pointed at a deleted Python 3.15 and exited 101).
+- `nexus schedule` on Windows: `schedules.json` gets an owner-only DACL after each write and before each read; a file
+  owned by another account is refused (it inherited `Authenticated Users: Modify` on A:).
+- Scheduled run records list commands refused by rule without a question (e.g. `["cmd","/c",...]`) as
+  `Refused by rule: ...`; before, only asked-and-refused commands were listed. New `Approver::refused_by_rule` hook
+  (no return value, cannot approve).
+### Added
+- `claude-rust/core/src/winacl.rs` (Windows only; copy of the nexus-pq-sign owner-only ACL code).
+### Tests
+- `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9` (33 pass); Windows code type-checked with clippy for `x86_64-pc-windows-gnu`.
 ## 2026-12-13 - Stage worker permission checks on Windows (NTI-PC-92 follow-up)
 ### Fixed
 - `nexus-runtime stage worker|head` no longer exits 2 on Windows with "permission checks are not implemented on this
