@@ -54,6 +54,19 @@ flowchart LR
   formats, context lengths, tool use, vision, minimum memory) and sampling hints NEXUS has an equivalent for
   (temperature, top-p, top-k, min-p, repeat penalty, each in the My Models range). A `base` that names another
   virtual model is reported, never fetched. Each source opens in Discover's normal variant list.
+- **More model sources (`NTI-118`, `NTI-119`).** Discover has source chips: **Hugging Face**, **ModelScope** and
+  **All sources** (both searched at once in the window and merged by `lib/hubModels.ts` `mergeSourceResults`; rows
+  carry a source badge and the same `owner/name` on two sources stays two rows, because their files can differ).
+  `core/src/model_sources.rs` holds each source's id, label, host allow-list and the kind of digest a file carries;
+  `hub.search`, `hub.repo`, `hub.card`, `hub.fit` and `hub.download` take `source` (absent = Hugging Face; Docker
+  Hub, Ollama and Civitai are known to the download manager but answer "not available in Discover yet" until their
+  rows land). ModelScope (`core/src/source_modelscope.rs`) uses its public OpenAPI search
+  (`/openapi/v1/models`: `search`, `owner`, `filter.library` for the format, `filter.task` for vision/embedding,
+  `filter.custom_tag` for tool use/reasoning, sort) and the repository file list, which gives a SHA-256 for every
+  file; files without one or with an unsafe path are dropped. Downloads use `resolve/master/<file>` and land in
+  `<models>/modelscope/<owner>/<name>` (Hugging Face stays in `<models>/hf`). The download manager now follows
+  redirects itself, checking every hop against the job's source (ModelScope: `modelscope.cn` and subdomains), and
+  every non-Hugging Face file must carry a SHA-256 before it is queued.
 - **Exact fit from the GGUF header (`NTI-97`).** "Check exact fit" on a GGUF variant calls `hub.fit {repo,
   revision, variant, contextLength}`. The shell re-reads the tree, then for each file (each shard of a split set)
   streams only the start of the file (first 1 MiB, doubling while the header needs more, never past 48 MiB) and
@@ -127,6 +140,8 @@ flowchart LR
 | A look-alike link reaches the card | Shell and window both allow only `nexus:` + host `add_mcp` + empty path, no user/password/port/fragment, 16 KiB cap; links are never written to the log | CWE-20, CWE-532 |
 | A hostile GGUF header exhausts memory (`NTI-97`) | Header read capped at 48 MiB; counts, string and array lengths, tensor dims and types checked with the runtime's limits before any allocation; only short ASCII strings and scalars kept; at most 64 shards; context 1 to 1,048,576 | CWE-400, CWE-789, CWE-190 |
 | A model.yaml file exhausts memory or smuggles types (`NTI-117`) | 64 KiB cap; anchors, aliases and tags refused in the event pass before any value is built; depth 32, 20,000 events; one document | CWE-776, CWE-400, CWE-674, CWE-502 |
+| A second source becomes a path to other hosts (`NTI-118`) | The window sends only a source id from a fixed list; each source has its own host allow-list, re-checked before every request and at every redirect hop (redirects followed by hand, at most 5); a Hugging Face address pasted while ModelScope is picked opens on Hugging Face | CWE-918, CWE-601, OWASP API7 |
+| A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
 | A model.yaml or search filter points NEXUS at another host | Only `huggingface` sources, through the repository-id allow-list; publisher names allow-listed and sent as one encoded parameter to the fixed host | CWE-918, CWE-74, CWE-22 |
 | A bad TTL keeps a model resident or unloads at once | TTL 0 (never) or 60 s to 7 days, checked in the shell and again in the runtime (400 otherwise) | CWE-20 |
 
@@ -158,6 +173,9 @@ an assessment.
 9. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
    fill any keys yourself, press Save, then confirm the native dialog. Clicking a `nexus://add_mcp?...` link in a
    browser does the same steps for you up to the card (the browser asks first whether to open NEXUS).
+10. **Other sources.** In Discover pick the **ModelScope** chip (or **All sources**), then search, type
+   `owner/name`, or paste a `https://www.modelscope.cn/models/owner/name` address. Download works as on Hugging
+   Face; the Downloads card shows a ModelScope badge on those jobs.
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
@@ -198,7 +216,9 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 |---|---|
 | "Model search is off" | Settings › Privacy › allow catalog search (the same switch as the existing catalog search). |
 | Download asks for an Offline Mode exception | Offline Mode is on; the dialog lets this one download through; Offline Mode stays on. |
-| Job failed: "did not match the Hub's SHA-256" | The file was corrupted or swapped in transit and was deleted; press Retry. |
+| Job failed: "did not match the SHA-256 that <source> lists" | The file was corrupted or swapped in transit and was deleted; press Retry. |
+| "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
+| A ModelScope repository shows fewer files than its web page | Files without a SHA-256 in ModelScope's list, or with unsafe paths, are hidden on purpose. |
 | Job failed: not enough free space | Free space below the file plus the 2 GiB floor; free space and Retry. |
 | "This repository is gated or private" | NEXUS opens public repositories only; download it on the Hub's terms yourself. |
 | Load returns a TTL error | "Unload after" must be 0 or 1 to 10,080 minutes. |
@@ -221,4 +241,4 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 - Real Hub gate (`claude-rust/core/tests/nti32_real_hub.rs`, ignored by default): Q4_K_M (84 MB) interrupted at
   10.0 MB, manager re-created from saved state, resumed with Range (resumes 1, restarts 0), SHA-256 equal to the
   Hub's; Q2_K with a wrong hash ended failed + `mismatch`, no file left.
-- HistoryTest runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed); NTI-96/97: `HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63` (16/16 files), `HistoryTest/runs/2026-12-12_225014Z_claude-rust-core_3dadf63` (484 passed), `HistoryTest/runs/2026-12-12_225054Z_claude-rust-tauri_3dadf63` (desktop build + 15 passed), `HistoryTest/runs/2026-12-12_225118Z_claude-ui_3dadf63` (509 passed).
+- HistoryTest runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed); NTI-96/97: `HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63` (16/16 files), `HistoryTest/runs/2026-12-12_225014Z_claude-rust-core_3dadf63` (484 passed), `HistoryTest/runs/2026-12-12_225054Z_claude-rust-tauri_3dadf63` (desktop build + 15 passed), `HistoryTest/runs/2026-12-12_225118Z_claude-ui_3dadf63` (509 passed). NTI-118/119: `HistoryTest/runs/2026-12-13_062909Z_nti119-real-modelscope_6964edd` (real ModelScope gate: search, 49 MB GGUF SHA-256 matched, wrong digest refused), `HistoryTest/runs/2026-12-13_062919Z_nti32-real-hub_6964edd` (Hugging Face gate 2/2 after the redirect change), `HistoryTest/runs/2026-12-13_062931Z_claude-rust-core_6964edd` (549 passed), `HistoryTest/runs/2026-12-13_063007Z_claude-ui_6964edd` (575 passed).

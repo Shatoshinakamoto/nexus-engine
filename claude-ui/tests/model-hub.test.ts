@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAPABILITY_OPTIONS, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
+import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
 import { cpuText, memText, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
@@ -208,4 +208,28 @@ test("NTI-116/117: capability choices match the shell, model.yaml facts line, de
   const y = await hub.modelYaml("model: qwen/qwen3-8b\nbase:\n  - key: k\n    sources:\n      - type: huggingface\n        user: lmstudio-community\n        repo: Qwen3-8B-GGUF\n");
   assert.ok(y.ok && y.sources[0].repo === "lmstudio-community/Qwen3-8B-GGUF");
   assert.equal((await hub.modelYaml("model: nope\n")).ok, false);
+});
+
+test("NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source", async () => {
+  // Same ids the shell accepts in Discover (claude-rust/core/src/hub_bridge.rs source_arg).
+  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "modelscope"]);
+  assert.equal(sourceLabel(undefined), "Hugging Face");
+  assert.equal(sourceLabel("modelscope"), "ModelScope");
+  assert.equal(sourceLabel("other"), "other");
+  const hub = createMockHub().hub;
+  const r = await hub.search("nomic", "gguf", "downloads", { source: "modelscope" });
+  assert.ok(r.ok && r.items.length > 0 && r.items.every((i) => i.source === "modelscope" && i.url.startsWith("https://www.modelscope.cn/models/")));
+  const o = await hub.search("Qwen/Qwen3-0.6B-GGUF", "gguf", "downloads", { source: "modelscope" });
+  assert.ok(o.ok && o.open?.source === "modelscope" && o.open.revision === "master");
+  assert.equal((await hub.search("", "gguf", "downloads", { source: "modelscope" })).ok, false);
+});
+
+test("NTI-118: merged results keep each source's rows, sort by count, interleave otherwise", () => {
+  const hf = [{ id: "a/x", source: "huggingface", downloads: 5, likes: 1 }, { id: "a/y", source: "huggingface", downloads: 1, likes: 9 }];
+  const ms = [{ id: "a/x", source: "modelscope", downloads: 7, likes: 2 }];
+  assert.deepEqual(mergeSourceResults([hf, ms], "downloads").map((r) => `${r.source}:${r.id}`), ["modelscope:a/x", "huggingface:a/x", "huggingface:a/y"]);
+  assert.deepEqual(mergeSourceResults([hf, ms], "likes").map((r) => r.likes), [9, 2, 1]);
+  assert.deepEqual(mergeSourceResults([hf, ms], "lastModified").map((r) => `${r.source}:${r.id}`), ["huggingface:a/x", "modelscope:a/x", "huggingface:a/y"]);
+  assert.equal(mergeSourceResults([hf, hf], "downloads").length, 2, "exact duplicates dropped");
+  assert.equal(mergeSourceResults([hf, ms], "downloads", 1).length, 1);
 });

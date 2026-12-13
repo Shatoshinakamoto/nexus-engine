@@ -167,6 +167,10 @@ runs.
 |---|---|---|---|---|
 | 2026-12-13 06:30:39 | runtime | `ec7a510` | pass | [nexus-runtime lib tests after NTI-115 (merged main)](runs/2026-12-13_063039Z_runtime_ec7a510/RUN.md) |
 | 2026-12-13 06:30:16 | cancel-nti115 | `d93a0c8` | pass | [NTI-115 stop on disconnect + prefill speed gate](runs/2026-12-13_063016Z_cancel-nti115_d93a0c8/RUN.md) |
+| 2026-12-13 06:30:07 | claude-ui | `6964edd` | pass | [claude-ui tests after NTI-118/119](runs/2026-12-13_063007Z_claude-ui_6964edd/RUN.md) |
+| 2026-12-13 06:29:31 | claude-rust-core | `6964edd` | pass | [claude-rust core lib tests after NTI-118/119](runs/2026-12-13_062931Z_claude-rust-core_6964edd/RUN.md) |
+| 2026-12-13 06:29:19 | nti32-real-hub | `6964edd` | pass | [Hugging Face resume/mismatch gate after the multi-source download refactor](runs/2026-12-13_062919Z_nti32-real-hub_6964edd/RUN.md) |
+| 2026-12-13 06:29:09 | nti119-real-modelscope | `6964edd` | pass | [NTI-118/119 real ModelScope gate: search, file list, verified 49 MB GGUF download, wrong digest refused](runs/2026-12-13_062909Z_nti119-real-modelscope_6964edd/RUN.md) |
 | 2026-12-13 06:11:38 | claude-ui | `75d1e98` | pass | [claude-ui tests after NTI-116/117](runs/2026-12-13_061138Z_claude-ui_75d1e98/RUN.md) |
 | 2026-12-13 06:10:59 | claude-rust-core | `75d1e98` | pass | [claude-rust-core lib after NTI-116/117 (incl. model.yaml hostile inputs)](runs/2026-12-13_061059Z_claude-rust-core_75d1e98/RUN.md) |
 | 2026-12-13 06:10:56 | nti116-real-filters | `75d1e98` | pass | [NTI-116 gate: publisher + capability filters on the real Hugging Face API](runs/2026-12-13_061056Z_nti116-real-filters_75d1e98/RUN.md) |

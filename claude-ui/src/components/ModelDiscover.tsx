@@ -13,6 +13,8 @@
  *          NTI-116 (2026-12-13): publisher picks (incl. lmstudio-community) and a capability filter; an empty search
  *          with a publisher lists that publisher's models. NTI-117: "Open model.yaml" reads a file the person picks
  *          (64 KiB cap, read in the window, parsed by the shell) and lists its Hugging Face sources to open here.
+ *          NTI-118/119: source chips (Hugging Face, ModelScope); the window sends only a source id from a fixed list
+ *          and the shell checks hosts and SHA-256 per source (claude-rust/core/src/model_sources.rs).
  * Dependencies: components/ui, lib/hubModels, lib/layoutPrefs (experience level hides hashes below Developer).
  */
 
@@ -20,9 +22,9 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Select, fmtCompact, fmtRelative } from "./ui";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { CAPABILITY_OPTIONS, exactFitText, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts } from "../lib/hubModels";
+import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, exactFitText, mergeSourceResults, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts, sourceLabel } from "../lib/hubModels";
 import { showsDeveloper, useLayoutPrefs } from "../lib/layoutPrefs";
-import type { HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubSearchOpts, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
+import type { HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubSearchOpts, HubSource, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
 
 type ShelfData = { entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[] };
 
@@ -42,6 +44,7 @@ function Downloads({ jobs, refresh }: { jobs: HubJob[]; refresh: () => void }) {
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <strong className="truncate">{j.repo}</strong>
               <Badge>{j.label}</Badge>
+              {j.source && j.source !== "huggingface" ? <Badge tone="info">{sourceLabel(j.source)}</Badge> : null}
               <Badge tone={j.state === "done" ? "ok" : j.state === "failed" ? "danger" : j.state === "running" ? "info" : "neutral"}>{j.state}</Badge>
               {j.mismatch ? <Badge tone="danger">hash mismatch</Badge> : null}
               <span style={{ flex: 1 }} />
@@ -163,7 +166,9 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<HubSearchItem[] | null>(null);
-  const [open, setOpen] = useState<{ repo: string; revision: string; file: string | null } | null>(null);
+  // NTI-118: the catalog searched, and the source of the repository open in the detail pane.
+  const [source, setSource] = useState<HubSource | "all">("huggingface");
+  const [open, setOpen] = useState<{ source?: HubSource; repo: string; revision: string; file: string | null } | null>(null);
   const [detail, setDetail] = useState<{ repo: HubRepoInfo; variants: HubVariant[]; note?: string } | null>(null);
   const [card, setCard] = useState<string | null>(null);
   const [jobs, setJobs] = useState<HubJob[]>([]);
@@ -189,7 +194,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const checkExact = (v: HubVariant) => {
     if (!detail) return;
     setExact((m) => ({ ...m, [v.id]: { busy: true } }));
-    void bridge.hub.fit(detail.repo.id, open?.revision ?? "main", v.id, ctx).then(
+    void bridge.hub.fit(detail.repo.id, open?.revision ?? "main", v.id, ctx, open?.source).then(
       (r) => setExact((m) => ({ ...m, [v.id]: r.ok ? { busy: false, fit: r.fit, facts: r.facts } : { busy: false, error: r.error } })),
       () => setExact((m) => ({ ...m, [v.id]: { busy: false, error: "The check did not finish." } })),
     );
@@ -210,7 +215,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     if (!open) return;
     setDetail(null);
     setCard(null);
-    void bridge.hub.repo(open.repo, open.revision).then((r) => {
+    void bridge.hub.repo(open.repo, open.revision, open.source).then((r) => {
       if (r.ok) setDetail({ repo: r.repo, variants: r.variants, note: r.note });
       else setError(r.error);
     });
@@ -219,7 +224,23 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const search = async () => {
     setBusy(true);
     setError(null);
-    const r = await bridge.hub.search(query, format, sort, { author: author.trim(), capability });
+    if (source === "all") {
+      // NTI-118: every Discover source at once; one failing source does not hide the others.
+      const all = await Promise.all(DISCOVER_SOURCES.map((s) => bridge.hub.search(query, format, sort, { source: s.value, author: author.trim(), capability }).catch(() => null)));
+      setBusy(false);
+      const okOnes = all.filter((x): x is Extract<typeof x, { ok: true }> => !!x && x.ok);
+      if (!okOnes.length) {
+        const fail = all.find((x): x is Extract<typeof x, { ok: false }> => !!x && !x.ok);
+        return setError(fail?.error ?? "No source answered.");
+      }
+      const opened = okOnes.find((x) => x.open);
+      if (opened?.open) {
+        setItems(null);
+        return setOpen(opened.open);
+      }
+      return setItems(mergeSourceResults(okOnes.map((x) => x.items), sort));
+    }
+    const r = await bridge.hub.search(query, format, sort, { source, author: author.trim(), capability });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     if (r.open) {
@@ -230,9 +251,9 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     }
   };
 
-  const download = async (req: { repo: string; revision: string; variant: string } | { shelf: string }) => {
+  const download = async (req: { repo: string; revision: string; variant: string; source?: HubSource } | { shelf: string }) => {
     const r = await bridge.hub.download(req);
-    if (r.ok) toast("info", "Download queued", "Each file is checked against the Hub's SHA-256 before it is kept.");
+    if (r.ok) toast("info", "Download queued", "Each file is checked against its source's SHA-256 before it is kept.");
     else if (r.declined) toast("info", "Cancelled");
     else toast("danger", "Download refused", r.error);
     refreshJobs();
@@ -247,13 +268,27 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     );
   }
 
+  const srcInfo = source === "all"
+    ? { label: "all sources", hint: `Search ${DISCOVER_SOURCES.map((s) => s.label).join(" and ")} at once, or paste an address`, placeholder: "qwen coder, owner/model, or a model page address" }
+    : (DISCOVER_SOURCES.find((s) => s.value === source) ?? DISCOVER_SOURCES[0]);
   const variants = detail?.variants ?? [];
   const highlighted = open?.file ? variants.filter((v) => v.files.some((f) => f.path === open.file)) : [];
   return (
     <div className="stack">
-      <Card title="Discover" subtitle="Search Hugging Face, or paste a huggingface.co address">
+      <Card title="Discover" subtitle={srcInfo.hint}>
+        <div className="row small" role="group" aria-label="Model source" style={{ gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+          <span className="muted">Source:</span>
+          <Button size="sm" variant={source === "all" ? "primary" : "ghost"} aria-pressed={source === "all"} title="Search every source at once" onClick={() => { setSource("all"); setItems(null); }}>
+            All sources
+          </Button>
+          {DISCOVER_SOURCES.map((s) => (
+            <Button key={s.value} size="sm" variant={source === s.value ? "primary" : "ghost"} aria-pressed={source === s.value} onClick={() => { setSource(s.value); setItems(null); }}>
+              {s.label}
+            </Button>
+          ))}
+        </div>
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <Input aria-label="Search models" placeholder="qwen coder, Qwen/Qwen3-8B-GGUF, or https://huggingface.co/…" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ flex: 1, minWidth: 240 }} />
+          <Input aria-label="Search models" placeholder={srcInfo.placeholder} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ flex: 1, minWidth: 240 }} />
           <Select aria-label="Format" value={format} onChange={(e) => setFormat(e.target.value)} options={[{ value: "gguf", label: "GGUF" }, { value: "safetensors", label: "safetensors" }, { value: "mlx", label: "MLX" }, { value: "any", label: "Any format" }]} />
           <Input aria-label="Publisher" placeholder="Any publisher" list="discover-publishers" value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ width: 170 }} />
           <datalist id="discover-publishers">
@@ -293,7 +328,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
             {yaml.sources.map((s) => (
               <div key={s.repo} className="row" style={{ gap: 8 }}>
                 <code className="truncate" style={{ flex: 1 }}>{s.repo}</code>
-                <Button size="sm" onClick={() => { setItems(null); setOpen({ repo: s.repo, revision: "main", file: null }); }}>Open</Button>
+                <Button size="sm" onClick={() => { setItems(null); setOpen({ source: "huggingface", repo: s.repo, revision: "main", file: null }); }}>Open</Button>
               </div>
             ))}
             {yaml.sources.length === 0 ? <div className="small muted">No Hugging Face sources in this file.</div> : null}
@@ -309,10 +344,10 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
         <div className="discover-grid">
           <div className="discover-list" data-testid="hub-results">
             {items && items.length === 0 ? <EmptyState icon="search" title="No models found">Try other words or another format.</EmptyState> : null}
-            {items ? <div className="small muted">Showing {items.length} models from Hugging Face</div> : null}
+            {items ? <div className="small muted">Showing {items.length} models from {srcInfo.label}</div> : null}
             {items?.map((m) => (
-              <button key={m.id} type="button" className="discover-row" aria-pressed={open?.repo === m.id} onClick={() => setOpen({ repo: m.id, revision: "main", file: null })}>
-                <div className="truncate" style={{ fontWeight: 600 }}>{m.id}</div>
+              <button key={m.id} type="button" className="discover-row" aria-pressed={open?.repo === m.id && (open?.source ?? "huggingface") === (m.source ?? "huggingface")} onClick={() => setOpen({ source: m.source ?? "huggingface", repo: m.id, revision: m.source === "modelscope" ? "master" : "main", file: null })}>
+                <div className="truncate" style={{ fontWeight: 600 }}>{m.id}{source === "all" ? <> <Badge tone="info">{sourceLabel(m.source)}</Badge></> : null}</div>
                 <div className="small muted">
                   ♥ {fmtCompact(m.likes)} · ↓ {fmtCompact(m.downloads)}
                   {m.updatedAt ? ` · updated ${fmtRelative(Date.parse(m.updatedAt))}` : ""}
@@ -327,7 +362,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
               <>
                 <Card
                   title={detail.repo.id}
-                  subtitle={`${detail.repo.task || "model"} · ${detail.repo.license || "licence not stated"}`}
+                  subtitle={`${sourceLabel(open?.source)} · ${detail.repo.task || "model"} · ${detail.repo.license || "licence not stated"}`}
                   actions={<Button size="sm" variant="ghost" icon="external" onClick={() => void bridge.app.openExternal(detail.repo.url)}>Model card</Button>}
                 >
                   <div className="small muted">
@@ -346,12 +381,12 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
                 >
                   <div className="stack" data-testid="hub-variants">
                     {(highlighted.length ? [...highlighted, ...variants.filter((v) => !highlighted.includes(v))] : variants).map((v) => (
-                      <VariantRow key={v.id} v={v} dev={dev} exact={exact[v.id]} onExact={checkExact} onDownload={(x) => void download({ repo: detail.repo.id, revision: open?.revision ?? "main", variant: x.id })} />
+                      <VariantRow key={v.id} v={v} dev={dev} exact={exact[v.id]} onExact={checkExact} onDownload={(x) => void download({ repo: detail.repo.id, revision: open?.revision ?? "main", variant: x.id, source: open?.source })} />
                     ))}
                     {variants.length === 0 && !detail.note ? <div className="muted small">No GGUF, safetensors or .nxm files in this repository.</div> : null}
                   </div>
                 </Card>
-                <Card title="README" actions={card == null ? <Button size="sm" onClick={() => void bridge.hub.card(detail.repo.id, open?.revision).then((r) => setCard(r.ok ? r.text : r.error))}>Show</Button> : null}>
+                <Card title="README" actions={card == null ? <Button size="sm" onClick={() => void bridge.hub.card(detail.repo.id, open?.revision, open?.source).then((r) => setCard(r.ok ? r.text : r.error))}>Show</Button> : null}>
                   {card == null ? <div className="small muted">The model card is shown as plain text.</div> : <div className="model-card-text">{card}</div>}
                 </Card>
               </>

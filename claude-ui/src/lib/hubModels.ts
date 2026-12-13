@@ -31,7 +31,7 @@ export function gb(bytes: number): string {
 
 /** "42 % · 1.20 of 2.85 GB" / "Done, SHA-256 checked" / the error. */
 export function jobText(j: HubJob): string {
-  if (j.state === "done") return `Done, ${j.files.length} file(s) checked against the Hub's SHA-256`;
+  if (j.state === "done") return `Done, ${j.files.length} file(s) checked against the source's SHA-256`;
   if (j.state === "failed") return j.error ?? "Failed";
   if (j.state === "cancelled") return "Cancelled; partial files removed";
   const pct = j.totalBytes > 0 ? Math.floor((j.doneBytes / j.totalBytes) * 100) : 0;
@@ -117,6 +117,42 @@ export function settingsChips(s: ModelLoadSettings | undefined): string[] {
   if (s.topP != null) out.push(`top-p ${s.topP}`);
   if (s.systemPrompt) out.push("system prompt");
   return out;
+}
+
+/** NTI-118: catalogs Discover can search (the shell refuses any other source; see claude-rust/core/src/model_sources.rs). */
+export const DISCOVER_SOURCES: { value: "huggingface" | "modelscope"; label: string; hint: string; placeholder: string }[] = [
+  { value: "huggingface", label: "Hugging Face", hint: "Search Hugging Face, or paste a huggingface.co address", placeholder: "qwen coder, Qwen/Qwen3-8B-GGUF, or https://huggingface.co/…" },
+  { value: "modelscope", label: "ModelScope", hint: "Search ModelScope, or paste a modelscope.cn address. Every file carries a SHA-256 that NEXUS checks.", placeholder: "qwen, Qwen/Qwen3-0.6B-GGUF, or https://www.modelscope.cn/models/…" },
+];
+
+/**
+ * NTI-118: merges result lists from several sources into one list. Rows keep their own `source` tag, so the same
+ * `owner/name` on two sources stays two rows (their files can differ). With sort "downloads" or "likes" the merged
+ * list is ordered by that count; otherwise the lists are interleaved so no source is pushed off the page.
+ * @param lists one result list per source, in chip order.
+ * @param sort the sort the person picked.
+ * @param max the most rows kept (the shell's per-source cap is 50).
+ */
+export function mergeSourceResults<T extends { id: string; source?: string; downloads: number; likes: number }>(lists: T[][], sort: string, max = 100): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  const push = (r: T) => {
+    const key = `${r.source ?? "huggingface"}\u0000${r.id}`;
+    if (!seen.has(key)) { seen.add(key); out.push(r); }
+  };
+  if (sort === "downloads" || sort === "likes") {
+    lists.flat().sort((a, b) => (sort === "likes" ? b.likes - a.likes : b.downloads - a.downloads)).forEach(push);
+  } else {
+    const longest = Math.max(0, ...lists.map((l) => l.length));
+    for (let i = 0; i < longest; i++) for (const l of lists) if (l[i]) push(l[i]);
+  }
+  return out.slice(0, max);
+}
+
+/** NTI-118: display name of a source id (unknown ids are shown as given). */
+export function sourceLabel(source: string | undefined): string {
+  if (!source || source === "huggingface") return "Hugging Face";
+  return DISCOVER_SOURCES.find((s) => s.value === source)?.label ?? source;
 }
 
 /** NTI-116: capability filter choices (vision and embedding use the Hub task; tool use and reasoning use uploader tags). */

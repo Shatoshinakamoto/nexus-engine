@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/nti32_real_hub.rs (target/debug/deps/nti32_real_hub-dd93035bce35f74d)
+
+running 2 tests
+interrupted at 9686026 of 84106624 bytes
+state Failed mismatch true error Some("nomic-embed-text-v1.5.Q2_K.gguf did not match the SHA-256 that Hugging Face lists, so it was deleted. Retry downloads it again.")
+test real_hub_hash_mismatch_is_refused ... ok
+state Done resumes 1 restarts 0 error None
+test real_hub_interrupted_download_resumes_and_verifies ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.39s
+

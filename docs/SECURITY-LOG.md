@@ -7,6 +7,28 @@
 - **Why it is secure now:** abandoned requests release the CPU within one sub-chunk (NIST SC-5 denial-of-service protection, SC-6 resource availability). Continuous batching (opt-in) is not covered yet (row NTI-131).
 - **Verification:** `cargo test -p nexus-runtime --release --lib` (1,360 passed); `scripts/research/nti115_cancel_gate.py` 9/9 kinds idle within 1 s (1.5B) and 3/3 within 5 s (7B); see `docs/features/nexus-runtime.md`.
 
+## 2026-12-13 — Discover gains a second model source with per-source hosts and digests (NTI-118, NTI-119)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-494, CWE-22, CWE-20, CWE-522
+- **Severity:** no CVSS scored (no vulnerability found; new network surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{model_sources,source_modelscope,hub_downloads,hub_bridge,hub}.rs`,
+  `claude-ui/src/components/ModelDiscover.tsx`, `lib/hubModels.ts`, bridge types and transport.
+- **What changed:** each source has its own https host allow-list (`model_sources.rs`); the shell re-checks it before
+  every request. The download client no longer follows redirects automatically: `ReqwestSource::open` follows at
+  most 5 hops itself and refuses any hop outside the job's source (ModelScope: `modelscope.cn` and subdomains, which
+  include its CDN). Jobs from any source other than Hugging Face are refused unless every file carries a 64-hex
+  SHA-256 from the source, and ModelScope files without one are never listed. Each source has its own models
+  folder. Prepared for later rows: Docker Hub (anonymous pull token kept in memory, sent only to
+  `registry-1.docker.io`), Ollama and Civitai (exact storage-bucket hosts), all refused in Discover until built.
+- **Why it is secure now:** no request or redirect can leave the chosen source's hosts (CWE-918, CWE-601, OWASP
+  API7); integrity is checked against the source's own digest before a file is kept (CWE-494, NIST SI-7);
+  repository and file names pass the existing allow-lists (CWE-22).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (549 pass incl. `nti118_*`, `nti119_*` and the bridge test
+  `hub_modelscope_source_search_open_and_files`), real gates `nti119_real_modelscope` (search, 49 MB GGUF downloaded,
+  SHA-256 equal to ModelScope's, wrong digest refused) and `nti32_real_hub` (Hugging Face resume still passes),
+  claude-ui `npm test`; HistoryTest runs listed in the feature page.
+
 ## 2026-12-13 — model.yaml reader and Discover search filters (NTI-116, NTI-117)
 - **Type:** hardening (new feature built with controls); new dependency
 - **CVE / CWE / advisory:** none; controls for CWE-776, CWE-400, CWE-674, CWE-502, CWE-918, CWE-74, CWE-22, CWE-451

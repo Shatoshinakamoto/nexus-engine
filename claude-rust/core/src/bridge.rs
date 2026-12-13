@@ -2149,6 +2149,16 @@ mod tests {
         if url == "https://gitlab.com/api/v4/projects/g%2Fsub%2Fp/repository/files/README.md/raw?ref=main" {
             return Some("hi gitlab".into());
         }
+        // NTI-118/119: ModelScope search and file list.
+        if url.starts_with("https://www.modelscope.cn/openapi/v1/models?") {
+            return Some(r#"{"success":true,"data":{"models":[{"id":"Qwen/Qwen3-0.6B-GGUF","downloads":9,"likes":2,"license":"apache-2.0","tasks":["text-generation"],"last_modified":"2025-04-29T02:05:20Z","tags":["library:gguf"]},{"id":"../bad","downloads":1}]}}"#.into());
+        }
+        if url.starts_with("https://www.modelscope.cn/api/v1/models/Qwen/Qwen3-0.6B-GGUF/repo/files?") {
+            let sha = "ab".repeat(32);
+            return Some(format!(
+                r#"{{"Code":200,"Data":{{"Files":[{{"Path":"Qwen3-0.6B-Q8_0.gguf","Size":639446688,"Sha256":"{sha}","Type":"blob"}},{{"Path":"nohash.gguf","Size":10,"Type":"blob"}},{{"Path":"../x.gguf","Size":10,"Sha256":"{sha}","Type":"blob"}}]}}}}"#
+            ));
+        }
         if url.contains("/repos/o/n/contents/README.md") {
             let b = base64::engine::general_purpose::STANDARD.encode("hello");
             return Some(format!(r#"{{"type":"file","path":"README.md","size":5,"encoding":"base64","content":"{b}"}}"#));
@@ -4442,6 +4452,45 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", json!({"action": "checkRun", "as": "model", "payload": {"id": cid, "workspaceId": ws}})).await), "E_BAD_REQUEST");
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.bypassSet") && log.contains("\"bypass\""), "bypass approvals and runs are logged");
+    }
+    /// NTI-118/119: Discover searches ModelScope through its fixed host, opens `owner/name` and pasted addresses
+    /// there, keeps only files with a SHA-256 and safe paths, and refuses sources that are not in Discover yet.
+    #[tokio::test]
+    async fn hub_modelscope_source_search_open_and_files() {
+        let s = setup("bridge-modelscope", vec![]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "qwen", "format": "gguf", "source": "modelscope"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 1, "unsafe ids are dropped: {r}");
+        assert_eq!(items[0]["source"], "modelscope");
+        assert_eq!(items[0]["id"], "Qwen/Qwen3-0.6B-GGUF");
+        assert!(s.fetcher.gets.lock().unwrap().iter().any(|u| u.starts_with("https://www.modelscope.cn/openapi/v1/models?")
+            && u.contains("filter.library=gguf")));
+        let o = s.ok("hub.search", json!({"text": "Qwen/Qwen3-0.6B-GGUF", "source": "modelscope"})).await;
+        assert_eq!(o["open"], json!({"source": "modelscope", "repo": "Qwen/Qwen3-0.6B-GGUF", "revision": "master", "file": null}));
+        let o = s.ok("hub.search", json!({"text": "https://www.modelscope.cn/models/Qwen/Qwen3-0.6B-GGUF", "source": "modelscope"})).await;
+        assert_eq!(o["open"]["source"], "modelscope");
+        // A Hugging Face address pasted while ModelScope is picked still opens on Hugging Face.
+        let o = s.ok("hub.search", json!({"text": "https://huggingface.co/o/r", "source": "modelscope"})).await;
+        assert_eq!(o["open"]["source"], "huggingface");
+        let rr = s.ok("hub.repo", json!({"repo": "Qwen/Qwen3-0.6B-GGUF", "source": "modelscope"})).await;
+        let files: Vec<String> = rr["variants"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|v| v["files"].as_array().cloned().unwrap_or_default())
+            .filter_map(|f| f["path"].as_str().map(String::from))
+            .collect();
+        assert_eq!(files, ["Qwen3-0.6B-Q8_0.gguf"], "only hashed, safe files: {rr}");
+        for bad in ["dockerhub", "ollama", "civitai"] {
+            let e = s.ok("hub.search", json!({"text": "qwen", "source": bad})).await;
+            assert!(e["error"].as_str().unwrap_or("").contains("not available in Discover yet"), "{e}");
+        }
+        assert_eq!(code(&s.ok("hub.search", json!({"text": "qwen", "source": "evil.example"})).await), "E_BAD_REQUEST");
+        assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| u.starts_with("https://www.modelscope.cn/")
+            || u.starts_with("https://huggingface.co/")), "only the two fixed hosts are asked");
     }
     /// GitHub in Develop (DEV-25): off until Connections are on; only api.github.com; the token goes only there;
     /// traversal and odd names are refused before any request; reads are logged.
