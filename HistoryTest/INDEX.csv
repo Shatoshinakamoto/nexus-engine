@@ -2338,3 +2338,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_064314Z_nti127-real-filters_440bf90,2026-12-13T06:43:14Z,nti127-real-filters,440bf90,,cloud container,pass,1,0,0,NTI-127 real gate: every Discover filter narrows real Hugging Face and ModelScope results
 2026-12-13_064325Z_claude-rust-core_440bf90,2026-12-13T06:43:25Z,claude-rust-core,440bf90,,cloud container,pass,554,0,5,claude-rust core lib tests after NTI-127
 2026-12-13_064403Z_claude-ui_440bf90,2026-12-13T06:44:03Z,claude-ui,440bf90,,cloud container,pass,576,0,2,claude-ui tests after NTI-127
+2026-12-13_065256Z_nti121-real-dockerhub_baa9159,2026-12-13T06:52:56Z,nti121-real-dockerhub,baa9159,,cloud container,fail,0,1,0,"NTI-121 real Docker Hub gate: search and tags pass, registry manifest refused (HTTP 429 anonymous pull limit)"
+2026-12-13_065303Z_claude-rust-core_baa9159,2026-12-13T06:53:03Z,claude-rust-core,baa9159,,cloud container,pass,558,0,5,claude-rust core lib tests after NTI-121
+2026-12-13_065342Z_claude-ui_baa9159,2026-12-13T06:53:42Z,claude-ui,baa9159,,cloud container,pass,577,0,2,claude-ui tests after NTI-121
