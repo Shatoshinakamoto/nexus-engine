@@ -196,8 +196,46 @@ pub fn os_link_event(link: &str) -> Option<Value> {
     ok.then(|| serde_json::json!({ "type": "link", "kind": "addMcp", "link": link.trim() }))
 }
 
+/// The `nexus://` link a cold start was given next to `--nexus-data-dir=PATH` (PC finding MM-6, 2026-12-13).
+/// The deep-link plugin reads a link only when it is the sole argument, so `app --nexus-data-dir=X nexus://...`
+/// lost the link. `args` are the process arguments without the program name.
+///
+/// # Security
+/// Accepted only in this exact shape: every other argument is a `--nexus-data-dir=` switch and exactly one argument
+/// starts with `nexus:` (anything else, e.g. an extra flag, returns None, so an argument list cannot smuggle a link
+/// past other options; CWE-88). The link itself is still checked by [`os_link_event`] before use.
+pub fn cold_start_link<S: AsRef<str>>(args: &[S]) -> Option<String> {
+    let mut link = None;
+    for a in args.iter().map(AsRef::as_ref) {
+        if a.starts_with(crate::paths::DATA_DIR_SWITCH) {
+            continue;
+        }
+        if a.get(..6).is_some_and(|p| p.eq_ignore_ascii_case("nexus:")) && link.is_none() {
+            link = Some(a.to_string());
+            continue;
+        }
+        return None;
+    }
+    link
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cold_start_link_next_to_the_data_dir_switch() {
+        use super::cold_start_link;
+        let l = "nexus://add_mcp?config=e30";
+        assert_eq!(cold_start_link(&["--nexus-data-dir=/d", l]).as_deref(), Some(l));
+        assert_eq!(cold_start_link(&[l, "--nexus-data-dir=/d"]).as_deref(), Some(l));
+        assert_eq!(cold_start_link(&[l]).as_deref(), Some(l));
+        assert_eq!(cold_start_link::<&str>(&[]), None);
+        assert_eq!(cold_start_link(&["--nexus-data-dir=/d"]), None);
+        assert_eq!(cold_start_link(&["--evil", l]), None);
+        assert_eq!(cold_start_link(&[l, l]), None);
+        assert_eq!(cold_start_link(&["--nexus-data-dir=/d", "https://x.example"]), None);
+        assert_eq!(cold_start_link(&["nexüs://x"]), None);
+    }
+
     use super::*;
     use base64::engine::general_purpose::STANDARD;
 
