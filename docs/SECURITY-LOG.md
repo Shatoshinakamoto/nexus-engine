@@ -1,3 +1,18 @@
+## 2026-12-13 — Route tail skip: off by default, decode steps only, fail-safe residency (BSL-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-125, CWE-400, CWE-200
+- **Severity:** n/a (opt-in lossy switch, off by default)
+- **Affected:** `crates/nexus-runtime/src/route_tail.rs` (new), `crates/nexus-runtime/src/engine.rs` (MoE block,
+  `forward_chain_opt`, `InferenceState::in_chain`), `server.rs`, `main.rs`
+- **What changed:** new lossy switch. Env values are allow-listed (R 1..15, residency os|tier|none) and a bad value
+  turns it off with a fixed message that does not echo the value. `mincore` runs only over file-backed read-only
+  tensor slices of the engine's own map, aligned to the page, one result byte per page; any error counts as resident
+  (no drop). Rank 0 is never dropped; prompts, chains of 2+ tokens and the batched path are never changed. Stats are
+  counts only.
+- **Why it is secure now:** secure default unchanged (NIST CM-6); input validation (NIST SI-10); fail-safe toward the
+  exact result (NIST SI-17); bounded work per token (NIST SC-5).
+- **Verification:** `route_tail::tests` 3/3, lib suite; `HistoryTest/runs/2026-12-13_212103Z_basalt-wave5_410fced`.
+
 ## 2026-12-13 — K8V5 KV pages: overflow widening, layout checks, opt-in only (BSL-16)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-681, CWE-682, CWE-125, CWE-787, CWE-117

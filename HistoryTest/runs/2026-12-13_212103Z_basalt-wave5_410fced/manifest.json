@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3bfb7a09db3ee5f7d71b2251167f21368c7c2c955f7729c66daf22c11bff5f7c",
+   "size": 2572
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "745692522311103b30cc353f5d1f0a99f2c20118635493dbbe089561bfc12484",
+   "size": 131
+  },
+  "results/archive/cg_2500.txt": {
+   "sha256": "0538a7a999215a00f5474f0a843c0d08e48768292503a573f31e910e9874a9ec",
+   "size": 827
+  },
+  "results/archive/cg_2500b.txt": {
+   "sha256": "83f0c155b2cf5364cc74c42a5d3bc84e95fc6abe68817defb1a5c3e6bf0bb623",
+   "size": 657
+  },
+  "results/archive/fidelity.txt": {
+   "sha256": "a108204d4c9453a6c40ec0e4b4d9c67a0cd6c95cf592d43d1f389c63bc5212a6",
+   "size": 211
+  },
+  "results/archive/lcb/rt_none_k1.jsonl": {
+   "sha256": "277040bccb7b200bf53871c74fdb556e35d777a1da07e9eb64a42bb33da9f5b1",
+   "size": 11505
+  },
+  "results/archive/lcb/rt_none_k1.results.jsonl": {
+   "sha256": "14f31df9293b572bbf0818ced5355d04c310fcdb89a7622dd37b313693d6e638",
+   "size": 1514
+  },
+  "results/archive/lcb/rt_none_r4.jsonl": {
+   "sha256": "281a1b58a9d44e55a777323a9090f1cc9793c8e9888ec19cc395b217404bf4b3",
+   "size": 11118
+  },
+  "results/archive/lcb/rt_none_r4.results.jsonl": {
+   "sha256": "8780b770e71ea7a45287bafd1fc24c2fcbacc65a56dff740c4ef5c1f0b5e01ef",
+   "size": 1512
+  },
+  "results/archive/lcb/rt_off.jsonl": {
+   "sha256": "0954fc71be68d6b46ed8cd10ecd7b7523b49010e4952de253d9e128cb226069a",
+   "size": 13674
+  },
+  "results/archive/lcb/rt_off.results.jsonl": {
+   "sha256": "c0ee480800f28009b5c7e1d934266acf7123aef2bc517abc8401dd59d90dc88f",
+   "size": 1503
+  },
+  "results/archive/tests.log": {
+   "sha256": "6f9fcce6478c99b33963a8588215fa35f7eda1c4bc0d90dd1d5de6a2e513e63d",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "34498bf6ff033c6facc96e20f3461c6df6d9a0a2494aace8791918daeaa602c2",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ea268b93b593e10f98339bf42e5aae0cf0c711c905582a34cbb4a7caf1a0ca7f",
+  "run_id": "2026-12-13_201735Z_basalt-wave5_5d59a55"
+ },
+ "run": {
+  "area": "basalt-wave5",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T21:21:03Z",
+  "commit": "410fced8",
+  "count_unit": "",
+  "date_utc": "2026-12-13T21:21:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_212103Z_basalt-wave5_410fced",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1422,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-13 route tail skip: worst-case LCB + KL, memory-capped speed (Granite 4.0 H Tiny MoE)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

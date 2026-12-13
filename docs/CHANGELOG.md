@@ -1,3 +1,12 @@
+## 2026-12-13 - Route tail skip for MoE models run from disk (BSL-13, opt-in, lossy)
+### Added
+- `NEXUS_ROUTE_TAIL_SKIP` (`on` or R 1..15) and `NEXUS_ROUTE_TAIL_RESIDENCY` (`os` | `tier` | `none`):
+  `crates/nexus-runtime/src/route_tail.rs`. On single-token decode steps, a routed expert ranked R or lower by router
+  weight is left out when it is not resident (OS page cache via `mincore`, or the BSL-9 tier); other weights are
+  kept. Never applied to prompts, multi-token chains or the batched path. Counters in `/api/ps`
+  (`nexus_serving.route_tail`) and after `nexus-runtime run`. Rule after Basalt's `--route-tail-skip` (MIT).
+- `examples/bsl13_route_fidelity.rs`: worst-case KL and top-1 of the skip against the exact model.
+Evidence `HistoryTest/runs/2026-12-13_212103Z_basalt-wave5_410fced`.
 ## 2026-12-13 - K8V5 KV pages on Hadamard-rotated heads (BSL-16, opt-in, lossy)
 ### Added
 - `NEXUS_KV_DTYPE=k8v5` (`crates/nexus-runtime/src/kv_store.rs`): each head is turned by a normalized Hadamard
