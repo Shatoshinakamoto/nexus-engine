@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "caf5cad552b1f7e21979f4d1c609c9ee9a82d9cbd7e2d47e3b73b7ea2be36c29",
+   "size": 1705
+  },
+  "command.txt": {
+   "sha256": "5f315e72ce38344642c9cb7f5127abc53523d09b402b5e051713cfc7dbeb0e45",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "082738559e86f1483c03952fa8f6be0c4978208cabc6092f9a20713e578ece7e",
+   "size": 240
+  },
+  "logs/output.log": {
+   "sha256": "4a4198b676876fab2cea88cbb7845200d6ecc3218ec8bd583b9ac98984f78859",
+   "size": 125
+  },
+  "results/summary.txt": {
+   "sha256": "792916668bd88acd43fad8ed700a6dba701e7fbb3b9cb8f2b16ad1ed58c230e2",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2906b6754ce10dd119e7c9cda53d28ce08f0960ae42f4199f24af288cdea1914",
+  "run_id": "2026-12-13_004819Z_claude-ui_97a7d96"
+ },
+ "run": {
+  "area": "develop-converge",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d2d453862992761da185f490fc2003b3ed5cff7f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:51:40Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_005140Z_develop-converge_d2d4538",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-82",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-82 gate after the not-read count: 3 planted unbuilt items added, nothing built",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -221,6 +221,16 @@ Plan has four boards (Planning, Todos, Goals, Roadmap) over the board store, lai
 card's title and detail, and **Move to board**. Same `itemUpdate`/`itemMove` actions, same gates; no new route.
 Tests: `claude-ui/tests/develop.test.ts` (`reorderValue`, demo `itemMove` order).
 
+### Converge with the code (NTI-82, 2026-12-13)
+
+Below the four boards, **Converge with the code** compares the attached project folder with each item's acceptance
+lines (`file:`, `symbol:`, `test:`, `text: "..." in PATH`, `check:`) and adds a `Left: <title>` item in Triage for each
+item that is not built yet, with the missing lines as its checklist. It only reads the folder (nothing runs, links are
+not followed) and never changes or closes an existing item; options "Ask for a failing test first" and "Dry run". A
+model may ask for it only inside the Bypass permissions window (`converge` joins `checkApprove`, `checkRun`,
+`creditScan` and `importWorkflows` there). Terminal: `nexus-develop converge`. Full page:
+[Develop board Converge](develop-converge.md).
+
 ## 2. How it works
 
 ```mermaid
@@ -461,6 +471,11 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence
+
+- NTI-82 Converge (2026-12-13): gate on a fixture project, 3 planted unbuilt items added and nothing built
+  ([run](../../HistoryTest/runs/2026-12-13_005140Z_develop-converge_d2d4538/RUN.md), 10/10); the nexus-engine checkout
+  itself ([run](../../HistoryTest/runs/2026-12-13_005150Z_develop-converge_d2d4538/RUN.md), pass). More in
+  [develop-converge.md](develop-converge.md#8-test-evidence).
 
 - G-20 import (2026-12-08): the IDE's own `export_develop` output imported with `nexus-develop`
   (`HistoryTest/runs/2026-12-08_074759Z_claude-rust_e8d6004`) and in the real window

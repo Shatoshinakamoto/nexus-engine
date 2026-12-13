@@ -320,6 +320,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Fourth mode Domain XIV: `slices/pin` and `convert/linearize-ssm` (grid endpoints 3 and 39)](../features/fourth-mode-xiv-pin-linearize.md)
 - [Fourth mode Domain XIV: engine quality columns (6, 8, 14, 16, 17, 19)](../features/fourth-mode-xiv-engine-qualities.md)
 - [NEXUS Desktop "P2P-AI Network" workspace (E6, E7; PRC-F-16/17)](../features/p2p-ai-network-workspace.md)
+- [Develop board "Converge": compare the code with the plan items, add what is left (NTI-82)](../features/develop-converge.md)
 
 ## Command reference
 

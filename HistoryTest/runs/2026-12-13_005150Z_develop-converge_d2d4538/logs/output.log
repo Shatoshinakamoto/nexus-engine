@@ -1,0 +1,6 @@
+wall_ms=6244
+checked 6 filesRead 2626 codeNotRead 1 truncated False
+built ['NTI-5 nexus pack', 'NTI-78 desktop browser agent', 'NTI-82 converge', 'NTI-95 clean-tree check']
+left NTI-110 runtime browse route ['file: crates/nexus-runtime/src/browse_routes.rs (file not found)', 'symbol: browse_route (no definition found)']
+left NTI-103 MCP-NX desktop cards ['test: mcp_nx_cards_reach_the_desktop (no test with this name)']
+PASS

@@ -2266,3 +2266,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_003029Z_claude-ui_58891b4,2026-12-13T00:30:29Z,claude-ui,58891b4,,cloud container,pass,518,0,3,"claude-ui typecheck, i18n and full test suite after the Browser agent panel (NTI-78)"
 2026-12-13_003115Z_browser-agent-desktop_58891b4,2026-12-13T00:31:15Z,browser-agent-desktop,58891b4,,cloud container,pass,,,,NTI-78 nexus-browse --approval-pipe flag surface (no browser)
 2026-12-13_003750Z_agent-nti9_581dc49,2026-12-13T00:37:50Z,agent-nti9,581dc49,,cloud container,partial,,,,"NTI-9 agent study: tool pruning, 3-confirmation micro-skill, failure-loop redirect; Qwen2.5-Coder-1.5B native, LCB v6 ea"
+2026-12-13_004637Z_develop-converge_97a7d96,2026-12-13T00:46:37Z,develop-converge,97a7d96,,cloud container,pass,9,0,0,NTI-82 gate: converge adds the 3 planted unbuilt items and nothing built
+2026-12-13_004703Z_claude-rust_97a7d96,2026-12-13T00:47:03Z,claude-rust,97a7d96,,cloud container,pass,524,0,4,"claude-rust-core lib + parity after NTI-82 (converge action, bridge and CLI)"
+2026-12-13_004819Z_claude-ui_97a7d96,2026-12-13T00:48:19Z,claude-ui,97a7d96,,cloud container,pass,526,0,3,"claude-ui typecheck, i18n and tests after NTI-82 (Converge card)"
+2026-12-13_005140Z_develop-converge_d2d4538,2026-12-13T00:51:40Z,develop-converge,d2d4538,,cloud container,pass,10,0,0,"NTI-82 gate after the not-read count: 3 planted unbuilt items added, nothing built"
+2026-12-13_005150Z_develop-converge_d2d4538,2026-12-13T00:51:50Z,develop-converge,d2d4538,,cloud container,pass,,,,"NTI-82 real folder: converge on the nexus-engine checkout (4 built rows, 2 unbuilt)"
+2026-12-13_005245Z_claude-ui_d2d4538,2026-12-13T00:52:45Z,claude-ui,d2d4538,,cloud container,pass,526,0,3,"claude-ui typecheck, i18n and tests after the NTI-82 not-read badge"
