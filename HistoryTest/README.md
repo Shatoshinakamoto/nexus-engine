@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-13 11:57:43 | runtime-nxmfacts-real | `81ae622` | pass | [PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts](runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md) |
 | 2026-12-13 11:57:42 | runtime-nxmfacts | `81ae622` | pass | [PRC-39b .nxm fit facts from the embedded manifest (tests)](runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md) |
+| 2026-12-13 11:50:25 | claude-rust | `87f9997` | pass | [agent_cli no-terminal check + repeat stop; Speed up card real flow](runs/2026-12-13_115025Z_claude-rust_87f9997/RUN.md) |
 | 2026-12-13 11:46:24 | runtime-fitcard-pc-verify | `196f727` | pass | [PRC-41 PC-made fit cards verify in the cloud](runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md) |
 | 2026-12-13 11:44:16 | claude-ui | `dd1fd0c` | pass | [claude-ui unit tests after MM-4 fix](runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) |
 | 2026-12-13 11:43:35 | runtime | `dd1fd0c` | pass | [library folders + fit route for library models (PC findings a, b)](runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) |
