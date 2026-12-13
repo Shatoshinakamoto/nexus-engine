@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "37a170e5bdf939ff89d221d888d345912b7f1c2dcbcab75cfb058c7bcdca0ca5",
+   "size": 1983
+  },
+  "command.txt": {
+   "sha256": "fb4668c100b76b91871d1a9615ae4f61f5e43750395b5078c3b72abe51d9aa22",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "1e79a7bd5b8ad347be9ac5adbb38f7f887df8c37ad466bb056a87066f3a40238",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "2a36ab5accfea11b2c10fb7a8f403f56af27499f5a0ecee7c93c95d8b0681230",
+   "size": 41860
+  },
+  "results/summary.txt": {
+   "sha256": "81397fd852228ff2133c8bc7212655c4580795d715cf93129c59f0db4ba715b0",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5ce2e7f966327f72b25ed767a19789921e542441e11ea980ccb9b95e58565c22",
+  "run_id": "2026-12-13_083406Z_claude-ui_12c509d"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "12c509d3e205d858ffc8bccd0186f0545b2aefd7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:34:36Z",
+  "dirty": false,
+  "duration_s": 50.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_083436Z_claude-rust_12c509d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 588,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NXDB-39b desktop card (Design the new database LLM architecture)",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-39b: nxdb window actions in claude-rust-core: lib tests + TypeScript parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

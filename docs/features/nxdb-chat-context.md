@@ -202,4 +202,11 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 
 ## 8. Test evidence
 
-Unit tests and the model eval are archived in HistoryTest with the evidence commit that follows this one.
+| Run | What | Result |
+|---|---|---|
+| [`2026-12-13_081419Z_runtime_5aa33f0`](../../HistoryTest/runs/2026-12-13_081419Z_runtime_5aa33f0/RUN.md) | NXDB-39 runtime unit tests (config, store folders, helper lookup, args/caps/timeout, answer and range checks, gate fit with the real content gate, read-only jail) | 20 passed |
+| [`2026-12-13_083404Z_runtime_12c509d`](../../HistoryTest/runs/2026-12-13_083404Z_runtime_12c509d/RUN.md) | the same after NXDB-39b (config patch under the lock, preview gate step) | 21 passed |
+| [`2026-12-13_083406Z_claude-ui_12c509d`](../../HistoryTest/runs/2026-12-13_083406Z_claude-ui_12c509d/RUN.md) | desktop window suite incl. `tests/nxdb.test.ts`, then typecheck | 585 passed, 3 skipped |
+| [`2026-12-13_083436Z_claude-rust_12c509d`](../../HistoryTest/runs/2026-12-13_083436Z_claude-rust_12c509d/RUN.md) | claude-rust-core lib tests and the TypeScript parity test | 575 + 13 passed, 5 ignored |
+
+The model eval (no context vs catdb vs NXDB through the runtime) is archived with the evidence commit that follows.
