@@ -67,6 +67,19 @@ const check = (name, ok, detail = "") => {
 };
 
 async function axe(page, label) {
+  // Let finite CSS animations end first (at most 1 s): a toast that is still fading in has a lower opacity, so axe
+  // measured its text below 4.5:1 once (run 2026-12-13_021615Z). Endless ones (spinners) are not waited for.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity))
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((done) => setTimeout(done, 1000)),
+    ]),
+  );
   await page.evaluate(AXE);
   const result = await page.evaluate(async () => {
     // eslint-disable-next-line no-undef
