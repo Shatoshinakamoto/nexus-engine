@@ -26,7 +26,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Select, fmtCompact, fmtRelative } from "./ui";
 import { useBridge } from "../lib/bridge-context";
 import { navigate, setState, toast } from "../lib/store";
-import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, exactFitText, FIT_FILTER_OPTIONS, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, mergeSourceResults, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, type SavedSearch, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts, priceText, sourceLabel } from "../lib/hubModels";
+import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, exactFitText, FIT_FILTER_OPTIONS, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, mergeSourceResults, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, type SavedSearch, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts, ngcSearchUrl, priceText, sourceLabel } from "../lib/hubModels";
 import { showsDeveloper, useLayoutPrefs } from "../lib/layoutPrefs";
 import type { CloudConnectionPreset, HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubLicence, HubSearchOpts, HubSource, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
 
@@ -389,6 +389,11 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
           <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} options={SORT_OPTIONS} />
           <Button icon="search" busy={busy} onClick={() => void search()}>
             Search
+          </Button>
+          {/* NTI-130: NGC is link-out only (no listing, no downloads); the words go only into NVIDIA's own search page.
+              SECURITY: fixed https host on the open-external allow-list; the query is URL-encoded (CWE-601, CWE-74). */}
+          <Button variant="ghost" icon="external" title="Open NVIDIA's NGC catalog search in your browser (NEXUS does not list or download NGC models)" onClick={() => void bridge.app.openExternal(ngcSearchUrl(query))}>
+            Search on NGC
           </Button>
           <label className="btn" title="Read a model.yaml file (open standard) and open its Hugging Face sources here">
             Open model.yaml

@@ -94,6 +94,28 @@ checked; the 12 Hugging Face files are already reachable through the normal Hugg
 Hub's own SHA-256. Decision: no GPT4All collection; the LocalAI gallery (SHA-256 per file) is the curated
 collection.
 
+## 5b. NVIDIA NGC catalog study (`NTI-130`, 2026-12-14)
+
+Question: should Discover list NGC models in the app, or only link out to the NGC catalog?
+
+Facts (run `HistoryTest/runs/2026-12-14_045852Z_ngc-study-nti130_f709a52`, script
+`scripts/research/nti130_ngc_census.py`):
+
+- The public catalog holds 906 models. Only **3** carry a GGUF label. The rest are NeMo / PyTorch / TAO / Riva /
+  TensorFlow checkpoints (largest groups: "Other" 311, PyTorch 168, NeMo 108, PyTorch with NeMo 73, TLT 69, TAO 47).
+  NEXUS can load almost none of them directly.
+- NVIDIA documents no public search REST API. The NGC Catalog User Guide (`docs.nvidia.com/ngc/gpu-cloud/
+  ngc-catalog-user-guide`) describes the web catalog, the NGC CLI and the NGC SDK. The JSON search the web page uses
+  answers anonymously, but it is undocumented and has no stability promise.
+- Many entries need their governing terms accepted on NGC (once per organisation per entity), and downloads with
+  the CLI or API use the person's NGC API key. Public entries can be downloaded by guests from a direct URL.
+
+Decision: **link out only.** Discover gets no NGC listing and no NGC download path. A "Search on NGC" link opens
+`https://catalog.ngc.nvidia.com/search?query=<words>` in the person's browser, where NVIDIA shows its own terms.
+No container pulls (unchanged). Reasons: almost nothing there runs in NEXUS without conversion, the search is not a
+documented API, and the terms flow belongs on NVIDIA's site. Revisit if NVIDIA publishes a documented search API
+or the GGUF count grows past a few dozen. Speed / accuracy / usage: no measurable gain from an in-app listing.
+
 ## 6. Sources (read 2026-12-13)
 
 - LM Studio: `lmstudio.ai/docs/cli/local-models/get`, `lmstudio.ai/llms-full.txt`, Hub terms `lmstudio.ai/hub-terms`,

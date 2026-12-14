@@ -120,6 +120,10 @@ flowchart LR
   until Save asks natively there, and the key never leaves the OS key store except to that host. **Run it locally**
   (open-weight rows) opens the model's Hugging Face repository in Discover. Licence and size filters do not apply
   to cloud rows (no weights are downloaded). The catalog switch ("Search model catalogs") must be on.
+- **NVIDIA NGC: link out only (`NTI-130`, 2026-12-14).** **Search on NGC** next to Search opens NVIDIA's own
+  catalog search (`https://catalog.ngc.nvidia.com/search?query=<words>`) in the browser. NEXUS lists and downloads
+  nothing from NGC: of its 906 models only 3 carry a GGUF label, NVIDIA documents no public search API, and its
+  governing terms are accepted on NVIDIA's site (study: [item 13 §5b](../research/nti-items/13-model-sources.md)).
 - **`nexus get` (`NTI-129`, like LM Studio's documented `lms get`).** `nexus get TARGET` in a terminal: words
   search (Hugging Face unless `--source`; a terminal then asks for a row number), `owner/model[@quant]`,
   `modelscope:`, `ollama:name[:tag]`, `docker:ai/name[:tag]`, `civitai:<id>` or an https address of those sites.
@@ -288,6 +292,8 @@ an assessment.
 16. **Cloud models.** Pick **Cloud (OpenRouter)**, search (for example `qwen`), tick **Open weights only** or
    **Free only** if you like, then press **Use through a Connection** (store `OPENROUTER_API_KEY` under Settings ›
    Keys first) or **Run it locally** for open weights.
+17. **NVIDIA NGC.** Type words and press **Search on NGC**: the NGC catalog opens in your browser (nothing is
+   downloaded by NEXUS; follow NVIDIA's own steps and terms there).
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`

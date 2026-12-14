@@ -1,0 +1,11 @@
+id: 2026-12-14_045852Z_ngc-study-nti130_f709a52
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 12.4
+commit: f709a52c54aac6237e56dfd1867b4181978b71aa
+machine: cloud

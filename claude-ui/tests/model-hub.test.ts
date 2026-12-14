@@ -364,3 +364,16 @@ test("Estimate memory reads the runtime's real fit answer", () => {
   // A runtime that does not say which context it assumed shows the typed one.
   assert.equal(fitEstimateText({ fit: { total_estimated_bytes: 1048576 } }, fmt, 8192), "About 1.0 MB at 8,192 tokens.");
 });
+
+// NTI-130: NGC is link-out only; the address is fixed, allow-listed, and carries the words as one encoded value.
+test("ngcSearchUrl builds an allow-listed, encoded NGC search address", async () => {
+  const { ngcSearchUrl } = await import("../src/lib/hubModels.ts");
+  const { isAllowedExternal } = await import("../src/shared/links.ts");
+  assert.equal(ngcSearchUrl("  llama 3  "), "https://catalog.ngc.nvidia.com/search?query=llama%203");
+  assert.equal(ngcSearchUrl(""), "https://catalog.ngc.nvidia.com/models");
+  const hostile = ngcSearchUrl("x&y=1#frag https://evil.example/");
+  assert.ok(hostile.startsWith("https://catalog.ngc.nvidia.com/search?query=x%26y%3D1%23frag"));
+  assert.equal(new URL(hostile).host, "catalog.ngc.nvidia.com");
+  assert.ok(ngcSearchUrl("a".repeat(5000)).length < 300);
+  for (const u of [ngcSearchUrl("nemotron"), ngcSearchUrl("")]) assert.ok(isAllowedExternal(u), u);
+});

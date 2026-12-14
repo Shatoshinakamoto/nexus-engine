@@ -1,0 +1,6 @@
+# pass 600
+# fail 0
+PASS  no CSP violations
+
+259 passed, 0 failed · report: /tmp/tmp.ygNNqKS0m0/report.json
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s

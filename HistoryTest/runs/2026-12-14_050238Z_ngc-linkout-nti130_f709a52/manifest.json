@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "57ffebe69cb74b3010c05b8088bb795dad35ad4ac1d55d2c76b3bc7af25f171f",
+   "size": 1634
+  },
+  "command.txt": {
+   "sha256": "290094bdf3b01c214dc1c8880a1ee2227ad9b55273a7d584fb20f39c84dee2a6",
+   "size": 404
+  },
+  "environment.md": {
+   "sha256": "cdfeed1195a03f7f87a49c795924fe5f42a0594b013dbeaadbf0bdb88942701f",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "6c55571de8b294bcc8e82ae9dc8b4a599af2d2b506fc523ac58c657b3039db76",
+   "size": 204
+  },
+  "results/summary.txt": {
+   "sha256": "26a25b397123974124733e4128b0be93871e5773ea573dcacb01a985711780be",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "912970a19a36413dd0931c2d92e555bc803050e8cd1bb9e4e55d473fdebf7eea",
+  "run_id": "2026-12-14_045852Z_ngc-study-nti130_f709a52"
+ },
+ "run": {
+  "area": "ngc-linkout-nti130",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f709a52c54aac6237e56dfd1867b4181978b71aa",
+  "count_unit": "tests",
+  "date_utc": "2026-12-14T05:02:38Z",
+  "dirty": true,
+  "duration_s": 180.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-14_050238Z_ngc-linkout-nti130_f709a52",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 600,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-130 link-out: allow-list, Discover button, UI tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

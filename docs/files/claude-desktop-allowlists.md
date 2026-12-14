@@ -69,6 +69,7 @@ new window; the interface uses it only to decide whether to show a link.
 | `perfwiki.github.io` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
 | `sre.google` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
 | `web.dev` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `catalog.ngc.nvidia.com` | Discover › "Search on NGC": opens NVIDIA's own catalog search with the typed words; NEXUS lists and downloads nothing from NGC (terms are accepted on NVIDIA's site). Exact host only. | Plan row NTI-130 (owner's tool list, 2026-12-12) | 2026-12-14 |
 
 The 2026-12-07 reference hosts are all documentation or advisory sites run by their publishers. Three are
 `*.github.io` project pages (exact host only, so other `github.io` sites stay refused); a test in `audit_kit.rs`

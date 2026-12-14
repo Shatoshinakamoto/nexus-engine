@@ -1,3 +1,16 @@
+## 2026-12-14 — One more browser host: catalog.ngc.nvidia.com (NTI-130)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-601 (open redirect) considered
+- **Severity:** n/a
+- **Affected:** `claude-ui/src/shared/links.ts`, `claude-rust/core/src/links.rs` (`EXTERNAL_HOSTS`), parity fixture,
+  `ModelDiscover.tsx`, `hubModels.ts` (`ngcSearchUrl`)
+- **What changed:** the exact host `catalog.ngc.nvidia.com` may be opened in the system browser, only for Discover's
+  "Search on NGC" link. The typed words form one URL-encoded query value; nothing is fetched by NEXUS.
+- **Why it is secure now:** exact-host, https-only allow-list entry (no wildcard), checked again by the shell before
+  opening (ASVS V5.1, CWE-601); the list test was updated with the reason.
+- **Verification:** run `2026-12-14_050238Z_ngc-linkout-nti130_f709a52` (claude-ui 600 tests incl. `ngcSearchUrl`
+  hostile input, UI smoke 259/259, Rust parity 13).
+
 ## 2026-12-14 — Abandoned batched requests stop (NTI-131)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-770

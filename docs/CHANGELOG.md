@@ -1,3 +1,11 @@
+## 2026-12-14 - Discover: "Search on NGC" link-out (NTI-130)
+### Added
+- Discover › **Search on NGC** opens NVIDIA's NGC catalog search in the browser with the typed words. NEXUS lists and
+  downloads nothing from NGC (decision `NTI-130`: 906 models, 3 GGUF-labelled, no documented search API).
+  `catalog.ngc.nvidia.com` added to the open-external allow-list ([allow-lists](files/claude-desktop-allowlists.md)).
+  [Feature page](features/lm-studio-model-management.md), [study](research/nti-items/13-model-sources.md).
+### Tests
+- `HistoryTest/runs/2026-12-14_045852Z_ngc-study-nti130_f709a52` (census), `HistoryTest/runs/2026-12-14_050238Z_ngc-linkout-nti130_f709a52` (pass: UI 600 tests, smoke 259/259, parity 13).
 ## 2026-12-14 - Batching mode stops when the client has gone (NTI-131)
 ### Fixed
 - With `NEXUS_BATCHING=1`, a request whose client closed the connection kept being prefilled to the end (the

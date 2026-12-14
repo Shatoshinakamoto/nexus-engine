@@ -156,6 +156,17 @@ export function mergeSourceResults<T extends { id: string; source?: string; down
 
 /** NTI-118: display name of a source id (unknown ids are shown as given). */
 /** NTI-125: a price per million tokens for the Cloud tab ("free", "$0.15", "varies"). */
+/**
+ * NTI-130: the NGC catalog search page for `words` (link-out only; NEXUS lists and downloads nothing from NGC).
+ * @param words what the person typed (trimmed, at most 200 characters, URL-encoded).
+ * @returns a fixed https address on catalog.ngc.nvidia.com.
+ * Security: fixed host on the open-external allow-list; the words only ever form one encoded query value (CWE-601).
+ */
+export function ngcSearchUrl(words: string): string {
+  const q = words.trim().slice(0, 200);
+  return q ? `https://catalog.ngc.nvidia.com/search?query=${encodeURIComponent(q)}` : "https://catalog.ngc.nvidia.com/models";
+}
+
 export function priceText(perM: number | null | undefined): string {
   if (perM == null) return "varies";
   if (perM === 0) return "free";
