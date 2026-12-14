@@ -99,7 +99,15 @@ async fn gate(state: &Arc<RuntimeAppState>) -> Result<SiteLearnConfig, &'static 
 fn open(models_dir: &Path, cfg: SiteLearnConfig) -> Result<SiteLearner, &'static str> {
     let dir = catdb_dir(models_dir);
     std::fs::create_dir_all(&dir).map_err(|_| "io")?;
-    SiteLearner::open(cfg, &dir).map_err(|e| e.0)
+    let mut sl = SiteLearner::open(cfg, &dir).map_err(|e| e.0)?;
+    // NTI-71: PDF/DOCX/... links are learned only when the isolated `nexus-docconv` helper is installed; without
+    // it the hook is `None` and documents stay skipped (fail closed, UNX-SR-07).
+    sl.set_converter(crate::doc_convert::catdb_hook());
+    // NTI-11: "render JavaScript" works only with the `nexus-render` helper (NEXUS_RENDER_BIN or next to this
+    // program) and a browser (NEXUS_CHROMIUM); without them the hook is `None` and such requests are refused with
+    // `render_unavailable` (fail closed). Config `render_javascript` must be on as well.
+    sl.set_renderer(nexus_sitelearn::render::ExternalRenderer::from_env().map(|r| r.hook()));
+    Ok(sl)
 }
 
 /// `GET /v1/nexus/catdb/sites`: works while off (shows what exists; fetches nothing).

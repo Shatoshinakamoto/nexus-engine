@@ -1,0 +1,26 @@
+TSC_OK
+  ---
+  duration_ms: 1.478456
+  type: 'test'
+  ...
+# Subtest: fuseRequest builds the real /v1/nexus/jobs/fuse body
+ok 447 - fuseRequest builds the real /v1/nexus/jobs/fuse body
+  ---
+  duration_ms: 0.577842
+  type: 'test'
+  ...
+# Subtest: job endpoints: fuse is confirmed, job ids are strict
+ok 448 - job endpoints: fuse is confirmed, job ids are strict
+  ---
+  duration_ms: 0.497815
+  type: 'test'
+  ...
+1..448
+# tests 567
+# suites 50
+# pass 565
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 18632.507854

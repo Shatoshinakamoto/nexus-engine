@@ -1,0 +1,4 @@
+PASS help lists --approval-pipe
+PASS --approval-pipe with --deny-all is refused (exit 2)
+PASS --task=--deny-all is a value, not a flag
+passed=3 failed=0

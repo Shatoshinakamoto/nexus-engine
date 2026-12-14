@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "007925ea27f7ddcc5ee856c383cc4a772e51d3e65dd4ccda35ed800d7ccd61fa",
+   "size": 2169
+  },
+  "command.txt": {
+   "sha256": "fdd786edc844b962bdeafce7fed9590dd4a961e82410c9bd4db21d760d2b88ae",
+   "size": 313
+  },
+  "environment.md": {
+   "sha256": "59a7533faf13d8aa7bb6ce39d2799f124f23f3f4dc00550787fee3b96a9593d4",
+   "size": 296
+  },
+  "logs/output.log": {
+   "sha256": "f37e98d01965deb296fa8ce22bd74636da622cf51f5ca36057a6229dae0b73d3",
+   "size": 8157
+  },
+  "results/summary.txt": {
+   "sha256": "414dfc75a6ada2ce53477387279941c2b485d602fed53ccfa9d6aee389598f7f",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "358591f73966c64bbf1be15e40a565a695a6818edd86d849131ac15ea7a6d3ab",
+  "run_id": "2026-12-12_183929Z_lmstudio-sdk_d18d327"
+ },
+ "run": {
+  "area": "docconv-html",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "90c4c5ab87710b649d9a2869d4f0b52ca2e3e864",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T19:45:47Z",
+  "dirty": false,
+  "duration_s": 365.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_194547Z_docconv-html_90c4c5a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 77,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-1 (Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-1 native HTML/JSON converter: unit tests + new integration tests + site-learning extractor",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

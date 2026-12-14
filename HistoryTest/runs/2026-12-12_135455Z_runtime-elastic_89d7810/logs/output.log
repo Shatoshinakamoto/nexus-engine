@@ -1,0 +1,17 @@
+    Finished `release` profile [optimized] target(s) in 0.27s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-dafb2967ad461ab9)
+
+running 10 tests
+test neuro_elastic::bench::bench_q2a_vs_q4_0 ... ignored
+test neuro_elastic::tests::cold_first_experts_wait_for_a_rebalance ... ok
+test neuro_elastic::tests::copies_are_capped_with_lru_eviction ... ok
+test neuro_elastic::tests::copies_pick_their_encoding_from_the_source_and_bits ... ok
+test neuro_elastic::tests::cq3_copies_beat_q2a_at_about_the_same_size ... ok
+test neuro_elastic::tests::cq3_from_k_quant_sources ... ok
+test neuro_elastic::tests::q2a_round_trip_and_matvec_match_a_float_reference ... ok
+test neuro_elastic::tests::requant_matches_the_reference_rounding_and_stays_close ... ok
+test neuro_elastic::tests::settings_parse_strictly ... ok
+test neuro_elastic::tests::hot_set_follows_use_within_the_budget ... ok
+
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 1231 filtered out; finished in 0.00s
+

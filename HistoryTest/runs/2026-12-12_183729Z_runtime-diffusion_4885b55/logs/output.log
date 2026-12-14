@@ -1,0 +1,33 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4m 18s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-dafb2967ad461ab9)
+
+running 25 tests
+test image_diffusion_sd::tests::rcr11_shared_unet_pass ... ignored, needs the SD 2.1 base folder; a CPU timing, run by hand
+test image_diffusion_sd::tests::scheduler_names_are_allow_listed ... ok
+test image_diffusion_sdxl::tests::euler_leading_schedule_matches_diffusers_numbers ... ok
+test image_diffusion_sd::tests::gelu_choice_defaults_to_exact ... ok
+test image_diffusion_sdxl::tests::request_ranges_are_checked ... ok
+test image_diffusion_sdxl::tests::scheduler_names_are_allow_listed ... ok
+test image_diffusion_sdxl::tests::sdxl_base_unet_config_parses_to_the_known_graph ... ok
+test image_diffusion_sdxl::tests::scheduler_config_allow_list ... ok
+test image_diffusion_sd::tests::folder_check_refuses_partial_and_turbo_folders ... ok
+test image_diffusion_sdxl::tests::find_and_folder_check_need_the_text_time_unet ... ok
+test image_diffusion_sdxl::tests::unet_config_refuses_unknown_features ... ok
+test image_produce::tests::base64_matches_the_rfc_vectors ... ok
+test image_produce::tests::limits_are_named ... ok
+test image_diffusion_sdxl::tests::streaming_reader_converts_and_refuses_bad_files ... ok
+test image_produce::tests::multistep_limits_are_named ... ok
+test image_produce::tests::backend_choice_follows_the_installed_folders ... ok
+test image_produce::tests::multistep_is_chosen_only_when_asked_for ... ok
+test image_produce::tests::real_multistep_request_goes_through_the_gates ... ok
+test image_produce::tests::samplers_map_to_the_two_native_schedulers ... ok
+test image_produce::tests::sdxl_limits_allow_1024_and_refuse_out_of_range ... ok
+test image_produce::tests::sdxl_sampler_names_map_to_allow_listed_schedulers ... ok
+test image_diffusion_sdxl::tests::text_time_unet_refuses_missing_or_misshaped_conditioning ... ok
+test unet_deepcache::tests::exact_gelu_changes_the_output_slightly ... ok
+test unet_deepcache::tests::forward_is_bit_identical_to_candle ... ok
+test unet_deepcache::tests::shallow_pass_on_the_same_input_equals_the_full_pass ... ok
+
+test result: ok. 24 passed; 0 failed; 1 ignored; 0 measured; 1267 filtered out; finished in 0.26s
+

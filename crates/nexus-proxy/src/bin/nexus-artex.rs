@@ -88,6 +88,9 @@ enum Cmd {
 
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
+    // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
+    // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
+    nexus_tls::install_default_provider();
     let cli = Cli::parse();
     match run(cli).await {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -100,7 +103,7 @@ async fn main() -> std::process::ExitCode {
 }
 
 async fn run(cli: Cli) -> Result<(), String> {
-    let http = reqwest::Client::new();
+    let http = nexus_tls::http_client();
     match cli.cmd {
         Cmd::Status => {
             let cfg = ArtexConfig::from_env();
@@ -116,28 +119,63 @@ async fn run(cli: Cli) -> Result<(), String> {
         }
         Cmd::Health => {
             let cfg = ArtexConfig::from_env().map_err(|e| e.to_string())?;
-            let v = ArtexClient::new(&cfg, &http).health().await.map_err(|e| e.to_string())?;
+            let v = ArtexClient::new(&cfg, &http)
+                .health()
+                .await
+                .map_err(|e| e.to_string())?;
             println!("{v:#}");
             Ok(())
         }
-        Cmd::Engagement { name, goal, targets } => {
+        Cmd::Engagement {
+            name,
+            goal,
+            targets,
+        } => {
             let cfg = ArtexConfig::from_env().map_err(|e| e.to_string())?;
-            let eng = Engagement { name, goal, scope_targets: targets };
-            let v = ArtexClient::new(&cfg, &http).create_engagement(&eng).await.map_err(|e| e.to_string())?;
+            let eng = Engagement {
+                name,
+                goal,
+                scope_targets: targets,
+            };
+            let v = ArtexClient::new(&cfg, &http)
+                .create_engagement(&eng)
+                .await
+                .map_err(|e| e.to_string())?;
             println!("{v:#}");
             Ok(())
         }
         Cmd::Findings => {
             let cfg = ArtexConfig::from_env().map_err(|e| e.to_string())?;
-            let v = ArtexClient::new(&cfg, &http).findings().await.map_err(|e| e.to_string())?;
+            let v = ArtexClient::new(&cfg, &http)
+                .findings()
+                .await
+                .map_err(|e| e.to_string())?;
             println!("{v:#}");
             Ok(())
         }
-        Cmd::Install { repo, tag, asset, sha256, out } => {
-            let spec = InstallSpec { repo, tag, asset, sha256 };
-            let bytes = artex::download_pinned(&spec, &http).await.map_err(|e| e.to_string())?;
-            write_private(&out, &bytes).map_err(|e| format!("could not write {}: {e}", out.display()))?;
-            println!("wrote {} bytes to {} (SHA-256 verified; not executed)", bytes.len(), out.display());
+        Cmd::Install {
+            repo,
+            tag,
+            asset,
+            sha256,
+            out,
+        } => {
+            let spec = InstallSpec {
+                repo,
+                tag,
+                asset,
+                sha256,
+            };
+            let bytes = artex::download_pinned(&spec, &http)
+                .await
+                .map_err(|e| e.to_string())?;
+            write_private(&out, &bytes)
+                .map_err(|e| format!("could not write {}: {e}", out.display()))?;
+            println!(
+                "wrote {} bytes to {} (SHA-256 verified; not executed)",
+                bytes.len(),
+                out.display()
+            );
             Ok(())
         }
     }
@@ -149,7 +187,12 @@ fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     #[cfg(unix)]
     let mut f = {
         use std::os::unix::fs::OpenOptionsExt;
-        std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(path)?
     };
     #[cfg(not(unix))]
     let mut f = std::fs::File::create(path)?;

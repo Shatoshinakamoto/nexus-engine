@@ -3,7 +3,8 @@
 //! Purpose: shared helpers for the embodied databases: the error type, opening a SQLite file
 //! safely, the clock, SHA-256 hex and a CSPRNG token.
 //!
-//! Security controls: files are created owner-only (0600) before SQLite opens them (CWE-732);
+//! Security controls: files are created owner-only (0600 on Unix, owner-only DACL on Windows) before SQLite opens
+//! them (CWE-732);
 //! symlinks and non-regular files are refused (CWE-59); `trusted_schema=OFF` stops a crafted file's
 //! schema from calling functions; `secure_delete=ON` overwrites deleted rows; errors are fixed codes
 //! with no paths or SQL text (CWE-209). A database of another kind is refused by its `meta.kind` row.
@@ -55,8 +56,22 @@ pub fn open_db(path: &Path, kind: &str, schema: &str) -> Result<Connection, EmbE
                 o.mode(0o600);
             }
             o.open(path).map_err(|_| EmbError("io"))?;
+            // SECURITY: on Windows a new file inherits the folder's ACL (on a data drive often "Users: modify"),
+            // so other local accounts could read or damage it. Give it an owner-only, non-inherited DACL before
+            // SQLite writes a byte; fail closed and remove the empty file if that fails (CWE-732, NIST AC-3).
+            #[cfg(windows)]
+            if crate::winacl::restrict_to_owner(path).is_err() {
+                let _ = std::fs::remove_file(path);
+                return Err(EmbError("io"));
+            }
         }
         Err(_) => return Err(EmbError("io")),
+    }
+    // Existing files made before the owner-only rule: tighten them when they are ours (best effort; a file owned
+    // by another account is left alone rather than taken over).
+    #[cfg(windows)]
+    if crate::winacl::owned_by_current_user(path).unwrap_or(false) {
+        let _ = crate::winacl::restrict_to_owner(path);
     }
     let con = Connection::open(path).map_err(sq)?;
     init(con, kind, schema)

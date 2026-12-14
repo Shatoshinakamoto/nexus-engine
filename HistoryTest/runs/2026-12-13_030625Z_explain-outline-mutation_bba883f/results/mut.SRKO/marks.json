@@ -1,0 +1,1750 @@
+{
+  "symbols": [
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:Token",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "Token",
+      "kind": "struct",
+      "start": 44,
+      "end": 44,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:Token::drop",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "drop",
+      "kind": "method",
+      "start": 47,
+      "end": 50,
+      "lines": 4,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:token_user",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "token_user",
+      "kind": "fn",
+      "start": 56,
+      "end": 86,
+      "lines": 31,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/winacl.rs:Token"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:restrict_to_owner",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "restrict_to_owner",
+      "kind": "fn",
+      "start": 93,
+      "end": 95,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/winacl.rs:restrict"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:restrict_dir_to_owner",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "restrict_dir_to_owner",
+      "kind": "fn",
+      "start": 100,
+      "end": 102,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/winacl.rs:restrict"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:owned_by_current_user",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "owned_by_current_user",
+      "kind": "fn",
+      "start": 108,
+      "end": 145,
+      "lines": 38,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/winacl.rs:token_user"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:restrict",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "restrict",
+      "kind": "fn",
+      "start": 147,
+      "end": 195,
+      "lines": 49,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/winacl.rs:token_user"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:ACCESS_ALLOWED_ACE_TYPE",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "ACCESS_ALLOWED_ACE_TYPE",
+      "kind": "const",
+      "start": 198,
+      "end": 198,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:ACCESS_DENIED_ACE_TYPE",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "ACCESS_DENIED_ACE_TYPE",
+      "kind": "const",
+      "start": 199,
+      "end": 199,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:INHERIT_ONLY_ACE",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "INHERIT_ONLY_ACE",
+      "kind": "const",
+      "start": 201,
+      "end": 201,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/winacl.rs:dacl_is_owner_only",
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "name": "dacl_is_owner_only",
+      "kind": "fn",
+      "start": 211,
+      "end": 291,
+      "lines": 81,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/winacl.rs:token_user",
+        "crates/nexus-pq-sign/src/winacl.rs:ACCESS_ALLOWED_ACE_TYPE",
+        "crates/nexus-pq-sign/src/winacl.rs:ACCESS_DENIED_ACE_TYPE",
+        "crates/nexus-pq-sign/src/winacl.rs:INHERIT_ONLY_ACE"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/key_file.rs:ACL_TOO_OPEN",
+      "path": "crates/nexus-pq-sign/src/key_file.rs",
+      "name": "ACL_TOO_OPEN",
+      "kind": "const",
+      "start": 28,
+      "end": 28,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/key_file.rs:tests::new_files_are_private_and_wider_modes_are_refused"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/key_file.rs:lock_new_dir",
+      "path": "crates/nexus-pq-sign/src/key_file.rs",
+      "name": "lock_new_dir",
+      "kind": "fn",
+      "start": 35,
+      "end": 51,
+      "lines": 17,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/key_file.rs:tests::new_files_are_private_and_wider_modes_are_refused"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/winacl.rs:restrict_dir_to_owner"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/key_file.rs:create_private",
+      "path": "crates/nexus-pq-sign/src/key_file.rs",
+      "name": "create_private",
+      "kind": "fn",
+      "start": 57,
+      "end": 84,
+      "lines": 28,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/key_file.rs:tests::new_files_are_private_and_wider_modes_are_refused"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/winacl.rs:restrict_to_owner"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/key_file.rs:check_private",
+      "path": "crates/nexus-pq-sign/src/key_file.rs",
+      "name": "check_private",
+      "kind": "fn",
+      "start": 90,
+      "end": 112,
+      "lines": 23,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/key_file.rs:tests::new_files_are_private_and_wider_modes_are_refused"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/key_file.rs:ACL_TOO_OPEN",
+        "crates/nexus-pq-sign/src/winacl.rs:owned_by_current_user",
+        "crates/nexus-pq-sign/src/winacl.rs:dacl_is_owner_only"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/archive.rs:ARCHIVE_SIG_DOMAIN",
+      "path": "crates/nexus-catdb/src/archive.rs",
+      "name": "ARCHIVE_SIG_DOMAIN",
+      "kind": "const",
+      "start": 56,
+      "end": 56,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/archive.rs:ArchiveEnvelope",
+      "path": "crates/nexus-catdb/src/archive.rs",
+      "name": "ArchiveEnvelope",
+      "kind": "struct",
+      "start": 92,
+      "end": 108,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:rewrite_envelope",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:read_envelope",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/archive.rs:SealReport",
+      "path": "crates/nexus-catdb/src/archive.rs",
+      "name": "SealReport",
+      "kind": "struct",
+      "start": 112,
+      "end": 121,
+      "lines": 2,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/archive.rs:VerifiedArchive",
+      "path": "crates/nexus-catdb/src/archive.rs",
+      "name": "VerifiedArchive",
+      "kind": "struct",
+      "start": 125,
+      "end": 131,
+      "lines": 2,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/archive.rs:seal_archive",
+      "path": "crates/nexus-catdb/src/archive.rs",
+      "name": "seal_archive",
+      "kind": "fn",
+      "start": 179,
+      "end": 374,
+      "lines": 32,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/archive.rs:ARCHIVE_SIG_DOMAIN",
+        "crates/nexus-catdb/src/archive.rs:ArchiveEnvelope",
+        "crates/nexus-catdb/src/archive.rs:SealReport",
+        "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+        "crates/nexus-pq-sign/src/hybrid.rs:sign",
+        "crates/nexus-pq-sign/src/mldsa.rs:key_id_hex",
+        "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/archive.rs:verify_and_attach_archive",
+      "path": "crates/nexus-catdb/src/archive.rs",
+      "name": "verify_and_attach_archive",
+      "kind": "fn",
+      "start": 382,
+      "end": 388,
+      "lines": 3,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/archive.rs:VerifiedArchive",
+        "crates/nexus-catdb/src/archive.rs:verify_and_attach_archive_with",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy::from_env"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/archive.rs:verify_and_attach_archive_with",
+      "path": "crates/nexus-catdb/src/archive.rs",
+      "name": "verify_and_attach_archive_with",
+      "kind": "fn",
+      "start": 392,
+      "end": 532,
+      "lines": 32,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/archive.rs:ARCHIVE_SIG_DOMAIN",
+        "crates/nexus-catdb/src/archive.rs:ArchiveEnvelope",
+        "crates/nexus-catdb/src/archive.rs:VerifiedArchive",
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+        "crates/nexus-pq-sign/src/hybrid.rs:Presented",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Refusal",
+        "crates/nexus-pq-sign/src/hybrid.rs:verify",
+        "crates/nexus-sitelearn/src/bundle.rs:verify"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/lesson_bundle.rs:PQ_KEY_FILE",
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "name": "PQ_KEY_FILE",
+      "kind": "const",
+      "start": 62,
+      "end": 62,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-embodb/src/pack.rs:PQ_KEY_FILE",
+        "crates/nexus-sitelearn/src/bundle.rs:PQ_KEY_FILE"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "name": "SIG_DOMAIN",
+      "kind": "const",
+      "start": 64,
+      "end": 64,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/lesson_bundle.rs:SignedLessonBundle",
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "name": "SignedLessonBundle",
+      "kind": "struct",
+      "start": 77,
+      "end": 93,
+      "lines": 10,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/feedback_bundles.rs:imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "name": "load_or_create_pq_key",
+      "kind": "fn",
+      "start": 198,
+      "end": 206,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:PQ_KEY_FILE",
+        "crates/nexus-embodb/src/pack.rs:PQ_KEY_FILE",
+        "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+        "crates/nexus-sitelearn/src/bundle.rs:PQ_KEY_FILE",
+        "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/lesson_bundle.rs:refusal",
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "name": "refusal",
+      "kind": "fn",
+      "start": 209,
+      "end": 214,
+      "lines": 6,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:Refusal"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "name": "verify",
+      "kind": "fn",
+      "start": 220,
+      "end": 226,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v1_still_verifies_unless_pq_is_required"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SignedLessonBundle",
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify_with",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy::from_env",
+        "crates/nexus-pq-sign/src/hybrid.rs:verify",
+        "crates/nexus-sitelearn/src/bundle.rs:verify",
+        "crates/nexus-sitelearn/src/bundle.rs:verify_with"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/lesson_bundle.rs:verify_with",
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "name": "verify_with",
+      "kind": "fn",
+      "start": 230,
+      "end": 265,
+      "lines": 21,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+        "crates/nexus-catdb/src/lesson_bundle.rs:SignedLessonBundle",
+        "crates/nexus-catdb/src/lesson_bundle.rs:refusal",
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+        "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN",
+        "crates/nexus-pq-sign/src/hybrid.rs:Presented",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:verify",
+        "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:verify",
+        "crates/nexus-sitelearn/src/bundle.rs:verify_with"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/lesson_bundle.rs:CatDb::lessons_export_bundle",
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "name": "lessons_export_bundle",
+      "kind": "method",
+      "start": 275,
+      "end": 331,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/feedback_bundles.rs:imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+        "crates/nexus-catdb/src/lesson_bundle.rs:SignedLessonBundle",
+        "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN",
+        "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+        "crates/nexus-pq-sign/src/hybrid.rs:sign",
+        "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/bin/nexus_embodb.rs:run",
+      "path": "crates/nexus-embodb/src/bin/nexus_embodb.rs",
+      "name": "run",
+      "kind": "fn",
+      "start": 456,
+      "end": 961,
+      "lines": 32,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:export",
+        "crates/nexus-embodb/src/pack.rs:verify_head",
+        "crates/nexus-embodb/src/pack_v2.rs:export",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Refusal::code",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::key_id",
+        "crates/nexus-pq-sign/src/mldsa.rs:key_id",
+        "crates/nexus-pq-sign/src/mldsa.rs:key_id_hex",
+        "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key",
+        "crates/nexus-sitelearn/src/bundle.rs:export"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack.rs:PQ_KEY_FILE",
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "name": "PQ_KEY_FILE",
+      "kind": "const",
+      "start": 80,
+      "end": 80,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:PQ_KEY_FILE",
+        "crates/nexus-sitelearn/src/bundle.rs:PQ_KEY_FILE"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN",
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "name": "SIG_DOMAIN",
+      "kind": "const",
+      "start": 82,
+      "end": 82,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack.rs:Pack",
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "name": "Pack",
+      "kind": "struct",
+      "start": 95,
+      "end": 113,
+      "lines": 10,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-embodb/tests/pack.rs:signatures_publishers_and_merkle_root",
+        "crates/nexus-embodb/tests/pack.rs:signed_with",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "name": "load_or_create_pq_key",
+      "kind": "fn",
+      "start": 170,
+      "end": 178,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:PQ_KEY_FILE",
+        "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:PQ_KEY_FILE",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+        "crates/nexus-sitelearn/src/bundle.rs:PQ_KEY_FILE",
+        "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack.rs:sign_pack",
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "name": "sign_pack",
+      "kind": "fn",
+      "start": 181,
+      "end": 198,
+      "lines": 18,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+        "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN",
+        "crates/nexus-embodb/src/pack.rs:Pack",
+        "crates/nexus-pq-sign/src/hybrid.rs:sign",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey",
+        "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack.rs:export",
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "name": "export",
+      "kind": "fn",
+      "start": 314,
+      "end": 382,
+      "lines": 2,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-embodb/tests/pack.rs:peer_uses_pack_without_exploring",
+        "crates/nexus-embodb/tests/pack.rs:local_evidence_wins_and_labels_only_on_request",
+        "crates/nexus-embodb/tests/pack.rs:signatures_publishers_and_merkle_root"
+      ],
+      "uses": [
+        "crates/nexus-embodb/src/pack.rs:Pack",
+        "crates/nexus-embodb/src/pack.rs:sign_pack",
+        "crates/nexus-embodb/src/pack_v2.rs:export",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey",
+        "crates/nexus-sitelearn/src/bundle.rs:export"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack.rs:verify_head",
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "name": "verify_head",
+      "kind": "fn",
+      "start": 390,
+      "end": 392,
+      "lines": 2,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-embodb/tests/pack.rs:signatures_publishers_and_merkle_root",
+        "crates/nexus-embodb/tests/pack_v2.rs:fingerprints_and_format_rules"
+      ],
+      "uses": [
+        "crates/nexus-embodb/src/pack.rs:Pack",
+        "crates/nexus-embodb/src/pack.rs:verify_head_with",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy::from_env"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack.rs:verify_head_with",
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "name": "verify_head_with",
+      "kind": "fn",
+      "start": 396,
+      "end": 457,
+      "lines": 25,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify",
+        "crates/nexus-embodb/tests/pack_v2.rs:v2_content_packs_can_be_hybrid_signed"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+        "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN",
+        "crates/nexus-embodb/src/pack.rs:Pack",
+        "crates/nexus-pq-sign/src/hybrid.rs:Presented",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Refusal",
+        "crates/nexus-pq-sign/src/hybrid.rs:verify",
+        "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:verify"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-embodb/src/pack_v2.rs:export",
+      "path": "crates/nexus-embodb/src/pack_v2.rs",
+      "name": "export",
+      "kind": "fn",
+      "start": 348,
+      "end": 415,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-embodb/tests/pack.rs:peer_uses_pack_without_exploring",
+        "crates/nexus-embodb/tests/pack.rs:local_evidence_wins_and_labels_only_on_request",
+        "crates/nexus-embodb/tests/pack.rs:signatures_publishers_and_merkle_root"
+      ],
+      "uses": [
+        "crates/nexus-embodb/src/pack.rs:Pack",
+        "crates/nexus-embodb/src/pack.rs:sign_pack",
+        "crates/nexus-embodb/src/pack.rs:export",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey",
+        "crates/nexus-sitelearn/src/bundle.rs:export"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:MESSAGE_PREFIX",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "MESSAGE_PREFIX",
+      "kind": "const",
+      "start": 37,
+      "end": 37,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:REQUIRE_PQ_ENV",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "REQUIRE_PQ_ENV",
+      "kind": "const",
+      "start": 39,
+      "end": 39,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::env_switch_fails_closed"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:Signatures",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "Signatures",
+      "kind": "struct",
+      "start": 43,
+      "end": 54,
+      "lines": 12,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::presented",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v1_still_verifies_unless_pq_is_required"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:Presented",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "Presented",
+      "kind": "struct",
+      "start": 58,
+      "end": 64,
+      "lines": 7,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::presented",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "Policy",
+      "kind": "struct",
+      "start": 68,
+      "end": 71,
+      "lines": 4,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:ON",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:OFF",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:Policy::from_env",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "from_env",
+      "kind": "method",
+      "start": 81,
+      "end": 88,
+      "lines": 8,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::env_switch_fails_closed"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:REQUIRE_PQ_ENV"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:Checked",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "Checked",
+      "kind": "struct",
+      "start": 93,
+      "end": 98,
+      "lines": 6,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:Refusal",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "Refusal",
+      "kind": "enum",
+      "start": 102,
+      "end": 109,
+      "lines": 8,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v1_still_verifies_unless_pq_is_required"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:Refusal::code",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "code",
+      "kind": "method",
+      "start": 113,
+      "end": 119,
+      "lines": 7,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/dbrt_export.rs",
+        "crates/nexus-embodb/tests/ledger.rs"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:Refusal"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:is_lower_hex",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "is_lower_hex",
+      "kind": "fn",
+      "start": 123,
+      "end": 127,
+      "lines": 5,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/mldsa.rs:is_lower_hex"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:domain_ok",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "domain_ok",
+      "kind": "fn",
+      "start": 130,
+      "end": 136,
+      "lines": 7,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:message",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "message",
+      "kind": "fn",
+      "start": 142,
+      "end": 162,
+      "lines": 21,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:MESSAGE_PREFIX"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:sign",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "sign",
+      "kind": "fn",
+      "start": 171,
+      "end": 202,
+      "lines": 32,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/feedback_bundles.rs:imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:Signatures",
+        "crates/nexus-pq-sign/src/hybrid.rs:domain_ok",
+        "crates/nexus-pq-sign/src/hybrid.rs:message",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/hybrid.rs:verify",
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "name": "verify",
+      "kind": "fn",
+      "start": 214,
+      "end": 270,
+      "lines": 57,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v1_still_verifies_unless_pq_is_required"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+        "crates/nexus-pq-sign/src/hybrid.rs:Presented",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Checked",
+        "crates/nexus-pq-sign/src/hybrid.rs:Refusal",
+        "crates/nexus-pq-sign/src/hybrid.rs:is_lower_hex",
+        "crates/nexus-pq-sign/src/hybrid.rs:domain_ok",
+        "crates/nexus-pq-sign/src/hybrid.rs:message",
+        "crates/nexus-pq-sign/src/mldsa.rs:key_id_hex",
+        "crates/nexus-pq-sign/src/mldsa.rs:is_lower_hex",
+        "crates/nexus-pq-sign/src/mldsa.rs:is_public_key_hex",
+        "crates/nexus-pq-sign/src/mldsa.rs:is_signature_hex",
+        "crates/nexus-pq-sign/src/mldsa.rs:verify_hex",
+        "crates/nexus-sitelearn/src/bundle.rs:verify"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:ALG",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "ALG",
+      "kind": "const",
+      "start": 34,
+      "end": 34,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PUBLIC_KEY_BYTES",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "PUBLIC_KEY_BYTES",
+      "kind": "const",
+      "start": 36,
+      "end": 36,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/mldsa.rs:tests::sizes_match_fips_204"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:SIGNATURE_BYTES",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "SIGNATURE_BYTES",
+      "kind": "const",
+      "start": 38,
+      "end": 38,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/mldsa.rs:tests::sizes_match_fips_204"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:KEY_FILE",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "KEY_FILE",
+      "kind": "const",
+      "start": 40,
+      "end": 40,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-embodb/tests/pack.rs:files_keys_and_cli",
+        "crates/nexus-pq-sign/src/mldsa.rs:tests::key_file_created_once_and_reloaded",
+        "crates/nexus-pq-sign/src/mldsa.rs:tests::beside_path"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "PqSigningKey",
+      "kind": "struct",
+      "start": 43,
+      "end": 45,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-embodb/tests/pack_v2.rs:v2_content_packs_can_be_hybrid_signed",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::fmt",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "fmt",
+      "kind": "method",
+      "start": 49,
+      "end": 53,
+      "lines": 5,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::key_id",
+        "crates/nexus-pq-sign/src/mldsa.rs:key_id"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:key_path_beside",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "key_path_beside",
+      "kind": "fn",
+      "start": 57,
+      "end": 62,
+      "lines": 6,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/mldsa.rs:tests::beside_path"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/mldsa.rs:KEY_FILE"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "generate",
+      "kind": "method",
+      "start": 69,
+      "end": 73,
+      "lines": 5,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-embodb/tests/pack_v2.rs:v2_content_packs_can_be_hybrid_signed",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "load_or_create_at",
+      "kind": "method",
+      "start": 83,
+      "end": 126,
+      "lines": 44,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/mldsa.rs:tests::key_file_created_once_and_reloaded"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/key_file.rs:lock_new_dir",
+        "crates/nexus-pq-sign/src/key_file.rs:create_private",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "load_at",
+      "kind": "method",
+      "start": 132,
+      "end": 144,
+      "lines": 13,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/key_file.rs:check_private"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "public_key_hex",
+      "kind": "method",
+      "start": 147,
+      "end": 149,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/feedback_bundles.rs:imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:peer_uses_pack_without_exploring"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::key_id",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "key_id",
+      "kind": "method",
+      "start": 152,
+      "end": 154,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/mldsa.rs:key_id"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "sign_hex",
+      "kind": "method",
+      "start": 160,
+      "end": 170,
+      "lines": 11,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused",
+        "crates/nexus-pq-sign/src/mldsa.rs:tests::sizes_match_fips_204"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:sign",
+        "crates/nexus-pq-sign/src/mldsa.rs:SIGNATURE_BYTES"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:key_id",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "key_id",
+      "kind": "fn",
+      "start": 174,
+      "end": 176,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::key_id"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:key_id_hex",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "key_id_hex",
+      "kind": "fn",
+      "start": 179,
+      "end": 183,
+      "lines": 5,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::key_id",
+        "crates/nexus-pq-sign/src/mldsa.rs:key_id"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:is_lower_hex",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "is_lower_hex",
+      "kind": "fn",
+      "start": 186,
+      "end": 190,
+      "lines": 5,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:is_lower_hex"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:is_public_key_hex",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "is_public_key_hex",
+      "kind": "fn",
+      "start": 193,
+      "end": 195,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:is_lower_hex",
+        "crates/nexus-pq-sign/src/mldsa.rs:PUBLIC_KEY_BYTES",
+        "crates/nexus-pq-sign/src/mldsa.rs:is_lower_hex"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:is_signature_hex",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "is_signature_hex",
+      "kind": "fn",
+      "start": 198,
+      "end": 200,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:is_lower_hex",
+        "crates/nexus-pq-sign/src/mldsa.rs:SIGNATURE_BYTES",
+        "crates/nexus-pq-sign/src/mldsa.rs:is_lower_hex"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-pq-sign/src/mldsa.rs:verify_hex",
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "name": "verify_hex",
+      "kind": "fn",
+      "start": 206,
+      "end": 216,
+      "lines": 11,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/mldsa.rs:tests::sign_verify_and_tamper"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+        "crates/nexus-pq-sign/src/hybrid.rs:verify",
+        "crates/nexus-pq-sign/src/mldsa.rs:is_public_key_hex",
+        "crates/nexus-pq-sign/src/mldsa.rs:is_signature_hex",
+        "crates/nexus-sitelearn/src/bundle.rs:verify"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-sitelearn/src/bundle.rs:PQ_KEY_FILE",
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "name": "PQ_KEY_FILE",
+      "kind": "const",
+      "start": 63,
+      "end": 63,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:PQ_KEY_FILE",
+        "crates/nexus-embodb/src/pack.rs:PQ_KEY_FILE"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN",
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "name": "SIG_DOMAIN",
+      "kind": "const",
+      "start": 65,
+      "end": 65,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+        "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-sitelearn/src/bundle.rs:SignedBundle",
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "name": "SignedBundle",
+      "kind": "struct",
+      "start": 72,
+      "end": 88,
+      "lines": 10,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-sitelearn/src/bundle.rs:tests::tampered_or_untrusted_bundles_are_refused",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key",
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "name": "load_or_create_pq_key",
+      "kind": "fn",
+      "start": 199,
+      "end": 207,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify",
+        "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:PQ_KEY_FILE",
+        "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:PQ_KEY_FILE",
+        "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey",
+        "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+        "crates/nexus-sitelearn/src/bundle.rs:PQ_KEY_FILE"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-sitelearn/src/bundle.rs:export",
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "name": "export",
+      "kind": "fn",
+      "start": 212,
+      "end": 273,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-embodb/tests/pack.rs:peer_uses_pack_without_exploring",
+        "crates/nexus-embodb/tests/pack.rs:local_evidence_wins_and_labels_only_on_request",
+        "crates/nexus-embodb/tests/pack.rs:signatures_publishers_and_merkle_root"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+        "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN",
+        "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:export",
+        "crates/nexus-embodb/src/pack_v2.rs:export",
+        "crates/nexus-pq-sign/src/hybrid.rs:sign",
+        "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:SignedBundle",
+        "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-sitelearn/src/bundle.rs:verify",
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "name": "verify",
+      "kind": "fn",
+      "start": 280,
+      "end": 286,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused",
+        "crates/nexus-pq-sign/src/hybrid.rs:tests::v1_still_verifies_unless_pq_is_required"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify_with",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy::from_env",
+        "crates/nexus-pq-sign/src/hybrid.rs:verify",
+        "crates/nexus-sitelearn/src/bundle.rs:SignedBundle",
+        "crates/nexus-sitelearn/src/bundle.rs:verify_with"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-sitelearn/src/bundle.rs:verify_with",
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "name": "verify_with",
+      "kind": "fn",
+      "start": 290,
+      "end": 328,
+      "lines": 24,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:SIG_DOMAIN",
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify_with",
+        "crates/nexus-embodb/src/pack.rs:SIG_DOMAIN",
+        "crates/nexus-pq-sign/src/hybrid.rs:Presented",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Refusal",
+        "crates/nexus-pq-sign/src/hybrid.rs:verify",
+        "crates/nexus-sitelearn/src/bundle.rs:SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:SignedBundle",
+        "crates/nexus-sitelearn/src/bundle.rs:verify"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-sitelearn/src/bundle.rs:hybrid_bundles_need_both_signatures_and_v1_can_be_refused::p",
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "name": "p",
+      "kind": "fn",
+      "start": 580,
+      "end": 588,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-sitelearn/src/bundle.rs:tests::hybrid_bundles_need_both_signatures_and_v1_can_be_refused"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:Presented",
+        "crates/nexus-sitelearn/src/bundle.rs:SignedBundle"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/catdb_snapshot_routes.rs:SignedSnapshotManifest",
+      "path": "crates/nexus-runtime/src/catdb_snapshot_routes.rs",
+      "name": "SignedSnapshotManifest",
+      "kind": "struct",
+      "start": 73,
+      "end": 87,
+      "lines": 11,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/catdb_snapshot_routes.rs:SNAPSHOT_SIG_DOMAIN",
+      "path": "crates/nexus-runtime/src/catdb_snapshot_routes.rs",
+      "name": "SNAPSHOT_SIG_DOMAIN",
+      "kind": "const",
+      "start": 90,
+      "end": 90,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/catdb_snapshot_routes.rs:verify_manifest_signatures",
+      "path": "crates/nexus-runtime/src/catdb_snapshot_routes.rs",
+      "name": "verify_manifest_signatures",
+      "kind": "fn",
+      "start": 96,
+      "end": 116,
+      "lines": 20,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:verify",
+        "crates/nexus-pq-sign/src/hybrid.rs:Presented",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Checked",
+        "crates/nexus-pq-sign/src/hybrid.rs:Refusal",
+        "crates/nexus-pq-sign/src/hybrid.rs:verify",
+        "crates/nexus-runtime/src/catdb_snapshot_routes.rs:SignedSnapshotManifest",
+        "crates/nexus-runtime/src/catdb_snapshot_routes.rs:SNAPSHOT_SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:verify"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/catdb_snapshot_routes.rs:publish_snapshot",
+      "path": "crates/nexus-runtime/src/catdb_snapshot_routes.rs",
+      "name": "publish_snapshot",
+      "kind": "fn",
+      "start": 242,
+      "end": 358,
+      "lines": 9,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/archive.rs:seal_archive",
+        "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+        "crates/nexus-pq-sign/src/hybrid.rs:sign",
+        "crates/nexus-runtime/src/catdb_snapshot_routes.rs:SignedSnapshotManifest",
+        "crates/nexus-runtime/src/catdb_snapshot_routes.rs:SNAPSHOT_SIG_DOMAIN",
+        "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/catdb_snapshot_routes.rs:fetch_and_verify_remote_extent",
+      "path": "crates/nexus-runtime/src/catdb_snapshot_routes.rs",
+      "name": "fetch_and_verify_remote_extent",
+      "kind": "fn",
+      "start": 510,
+      "end": 587,
+      "lines": 4,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/tests/catdb_snapshot_http.rs"
+      ],
+      "uses": [
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy",
+        "crates/nexus-pq-sign/src/hybrid.rs:Policy::from_env",
+        "crates/nexus-runtime/src/catdb_snapshot_routes.rs:SignedSnapshotManifest",
+        "crates/nexus-runtime/src/catdb_snapshot_routes.rs:verify_manifest_signatures"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/embodb_share.rs:ShareState::sync",
+      "path": "crates/nexus-runtime/src/embodb_share.rs",
+      "name": "sync",
+      "kind": "method",
+      "start": 112,
+      "end": 171,
+      "lines": 5,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/tests/adapter_generations_http.rs",
+        "crates/nexus-runtime/tests/catdb_snapshot_http.rs"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/lesson_bundle.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:load_or_create_pq_key",
+        "crates/nexus-embodb/src/pack.rs:export",
+        "crates/nexus-embodb/src/pack_v2.rs:export",
+        "crates/nexus-sitelearn/src/bundle.rs:load_or_create_pq_key",
+        "crates/nexus-sitelearn/src/bundle.rs:export"
+      ],
+      "explained": true
+    }
+  ],
+  "order": [
+    "crates/nexus-pq-sign/src/winacl.rs",
+    "crates/nexus-pq-sign/src/key_file.rs",
+    "crates/nexus-catdb/src/archive.rs",
+    "crates/nexus-catdb/src/lesson_bundle.rs",
+    "crates/nexus-embodb/src/bin/nexus_embodb.rs",
+    "crates/nexus-embodb/src/pack.rs",
+    "crates/nexus-embodb/src/pack_v2.rs",
+    "crates/nexus-pq-sign/src/hybrid.rs",
+    "crates/nexus-pq-sign/src/mldsa.rs",
+    "crates/nexus-sitelearn/src/bundle.rs",
+    "crates/nexus-runtime/src/catdb_snapshot_routes.rs",
+    "crates/nexus-runtime/src/embodb_share.rs"
+  ],
+  "other_files": [
+    {
+      "path": "Cargo.lock",
+      "kind": "other",
+      "lines": 18
+    },
+    {
+      "path": "Cargo.toml",
+      "kind": "other",
+      "lines": 4
+    },
+    {
+      "path": "crates/nexus-catdb/Cargo.toml",
+      "kind": "other",
+      "lines": 3
+    },
+    {
+      "path": "crates/nexus-catdb/src/archive.rs",
+      "kind": "file-level lines",
+      "lines": 18
+    },
+    {
+      "path": "crates/nexus-catdb/src/lesson_bundle.rs",
+      "kind": "file-level lines",
+      "lines": 29
+    },
+    {
+      "path": "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs",
+      "kind": "file-level lines",
+      "lines": 37
+    },
+    {
+      "path": "crates/nexus-embodb/Cargo.toml",
+      "kind": "other",
+      "lines": 3
+    },
+    {
+      "path": "crates/nexus-embodb/src/pack.rs",
+      "kind": "file-level lines",
+      "lines": 32
+    },
+    {
+      "path": "crates/nexus-embodb/src/pack_v2.rs",
+      "kind": "file-level lines",
+      "lines": 4
+    },
+    {
+      "path": "crates/nexus-embodb/tests/pack.rs",
+      "kind": "file-level lines",
+      "lines": 7
+    },
+    {
+      "path": "crates/nexus-embodb/tests/pack_v2.rs",
+      "kind": "file-level lines",
+      "lines": 4
+    },
+    {
+      "path": "crates/nexus-pq-sign/Cargo.toml",
+      "kind": "other",
+      "lines": 40
+    },
+    {
+      "path": "crates/nexus-pq-sign/src/hybrid.rs",
+      "kind": "file-level lines",
+      "lines": 113
+    },
+    {
+      "path": "crates/nexus-pq-sign/src/key_file.rs",
+      "kind": "file-level lines",
+      "lines": 52
+    },
+    {
+      "path": "crates/nexus-pq-sign/src/lib.rs",
+      "kind": "file-level lines",
+      "lines": 27
+    },
+    {
+      "path": "crates/nexus-pq-sign/src/mldsa.rs",
+      "kind": "file-level lines",
+      "lines": 103
+    },
+    {
+      "path": "crates/nexus-pq-sign/src/winacl.rs",
+      "kind": "file-level lines",
+      "lines": 78
+    },
+    {
+      "path": "crates/nexus-runtime/Cargo.toml",
+      "kind": "other",
+      "lines": 3
+    },
+    {
+      "path": "crates/nexus-runtime/src/catdb_snapshot_routes.rs",
+      "kind": "file-level lines",
+      "lines": 11
+    },
+    {
+      "path": "crates/nexus-runtime/src/key_file.rs",
+      "kind": "deleted",
+      "lines": 0
+    },
+    {
+      "path": "crates/nexus-runtime/src/lib.rs",
+      "kind": "file-level lines",
+      "lines": 6
+    },
+    {
+      "path": "crates/nexus-runtime/src/pq_signing.rs",
+      "kind": "deleted",
+      "lines": 0
+    },
+    {
+      "path": "crates/nexus-runtime/src/winacl.rs",
+      "kind": "deleted",
+      "lines": 0
+    },
+    {
+      "path": "crates/nexus-sitelearn/Cargo.toml",
+      "kind": "other",
+      "lines": 3
+    },
+    {
+      "path": "crates/nexus-sitelearn/src/bundle.rs",
+      "kind": "file-level lines",
+      "lines": 31
+    }
+  ],
+  "tests_changed": 37,
+  "cut": 0
+}

@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "afcf9fa61ddadbbe7b7622e6cfe74d9402337f374fd203900de07ba863833fab",
+   "size": 3339
+  },
+  "artifacts/h0.monitor.csv": {
+   "sha256": "abe7c5942113a66f5876b0d1f66b25c1977a42c534be27b9c1e77ba07c81a7cc",
+   "size": 39506
+  },
+  "artifacts/h16.monitor.csv": {
+   "sha256": "f2bb04b3fb0f65ecf766ee1032021116d2ad1920b5c682920be0cfa21d931e4d",
+   "size": 39585
+  },
+  "artifacts/h32.monitor.csv": {
+   "sha256": "66a0c0ea43f2371af76bfd763edeeb853946c789bfb627fa612447b8631fb3c0",
+   "size": 76635
+  },
+  "artifacts/o1.monitor.csv": {
+   "sha256": "8cd067f528219f915dab4fb4fe835a0353f17e8221ee51aa6048f8b1442de4a7",
+   "size": 116948
+  },
+  "command.txt": {
+   "sha256": "e0d68d144e454afb6f1cd03030d646c9a70e28960606366be30c521f81f02f8b",
+   "size": 1946
+  },
+  "environment.md": {
+   "sha256": "01d3dedfca2f6dd298ecfd64777ad93b85be013ae2482e118732da1dd9dfcb96",
+   "size": 137
+  },
+  "logs/h0.stderr.txt": {
+   "sha256": "934ce16bcbf1cc064cb0cbaef341b702e050dfc34a4298f295cb60d91cb34e56",
+   "size": 291
+  },
+  "logs/h16.stderr.txt": {
+   "sha256": "59494fba35e32a0f4e36a19abd98293c51c0f0012761fe58aa4ec3d87d8e0079",
+   "size": 485
+  },
+  "logs/h32.stderr.txt": {
+   "sha256": "3a50b07f2e03c71f431f6a8b5e9d3f48460946f54e614e7bf05cf6593ae83ae0",
+   "size": 485
+  },
+  "logs/o1.stderr.txt": {
+   "sha256": "d0cd469c5a986a71511843bcce22db0b7614b6041edc41b04f00cc51b0462bd7",
+   "size": 294
+  },
+  "logs/runs.log": {
+   "sha256": "0caf6dfd81f616e416a834a69170072513aae962933708fbd621bc047a1a49e4",
+   "size": 442
+  },
+  "results/h0.summary.txt": {
+   "sha256": "ccab3b1cbfac9d714f7287b87ea0c04a4dfe4fe7b6065843f0108d30319868cc",
+   "size": 456
+  },
+  "results/h16.summary.txt": {
+   "sha256": "357907967bffb6109e71bdc6a04453ce066b90cf908f91494839e1f645a62236",
+   "size": 485
+  },
+  "results/h32.summary.txt": {
+   "sha256": "0a5bdafab37ccaebda35f7c39a2b66746938fb06ab48ae3311a981781004ca01",
+   "size": 508
+  },
+  "results/o1.summary.txt": {
+   "sha256": "f6248c8fd7e43cdf747d450627bc7f908dd5a1be1cbf38965dd898cc5b0fa713",
+   "size": 478
+  },
+  "results/summary.txt": {
+   "sha256": "170ae635435d9ba8c7db87d2e53482e5749fd65dbaa0f104fb4390c16d67560f",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb199b6e5cb9644b657d9af74ff4af3a288ada10bb1e987333f661c622b50d2c",
+  "run_id": "2026-12-09_065500Z_runtime_565e6d2"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T12:14:08Z",
+  "commit": "565e6d28",
+  "count_unit": "",
+  "date_utc": "2026-12-09T07:13:55Z",
+  "dirty": false,
+  "duration_s": 6218.0,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_071355Z_drive-safeguards_565e6d2",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-DRV-5 hot expert copies and PC-DRV-6 ordered reader on the 671B .nexus",
+  "verdict": "fail",
+  "verdict_reason": "Neither acceptance target was met; each has a confound noted under failures."
+ },
+ "schema": 1
+}

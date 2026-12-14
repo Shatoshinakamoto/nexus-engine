@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "068658a2af4d1d4d1debb30947ff0788b93bea5a4e5333260eacfe4042962814",
+   "size": 1554
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d2d5ae81c939053332d67b061f5ef53a4ad148d2d3cf96265fe9cf354f9b0dd8",
+   "size": 137
+  },
+  "logs/tpm13b.log": {
+   "sha256": "0fb9c74accfdfb2db43d99c8c58690c837d894c7c2647df9936bd89ac3188a2f",
+   "size": 498
+  },
+  "results/summary.txt": {
+   "sha256": "d0af4b9e0b6fbd740bf239f912a59221d92abb3416ba7348ebf475114c434bc1",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a0952d70b8609f86512cfa40040a3c596ccebda1e70f78cffa730297efe77cc6",
+  "run_id": "2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:35:25Z",
+  "commit": "b8e8264d7",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:35:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_133525Z_fourth-mode-caps_b8e8264",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-13b CAP-236 integration test with the real TPM",
+  "verdict": "pass",
+  "verdict_reason": "The test passed."
+ },
+ "schema": 1
+}

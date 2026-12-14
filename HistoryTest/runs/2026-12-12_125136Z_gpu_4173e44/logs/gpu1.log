@@ -1,0 +1,40 @@
+
+running 35 tests
+test gpu_cell_d10_t0_uncertainty ... ok
+test gpu_cell_d10_t1_ec05ledger ... ok
+test gpu_cell_d10_t2_echofirewall ... ok
+test gpu_cell_d10_t3_bisectunlearn ... ok
+test gpu_cell_d10_t4_sloptrojan ... ok
+test gpu_cell_d11_t0_gitcycle ... ok
+test gpu_cell_d11_t1_latentbus ... ok
+test gpu_cell_d11_t2_selfdraft ... ok
+test gpu_cell_d11_t3_dream ... ok
+test gpu_cell_d11_t4_packer ... ok
+test gpu_cell_d13_t0_xiiifuzzsynth ... ok
+test gpu_cell_d13_t1_xiiidifferential ... ok
+test gpu_cell_d13_t2_xiiitaintlock ... ok
+test gpu_cell_d13_t3_xiiiallocatomic ... ok
+test gpu_cell_d13_t4_xiiicommentresweep ... ok
+test gpu_cell_d3_t0_blt ... ok
+test gpu_cell_d3_t1_coconut ... ok
+test gpu_cell_d3_t2_titans ... ok
+test gpu_cell_d3_t3_tttgdn ... ok
+test gpu_cell_d3_t4_nsamla ... ok
+test gpu_cell_d4_t0_cat ... ok
+test gpu_cell_d4_t1_mitosis ... ok
+test gpu_cell_d4_t2_ledger ... ok
+test gpu_cell_d4_t3_reflex ... ok
+test gpu_cell_d4_t4_lion4 ... ok
+test gpu_cell_d5_t0_transcoder ... ok
+test gpu_cell_d5_t1_kmeans ... ok
+test gpu_cell_d5_t2_linearizer ... ok
+test gpu_cell_d5_t3_harvester ... ok
+test gpu_cell_d5_t4_grafter ... ok
+test gpu_cell_d9_t0_typedheads ... ok
+test gpu_cell_d9_t1_mathtrap ... ok
+test gpu_cell_d9_t2_satregex ... ok
+test gpu_cell_d9_t3_copyspan ... ok
+test gpu_cell_d9_t4_contrast ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s
+

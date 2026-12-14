@@ -31,6 +31,7 @@ Pull directly from NexusEngineLLM Studio (`Tab 03 MCP Toolkit` / `Tab 05 Quorum 
 | `fastmcp-python` | Custom FastMCP Python Module Server | `python` | `python3 -m my_custom_mcp_server` | `readonly` | Run any local Python FastMCP / official Python MCP SDK module directly inside virtualenvs or uv environments. |
 | `github-docker` | Official GitHub MCP Server (Docker Image) | `docker` | `docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN ghcr.io/github/github-mcp-server` | `write` | Container-isolated official Go GitHub MCP server supporting code scanning alerts, PRs, Actions, and repos. |
 | `native-binary-template` | Native Go / Rust / C++ Executable MCP Binary | `binary` | `mcp-grafana --transport stdio` | `readonly` | Attach compiled Go (e.g. mcp-grafana), Rust, Zig, or C++ native stdio MCP executables directly with zero Node/Python overhead. |
+| `fast-anything` | fast-anything (pinned NEXUS fork) | `binary` | `fast-anything mcp` | `write` | Finds an app's hottest functions, ports them to Rust, proves the port on recorded real calls and switches the app over. Off until added; scan, CUDA trace and enable wait for the owner's approval (NTI-42). |
 
 ## Custom & Community Quorums
 

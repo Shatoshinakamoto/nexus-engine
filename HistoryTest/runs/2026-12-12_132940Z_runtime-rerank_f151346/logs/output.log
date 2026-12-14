@@ -1,0 +1,22 @@
+    Finished `release` profile [optimized] target(s) in 0.40s
+     Running tests/rerank_real.rs (target/release/deps/rerank_real-95325ea9afa853df)
+
+running 1 test
+family modern-bert layers 22 hidden 768 head Some(RankHead { pool: "mean", dense_rows: 768, act: "gelu", norm: true, labels: 1, has_output: true, double_sep: false, type_b: false })
+"What is the capital of France?" (0.82 s) -> [3.3517637, -2.1785073, -2.4611726]
+"What part of a cell makes energy?" (0.48 s) -> [-1.8122034, 2.2295597, 1.0329183]
+"Which fruit has a lot of potassium?" (0.44 s) -> [-1.5290453, -1.4924291, 2.3088648]
+ref 0: 20 tokens (ref 20), logit 3.351764 vs 3.351767, |diff| 0.000003
+ref 1: 22 tokens (ref 22), logit -2.461173 vs -2.461167, |diff| 0.000006
+ref 2: 18 tokens (ref 18), logit 1.359834 vs 1.359833, |diff| 0.000002
+ref 3: 21 tokens (ref 21), logit 2.229560 vs 2.229558, |diff| 0.000002
+ref 4: 21 tokens (ref 21), logit -1.812203 vs -1.812203, |diff| 0.000000
+ref 5: 23 tokens (ref 23), logit 2.308865 vs 2.308867, |diff| 0.000002
+ref 6: 21 tokens (ref 21), logit -1.492429 vs -1.492426, |diff| 0.000003
+ref 7: 38 tokens (ref 38), logit 1.281094 vs 1.281092, |diff| 0.000002
+ref 8: 193 tokens (ref 193), logit 3.358984 vs 3.358987, |diff| 0.000002
+reference: 9 pairs, max |logit diff| 0.000006 (bound 0.001), order agreement 36/36
+test cross_encoder_reranks_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.12s
+

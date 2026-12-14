@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5be47769f6b7d3b92fc5dee7ab9a8deb1b2e3cc822dbed4291773396900d9a10",
+   "size": 1844
+  },
+  "command.txt": {
+   "sha256": "8851f3f3e599cbf6cc75a8a683148c7846a0b3cd99cfb778623b1d71a68c5ea1",
+   "size": 294
+  },
+  "environment.md": {
+   "sha256": "d9d9a5a1aab4a62116d19035dac41c54ecf103d1478d0fd24c16fd8ffaa78f5a",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "7204b4b91f4b588887051d334dbec4640c8841ce775f4d8b91b986ccda7b8ec5",
+   "size": 8820
+  },
+  "results/summary.txt": {
+   "sha256": "43c03cb19888043b966aaf8933805d0baa6fd448493a929480439cbcc0970306",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2893ad867c03f21e81cfb6a1346a4a749f791f58aa2e360fec87e9e0158c6ff",
+  "run_id": "2026-12-12_173519Z_lmstudio-api_9992786"
+ },
+ "run": {
+  "area": "lmstudio-api",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9992786f6c9650cc58d3f14b5dfa107ba0b8743e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T17:35:28Z",
+  "dirty": false,
+  "duration_s": 29.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_173528Z_lmstudio-api_9992786",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 95,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-14 native tools plan",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-14 regression: existing streamed chat suites after the nexus_usage stamp",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

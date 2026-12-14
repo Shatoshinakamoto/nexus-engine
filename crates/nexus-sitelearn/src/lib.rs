@@ -19,6 +19,7 @@
 //! - [`ledger`]: SQLite ledger of sites, crawl frontier, pages (provenance), hosts, requests, usage.
 //! - [`fetch`]: the HTTP fetcher (pinned address, manual redirects, size/time caps, conditional GET).
 //! - [`learner`]: requests (per-site window, per-user quota), the background `tick`, refreshes.
+//! - [`render`]: NTI-11 "render JavaScript": the renderer hook and the `nexus-render` helper runner.
 //!
 //! Trust boundaries: the link and the requester label come from the user (validated); everything
 //! a site sends (robots.txt, headers, HTML) is untrusted data. It is stored as reference text and
@@ -33,15 +34,18 @@
 //! serde_json, clap. All already in Cargo.lock.
 
 pub mod bundle;
-pub mod chunk;
+// NTI-71: the heading-aware chunker moved to nexus-catdb (documents use it too); same path kept here.
+pub use nexus_catdb::chunk;
 pub mod config;
 pub mod extract;
 pub mod fetch;
+pub mod github;
 pub mod intent;
 pub mod learner;
 pub mod ledger;
 pub mod mcp;
 pub mod net;
+pub mod render;
 pub mod robots;
 pub mod scope;
 pub mod scrub;
@@ -59,7 +63,8 @@ pub use learner::{LearnRequest, RequestOutcome, SiteLearner, TickReport};
 /// `host_not_allowed`, `private_address`, `dns_failed`, `bad_requester`, `bad_category`,
 /// `bad_config`, `quota_exceeded`, `too_many_sites`, `not_found`, `robots_disallowed`,
 /// `fetch_failed`, `too_large`, `timeout`, `bad_content_type`, `redirect_loop`,
-/// `redirect_out_of_scope`, `http_status`, `store`, `io`, `catdb`.
+/// `redirect_out_of_scope`, `http_status`, `store`, `io`, `catdb`, `render_disabled`,
+/// `render_unavailable` (NTI-11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SiteLearnError(pub &'static str);
 

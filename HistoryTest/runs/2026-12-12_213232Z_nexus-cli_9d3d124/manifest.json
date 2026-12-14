@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f7a6e72dfcb79576cc99a9120f3481d45a3f9d71178409366f6ec89abf261b80",
+   "size": 1748
+  },
+  "command.txt": {
+   "sha256": "e5dbb13b583406ee50905041bfa53dd6318e65e12a8770e92c1aec6c5f28fc0a",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "67233724b6ffd22245da5264d7cc87c61585ee6771f7c52af7385dd8654508c9",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "cb999d2aebbef7cbdcbb30f404938625ed71b50f7d3f9a948f1462bb3adb4617",
+   "size": 8243
+  },
+  "results/summary.txt": {
+   "sha256": "d293ae295d598d417b2b053aeab297eb49ce0dac771bb1a44fe8c90cf5da9fb5",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "088486830554fbafa16dd175cf3d249657b6e74f314b1e71abdc73ef94cbf310",
+  "run_id": "2026-12-12_213225Z_fast-anything-mcp_9d3d124"
+ },
+ "run": {
+  "area": "nexus-cli",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9d3d124931486abfd5aa5e32c4176841e6d2b71e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:32:32Z",
+  "dirty": false,
+  "duration_s": 8.3,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_213232Z_nexus-cli_9d3d124",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Integrate fast-anything into NEXUS",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-cli suite after NTI-42 preset approval tools (1 pre-existing benchmark failure)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

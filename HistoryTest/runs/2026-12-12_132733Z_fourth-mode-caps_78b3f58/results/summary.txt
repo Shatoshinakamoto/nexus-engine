@@ -1,0 +1,11 @@
+id: 2026-12-12_132733Z_fourth-mode-caps_78b3f58
+verdict: pass
+verdict_reason: All selected tests passed on committed code.
+passed: 23
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 78b3f5802
+machine: pc

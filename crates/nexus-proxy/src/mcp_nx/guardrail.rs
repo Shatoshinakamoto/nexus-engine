@@ -168,7 +168,11 @@ impl Action {
     /// Canonical bytes of this action for the audit hash (stable key order).
     fn canonical(&self) -> String {
         match self {
-            Action::Tool { tool, level, est_tokens } => {
+            Action::Tool {
+                tool,
+                level,
+                est_tokens,
+            } => {
                 json!({"k": "tool", "tool": tool, "level": level.as_str(), "est": est_tokens})
             }
             Action::Exec { argv } => json!({"k": "exec", "argv": argv}),
@@ -253,7 +257,11 @@ impl Scope {
         }
         let p = pattern.trim().to_ascii_lowercase();
         let bare = p.strip_prefix("*.").unwrap_or(&p);
-        if bare.is_empty() || bare.len() > 253 || bare.parse::<IpAddr>().is_ok() || !valid_hostname(bare) {
+        if bare.is_empty()
+            || bare.len() > 253
+            || bare.parse::<IpAddr>().is_ok()
+            || !valid_hostname(bare)
+        {
             return Err(McpNxError::Invalid("bad host pattern".into()));
         }
         if !self.allow_hosts.contains(&p) {
@@ -300,7 +308,9 @@ impl Scope {
             return false; // relative paths are ambiguous: refuse (fail closed).
         }
         let norm = normalize_path(path);
-        self.allow_roots.iter().any(|root| &norm == root || norm.starts_with(&format!("{root}/")))
+        self.allow_roots
+            .iter()
+            .any(|root| &norm == root || norm.starts_with(&format!("{root}/")))
     }
 }
 
@@ -329,7 +339,8 @@ impl ArgvRules {
         if prefix.is_empty() || prefix.iter().any(|p| p.is_empty()) {
             return Err(McpNxError::Invalid("empty argv prefix".into()));
         }
-        self.prefixes.push(prefix.iter().map(|s| s.to_string()).collect());
+        self.prefixes
+            .push(prefix.iter().map(|s| s.to_string()).collect());
         Ok(())
     }
 
@@ -343,7 +354,9 @@ impl ArgvRules {
         if argv.is_empty() {
             return false;
         }
-        self.prefixes.iter().any(|p| argv.len() >= p.len() && argv[..p.len()] == p[..])
+        self.prefixes
+            .iter()
+            .any(|p| argv.len() >= p.len() && argv[..p.len()] == p[..])
     }
 }
 
@@ -365,7 +378,11 @@ pub struct BudgetCfg {
 impl Default for BudgetCfg {
     /// A conservative default: small, bounded, and clearly meant to be set explicitly.
     fn default() -> Self {
-        BudgetCfg { max_turns: 100, max_tokens: 1_000_000, max_side_effects: 20 }
+        BudgetCfg {
+            max_turns: 100,
+            max_tokens: 1_000_000,
+            max_side_effects: 20,
+        }
     }
 }
 
@@ -394,7 +411,10 @@ impl Default for NoiseCfg {
     /// Gentle by default: a small burst and a slow refill, so an agent cannot flood a
     /// single host even when that host is in scope.
     fn default() -> Self {
-        NoiseCfg { capacity: 8.0, refill_per_sec: 1.0 }
+        NoiseCfg {
+            capacity: 8.0,
+            refill_per_sec: 1.0,
+        }
     }
 }
 
@@ -542,7 +562,9 @@ impl GuardedRun {
     fn decide(&mut self, action: &Action, now_ms: u64) -> Verdict {
         // 1. Turn ceiling. Counted first so even refused probes are bounded.
         if self.budget.turns >= self.profile.budget.max_turns {
-            return Verdict::Limit { reason: "turn_budget" };
+            return Verdict::Limit {
+                reason: "turn_budget",
+            };
         }
         self.budget.turns += 1;
 
@@ -551,17 +573,23 @@ impl GuardedRun {
         match action {
             Action::Net { host, .. } => {
                 if !self.profile.scope.host_in_scope(host) {
-                    return Verdict::Refused { reason: "out_of_scope" };
+                    return Verdict::Refused {
+                        reason: "out_of_scope",
+                    };
                 }
             }
             Action::ReadFile { path } | Action::WriteFile { path } => {
                 if !self.profile.scope.path_in_scope(path) {
-                    return Verdict::Refused { reason: "out_of_scope" };
+                    return Verdict::Refused {
+                        reason: "out_of_scope",
+                    };
                 }
             }
             Action::Exec { argv } => {
                 if !self.profile.argv.argv_allowed(argv) {
-                    return Verdict::Refused { reason: "argv_not_allowed" };
+                    return Verdict::Refused {
+                        reason: "argv_not_allowed",
+                    };
                 }
             }
             Action::Tool { tool, .. } => {
@@ -569,7 +597,9 @@ impl GuardedRun {
                 // registry allow-list lives in catalog.rs and is applied by the caller.
                 // Here we only reject garbage (CWE-20).
                 if !valid_tool_id(tool) {
-                    return Verdict::Refused { reason: "bad_tool_id" };
+                    return Verdict::Refused {
+                        reason: "bad_tool_id",
+                    };
                 }
             }
         }
@@ -577,21 +607,27 @@ impl GuardedRun {
         // 3. Per-target noise governor (network only).
         if let Action::Net { host, .. } = action {
             if !self.take_noise_token(host, now_ms) {
-                return Verdict::Limit { reason: "target_rate" };
+                return Verdict::Limit {
+                    reason: "target_rate",
+                };
             }
         }
 
         // 4. Token ceiling (estimate).
         let est = action.est_tokens() as u64;
         if self.budget.tokens.saturating_add(est) > self.profile.budget.max_tokens {
-            return Verdict::Limit { reason: "token_budget" };
+            return Verdict::Limit {
+                reason: "token_budget",
+            };
         }
 
         // 5. Side-effect budget.
         let level = action.level();
         if level >= Level::Write {
             if self.budget.side_effects >= self.profile.budget.max_side_effects {
-                return Verdict::Limit { reason: "side_effect_budget" };
+                return Verdict::Limit {
+                    reason: "side_effect_budget",
+                };
             }
             self.budget.side_effects += 1;
         }
@@ -601,7 +637,9 @@ impl GuardedRun {
 
         // 6. Approval threshold.
         if level >= self.profile.approval_at {
-            return Verdict::NeedsApproval { level: level.as_str() };
+            return Verdict::NeedsApproval {
+                level: level.as_str(),
+            };
         }
         Verdict::Allow
     }
@@ -617,7 +655,13 @@ impl GuardedRun {
             if self.noise.len() >= MAX_TARGETS {
                 return false;
             }
-            self.noise.insert(key.clone(), NoiseBucket { tokens: cfg.capacity, last_ms: now_ms });
+            self.noise.insert(
+                key.clone(),
+                NoiseBucket {
+                    tokens: cfg.capacity,
+                    last_ms: now_ms,
+                },
+            );
         }
         let b = self.noise.get_mut(&key).expect("just inserted");
         // Refill by elapsed time, clamped to capacity.
@@ -638,7 +682,8 @@ impl GuardedRun {
         let seq = self.audit.len() as u64;
         let code = verdict.code();
         // Chain over the previous entry's chain hash, this action and this verdict.
-        let chain = sha256_hex(format!("{}|{}|{}|{}", self.last_chain, seq, action_sha, code).as_bytes());
+        let chain =
+            sha256_hex(format!("{}|{}|{}|{}", self.last_chain, seq, action_sha, code).as_bytes());
         self.last_chain = chain.clone();
         self.audit.push(AuditEntry {
             seq,
@@ -658,7 +703,9 @@ impl GuardedRun {
             if e.seq != i as u64 {
                 return false;
             }
-            let want = sha256_hex(format!("{}|{}|{}|{}", prev, e.seq, e.action_sha256, e.verdict).as_bytes());
+            let want = sha256_hex(
+                format!("{}|{}|{}|{}", prev, e.seq, e.action_sha256, e.verdict).as_bytes(),
+            );
             if want != e.chain_sha256 {
                 return false;
             }
@@ -691,7 +738,11 @@ fn valid_tool_id(s: &str) -> bool {
 fn valid_hostname(h: &str) -> bool {
     !h.is_empty()
         && h.len() <= 253
-        && h.split('.').all(|l| !l.is_empty() && l.len() <= 63 && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+        && h.split('.').all(|l| {
+            !l.is_empty()
+                && l.len() <= 63
+                && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        })
 }
 
 /// Lexically normalizes an absolute path: collapses `.`/empty segments and resolves
@@ -728,20 +779,44 @@ mod tests {
     use super::*;
 
     fn net(host: &str) -> Action {
-        Action::Net { host: host.to_string(), port: 443 }
+        Action::Net {
+            host: host.to_string(),
+            port: 443,
+        }
     }
 
     #[test]
     fn empty_scope_denies_everything() {
         let mut run = GuardedRun::new(SafetyProfile::locked_down());
-        assert!(matches!(run.check(&net("example.com"), 0).unwrap(), Verdict::Refused { reason: "out_of_scope" }));
         assert!(matches!(
-            run.check(&Action::ReadFile { path: "/etc/passwd".into() }, 0).unwrap(),
-            Verdict::Refused { reason: "out_of_scope" }
+            run.check(&net("example.com"), 0).unwrap(),
+            Verdict::Refused {
+                reason: "out_of_scope"
+            }
         ));
         assert!(matches!(
-            run.check(&Action::Exec { argv: vec!["ls".into()] }, 0).unwrap(),
-            Verdict::Refused { reason: "argv_not_allowed" }
+            run.check(
+                &Action::ReadFile {
+                    path: "/etc/passwd".into()
+                },
+                0
+            )
+            .unwrap(),
+            Verdict::Refused {
+                reason: "out_of_scope"
+            }
+        ));
+        assert!(matches!(
+            run.check(
+                &Action::Exec {
+                    argv: vec!["ls".into()]
+                },
+                0
+            )
+            .unwrap(),
+            Verdict::Refused {
+                reason: "argv_not_allowed"
+            }
         ));
     }
 
@@ -754,10 +829,18 @@ mod tests {
         assert!(run.check(&net("example.com"), 0).unwrap().is_allow());
         assert!(run.check(&net("api.corp.internal"), 0).unwrap().is_allow());
         assert!(run.check(&net("corp.internal"), 0).unwrap().is_allow()); // suffix matches bare
-        // Not in scope:
-        assert!(matches!(run.check(&net("evil.com"), 0).unwrap(), Verdict::Refused { reason: "out_of_scope" }));
+                                                                          // Not in scope:
+        assert!(matches!(
+            run.check(&net("evil.com"), 0).unwrap(),
+            Verdict::Refused {
+                reason: "out_of_scope"
+            }
+        ));
         // Look-alike suffix must not match:
-        assert!(matches!(run.check(&net("notexample.com"), 0).unwrap(), Verdict::Refused { .. }));
+        assert!(matches!(
+            run.check(&net("notexample.com"), 0).unwrap(),
+            Verdict::Refused { .. }
+        ));
     }
 
     #[test]
@@ -767,8 +850,14 @@ mod tests {
         assert!(p.scope.allow_host("169.254.169.254").is_err());
         p.scope.allow_host("example.com").unwrap();
         let mut run = GuardedRun::new(p);
-        assert!(matches!(run.check(&net("169.254.169.254"), 0).unwrap(), Verdict::Refused { .. }));
-        assert!(matches!(run.check(&net("127.0.0.1"), 0).unwrap(), Verdict::Refused { .. }));
+        assert!(matches!(
+            run.check(&net("169.254.169.254"), 0).unwrap(),
+            Verdict::Refused { .. }
+        ));
+        assert!(matches!(
+            run.check(&net("127.0.0.1"), 0).unwrap(),
+            Verdict::Refused { .. }
+        ));
     }
 
     #[test]
@@ -776,21 +865,57 @@ mod tests {
         let mut p = SafetyProfile::locked_down();
         p.scope.allow_root("/data/project").unwrap();
         let mut run = GuardedRun::new(p);
-        assert!(run.check(&Action::ReadFile { path: "/data/project/a.txt".into() }, 0).unwrap().is_allow());
-        assert!(run.check(&Action::ReadFile { path: "/data/project".into() }, 0).unwrap().is_allow());
+        assert!(run
+            .check(
+                &Action::ReadFile {
+                    path: "/data/project/a.txt".into()
+                },
+                0
+            )
+            .unwrap()
+            .is_allow());
+        assert!(run
+            .check(
+                &Action::ReadFile {
+                    path: "/data/project".into()
+                },
+                0
+            )
+            .unwrap()
+            .is_allow());
         // Traversal escaping the root is judged by its real target:
         assert!(matches!(
-            run.check(&Action::ReadFile { path: "/data/project/../../etc/passwd".into() }, 0).unwrap(),
-            Verdict::Refused { reason: "out_of_scope" }
+            run.check(
+                &Action::ReadFile {
+                    path: "/data/project/../../etc/passwd".into()
+                },
+                0
+            )
+            .unwrap(),
+            Verdict::Refused {
+                reason: "out_of_scope"
+            }
         ));
         // Prefix-string trick must not pass (/data/project-secret is not under the root):
         assert!(matches!(
-            run.check(&Action::ReadFile { path: "/data/project-secret/x".into() }, 0).unwrap(),
+            run.check(
+                &Action::ReadFile {
+                    path: "/data/project-secret/x".into()
+                },
+                0
+            )
+            .unwrap(),
             Verdict::Refused { .. }
         ));
         // Relative paths are refused outright:
         assert!(matches!(
-            run.check(&Action::ReadFile { path: "data/project/a.txt".into() }, 0).unwrap(),
+            run.check(
+                &Action::ReadFile {
+                    path: "data/project/a.txt".into()
+                },
+                0
+            )
+            .unwrap(),
             Verdict::Refused { .. }
         ));
     }
@@ -800,15 +925,37 @@ mod tests {
         let mut p = SafetyProfile::locked_down();
         p.argv.allow_prefix(&["git", "status"]).unwrap();
         let mut run = GuardedRun::new(p);
-        assert!(run.check(&Action::Exec { argv: vec!["git".into(), "status".into(), "--short".into()] }, 0).unwrap().is_allow());
+        assert!(run
+            .check(
+                &Action::Exec {
+                    argv: vec!["git".into(), "status".into(), "--short".into()]
+                },
+                0
+            )
+            .unwrap()
+            .is_allow());
         // Different subcommand refused:
         assert!(matches!(
-            run.check(&Action::Exec { argv: vec!["git".into(), "push".into()] }, 0).unwrap(),
-            Verdict::Refused { reason: "argv_not_allowed" }
+            run.check(
+                &Action::Exec {
+                    argv: vec!["git".into(), "push".into()]
+                },
+                0
+            )
+            .unwrap(),
+            Verdict::Refused {
+                reason: "argv_not_allowed"
+            }
         ));
         // Token must match whole, not as a substring:
         assert!(matches!(
-            run.check(&Action::Exec { argv: vec!["git".into(), "statuses".into()] }, 0).unwrap(),
+            run.check(
+                &Action::Exec {
+                    argv: vec!["git".into(), "statuses".into()]
+                },
+                0
+            )
+            .unwrap(),
             Verdict::Refused { .. }
         ));
     }
@@ -820,10 +967,18 @@ mod tests {
         let mut run = GuardedRun::new(p);
         // Three refused probes use the three turns...
         for _ in 0..3 {
-            assert!(matches!(run.check(&net("evil.com"), 0).unwrap(), Verdict::Refused { .. }));
+            assert!(matches!(
+                run.check(&net("evil.com"), 0).unwrap(),
+                Verdict::Refused { .. }
+            ));
         }
         // ...the fourth hits the turn ceiling.
-        assert!(matches!(run.check(&net("evil.com"), 0).unwrap(), Verdict::Limit { reason: "turn_budget" }));
+        assert!(matches!(
+            run.check(&net("evil.com"), 0).unwrap(),
+            Verdict::Limit {
+                reason: "turn_budget"
+            }
+        ));
     }
 
     #[test]
@@ -833,8 +988,17 @@ mod tests {
         p.scope.allow_host("ok.com").unwrap();
         let mut run = GuardedRun::new(p);
         // A refused call (big token estimate via tool) must not draw down tokens.
-        let big = Action::Tool { tool: "bad id".into(), level: Level::Readonly, est_tokens: 5_000 };
-        assert!(matches!(run.check(&big, 0).unwrap(), Verdict::Refused { reason: "bad_tool_id" }));
+        let big = Action::Tool {
+            tool: "bad id".into(),
+            level: Level::Readonly,
+            est_tokens: 5_000,
+        };
+        assert!(matches!(
+            run.check(&big, 0).unwrap(),
+            Verdict::Refused {
+                reason: "bad_tool_id"
+            }
+        ));
         // The allowed call still fits because the refusal spent nothing.
         assert!(run.check(&net("ok.com"), 0).unwrap().is_allow());
     }
@@ -845,26 +1009,58 @@ mod tests {
         p.budget.max_side_effects = 1;
         p.scope.allow_root("/w").unwrap();
         let mut run = GuardedRun::new(p);
-        assert!(run.check(&Action::WriteFile { path: "/w/a".into() }, 0).unwrap().is_allow());
+        assert!(run
+            .check(
+                &Action::WriteFile {
+                    path: "/w/a".into()
+                },
+                0
+            )
+            .unwrap()
+            .is_allow());
         assert!(matches!(
-            run.check(&Action::WriteFile { path: "/w/b".into() }, 0).unwrap(),
-            Verdict::Limit { reason: "side_effect_budget" }
+            run.check(
+                &Action::WriteFile {
+                    path: "/w/b".into()
+                },
+                0
+            )
+            .unwrap(),
+            Verdict::Limit {
+                reason: "side_effect_budget"
+            }
         ));
         // Readonly still allowed.
-        assert!(run.check(&Action::ReadFile { path: "/w/c".into() }, 0).unwrap().is_allow());
+        assert!(run
+            .check(
+                &Action::ReadFile {
+                    path: "/w/c".into()
+                },
+                0
+            )
+            .unwrap()
+            .is_allow());
     }
 
     #[test]
     fn noise_governor_limits_one_host() {
         let mut p = SafetyProfile::locked_down();
         p.scope.allow_host("target.com").unwrap();
-        p.noise = NoiseCfg { capacity: 2.0, refill_per_sec: 1.0 };
+        p.noise = NoiseCfg {
+            capacity: 2.0,
+            refill_per_sec: 1.0,
+        };
         p.budget.max_turns = 100;
         let mut run = GuardedRun::new(p);
         // Burst of 2 at t=0 allowed, 3rd refused by rate.
         assert!(run.check(&net("target.com"), 0).unwrap().is_allow());
         assert!(run.check(&net("target.com"), 0).unwrap().is_allow());
-        assert!(matches!(run.check(&net("target.com"), 0).unwrap(), Verdict::Limit { reason: "target_rate" }));
+        assert!(matches!(
+            run.check(&net("target.com"), 0).unwrap(),
+            Verdict::Limit {
+                reason: "target_rate"
+            }
+        ));
         // After 1s, one token refilled.
         assert!(run.check(&net("target.com"), 1_000).unwrap().is_allow());
     }
@@ -876,11 +1072,25 @@ mod tests {
         p.approval_at = Level::Write; // writes need approval
         let mut run = GuardedRun::new(p);
         assert!(matches!(
-            run.check(&Action::WriteFile { path: "/w/a".into() }, 0).unwrap(),
+            run.check(
+                &Action::WriteFile {
+                    path: "/w/a".into()
+                },
+                0
+            )
+            .unwrap(),
             Verdict::NeedsApproval { level: "write" }
         ));
         // Readonly below the threshold runs.
-        assert!(run.check(&Action::ReadFile { path: "/w/a".into() }, 0).unwrap().is_allow());
+        assert!(run
+            .check(
+                &Action::ReadFile {
+                    path: "/w/a".into()
+                },
+                0
+            )
+            .unwrap()
+            .is_allow());
     }
 
     #[test]
@@ -888,9 +1098,18 @@ mod tests {
         let mut p = SafetyProfile::locked_down();
         let mut run = GuardedRun::new(p.clone());
         let _ = &mut p;
-        let destructive = Action::Tool { tool: "fs:delete".into(), level: Level::Destructive, est_tokens: 1 };
+        let destructive = Action::Tool {
+            tool: "fs:delete".into(),
+            level: Level::Destructive,
+            est_tokens: 1,
+        };
         // Default approval_at = Destructive, so it needs approval even with a valid id.
-        assert!(matches!(run.check(&destructive, 0).unwrap(), Verdict::NeedsApproval { level: "destructive" }));
+        assert!(matches!(
+            run.check(&destructive, 0).unwrap(),
+            Verdict::NeedsApproval {
+                level: "destructive"
+            }
+        ));
     }
 
     #[test]

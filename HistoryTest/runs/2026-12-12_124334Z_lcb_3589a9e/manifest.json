@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "06519cf139bee0b3af67c6ea6eb5e77c51df451788db08f24fcc1b792e99ff36",
+   "size": 2755
+  },
+  "command.txt": {
+   "sha256": "58b688343df7e190a66a51c4de4ad286af4a5801574e24bcfdc783868c87e621",
+   "size": 52
+  },
+  "environment.md": {
+   "sha256": "bd539a0946ff88e8e4cc60d4f28de20b30590417c7870fe2bdc2544ca99f5a3c",
+   "size": 113
+  },
+  "logs/gen.log": {
+   "sha256": "256136c6041eee61c3c97eef0cecb9b454875b1bba2f9d3e901597027f6cc91f",
+   "size": 811
+  },
+  "projects/output/coder15-easy20-samples.jsonl": {
+   "sha256": "5d43cd972da015eb14ae7202f947b2e646562ff9c5d2caaefa04e9a7d5ddbebf",
+   "size": 17532
+  },
+  "results/coder15-easy20-results.jsonl": {
+   "sha256": "5cfe7146f7cf79c9703818cedc30122e4a2ceaa30166131687d5e845b089d45d",
+   "size": 3873
+  },
+  "results/coder15-easy20-score.json": {
+   "sha256": "5cc30a9a84e6a93b1f3193aeec4be17a575daad38f830e5159bba6d82888f8ee",
+   "size": 174
+  },
+  "results/summary.txt": {
+   "sha256": "a8d1ca89ccd8979117d042cae7832e9d4c0199f25ce497d62a4de39776a43d2d",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "52375ea970741c08d781f91830351a952ff90cf769241ff3589dc949a349801a",
+  "run_id": "2026-12-12_121907Z_desktop-artex_77f42fc"
+ },
+ "run": {
+  "area": "lcb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T12:43:34Z",
+  "commit": "3589a9e9",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:43:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 15,
+  "files_changed_in_project": null,
+  "harness_commit": "c431b39e",
+  "id": "2026-12-12_124334Z_lcb_3589a9e",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Design the new database LLM architecture (LCB-2)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LiveCodeBench smoke (v6 easy 20, seed 1): Qwen2.5-Coder-1.5B Q4_K_M on native NEXUS runtime",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

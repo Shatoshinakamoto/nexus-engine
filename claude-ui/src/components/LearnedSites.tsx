@@ -24,7 +24,7 @@
 import { useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { learnBody, relTime, setRefreshBody, settingsBody, statusLabel, type SiteRow } from "../lib/sitelearn";
+import { learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, statusLabel, type SiteRow } from "../lib/sitelearn";
 import { Badge, Button, Callout, Field, Input, Select, Switch } from "./ui";
 
 interface Listing {
@@ -64,6 +64,8 @@ export function LearnedSites({ databases, preferDb }: { databases: string[]; pre
   const [url, setUrl] = useState("");
   const [db, setDb] = useState(preferDb);
   const [wholeHost, setWholeHost] = useState(false);
+  // NTI-11 follow-up: ask the runtime to render this site's pages with JavaScript (operator opt-in in sitelearn.json).
+  const [renderJs, setRenderJs] = useState(false);
   const [days, setDays] = useState("");
   const [check, setCheck] = useState<Suggestion | null>(null);
   const [open, setOpen] = useState<number | null>(null);
@@ -88,7 +90,7 @@ export function LearnedSites({ databases, preferDb }: { databases: string[]; pre
   const op = async <T,>(body: Record<string, unknown>): Promise<T | null> => {
     const r = await bridge.runtime.call<T>("sitesOp", body);
     if (!r.ok) {
-      if (!r.declined) toast("danger", "Site learning refused that", r.error);
+      if (!r.declined) toast("danger", "Site learning refused that", learnRefusal(r.error));
       return null;
     }
     return r.data;
@@ -109,7 +111,7 @@ export function LearnedSites({ databases, preferDb }: { databases: string[]; pre
   };
   const learn = async () => {
     const d = days.trim() ? Number(days) : undefined;
-    const b = learnBody(url, db, "desktop", { wholeHost, refreshDays: d });
+    const b = learnBody(url, db, "desktop", { wholeHost, refreshDays: d, renderJavascript: renderJs });
     if ("problem" in b) return toast("danger", "Learn a site", b.problem);
     const r = await op<{ outcome: string; next_allowed_at?: number; estimated_minutes?: number }>(b.body);
     if (!r) return;
@@ -177,6 +179,8 @@ export function LearnedSites({ databases, preferDb }: { databases: string[]; pre
           <div className="row" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
             <Switch checked={wholeHost} onChange={setWholeHost} label="Learn the whole host" />
             <span className="small muted">Whole host instead of the link's folder</span>
+            <Switch checked={renderJs} onChange={setRenderJs} label="Render JavaScript" />
+            <span className="small muted">For sites that build their pages in the browser; needs the operator's opt-in and the render helper</span>
             <Input aria-label="Refresh window in days for this site" placeholder={`${cfg.refresh_days} days`} style={{ width: 110 }} value={days} onChange={(e) => setDays(e.target.value)} />
             <Button size="sm" icon="search" onClick={() => void checkLink()}>Check</Button>
             <Button size="sm" variant="primary" icon="globe" disabled={!url.trim() || !db || (check !== null && check.refused !== null)} onClick={() => void learn()}>Learn this site</Button>

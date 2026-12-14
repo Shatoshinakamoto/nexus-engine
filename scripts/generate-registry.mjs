@@ -65,6 +65,33 @@ export function assertSafeToolkit(entry) {
   if (!Array.isArray(entry.args) || entry.args.some((a) => typeof a !== 'string' || SHELL_META_RE.test(a))) {
     throw new Error(`Toolkit '${entry.id}' args must be safe strings without shell operators`);
   }
+  // NTI-42: per-tool levels and the optional owner-approval flag. The gateway refuses NEXUS_MCP_APPROVAL_TOOLS that
+  // name a readonly tool, so the registry refuses that combination too (fail early, CWE-20, NIST AC-5).
+  if (entry.sample_tools !== undefined) {
+    if (!Array.isArray(entry.sample_tools) || entry.sample_tools.length > 64) {
+      throw new Error(`Toolkit '${entry.id}' sample_tools must be an array of at most 64 tools`);
+    }
+    const seen = new Set();
+    for (const tool of entry.sample_tools) {
+      if (!tool || typeof tool.name !== 'string' || !/^[A-Za-z0-9_.-]{1,64}$/.test(tool.name) || seen.has(tool.name)) {
+        throw new Error(`Toolkit '${entry.id}' has an invalid or repeated sample tool name`);
+      }
+      seen.add(tool.name);
+      const level = tool.side_effect_level ?? entry.default_side_effect_level ?? 'readonly';
+      if (!VALID_EFFECTS.has(level)) {
+        throw new Error(`Toolkit '${entry.id}' tool '${tool.name}' has invalid side_effect_level`);
+      }
+      if (tool.requires_approval !== undefined) {
+        if (typeof tool.requires_approval !== 'boolean') {
+          throw new Error(`Toolkit '${entry.id}' tool '${tool.name}' requires_approval must be true or false`);
+        }
+        // SECURITY: an approval hold on a readonly tool would be refused by the gateway at start (AC-5 config rule).
+        if (tool.requires_approval && level === 'readonly') {
+          throw new Error(`Toolkit '${entry.id}' tool '${tool.name}' cannot require approval while readonly`);
+        }
+      }
+    }
+  }
   const serialized = JSON.stringify(entry);
   if (SECRET_LEAK_RE.test(serialized)) {
     throw new Error(`Toolkit '${entry.id}' appears to contain a hardcoded credential or private key`);

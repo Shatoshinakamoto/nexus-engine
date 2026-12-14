@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --test vision_qwen25vl_real -- --nocapture

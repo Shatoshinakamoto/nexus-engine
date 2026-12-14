@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8ff8a391e9e0c36032fa071fe2ff84b0f2de06bd22adf08fdb228e741544adaa",
+   "size": 2476
+  },
+  "artifacts/outho2/gateho2.sh": {
+   "sha256": "bb4be8ff708f838bd7d4ab782a16f476d7d6d46d508b4d69507f4397857df68f",
+   "size": 576
+  },
+  "artifacts/outho2/report-ho2.json": {
+   "sha256": "03ea14cbec36e5a310c21a76002e3a91cb59818c984bcd190a99ba1f9e0f25ad",
+   "size": 11818
+  },
+  "command.txt": {
+   "sha256": "747162010d6a1bc54124fc105f9c90d5ad8a3ee9a97c4a8db24ecd0c77833dd6",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "2d51f7b1db5b6ac8e04c5d0df30006d3be3ccafdc66f6f48055b901c19889763",
+   "size": 445
+  },
+  "logs/output.log": {
+   "sha256": "94061eba19ed0ae8bf13b936c6b2a73854359750f44c36574b49be883b9814ae",
+   "size": 9160
+  },
+  "results/summary.txt": {
+   "sha256": "99a3f6298531b9940c2fc43a7991d84aebdcad704b14f8ff04dbc23aad6e3f0b",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a297ca40fa86df0b5a216a8f0ee99cfcec12107319e10c0ea2fb39282135bc8",
+  "run_id": "2026-12-13_071759Z_browser-agent_75f6a44"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:18:54Z",
+  "dirty": true,
+  "duration_s": 2369.4,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_071854Z_browser-agent-gate_75f6a44",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-132 7B gate: second held-out set (10 new tasks), need 8/10",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+{
+  "mode": "repair",
+  "rounds_max": 2,
+  "problems": 80,
+  "repaired_rounds": 126,
+  "problems_needing_repair": 64,
+  "base_completion_tokens": 7485,
+  "extra_completion_tokens": 19181,
+  "base_model_seconds": 1344.4,
+  "extra_model_seconds": 2896.8
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/ntiwork/nti132/outho2/gateho2.sh /tmp/ntiwork/nti132/outho2

@@ -1,0 +1,27 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.87s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-97e7843116db7f02)
+
+running 20 tests
+test isolation::tests::ocr_tool_list_is_sorted_keeps_exec_and_denies_network ... ok
+test isolation::tests::profile_report_reflects_this_build ... ok
+test isolation::tests::read_only_helper_list_extends_the_ocr_list_and_keeps_exec ... ok
+test isolation::tests::read_only_program_refuses_writing_opens_and_the_listed_calls ... ok
+test isolation::tests::rlimits_match_the_profiles ... ok
+test isolation::tests::seccomp_program_denies_exactly_the_listed_syscalls ... ok
+test isolation::tests::seccomp_program_is_deterministic_and_complete ... ok
+test isolation::tests::spawn_hardening_gate_fails_closed_where_it_cannot_enforce ... ok
+test isolation::tests::windows_and_macos_declarations_carry_their_mechanisms ... ok
+test isolation::tests::denied_sets_match_the_spec ... ok
+test isolation::tests::all_six_profiles_are_declared_with_the_spec_layers ... ok
+test nxdb_routes::tests::helpers_are_found_by_absolute_path_or_beside_the_runtime_only ... ok
+test nxdb_routes::tests::passage_ranges_are_checked_and_rebuild_the_same_block ... ok
+test nxdb_routes::tests::the_gate_fit_leaves_out_only_what_the_gate_refuses ... ok
+test nxdb_routes::tests::store_folders_must_hold_a_real_router ... ok
+test nxdb_routes::tests::off_by_default_names_are_not_paths_and_configs_are_checked ... ok
+test nxdb_routes::tests::helper_answers_are_checked_field_by_field ... ok
+test nxdb_routes::tests::the_real_content_gate_refuses_two_harmless_passages_together_and_the_fit_keeps_the_rest ... ok
+test nxdb_routes::tests::the_helper_runs_read_only_on_linux ... ok
+test nxdb_routes::tests::the_helper_gets_fixed_args_the_prompt_on_stdin_and_is_capped_and_timed ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 1360 filtered out; finished in 0.38s
+

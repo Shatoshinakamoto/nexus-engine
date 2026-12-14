@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a45a9eb18f16ca0f61d7435d7387398e978727bde787d17385866cde9758f53",
+   "size": 1853
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6d5f466eb600c0c438ab8d52d57a406893163e924d37bd9f041df4179bc36813",
+   "size": 124
+  },
+  "logs/xi4-gpu-q8.log": {
+   "sha256": "be1b43ee93502f77c2d64b165e0eeb7be428ef510542fa080cdd1c229ca6d13f",
+   "size": 186
+  },
+  "results/summary.txt": {
+   "sha256": "b22a74a8a31604194769fd18e4fb20103a6fb9aa9cf0fcf727ac99bea0b378fc",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "852d67780986164484ce660ea8b322ee592781ea63ce640eeb5efe9dc1b6f2e9",
+  "run_id": "2026-12-08_100600Z_fourth-mode_8883a36"
+ },
+ "run": {
+  "area": "gpu",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:30:50Z",
+  "commit": "8883a36293d00556e877597638d8ade49f95d8cf",
+  "count_unit": "",
+  "date_utc": "2026-12-08T10:45:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_104500Z_gpu_8883a36",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass 2026-12",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-XI-4: CAP-436 GPU Q8 probe on RX 7900 XT (Vulkan)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

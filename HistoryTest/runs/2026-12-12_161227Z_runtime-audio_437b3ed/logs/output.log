@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 0.46s
+     Running tests/qwen2_audio_real.rs (target/release/deps/qwen2_audio_real-2ad6888d09b3ee46)
+
+running 1 test
+prompt 308 ids equal; 275 soft tokens vs float64 reference: max |diff| 9.195e-3, range 6.637 (15.5 s)
+worst token cosine 0.9999855
+log-mel first 8 frames: max |diff| 2.384e-7
+test qwen2_audio_matches_reference_and_listens has been running for over 60 seconds
+"What does the speaker say?" -> "The original content of this audio is: 'And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.'" (68.4 s)
+test qwen2_audio_matches_reference_and_listens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.18s
+

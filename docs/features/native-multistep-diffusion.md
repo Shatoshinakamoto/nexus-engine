@@ -108,7 +108,7 @@ No new crate:
 - **Models:**
   - only the SD 2 family (1024-wide cross attention);
   - SD 1.5 is not on the licence allow-list (OpenRAIL-M);
-  - SDXL is not exact in `candle` 0.11.1 (no add-embedding step);
+  - SDXL is not exact in `candle` 0.11.1 (no add-embedding step); NEXUS runs it with its own U-Net instead, see [`native-sdxl.md`](native-sdxl.md) (PRC-20, 2026-12-12);
   - no LoRA yet.
 - **Samplers:** only DDIM and UniPC. Euler ancestral uses a thread RNG in `candle` and is left out, so that a seed always gives the same picture.
 - **Image-to-image and inpainting** stay on SD-Turbo.

@@ -194,6 +194,9 @@ pub struct McpConfig {
     pub allowed_tools: Vec<String>,
     /// Risk level of every allowed tool, in `allowed_tools` order.
     pub tool_policies: Vec<(String, ToolRisk)>,
+    /// NTI-86: allowed tools whose every call the gateway holds until the person approves it in NEXUS Desktop
+    /// (Activity › Held tool calls, then the native dialog). A subset of `allowed_tools`, in `allowed_tools` order.
+    pub approval_tools: Vec<String>,
 }
 
 impl McpConfig {
@@ -233,6 +236,9 @@ pub struct ChatSettings {
 pub struct Privacy {
     pub allow_catalog_search: bool,
     pub allow_update_checks: bool,
+    /// Show mature (18+) models in Discover (Civitai). Off by default; a switchable safe default (owner decision
+    /// D10, 2026-12-13). The child-safety lock in crate::source_civitai holds either way.
+    pub allow_mature_models: bool,
 }
 
 /// The whole validated settings document.
@@ -253,12 +259,16 @@ pub struct DesktopConfig {
     pub mcp: McpConfig,
     /// Live proxy tuning keys that are set, in TUNING_FIELDS order.
     pub tuning: Map<String, Value>,
+    /// PC finding 2026-12-13: the folder Discover, `models.import` and the runtime's library use for model files
+    /// (`<dir>/hf`, `<dir>/imported`, ...), so downloads can go to another drive. None = `~/.cache/nexus/models`.
+    /// Written only when set (after `tuning`, as config.ts does), so earlier settings keep their exact form.
+    pub model_library_dir: Option<String>,
 }
 
 impl DesktopConfig {
     /// The settings as JSON, keys in the same order as the TypeScript object.
     pub fn to_value(&self) -> Value {
-        json!({
+        let mut v = json!({
             "version": CONFIG_VERSION,
             "services": {
                 "proxy": self.services.proxy.to_value(),
@@ -277,7 +287,7 @@ impl DesktopConfig {
                 "showReceipts": self.chat.show_receipts,
                 "keepHistory": self.chat.keep_history,
             },
-            "privacy": { "allowCatalogSearch": self.privacy.allow_catalog_search, "allowUpdateChecks": self.privacy.allow_update_checks },
+            "privacy": { "allowCatalogSearch": self.privacy.allow_catalog_search, "allowUpdateChecks": self.privacy.allow_update_checks, "allowMatureModels": self.privacy.allow_mature_models },
             "shortcuts": { "quickAsk": self.quick_ask },
             "mcp": {
                 "servers": self.mcp.servers.iter().map(McpServer::to_value).collect::<Vec<_>>(),
@@ -285,7 +295,26 @@ impl DesktopConfig {
                 "toolPolicies": self.mcp.policies_value(),
             },
             "tuning": Value::Object(self.tuning.clone()),
-        })
+        });
+        // NTI-86: the "Ask me first" list is written only when it has a tool, after the other `mcp` keys (as
+        // config.ts does), so settings saved before it keep their exact form and digest.
+        if !self.mcp.approval_tools.is_empty() {
+            if let Some(m) = v.get_mut("mcp").and_then(Value::as_object_mut) {
+                m.insert("approvalTools".into(), json!(self.mcp.approval_tools));
+            }
+        }
+        if let (Some(dir), Some(m)) = (&self.model_library_dir, v.as_object_mut()) {
+            m.insert("modelLibraryDir".into(), json!(dir));
+        }
+        v
+    }
+
+    /// The model library folder: the chosen one, or `<home>/.cache/nexus/models`.
+    pub fn model_library(&self, home: &std::path::Path) -> std::path::PathBuf {
+        match &self.model_library_dir {
+            Some(d) => std::path::PathBuf::from(d),
+            None => home.join(".cache").join("nexus").join("models"),
+        }
     }
 }
 
@@ -311,6 +340,7 @@ pub fn default_config() -> DesktopConfig {
         engine_state_path: None,
         setup_done: false,
         model_roots: vec![],
+        model_library_dir: None,
         appearance: Appearance {
             theme: "system".into(),
             density: "comfortable".into(),
@@ -327,6 +357,7 @@ pub fn default_config() -> DesktopConfig {
         privacy: Privacy {
             allow_catalog_search: false,
             allow_update_checks: false,
+            allow_mature_models: false,
         },
         quick_ask: None,
         mcp: McpConfig::default(),
@@ -546,6 +577,33 @@ fn engine_state_path_(v: Option<&Value>) -> R<Option<String>> {
     Ok(Some(s.clone()))
 }
 
+/// Checks the optional model library folder: None (or an empty value) means `~/.cache/nexus/models`.
+/// Mirrors `modelLibraryDir()` in config.ts, with the same messages in the same order.
+/// SECURITY: an absolute folder path without `..` segments and without control, bidirectional or zero-width
+/// characters (CWE-22, CWE-73 external control of file name, CWE-451). Choosing one is confirmed in the native
+/// settings dialog (config_diff marks it sensitive; NIST CM-5).
+fn model_library_dir_(v: Option<&Value>) -> R<Option<String>> {
+    let s = match v {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::String(s)) if s.is_empty() => return Ok(None),
+        Some(Value::String(s)) if utf16_len(s) <= 1024 => s,
+        Some(_) => return fail("modelLibraryDir", "must be text up to 1024 characters"),
+    };
+    if has_hidden_or_control(s) {
+        return fail("modelLibraryDir", "must not contain control or invisible characters");
+    }
+    if !ABSOLUTE_FILE.is_match(s) || DOT_DOT.is_match(s) {
+        return fail("modelLibraryDir", "must be an absolute folder path");
+    }
+    Ok(Some(s.clone()))
+}
+
+/// Checks a model library folder without the rest of the settings: for `nexus get --library` and
+/// NEXUS_LIBRARY_DIR. Returns the cleaned value (None for empty) or the reason ("modelLibraryDir: ...").
+pub fn check_model_library_dir(v: Option<&Value>) -> Result<Option<String>, String> {
+    model_library_dir_(v)
+}
+
 /// Checks an engine state path without the rest of the settings: for Studio's `dbPath` and the Settings field.
 /// Returns the cleaned value (None for empty) or the reason it is refused ("engineStatePath: ...").
 pub fn check_engine_state_path(v: Option<&Value>) -> Result<Option<String>, String> {
@@ -729,10 +787,26 @@ fn mcp_(v: Option<&Value>) -> R<McpConfig> {
             ToolRisk::parse(&r).unwrap_or(ToolRisk::Destructive),
         ));
     }
+    // NTI-86: tools the person wants to approve call by call. Names that are no longer allowed are dropped, not
+    // refused, so removing a server or tool never makes the saved settings invalid; a dropped name could not run
+    // anyway. The list is kept in `allowed_tools` order, so equal settings always serialise the same way.
+    let raw_approval = match o.get("approvalTools") {
+        None => &empty,
+        Some(Value::Array(a)) if a.len() <= 512 => a,
+        Some(_) => return fail("mcp.approvalTools", "must be a list of at most 512 tools"),
+    };
+    let mut wanted = HashSet::with_capacity(raw_approval.len());
+    for (i, t) in raw_approval.iter().enumerate() {
+        let id = str_(Some(t), &format!("mcp.approvalTools[{i}]"), "", 193, None)?;
+        wanted.insert(id);
+    }
+    // SECURITY: exact names only (no case folding or patterns), so one entry can never cover another tool (CWE-20).
+    let approval_tools = allowed_tools.iter().filter(|t| wanted.contains(*t)).cloned().collect();
     Ok(McpConfig {
         servers,
         allowed_tools,
         tool_policies,
+        approval_tools,
     })
 }
 
@@ -929,6 +1003,7 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
         engine_state_path: engine_state_path_(input.get("engineStatePath"))?,
         setup_done: bool_(input.get("setupDone"), "setupDone", d.setup_done)?,
         model_roots: model_roots_(input.get("modelRoots"))?,
+        model_library_dir: model_library_dir_(input.get("modelLibraryDir"))?,
         appearance: Appearance {
             theme: one_of(
                 a.get("theme"),
@@ -984,6 +1059,11 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
                 p.get("allowUpdateChecks"),
                 "privacy.allowUpdateChecks",
                 d.privacy.allow_update_checks,
+            )?,
+            allow_mature_models: bool_(
+                p.get("allowMatureModels"),
+                "privacy.allowMatureModels",
+                d.privacy.allow_mature_models,
             )?,
         },
         quick_ask,
@@ -1096,5 +1176,28 @@ mod tests {
     fn missing_tool_policy_is_destructive() {
         let c = validate_config(&json!({"mcp": {"servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}], "allowedTools": ["fs:read"]}})).unwrap();
         assert_eq!(c.mcp.policy("fs:read"), Some(ToolRisk::Destructive));
+    }
+
+    #[test]
+    fn ask_me_first_keeps_only_allowed_tools_in_their_order() {
+        // NTI-86: exact names only; names not allowed are dropped, not refused; an empty list is not written.
+        let mcp = json!({"servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}],
+                         "allowedTools": ["fs:read", "fs:rm"]});
+        let with = |list: Value| {
+            let mut m = mcp.clone();
+            m["approvalTools"] = list;
+            validate_config(&json!({ "mcp": m }))
+        };
+        let c = with(json!(["fs:rm", "fs:gone", "FS:READ", "fs:read"])).unwrap();
+        assert_eq!(c.mcp.approval_tools, vec!["fs:read".to_string(), "fs:rm".to_string()]);
+        assert_eq!(c.to_value()["mcp"]["approvalTools"], json!(["fs:read", "fs:rm"]));
+        let none = with(json!([])).unwrap();
+        assert!(
+            none.to_value()["mcp"].get("approvalTools").is_none(),
+            "old settings keep their exact form"
+        );
+        assert!(with(json!("fs:rm")).is_err());
+        assert!(with(json!([5])).is_err());
+        assert!(with(json!(vec!["fs:rm"; 513])).is_err());
     }
 }

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8bbf7a9e5f599741bfa1f39476c4605b23aa00a0b6145b63edd870da53d95af1",
+   "size": 2039
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9fa7f0ff6728c0a31081b0a3697d70b05bf3c3469d803017391b85f1ba994ea7",
+   "size": 125
+  },
+  "logs/tpm-real.txt": {
+   "sha256": "373d30a228e5d71842475f55eb6f496e1201fcb2ca0b4065df2277c78caafcc9",
+   "size": 1554
+  },
+  "logs/tpm.log": {
+   "sha256": "9be43320602793ed627b7af7685c893520509de98cbc2d05f4b9614e241f4582",
+   "size": 1443
+  },
+  "results/summary.txt": {
+   "sha256": "5a51404bed6c24efc6c4a2048e6126d93d8b2e28501a079d7170960dc9f19f66",
+   "size": 289
+  },
+  "results/tpm-probe.txt": {
+   "sha256": "60d738203b6e6f364b22be7cd2347c45b4eae1013b79821083727ff6eb52cb3c",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c0037f3a8a672d7750b0c36b16ee43c5e0d90f3441ca290e397e02866c582c69",
+  "run_id": "2026-12-12_131532Z_fourth-mode-caps_001c0d2"
+ },
+ "run": {
+  "area": "mesh",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:15:32Z",
+  "commit": "001c0d2c1",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:15:32Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131532Z_mesh_001c0d2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-13 TPM key sealing fails on this PC",
+  "verdict": "fail",
+  "verdict_reason": "The sealed master key could not be created, so open, reopen and copy were not testable."
+ },
+ "schema": 1
+}

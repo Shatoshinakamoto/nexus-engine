@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f3b669befb7bcc7f3a977ad6f439e5658a76d228e3d969be8e8a871d91daabd",
+   "size": 1707
+  },
+  "command.txt": {
+   "sha256": "21f15a747ffccd492cce95858e382e5b14ccc5159155b06b9b30f85d56203cd9",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "e9be6964870774f57347146528c13cf0a9303f021822ddf49a805b7eccf19a18",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "9798a2841b57431edc165d4f2221bb268172990c3e4e90e4e898181152d0bc91",
+   "size": 7389
+  },
+  "results/summary.txt": {
+   "sha256": "d72e79a269ddb2d675579b3a387e003dd4bfe1466746f8011a93ced68abc28c6",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "15a1ef590528ad4bb8a4c51326c12ce6ff35d70e95de7385655d2a60a826d7f6",
+  "run_id": "2026-12-12_124743Z_runtime-rtm6_bc2acae"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "19aea8fe1452282464b344d907de8d106e00fc54",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:49:57Z",
+  "dirty": false,
+  "duration_s": 181.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_124957Z_fourth-mode-caps_19aea8f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 87,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 23,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XII column-16 cells + GPU texture tests compile; cloud shows them ignored",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

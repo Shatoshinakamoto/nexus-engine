@@ -36,6 +36,11 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::Instant;
 
+// PRC-21b: the Gemma 3n text graph (AltUp, Laurel, Gaussian top-k) lives in its own file as a child module, so it can
+// use the engine's private helpers without widening their visibility.
+#[path = "gemma3n.rs"]
+mod gemma3n;
+
 /// Maximum UTF-8 prompt size accepted by `NexusEngine::generate` (`128 KiB`, `CWE-400`).
 pub const MAX_PROMPT_BYTES: usize = 128 * 1024;
 
@@ -246,6 +251,8 @@ struct PrefixEntry {
     used: u64,
     /// LC-40: upper bound of this entry's KV bytes (f32 keys and values of every cached token), for the byte cap.
     bytes: usize,
+    /// NXDB-32: already on disk (or handed to the disk writer), so it is not written again.
+    persisted: bool,
 }
 
 /// LC-40: whether the HTTP server turns the prefix cache on for the models it loads when `NEXUS_PREFIX_CACHE` is
@@ -402,6 +409,40 @@ pub(crate) struct PrefixCache {
     /// MPX-10: finished sessions kept for a short time under a random id (cleared with the prefix cache, since
     /// both hold KV computed with the current weights).
     pub(crate) linger: crate::linger::LingerStore,
+    /// NXDB-32: persistent prefix folder for this model (opt-in, `NEXUS_PREFIX_DISK_DIR`). Dropped by `clear`, so an
+    /// engine whose weights, adapter or gate changed never reads or writes disk prefixes again.
+    disk: Option<std::sync::Arc<crate::prefix_disk::PrefixDisk>>,
+}
+
+/// NXDB-32: hands a RAM prefix entry's (shared, immutable) pages to a background thread that writes them to disk.
+/// The rows are exported on that thread, so the prefix-cache lock is held only for the `Arc` clones.
+fn persist_prefix(disk: std::sync::Arc<crate::prefix_disk::PrefixDisk>, tokens: Vec<u32>, kv: Vec<Option<KvLayerCache>>) {
+    let spawned = std::thread::Builder::new()
+        .name("nexus-prefix-disk".into())
+        .spawn(move || {
+            let n = tokens.len();
+            let mut layers = Vec::with_capacity(kv.len());
+            for c in &kv {
+                match c {
+                    None => layers.push(None),
+                    Some(c) => match c.export_rows(n) {
+                        Some((k, v)) => layers.push(Some(crate::prefix_disk::LayerRows {
+                            head: crate::prefix_disk::LayerHead {
+                                stride: c.kv_stride,
+                                store: c.store().name().to_string(),
+                            },
+                            k,
+                            v,
+                        })),
+                        // A layer that cannot be exported exactly (int8c, freed pages): nothing is written.
+                        None => return,
+                    },
+                }
+            }
+            disk.write(&tokens, layers);
+        });
+    // A thread that cannot start only means this prefix is not persisted (fail-safe; the RAM cache is unaffected).
+    drop(spawned);
 }
 
 impl PrefixCache {
@@ -410,6 +451,8 @@ impl PrefixCache {
         self.entries.clear();
         self.linger.clear();
         self.flights.clear();
+        // NXDB-32: KV on disk was computed with the weights that are about to change; stop using it for this engine.
+        self.disk = None;
     }
 
     fn from_env() -> Self {
@@ -433,6 +476,13 @@ impl PrefixCache {
     }
 
     fn lookup(&mut self, prompt: &[u32]) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        self.lookup_aligned(prompt, KV_PAGE_TOKENS)
+    }
+
+    /// [`Self::lookup`] with the reused length rounded down to a multiple of `align` (pages for text prompts; BSL-17
+    /// media keys use 1: a partial last page is safe because pages are copy-on-write, as in speculative rollback).
+    fn lookup_aligned(&mut self, prompt: &[u32], align: usize) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        let align = align.max(1);
         if self.max_entries == 0 {
             return None;
         }
@@ -446,7 +496,7 @@ impl PrefixCache {
                 .take(usable)
                 .take_while(|(a, b)| a == b)
                 .count();
-            let k = common / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
+            let k = common / align * align;
             if k > 0 && best.is_none_or(|(_, bk)| k > bk) {
                 best = Some((i, k));
             }
@@ -457,6 +507,14 @@ impl PrefixCache {
                 self.entries[i].used = self.tick;
                 self.hits += 1;
                 self.reused_tokens += k as u64;
+                // NXDB-32: a prefix served from RAM has proven it repeats: write it to disk once (admission rule).
+                if let Some(d) = &self.disk {
+                    let e = &mut self.entries[i];
+                    if !e.persisted && e.tokens.len() >= d.cfg().min_tokens {
+                        e.persisted = true;
+                        persist_prefix(std::sync::Arc::clone(d), e.tokens.clone(), e.kv.clone());
+                    }
+                }
                 let mut kv = self.entries[i].kv.clone();
                 for c in kv.iter_mut().flatten() {
                     c.truncate(k);
@@ -471,10 +529,17 @@ impl PrefixCache {
     }
 
     fn insert(&mut self, prompt: &[u32], state: &InferenceState) {
+        // BSL-17: media-keyed prompts keep every row (a picture often ends mid-page); text keeps whole pages.
+        let align = if crate::prefix_media::has_media(prompt) { 1 } else { KV_PAGE_TOKENS };
+        self.insert_aligned(prompt, state, align);
+    }
+
+    fn insert_aligned(&mut self, prompt: &[u32], state: &InferenceState, align: usize) {
+        let align = align.max(1);
         if self.max_entries == 0 {
             return;
         }
-        let n = prompt.len() / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
+        let n = prompt.len() / align * align;
         if n == 0 || n > self.max_tokens {
             return;
         }
@@ -504,13 +569,63 @@ impl PrefixCache {
         for c in kv.iter_mut().flatten() {
             c.truncate(n);
         }
+        // NXDB-32: `NEXUS_PREFIX_DISK_ADMIT=always` writes at the first insert instead of the first reuse.
+        // BSL-17: entries keyed by pictures stay in RAM (marked persisted so neither path ever writes them).
+        let persisted = match &self.disk {
+            _ if crate::prefix_media::has_media(tokens) => true,
+            Some(d) if d.cfg().admit_always && n >= d.cfg().min_tokens => {
+                persist_prefix(std::sync::Arc::clone(d), tokens.to_vec(), kv.clone());
+                true
+            }
+            _ => false,
+        };
         self.entries.push(PrefixEntry {
             tokens: tokens.to_vec(),
             kv,
             used: self.tick,
             bytes,
+            persisted,
         });
-        // Bounded by entry count, total cached tokens and total bytes (CWE-400): evict least recently used.
+        self.evict();
+    }
+
+    /// BSL-17: a media lookup reused `used` of the `matched` tokens it was counted for (the rest ended inside a
+    /// picture); keeps the hit / reuse counters honest.
+    fn media_adjust(&mut self, matched: usize, used: usize) {
+        self.reused_tokens = self.reused_tokens.saturating_sub(matched.saturating_sub(used) as u64);
+        if used == 0 {
+            self.hits = self.hits.saturating_sub(1);
+            self.misses += 1;
+        }
+    }
+
+    /// NXDB-32: adds a prefix read from disk (already checked) as a RAM entry, so later sessions hit RAM.
+    fn adopt(&mut self, tokens: Vec<u32>, kv: Vec<Option<KvLayerCache>>) {
+        if self.max_entries == 0 || tokens.len() > self.max_tokens {
+            return;
+        }
+        let per_token: usize = kv.iter().flatten().map(|c| c.kv_stride.saturating_mul(8)).sum();
+        let bytes = per_token.saturating_mul(tokens.len());
+        if self.max_bytes > 0 && bytes > self.max_bytes {
+            return;
+        }
+        if self.entries.iter().any(|e| e.tokens.starts_with(&tokens)) {
+            return;
+        }
+        self.entries.retain(|e| !tokens.starts_with(&e.tokens));
+        self.tick += 1;
+        self.entries.push(PrefixEntry {
+            tokens,
+            kv,
+            used: self.tick,
+            bytes,
+            persisted: true,
+        });
+        self.evict();
+    }
+
+    /// Bounded by entry count, total cached tokens and total bytes (CWE-400): evict least recently used.
+    fn evict(&mut self) {
         while self.entries.len() > self.max_entries
             || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens
             || (self.max_bytes > 0 && self.entries.iter().map(|e| e.bytes).sum::<usize>() > self.max_bytes)
@@ -805,15 +920,18 @@ impl KvLayerCache {
         }
         let slot = self.seq_len % KV_PAGE_TOKENS;
         if slot == 0 && (self.k_pages.len() + self.base) * KV_PAGE_TOKENS == self.seq_len {
-            // int8c keeps page 0 exact: its mean becomes the key centre for every later page.
-            let fmt = if self.store == KvStore::Int8Centered && self.k_pages.is_empty() && self.base == 0 {
+            // int8c (and k8v5) keep page 0 exact: its mean becomes the key centre for every later page.
+            // BSL-16: k8v5 centres its keys the same way.
+            let centred = matches!(self.store, KvStore::Int8Centered | KvStore::K8V5);
+            let fmt = if centred && self.k_pages.is_empty() && self.base == 0 {
                 KvStore::F32
             } else {
                 self.store
             };
             let (stride, group) = (self.kv_stride, self.group);
             self.k_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
-            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
+            // BSL-16: K8V5 stores values in their own (Q5_1) layout; every other format uses one layout for both.
+            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new_value(fmt, stride, group)));
         }
         let page = self.seq_len / KV_PAGE_TOKENS - self.base;
         let (stride, group) = (self.kv_stride, self.group);
@@ -829,7 +947,7 @@ impl KvLayerCache {
         );
         std::sync::Arc::make_mut(&mut self.v_pages[page]).write_row(slot, stride, group, v_vec, None);
         self.seq_len += 1;
-        if self.store == KvStore::Int8Centered
+        if matches!(self.store, KvStore::Int8Centered | KvStore::K8V5)
             && self.seq_len == KV_PAGE_TOKENS
             && self.centre.is_none()
             && self.base == 0
@@ -960,6 +1078,54 @@ impl KvLayerCache {
             .and_then(|p| p.as_f32())
             .map(|p| &p[off..off + self.kv_stride])
     }
+
+    /// NXDB-32: the key and value rows of the first `n` tokens as `f32` (`n * kv_stride` values each), for writing a
+    /// prefix to disk. `None` when they cannot be exported so that re-appending gives the same pages: pages were
+    /// freed (AR-07), `n` is past the cached tokens, or the format is int8c or k8v5 (their scales would be
+    /// recomputed from already-rounded values).
+    pub(crate) fn export_rows(&self, n: usize) -> Option<(Vec<f32>, Vec<f32>)> {
+        use crate::kv_store::KvStore;
+        // int8c and k8v5 are refused: re-quantizing decoded rows would not rebuild the same pages.
+        if n == 0
+            || n > self.seq_len
+            || self.reclaimed_tokens() > 0
+            || matches!(self.store, KvStore::Int8Centered | KvStore::K8V5)
+        {
+            return None;
+        }
+        let (kp, vp) = self.page_views();
+        let take = |pages: &[std::borrow::Cow<'_, [f32]>]| -> Option<Vec<f32>> {
+            let mut out = Vec::with_capacity(n * self.kv_stride);
+            for (i, p) in pages.iter().enumerate() {
+                let tokens = n.saturating_sub(i * KV_PAGE_TOKENS).min(KV_PAGE_TOKENS);
+                if tokens == 0 {
+                    break;
+                }
+                out.extend_from_slice(p.get(..tokens * self.kv_stride)?);
+            }
+            (out.len() == n * self.kv_stride).then_some(out)
+        };
+        Some((take(&kp)?, take(&vp)?))
+    }
+
+    /// NXDB-32: a cache with this cache's settings (stride, format, head group, sliding-window reclaim) holding `n`
+    /// tokens appended from `k` and `v` rows. Appending f32 rows exported by [`Self::export_rows`] rebuilds the same
+    /// pages for the f32 and f16 formats (f16 -> f32 -> f16 is exact).
+    ///
+    /// # Errors
+    /// Row lengths that are not `n * kv_stride`, or an append error.
+    pub(crate) fn from_rows(&self, k: &[f32], v: &[f32], n: usize) -> Result<Self> {
+        let want = n.checked_mul(self.kv_stride).unwrap_or(usize::MAX);
+        if k.len() != want || v.len() != want {
+            return Err(RuntimeError::InvalidInput("prefix rows do not match the layer".into()));
+        }
+        let mut c = Self::with_store(self.kv_stride, self.group, self.store);
+        c.reclaim_window = self.reclaim_window;
+        for (kr, vr) in k.chunks_exact(self.kv_stride).zip(v.chunks_exact(self.kv_stride)) {
+            c.append(kr, vr)?;
+        }
+        Ok(c)
+    }
 }
 
 /// Persistent inference state spanning a single sequence/generation session.
@@ -994,10 +1160,15 @@ pub struct InferenceState {
     /// NRT-5: while a picture block is fed, its first cache position and the `[t, h, w]` rotary position of each of
     /// its tokens.
     pub(crate) mrope_block: Option<(usize, Vec<[usize; 3]>)>,
+    /// PRC-18 Qwen3-VL: while a picture block is fed, its DeepStack features (per text layer, per picture token).
+    pub(crate) deepstack_block: Option<Vec<Vec<Vec<f32>>>>,
     /// NRT-3 Gemma 4 PLE: the per-layer inputs (`layers x ple_dim`) of the token at the given cache position, built
     /// by [`NexusEngine::prepare_ple`] before its layers run. Layers check the position, so a stale vector is never
     /// used for another token (fail closed).
     pub(crate) ple: Option<(usize, Vec<f32>)>,
+    /// PRC-21b Gemma 3n AltUp: the residual copies (`inputs x hidden`) of the token at the given cache position while
+    /// its layers run (`gemma3n::altup_*`). Layers check the position, so copies of another token are never mixed in.
+    pub(crate) altup: Option<(usize, Vec<f32>)>,
     /// SWM-17: this state's own activation gate; when set it replaces the engine-wide gate for this state only, so
     /// a peer stage can run the gate the requesting node chose without changing the engine for anyone else. Set
     /// only by crate code for states that never use the prefix cache (cached KV pages assume the engine gate).
@@ -1005,9 +1176,110 @@ pub struct InferenceState {
     /// SWM-17: this state's own calibrated gate profile for `GateMode::Profile` (`None` = the engine's profile),
     /// so a peer stage can run a profile the requesting node chose. Same rules as `gate`.
     pub(crate) gate_profile: Option<std::sync::Arc<crate::neuro_gate::GateProfile>>,
+    /// PRC-35 (`SWM-17` expert-sharded stages): routed experts held by peers; `None` = every expert runs here.
+    /// Set only by `swarm_stage` for states that never use the prefix cache or the batched pass.
+    pub(crate) expert_offload: Option<ExpertOffloadRef>,
+    /// BSL-4 step 2a: while a speculative verify window runs on a model with Gated DeltaNet layers, the recurrent
+    /// state each layer had right after each verified position, so a rejected draft can be undone exactly (the
+    /// attention KV is cut back as before; a recurrent state cannot be cut back). `None` outside verify windows.
+    pub(crate) ssm_trail: Option<SsmTrail>,
+    /// BSL-4 step 2b: while the MTP drafter is on, the final residual (before the output norm) of every position this
+    /// state runs, newest last, for the drafter's own history. Bounded by [`MTP_TAP_MAX`]. `None` when off.
+    pub(crate) hidden_tap: Option<std::collections::VecDeque<(usize, Vec<f32>)>>,
+    /// BSL-13: true while `forward_chain` runs over 2+ tokens (prompt processing, speculative verification), where
+    /// the lossy route tail skip must never apply.
+    pub(crate) in_chain: bool,
+}
+
+/// BSL-4 step 2b: most positions [`InferenceState::hidden_tap`] keeps between two drafter syncs (oldest dropped
+/// first; a missing position only lowers the drafter's hit rate, never changes the output). Bounds memory (CWE-400).
+pub const MTP_TAP_MAX: usize = 8192;
+
+impl InferenceState {
+    /// BSL-4 step 2a: arms the recurrent-state trail for positions `from..upto` (what a speculative verify window
+    /// does); public for the cost study `examples/bsl4_verify_cost.rs` and tests. `upto <= from` disarms it.
+    pub fn arm_ssm_trail(&mut self, from: usize, upto: usize) {
+        self.ssm_trail = (upto > from).then(|| SsmTrail { from, upto, at: Default::default() });
+    }
+
+    /// BSL-4 step 2b: records `hidden` (one position's final residual) when the tap is on.
+    fn tap_hidden(&mut self, pos: usize, hidden: &[f32]) {
+        if let Some(tap) = self.hidden_tap.as_mut() {
+            if tap.len() >= MTP_TAP_MAX {
+                tap.pop_front();
+            }
+            tap.push_back((pos, hidden.to_vec()));
+        }
+    }
+}
+
+/// BSL-4 step 2a: recurrent-state snapshots taken during one verify window (see [`InferenceState::ssm_trail`]).
+///
+/// # Security
+/// Bounded: only positions `from..upto` are recorded, and `upto - from` is the window's draft count, itself capped by
+/// the drafters (`PROMPT_LOOKUP_MAX_DRAFT_M`), so memory is at most drafts x recurrent state (CWE-400).
+#[derive(Debug, Clone, Default)]
+pub struct SsmTrail {
+    /// First cache position to record (the window's `tok`).
+    pub(crate) from: usize,
+    /// One past the last position to record (the last draft is never needed: when it is accepted, the live state is
+    /// already right).
+    pub(crate) upto: usize,
+    /// Position -> per-layer state after that position (only recurrent layers are `Some`).
+    pub(crate) at: std::collections::BTreeMap<usize, Vec<Option<SsmLayerState>>>,
+}
+
+impl SsmTrail {
+    /// Records layer `layer_pos`'s state after position `pos` when the position is inside the window.
+    fn record(&mut self, pos: usize, layer_pos: usize, layers: usize, st: &SsmLayerState) {
+        if pos < self.from || pos >= self.upto || layer_pos >= layers {
+            return;
+        }
+        let row = self.at.entry(pos).or_insert_with(|| vec![None; layers]);
+        row[layer_pos] = Some(st.clone());
+    }
+}
+
+/// Most routed experts one remote expert call may name (CWE-400). Larger than any shipped `top_k`.
+pub const MAX_REMOTE_EXPERTS: usize = 16;
+
+/// PRC-35 (`SWM-17` expert-sharded MoE stages), requesting side: who computes which routed experts.
+///
+/// The engine calls [`ExpertOffload::run`] from inside a sparse MoE layer with the layer's normed input row and the
+/// selected experts this offload [`ExpertOffload::owns`]; the answer is their unweighted outputs in the given order.
+/// The engine adds every expert's output in routing order, so the result equals one node computing all of them.
+pub trait ExpertOffload: Send + Sync {
+    /// Whether expert `expert` of layer `layer` is computed elsewhere.
+    fn owns(&self, layer: usize, expert: usize) -> bool;
+    /// The outputs of `experts` (all owned) of `layer` for the normed row `x`: `experts.len() x x.len()` values.
+    ///
+    /// # Errors
+    /// Any failure ends the token (fail closed); the engine never mixes in a partial answer.
+    fn run(&self, layer: usize, x: &[f32], experts: &[usize]) -> Result<Vec<f32>>;
+}
+
+/// A shared [`ExpertOffload`] (newtype so [`InferenceState`] keeps `Debug` and `Clone`).
+#[derive(Clone)]
+pub struct ExpertOffloadRef(pub std::sync::Arc<dyn ExpertOffload>);
+
+impl std::fmt::Debug for ExpertOffloadRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ExpertOffload")
+    }
 }
 
 impl InferenceState {
+    /// PRC-35: route the experts `offload` owns to it (`None` = all experts here). Crate-internal: only stage
+    /// drivers set it.
+    pub(crate) fn set_expert_offload(&mut self, offload: Option<ExpertOffloadRef>) {
+        self.expert_offload = offload;
+    }
+
+    /// Whether this state sends some experts to peers (the batched pass is then not used).
+    pub fn has_expert_offload(&self) -> bool {
+        self.expert_offload.is_some()
+    }
+
     /// Sets this state's own activation gate (SWM-17), or `None` to follow the engine-wide gate. Set it before the
     /// first token: KV rows already computed under another gate are not recomputed.
     ///
@@ -1036,6 +1308,22 @@ impl InferenceState {
     ///
     /// # Security
     /// Checked arithmetic: a shift that would give a negative or overflowing position is an error (CWE-190).
+    /// Starts this state's rotary positions at `offset` instead of 0 (cache positions are unchanged). For reference
+    /// checks of position-dependent rules (PRC-18b: the Ministral 3 attention temperature only acts past the YaRN
+    /// original context, 16384 positions, which a float64 reference cannot reach with a real prompt). Only valid on a
+    /// fresh state; the KV cache still holds what was fed.
+    ///
+    /// # Errors
+    /// The state already has a rotary shift (a picture was fed) or `offset` is above 2^24 (CWE-20, CWE-190).
+    #[doc(hidden)]
+    pub fn start_rotary_positions_at(&mut self, offset: usize) -> Result<()> {
+        if self.rope_shift != 0 || self.mrope_block.is_some() || offset > (1 << 24) {
+            return Err(RuntimeError::InvalidInput("rotary offset only on a fresh state, at most 2^24".into()));
+        }
+        self.rope_shift = offset as i64;
+        Ok(())
+    }
+
     pub(crate) fn rope_pos(&self, pos: usize) -> Result<usize> {
         i64::try_from(pos)
             .ok()
@@ -1099,6 +1387,7 @@ impl InferenceState {
         self.rope_shift = 0;
         self.mrope_block = None;
         self.ple = None;
+        self.altup = None;
     }
 }
 
@@ -1231,6 +1520,8 @@ pub struct NexusEngine {
     kv_store: std::sync::atomic::AtomicU8,
     /// AR-07: free out-of-window KV pages of sliding-window layers in new sessions; from `NEXUS_KV_SWA_RECLAIM`.
     swa_reclaim: std::sync::atomic::AtomicBool,
+    /// RTM-6: measured verification pass time per width, shared by this model's sessions (adaptive drafting).
+    width_costs: std::sync::Mutex<crate::spec_adaptive::CostTable>,
     /// RCR-5 part 2: verified adapters a request can name (`nexus_adapter`); bounded.
     pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
@@ -1238,7 +1529,7 @@ pub struct NexusEngine {
     vision: std::sync::OnceLock<std::result::Result<VisionTower, String>>,
     /// Native audio encoder (Voxtral), built on the first clip a request carries; `Err` keeps the load failure
     /// (NRT-8).
-    audio: std::sync::OnceLock<std::result::Result<crate::audio_voxtral::VoxtralAudio, String>>,
+    audio: std::sync::OnceLock<std::result::Result<crate::audio_gemma3n::AudioTower, String>>,
     /// Native BERT-family text encoder (NRT-2b), built on the first text to embed; `Err` keeps the load failure.
     encoder: std::sync::OnceLock<std::result::Result<crate::encoder_bert::BertEncoder, String>>,
     /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
@@ -1303,6 +1594,22 @@ pub struct NexusEngine {
     /// DRV-6 (opt-in, `NEXUS_ORDERED_READER`): one background reader that pages the next layer's weights in, in
     /// file order. Started on first use; `None` inside = off. Shut down in `Drop` before `file` is unmapped.
     ordered_reader: std::sync::OnceLock<Option<crate::ordered_reader::OrderedReader>>,
+    /// BSL-9 / BSL-10 (opt-in, `NEXUS_EXPERT_TIER` / `NEXUS_EXPERT_TRACE`): the decaying hot-expert tier and the
+    /// routing trace. Decided on the first MoE routing step; `None` inside = both off.
+    expert_tier: std::sync::OnceLock<Option<std::sync::Mutex<ExpertTierRuntime>>>,
+    /// BSL-13: lossy route tail skip settings (`NEXUS_ROUTE_TAIL_SKIP`, read once), `None` = off (default).
+    route_tail: std::sync::OnceLock<Option<crate::route_tail::RouteTailConfig>>,
+    /// BSL-13 counters.
+    route_tail_counters: crate::route_tail::RouteTailCounters,
+    /// BSL-4 step 2b: the MTP block as a layer descriptor (`mtp.*` tensors), when the model has a usable one.
+    mtp_layer: std::sync::OnceLock<Option<LayerDescriptor>>,
+}
+
+/// BSL-9: the tier policy plus what the engine needs to act on it.
+pub(crate) struct ExpertTierRuntime {
+    policy: Option<crate::expert_tier::TierPolicy>,
+    release: bool,
+    trace: Option<crate::expert_tier::RoutingTrace>,
 }
 
 impl Drop for NexusEngine {
@@ -1328,6 +1635,8 @@ pub(crate) enum VisionTower {
     Siglip(crate::vision_gemma3::Gemma3Vision),
     /// Qwen2-VL: dynamic resolution, a `rows x cols` token grid per picture.
     Qwen2Vl(crate::vision_qwen2vl::Qwen2VlVision),
+    /// Pixtral (PRC-18): one token per patch of a size-dependent grid, `[IMG_BREAK]` after every row but the last.
+    Pixtral(crate::vision_pixtral::PixtralVision),
 }
 
 /// NRT-5 multimodal RoPE for one token: rotary pair `i` (NeoX split-half pairing over `spec.rope_dim`) takes its
@@ -1338,7 +1647,17 @@ pub(crate) enum VisionTower {
 /// # Security
 /// Section sizes must add up to the rotary pairs (checked here as well as at conversion, CWE-129); lengths are
 /// checked by `rope_apply` (CWE-125).
-fn mrope_apply(vec: &mut [f32], heads: usize, p: [usize; 3], sections: [usize; 3], spec: &RopeSpec<'_>) -> Result<()> {
+///
+/// `interleaved` (Qwen3-VL, PRC-18): pair `i` takes axis `h` when `i % 3 == 1 && i < 3 * sections[1]`, axis `w` when
+/// `i % 3 == 2 && i < 3 * sections[2]`, axis `t` otherwise (Hugging Face `apply_interleaved_mrope`).
+fn mrope_apply(
+    vec: &mut [f32],
+    heads: usize,
+    p: [usize; 3],
+    sections: [usize; 3],
+    interleaved: bool,
+    spec: &RopeSpec<'_>,
+) -> Result<()> {
     if p[0] == p[1] && p[1] == p[2] {
         return Ok(rope_apply(vec, heads, p[0], spec)?);
     }
@@ -1355,7 +1674,15 @@ fn mrope_apply(vec: &mut [f32], heads: usize, p: [usize; 3], sections: [usize; 3
     for h in 0..heads {
         let base = h * spec.head_dim;
         for i in 0..half {
-            let axis = if i < sections[0] {
+            let axis = if interleaved {
+                if i % 3 == 1 && i < 3 * sections[1] {
+                    1
+                } else if i % 3 == 2 && i < 3 * sections[2] {
+                    2
+                } else {
+                    0
+                }
+            } else if i < sections[0] {
                 0
             } else if i < sections[0] + sections[1] {
                 1
@@ -1378,6 +1705,9 @@ pub struct ImageSpan {
     /// NRT-5: the merged token grid `(rows, cols)` of a dynamic-resolution picture (Qwen2-VL), which gives its
     /// tokens their M-RoPE positions. `None` for fixed-size encoders.
     pub grid: Option<(usize, usize)>,
+    /// PRC-18 Qwen3-VL DeepStack: for text layer `k` (`k < deepstack.len()`), one vector per picture token, added to
+    /// that token's residual stream after layer `k`. Empty for every other model.
+    pub deepstack: Vec<Vec<Vec<f32>>>,
 }
 
 /// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
@@ -1393,6 +1723,27 @@ fn verify_weights_enabled() -> bool {
 }
 
 impl NexusEngine {
+    /// RTM-6: the verification pass time per width (ms, index = width, 0 = not measured) this model's sessions
+    /// have measured so far with adaptive drafting on.
+    pub fn width_costs(&self) -> crate::spec_adaptive::CostTable {
+        *self.width_costs.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// RTM-6 (PRC-45b): seeds this model's shared width-cost table from a stored measurement (milliseconds per
+    /// width, e.g. `fit_card::width_cost_table` of a measured card), so the first adaptive session skips its probes.
+    /// Only finite, positive entries under 10 minutes are taken; existing measurements of this process are kept.
+    ///
+    /// # Security
+    /// Values are range-checked (CWE-20); they only steer draft length, never sizes or memory.
+    pub fn seed_width_costs(&self, table: &crate::spec_adaptive::CostTable) {
+        let mut shared = self.width_costs.lock().unwrap_or_else(|p| p.into_inner());
+        for (w, &ms) in table.iter().enumerate().skip(1) {
+            if shared[w] == 0.0 && ms.is_finite() && ms > 0.0 && ms < 600_000.0 {
+                shared[w] = ms;
+            }
+        }
+    }
+
     /// Opens a `.nexus` v1 model container zero-copy via `memmap2`, probes host
     /// hardware, plans layer tiering, and prepares norm/SSM parameter views.
     ///
@@ -1761,6 +2112,8 @@ impl NexusEngine {
             }
         }
 
+        // PRC-21b: Gemma 3n AltUp geometry and every per-layer tensor shape, checked before any token runs.
+        gemma3n::validate_altup(&file)?;
         let mut ssm_weights = HashMap::new();
         let mut mamba2_weights = HashMap::new();
         let mut gdn_weights = HashMap::new();
@@ -1794,6 +2147,12 @@ impl NexusEngine {
                 "pre_ffn_norm_2",
                 "post_ffn_norm_1",
                 "post_ffn_norm_2",
+                // PRC-21b Gemma 3n: AltUp router norm, correction scale and 4x4 / 16x4 coefficient tables, Laurel norm.
+                "altup_router_norm",
+                "altup_correct_scale",
+                "altup_predict_coef",
+                "altup_correct_coef",
+                "laurel_post_norm",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
@@ -1859,6 +2218,17 @@ impl NexusEngine {
                 shortconv_weights.insert(layer_pos, load_shortconv_layer_weights(&file, layer)?);
             }
         }
+        // BSL-4 step 2b: the MTP block's small vectors (norms), present only when it was kept at load (`NEXUS_MTP`).
+        let mtp_vectors: Vec<String> = file
+            .manifest()
+            .tensors
+            .iter()
+            .filter(|t| t.name.starts_with("mtp.") && t.shape.len() == 1)
+            .map(|t| t.name.clone())
+            .collect();
+        for name in mtp_vectors {
+            norm_cache.insert(name.clone(), file.read_tensor_f32(&name)?);
+        }
 
         Ok(Self {
             file,
@@ -1879,6 +2249,7 @@ impl NexusEngine {
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
             swa_reclaim: std::sync::atomic::AtomicBool::new(swa_reclaim_enabled()),
+            width_costs: std::sync::Mutex::new([0.0; crate::spec_adaptive::MAX_WIDTH + 1]),
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             audio: std::sync::OnceLock::new(),
@@ -1925,6 +2296,10 @@ impl NexusEngine {
             ),
             batched_fit: std::sync::OnceLock::new(),
             ordered_reader: std::sync::OnceLock::new(),
+            expert_tier: std::sync::OnceLock::new(),
+            route_tail: std::sync::OnceLock::new(),
+            route_tail_counters: Default::default(),
+            mtp_layer: std::sync::OnceLock::new(),
         })
     }
 
@@ -1982,6 +2357,8 @@ impl NexusEngine {
         out: &mut [f32],
         state: &mut InferenceState,
     ) -> Result<()> {
+        // BSL-8: weight matvec time (no-op unless NEXUS_STEP_CLOCK=1).
+        let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec);
         if let Some(gpu) = &self.gpu_q8 {
             if gpu.matches(name) {
                 gpu.matvec(&self.file, x, out)?;
@@ -2311,20 +2688,29 @@ impl NexusEngine {
             el.count_released(freed);
         }
         let mut slices: [&[u8]; 3] = [&[], &[], &[]];
+        let mut cols = [0usize; 3];
         let mut bytes = 0u64;
         let mut file_backed = true;
         // All three projections share one source type: `Q8_0` (4- or 2-bit copies) or `Q4_0` (2-bit copies).
         let mut source = None;
+        let mut dtypes = [NexusTensorDtype::F32; 3];
+        // MRG-R1 follow-up: `bits=3` (CQ3 copies) also takes K-quant experts, mixed per projection (`Q4_K_M` files
+        // keep `down` in `Q6_K`); their widths must be multiples of 128 (K-quant blocks are 256 wide).
+        let cq3 = el.bits == 3;
         for (i, n) in names.iter().enumerate() {
             let Some(e) = self.file.tensor_entry(n) else { return Ok(None) };
-            if !matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0)
-                || source.is_some_and(|d| d != e.dtype)
+            let kq = matches!(e.dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K);
+            if !(matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0) || (cq3 && kq))
+                || (!cq3 && source.is_some_and(|d| d != e.dtype))
                 || e.shape.len() != 2
                 || e.shape[1] % 32 != 0
+                || (cq3 && kq && e.shape[1] % 128 != 0)
             {
                 return Ok(None);
             }
+            dtypes[i] = e.dtype;
             source = Some(e.dtype);
+            cols[i] = e.shape[1];
             file_backed &= self.file.tensor_is_file_backed(e);
             // SECURITY: the mapped bytes, never a DRV-5 RAM copy: these ranges may be advised away (CWE-119).
             slices[i] = self.file.tensor_file_bytes(e)?;
@@ -2357,7 +2743,14 @@ impl NexusEngine {
         if let Some(c) = el.copy(layer, expert) {
             return Ok(Some(c));
         }
-        let copy = crate::neuro_elastic::build_copy(source == Some(NexusTensorDtype::Q8_0), el.bits, slices)
+        // MRG-R1: `bits=3` builds CQ3 copies (needs the input widths; falls back to 2-bit when not 128-aligned).
+        let mixed_or_k = dtypes.iter().any(|d| !matches!(d, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0))
+            || dtypes.iter().any(|d| *d != dtypes[0]);
+        let copy = if cq3 && mixed_or_k {
+            crate::neuro_elastic::build_copy_cq3_mixed(dtypes, slices, cols)
+        } else {
+            crate::neuro_elastic::build_copy_shaped(source == Some(NexusTensorDtype::Q8_0), el.bits, slices, cols)
+        }
             .map_err(RuntimeError::Format)?;
         let released: u64 =
             if file_backed { slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum() } else { 0 };
@@ -2849,9 +3242,15 @@ impl NexusEngine {
             adapter: None,
             rope_shift: 0,
             mrope_block: None,
+            deepstack_block: None,
             ple: None,
+            altup: None,
             gate: None,
             gate_profile: None,
+            expert_offload: None,
+            ssm_trail: None,
+            hidden_tap: None,
+            in_chain: false,
         })
     }
 
@@ -2870,6 +3269,7 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
         let hidden = self.forward_token_hidden(token_id, pos, state)?;
+        state.tap_hidden(pos, &hidden); // BSL-4 step 2b (no-op unless the MTP drafter is on)
         // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
         let logits = self.logits_from_hidden(&hidden, state)?;
         state.tokens_processed += 1;
@@ -2884,7 +3284,8 @@ impl NexusEngine {
     /// Same validation as `forward_token` (token id, position, RoPE limit, state shape; `CWE-20`, `CWE-125`,
     /// `CWE-400`), done by the shared helper before any weight is read.
     pub fn forward_token_no_logits(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<()> {
-        self.forward_token_hidden(token_id, pos, state)?;
+        let hidden = self.forward_token_hidden(token_id, pos, state)?;
+        state.tap_hidden(pos, &hidden); // BSL-4 step 2b (no-op unless the MTP drafter is on)
         state.tokens_processed += 1;
         Ok(())
     }
@@ -2981,6 +3382,10 @@ impl NexusEngine {
         }
         // AR-07: free sliding-window pages before this step appends (no-op unless NEXUS_KV_SWA_RECLAIM=1).
         state.reclaim_sliding(layers.clone());
+        // PRC-21b Gemma 3n: the AltUp graph keeps several residual copies per token; it has its own layer loop.
+        if manifest.architecture.variant.altup.is_some() {
+            return self.gemma3n_token_layers(pos, state, hidden, layers);
+        }
         let mut norm_buf = vec![0.0f32; hidden_size];
         let mut proj_buf = vec![0.0f32; hidden_size];
         // Iterate the heterogeneous layer graph (`AttentionMlp`, `AttentionMoe`, `MambaSsm`, `Mamba2`) inside the
@@ -3074,7 +3479,7 @@ impl NexusEngine {
                 }
                 LayerKind::GatedDeltaNet => {
                     let t0 = layer_profile::start();
-                    self.run_gated_delta_block(layer, layer_pos, hidden, &mut norm_buf, state)?;
+                    self.run_gated_delta_block(layer, layer_pos, pos, hidden, &mut norm_buf, state)?;
                     layer_profile::add(&layer_profile::ATTN_NS, t0);
                     let t0 = layer_profile::start();
                     if layer.tensors.contains_key("router") {
@@ -3133,6 +3538,23 @@ impl NexusEngine {
     /// Same bounds as [`Self::forward_chain`] (`CWE-400`); inputs are validated by `forward_batch` /
     /// `forward_token_no_logits` before any weight is read (`CWE-20`, `CWE-125`).
     pub fn forward_chain_opt(
+        &self,
+        tokens: &[u32],
+        start_pos: usize,
+        state: &mut InferenceState,
+        all_logits: bool,
+        want_last: bool,
+    ) -> Result<Vec<Vec<f32>>> {
+        // BSL-13: the lossy route tail skip never applies to chains of 2+ tokens (prompt, speculative verification);
+        // a one-token chain is a plain decode step. Restored on every exit.
+        let was = state.in_chain;
+        state.in_chain = was || tokens.len() > 1;
+        let r = self.forward_chain_inner(tokens, start_pos, state, all_logits, want_last);
+        state.in_chain = was;
+        r
+    }
+
+    fn forward_chain_inner(
         &self,
         tokens: &[u32],
         start_pos: usize,
@@ -3208,6 +3630,78 @@ impl NexusEngine {
         self.reuse_texts.get_or_compute(key, |v| v.0.len() * 4 + 32, || self.embed_text_uncached(text))
     }
 
+    /// The loaded BERT-family encoder of this model (built once, on first use).
+    fn bert_encoder(&self, enc_spec: &nexus_ollama::EncoderSpec) -> Result<&crate::encoder_bert::BertEncoder> {
+        let enc = self.encoder.get_or_init(|| {
+            crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
+                .map_err(|e| e.to_string())
+        });
+        enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
+    }
+
+    /// True when this model is a cross-encoder reranker (an encoder with a classification head, PRC-14).
+    pub fn is_reranker(&self) -> bool {
+        self.file.manifest().architecture.variant.encoder.as_ref().is_some_and(|e| e.rank_head.is_some())
+    }
+
+    /// Scores one query/document pair with a cross-encoder reranker (PRC-14, 2026-12-12): builds the pair input
+    /// `BOS query SEP [SEP] document EOS` (token type 1 on the document for BERT), runs the encoder and the
+    /// classification head and returns the raw logits, the tokens used and whether the pair was truncated (the
+    /// document is shortened first, then the query, so the pair fits the model's exact length).
+    ///
+    /// # Errors
+    /// The model is not a reranker; either text exceeds `MAX_PROMPT_BYTES` (CWE-400); a non-finite score.
+    pub fn rerank_pair(&self, query: &str, document: &str) -> Result<(Vec<f32>, usize, bool)> {
+        let arch = &self.file.manifest().architecture;
+        let (Some(enc_spec), Some(spec)) = (arch.variant.encoder.as_ref(), arch.variant.embedding.as_ref()) else {
+            return Err(RuntimeError::InvalidInput("this model is not a reranker".into()));
+        };
+        let Some(head) = enc_spec.rank_head.as_ref() else {
+            return Err(RuntimeError::InvalidInput("this model is not a reranker".into()));
+        };
+        // SECURITY: both texts are bounded before tokenisation (CWE-400).
+        if query.len() > MAX_PROMPT_BYTES || document.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security("rerank input exceeds safety limit".into()));
+        }
+        let bos = self.tokenizer.bos_token_id().unwrap_or(0);
+        let sep = self
+            .tokenizer
+            .eos_token_id()
+            .ok_or_else(|| RuntimeError::Format("reranker tokenizer has no separator token".into()))?;
+        let mut q = self.tokenizer.encode(query, false);
+        let mut d = self.tokenizer.encode(document, false);
+        let specials = 3 + usize::from(head.double_sep);
+        let limit = spec.max_tokens.clamp(specials + 2, MAX_EMBED_BLOCK);
+        let truncated = q.len() + d.len() + specials > limit;
+        // Keep at least one token of each text; shorten the document first (Hugging Face `longest_first` cuts the
+        // longer side; the document is usually the longer one).
+        while q.len() + d.len() + specials > limit {
+            if d.len() >= q.len() && d.len() > 1 {
+                d.pop();
+            } else if q.len() > 1 {
+                q.pop();
+            } else {
+                d.pop();
+            }
+        }
+        let mut ids = Vec::with_capacity(q.len() + d.len() + specials);
+        ids.push(bos);
+        ids.extend(&q);
+        ids.push(sep);
+        if head.double_sep {
+            ids.push(sep);
+        }
+        let first = ids.len();
+        ids.extend(&d);
+        ids.push(sep);
+        let types: Option<Vec<u32>> =
+            head.type_b.then(|| (0..ids.len()).map(|i| u32::from(i >= first)).collect());
+        let embeds: Vec<Vec<f32>> = ids.iter().map(|&t| self.token_embedding(t)).collect::<Result<_>>()?;
+        let enc = self.bert_encoder(enc_spec)?;
+        let hidden = enc.forward_typed(&embeds, types.as_deref())?;
+        Ok((enc.score(&hidden)?, ids.len(), truncated))
+    }
+
     /// The pooled-embedding computation behind [`Self::embed_text`], without the reuse cache.
     fn embed_text_uncached(&self, text: &str) -> Result<(Vec<f32>, usize, bool)> {
         let spec = self.embedding_spec().ok_or_else(|| {
@@ -3232,11 +3726,12 @@ impl NexusEngine {
         // NRT-2b: BERT-family encoders run their own post-LayerNorm graph; the last block's LayerNorm is the final
         // norm, so the hidden states are pooled as they are.
         if let Some(enc_spec) = self.file.manifest().architecture.variant.encoder.as_ref() {
-            let enc = self.encoder.get_or_init(|| {
-                crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
-                    .map_err(|e| e.to_string())
-            });
-            let enc = enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))?;
+            if enc_spec.rank_head.is_some() {
+                return Err(RuntimeError::InvalidInput(
+                    "this model is a reranker: score query/document pairs with /v1/rerank".into(),
+                ));
+            }
+            let enc = self.bert_encoder(enc_spec)?;
             let hidden = enc.forward(&embeds)?;
             let mut v = match spec.pooling.as_str() {
                 "mean" => {
@@ -3368,13 +3863,14 @@ impl NexusEngine {
         if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
             return Err(no_markers());
         }
-        let tail = a[a.len() - suffix..].to_vec();
+        let mut tail = a[a.len() - suffix..].to_vec();
         let offset = start_a - (a.len() - suffix);
         if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
             return Err(no_markers());
         }
-        let (embeds, grid) = self.encode_image_span(image)?;
-        Ok((tail, vec![ImageSpan { start: offset, embeds, grid }]))
+        let (embeds, grid, deepstack) = self.encode_image_full(image)?;
+        self.pixtral_mark_breaks(&mut tail, offset, image)?;
+        Ok((tail, vec![ImageSpan { start: offset, embeds, grid, deepstack }]))
     }
 
     /// Encodes one picture with the model's native vision encoder into soft-token embeddings of the text width
@@ -3386,6 +3882,28 @@ impl NexusEngine {
         Ok(self.encode_image_span(img)?.0)
     }
 
+    /// Pixtral (PRC-18): writes `[IMG_BREAK]` at the end of every patch row but the last inside the placeholder run
+    /// that starts at `start`, so the prompt ids are exactly the reference processor's. The span's embeddings already
+    /// carry the break vectors; this only makes the ids (and anything that reads them) agree. A no-op for every other
+    /// tower.
+    ///
+    /// # Security
+    /// Every index is checked against the run length and `ids` (CWE-129); a mismatch is refused, not skipped.
+    fn pixtral_mark_breaks(&self, ids: &mut [u32], start: usize, img: &crate::image_codec::Rgb) -> Result<()> {
+        let (VisionTower::Pixtral(v), Some(brk)) = (self.vision_tower()?, self.tokenizer.pixtral_break_id()) else {
+            return Ok(());
+        };
+        let (rows, cols) = v.grid_for(img.width as usize, img.height as usize)?;
+        let n = rows * cols + rows - 1;
+        if start.checked_add(n).is_none_or(|end| end > ids.len()) {
+            return Err(RuntimeError::Format("picture placeholders do not fit the prompt".into()));
+        }
+        for r in 0..rows.saturating_sub(1) {
+            ids[start + r * (cols + 1) + cols] = brk;
+        }
+        Ok(())
+    }
+
     /// The vision tower, built on first use (NRT-1, NRT-5).
     fn vision_tower(&self) -> Result<&VisionTower> {
         let arch = &self.file.manifest().architecture;
@@ -3394,7 +3912,9 @@ impl NexusEngine {
         })?;
         let enc = self.vision.get_or_init(|| {
             // SECURITY: the projector type is one of the validated allow-list; each tower checks its own tensors.
-            let tower = if spec.dynamic_resolution() {
+            let tower = if spec.projector == "pixtral" {
+                crate::vision_pixtral::PixtralVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Pixtral)
+            } else if spec.dynamic_resolution() {
                 crate::vision_qwen2vl::Qwen2VlVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Qwen2Vl)
             } else {
                 crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Siglip)
@@ -3413,6 +3933,7 @@ impl NexusEngine {
                 let (r, c) = v.grid_for(img.width as usize, img.height as usize)?;
                 Ok(r * c)
             }
+            VisionTower::Pixtral(v) => v.span_len(img.width as usize, img.height as usize),
         }
     }
 
@@ -3426,8 +3947,17 @@ impl NexusEngine {
         img: &crate::image_codec::Rgb,
     ) -> Result<(Vec<Vec<f32>>, Option<(usize, usize)>)> {
         let tower = self.vision_tower()?;
+        // Qwen3-VL (PRC-18): the DeepStack features are part of the result, so the token-only reuse caches are not
+        // used for it; everything else goes through them as before.
+        if let VisionTower::Qwen2Vl(v) = tower {
+            if v.has_deepstack() {
+                let (t, g, _) = v.encode_full(img)?;
+                return Ok((t, Some(g)));
+            }
+        }
         let grid = match tower {
-            VisionTower::Siglip(_) => None,
+            // Pixtral's span is fed as plain 1-D positions (its text model is Mistral Nemo, no M-RoPE).
+            VisionTower::Siglip(_) | VisionTower::Pixtral(_) => None,
             VisionTower::Qwen2Vl(v) => Some(v.grid_for(img.width as usize, img.height as usize)?),
         };
         // NNS-11: a near-duplicate of a recent frame (every 32 x 32 patch within the tolerance, same size, so the
@@ -3448,12 +3978,28 @@ impl NexusEngine {
             || match tower {
                 VisionTower::Siglip(v) => v.encode(img).map(std::sync::Arc::new),
                 VisionTower::Qwen2Vl(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
+                VisionTower::Pixtral(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
             },
         )?;
         if let Ok(mut f) = self.nns_frames.lock() {
             f.store(img, tokens.clone());
         }
         Ok(((*tokens).clone(), grid))
+    }
+
+    /// [`Self::encode_image_span`] plus the Qwen3-VL DeepStack token lists (PRC-18; empty for other towers).
+    ///
+    /// # Errors
+    /// As [`Self::encode_image_span`].
+    pub fn encode_image_full(&self, img: &crate::image_codec::Rgb) -> Result<crate::vision_qwen2vl::EncodedPictureOpt> {
+        if let VisionTower::Qwen2Vl(v) = self.vision_tower()? {
+            if v.has_deepstack() {
+                let (t, g, d) = v.encode_full(img)?;
+                return Ok((t, Some(g), d));
+            }
+        }
+        let (t, g) = self.encode_image_span(img)?;
+        Ok((t, g, Vec::new()))
     }
 
     /// Feeds one picture span at cache position `start` (NRT-1, NRT-5): bidirectionally for Gemma 3, causally
@@ -3480,9 +4026,19 @@ impl NexusEngine {
         let base = state.rope_pos(start)?;
         let positions: Vec<[usize; 3]> =
             (0..rows).flat_map(|r| (0..cols).map(move |c| [base, base + r, base + c])).collect();
+        // PRC-18 DeepStack: at most one list per text layer, each exactly one vector per picture token (CWE-20).
+        let layers = self.file.manifest().layers.len();
+        let hs = self.file.manifest().architecture.hidden_size;
+        if sp.deepstack.len() > layers
+            || sp.deepstack.iter().any(|d| d.len() != n || d.iter().any(|v| v.len() != hs || v.iter().any(|x| !x.is_finite())))
+        {
+            return Err(RuntimeError::InvalidInput("picture DeepStack features do not match its tokens".into()));
+        }
         state.mrope_block = Some((start, positions));
+        state.deepstack_block = (!sp.deepstack.is_empty()).then(|| sp.deepstack.clone());
         let out = self.forward_embeddings_block(&sp.embeds, start, state, both_ways);
         state.mrope_block = None;
+        state.deepstack_block = None;
         let out = out?;
         // The next text token sits at rotary position base + max(rows, cols), cache position start + n.
         state.rope_shift = state
@@ -3517,7 +4073,7 @@ impl NexusEngine {
     pub fn set_token_reuse(&self, tolerance: Option<f32>) -> Result<()> {
         match self.vision_tower()? {
             VisionTower::Siglip(v) => v.set_token_reuse(tolerance),
-            VisionTower::Qwen2Vl(_) => {
+            VisionTower::Qwen2Vl(_) | VisionTower::Pixtral(_) => {
                 Err(RuntimeError::InvalidInput("patch-level reuse covers SigLIP encoders only".into()))
             }
         }
@@ -3602,6 +4158,26 @@ impl NexusEngine {
                 "InferenceState layer count does not match model manifest".into(),
             ));
         }
+        // PRC-21b Gemma 3n: soft tokens (audio) run causally, one position at a time through the AltUp layer loop.
+        // Their per-layer inputs use row 0 of the per-layer table (Hugging Face maps ids past the table there) and
+        // the soft embedding itself for the projection half.
+        if arch.variant.altup.is_some() {
+            if bidirectional {
+                return Err(RuntimeError::InvalidInput(
+                    "Gemma 3n soft tokens are causal; bidirectional blocks are not supported".into(),
+                ));
+            }
+            let mut out = Vec::with_capacity(n);
+            for (i, e) in embeds.iter().enumerate() {
+                let pos = start_pos + i;
+                let mut h = e.clone();
+                self.prepare_ple(0, pos, &h, state)?;
+                self.forward_token_layers(pos, state, &mut h, 0..manifest.layers.len())?;
+                out.push(h);
+            }
+            state.tokens_processed += n;
+            return Ok(out);
+        }
         if let Some(l) = manifest.layers.iter().find(|l| l.kind != LayerKind::AttentionMlp) {
             return Err(RuntimeError::InvalidInput(format!(
                 "embedding input is implemented for dense attention layers only (layer {} is {:?})",
@@ -3670,6 +4246,12 @@ impl NexusEngine {
         if state.kv_caches.len() != manifest.layers.len() {
             return Err(RuntimeError::InvalidInput(
                 "InferenceState layer count does not match model manifest".into(),
+            ));
+        }
+        // PRC-21b: Gemma 3n soft tokens take the whole-model path in `embeddings_block_hidden` only.
+        if arch.variant.altup.is_some() {
+            return Err(RuntimeError::InvalidInput(
+                "layer slices of an embedding block are not supported for Gemma 3n".into(),
             ));
         }
         // AR-07: free sliding-window pages before the block appends (every query of the block is at start_pos on).
@@ -3800,6 +4382,13 @@ impl NexusEngine {
                 }
                 hidden.iter_mut().flatten().for_each(|h| *h *= scale[0]);
             }
+            // PRC-18 Qwen3-VL DeepStack: the picture's features for this layer join the residual stream after the
+            // layer (Hugging Face `_deepstack_process`). Shapes were checked by `forward_image_span`.
+            if let Some(ds) = state.deepstack_block.as_ref().and_then(|d| d.get(layer_pos)) {
+                for (h, add) in hidden.iter_mut().zip(ds) {
+                    h.iter_mut().zip(add).for_each(|(a, b)| *a += b);
+                }
+            }
         }
         Ok(())
     }
@@ -3896,6 +4485,7 @@ impl NexusEngine {
 
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
     pub(crate) fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8
         let arch = &self.file.manifest().architecture;
         let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
             RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
@@ -3965,6 +4555,15 @@ impl NexusEngine {
             return Err(RuntimeError::InvalidInput("per-layer input projection has the wrong length".into()));
         }
         let mut table = vec![0.0f32; lp];
+        // PRC-21b Gemma 3n: ids past the per-layer table (the audio / vision soft-token ids) read row 0, the padding
+        // row (Hugging Face `get_per_layer_inputs`). Other families keep the strict bound (an error).
+        let token_id = if arch.variant.altup.is_some()
+            && self.file.tensor_entry("per_layer_token_embd.weight").is_some_and(|e| e.shape.first().is_some_and(|&r| token_id as usize >= r))
+        {
+            0
+        } else {
+            token_id
+        };
         embed_lookup_named(&self.file, "per_layer_token_embd.weight", token_id, &mut table)?;
         let norm_w = self.get_norm("per_layer_proj_norm.weight")?;
         let proj_scale = 1.0 / (arch.hidden_size as f32).sqrt();
@@ -4105,6 +4704,172 @@ impl NexusEngine {
         })
     }
 
+    /// BSL-4 step 2a (opt-in `NEXUS_SPEC_RECURRENT=1`): whether greedy draft-and-verify may run on this model although
+    /// it has recurrent layers. Only Gated DeltaNet layers qualify (their whole state is snapshotted per verified
+    /// position, see [`SsmTrail`]); Mamba, Mamba-2 and short-convolution layers keep the old refusal.
+    pub fn spec_recurrent_ok(&self) -> bool {
+        // The MTP drafter (`NEXUS_SPECULATIVE=mtp`) exists for exactly these models, so it implies the rollback.
+        let on = matches!(std::env::var("NEXUS_SPEC_RECURRENT").as_deref(), Ok("1") | Ok("on") | Ok("true"))
+            || crate::engine::mtp_selected();
+        on && self.file.manifest().layers.iter().all(|l| {
+            matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe | LayerKind::GatedDeltaNet)
+        })
+    }
+
+    /// BSL-4 step 2b: the model's multi-token-prediction block as a layer descriptor, when the `mtp.*` tensors were
+    /// kept at load (`NEXUS_MTP=1` or `NEXUS_SPECULATIVE=mtp`) and every tensor the drafter runs is present. Only the
+    /// Qwen3.5 layout is recognised (gated attention, per-head q/k norms, dense SwiGLU FFN); anything else returns
+    /// `None` and the session decodes without this drafter.
+    ///
+    /// Design credit: running the checkpoint's own MTP layer as the drafter follows Basalt (MIT, Jesús Gulfo,
+    /// <https://github.com/jesdga95/basalt>, `src/models/qwen35/loaded.cpp`, `src/dense/forward_chunk.cpp`); no code
+    /// was copied.
+    pub fn mtp_layer(&self) -> Option<&LayerDescriptor> {
+        self.mtp_layer
+            .get_or_init(|| {
+                let arch = &self.file.manifest().architecture;
+                if !arch.variant.attn_output_gate {
+                    return None;
+                }
+                let roles = [
+                    ("attn_norm", "mtp.attn_norm.weight"),
+                    ("q_proj", "mtp.attn_q.weight"),
+                    ("k_proj", "mtp.attn_k.weight"),
+                    ("v_proj", "mtp.attn_v.weight"),
+                    ("o_proj", "mtp.attn_output.weight"),
+                    ("q_norm", "mtp.attn_q_norm.weight"),
+                    ("k_norm", "mtp.attn_k_norm.weight"),
+                    ("ffn_norm", "mtp.post_attention_norm.weight"),
+                    ("gate_proj", "mtp.ffn_gate.weight"),
+                    ("up_proj", "mtp.ffn_up.weight"),
+                    ("down_proj", "mtp.ffn_down.weight"),
+                ];
+                let extra = [
+                    "mtp.nextn.eh_proj.weight",
+                    "mtp.nextn.enorm.weight",
+                    "mtp.nextn.hnorm.weight",
+                    "mtp.nextn.shared_head_norm.weight",
+                ];
+                // SECURITY: every tensor must exist before the drafter is offered (fail closed, CWE-20).
+                if roles.iter().any(|(_, t)| self.file.tensor_entry(t).is_none())
+                    || extra.iter().any(|t| self.file.tensor_entry(t).is_none())
+                {
+                    return None;
+                }
+                let hs = arch.hidden_size;
+                // SECURITY: the fusing projection must map [embedding | hidden] (2 x hidden) to hidden (CWE-125).
+                let eh_shape = self.file.tensor_entry("mtp.nextn.eh_proj.weight").map(|e| e.shape.clone());
+                if eh_shape != Some(vec![hs, 2 * hs]) {
+                    return None;
+                }
+                Some(LayerDescriptor {
+                    index: self.file.manifest().layers.len(),
+                    kind: LayerKind::AttentionMlp,
+                    tensors: roles.iter().map(|(r, t)| (r.to_string(), t.to_string())).collect(),
+                    num_experts: None,
+                    top_k: None,
+                    ssm_d_inner: None,
+                    ssm_d_conv: None,
+                    ssm_d_state: None,
+                    ssm_dt_rank: None,
+                })
+            })
+            .as_ref()
+    }
+
+    /// BSL-4 step 2b: a state for the MTP block: one KV cache at layer position `layers` (the block's own), nothing
+    /// else. The block's attention reads only this cache.
+    pub(crate) fn mtp_new_state(&self) -> Result<InferenceState> {
+        let layer = self.mtp_layer().ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
+        let mut st = self.new_state()?;
+        st.kv_caches.iter_mut().for_each(|c| *c = None);
+        st.ssm_states.iter_mut().for_each(|c| *c = None);
+        let (_, n_kv, hd) = self.attn_geometry(layer);
+        let stride = n_kv.saturating_mul(hd);
+        if stride == 0 {
+            return Err(RuntimeError::Format("MTP block has no key/value heads".into()));
+        }
+        st.kv_caches.push(Some(KvLayerCache::with_store(stride, hd, self.kv_store())));
+        st.ssm_states.push(None);
+        Ok(st)
+    }
+
+    /// BSL-4 step 2b: one MTP position. `h_normed` is the main model's final hidden after its output norm at cache
+    /// position `pos` (or, for a chained draft, the block's own normed output), `next` the token at `pos + 1`. Runs
+    /// `enorm(embed(next)) | hnorm(h)`, `eh_proj`, the block's attention (appending at `pos` to its own cache) and FFN.
+    /// Returns the block's normed output and, when `want_token`, the greedy token it predicts for `pos + 2` with its
+    /// stated chance (softmax probability of that pick over the scored rows; BSL-3 uses it to size draft windows).
+    ///
+    /// # Security
+    /// Ids, positions and widths are checked by the helpers it calls (CWE-125, CWE-20); the LM head is the model's
+    /// own and argmax only looks at producible rows.
+    pub(crate) fn mtp_step(
+        &self,
+        h_normed: &[f32],
+        next: u32,
+        pos: usize,
+        state: &mut InferenceState,
+        want_token: bool,
+    ) -> Result<(Vec<f32>, Option<(u32, f32)>)> {
+        let layer = self.mtp_layer().ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
+        let arch = &self.file.manifest().architecture;
+        let hs = arch.hidden_size;
+        let eps = arch.rms_norm_eps;
+        // SECURITY: one hidden row of the model width (CWE-125).
+        if h_normed.len() != hs || pos >= arch.max_seq_len {
+            return Err(RuntimeError::InvalidInput("MTP input does not fit the model".into()));
+        }
+        let emb = self.token_embedding(next)?;
+        let mut cat = vec![0.0f32; 2 * hs];
+        rmsnorm(&emb, self.get_norm("mtp.nextn.enorm.weight")?, eps, &mut cat[..hs])?;
+        rmsnorm(h_normed, self.get_norm("mtp.nextn.hnorm.weight")?, eps, &mut cat[hs..])?;
+        let mut z = vec![0.0f32; hs];
+        self.linear("mtp.nextn.eh_proj.weight", &cat, &mut z, state)?;
+        let mut norm_buf = vec![0.0f32; hs];
+        let mut proj_buf = vec![0.0f32; hs];
+        let lp = layer.index;
+        self.run_attention_block(layer, lp, pos, &mut z, &mut norm_buf, &mut proj_buf, state)?;
+        self.run_dense_mlp_block(layer, &mut z, &mut norm_buf, &mut proj_buf, state)?;
+        let mut out = vec![0.0f32; hs];
+        rmsnorm(&z, self.get_norm("mtp.nextn.shared_head_norm.weight")?, eps, &mut out)?;
+        if !want_token {
+            return Ok((out, None));
+        }
+        let head = if !arch.tie_word_embeddings && self.file.tensor_entry("output.weight").is_some() {
+            "output.weight"
+        } else {
+            "token_embd.weight"
+        };
+        let rows = self.lm_head_rows(head, arch.vocab_size)?;
+        // Draft vocabulary: score only the first `NEXUS_MTP_VOCAB` token ids (BPE ids roughly follow frequency), so a
+        // draft costs a fraction of the head. Exact either way: the main model verifies every draft.
+        let keep = mtp_draft_vocab().map_or(rows, |v| v.min(rows));
+        let mut logits = vec![0.0f32; keep];
+        if keep == rows || !matvec_tensor_row_prefix(&self.file, head, &out, &mut logits)? {
+            logits.resize(rows, 0.0);
+            self.linear(head, &out, &mut logits, state)?;
+        }
+        let mut best = 0usize;
+        for (i, &x) in logits.iter().enumerate() {
+            if x > logits[best] {
+                best = i;
+            }
+        }
+        // BSL-3: the pick's stated chance (over the scored rows only when `NEXUS_MTP_VOCAB` trims the head, so it can
+        // read high; the chance bins learn the real acceptance either way).
+        let chance = crate::spec_chance::top_chance(&logits);
+        Ok((out, Some((best as u32, chance))))
+    }
+
+    /// BSL-4 step 2b: the model's output norm applied to one final residual (the MTP block's hidden input).
+    pub(crate) fn output_normed(&self, hidden: &[f32]) -> Result<Vec<f32>> {
+        let arch = &self.file.manifest().architecture;
+        let out_norm = self.get_norm("output_norm.weight")?;
+        let mut o = vec![0.0f32; hidden.len()];
+        rmsnorm(hidden, out_norm, arch.rms_norm_eps, &mut o)?;
+        Ok(o)
+    }
+
     pub fn batched_forward_supported(&self) -> bool {
         // RCR-3: the batched layers run every per-family step of the token path (biases, sandwich norms, GeGLU,
         // residual / embedding / logit scales, soft-caps, sliding windows, Gemma 4 layer scale, model-specific
@@ -4113,11 +4878,15 @@ impl NexusEngine {
         // in order (`mla_project` + `mla_attend_token`).
         // NRT-4 (2026-12-07): Gemma 4 per-layer embeddings and KV-shared layers batch too (`batch_apply_ple`, and
         // shared layers attend with the cache lengths their source layer recorded for each item).
+        // PRC-21b: Gemma 3n's AltUp copies run on the token path only (no batched AltUp yet).
         self.gpu_q8.is_none()
+            && self.file.manifest().architecture.variant.altup.is_none()
             && self.file.manifest().layers.iter().all(|l| {
                 // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-4 (2026-12-07): the
                 // Gemma 4 26B-A4B dense + expert layer (`pre_ffn_norm_2`) batches via `batch_gemma4_moe_ffn`.
-                matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
+                // BSL-4 step 1 (2026-12-13): Gated DeltaNet mixers (Qwen3.5) batch too: projections shared, the
+                // recurrence runs item by item in order on each sequence's own state (`batch_gated_delta_block`).
+                matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe | LayerKind::GatedDeltaNet)
             })
     }
 
@@ -4130,6 +4899,7 @@ impl NexusEngine {
         xs: &[&[f32]],
         adapters: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
     ) -> Result<Vec<Vec<f32>>> {
+        let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec); // BSL-8
         // SECURITY: one adapter slot per input, checked before any matvec (CWE-129).
         if adapters.len() != xs.len() {
             return Err(RuntimeError::InvalidInput("adapter list does not match the batch".into()));
@@ -4247,6 +5017,7 @@ impl NexusEngine {
         items: &[BatchToken],
         hidden: &[Vec<f32>],
     ) -> Result<Vec<Option<Vec<f32>>>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8
         let arch = &self.file.manifest().architecture;
         let hs = arch.hidden_size;
         let n = items.len();
@@ -4254,6 +5025,12 @@ impl NexusEngine {
             return Err(RuntimeError::InvalidInput(
                 "residual batch does not match items".into(),
             ));
+        }
+        // BSL-4 step 2b: every item's final residual for the MTP drafter's history (no-op unless it is on).
+        for (it, h) in items.iter().zip(hidden) {
+            if let Some(st) = states.get_mut(it.state) {
+                st.tap_hidden(it.pos, h);
+            }
         }
         // Final norm and LM head, only for items that need logits.
         let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
@@ -4393,7 +5170,10 @@ impl NexusEngine {
             let mut scratch = vec![0.0f32; hs];
             let t_attn = layer_profile::start();
             self.prefetch_layer_dense(layer);
-            if arch.variant.mla.is_some() {
+            if layer.kind == LayerKind::GatedDeltaNet {
+                // BSL-4 step 1: Gated DeltaNet mixer, same arithmetic per item as `run_gated_delta_block`.
+                self.batch_gated_delta_block(layer, layer_pos, states, items, &nrefs, hidden, &ads)?;
+            } else if arch.variant.mla.is_some() {
                 // NRT-4: multi-head latent attention, projections batched, then each item in order (append, attend).
                 let which: Vec<usize> = items.iter().map(|it| it.state).collect();
                 let proj = self.mla_project(layer, &nrefs, states, &which)?;
@@ -4445,7 +5225,33 @@ impl NexusEngine {
                     }
                 }
             } else {
-            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+            // BSL-4 step 1: Qwen3.5 gated attention. `q_proj` yields `[q_h | gate_h]` per head (as on the token path in
+            // `run_attention_block`); split each item's row into its query and its output gate.
+            let (qs, out_gates) = if arch.variant.attn_output_gate {
+                let (n_q, _, head_dim) = self.attn_geometry(layer);
+                let q_dim = n_q * head_dim;
+                let qgs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+                let mut qs = Vec::with_capacity(n);
+                let mut gs = Vec::with_capacity(n);
+                for qg in &qgs {
+                    // SECURITY: the gated projection must hold exactly two halves per head (CWE-125).
+                    if qg.len() != 2 * q_dim {
+                        return Err(RuntimeError::Format("gated q_proj has the wrong width".into()));
+                    }
+                    let mut q = vec![0.0f32; q_dim];
+                    let mut g = vec![0.0f32; q_dim];
+                    for h in 0..n_q {
+                        let src = &qg[2 * h * head_dim..2 * (h + 1) * head_dim];
+                        q[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[..head_dim]);
+                        g[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[head_dim..]);
+                    }
+                    qs.push(q);
+                    gs.push(g);
+                }
+                (qs, Some(gs))
+            } else {
+                (self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?, None)
+            };
             let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
             let vs = match layer.tensors.get("v_proj") {
                 Some(name) => {
@@ -4491,6 +5297,18 @@ impl NexusEngine {
                     source_lens.insert(layer_pos, lens);
                 }
             }
+            if let Some(gs) = out_gates {
+                // Qwen3.5 output gate: sigmoid(gate) times each head's output, exactly as `run_attention_block`.
+                for (o, g) in attn_outs.iter_mut().zip(&gs) {
+                    // SECURITY: lengths checked before the elementwise gate (CWE-125).
+                    if g.len() != o.len() {
+                        return Err(RuntimeError::Format("attention output gate does not match the heads".into()));
+                    }
+                    for (x, &y) in o.iter_mut().zip(g) {
+                        *x *= 1.0 / (1.0 + (-y).exp());
+                    }
+                }
+            }
             let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
             let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
             count_matvecs(states, 1);
@@ -4505,7 +5323,11 @@ impl NexusEngine {
             }
             layer_profile::add(&layer_profile::ATTN_NS, t_attn);
             // --- feed-forward block: sparse MoE (RCR-3) or dense MLP ---
-            if layer.kind == LayerKind::AttentionMoe {
+            // BSL-4 step 1: a Gated DeltaNet layer with a router has a sparse MoE FFN (Qwen3.5 MoE), as on the
+            // token path.
+            let moe_ffn = layer.kind == LayerKind::AttentionMoe
+                || (layer.kind == LayerKind::GatedDeltaNet && layer.tensors.contains_key("router"));
+            if moe_ffn {
                 let t0 = layer_profile::start();
                 if layer.tensors.contains_key("pre_ffn_norm_2") {
                     // NRT-4: Gemma 4 26B-A4B dense GeGLU + expert block, batched.
@@ -5135,8 +5957,8 @@ impl NexusEngine {
             match (variant.mrope_sections, state.mrope_pos(pos)) {
                 // NRT-5: a Qwen2-VL picture token rotates each section by its own axis position.
                 (Some(secs), Some(p3)) => {
-                    mrope_apply(&mut q, n_q, p3, secs, &spec)?;
-                    mrope_apply(&mut k, n_kv, p3, secs, &spec)?;
+                    mrope_apply(&mut q, n_q, p3, secs, variant.mrope_interleaved, &spec)?;
+                    mrope_apply(&mut k, n_kv, p3, secs, variant.mrope_interleaved, &spec)?;
                 }
                 _ => {
                     let rp = state.rope_pos(pos)?;
@@ -5145,6 +5967,16 @@ impl NexusEngine {
                         rope_apply(&mut k, n_kv, rp, &spec)?;
                     }
                 }
+            }
+        }
+        // PRC-18b Llama-4 style attention temperature (Ministral 3): queries at rotary position p are scaled by
+        // 1 + beta * ln(1 + floor(p / floor)); exactly 1 inside the first window, so short prompts are untouched.
+        // SECURITY: beta was bounded to (0, 10] and floor > 0 at load (CWE-20); the factor is finite for any p.
+        if let Some((beta, floor)) = variant.attn_temperature.filter(|(_, f)| *f > 0) {
+            let windows = (state.rope_pos(pos)? / floor) as f64;
+            if windows > 0.0 {
+                let s = (1.0 + beta as f64 * (1.0 + windows).ln()) as f32;
+                q.iter_mut().for_each(|x| *x *= s);
             }
         }
         if shared {
@@ -5222,6 +6054,7 @@ impl NexusEngine {
         rotated: &[(usize, usize, Vec<f32>)],
         states: &[&mut InferenceState],
     ) -> Result<Vec<Vec<f32>>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Attention); // BSL-8
         let variant = &self.file.manifest().architecture.variant;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
@@ -5375,6 +6208,7 @@ impl NexusEngine {
         q: &[f32],
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Attention); // BSL-8
         let variant = &self.file.manifest().architecture.variant;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
@@ -6058,6 +6892,158 @@ impl NexusEngine {
         }
     }
 
+    /// BSL-9 / BSL-10: the tier and trace, built on the first routing step from the environment. `None` when both
+    /// are off, or when the tier would clash with DRV-5 copies or NNS-9 elastic precision (one log line).
+    fn expert_tier(&self) -> Option<&std::sync::Mutex<ExpertTierRuntime>> {
+        self.expert_tier.get_or_init(|| self.build_expert_tier()).as_ref()
+    }
+
+    fn build_expert_tier(&self) -> Option<std::sync::Mutex<ExpertTierRuntime>> {
+        let trace = crate::expert_tier::RoutingTrace::from_env();
+        let mut cfg = crate::expert_tier::TierConfig::from_env();
+        if cfg.is_some() {
+            let elastic = self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).is_some();
+            if elastic || self.file.hot_cache_stats().is_some() {
+                // SECURITY / correctness: the three answer the same RAM question differently; never two at once.
+                eprintln!("[nexus-runtime] NEXUS_EXPERT_TIER ignored: DRV-5 hot copies or NNS-9 elastic precision are on");
+                cfg = None;
+            }
+        }
+        if cfg.is_none() && trace.is_none() {
+            return None;
+        }
+        let policy = cfg.as_ref().map(|c| {
+            // Experts and the bytes of one expert (gate + up + down) per layer index, from the manifest.
+            let layers = &self.file.manifest().layers;
+            let n_layers = layers.iter().map(|l| l.index + 1).max().unwrap_or(0);
+            let mut experts = vec![0usize; n_layers];
+            let mut bytes = vec![0u64; n_layers];
+            for l in layers {
+                let n = (0..).take_while(|e| l.tensors.contains_key(&format!("expert.{e}.gate_proj"))).count();
+                if n == 0 {
+                    continue;
+                }
+                let one: u64 = ["gate_proj", "up_proj", "down_proj"]
+                    .iter()
+                    .filter_map(|p| l.tensors.get(&format!("expert.0.{p}")))
+                    .filter_map(|n| self.file.tensor_entry(n))
+                    .map(|e| e.byte_len)
+                    .sum();
+                experts[l.index] = n;
+                bytes[l.index] = one;
+            }
+            let slots = crate::expert_tier::TierPolicy::slots_for_budget(c.budget_bytes, &experts, &bytes);
+            let mut p = crate::expert_tier::TierPolicy::new(&experts, &slots, c.promote_uses, c.half_life);
+            // BSL-10: warm start from a profile when one is named (a bad file prints one line; the tier still runs).
+            if let Some(path) = std::env::var_os("NEXUS_EXPERT_PROFILE").filter(|v| !v.is_empty()) {
+                match crate::expert_tier::read_profile(std::path::Path::new(&path)) {
+                    Ok(prof) => {
+                        let seeded: usize = prof.iter().map(|(l, ranked)| p.seed(*l, ranked)).sum();
+                        eprintln!("[nexus-runtime] expert tier: {seeded} experts seeded from the profile");
+                    }
+                    Err(e) => eprintln!("[nexus-runtime] NEXUS_EXPERT_PROFILE ignored: {e}"),
+                }
+            }
+            let s = p.stats();
+            eprintln!(
+                "[nexus-runtime] expert tier on: {} places over {} MoE layers ({} MiB budget)",
+                s.slots,
+                experts.iter().filter(|n| **n > 0).count(),
+                c.budget_bytes >> 20
+            );
+            p
+        });
+        let release = cfg.as_ref().is_some_and(|c| c.release == crate::expert_tier::ReleaseMode::Cold);
+        Some(std::sync::Mutex::new(ExpertTierRuntime { policy, release, trace }))
+    }
+
+    /// BSL-9: tells the tier (and the trace) which experts `layer` routes to now, then hands back the pages of the
+    /// experts the tier says may go: file-backed tensors only, through `tensor_file_bytes` (CWE-119 / CWE-1188).
+    /// Dropping clean pages of a read-only file map changes no result: the next read faults them back in.
+    fn expert_tier_observe(&self, layer: &LayerDescriptor, experts: &[usize]) {
+        let Some(m) = self.expert_tier() else { return };
+        let mut rt = m.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(t) = rt.trace.as_mut() {
+            t.record(layer.index, experts);
+        }
+        let release = rt.release;
+        let Some(p) = rt.policy.as_mut() else { return };
+        let gone = p.observe(layer.index, experts);
+        if !release || gone.is_empty() {
+            return;
+        }
+        let mut freed = 0u64;
+        for e in gone {
+            for part in ["gate_proj", "up_proj", "down_proj"] {
+                let Some(name) = layer.tensors.get(&format!("expert.{e}.{part}")) else { continue };
+                // SECURITY: only pages of a read-only file map are advised away, never RAM buffers (CWE-119).
+                if let Some(entry) = self.file.tensor_entry(name).filter(|en| self.file.tensor_is_file_backed(en)) {
+                    if let Ok(b) = self.file.tensor_file_bytes(entry) {
+                        freed += crate::neuro_elastic::release_pages(b);
+                    }
+                }
+            }
+        }
+        p.add_released_bytes(freed);
+    }
+
+    /// BSL-13: the route tail skip settings, read from the environment once (`None` = off, the default).
+    fn route_tail_config(&self) -> Option<crate::route_tail::RouteTailConfig> {
+        *self.route_tail.get_or_init(crate::route_tail::RouteTailConfig::from_env)
+    }
+
+    /// BSL-13: sets (or clears) the route tail skip for this engine before its first MoE step; later calls are
+    /// ignored (the setting is fixed once read). Returns whether it took effect.
+    pub fn set_route_tail(&self, cfg: Option<crate::route_tail::RouteTailConfig>) -> bool {
+        self.route_tail.set(cfg).is_ok()
+    }
+
+    /// BSL-13: whether expert `e` of `layer` would have to be read from disk (see `route_tail.rs` residency).
+    fn route_tail_missing(&self, layer: &LayerDescriptor, e: usize, cfg: crate::route_tail::RouteTailConfig) -> bool {
+        use crate::route_tail::Residency;
+        match cfg.residency {
+            Residency::None => true,
+            Residency::Tier => {
+                // Fail safe: with the tier off nothing counts as missing (no drops).
+                let Some(m) = self.expert_tier() else { return false };
+                let rt = m.lock().unwrap_or_else(|p| p.into_inner());
+                rt.policy.as_ref().is_some_and(|p| !p.is_member(layer.index, e))
+            }
+            Residency::Os => ["gate_proj", "up_proj", "down_proj"].iter().any(|part| {
+                let Some(name) = layer.tensors.get(&format!("expert.{e}.{part}")) else { return false };
+                // SECURITY: only read-only file-backed tensors are queried; RAM copies are resident (CWE-125).
+                match self.file.tensor_entry(name).filter(|en| self.file.tensor_is_file_backed(en)) {
+                    Some(entry) => self
+                        .file
+                        .tensor_file_bytes(entry)
+                        .is_ok_and(|b| !crate::route_tail::pages_resident(b)),
+                    None => false,
+                }
+            }),
+        }
+    }
+
+    /// BSL-13: route tail skip counters, or `None` when the skip is off.
+    pub fn route_tail_stats(&self) -> Option<crate::route_tail::RouteTailStats> {
+        self.route_tail.get().copied().flatten().map(|_| self.route_tail_counters.snapshot())
+    }
+
+    /// BSL-9: tier counters (`null` members when only the trace is on), or `None` when off.
+    pub fn expert_tier_stats(&self) -> Option<crate::expert_tier::TierStats> {
+        let m = self.expert_tier.get()?.as_ref()?;
+        let rt = m.lock().unwrap_or_else(|e| e.into_inner());
+        rt.policy.as_ref().map(|p| p.stats())
+    }
+
+    /// BSL-9: writes buffered routing trace lines out (the trace also flushes when the engine drops).
+    pub fn flush_expert_trace(&self) {
+        if let Some(Some(m)) = self.expert_tier.get() {
+            if let Some(t) = m.lock().unwrap_or_else(|e| e.into_inner()).trace.as_mut() {
+                t.flush();
+            }
+        }
+    }
+
     /// DRV-5: counters of the hot expert cache, or `None` when it is off.
     pub fn hot_expert_cache_stats(&self) -> Option<nexus_ollama::hot_cache::HotCacheStats> {
         self.file.hot_cache_stats()
@@ -6104,7 +7090,13 @@ impl NexusEngine {
     }
 
     /// NRT-4: pages in the gate / up / down weights of the chosen `experts` of `layer` when [`Self::prefetch_on`].
+    ///
+    /// Every MoE routing path calls this once per routing step with the experts it is about to run, so it is also
+    /// where the BSL-9 tier and the routing trace observe the choice (both off by default).
     fn prefetch_experts(&self, layer: &LayerDescriptor, experts: impl Iterator<Item = usize>) {
+        let experts: Vec<usize> = experts.collect();
+        self.expert_tier_observe(layer, &experts);
+        let experts = experts.into_iter();
         let reader = self.ordered_reader();
         if reader.is_some() || self.prefetch_on() {
             let mut names: Vec<&str> = Vec::new();
@@ -6179,6 +7171,8 @@ impl NexusEngine {
             crate::neuro_gate::GateMode::TrainedPredict(k) => Some((k, PredKind::Trained)),
             _ => None,
         };
+        // PRC-21b: the predicted-neuron path has no Gaussian top-k step, so sparse Gemma 3n layers stay dense here.
+        let predict = predict.filter(|_| gemma3n::sparsity_multiplier(arch, layer.index).is_none());
         if let Some((keep, kind)) = predict {
             let gelu = arch.variant.ffn_activation.as_deref() == Some("gelu_tanh");
             if self.nns_predicted_ffn(layer, norm_buf, keep, gelu, kind, proj_buf, state)? {
@@ -6207,6 +7201,10 @@ impl NexusEngine {
         // SECURITY: add_bias checks each length against the projection width (CWE-787).
         self.add_bias(layer, "gate_bias", &mut gate)?;
         self.add_bias(layer, "up_bias", &mut up)?;
+        // PRC-21b Gemma 3n: Gaussian top-k on the gate of the first layers (before GeGLU), exactly as Hugging Face.
+        if let Some(mult) = gemma3n::sparsity_multiplier(arch, layer.index) {
+            gemma3n::gaussian_topk(&mut gate, mult);
+        }
         if arch.variant.ffn_activation.as_deref() == Some("gelu_tanh") {
             geglu_elementwise(&gate, &up, &mut swiglu)?;
         } else {
@@ -6515,6 +7513,16 @@ impl NexusEngine {
         if let Some(mass) = self.expert_mass() {
             crate::neuro_gate::trim_experts(&mut selected, mass);
         }
+        // BSL-13 (opt-in, lossy): on single-token decode steps, leave out tail-ranked experts that are not in RAM.
+        if !state.in_chain {
+            if let Some(cfg) = self.route_tail_config() {
+                if let Some(first) = cfg.first_rank(selected.len()) {
+                    let n = selected.len() as u64;
+                    let c = crate::route_tail::apply(&mut selected, first, |e| self.route_tail_missing(layer, e, cfg));
+                    self.route_tail_counters.add(n, c);
+                }
+            }
+        }
         let evaluated = selected.len() as u64;
         let skipped = (num_experts.saturating_sub(selected.len())) as u64;
         state.experts_evaluated = state.experts_evaluated.saturating_add(evaluated);
@@ -6537,57 +7545,32 @@ impl NexusEngine {
 
         // TRUE sparse execution: inactive expert weight tensors are never touched!
         let t_experts = layer_profile::start();
-        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e));
+        // SWM-17 / PRC-35 expert-sharded stages: the selected experts this state's offload holds (on peers) are
+        // asked in one call per peer; only the peers holding a selected expert are asked. Every expert output is
+        // then added in routing order, so the sum is bit-identical to one node computing all of them.
+        let remote: Vec<usize> = match &state.expert_offload {
+            Some(o) => selected.iter().map(|&(e, _)| e).filter(|&e| o.0.owns(layer.index, e)).collect(),
+            None => Vec::new(),
+        };
+        let remote_out = match (&state.expert_offload, remote.is_empty()) {
+            (Some(o), false) => {
+                let o = std::sync::Arc::clone(&o.0);
+                let out = o.run(layer.index, norm_buf, &remote)?;
+                // SECURITY: exact length before any row is read (CWE-125, CWE-20).
+                if out.len() != remote.len() * proj_buf.len() || out.iter().any(|v| !v.is_finite()) {
+                    return Err(RuntimeError::InvalidInput("remote expert answer has the wrong shape".into()));
+                }
+                out
+            }
+            _ => Vec::new(),
+        };
+        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e).filter(|e| !remote.contains(e)));
         layer_profile::EXPERT_PASSES.fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
         for (expert_idx, weight) in selected {
-            let gate_role = format!("expert.{expert_idx}.gate_proj");
-            let up_role = format!("expert.{expert_idx}.up_proj");
-            let down_role = format!("expert.{expert_idx}.down_proj");
-
-            let gate_name = require_role(layer, &gate_role)?;
-            let up_name = require_role(layer, &up_role)?;
-            let down_name = require_role(layer, &down_role)?;
-
-            let inter = self.tensor_out_rows(gate_name)?;
-            let mut gate = vec![0.0f32; inter];
-            let mut up = vec![0.0f32; inter];
-            let mut swiglu = vec![0.0f32; inter];
-
-            // NNS-9: a cold expert runs from its 4-bit copy (only when no NNS-2 gate needs the full tensors).
-            let cold = if sparse_in.is_none() && down_keep.is_none() && !nns.is_on() {
-                self.elastic_copy(layer.index, expert_idx, [gate_name, up_name, down_name])?
-            } else {
-                None
-            };
-            let kerr = |e: String| RuntimeError::Format(format!("elastic expert: {e}"));
-            if let Some(c) = &cold {
-                let mv = crate::neuro_elastic::copy_matvec;
-                mv(c.kind, inter, norm_buf.len(), c.gate(), norm_buf, &mut gate).map_err(kerr)?;
-                mv(c.kind, inter, norm_buf.len(), c.up(), norm_buf, &mut up).map_err(kerr)?;
-            } else {
-                // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
-                self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
+            match remote.iter().position(|&e| e == expert_idx) {
+                Some(k) => proj_buf.copy_from_slice(&remote_out[k * proj_buf.len()..(k + 1) * proj_buf.len()]),
+                None => self.moe_expert_forward(layer, expert_idx, norm_buf, sparse_in.as_ref(), down_keep, &nns, proj_buf, state)?,
             }
-            self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
-            self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
-            match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
-                (Some("swiglu_oai"), Some((alpha, limit))) => {
-                    // gpt-oss: clamped SwiGLU with a +1 on the linear half (llama.cpp `ggml_swiglu_oai`).
-                    for ((o, &g), &u) in swiglu.iter_mut().zip(&gate).zip(&up) {
-                        let g = g.min(limit);
-                        let u = u.clamp(-limit, limit);
-                        *o = g / (1.0 + (-alpha * g).exp()) * (u + 1.0);
-                    }
-                }
-                _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
-            }
-            match &cold {
-                Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, c.down(), &swiglu, proj_buf)
-                    .map_err(kerr)?,
-                None => self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
-            }
-            self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
-
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
                 *acc += weight * v;
             }
@@ -6617,6 +7600,133 @@ impl NexusEngine {
             *h += rs * m;
         }
         Ok(())
+    }
+
+    /// One routed expert of a sparse MoE layer on the normed input `norm_buf`, written to `proj_buf` (unweighted):
+    /// the exact per-expert work of [`Self::run_sparse_moe_block`] (same kernels, gates and biases), shared with the
+    /// peer side of expert-sharded stages ([`Self::moe_expert_outputs`]) so both give the same bits.
+    #[allow(clippy::too_many_arguments)]
+    fn moe_expert_forward(
+        &self,
+        layer: &LayerDescriptor,
+        expert_idx: usize,
+        norm_buf: &[f32],
+        sparse_in: Option<&(Vec<f32>, Vec<u32>)>,
+        down_keep: Option<f32>,
+        nns: &crate::neuro_gate::ActivationGate,
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let gate_role = format!("expert.{expert_idx}.gate_proj");
+        let up_role = format!("expert.{expert_idx}.up_proj");
+        let down_role = format!("expert.{expert_idx}.down_proj");
+
+        let gate_name = require_role(layer, &gate_role)?;
+        let up_name = require_role(layer, &up_role)?;
+        let down_name = require_role(layer, &down_role)?;
+
+        let inter = self.tensor_out_rows(gate_name)?;
+        let mut gate = vec![0.0f32; inter];
+        let mut up = vec![0.0f32; inter];
+        let mut swiglu = vec![0.0f32; inter];
+
+        // NNS-9: a cold expert runs from its 4-bit copy (only when no NNS-2 gate needs the full tensors).
+        let cold = if sparse_in.is_none() && down_keep.is_none() && !nns.is_on() {
+            self.elastic_copy(layer.index, expert_idx, [gate_name, up_name, down_name])?
+        } else {
+            None
+        };
+        let kerr = |e: String| RuntimeError::Format(format!("elastic expert: {e}"));
+        if let Some(c) = &cold {
+            let mv = crate::neuro_elastic::copy_matvec;
+            mv(c.kind, inter, norm_buf.len(), c.gate(), norm_buf, &mut gate).map_err(kerr)?;
+            mv(c.kind, inter, norm_buf.len(), c.up(), norm_buf, &mut up).map_err(kerr)?;
+        } else {
+            // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
+            self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in, &mut gate, &mut up, state)?;
+        }
+        self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
+        self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
+        match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
+            (Some("swiglu_oai"), Some((alpha, limit))) => {
+                // gpt-oss: clamped SwiGLU with a +1 on the linear half (llama.cpp `ggml_swiglu_oai`).
+                for ((o, &g), &u) in swiglu.iter_mut().zip(&gate).zip(&up) {
+                    let g = g.min(limit);
+                    let u = u.clamp(-limit, limit);
+                    *o = g / (1.0 + (-alpha * g).exp()) * (u + 1.0);
+                }
+            }
+            _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
+        }
+        match &cold {
+            Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, c.down(), &swiglu, proj_buf)
+                .map_err(kerr)?,
+            None => self.nns_down(nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
+        }
+        self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
+
+        Ok(())
+    }
+
+    /// PRC-35: the plain sparse MoE layers of this model and their routed expert counts, `(layer index, experts)`
+    /// (the layers [`Self::moe_expert_outputs`] serves; Gemma 4's combined block is left out).
+    ///
+    /// # Errors
+    /// A router tensor missing from the file.
+    pub fn moe_layer_experts(&self) -> Result<Vec<(usize, usize)>> {
+        let mut v = Vec::new();
+        for l in &self.file.manifest().layers {
+            if let Some(r) = l.tensors.get("router").filter(|_| !l.tensors.contains_key("pre_ffn_norm_2")) {
+                v.push((l.index, self.tensor_out_rows(r)?));
+            }
+        }
+        Ok(v)
+    }
+
+    /// PRC-35 (`SWM-17` expert-sharded stages), serving side: the unweighted outputs of routed experts `experts` of
+    /// sparse MoE layer `layer_index` for one normed input row `x` (`experts.len() x hidden`, in the given order),
+    /// computed exactly as one node computes them inside the layer, with `state`'s gate.
+    ///
+    /// # Errors
+    /// `InvalidInput` for a layer that is not a plain sparse MoE layer (Gemma 4's combined block is not sharded), an
+    /// expert index past the router's rows, a repeated expert, more than [`MAX_REMOTE_EXPERTS`] experts or a row of
+    /// the wrong width.
+    ///
+    /// # Security
+    /// Every index is checked against the loaded model before a tensor name is built (CWE-129, CWE-125); the work
+    /// per call is bounded by [`MAX_REMOTE_EXPERTS`] (CWE-400).
+    pub fn moe_expert_outputs(&self, layer_index: usize, x: &[f32], experts: &[usize], state: &mut InferenceState) -> Result<Vec<f32>> {
+        let bad = |m: &str| RuntimeError::InvalidInput(m.to_string());
+        let layer = self.file.manifest().layers.iter().find(|l| l.index == layer_index).ok_or_else(|| bad("expert layer out of range"))?;
+        let dim = self.embedding_dim();
+        if x.len() != dim || experts.is_empty() || experts.len() > MAX_REMOTE_EXPERTS {
+            return Err(bad("expert request has the wrong shape"));
+        }
+        // SECURITY: only plain sparse MoE layers (the per-expert path above) are sharded (CWE-20).
+        if !layer.tensors.contains_key("router") || layer.tensors.contains_key("pre_ffn_norm_2") {
+            return Err(bad("layer has no sharded experts"));
+        }
+        let num_experts = self.tensor_out_rows(require_role(layer, "router")?)?;
+        for (i, &e) in experts.iter().enumerate() {
+            if e >= num_experts || experts[..i].contains(&e) {
+                return Err(bad("expert index out of range or repeated"));
+            }
+        }
+        let nns = self.gate_for(state);
+        let own_profile = state.gate_profile.clone();
+        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index, own_profile.as_deref());
+        let sparse_in = in_keep.map(|keep| {
+            let mut xs = x.to_vec();
+            let mut idx = Vec::new();
+            crate::neuro_gate::sparsify_top(&mut xs, keep, Some(&mut idx));
+            (xs, idx)
+        });
+        let mut out = vec![0.0f32; experts.len() * dim];
+        for (row, &e) in out.chunks_exact_mut(dim).zip(experts) {
+            self.moe_expert_forward(layer, e, x, sparse_in.as_ref(), down_keep, &nns, row, state)?;
+        }
+        Ok(out)
     }
 
     /// NRT-3 Gemma 4 26B-A4B feed-forward (llama.cpp `llm_build_gemma4`, Hugging Face `Gemma4TextDecoderLayer`):
@@ -6827,6 +7937,7 @@ impl NexusEngine {
         &self,
         layer: &LayerDescriptor,
         layer_pos: usize,
+        pos: usize,
         hidden: &mut [f32],
         norm_buf: &mut [f32],
         state: &mut InferenceState,
@@ -6861,11 +7972,112 @@ impl NexusEngine {
             &mut o,
         )
         .map_err(|e| RuntimeError::Format(format!("layer {}: {e}", layer.index)))?;
+        // BSL-4 step 2a: inside a verify window, keep this position's state so a rejected draft can be undone.
+        let layers = state.ssm_states.len();
+        if let (Some(trail), Some(Some(st))) = (state.ssm_trail.as_mut(), state.ssm_states.get(layer_pos)) {
+            trail.record(pos, layer_pos, layers, st);
+        }
         let mut proj = vec![0.0f32; hidden.len()];
         self.linear(require_role(layer, "out_proj")?, &o, &mut proj, state)?;
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj.iter()) {
             *h += rs * p;
+        }
+        Ok(())
+    }
+
+    /// BSL-4 step 1 (2026-12-13): the Gated DeltaNet mixer for a whole batch. The four input projections and
+    /// `out_proj` go through [`Self::linear_batch`] (one weight read for every item; the multi-input kernels are
+    /// bit-identical to the single-input ones), and [`crate::gated_delta::gdn_step`] runs item by item in item order
+    /// on each item's own sequence state, so items of one sequence see the state their predecessor left, exactly as
+    /// on the token path ([`Self::run_gated_delta_block`]). `nrefs` are the items' `attn_norm` outputs.
+    ///
+    /// Design credit: batching the recurrent layers so that prefill and multi-token verification share one weight
+    /// pass follows Basalt (MIT, Jesús Gulfo, <https://github.com/jesdga95/basalt>); no code was copied.
+    ///
+    /// # Security
+    /// One input, adapter and residual per item (checked, CWE-125); projection widths are checked against the layer
+    /// geometry before the step, which checks every length again (CWE-787); a missing state fails closed (CWE-20).
+    #[allow(clippy::too_many_arguments)]
+    fn batch_gated_delta_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+        nrefs: &[&[f32]],
+        hidden: &mut [Vec<f32>],
+        ads: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let n = items.len();
+        // SECURITY: one normalised input and one residual per item (CWE-125).
+        if nrefs.len() != n || hidden.len() != n || ads.len() != n {
+            return Err(RuntimeError::InvalidInput("Gated DeltaNet batch does not match the items".into()));
+        }
+        let gw = self.gdn_weights.get(&layer_pos).ok_or_else(|| {
+            RuntimeError::Format(format!("missing Gated DeltaNet weights for layer {}", layer.index))
+        })?;
+        let s = &gw.spec;
+        let qkv = self.linear_batch(require_role(layer, "gdn_qkv")?, nrefs, ads)?;
+        let z = self.linear_batch(require_role(layer, "gdn_z")?, nrefs, ads)?;
+        let b = self.linear_batch(require_role(layer, "gdn_beta")?, nrefs, ads)?;
+        let a = self.linear_batch(require_role(layer, "gdn_alpha")?, nrefs, ads)?;
+        let mut outs: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for (i, it) in items.iter().enumerate() {
+            // SECURITY: widths from the weights must match the validated geometry (CWE-125).
+            if qkv[i].len() != s.conv_dim()
+                || z[i].len() != s.value_dim()
+                || b[i].len() != s.v_heads
+                || a[i].len() != s.v_heads
+            {
+                return Err(RuntimeError::Format(format!(
+                    "Gated DeltaNet projections do not match the geometry of layer {}",
+                    layer.index
+                )));
+            }
+            let st = states
+                .get_mut(it.state)
+                .and_then(|st| st.ssm_states.get_mut(layer_pos))
+                .and_then(Option::as_mut)
+                .ok_or_else(|| {
+                    RuntimeError::Format(format!("missing Gated DeltaNet state for layer {}", layer.index))
+                })?;
+            let mut o = vec![0.0f32; s.value_dim()];
+            crate::gated_delta::gdn_step(
+                gw,
+                &qkv[i],
+                &z[i],
+                &b[i],
+                &a[i],
+                arch.rms_norm_eps,
+                &mut st.conv_state,
+                &mut st.ssm_state,
+                &mut o,
+            )
+            .map_err(|e| RuntimeError::Format(format!("layer {}: {e}", layer.index)))?;
+            // BSL-4 step 2a: inside a verify window, keep this position's state so a rejected draft can be undone.
+            if let Some(stt) = states.get_mut(it.state) {
+                let layers = stt.ssm_states.len();
+                if let (Some(trail), Some(Some(cur))) = (stt.ssm_trail.as_mut(), stt.ssm_states.get(layer_pos)) {
+                    trail.record(it.pos, layer_pos, layers, cur);
+                }
+            }
+            outs.push(o);
+        }
+        let orefs: Vec<&[f32]> = outs.iter().map(|v| v.as_slice()).collect();
+        let proj = self.linear_batch(require_role(layer, "out_proj")?, &orefs, ads)?;
+        // Five matvecs per item, as the token path counts them (four inputs + out_proj).
+        for it in items {
+            if let Some(st) = states.get_mut(it.state) {
+                st.cpu_matvecs = st.cpu_matvecs.saturating_add(5);
+            }
+        }
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        for (h, p) in hidden.iter_mut().zip(&proj) {
+            for (x, &y) in h.iter_mut().zip(p) {
+                *x += rs * y;
+            }
         }
         Ok(())
     }
@@ -7068,6 +8280,100 @@ impl NexusEngine {
         }
     }
 
+    /// True when the prompt prefix cache is on for this engine.
+    pub fn prefix_cache_enabled(&self) -> bool {
+        self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).max_entries > 0
+    }
+
+    /// NXDB-32: attaches a persistent prefix folder for this model (opt-in, `NEXUS_PREFIX_DISK_DIR`). Ignored while
+    /// the prefix cache is off. The server attaches it right after loading; it is dropped for good when the
+    /// weights, adapter or gate change (the prefix cache is cleared then).
+    pub fn attach_prefix_disk(&self, disk: std::sync::Arc<crate::prefix_disk::PrefixDisk>) {
+        let mut c = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        if c.max_entries > 0 {
+            c.disk = Some(disk);
+        }
+    }
+
+    /// NXDB-32: counters of the persistent prefix folder, when one is attached.
+    pub fn prefix_disk_stats(&self) -> Option<crate::prefix_disk::DiskStats> {
+        let d = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).disk.clone();
+        d.map(|d| d.stats())
+    }
+
+    /// NXDB-32: the longest whole-page prefix of `prompt` stored on disk, when it is longer than `have` tokens (what
+    /// the RAM cache already gave), as KV caches truncated to that length. The file is size-capped and hash-checked
+    /// by `prefix_disk`, its layers must match this model's layout and KV format, and **the first page is
+    /// recomputed with the current weights and must match bit for bit**: any other model, weights precision or KV
+    /// format is refused and the file deleted (NIST SI-7). The prefix-cache lock is not held while reading or
+    /// recomputing. A served prefix is also added to the RAM cache.
+    fn disk_prefix(&self, prompt: &[u32], have: usize) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        let disk = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).disk.clone()?;
+        let (k, name) = disk.best(prompt, prompt.len().saturating_sub(1))?;
+        if k <= have {
+            return None;
+        }
+        let t0 = std::time::Instant::now();
+        let loaded = match disk.load(&name) {
+            Ok(l) => l,
+            Err(_) => {
+                disk.reject(&name);
+                return None;
+            }
+        };
+        let mut fresh = self.new_state().ok()?;
+        let n = loaded.tokens.len();
+        let fits = loaded.layers.len() == fresh.kv_caches.len() && n >= KV_PAGE_TOKENS && n >= k;
+        let mut kv = Vec::with_capacity(loaded.layers.len());
+        if fits {
+            for (l, t) in loaded.layers.iter().zip(&fresh.kv_caches) {
+                match (l, t) {
+                    (None, None) => kv.push(None),
+                    (Some((h, kr, vr)), Some(tc)) if h.stride == tc.kv_stride && h.store == tc.store().name() => {
+                        match tc.from_rows(kr, vr, n) {
+                            Ok(c) => kv.push(Some(c)),
+                            Err(_) => break,
+                        }
+                    }
+                    _ => break,
+                }
+            }
+        }
+        if !fits || kv.len() != loaded.layers.len() {
+            disk.reject(&name);
+            return None;
+        }
+        // SECURITY: recompute the first page with the current weights and compare exactly before trusting the rest.
+        let same = self
+            .forward_chain_opt(&loaded.tokens[..KV_PAGE_TOKENS], 0, &mut fresh, false, false)
+            .is_ok()
+            && fresh.kv_caches.iter().zip(&kv).all(|(a, b)| match (a, b) {
+                (None, None) => true,
+                (Some(a), Some(b)) => match (a.export_rows(KV_PAGE_TOKENS), b.export_rows(KV_PAGE_TOKENS)) {
+                    (Some((ak, av)), Some((bk, bv))) => {
+                        ak.iter().zip(&bk).all(|(x, y)| x.to_bits() == y.to_bits())
+                            && av.iter().zip(&bv).all(|(x, y)| x.to_bits() == y.to_bits())
+                    }
+                    _ => false,
+                },
+                _ => false,
+            });
+        if !same {
+            disk.reject(&name);
+            return None;
+        }
+        disk.note_hit(&name, k, t0.elapsed().as_millis() as u64);
+        let mut out = kv.clone();
+        self.prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .adopt(loaded.tokens, kv);
+        for c in out.iter_mut().flatten() {
+            c.truncate(k);
+        }
+        Some((out, k))
+    }
+
     /// MPX-10: counters of lingering (hot) sessions of this model.
     pub fn linger_stats(&self) -> crate::linger::LingerStats {
         self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).linger.stats()
@@ -7204,6 +8510,14 @@ impl NexusEngine {
                     prefill_start = k;
                 }
             }
+            // NXDB-32: a longer prefix kept on disk (after a restart, or evicted from RAM) beats recomputing it.
+            if let Some((kv, k)) = self.disk_prefix(&prompt_ids, prefill_start) {
+                if kv.len() == state.kv_caches.len() {
+                    state.kv_caches = kv;
+                    state.tokens_processed = k;
+                    prefill_start = k;
+                }
+            }
         }
         // AR-20 instrumentation: track this session's cold fill (counters only).
         let prefix_flight = if late_prefix_eligible {
@@ -7218,13 +8532,17 @@ impl NexusEngine {
         let prefix_flight = FlightSlot(prefix_flight);
         // Speculation is lossless only for deterministic greedy decoding (argmax) over an attention-only model
         // (SSM state cannot be rolled back). Anything else silently decodes plainly.
+        // BSL-4 step 2a: a model whose only recurrent layers are Gated DeltaNet (Qwen3.5) may draft too when
+        // `NEXUS_SPEC_RECURRENT=1`: its states are snapshotted per verified position and restored on a rejection.
+        let attention_only = state.ssm_states.iter().all(Option::is_none);
         let spec_enabled = spec.enabled
             && params.temperature <= 0.0
             && (params.repetition_penalty - 1.0).abs() <= 1e-6
-            && state.ssm_states.iter().all(Option::is_none);
+            && (attention_only || self.spec_recurrent_ok());
         // RCR-8: an early-exit draft needs at least one layer after the exit to differ from the full model.
         let layers_n = self.file.manifest().layers.len();
-        let early_exit = match (spec_enabled, spec.early_exit) {
+        // An early-exit draft runs the first layers on the live state, which a recurrent layer cannot undo.
+        let early_exit = match (spec_enabled && attention_only, spec.early_exit) {
             (true, Some(n)) => {
                 let exit = if n == 0 { (layers_n * 3 / 4).max(1) } else { n };
                 // SECURITY: exit depth and draft length range-checked before use (CWE-20, CWE-400).
@@ -7251,8 +8569,55 @@ impl NexusEngine {
             }
             _ => None,
         };
-        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() {
+        // BSL-1 (Basalt plan): `NEXUS_SPECULATIVE=suffix` swaps the linear-scan drafter for the indexed suffix drafter.
+        let use_suffix = spec_enabled && early_exit.is_none() && draft_run.is_none() && crate::spec_suffix::selected();
+        // BSL-4 step 2b: `NEXUS_SPECULATIVE=mtp` drafts with the model's own MTP block when it has one (else plain).
+        let use_mtp = spec_enabled && early_exit.is_none() && draft_run.is_none() && mtp_selected();
+        let mtp = if use_mtp && self.mtp_layer().is_some() {
+            let m = spec.lookup.draft_m;
+            // SECURITY: draft length range-checked (CWE-20, CWE-400).
+            if m == 0 || m > crate::speculative::PROMPT_LOOKUP_MAX_DRAFT_M {
+                return Err(RuntimeError::InvalidInput("draft length out of range".into()));
+            }
+            state.hidden_tap = Some(Default::default());
+            // BSL-3: opt-in chance-binned windows, seeded with this model's measured widths (RTM-6 table).
+            let policy = crate::spec_chance::enabled().then(|| {
+                let costs = self.width_costs.lock().unwrap_or_else(|p| p.into_inner());
+                crate::spec_chance::ChancePolicy::with_costs(&costs)
+            });
+            Some(MtpRun {
+                state: self.mtp_new_state()?,
+                pending: Default::default(),
+                entries: 0,
+                last: None,
+                k: m,
+                policy,
+                chances: Vec::new(),
+            })
+        } else {
+            None
+        };
+        let draft_m = spec.lookup.draft_m;
+        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() && !use_suffix && !use_mtp {
             Some(PromptLookupDrafter::new(spec.lookup).map_err(RuntimeError::InvalidInput)?)
+        } else {
+            None
+        };
+        let suffix = if use_suffix {
+            // SECURITY: draft length range-checked (CWE-20, CWE-400).
+            if draft_m == 0 || draft_m > crate::speculative::PROMPT_LOOKUP_MAX_DRAFT_M {
+                return Err(RuntimeError::InvalidInput("draft length out of range".into()));
+            }
+            Some(crate::spec_suffix::SuffixRun {
+                drafter: crate::spec_suffix::SuffixDrafter::new(),
+                // BSL-2: opt-in match-length policy, seeded with this model's measured widths (RTM-6 table).
+                policy: crate::spec_suffix::policy_enabled().then(|| {
+                    crate::spec_suffix::BucketPolicy::with_costs(
+                        &self.width_costs.lock().unwrap_or_else(|p| p.into_inner()),
+                    )
+                }),
+                max_k: draft_m,
+            })
         } else {
             None
         };
@@ -7278,13 +8643,18 @@ impl NexusEngine {
             max_gen,
             done: false,
             // RTM-6: opt-in adaptive draft length, only with the prompt-lookup drafter.
-            draft_tuner: (drafter.is_some() && crate::spec_adaptive::enabled())
-                .then(crate::spec_adaptive::DraftTuner::new),
+            // RTM-6 (2026-12-12): seeded with the widths earlier sessions of this model measured.
+            draft_tuner: (drafter.is_some() && crate::spec_adaptive::enabled()).then(|| {
+                crate::spec_adaptive::DraftTuner::with_costs(&self.width_costs.lock().unwrap_or_else(|p| p.into_inner()))
+            }),
             drafter,
+            suffix,
+            mtp,
             early_exit,
             draft_run,
             spec_report: SpecReport::default(),
             prefix_offered: false,
+            prefix_key: None,
             late_prefix: late_prefix_eligible && prefill_start == 0,
             prefix_flight,
             first_chunk_seen: false,
@@ -7345,9 +8715,57 @@ impl NexusEngine {
         let mut session = self.begin_session_inner(prompt_ids, params, spec, use_cache)?;
         if !use_cache {
             session.prefix_offered = true; // never insert an image prompt into the prefix cache
+            // BSL-17 (opt-in): key the prompt by its pictures' content, so a follow-up with the same pictures reuses
+            // their KV rows. Same gates as text prompts (attention-only, no adapter) plus a fresh session.
+            if crate::prefix_media::enabled()
+                && self.prefix_cache_enabled()
+                && session.state.ssm_states.iter().all(Option::is_none)
+                && session.state.adapter.is_none()
+                && session.prefill_pos == 0
+            {
+                self.media_prefix_attach(&mut session, &spans);
+            }
         }
         session.image_spans = spans;
         Ok(session)
+    }
+
+    /// BSL-17: builds the media key of `session`'s prompt and attaches the longest cached prefix that does not end
+    /// inside a picture. On any refusal (short span, odd ids) the session stays a plain uncached image prompt.
+    ///
+    /// # Security
+    /// Pictures are matched by a SHA-256 of their exact rows (`prefix_media`), the match is cut back to whole
+    /// pictures and whole pages, and pages are copies of immutable shared pages (CWE-345, CWE-664, CWE-362).
+    fn media_prefix_attach(&self, session: &mut GenSession<'_>, spans: &[ImageSpan]) {
+        let views: Vec<crate::prefix_media::SpanView<'_>> = spans
+            .iter()
+            .map(|s| crate::prefix_media::SpanView {
+                start: s.start,
+                embeds: &s.embeds,
+                grid: s.grid,
+                deepstack: &s.deepstack,
+            })
+            .collect();
+        let Some(key) = crate::prefix_media::media_key(&session.prompt_ids, &views) else {
+            return;
+        };
+        let ranges: Vec<(usize, usize)> = spans.iter().map(|s| (s.start, s.start + s.embeds.len())).collect();
+        let mut cache = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((mut kv, k)) = cache.lookup_aligned(&key, 1) {
+            let used = crate::prefix_media::snap_to_spans(k, &ranges, 1);
+            cache.media_adjust(k, used);
+            if used > 0 && kv.len() == session.state.kv_caches.len() {
+                for c in kv.iter_mut().flatten() {
+                    c.truncate(used);
+                }
+                session.state.kv_caches = kv;
+                session.state.tokens_processed = used;
+                session.prefill_pos = used;
+            }
+        }
+        drop(cache);
+        session.prefix_key = Some(key);
+        session.prefix_offered = false;
     }
 
     /// Formats `messages` via the embedded chat template and runs [`Self::generate`].
@@ -7425,25 +8843,44 @@ impl NexusEngine {
         // or from its size for dynamic-resolution towers) is known before encoding.
         let mut ordered: Vec<&(usize, crate::image_codec::Rgb)> = images.iter().collect();
         ordered.sort_by_key(|(ord, _)| *ord);
+        // PRC-13 Gemma 3 pan-and-scan (opt-in, NEXUS_GEMMA3_PAN_AND_SCAN=1): each wide or tall picture is followed by
+        // up to 4 crops of itself, each encoded as a picture of its own (`vision_pan_scan.rs`).
+        let pas = crate::vision_pan_scan::enabled()
+            && matches!(self.vision_tower()?, VisionTower::Siglip(_))
+            && self.file.manifest().architecture.family == "gemma3";
+        let mut crop_counts = Vec::new();
+        let mut expanded: Vec<std::borrow::Cow<'_, crate::image_codec::Rgb>> = Vec::with_capacity(ordered.len());
+        for (_, img) in &ordered {
+            expanded.push(std::borrow::Cow::Borrowed(img));
+            if pas {
+                // SECURITY: at most MAX_CROPS crops per picture, so at most 5 x MAX_CHAT_IMAGES pictures (CWE-400).
+                let crops = crate::vision_pan_scan::crops(img).map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+                crop_counts.push(crops.len());
+                expanded.extend(crops.into_iter().map(std::borrow::Cow::Owned));
+            }
+        }
         let n_tokens: Vec<usize> =
-            ordered.iter().map(|(_, img)| self.image_token_count(img)).collect::<Result<_>>()?;
-        let (ids, starts) = self
-            .tokenizer
-            .encode_chat_with_images(messages, &counts, &n_tokens)
-            .ok_or_else(|| {
-                RuntimeError::InvalidInput("this model's chat format has no image markers".into())
-            })?;
-        if starts.len() != images.len() {
+            expanded.iter().map(|img| self.image_token_count(img)).collect::<Result<_>>()?;
+        let encoded = if pas {
+            self.tokenizer.encode_chat_with_images_pas(messages, &counts, &n_tokens, &crop_counts)
+        } else {
+            self.tokenizer.encode_chat_with_images(messages, &counts, &n_tokens)
+        };
+        let (mut ids, starts) = encoded.ok_or_else(|| {
+            RuntimeError::InvalidInput("this model's chat format has no image markers".into())
+        })?;
+        if starts.len() != expanded.len() {
             return Err(RuntimeError::Format("image marker count does not match the images".into()));
         }
-        let mut spans = Vec::with_capacity(images.len());
-        for ((start, (_, img)), n) in starts.into_iter().zip(ordered).zip(n_tokens) {
-            let (embeds, grid) = self.encode_image_span(img)?;
+        let mut spans = Vec::with_capacity(expanded.len());
+        for ((start, img), n) in starts.into_iter().zip(expanded).zip(n_tokens) {
+            let (embeds, grid, deepstack) = self.encode_image_full(&img)?;
             // SECURITY: the placeholder run and the encoder output must agree exactly (CWE-20).
             if embeds.len() != n {
                 return Err(RuntimeError::Format("picture token count does not match its placeholders".into()));
             }
-            spans.push(ImageSpan { start, embeds, grid });
+            self.pixtral_mark_breaks(&mut ids, start, &img)?;
+            spans.push(ImageSpan { start, embeds, grid, deepstack });
         }
         Ok((ids, spans))
     }
@@ -7454,13 +8891,13 @@ impl NexusEngine {
     }
 
     /// The audio tower, built on first use (NRT-8).
-    fn audio_tower(&self) -> Result<&crate::audio_voxtral::VoxtralAudio> {
+    fn audio_tower(&self) -> Result<&crate::audio_gemma3n::AudioTower> {
         let arch = &self.file.manifest().architecture;
         let spec = arch.variant.audio.as_ref().ok_or_else(|| {
             RuntimeError::InvalidInput("this model has no audio encoder; it cannot listen to audio".into())
         })?;
         let enc = self.audio.get_or_init(|| {
-            crate::audio_voxtral::VoxtralAudio::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
+            crate::audio_gemma3n::AudioTower::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
         });
         enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
     }
@@ -7582,7 +9019,7 @@ impl NexusEngine {
             if embeds.len() != n {
                 return Err(RuntimeError::Format("audio token count does not match its placeholders".into()));
             }
-            spans.push(ImageSpan { start, embeds, grid: None });
+            spans.push(ImageSpan { start, embeds, grid: None, deepstack: Vec::new() });
         }
         Ok((ids, spans))
     }
@@ -7854,7 +9291,9 @@ impl SpecOptions {
     /// `NEXUS_SPEC_NGRAM` / `NEXUS_SPEC_DRAFT` bounds (invalid values keep the defaults, `CWE-20`).
     pub fn from_env() -> Self {
         let mode = std::env::var("NEXUS_SPECULATIVE").unwrap_or_default();
-        let enabled = mode == "prompt-lookup" || mode == "early-exit";
+        // BSL-1: `suffix` is prompt lookup with the indexed suffix drafter (crate::spec_suffix).
+        // BSL-4 step 2b: `mtp` drafts with the model's own multi-token-prediction block (Qwen3.5).
+        let enabled = mode == "prompt-lookup" || mode == "early-exit" || mode == "suffix" || mode == "mtp";
         let mut lookup = PromptLookupConfig::default();
         let get = |k: &str| {
             std::env::var(k)
@@ -7868,6 +9307,10 @@ impl SpecOptions {
         let early_exit = (mode == "early-exit").then(|| get("NEXUS_SPEC_EXIT_LAYERS").unwrap_or(0));
         if early_exit.is_some() {
             lookup.draft_m = 4;
+        }
+        // BSL-4 step 2b: each MTP draft costs one block plus the LM head, so its default round is short (2).
+        if mode == "mtp" {
+            lookup.draft_m = 2;
         }
         if let Some(m) = get("NEXUS_SPEC_DRAFT") {
             lookup.draft_m = m;
@@ -7908,6 +9351,148 @@ pub struct StepPlan {
     pub pos: usize,
 }
 
+/// BSL-4 step 2b: `NEXUS_MTP_VOCAB` = how many leading LM-head rows (token ids) an MTP draft scores; unset or `0` =
+/// all. Values below 1024 are ignored (too few to draft with). Read once.
+pub(crate) fn mtp_draft_vocab() -> Option<usize> {
+    static V: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
+    *V.get_or_init(|| {
+        std::env::var("NEXUS_MTP_VOCAB").ok().and_then(|v| v.trim().parse::<usize>().ok()).filter(|&v| v >= 1024)
+    })
+}
+
+/// BSL-4 step 2b: `NEXUS_SPECULATIVE=mtp` selects the MTP self-drafter.
+pub(crate) fn mtp_selected() -> bool {
+    std::env::var("NEXUS_SPECULATIVE").is_ok_and(|v| v.trim() == "mtp")
+}
+
+/// BSL-4 step 2b: the MTP self-drafter of one session. The model's multi-token-prediction block keeps its own KV
+/// history: one entry per verified position `c`, built from the main model's normed final hidden at `c` and the
+/// token at `c + 1` (Basalt's pairing). Each round it catches up on positions verified since the last round (from the
+/// main state's hidden tap), then chains `k` greedy guesses from the last verified hidden, and cuts its cache back to
+/// the verified entries. The main model verifies every guess, so the output equals plain greedy decoding; the drafter
+/// only changes how many forward passes it takes.
+///
+/// # Security
+/// Bounded: drafts per round <= `PROMPT_LOOKUP_MAX_DRAFT_M`, the tap holds at most [`MTP_TAP_MAX`] rows, and
+/// pending rows at or after the current position are dropped each round (CWE-400). Any error disables the drafter for
+/// the session (fail safe, never a wrong token).
+#[derive(Clone)]
+struct MtpRun {
+    /// The block's own state (one KV cache).
+    state: InferenceState,
+    /// Final residuals by position, not yet turned into history entries.
+    pending: std::collections::BTreeMap<usize, Vec<f32>>,
+    /// Verified entries in the block's cache.
+    entries: usize,
+    /// The last position with a verified entry.
+    last: Option<usize>,
+    /// Drafts per round (the upper bound when `policy` is set).
+    k: usize,
+    /// BSL-3: chance-binned window policy (`NEXUS_SPEC_POLICY=chance`; `None` = always `k` drafts).
+    policy: Option<crate::spec_chance::ChancePolicy>,
+    /// BSL-3: stated chances of the drafts proposed this round.
+    chances: Vec<f32>,
+}
+
+impl MtpRun {
+    /// Catches up on verified positions and proposes up to `k` drafts for positions `pos + 1 ..`. `history[pos]` is
+    /// the token just emitted; `main` is the session's state (its tap is drained here).
+    fn propose(
+        &mut self,
+        engine: &NexusEngine,
+        main: &mut InferenceState,
+        history: &[u32],
+        pos: usize,
+        remaining: usize,
+    ) -> Result<Vec<u32>> {
+        if let Some(tap) = main.hidden_tap.as_mut() {
+            for (p, h) in tap.drain(..) {
+                self.pending.insert(p, h);
+            }
+        }
+        // Rows at or after `pos` belong to drafts that were rejected (their positions are run again later).
+        self.pending.split_off(&pos);
+        if pos == 0 || history.len() != pos + 1 {
+            return Ok(Vec::new());
+        }
+        // The session went back (rollback or rewind): start the block's history again.
+        if self.last.is_some_and(|l| l + 1 > pos - 1) {
+            for kv in self.state.kv_caches.iter_mut().flatten() {
+                kv.truncate(0);
+            }
+            self.entries = 0;
+            self.last = None;
+        }
+        // Catch up: entries for verified positions c <= pos - 2 (the entry for pos - 1 is the first draft step).
+        let todo: Vec<usize> = self
+            .pending
+            .range(..pos - 1)
+            .map(|(&c, _)| c)
+            .filter(|&c| self.last.is_none_or(|l| c > l))
+            .collect();
+        for c in todo {
+            let h = self.pending.remove(&c).unwrap_or_default();
+            let hn = engine.output_normed(&h)?;
+            let next = *history.get(c + 1).ok_or_else(|| RuntimeError::InvalidInput("MTP history gap".into()))?;
+            engine.mtp_step(&hn, next, c, &mut self.state, false)?;
+            self.entries += 1;
+            self.last = Some(c);
+        }
+        // Rows before `pos - 1` are used or out of date; keep only `pos - 1` (the first draft step's input).
+        self.pending = self.pending.split_off(&(pos - 1));
+        self.chances.clear();
+        // BSL-3: no window can beat a plain step at the measured costs: draft nothing this round. Row `pos - 1` stays
+        // pending, so the next round's catch-up turns it into a history entry.
+        if let Some(p) = self.policy.as_mut() {
+            if !p.should_draft(self.k.min(remaining)) {
+                return Ok(Vec::new());
+            }
+        }
+        let Some(h) = self.pending.remove(&(pos - 1)) else {
+            return Ok(Vec::new());
+        };
+        let k = self.k.min(remaining);
+        let mut drafts = Vec::with_capacity(k);
+        let mut hn = engine.output_normed(&h)?;
+        let mut next = history[pos];
+        for i in 0..k {
+            let t0 = Instant::now();
+            let (out, tok) = engine.mtp_step(&hn, next, pos - 1 + i, &mut self.state, true)?;
+            if let Some(p) = self.policy.as_mut() {
+                p.note_draft(t0.elapsed().as_secs_f64() * 1e3);
+            }
+            if i == 0 {
+                self.entries += 1;
+                self.last = Some(pos - 1);
+            }
+            let (t, chance) = tok.ok_or_else(|| RuntimeError::Format("MTP step gave no token".into()))?;
+            // BSL-3: stop once no window holding this draft can win; the draft is dropped, not verified.
+            if let Some(p) = &self.policy {
+                self.chances.push(chance);
+                if !p.may_continue(&self.chances, k) {
+                    self.chances.pop();
+                    break;
+                }
+            }
+            drafts.push(t);
+            hn = out;
+            next = t;
+        }
+        // BSL-3: keep the best window of the drafts made (exact either way: every kept draft is verified).
+        if let Some(p) = &self.policy {
+            let keep = p.keep(&self.chances, k);
+            drafts.truncate(keep);
+            self.chances.truncate(keep);
+        }
+        // Entries after the first are guesses: cut the block's cache back to the verified ones.
+        for kv in self.state.kv_caches.iter_mut().flatten() {
+            kv.truncate(self.entries);
+        }
+        Ok(drafts)
+    }
+
+}
+
 /// One in-flight generation, advanced by [`GenSession::prefill`] and [`GenSession::step`].
 ///
 /// Holds the per-request state (KV pages, sampler, output buffer) so a scheduler can interleave many sessions
@@ -7932,6 +9517,10 @@ pub struct GenSession<'e> {
     max_gen: usize,
     done: bool,
     drafter: Option<PromptLookupDrafter>,
+    /// BSL-1/BSL-2: indexed suffix drafter (and optional policy) when `NEXUS_SPECULATIVE=suffix`.
+    suffix: Option<crate::spec_suffix::SuffixRun>,
+    /// BSL-4 step 2b: the MTP self-drafter (`NEXUS_SPECULATIVE=mtp`).
+    mtp: Option<MtpRun>,
     /// RTM-6: adaptive draft length for prompt lookup (`NEXUS_SPEC_ADAPTIVE=1`; `None` = fixed length).
     draft_tuner: Option<crate::spec_adaptive::DraftTuner>,
     /// RCR-8: `(exit layers, draft length)` when drafts come from the model's own early exit instead of `drafter`.
@@ -7941,6 +9530,8 @@ pub struct GenSession<'e> {
     spec_report: SpecReport,
     /// Image soft-token runs of the prompt, fed as embeddings during prefill (NRT-1).
     image_spans: Vec<ImageSpan>,
+    /// BSL-17: the media key this session's prompt is cached under (`NEXUS_PREFIX_MEDIA=1`, prompts with pictures).
+    prefix_key: Option<Vec<u32>>,
     prefix_offered: bool,
     /// AR-02: this cold session may recheck the prefix cache once, just before its first prefill chunk.
     late_prefix: bool,
@@ -8239,6 +9830,11 @@ impl<'e> GenSession<'e> {
             .saturating_add(max_tokens)
             .min(self.prompt_ids.len());
         while self.prefill_pos < end {
+            // NTI-115: a client that has gone stops prompt reading at the next sub-chunk (at most 64 tokens), so an
+            // abandoned long prompt does not keep the CPU busy for minutes (CWE-400).
+            if crate::request_cancel::requested() {
+                return Err(crate::request_cancel::cancelled_error());
+            }
             // An image span starting here goes through the model as embeddings, whole, with bidirectional
             // attention among its positions (it may run past `max_tokens`; a span is never split).
             if let Some(sp) = self.image_spans.iter().find(|s| s.start == self.prefill_pos) {
@@ -8290,7 +9886,7 @@ impl<'e> GenSession<'e> {
                     .prefix_cache
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
-                    .insert(&self.prompt_ids, &self.state);
+                    .insert(self.prefix_key.as_deref().unwrap_or(&self.prompt_ids), &self.state);
             }
             if let Some(g) = self.prefix_flight.0.take() {
                 // The cache lock is released at the end of this statement, before `g` drops (its drop locks too).
@@ -8370,6 +9966,8 @@ impl<'e> GenSession<'e> {
     /// Generates one token (plus, with speculation on, any draft tokens the model confirms in the same round).
     /// Prefill must be complete.
     pub fn step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<()> {
+        // BSL-8: one timed decode step (parts below add up to it; no-op unless NEXUS_STEP_CLOCK=1).
+        let _clock = crate::step_clock::step();
         let Some(plan) = self.begin_step(on_token)? else {
             return Ok(());
         };
@@ -8408,6 +10006,7 @@ impl<'e> GenSession<'e> {
         if sampled {
             self.confidence.observe(&self.last_logits);
         }
+        let sample_clock = crate::step_clock::part(crate::step_clock::Part::Sample); // BSL-8
         let mut tok = match self.forced.pop_front() {
             Some(t) => t,
             None if self.json.is_some() => self.sample_constrained()?,
@@ -8427,6 +10026,7 @@ impl<'e> GenSession<'e> {
                 self.sampler.sample(&biased, &self.history, &self.params)?
             }
         };
+        drop(sample_clock);
         // MPX-13: a compacted session keeps the time to first token of the answer it continues.
         if self.step == 0 && self.ttft_ms == 0.0 {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
@@ -8457,15 +10057,23 @@ impl<'e> GenSession<'e> {
         let think_guard =
             (self.min_think > 0 && (self.in_think || !self.forced.is_empty())) || self.json.is_some();
         // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
-        if (self.drafter.is_some() || self.early_exit.is_some() || self.draft_run.is_some())
+        if (self.drafter.is_some()
+            || self.suffix.is_some()
+            || self.mtp.is_some()
+            || self.early_exit.is_some()
+            || self.draft_run.is_some())
             && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
             && crate::spec_auto_off::enabled()
         {
             self.drafter = None;
+            self.suffix = None;
+            self.mtp = None;
+            self.state.hidden_tap = None;
             self.early_exit = None;
             self.draft_run = None;
             self.spec_report.auto_off = true;
         }
+        let draft_clock = crate::step_clock::part(crate::step_clock::Part::Draft); // BSL-8
         if think_guard {
             // Plain one-token step.
         } else if self.draft_run.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {
@@ -8480,6 +10088,18 @@ impl<'e> GenSession<'e> {
                     self.draft_run = None;
                 }
             }
+        } else if self.mtp.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {
+            // BSL-4 step 2b: the model's own MTP block proposes; verified with `tok` in one chain like every drafter.
+            let m = self.mtp.as_mut().expect("checked above");
+            match m.propose(self.engine, &mut self.state, &self.history, pos, remaining) {
+                Ok(v) => tokens.extend_from_slice(&v),
+                Err(e) => {
+                    // A failing drafter must never fail the answer: drop it and decode plainly (fail safe).
+                    eprintln!("[nexus-runtime] MTP drafter disabled for this session: {e}");
+                    self.mtp = None;
+                    self.state.hidden_tap = None;
+                }
+            }
         } else if let Some(d) = &self.drafter {
             let mut v = d.draft(&self.history);
             v.truncate(remaining);
@@ -8489,6 +10109,10 @@ impl<'e> GenSession<'e> {
                 v.truncate(t.choose(v.len()).max(1));
             }
             tokens.extend_from_slice(&v);
+        } else if let Some(s) = &mut self.suffix {
+            // BSL-1/BSL-2: indexed suffix lookup; drafts are verified greedily like every other drafter.
+            let v = s.plan(&self.history, remaining);
+            tokens.extend_from_slice(&v);
         } else if let Some((exit, n)) = self.early_exit {
             // RCR-8 cube folding: the first `exit` layers draft the next tokens; the full model verifies them in
             // the same forward chain as `tok`, so the output equals plain greedy decoding.
@@ -8497,9 +10121,30 @@ impl<'e> GenSession<'e> {
                 .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;
             tokens.extend_from_slice(&v);
         }
+        drop(draft_clock);
         if let Some(t) = &mut self.draft_tuner {
             t.on_plan(tokens.len());
         }
+        if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+            p.on_plan(tokens.len());
+        }
+        // BSL-3: the chance policy learns from MTP rounds only (a plain step clears the round's chances).
+        if let Some(m) = self.mtp.as_mut() {
+            if tokens.len() == 1 {
+                m.chances.clear();
+            }
+            if let Some(p) = m.policy.as_mut() {
+                p.on_plan(&m.chances, tokens.len());
+            }
+        }
+        // BSL-4 step 2a: arm the recurrent-state trail for this verify window (positions of `tok` and every draft but
+        // the last); a plain one-token step records nothing.
+        let recurrent = self.state.ssm_states.iter().any(Option::is_some);
+        self.state.ssm_trail = (recurrent && tokens.len() > 1).then(|| SsmTrail {
+            from: pos,
+            upto: pos + tokens.len() - 1,
+            at: Default::default(),
+        });
         Ok(Some(StepPlan { tokens, pos }))
     }
 
@@ -8829,6 +10474,7 @@ impl<'e> GenSession<'e> {
             && self.logit_bias.is_empty();
         if !greedy {
             self.drafter = None;
+            self.suffix = None;
             self.early_exit = None;
         }
         self.live_updates += 1;
@@ -9033,7 +10679,7 @@ impl<'e> GenSession<'e> {
         // offered only up to the prompt, which holds no injected picture).
         self.prefix_offered = true;
         self.pending_inject_images
-            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds, grid: sp.grid }));
+            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds, grid: sp.grid, deepstack: sp.deepstack }));
         Ok(())
     }
 
@@ -9225,6 +10871,16 @@ impl<'e> GenSession<'e> {
         if drafts.is_empty() {
             if let Some(t) = &mut self.draft_tuner {
                 t.on_complete(0, 0);
+                // RTM-6: width 1 (no drafts) is a measured cost too.
+                t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+            }
+            if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+                p.on_complete(0, 0);
+                p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+            }
+            if let Some(p) = self.mtp.as_mut().and_then(|m| m.policy.as_mut()) {
+                p.on_complete(0, 0);
+                p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
             }
             self.last_logits = chain.swap_remove(0);
             return Ok(());
@@ -9236,6 +10892,16 @@ impl<'e> GenSession<'e> {
             .unwrap_or(0);
         if let Some(t) = &mut self.draft_tuner {
             t.on_complete(drafts.len(), accepted);
+            // RTM-6: share the measured widths with the model's later sessions.
+            t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+        }
+        if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+            p.on_complete(drafts.len(), accepted);
+            p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+        }
+        if let Some(p) = self.mtp.as_mut().and_then(|m| m.policy.as_mut()) {
+            p.on_complete(drafts.len(), accepted);
+            p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
         }
         self.spec_report.rounds += 1;
         self.spec_report.proposed += drafts.len() as u64;
@@ -9248,6 +10914,22 @@ impl<'e> GenSession<'e> {
             c[2].fetch_add(accepted as u64, Relaxed);
         }
         self.spec_report.rolled_back += (drafts.len() - accepted) as u64;
+        // BSL-4 step 2a: recurrent layers go back to the state they had right after the last kept position.
+        let trail = self.state.ssm_trail.take();
+        if accepted < drafts.len() && self.state.ssm_states.iter().any(Option::is_some) {
+            let kept = pos + accepted;
+            let row = trail.and_then(|mut t| t.at.remove(&kept)).ok_or_else(|| {
+                // SECURITY: fail closed: never continue from a recurrent state that includes rejected drafts (CWE-664).
+                RuntimeError::InvalidInput("no recurrent-state snapshot for the rejected draft".into())
+            })?;
+            for (live, snap) in self.state.ssm_states.iter_mut().zip(row) {
+                if live.is_some() {
+                    *live = Some(snap.ok_or_else(|| {
+                        RuntimeError::InvalidInput("recurrent-state snapshot is missing a layer".into())
+                    })?);
+                }
+            }
+        }
         // Roll back KV entries of the rejected suffix: valid entries are `tok` plus the accepted drafts.
         let keep = pos + 1 + accepted;
         for kv in self.state.kv_caches.iter_mut().flatten() {
@@ -9312,6 +10994,33 @@ impl<'e> GenSession<'e> {
     }
 }
 
+impl GenerationResult {
+    /// NTI-131: the result of a batched request cancelled while it still waited in the queue: no prompt token was
+    /// read and nothing was generated; finish reason `"cancelled"` like any other cancel.
+    pub fn cancelled_before_start() -> Self {
+        GenerationResult {
+            text: String::new(),
+            token_ids: Vec::new(),
+            prompt_tokens: 0,
+            generated_tokens: 0,
+            ttft_ms: 0.0,
+            total_ms: 0.0,
+            tokens_per_sec: 0.0,
+            active_param_ratio: 0.0,
+            experts_evaluated: 0,
+            experts_skipped: 0,
+            kv_cache_bytes: 0,
+            ssm_state_bytes: 0,
+            finish_reason: "cancelled".to_string(),
+            gpu_q8_matvecs: 0,
+            cpu_matvecs: 0,
+            gpu_q8_device: None,
+            speculative: SpecReport::default(),
+            confidence: None,
+        }
+    }
+}
+
 /// Source stop strings and request stop strings are additive, with duplicate removal.
 fn combined_stop_sequences(model: &[String], request: &[String]) -> Result<Vec<String>> {
     let mut stops = model.to_vec();
@@ -9366,6 +11075,56 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
         out,
         if big { crate::matvec_threads() } else { 1 },
     )
+}
+
+/// BSL-4 step 2b: `out = W[..out.len()] * x` for the FIRST `out.len()` rows of a row-major Q8_0 / Q4_0 / F16 matrix
+/// (fixed bytes per row), row-sharded over the matvec threads. Used by the MTP drafter to score a token-id prefix of
+/// the LM head ("draft vocabulary"). Returns `Ok(false)` (nothing computed) for any other dtype.
+///
+/// # Security
+/// The byte length must divide evenly into rows and the prefix must fit (checked, CWE-125/CWE-190); threads write
+/// disjoint output ranges and are joined before return (CWE-362, CWE-400).
+pub(crate) fn matvec_tensor_row_prefix(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f32]) -> Result<bool> {
+    let entry = nf
+        .tensor_entry(tensor_name)
+        .ok_or_else(|| RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file")))?;
+    let fixed_rows = matches!(entry.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0 | NexusTensorDtype::F16);
+    if entry.shape.len() != 2 || !fixed_rows {
+        return Ok(false);
+    }
+    let (rows, cols) = (entry.shape[0], entry.shape[1]);
+    let keep = out.len();
+    let bytes = nf.tensor_bytes(entry)?;
+    // SECURITY: fixed-width rows, prefix inside the tensor, input of the right width (CWE-125, CWE-190).
+    if rows == 0 || keep == 0 || keep > rows || x.len() != cols || bytes.len() % rows != 0 {
+        return Err(RuntimeError::Format(format!("row prefix does not fit '{tensor_name}'")));
+    }
+    let row_bytes = bytes.len() / rows;
+    let dtype = entry.dtype;
+    let run = |r: usize, b: &[u8], o: &mut [f32]| -> Result<()> {
+        match dtype {
+            NexusTensorDtype::Q8_0 => matvec_q8_0(r, cols, b, x, o)?,
+            NexusTensorDtype::Q4_0 => matvec_q4_0(r, cols, b, x, o)?,
+            _ => matvec_f16(r, cols, b, x, o)?,
+        }
+        Ok(())
+    };
+    let threads = crate::matvec_threads().clamp(1, crate::MATVEC_MAX_THREADS).min(keep);
+    let per = keep.div_ceil(threads);
+    std::thread::scope(|sc| -> Result<()> {
+        let mut handles = Vec::with_capacity(threads);
+        for (i, o) in out.chunks_mut(per).enumerate() {
+            let start = i * per;
+            let b = &bytes[start * row_bytes..(start + o.len()) * row_bytes];
+            let run = &run;
+            handles.push(sc.spawn(move || run(o.len(), b, o)));
+        }
+        for h in handles {
+            h.join().map_err(|_| RuntimeError::Format("row prefix worker panicked".into()))??;
+        }
+        Ok(())
+    })?;
+    Ok(true)
 }
 
 /// [`matvec_tensor`] with an explicit row-shard thread count (`1` = the serial reference path).
@@ -9434,6 +11193,13 @@ fn kquant_row_encoding(dtype: NexusTensorDtype) -> Option<crate::sharding::RowEn
 ///
 /// # Errors
 /// A kernel length check, or a dtype that is not one of the three.
+/// BSL-7: multi-item native K-quant kernels in batched matvecs; on unless `NEXUS_KQUANT_MULTI=0` (A/B; results are
+/// identical either way). Read once.
+fn k_multi_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_KQUANT_MULTI").as_deref(), Ok("0") | Ok("off")))
+}
+
 fn kquant_matvec(dtype: NexusTensorDtype, rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<()> {
     use nexus_ternary_kernels::kquant::{matvec_bf16, matvec_q4_k, matvec_q5_k, matvec_q6_k};
     match dtype {
@@ -9873,6 +11639,28 @@ pub fn matvec_tensor_batch(
                     r += n;
                     continue;
                 }
+            }
+            // BSL-7 (Basalt plan): native Q4_K / Q6_K rows (`NEXUS_KQUANT_NATIVE=1`) are decoded once for up to 8
+            // items; every item gets the bits of the one-item kernel. `None` = no AVX2: per-item loop below.
+            if matches!(dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K) && xs.len() > 1 && k_multi_enabled() {
+                let kind = if dtype == NexusTensorDtype::Q4_K { "Q4_K" } else { "Q6_K" };
+                for (xg, og) in xs
+                    .chunks(nexus_ternary_kernels::kquant::MULTI_MAX)
+                    .zip(outs_t.chunks_mut(nexus_ternary_kernels::kquant::MULTI_MAX))
+                {
+                    let mut dsts: Vec<&mut [f32]> = og.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
+                    match nexus_ternary_kernels::kquant::try_matvec_k_multi(kind, n, cols, d, xg, &mut dsts) {
+                        Some(res) => res?,
+                        None => {
+                            // A one-item tail (or no AVX2) runs the one-item kernel.
+                            for (x, o) in xg.iter().zip(dsts.iter_mut()) {
+                                kquant_matvec(dtype, n, cols, d, x, o)?;
+                            }
+                        }
+                    }
+                }
+                r += n;
+                continue;
             }
             for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
                 let dst = &mut o[r - row0..r - row0 + n];
@@ -10530,7 +12318,7 @@ mod lm_head_padding_tests {
 
 #[cfg(test)]
 mod mrope_tests {
-    use super::{mrope_apply, rope_apply, InferenceState, RopeSpec};
+    use super::{mrope_apply, rope_apply, InferenceState, RopeSpec, SsmLayerState, SsmTrail, MTP_TAP_MAX};
 
     fn spec() -> RopeSpec<'static> {
         RopeSpec {
@@ -10553,7 +12341,7 @@ mod mrope_tests {
     #[test]
     fn equal_positions_are_ordinary_rope() {
         let (mut a, mut b) = (input(), input());
-        mrope_apply(&mut a, 2, [7, 7, 7], [2, 3, 3], &spec()).unwrap();
+        mrope_apply(&mut a, 2, [7, 7, 7], [2, 3, 3], false, &spec()).unwrap();
         rope_apply(&mut b, 2, 7, &spec()).unwrap();
         assert_eq!(a, b);
     }
@@ -10563,7 +12351,7 @@ mod mrope_tests {
     fn sections_pick_their_axis() {
         let p = [3usize, 11, 20];
         let mut got = input();
-        mrope_apply(&mut got, 2, p, [2, 3, 3], &spec()).unwrap();
+        mrope_apply(&mut got, 2, p, [2, 3, 3], false, &spec()).unwrap();
         let by_axis: Vec<Vec<f32>> = p
             .iter()
             .map(|&q| {
@@ -10581,7 +12369,33 @@ mod mrope_tests {
             }
         }
         // Sections that do not cover the rotary pairs are refused (CWE-129).
-        assert!(mrope_apply(&mut input(), 2, p, [2, 3, 2], &spec()).is_err());
+        assert!(mrope_apply(&mut input(), 2, p, [2, 3, 2], false, &spec()).is_err());
+    }
+
+    /// PRC-18 Qwen3-VL interleaved M-RoPE: pair i takes h when i % 3 == 1 and i < 3 * h, w when i % 3 == 2 and
+    /// i < 3 * w, t otherwise (Hugging Face `apply_interleaved_mrope`).
+    #[test]
+    fn interleaved_sections_pick_their_axis() {
+        let p = [3usize, 11, 20];
+        let mut got = input();
+        mrope_apply(&mut got, 2, p, [4, 2, 2], true, &spec()).unwrap();
+        let by_axis: Vec<Vec<f32>> = p
+            .iter()
+            .map(|&q| {
+                let mut v = input();
+                rope_apply(&mut v, 2, q, &spec()).unwrap();
+                v
+            })
+            .collect();
+        // Pairs 0..8 with sections h = 2, w = 2: pair 1, 4 -> h; 2, 5 -> w; 0, 3, 6, 7 -> t.
+        let want = [0, 1, 2, 0, 1, 2, 0, 0];
+        for h in 0..2 {
+            for (i, &axis) in want.iter().enumerate() {
+                for k in [h * 16 + i, h * 16 + i + 8] {
+                    assert_eq!(got[k], by_axis[axis][k], "head {h} pair {i}");
+                }
+            }
+        }
     }
 
     /// The text-position shift after a picture is checked arithmetic.
@@ -10598,14 +12412,70 @@ mod mrope_tests {
             adapter: None,
             rope_shift: -5,
             mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
+            deepstack_block: None,
             ple: None,
+            altup: None,
             gate: None,
             gate_profile: None,
+            expert_offload: None,
+            ssm_trail: None,
+            hidden_tap: None,
+            in_chain: false,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());
         assert_eq!(st.mrope_pos(11), Some([10, 10, 11]));
         assert_eq!(st.mrope_pos(12), None);
         assert_eq!(st.mrope_pos(9), None);
+    }
+
+    /// BSL-4 step 2a: the trail records only positions inside its window and layer positions inside the state.
+    #[test]
+    fn ssm_trail_records_only_inside_its_window() {
+        let st = SsmLayerState::new(4, 2, 3).unwrap();
+        let mut t = SsmTrail { from: 10, upto: 12, at: Default::default() };
+        t.record(9, 0, 2, &st); // before the window
+        t.record(12, 0, 2, &st); // the last draft: never needed
+        t.record(10, 5, 2, &st); // layer outside the state
+        assert!(t.at.is_empty());
+        t.record(10, 1, 2, &st);
+        t.record(11, 0, 2, &st);
+        assert_eq!(t.at.len(), 2);
+        assert!(t.at[&10][0].is_none() && t.at[&10][1].is_some());
+    }
+
+    /// BSL-4 step 2b: the hidden tap keeps at most `MTP_TAP_MAX` rows, dropping the oldest, and is a no-op when off.
+    #[test]
+    fn hidden_tap_is_bounded_and_off_by_default() {
+        let mut st = InferenceState {
+            kv_caches: Vec::new(),
+            ssm_states: Vec::new(),
+            experts_evaluated: 0,
+            experts_skipped: 0,
+            tokens_processed: 0,
+            gpu_q8_matvecs: 0,
+            cpu_matvecs: 0,
+            adapter: None,
+            rope_shift: 0,
+            mrope_block: None,
+            deepstack_block: None,
+            ple: None,
+            altup: None,
+            gate: None,
+            gate_profile: None,
+            expert_offload: None,
+            ssm_trail: None,
+            hidden_tap: None,
+            in_chain: false,
+        };
+        st.tap_hidden(0, &[1.0]);
+        assert!(st.hidden_tap.is_none());
+        st.hidden_tap = Some(Default::default());
+        for p in 0..MTP_TAP_MAX + 5 {
+            st.tap_hidden(p, &[p as f32]);
+        }
+        let tap = st.hidden_tap.as_ref().unwrap();
+        assert_eq!(tap.len(), MTP_TAP_MAX);
+        assert_eq!(tap.front().unwrap().0, 5);
     }
 }

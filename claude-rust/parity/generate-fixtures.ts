@@ -106,7 +106,39 @@ function replay(name: string, outKey: string) {
 }
 const frozenCleanText = replay("cleanText", "output");
 const frozenQuote = replay("quote", "output");
-const frozenDescribe = replay("describe", "request");
+const frozenDescribeRaw = replay("describe", "request");
+
+/**
+ * Config keys added after the Electron answers were frozen, with the default the frozen answers implied.
+ * `privacy.allowMatureModels` (2026-12-13, D10 switchable mature-content default): the frozen cases all ran with
+ * it off, so it is removed from the input before the frozen comparison and put back (off) into every config the
+ * frozen answer carries. A case with the key on would differ from the frozen input and stop the generator.
+ */
+function dropAddedKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(dropAddedKeys);
+  if (!v || typeof v !== "object") return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (k === "privacy" && x && typeof x === "object" && (x as Record<string, unknown>).allowMatureModels === false) {
+      const { allowMatureModels: _drop, ...rest } = x as Record<string, unknown>;
+      out[k] = rest;
+    } else out[k] = dropAddedKeys(x);
+  }
+  return out;
+}
+function addAddedKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(addAddedKeys);
+  if (!v || typeof v !== "object") return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (k === "privacy" && x && typeof x === "object" && "allowUpdateChecks" in (x as object) && !("allowMatureModels" in (x as object))) {
+      out[k] = { ...(x as Record<string, unknown>), allowMatureModels: false };
+    } else out[k] = addAddedKeys(x);
+  }
+  return out;
+}
+const frozenDescribe = (input: Record<string, unknown>) =>
+  addAddedKeys(frozenDescribeRaw(dropAddedKeys(input) as Record<string, unknown>));
 const frozenNoProxy = replay("noProxy", "output");
 const frozenChildEnv = replay("childEnv", "env");
 
@@ -213,7 +245,7 @@ function partialConfig(invalid: number): Record<string, unknown> {
   if (chance(0.2)) c.modelRoots = Array.from({ length: int(4) }, () => pick(ROOTS));
   if (chance(0.2)) c.appearance = { theme: pick(["system", "light", "dark", "blue"]), density: pick(["comfortable", "compact"]), reduceMotion: chance(0.5) };
   if (chance(0.3)) c.chat = { defaultModel: pick(MODELS), temperature: pick([0, 0.7, 1, 2, 1.25, 2.5, -1]), showReceipts: chance(0.5), keepHistory: chance(0.5) };
-  if (chance(0.2)) c.privacy = { allowCatalogSearch: chance(0.5), allowUpdateChecks: chance(0.5) };
+  if (chance(0.2)) c.privacy = { allowCatalogSearch: chance(0.5), allowUpdateChecks: chance(0.5), allowMatureModels: false };
   if (chance(0.15)) c.shortcuts = { quickAsk: chance(0.3) ? null : pick(SHORTCUTS) };
   if (chance(0.35)) {
     const servers = Array.from({ length: int(3) }, (_, i) => serverInput(i));
@@ -381,6 +413,27 @@ out.validateConfig = configInputs.map((input) => {
   const r = validateConfig(input);
   return r.ok ? { input, ok: true, config: r.config } : { input, ok: false, error: r.error };
 });
+// NTI-86 "Ask me first" (after the Electron freeze; literal inputs only, so the seeded cases above are unchanged):
+// names not allowed or in another case are dropped, the list keeps allowedTools order, an empty list is left out.
+const ASK_MCP = {
+  servers: [{ name: "fs", type: "sse", url: "http://127.0.0.1:1/sse" }],
+  allowedTools: ["fs:read", "fs:write_file", "fs:rm"],
+  toolPolicies: { "fs:read": "readonly", "fs:write_file": "write", "fs:rm": "destructive" },
+};
+const ASK_INPUTS: unknown[] = [
+  { mcp: { ...ASK_MCP, approvalTools: ["fs:rm", "fs:write_file", "fs:gone", "FS:READ"] } },
+  { mcp: { ...ASK_MCP, approvalTools: [] } },
+  { mcp: { ...ASK_MCP, approvalTools: "fs:rm" } },
+  { mcp: { ...ASK_MCP, approvalTools: [5] } },
+  { mcp: { ...ASK_MCP, approvalTools: ["x".repeat(194)] } },
+  { mcp: { ...ASK_MCP, approvalTools: Array.from({ length: 513 }, () => "fs:rm") } },
+  { mcp: { ...ASK_MCP, approvalTools: Array.from({ length: 512 }, () => "fs:rm") } },
+  { mcp: { approvalTools: ["fs:rm"] } },
+];
+for (const input of ASK_INPUTS) {
+  const r = validateConfig(input);
+  out.validateConfig.push(r.ok ? { input, ok: true, config: r.config } : { input, ok: false, error: r.error });
+}
 out.parseConfigJson = ["{", "", "null", '{"version":1}', "[]", '{"a":1}  ', `{"pad":"${"x".repeat(64 * 1024)}"}`, `{"pad":"${"x".repeat(64 * 1024 - 10)}"}`, '\ufeff{}', '{"chat":{"temperature":1e400}}'].map((text) => {
   const r = parseConfigJson(text);
   return r.ok ? { text, ok: true, config: r.config } : { text, ok: false, error: r.error };
@@ -398,6 +451,24 @@ for (let i = 0; validConfigs.length < 70 && i < 2000; i++) {
 // Inputs of valid configs are stored as their full validated JSON, so Rust validates exactly the same document.
 const pairs = Array.from({ length: 90 }, () => [pick(validConfigs), pick(validConfigs)] as const);
 out.configChanges = pairs.map(([prev, next]) => ({ prev, next, changes: configChanges(prev, next) }));
+// NTI-86: turning "Ask me first" on and off (off for a tool that stays allowed is confirmed).
+const askOf = (approvalTools: string[]) => {
+  const r = validateConfig({ ...frozenEraDefault(), mcp: { ...ASK_MCP, approvalTools } });
+  if (!r.ok) throw new Error(r.error);
+  return r.config;
+};
+for (const [a, b] of [[[], ["fs:rm"]], [["fs:rm", "fs:write_file"], ["fs:rm"]], [["fs:rm"], []], [["fs:read"], ["fs:write_file"]]] as const) {
+  const prev = askOf([...a]);
+  const next = askOf([...b]);
+  out.configChanges.push({ prev, next, changes: configChanges(prev, next) });
+}
+{
+  // A tool that leaves the allowed list leaves "Ask me first" too: only "no longer allowed" is listed.
+  const prev = askOf(["fs:rm"]);
+  const r = validateConfig({ ...frozenEraDefault(), mcp: { ...ASK_MCP, allowedTools: ["fs:read"], approvalTools: ["fs:rm"] } });
+  if (!r.ok) throw new Error(r.error);
+  out.configChanges.push({ prev, next: r.config, changes: configChanges(prev, r.config) });
+}
 
 // Endpoints.
 const BODY_SAMPLES: unknown[] = [
@@ -427,6 +498,12 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "r9BenchStart",
   "r9BenchStop",
   "dbTelemetryRecent",
+  // ARTEX agent-security panel (ARX-10, 2026-12-12): /v1/nexus/artex/* on the proxy; core/src/describe.rs tests the
+  // approval wording for the sensitive artexCreateEngagement.
+  "artexStatus",
+  "artexHealth",
+  "artexCreateEngagement",
+  "artexFindings",
   "modelWarm",
   "metricsTokens",
   "sessionRootGet",
@@ -513,6 +590,14 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "p2pGatewayKeyUpdate",
   "p2pGatewayKeyDelete",
   "p2pGatewayJoinFile",
+  "p2pAccountStatus",
+  "p2pAccountBegin",
+  "p2pAccountCancel",
+  "p2pAccountSignOut",
+  "p2pAccountSessions",
+  "p2pAccountEndSession",
+  "p2pFilesList",
+  "p2pSplitStatus",
   "toolShareStatus",
   "toolShareLocalTools",
   "toolShareStart",
@@ -550,9 +635,17 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "embodbStatus",
   "embodbTools",
   "embodbConfigSet",
+  "nxdbConfig",
+  "nxdbConfigSet",
+  "nxdbList",
+  "nxdbContext",
   "telemetryRecent",
   "firingRecent",
   "firingCapture",
+  // Media safety rules card (2026-12-13, child-safety broad screen switch): core/src/describe.rs tests the approval
+  // wording of the sensitive mediaSafeguardsToggle.
+  "mediaSafeguardsGet",
+  "mediaSafeguardsToggle",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -576,6 +669,9 @@ const POST_FREEZE_BODIES: unknown[] = [
   { enabled: true, allow_write: true, path: "../x" }, { allow_write: true }, { enabled: "yes" },
   { op: "learn", learn: { url: "https://docs.example.org/", requested_by: "me", catdb: "notes", insecure_allow_private_hosts: ["10.0.0.1"] }, path: "/x" },
   { op: "learn", learn: ["https://e.org/"] }, { op: "suggest", text: "learn this site https://e.org/" }, { op: "forget", site_id: 3, forget_passages: true },
+  // NTI-11 follow-up: render_javascript passes through (the runtime decides); a non-boolean is passed as-is and refused there.
+  { op: "learn", learn: { url: "https://app.example.org/", requested_by: "me", catdb: "notes", render_javascript: true, renderer: "/bin/sh" } },
+  { op: "learn", learn: { url: "https://app.example.org/", requested_by: "me", catdb: "notes", render_javascript: "yes" } },
   { op: "import", bundle: {} }, { op: "export", site_id: 1 }, { op: "tick" }, { op: "LEARN" },
   { enabled: true, refresh_days: 7, insecure_allow_private_hosts: ["10.0.0.1"], use_system_proxy: true, trusted_bundle_keys: ["ab"] },
   // Live telemetry bodies: a valid filter and cursor, no filter, refused filters (upper case, space, too long, too
@@ -586,6 +682,17 @@ const POST_FREEZE_BODIES: unknown[] = [
   { topics: "mesh.sync", after: "9" }, { topics: "mesh.sync", after: 2 ** 53 },
   // Neural firing bodies (CAP-114): booleans pass, anything else for `enabled` is refused; extra keys are dropped.
   { enabled: false }, { enabled: "true" }, { enabled: 1 }, { enabled: true, after: 5, path: "/etc/passwd" },
+  // Media safety rule bodies: the switchable broad screen, the locked core (the runtime refuses it, the bridge passes
+  // it), refused ids (traversal, upper case, no ms- prefix, too long, non-string) and extra keys that must be dropped.
+  { rule_id: "ms-child-safety-broad-screen", enabled: false }, { rule_id: "ms-child-safety-broad-screen", enabled: true, path: "/x" },
+  { rule_id: "ms-child-safety-block", enabled: false }, { rule_id: "ms-../etc", enabled: false }, { rule_id: "MS-X", enabled: true },
+  { rule_id: "child-safety", enabled: false }, { rule_id: `ms-${"a".repeat(61)}`, enabled: false }, { rule_id: ["ms-x"], enabled: false },
+  // NXDB bodies (NXDB-39b): a patch with stores whose extra keys must be dropped, a switch alone (no `stores`), refused
+  // store lists (not a list, a non-object entry, a nested list, null, 65 entries), and a preview with an extra path.
+  { enabled: true, budget_tokens: 512, stores: [{ name: "wiki", path: "/s/wiki", model: "qwen", extra: "/etc" }], extra: 1 },
+  { auto_bound: false }, { stores: [] }, { stores: "wiki" }, { stores: [1] }, { stores: [["wiki"]] }, { stores: [null] },
+  { stores: Array.from({ length: 65 }, (_, i) => ({ name: `s${i}`, path: "/s" })) },
+  { store: "wiki", question: "Who is Edwin Towler?", path: "/etc/passwd" },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {
@@ -704,6 +811,22 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
     const token = pick(["t".repeat(64), "short", "ü".repeat(16), undefined]);
     const result = buildLaunchPlan(r.config, service, paths, preview ? {} : { gatewayToken: token, resolveSecret: (n) => SECRET_VALUES[n] ?? null }, preview);
     launchCases.push({ config: r.config, service, paths, preview, token: token ?? null, result });
+  }
+}
+// NTI-86 launch cases (fixed values, no seeded choices): the hold list and approver token go to the gateway, the
+// destructive grant to the proxy; a missing, short or reused approver token stops the launch.
+{
+  const r = validateConfig({ services: { gateway: { enabled: true } }, mcp: { ...ASK_MCP, approvalTools: ["fs:rm", "fs:write_file"] } });
+  if (!r.ok) throw new Error(r.error);
+  const paths = PATHS[0];
+  const gatewayToken = "t".repeat(64);
+  for (const service of ["proxy", "gateway"] as const) {
+    for (const approverToken of ["a".repeat(64), undefined, "short", gatewayToken]) {
+      for (const preview of [false, true]) {
+        const result = buildLaunchPlan(r.config, service, paths, preview ? {} : { gatewayToken, approverToken, resolveSecret: (n) => SECRET_VALUES[n] ?? null }, preview);
+        launchCases.push({ config: r.config, service, paths, preview, token: gatewayToken, approverToken: approverToken ?? null, result });
+      }
+    }
   }
 }
 out.launch = launchCases;

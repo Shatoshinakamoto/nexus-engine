@@ -61,8 +61,12 @@ use sha2::{Digest, Sha256};
 use crate::media_signing::SigningKey;
 use crate::native_io::{decode, Dt, StSource};
 
-/// Domain-separation prefix of the signed manifest bytes.
+/// Domain-separation prefix of the signed manifest bytes (format v1, Ed25519 only).
 pub const SIG_PREFIX: &[u8] = b"NEXUS-NXU-V1\n";
+/// Domain-separation prefix of the signed manifest bytes in format v2 (hybrid Ed25519 + ML-DSA-65, NTI-91). A
+/// different prefix per version means a v2 signature can never be replayed as a v1 file with the post-quantum
+/// fields stripped (downgrade protection, CWE-757).
+pub const SIG_PREFIX_V2: &[u8] = b"NEXUS-NXU-V2\n";
 /// Domain-separation prefix of the body digest.
 pub const BODY_PREFIX: &[u8] = b"NXU-BODY-V1\n";
 /// Largest accepted safetensors header (bytes). Sized so an update with `MAX_TARGETS` targets under long names fits
@@ -123,6 +127,8 @@ pub enum Refusal {
     /// The policy requires differential privacy and the update does not
     /// claim it, or claims a larger epsilon than allowed (NT-06).
     DpRequired,
+    /// The policy requires a post-quantum (ML-DSA-65) signature and the file is format v1 (NTI-91).
+    PqRequired,
 }
 
 impl Refusal {
@@ -152,6 +158,7 @@ impl Refusal {
             Refusal::NormTooLarge => "norm_too_large",
             Refusal::BaseUnreadable => "base_unreadable",
             Refusal::DpRequired => "dp_required",
+            Refusal::PqRequired => "pq_required",
         }
     }
 }
@@ -289,7 +296,19 @@ pub struct Manifest {
     pub expires_at: i64,
     /// Ed25519 signature, 128 lowercase hex.
     pub sig: String,
+    /// v2 only (NTI-91): post-quantum algorithm, always `ml-dsa-65`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_alg: Option<String>,
+    /// v2 only: signer's ML-DSA-65 public key, 3,904 lowercase hex. Covered by BOTH signatures.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_peer: Option<String>,
+    /// v2 only: ML-DSA-65 signature, 6,618 lowercase hex, over the same bytes as `sig`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_sig: Option<String>,
 }
+
+/// Extra manifest keys of format v2 (hybrid signatures, NTI-91).
+const MANIFEST_KEYS_V2_EXTRA: [&str; 3] = ["pq_alg", "pq_peer", "pq_sig"];
 
 const MANIFEST_KEYS: [&str; 13] = [
     "alpha_milli",
@@ -415,8 +434,27 @@ fn lora_names(target: &str) -> Option<(String, String)> {
 
 /// Checks every manifest field's range (design section 5.2).
 fn check_manifest(m: &Manifest) -> Result<(), Refusal> {
-    if m.v != 1 {
-        return Err(Refusal::UnsupportedVersion);
+    // SECURITY (NTI-91): v1 = Ed25519 only, v2 = hybrid Ed25519 + ML-DSA-65; anything else is refused. The
+    // post-quantum fields must be absent in v1 and exactly shaped in v2 (CWE-20).
+    match m.v {
+        1 => {
+            if m.pq_alg.is_some() || m.pq_peer.is_some() || m.pq_sig.is_some() {
+                return Err(Refusal::ManifestInvalid);
+            }
+        }
+        2 => {
+            let ok = m.pq_alg.as_deref() == Some(crate::pq_signing::ALG)
+                && m.pq_peer
+                    .as_deref()
+                    .is_some_and(crate::pq_signing::is_public_key_hex)
+                && m.pq_sig
+                    .as_deref()
+                    .is_some_and(crate::pq_signing::is_signature_hex);
+            if !ok {
+                return Err(Refusal::ManifestInvalid);
+            }
+        }
+        _ => return Err(Refusal::UnsupportedVersion),
     }
     let ok = m.kind == "lora_delta"
         && is_hex(&m.base.sha256, 64)
@@ -449,13 +487,20 @@ fn check_manifest(m: &Manifest) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// The exact bytes the signature covers: prefix + canonical manifest without `sig`.
+/// The exact bytes the signatures cover: the version's prefix + canonical manifest without `sig` (and, in v2,
+/// without `pq_sig`). In v2 both the Ed25519 and the ML-DSA-65 signature cover these same bytes, which include
+/// `peer`, `pq_alg` and `pq_peer`, so each signature binds the other key (no key substitution).
 fn signed_bytes(manifest_value: &Value) -> Result<Vec<u8>, Refusal> {
     let mut v = manifest_value.clone();
-    v.as_object_mut()
-        .ok_or(Refusal::ManifestInvalid)?
-        .remove("sig");
-    let mut out = SIG_PREFIX.to_vec();
+    let prefix = match v.get("v").and_then(Value::as_u64) {
+        Some(1) => SIG_PREFIX,
+        Some(2) => SIG_PREFIX_V2,
+        _ => return Err(Refusal::UnsupportedVersion),
+    };
+    let obj = v.as_object_mut().ok_or(Refusal::ManifestInvalid)?;
+    obj.remove("sig");
+    obj.remove("pq_sig");
+    let mut out = prefix.to_vec();
     out.extend_from_slice(canonical(&v)?.as_bytes());
     Ok(out)
 }
@@ -491,6 +536,8 @@ pub struct ParsedUpdate {
     pub update_id: String,
     /// Signer's key id.
     pub key_id: String,
+    /// v2 only: key id of the signer's ML-DSA-65 key (NTI-91).
+    pub pq_key_id: Option<String>,
     pub tensors: BTreeMap<String, NxuTensor>,
     data_offset: usize,
 }
@@ -509,6 +556,13 @@ pub struct VerifyPolicy {
     /// claim is the signer's: it filters honest peers' non-private updates,
     /// it cannot prove a malicious peer trained privately.
     pub max_dp_epsilon: Option<f64>,
+    /// NTI-91: refuse files without a valid post-quantum (ML-DSA-65) signature, i.e. format v1
+    /// (`pq_required`). Off by default so every existing v1 file keeps verifying.
+    pub require_pq: bool,
+    /// NTI-91: when set, only v2 files whose ML-DSA-65 public key has one of these SHA-256 digests (64 hex) are
+    /// accepted (`peer_not_trusted`); implies `require_pq`. Pinning the post-quantum key as well as the Ed25519
+    /// key is what keeps a trusted-peers list safe once Ed25519 can be forged.
+    pub trusted_pq_keys: Option<BTreeSet<String>>,
     /// Current time, unix seconds.
     pub now: i64,
 }
@@ -522,6 +576,8 @@ impl VerifyPolicy {
             banned_peers: BTreeSet::new(),
             trusted_peers: None,
             max_dp_epsilon: None,
+            require_pq: false,
+            trusted_pq_keys: None,
             now,
         }
     }
@@ -592,6 +648,8 @@ pub fn parse_and_authenticate(
         return Err(Refusal::ManifestMissing);
     }
     let manifest_text = meta["nxu"].as_str().ok_or(Refusal::ManifestMissing)?;
+    // SECURITY: the v2 manifest is about 10.6 KB longer (ML-DSA-65 key + signature); the header cap above
+    // (512 KiB) already bounds it before parsing (CWE-400).
 
     let data = &bytes[hend..];
     let mut names: Vec<&String> = obj
@@ -663,10 +721,21 @@ pub fn parse_and_authenticate(
         Refusal::Malformed => Refusal::ManifestInvalid,
         other => other,
     })?;
-    if !exact_keys(&mv, &MANIFEST_KEYS)
-        || !exact_keys(&mv["base"], &BASE_KEYS)
-        || !exact_keys(&mv["stats"], &STATS_KEYS)
-    {
+    // SECURITY: exact key set per format version (CWE-20): v1 = 13 keys, v2 = those + pq_alg/pq_peer/pq_sig.
+    let keys_ok = match mv.get("v").and_then(Value::as_u64) {
+        Some(2) => {
+            let all: Vec<&str> = MANIFEST_KEYS
+                .iter()
+                .chain(MANIFEST_KEYS_V2_EXTRA.iter())
+                .copied()
+                .collect();
+            exact_keys(&mv, &all)
+        }
+        Some(1) => exact_keys(&mv, &MANIFEST_KEYS),
+        Some(_) => return Err(Refusal::UnsupportedVersion),
+        None => false,
+    };
+    if !keys_ok || !exact_keys(&mv["base"], &BASE_KEYS) || !exact_keys(&mv["stats"], &STATS_KEYS) {
         return Err(Refusal::ManifestInvalid);
     }
     let manifest: Manifest =
@@ -680,6 +749,19 @@ pub fn parse_and_authenticate(
     UnparsedPublicKey::new(&ED25519, &public)
         .verify(&msg, &sig)
         .map_err(|_| Refusal::BadSignature)?;
+    // SECURITY (NTI-91): hybrid AND-composition: a v2 file is accepted only if the ML-DSA-65 signature over the
+    // same bytes ALSO verifies, so forging it needs both Ed25519 and ML-DSA-65 broken (FIPS 204, CWE-347).
+    let mut pq_key_id = None;
+    if manifest.v == 2 {
+        let (Some(pq_pk), Some(pq_sig)) = (manifest.pq_peer.as_deref(), manifest.pq_sig.as_deref())
+        else {
+            return Err(Refusal::ManifestInvalid);
+        };
+        if !crate::pq_signing::verify_hex(pq_pk, &msg, pq_sig) {
+            return Err(Refusal::BadSignature);
+        }
+        pq_key_id = Some(crate::pq_signing::key_id_hex(pq_pk));
+    }
     if policy.now.saturating_add(CLOCK_SKEW_S) < manifest.issued_at {
         return Err(Refusal::NotYetValid);
     }
@@ -692,6 +774,20 @@ pub fn parse_and_authenticate(
     }
     if let Some(trusted) = &policy.trusted_peers {
         if !trusted.contains(&manifest.peer) {
+            return Err(Refusal::PeerNotTrusted);
+        }
+    }
+    // NTI-91: post-quantum policy. Old (v1) files are refused only when the node asks for it.
+    if (policy.require_pq || policy.trusted_pq_keys.is_some()) && manifest.v != 2 {
+        return Err(Refusal::PqRequired);
+    }
+    if let Some(pins) = &policy.trusted_pq_keys {
+        let digest = manifest
+            .pq_peer
+            .as_deref()
+            .and_then(|h| hex::decode(h).ok())
+            .map(|raw| sha256_hex(&raw));
+        if !digest.is_some_and(|d| pins.contains(&d)) {
             return Err(Refusal::PeerNotTrusted);
         }
     }
@@ -718,6 +814,7 @@ pub fn parse_and_authenticate(
 
     Ok(ParsedUpdate {
         key_id: key_id(&manifest.peer),
+        pq_key_id,
         manifest,
         update_id: sha256_hex(bytes),
         tensors,
@@ -809,6 +906,9 @@ impl BaseView for SafetensorsBase {
 pub struct VerifiedUpdate {
     pub update_id: String,
     pub key_id: String,
+    /// v2 only (NTI-91): key id of the ML-DSA-65 key that also signed the update.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pq_key_id: Option<String>,
     pub manifest: Manifest,
     /// Per target: `||(alpha/r)·B·A||_F / ||W||_F`.
     pub rel_norms: BTreeMap<String, f64>,
@@ -917,6 +1017,7 @@ pub fn check_against_base(
     Ok(VerifiedUpdate {
         update_id: parsed.update_id.clone(),
         key_id: parsed.key_id.clone(),
+        pq_key_id: parsed.pq_key_id.clone(),
         manifest: m.clone(),
         rel_norms,
     })
@@ -1110,6 +1211,23 @@ pub fn default_key_path() -> Option<PathBuf> {
     Some(policy.parent()?.join(KEY_DIR).join(KEY_FILE))
 }
 
+/// Loads this installation's `.nxu` signing key: the Ed25519 key at `path` plus its ML-DSA-65 companion
+/// (`mldsa65.pk8` in the same folder), each created on first use (NTI-91). Files signed with the result are
+/// format v2 (hybrid).
+///
+/// # Errors
+/// Fixed codes from either key loader; a damaged key file is never replaced.
+///
+/// # Security
+/// Both keys owner-only (0600 files, 0700 folder when created; CWE-732, NIST SC-12).
+pub fn load_update_key(path: &Path) -> Result<SigningKey, String> {
+    let ed = SigningKey::load_or_create_at(path)?;
+    let pq = crate::pq_signing::PqSigningKey::load_or_create_at(
+        &crate::pq_signing::key_path_beside(path),
+    )?;
+    Ok(ed.with_pq(pq))
+}
+
 /// Strips the PEFT `base_model.model.` prefix so adapter names match base names.
 pub fn normalise_adapter_name(name: &str) -> &str {
     name.strip_prefix("base_model.model.").unwrap_or(name)
@@ -1205,8 +1323,10 @@ pub fn build_update(
     let table = Value::Object(table);
     let body = body_digest(&table, &data).map_err(|e| e.to_string())?;
 
+    // NTI-91: a key with an ML-DSA-65 companion writes format v2 (hybrid); a plain Ed25519 key writes v1.
+    let pq = key.pq();
     let mut manifest = serde_json::json!({
-        "v": 1,
+        "v": if pq.is_some() { 2 } else { 1 },
         "kind": "lora_delta",
         "base": {"sha256": req.base.sha256, "arch": req.base.arch, "params": req.base.params},
         "targets": targets.iter().collect::<Vec<_>>(),
@@ -1225,8 +1345,24 @@ pub fn build_update(
         "expires_at": req.issued_at.saturating_add(req.lifetime_s),
         "sig": "0".repeat(128),
     });
+    if let Some(pq) = pq {
+        let obj = manifest.as_object_mut().ok_or("internal manifest error")?;
+        obj.insert(
+            "pq_alg".into(),
+            Value::String(crate::pq_signing::ALG.into()),
+        );
+        obj.insert("pq_peer".into(), Value::String(pq.public_key_hex()));
+        obj.insert(
+            "pq_sig".into(),
+            Value::String("0".repeat(crate::pq_signing::SIGNATURE_BYTES * 2)),
+        );
+    }
     let msg = signed_bytes(&manifest).map_err(|e| e.to_string())?;
     manifest["sig"] = Value::String(key.sign(&msg).sig);
+    if let Some(pq) = pq {
+        // SECURITY: both signatures over the identical domain-separated bytes (hybrid AND-composition).
+        manifest["pq_sig"] = Value::String(pq.sign_hex(&msg)?);
+    }
     let parsed: Manifest =
         serde_json::from_value(manifest.clone()).map_err(|_| "internal manifest error")?;
     check_manifest(&parsed).map_err(|e| e.to_string())?;
@@ -1283,7 +1419,10 @@ pub fn write_update_file(out: &Path, bytes: &[u8]) -> Result<(), String> {
     let part = PathBuf::from(format!("{}.part", out.display()));
     // DRV-15: the job's drive write guard (floor, slowdown pause, throttle), if it entered one; the floor is
     // checked before the .part file exists so a refusal leaves nothing behind (CWE-400, CWE-459).
-    let dir = out.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+    let dir = out
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."));
     nexus_ollama::write_guard::check_scope_floor(&dir, bytes.len() as u64)
         .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
     let res = (|| -> Result<(), String> {
@@ -1297,7 +1436,8 @@ pub fn write_update_file(out: &Path, bytes: &[u8]) -> Result<(), String> {
         let mut f = nexus_ollama::write_guard::GuardedWrite::new(f, Some(&dir));
         f.write_all(bytes)
             .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
-        f.flush().map_err(|e| crate::grow_native::guarded_write_err(&e))?;
+        f.flush()
+            .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         drop(f);
         // SECURITY: hard_link fails when `out` exists, so an existing file is
         // never replaced and there is no check-then-rename race (CWE-367).
@@ -1441,8 +1581,10 @@ mod tests {
             m["body_sha256"] = Value::String(body_digest(&h, &data).unwrap());
         }
         if m.get("sig").is_some() {
-            let msg = signed_bytes(&m).unwrap();
-            m["sig"] = Value::String(k.sign(&msg).sig);
+            // An unknown version has no signed form; leave the old signature (the version check refuses it first).
+            if let Ok(msg) = signed_bytes(&m) {
+                m["sig"] = Value::String(k.sign(&msg).sig);
+            }
         }
         h.as_object_mut().unwrap().insert(
             "__metadata__".into(),
@@ -1662,6 +1804,11 @@ mod tests {
         );
         assert_eq!(
             refusal(&forge(&k, |_, m, _| m["v"] = serde_json::json!(2))),
+            // NTI-91: v2 exists now; a v2 manifest without the post-quantum fields has the wrong key set.
+            Refusal::ManifestInvalid
+        );
+        assert_eq!(
+            refusal(&forge(&k, |_, m, _| m["v"] = serde_json::json!(3))),
             Refusal::UnsupportedVersion
         );
         assert_eq!(
@@ -1796,9 +1943,23 @@ mod tests {
         let k = key("maxtargets");
         let mut t = Vec::new();
         for i in 0..MAX_TARGETS {
-            let stem = format!("model.layers.{}.mlp.shared_experts.experts_block_{:04}.gate_proj", i / 16, i);
-            t.push(AdapterTensor { name: format!("{stem}.lora_A.weight"), dtype: Dt::Bf16, shape: vec![1, 2], data: vec![0; 4] });
-            t.push(AdapterTensor { name: format!("{stem}.lora_B.weight"), dtype: Dt::Bf16, shape: vec![2, 1], data: vec![0; 4] });
+            let stem = format!(
+                "model.layers.{}.mlp.shared_experts.experts_block_{:04}.gate_proj",
+                i / 16,
+                i
+            );
+            t.push(AdapterTensor {
+                name: format!("{stem}.lora_A.weight"),
+                dtype: Dt::Bf16,
+                shape: vec![1, 2],
+                data: vec![0; 4],
+            });
+            t.push(AdapterTensor {
+                name: format!("{stem}.lora_B.weight"),
+                dtype: Dt::Bf16,
+                shape: vec![2, 1],
+                data: vec![0; 4],
+            });
         }
         let bytes = build_update(&k, &t, &req()).unwrap();
         let hlen = u64::from_le_bytes(bytes[..8].try_into().unwrap());
@@ -1954,10 +2115,16 @@ mod tests {
         // DRV-15: under a drive write guard whose floor cannot be met, nothing is written, not even a .part.
         {
             use nexus_ollama::write_guard::{enter_scope, WriteGuard, WriteGuardConfig};
-            let g = WriteGuard::new(WriteGuardConfig { min_free_bytes: Some(64 << 40), ..Default::default() }).unwrap();
+            let g = WriteGuard::new(WriteGuardConfig {
+                min_free_bytes: Some(64 << 40),
+                ..Default::default()
+            })
+            .unwrap();
             let _scope = enter_scope(std::sync::Arc::new(g));
             let refused = d.join("refused.nxu");
-            assert!(write_update_file(&refused, &bytes).unwrap_err().starts_with("disk-floor:"));
+            assert!(write_update_file(&refused, &bytes)
+                .unwrap_err()
+                .starts_with("disk-floor:"));
             assert!(!refused.exists());
             assert!(!d.join("refused.nxu.part").exists());
         }
@@ -1970,6 +2137,210 @@ mod tests {
         // A standard safetensors reader can open the .nxu (it is a normal safetensors file).
         let st = StSource::open(&out).unwrap();
         assert_eq!(st.names().len(), 4);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // -------------------------------------------------------------------------
+    // NTI-91: hybrid Ed25519 + ML-DSA-65 (format v2)
+    // -------------------------------------------------------------------------
+
+    use crate::pq_signing::PqSigningKey;
+
+    fn hybrid_key(tag: &str) -> SigningKey {
+        key(tag).with_pq(PqSigningKey::generate().unwrap())
+    }
+
+    /// Re-wraps an edited manifest into a file WITHOUT re-signing anything (an attacker without the keys).
+    fn rewrap(bytes: &[u8], edit: impl FnOnce(&mut Value)) -> Vec<u8> {
+        let (mut h, data) = split(bytes);
+        let mut m: Value =
+            serde_json::from_str(h["__metadata__"]["nxu"].as_str().unwrap()).unwrap();
+        edit(&mut m);
+        h["__metadata__"] = serde_json::json!({"nxu": canonical(&m).unwrap()});
+        assemble(&canonical(&h).unwrap(), &data)
+    }
+
+    fn manifest_of(bytes: &[u8]) -> Value {
+        let (h, _) = split(bytes);
+        serde_json::from_str(h["__metadata__"]["nxu"].as_str().unwrap()).unwrap()
+    }
+
+    fn flip_hex(s: &str, at: usize) -> String {
+        let mut b = s.as_bytes().to_vec();
+        b[at] = if b[at] == b'0' { b'1' } else { b'0' };
+        String::from_utf8(b).unwrap()
+    }
+
+    #[test]
+    fn hybrid_v2_round_trips_and_both_signatures_are_present() {
+        let k = hybrid_key("pq_rt");
+        let bytes = good(&k);
+        let v = verify(&bytes, &base(), &VerifyPolicy::at(NOW)).unwrap();
+        assert_eq!(v.manifest.v, 2);
+        assert_eq!(v.manifest.pq_alg.as_deref(), Some("ml-dsa-65"));
+        assert_eq!(
+            v.manifest.pq_peer.as_deref(),
+            Some(k.pq().unwrap().public_key_hex().as_str())
+        );
+        assert_eq!(
+            v.pq_key_id.as_deref(),
+            Some(k.pq().unwrap().key_id().as_str())
+        );
+        assert_eq!(v.key_id, k.key_id());
+        // Size cost: ML-DSA-65 key + signature (1,952 + 3,309 bytes) as hex, about 10.5 KB of header.
+        let grown = bytes.len() - good(&key("pq_rt_v1")).len();
+        assert!((10_400..10_800).contains(&grown), "grew by {grown}");
+        // The same file also passes when the node requires post-quantum signatures.
+        let mut p = VerifyPolicy::at(NOW);
+        p.require_pq = true;
+        assert!(verify(&bytes, &base(), &p).is_ok());
+    }
+
+    #[test]
+    fn old_v1_files_still_verify_unless_pq_is_required() {
+        let bytes = good(&key("pq_v1"));
+        assert_eq!(
+            verify(&bytes, &base(), &VerifyPolicy::at(NOW))
+                .unwrap()
+                .manifest
+                .v,
+            1
+        );
+        assert!(verify(&bytes, &base(), &VerifyPolicy::at(NOW))
+            .unwrap()
+            .pq_key_id
+            .is_none());
+        let mut p = VerifyPolicy::at(NOW);
+        p.require_pq = true;
+        assert_eq!(
+            verify(&bytes, &base(), &p).unwrap_err(),
+            Refusal::PqRequired
+        );
+        assert_eq!(Refusal::PqRequired.code(), "pq_required");
+        let mut p = VerifyPolicy::at(NOW);
+        p.trusted_pq_keys = Some(BTreeSet::new());
+        assert_eq!(
+            verify(&bytes, &base(), &p).unwrap_err(),
+            Refusal::PqRequired
+        );
+    }
+
+    #[test]
+    fn either_signature_failing_refuses_the_file() {
+        let bytes = good(&hybrid_key("pq_tamper"));
+        let m = manifest_of(&bytes);
+        let pq_sig = m["pq_sig"].as_str().unwrap().to_string();
+        let sig = m["sig"].as_str().unwrap().to_string();
+        // Bad ML-DSA signature, good Ed25519 signature.
+        let b = rewrap(&bytes, |m| {
+            m["pq_sig"] = Value::String(flip_hex(&pq_sig, 40))
+        });
+        assert_eq!(refusal(&b), Refusal::BadSignature);
+        // Good ML-DSA signature, bad Ed25519 signature.
+        let b = rewrap(&bytes, |m| m["sig"] = Value::String(flip_hex(&sig, 40)));
+        assert_eq!(refusal(&b), Refusal::BadSignature);
+        // Any signed field changed: both fail.
+        let b = rewrap(&bytes, |m| m["rank"] = serde_json::json!(3));
+        assert_eq!(refusal(&b), Refusal::BadSignature);
+    }
+
+    #[test]
+    fn stripping_the_pq_signature_cannot_downgrade_to_v1() {
+        let bytes = good(&hybrid_key("pq_strip"));
+        // Remove the post-quantum fields and claim v1, keeping the original Ed25519 signature: the v1 prefix makes
+        // the signed bytes differ, so the Ed25519 signature no longer verifies.
+        let b = rewrap(&bytes, |m| {
+            let o = m.as_object_mut().unwrap();
+            o.remove("pq_alg");
+            o.remove("pq_peer");
+            o.remove("pq_sig");
+            o.insert("v".into(), serde_json::json!(1));
+        });
+        assert_eq!(refusal(&b), Refusal::BadSignature);
+        // Same, but keep v2: the exact v2 key set is required.
+        let b = rewrap(&bytes, |m| {
+            m.as_object_mut().unwrap().remove("pq_sig");
+        });
+        assert_eq!(refusal(&b), Refusal::ManifestInvalid);
+    }
+
+    #[test]
+    fn swapping_in_another_pq_key_is_refused() {
+        let bytes = good(&hybrid_key("pq_swap"));
+        let attacker = PqSigningKey::generate().unwrap();
+        // The attacker replaces the ML-DSA key and signs with their own ML-DSA key, but cannot redo Ed25519: the
+        // Ed25519 signature covers pq_peer, so it fails.
+        let b = rewrap(&bytes, |m| {
+            m["pq_peer"] = Value::String(attacker.public_key_hex());
+            let msg = signed_bytes(m).unwrap();
+            m["pq_sig"] = Value::String(attacker.sign_hex(&msg).unwrap());
+        });
+        assert_eq!(refusal(&b), Refusal::BadSignature);
+    }
+
+    #[test]
+    fn pinned_pq_keys_hold_even_if_ed25519_is_forged() {
+        // Model an attacker who can forge Ed25519 (holds the Ed25519 key) but not the victim's ML-DSA key.
+        let victim = hybrid_key("pq_pin");
+        let ed_path = std::env::temp_dir()
+            .join(format!("nexus_nxu_pq_pin_{}", std::process::id()))
+            .join(KEY_DIR)
+            .join(KEY_FILE);
+        let forged = SigningKey::load_or_create_at(&ed_path)
+            .unwrap()
+            .with_pq(PqSigningKey::generate().unwrap());
+        assert_eq!(victim.public_key_hex(), forged.public_key_hex());
+        let pin: String = sha256_hex(&hex::decode(victim.pq().unwrap().public_key_hex()).unwrap());
+        let mut p = VerifyPolicy::at(NOW);
+        p.trusted_peers = Some(BTreeSet::from([victim.public_key_hex()]));
+        // Ed25519-only trust cannot tell them apart ...
+        assert!(verify(&good(&forged), &base(), &p).is_ok());
+        // ... pinning the ML-DSA key can.
+        p.trusted_pq_keys = Some(BTreeSet::from([pin]));
+        assert!(verify(&good(&victim), &base(), &p).is_ok());
+        assert_eq!(
+            verify(&good(&forged), &base(), &p).unwrap_err(),
+            Refusal::PeerNotTrusted
+        );
+    }
+
+    #[test]
+    fn malformed_pq_fields_and_unknown_versions_are_refused() {
+        let k = hybrid_key("pq_shape");
+        // forge() re-signs Ed25519 only, so these reach the field checks.
+        let b = forge(&k, |_, m, _| {
+            m["pq_alg"] = Value::String("ml-dsa-44".into())
+        });
+        assert_eq!(refusal(&b), Refusal::ManifestInvalid);
+        let b = forge(&k, |_, m, _| m["pq_peer"] = Value::String("ab".repeat(10)));
+        assert_eq!(refusal(&b), Refusal::ManifestInvalid);
+        let b = forge(&k, |_, m, _| m["pq_sig"] = Value::String("AB".repeat(3309)));
+        assert_eq!(refusal(&b), Refusal::ManifestInvalid);
+        let b = forge(&k, |_, m, _| m["v"] = serde_json::json!(3));
+        assert_eq!(refusal(&b), Refusal::UnsupportedVersion);
+        // v1 carrying post-quantum fields is not a valid v1 file.
+        let k1 = key("pq_shape_v1");
+        let b = forge(&k1, |_, m, _| {
+            m["pq_alg"] = Value::String("ml-dsa-65".into())
+        });
+        assert_eq!(refusal(&b), Refusal::ManifestInvalid);
+    }
+
+    #[test]
+    fn load_update_key_makes_both_keys_and_signs_v2() {
+        let d = std::env::temp_dir().join(format!("nexus_nxu_pqload_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let path = d.join(KEY_DIR).join(KEY_FILE);
+        let k = load_update_key(&path).unwrap();
+        assert!(path.is_file());
+        assert!(d.join(KEY_DIR).join(crate::pq_signing::KEY_FILE).is_file());
+        let again = load_update_key(&path).unwrap();
+        assert_eq!(
+            k.pq().unwrap().public_key_hex(),
+            again.pq().unwrap().public_key_hex()
+        );
+        let v = verify(&good(&k), &base(), &VerifyPolicy::at(NOW)).unwrap();
+        assert_eq!(v.manifest.v, 2);
         let _ = std::fs::remove_dir_all(&d);
     }
 }

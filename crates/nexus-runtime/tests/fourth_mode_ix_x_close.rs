@@ -651,7 +651,7 @@ async fn cap395_identity_headers_on_every_response() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let key: Value = c.get(format!("{base}/v1/nexus/verify/key")).send().await.unwrap().json().await.unwrap();
     let key = key["public_key"].as_str().unwrap().to_string();
     let reqs = vec![

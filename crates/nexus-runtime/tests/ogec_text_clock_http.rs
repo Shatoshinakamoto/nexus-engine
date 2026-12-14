@@ -51,7 +51,7 @@ async fn serve(dir: &Path) -> String {
 
 /// Posts `body` to `path` and returns every JSON object of the stream (SSE `data:` lines or NDJSON lines).
 async fn stream_objects(base: &str, path: &str, body: serde_json::Value) -> Vec<serde_json::Value> {
-    let r = reqwest::Client::new()
+    let r = nexus_tls::http_client()
         .post(format!("{base}{path}"))
         .json(&body)
         .send()

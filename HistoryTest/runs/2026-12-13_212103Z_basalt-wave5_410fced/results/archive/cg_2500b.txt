@@ -1,0 +1,8 @@
+== NEXUS_ROUTE_TAIL_SKIP=on
+[nexus-runtime] prompt_tokens=50 generated_tokens=48 ttft_ms=10415.49 tok/s=2.52 active_ratio=0.922 kv_bytes=1589248 ssm_bytes=58540032 simd=avx2
+[nexus-runtime] route_tail entries=11280 checked=1880 missing=359 dropped=359
+== NEXUS_ROUTE_TAIL_SKIP=3
+[nexus-runtime] prompt_tokens=50 generated_tokens=48 ttft_ms=9916.55 tok/s=2.62 active_ratio=0.922 kv_bytes=1589248 ssm_bytes=58540032 simd=avx2
+[nexus-runtime] route_tail entries=11280 checked=5640 missing=1057 dropped=1057
+== X=1
+[nexus-runtime] prompt_tokens=50 generated_tokens=48 ttft_ms=10266.33 tok/s=2.38 active_ratio=0.922 kv_bytes=1589248 ssm_bytes=58540032 simd=avx2

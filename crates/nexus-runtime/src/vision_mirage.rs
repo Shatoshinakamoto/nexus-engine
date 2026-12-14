@@ -66,12 +66,15 @@ pub enum Precision {
     Float,
 }
 
-/// One detected object region (unnamed: the language decoder is not implemented yet).
+/// One detected object region (unnamed: names come from the language decoder, which only the official engine runs).
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct MirageObject {
     /// `[x0, y0, x1, y1]` on a 0..1000 scale of the original image axes.
     pub bbox: [i32; 4],
     pub score: f32,
+    /// Instance mask in the requested format (see `vision_mirage_mask`), when masks were asked for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mask: Option<serde_json::Value>,
 }
 
 /// One read text region.
@@ -102,6 +105,8 @@ pub struct MirageOptions {
     pub text_conf: f32,
     /// Read text strings (false = boxes only).
     pub read_text: bool,
+    /// Compute instance masks in this format (None = no masks, the cheaper default).
+    pub masks: Option<crate::vision_mirage_mask::MaskFormat>,
 }
 
 impl Default for MirageOptions {
@@ -110,6 +115,7 @@ impl Default for MirageOptions {
             conf: 0.3,
             text_conf: 0.3,
             read_text: true,
+            masks: None,
         }
     }
 }
@@ -369,6 +375,20 @@ impl MirageModel {
                     }
                 });
         }
+        // MRG-6 (measured 2026-12-12): the released .cact stores every other tensor as FP16 (only the detector's
+        // output kernel and bias stay FP32). Rounding them the same way makes the deploy numbers match the official
+        // engine more closely (flat grey picture: 3/3 low-score text boxes found, none before).
+        if precision == Precision::Deploy2Bit {
+            for (n, t) in w.iter_mut() {
+                let cq2 = (n.contains("self_attn/") && n.ends_with("_proj/kernel"))
+                    || (n.starts_with("reader/") && n.ends_with("/kernel"));
+                if cq2 || n == "dense/out/kernel" || n == "dense/bias" {
+                    continue;
+                }
+                t.v.iter_mut()
+                    .for_each(|x| *x = half::f16::from_f32(*x).to_f32());
+            }
+        }
         Ok(Self {
             w,
             charset: mirage_charset(),
@@ -620,6 +640,7 @@ impl MirageModel {
         let m8 = mask(8);
         let enc_ms = t0.elapsed().as_millis() as u64;
         let mut objects = Vec::new();
+        let mut obj_px: Vec<[f32; 4]> = Vec::new();
         let mut texts = Vec::new();
         for kind in 0..2 {
             let thr = if kind == 0 { opt.conf } else { opt.text_conf };
@@ -680,10 +701,56 @@ impl MirageModel {
                 ];
                 let score = (s * 1000.0).round() / 1000.0;
                 if kind == 0 {
-                    objects.push(MirageObject { bbox: b1000, score });
+                    objects.push(MirageObject {
+                        bbox: b1000,
+                        score,
+                        mask: None,
+                    });
+                    obj_px.push(bx);
                 } else {
                     texts.push((bx, b1000, score));
                 }
+            }
+        }
+        // ---- instance masks (published "Instance masks" maths): shared 32 prototypes on a 128 grid, 32 coefficients
+        // per object taken at its box-centre cell of the 64 grid, sigmoid inside the box support only.
+        if let (Some(fmt), false) = (opt.masks, objects.is_empty()) {
+            let m4 = mask(4);
+            let mut u = up2(&dmap, 64, 64, dd);
+            let edge = matmul(&s_maps[&4], 64, self.t("dense/edge/kernel"), dd);
+            u.iter_mut().zip(&edge).for_each(|(a, b)| *a += b);
+            apply_mask(&mut u, &m4, dd);
+            let protos = self.mask_branch(u, 128, "proto", &m4, "protos");
+            let coefs = self.mask_branch(dmap.clone(), 64, "coef", &m8, "coef");
+            let at = crate::vision_mirage_mask::Placement { r, iw, ih };
+            let g = crate::vision_mirage_mask::GRID;
+            for (obj, bx) in objects.iter_mut().zip(&obj_px) {
+                let cb: Vec<f64> = bx.iter().map(|&v| v as f64 * r).collect(); // canvas px
+                let (cx, cy) = ((cb[0] + cb[2]) / 2.0, (cb[1] + cb[3]) / 2.0);
+                let ci = ((cy / 8.0).floor() as usize).min(63);
+                let cj = ((cx / 8.0).floor() as usize).min(63);
+                let a = &coefs[(ci * 64 + cj) * 32..][..32];
+                let (ki, kj) = (
+                    ((cy / 4.0) as usize).min(g - 1),
+                    ((cx / 4.0) as usize).min(g - 1),
+                );
+                let mut prob = vec![0f32; g * g];
+                for y in 0..g {
+                    let py = (y as f64 + 0.5) * 4.0;
+                    for x in 0..g {
+                        let px = (x as f64 + 0.5) * 4.0;
+                        let in_box = px >= cb[0] && px <= cb[2] && py >= cb[1] && py <= cb[3];
+                        if in_box || (y, x) == (ki, kj) {
+                            let l: f32 = protos[(y * g + x) * 32..][..32]
+                                .iter()
+                                .zip(a)
+                                .map(|(p, c)| p * c)
+                                .sum();
+                            prob[y * g + x] = sigm(l);
+                        }
+                    }
+                }
+                obj.mask = Some(crate::vision_mirage_mask::render(&prob, fmt, at, *bx));
             }
         }
         let t1 = std::time::Instant::now();
@@ -707,6 +774,37 @@ impl MirageModel {
             encode_ms: enc_ms,
             read_ms: t1.elapsed().as_millis() as u64,
         })
+    }
+
+    /// One mask-head branch: two masked residual blocks, then RMS norm, SiLU and a 128 -> 32 projection.
+    fn mask_branch(
+        &self,
+        mut y: Vec<f32>,
+        side: usize,
+        pre: &str,
+        valid: &[f32],
+        out: &str,
+    ) -> Vec<f32> {
+        for i in 0..2 {
+            self.resblock(
+                &mut y,
+                side,
+                side,
+                &format!("dense/{pre}_dw_{i}"),
+                &format!("dense/{pre}_norm_{i}/scale"),
+                &format!("dense/{pre}_pw_{i}/kernel"),
+            );
+            y.chunks_mut(128).zip(valid).for_each(|(row, &v)| {
+                if v == 0.0 {
+                    row.iter_mut().for_each(|x| *x = 0.0);
+                }
+            });
+        }
+        let n: Vec<f32> = rms_rows(&y, 128, self.t(&format!("dense/{pre}_final_norm/scale")))
+            .into_iter()
+            .map(silu)
+            .collect();
+        matmul(&n, 128, self.t(&format!("dense/{out}/kernel")), 32)
     }
 
     fn resblock(&self, f: &mut [f32], h: usize, w: usize, dw: &str, norm: &str, pw: &str) {
@@ -1122,6 +1220,17 @@ fn validate(w: &HashMap<String, T>) -> Result<(), String> {
         want.push((format!("{p}self_attn/k_norm/scale"), vec![32]));
         want.push((format!("level_norm_{l}/scale"), vec![512]));
     }
+    want.push(("dense/edge/kernel".into(), vec![64, 128]));
+    for pre in ["proto", "coef"] {
+        for i in 0..2 {
+            want.push((format!("dense/{pre}_dw_{i}"), vec![3, 3, 1, 128]));
+            want.push((format!("dense/{pre}_norm_{i}/scale"), vec![128]));
+            want.push((format!("dense/{pre}_pw_{i}/kernel"), vec![128, 128]));
+        }
+        want.push((format!("dense/{pre}_final_norm/scale"), vec![128]));
+    }
+    want.push(("dense/protos/kernel".into(), vec![128, 32]));
+    want.push(("dense/coef/kernel".into(), vec![128, 32]));
     for i in 0..3 {
         want.push((format!("dense/dw_{i}"), vec![3, 3, 1, 128]));
         want.push((format!("dense/block_norm_{i}/scale"), vec![128]));

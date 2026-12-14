@@ -118,6 +118,9 @@ impl From<CliArgs> for ProxyConfig {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
+    // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
+    nexus_tls::install_default_provider();
     let args = CliArgs::parse();
     // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
     let profile = match args.profile.as_deref() {

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1dfbc1e61ce5752986aac0d98f47893326af81bf3452e236065c9b61750095f3",
+   "size": 2392
+  },
+  "command.txt": {
+   "sha256": "e85897e220309348e51d99822eda689716672f49304a6bc97ca39a5d367185f8",
+   "size": 392
+  },
+  "environment.md": {
+   "sha256": "ec7cc0ce767d6ff25b43249a6492027b94bc104040ce05aaee31a71e7350dd9c",
+   "size": 285
+  },
+  "logs/output.log": {
+   "sha256": "86ecf0de70649c06ea79120fe0106f65d9d41cc44f633e0e262f44e0b7f6f00f",
+   "size": 4052
+  },
+  "results/summary.txt": {
+   "sha256": "b68bc0e76b07ff94236b719c5976f3f96a3c2a24046ab52c6c8dbd7859665a22",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96527c1c860941eed3490bb41757603b63ba6b84c266715e993721bbb5c995cb",
+  "run_id": "2026-12-13_020126Z_pq-sign_8050619"
+ },
+ "run": {
+  "area": "pq-sign-runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80506193b86c1187e3634fd62b24e8aa21cd9eb6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T02:03:24Z",
+  "dirty": true,
+  "duration_s": 13.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_020324Z_pq-sign-runtime_8050619",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 37,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-106 hybrid signatures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -23,6 +23,7 @@ use nexus_embodb::codegraph::CodeGraph;
 use nexus_embodb::ledger::Ledger;
 use nexus_embodb::mcp::{Server, MAX_LINE_BYTES};
 use nexus_embodb::pack;
+use nexus_embodb::saga_fs::FileSaga;
 use nexus_embodb::skills::SkillLibrary;
 use nexus_embodb::EmbError;
 use serde_json::{json, Value};
@@ -74,6 +75,13 @@ enum Cmd {
         /// Saga journal file (EMB-18).
         #[arg(long)]
         saga: Option<PathBuf>,
+        /// File-acting journal (EMB-18b); needs --journal-root. Offers journal_status, and with --allow-write the
+        /// journal_* action and undo tools. Approvals for irreversible steps are given only with `journal-approve`.
+        #[arg(long)]
+        journal: Option<PathBuf>,
+        /// Folder the journal tools may change (give the narrowest folder that covers the task).
+        #[arg(long)]
+        journal_root: Option<PathBuf>,
         /// Prospective memory triggers file (EMB-19).
         #[arg(long)]
         prospective: Option<PathBuf>,
@@ -286,6 +294,19 @@ enum Cmd {
         /// Also share the state labels you typed (off by default).
         #[arg(long)]
         include_labels: bool,
+        /// Pack v2: signed app version fingerprint, `app=label=kind:value` (repeat), kind `sha256-main-binary` or
+        /// `package-id` (ENW-11).
+        #[arg(long = "app-fp")]
+        app_fps: Vec<String>,
+        /// Pack v2: recipes segment JSON file (EMB-45; no values).
+        #[arg(long)]
+        recipes: Option<PathBuf>,
+        /// Pack v2: sounds segment JSON file (ENW-14).
+        #[arg(long)]
+        sounds: Option<PathBuf>,
+        /// Pack v2: vocal gestures segment JSON file (ENW-14).
+        #[arg(long)]
+        vocal: Option<PathBuf>,
     },
     /// Verify a pack's signature, publisher, segments and Merkle root without importing (EMB-14).
     PackVerify {
@@ -350,6 +371,47 @@ enum Cmd {
         #[arg(long)]
         root: PathBuf,
         handle: String,
+    },
+    /// File journal (EMB-18b): list a saga's steps and the approvals waiting for the person.
+    JournalStatus {
+        #[arg(long)]
+        journal: PathBuf,
+        #[arg(long)]
+        root: PathBuf,
+        /// Saga id; without it only pending approvals are listed.
+        #[arg(long)]
+        saga: Option<i64>,
+    },
+    /// The person approves one pending irreversible step (shown by journal-status). Never offered as a model tool.
+    JournalApprove {
+        #[arg(long)]
+        journal: PathBuf,
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        step: i64,
+    },
+    /// Undo a journal saga, or every step of the last N minutes, newest first; stops at a step changed since.
+    JournalUndo {
+        #[arg(long)]
+        journal: PathBuf,
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long, conflicts_with = "since_minutes")]
+        saga: Option<i64>,
+        /// Undo everything done in the last N minutes (1..=10080).
+        #[arg(long)]
+        since_minutes: Option<i64>,
+    },
+    /// EMB-18b measurement: scripted organise/edit/settings run in an EMPTY scratch folder, then undo.
+    JournalBench {
+        /// Empty folder for the generated test tree (only generated test data is ever written there).
+        #[arg(long)]
+        scratch: PathBuf,
+        #[arg(long, default_value_t = 300)]
+        actions: usize,
+        #[arg(long, default_value_t = 18)]
+        seed: u64,
     },
     /// List recorded saga journal actions (EMB-18).
     SagaList {
@@ -422,7 +484,14 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             done_criteria,
             turn_taking,
             allow_write,
+            journal,
+            journal_root,
         } => {
+            let journal = match (journal, journal_root) {
+                (Some(db), Some(root)) => Some(FileSaga::open(Some(&db), root)?),
+                (None, None) => None,
+                _ => return Err(EmbError("journal_needs_root")),
+            };
             let vault = match (vault, vault_key_dir) {
                 (Some(db), Some(kd)) => Some(nexus_embodb::vault::Vault::open(
                     db,
@@ -465,6 +534,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                     .map(nexus_embodb::voice::VoiceBank::open)
                     .transpose()?,
                 vault,
+                journal,
                 saga: saga
                     .map(nexus_embodb::saga::SagaJournal::open)
                     .transpose()?,
@@ -638,7 +708,12 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             json!({"filled": open_vault(&vault, &key_dir)?.fill(&t, &target, approved)?})
         }
         Cmd::PackKey { key_dir } => {
-            json!({"public_key": pack::public_key_hex(&pack::load_or_create_key(&key_dir)?)})
+            // NTI-106: both halves of this machine's hybrid publisher identity.
+            json!({
+                "public_key": pack::public_key_hex(&pack::load_or_create_key(&key_dir)?),
+                "pq_alg": nexus_pq_sign::mldsa::ALG,
+                "pq_key_id": pack::load_or_create_pq_key(&key_dir)?.key_id(),
+            })
         }
         Cmd::PackExport {
             key_dir,
@@ -647,14 +722,89 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             atlas,
             skills,
             include_labels,
+            app_fps,
+            recipes,
+            sounds,
+            vocal,
         } => {
             let key = pack::load_or_create_key(&key_dir)?;
+            // NTI-106: packs are always hybrid-signed (Ed25519 + ML-DSA-65, envelope v2).
+            let pq = pack::load_or_create_pq_key(&key_dir)?;
             let a = atlas.map(Atlas::open).transpose()?;
             let l = skills.map(SkillLibrary::open).transpose()?;
-            let p = pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key)?;
+            let v2 =
+                !app_fps.is_empty() || recipes.is_some() || sounds.is_some() || vocal.is_some();
+            let p = if v2 {
+                use nexus_embodb::pack_v2 as v2m;
+                // Segment files: regular files, 64 MiB cap (same as packs), strict JSON.
+                fn seg<T: serde::de::DeserializeOwned>(
+                    p: Option<PathBuf>,
+                ) -> Result<Option<T>, EmbError> {
+                    p.map(|p| {
+                        let m = std::fs::symlink_metadata(&p).map_err(|_| EmbError("io"))?;
+                        if !m.file_type().is_file() || m.len() > pack::MAX_PACK_BYTES {
+                            return Err(EmbError("io"));
+                        }
+                        let t = std::fs::read_to_string(&p).map_err(|_| EmbError("io"))?;
+                        serde_json::from_str(&t).map_err(|_| EmbError("bad_pack"))
+                    })
+                    .transpose()
+                }
+                let fps = app_fps
+                    .iter()
+                    .map(|f| {
+                        let mut it = f.splitn(3, '=');
+                        let (app, label, kv) = (it.next(), it.next(), it.next());
+                        let (kind, value) = kv
+                            .and_then(|kv| kv.split_once(':'))
+                            .ok_or(EmbError("bad_arguments"))?;
+                        Ok(v2m::AppFp {
+                            app: app.unwrap_or_default().into(),
+                            version_label: label.unwrap_or_default().into(),
+                            kind: kind.into(),
+                            value: value.into(),
+                        })
+                    })
+                    .collect::<Result<Vec<_>, EmbError>>()?;
+                // Build the v1 segments first (same rules: only what this machine learned), then sign as v2.
+                let base = if a.is_some() || l.is_some() {
+                    pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key, None)?
+                        .segments
+                } else {
+                    Default::default()
+                };
+                let content = v2m::V2Content {
+                    app_fps: fps,
+                    recipes: seg(recipes)?,
+                    sounds: seg(sounds)?,
+                    vocal: seg(vocal)?,
+                };
+                v2m::export(
+                    &apps,
+                    base,
+                    &content,
+                    &key,
+                    Some(&pq),
+                    nexus_embodb::store::now_ms(),
+                )?
+            } else {
+                pack::export(
+                    a.as_ref(),
+                    l.as_ref(),
+                    &apps,
+                    include_labels,
+                    &key,
+                    Some(&pq),
+                )?
+            };
             pack::write_file(&out, &p)?;
             let h: Value = serde_json::from_str(&p.head).unwrap_or(Value::Null);
-            json!({"public_key": p.public_key, "merkle_root": h["merkle_root"], "segments": h["segments"]})
+            json!({
+                "public_key": p.public_key,
+                "pq_key_id": p.pq_public_key.as_deref().map(nexus_pq_sign::mldsa::key_id_hex),
+                "merkle_root": h["merkle_root"],
+                "segments": h["segments"],
+            })
         }
         Cmd::PackVerify {
             input,
@@ -669,7 +819,8 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             for (n, t) in &p.segments {
                 pack::verify_segment(&h, n, t)?;
             }
-            json!({"publisher": p.public_key, "apps": h.apps, "created_at": h.created_at,
+            let v2 = nexus_embodb::pack_v2::check_segments(&p)?;
+            json!({"format": h.format, "app_fps": h.app_fps, "v2": v2, "publisher": p.public_key, "apps": h.apps, "created_at": h.created_at,
                    "segments": h.segments, "present": p.segments.keys().collect::<Vec<_>>(), "merkle_root": h.merkle_root})
         }
         Cmd::PackImport {
@@ -753,6 +904,43 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             dt.index()?;
             json!(dt.read_handle(&handle)?)
         }
+        Cmd::JournalStatus {
+            journal,
+            root,
+            saga,
+        } => {
+            let g = FileSaga::open(Some(&journal), root)?;
+            let steps = match saga {
+                Some(id) => json!(g.steps(id)?),
+                None => Value::Null,
+            };
+            json!({"steps": steps, "pending_approvals": g.pending()?})
+        }
+        Cmd::JournalApprove {
+            journal,
+            root,
+            step,
+        } => json!({"approved": FileSaga::open(Some(&journal), root)?.approve(step)?}),
+        Cmd::JournalUndo {
+            journal,
+            root,
+            saga,
+            since_minutes,
+        } => {
+            let g = FileSaga::open(Some(&journal), root)?;
+            match (saga, since_minutes) {
+                (Some(id), None) => json!(g.undo(id)?),
+                (None, Some(m)) if (1..=10_080).contains(&m) => {
+                    json!(g.undo_since(nexus_embodb::store::now_ms() - m * 60_000)?)
+                }
+                _ => return Err(EmbError("bad_arguments")),
+            }
+        }
+        Cmd::JournalBench {
+            scratch,
+            actions,
+            seed,
+        } => json!(nexus_embodb::saga_fs::bench(&scratch, actions, seed)?),
         Cmd::SagaList {
             saga,
             session,
@@ -833,7 +1021,27 @@ fn serve(srv: &mut Server) -> Result<(), EmbError> {
     }
 }
 
+/// Stack for the worker thread that parses arguments and runs the command. Windows gives the main thread 1 MiB;
+/// in debug builds the large command enum and the `run` dispatch frame overflow it (EMB-PC-11, 0xC00000FD on
+/// `--help`). 16 MiB is ample and only reserved address space until touched.
+const MAIN_STACK: usize = 16 * 1024 * 1024;
+
 fn main() -> ExitCode {
+    match std::thread::Builder::new()
+        .name("nexus-embodb".into())
+        .stack_size(MAIN_STACK)
+        .spawn(real_main)
+        .map(|h| h.join())
+    {
+        Ok(Ok(code)) => code,
+        _ => {
+            eprintln!("error: internal");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn real_main() -> ExitCode {
     let cli = Cli::parse();
     match run(cli) {
         Ok(Value::Null) => ExitCode::SUCCESS,

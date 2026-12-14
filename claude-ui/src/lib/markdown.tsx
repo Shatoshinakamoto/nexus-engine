@@ -17,8 +17,8 @@
  * Dependencies: React only.
  */
 
-import { Fragment, type ReactNode } from "react";
-import { CodeBlock, TableWrap } from "../components/ui";
+import { Fragment, useState, type ReactNode } from "react";
+import { Button, CodeBlock, TableWrap } from "../components/ui";
 
 export const MAX_MARKDOWN_CHARS = 200_000;
 const MAX_TABLE_ROWS = 400;
@@ -31,6 +31,57 @@ export interface MarkdownOptions {
   onDocLink?: (target: string) => void;
   /** "doc" renders heading levels 1–4 as h3–h6 for help pages; the default renders every heading as h4. */
   headings?: "compact" | "doc";
+  /**
+   * NTI-89: when set, Python / JavaScript / shell blocks get a "Run in sandbox" button. The caller sends the block to
+   * the shell's `code.run`, which shows the native approval dialog first and runs only in the sandbox. The result is
+   * shown under the block as plain text (CWE-79).
+   */
+  onRunCode?: (lang: string, code: string) => Promise<RunCodeResult>;
+}
+
+/** What a run of a chat code block returned (NTI-89). */
+export interface RunCodeResult {
+  ok: boolean;
+  passed?: boolean;
+  exit?: number | null;
+  output?: string;
+  error?: string;
+}
+
+/** Fence tags that `code.run` accepts (the same list as crate::code_runner::Lang::parse). */
+export function runnableLang(tag: string): boolean {
+  return ["python", "py", "python3", "js", "javascript", "mjs", "node", "sh", "bash", "shell"].includes(tag.trim().toLowerCase());
+}
+
+/** A code block with a Run button and its last result (NTI-89). */
+function RunnableCode({ lang, code, run }: { lang: string; code: string; run: (lang: string, code: string) => Promise<RunCodeResult> }) {
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<RunCodeResult | null>(null);
+  const go = () => {
+    setBusy(true);
+    run(lang, code)
+      .then(setRes, () => setRes({ ok: false, error: "The block could not be run." }))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="md-runnable">
+      <CodeBlock code={code} label={`${lang} code`} />
+      <Button size="sm" variant="ghost" icon="play" label={busy ? "Waiting for your answer…" : "Run in sandbox"} disabled={busy} onClick={go} />
+      {res && (
+        <div className="md-run-result" role="status">
+          {res.ok ? (
+            <>
+              <span className="muted small">{res.passed ? "Finished" : `Failed (exit ${res.exit ?? "none"})`} · sandbox, no network unless allowed</span>
+              {/* SECURITY: output is untrusted text in a text node (CWE-79). */}
+              {res.output ? <pre className="code">{res.output}</pre> : null}
+            </>
+          ) : (
+            <span className="muted small">{res.error ?? "Not run."}</span>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Relative link targets accepted for help topics: no scheme, no spaces, bounded length. */
@@ -249,7 +300,7 @@ function Heading({ level, text, opts, k, slug }: { level: number; text: string; 
   return <h6 id={id}>{content}</h6>;
 }
 
-export function Markdown({ text, onLink, onDocLink, headings }: { text: string } & MarkdownOptions) {
+export function Markdown({ text, onLink, onDocLink, headings, onRunCode }: { text: string } & MarkdownOptions) {
   const opts: MarkdownOptions = { onLink, onDocLink, headings };
   const blocks = parseBlocks(text);
   const slugs = headings === "doc" ? headingSlugs(blocks) : null;
@@ -279,6 +330,7 @@ export function Markdown({ text, onLink, onDocLink, headings }: { text: string }
               </ol>
             );
           case "code":
+            if (onRunCode && runnableLang(b.lang)) return <RunnableCode key={key} lang={b.lang} code={b.text} run={onRunCode} />;
             return <CodeBlock key={key} code={b.text} label={b.lang ? `${b.lang} code` : "Code"} />;
           case "table":
             return (

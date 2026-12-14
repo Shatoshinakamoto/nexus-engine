@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3d797f9f408057876e7eeae7d179c7013c585b466767b9d1559b6484f9bbfeba",
+   "size": 2368
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7d4d5b1d65211409dbdab3c435a502d861ef98bee7e198c4daa7425da8c7fd2d",
+   "size": 126
+  },
+  "logs/logs-g/mcp-nx-deep.log": {
+   "sha256": "dfd8fa55622ec32f4360d774d779c32877b3e935c5874936e50378eaa25fe2f5",
+   "size": 880
+  },
+  "logs/logs-g/mcp-nx-more-noassert.log": {
+   "sha256": "e65cc74efc87af0fdee35880041d7b2b13eb918cd10d479fcbe390fb3a697574",
+   "size": 15591
+  },
+  "logs/logs-g/mcp-nx-more-opt0.log": {
+   "sha256": "18be5d2f363bb2ebbf41b27dda8b6adbcf67a3291d899c3a63567da25ac97750",
+   "size": 1233
+  },
+  "logs/logs-g/mcp-nx-more-opt1.log": {
+   "sha256": "8591d5e10960de4fa2d29c827838f397b0e3354c1a4786cca0920551dad00ce5",
+   "size": 1848
+  },
+  "logs/logs-g/mcp-nx-more-opt2.log": {
+   "sha256": "4eb4aea9789b695c6422c586c95400127deb3845622a2647ff19557337a9be8e",
+   "size": 1021
+  },
+  "logs/logs-g/mcp-nx-more-release.log": {
+   "sha256": "be761b12b8307aeb0450ac4a4164f20371fc9d4f93a95710994fb4d7fb9a0ff2",
+   "size": 15880
+  },
+  "logs/logs-g/mcp-nx-more.log": {
+   "sha256": "6bb16e4445a9d8ce7347558a157d09b2c3a6606edac1f30a5f768dac841e7d8f",
+   "size": 4136
+  },
+  "logs/logs-g/rt-integration.log": {
+   "sha256": "97975c6e109b2df78a6641f413d075dfffbd6d096d241a4797a873dc27a72370",
+   "size": 19537
+  },
+  "results/summary.txt": {
+   "sha256": "ddaf846dcaac92c146cade3268b0fa4372afac9257d38de2f4b172357cdd9325",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a11763db100a996a6fca7ce2808fe23539fe6a4fb435c886507cb949ff7e729",
+  "run_id": "2026-12-11_211643Z_runtime_6457b11"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T12:51:38Z",
+  "commit": "fbf1ea78e",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:51:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_125138Z_proxy_fbf1ea7",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 59,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime integration rerun and MCP-NX debug crash isolation",
+  "verdict": "partial",
+  "verdict_reason": "One file fixed, two still crash as committed."
+ },
+ "schema": 1
+}

@@ -76,7 +76,7 @@ impl HttpsTransport {
     /// # Errors
     /// When the TLS client cannot be built.
     pub fn new(max_body_bytes: usize) -> std::result::Result<Self, String> {
-        let client = reqwest::Client::builder()
+        let client = nexus_tls::http_client_builder()
             // SECURITY: never follow a redirect off the allow-listed host.
             .redirect(reqwest::redirect::Policy::none())
             .timeout(std::time::Duration::from_secs(LIVE_TRANSPORT_TIMEOUT_SECS))

@@ -1,0 +1,1 @@
+cargo test -p nexus-runtime --release --lib && cargo test -p nexus-runtime --release --test runtime_integration -- dialect

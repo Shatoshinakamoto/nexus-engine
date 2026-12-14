@@ -224,15 +224,31 @@ export function mockDevelopGet(projectId?: string): { ok: true; board: DevBoard 
   };
 }
 
-/** Mirrors core develop::bypass_refusal: what Bypass permissions never approve for a model. */
+/**
+ * Mirrors core develop::bypass_refusal: what Bypass permissions never approve for a model.
+ * NTI-81: the desktop app also refuses deleting, history-rewriting and publishing commands under Bypass
+ * (claude-rust/core/src/command_risk.rs, the full list). The browser preview mirrors only a few common shapes
+ * (recursive rm, force-push, hard reset, git clean, publish) so the demo shows the refusal.
+ */
 export function bypassRefusal(argv: string[]): string | null {
   const first = argv[0];
   if (!first) return null;
   const base = (first.split(/[\\/]/).pop() ?? first).toLowerCase().replace(/\.exe$/, "");
-  if (["bash", "sh", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "xargs"].includes(base)) return "Shell commands still need your approval, even with Bypass permissions.";
+  if (["bash", "sh", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "xargs", "wsl", "busybox"].includes(base)) return "Shell commands still need your approval, even with Bypass permissions.";
   if (["sudo", "su", "doas", "runas", "pkexec", "gsudo"].includes(base)) return "Commands that raise privileges are never approved by a model.";
   const inline = argv.slice(1).some((a) => ["-c", "-e", "--eval", "-Command", "/c", "/C"].includes(a));
   if (inline && (base.startsWith("python") || ["node", "deno", "bun", "perl", "ruby", "php"].includes(base))) return "Inline code still needs your approval, even with Bypass permissions.";
+  // SECURITY: NTI-81 preview subset (the app's core check is the authority; OWASP LLM08, CWE-862).
+  const args = argv.slice(1);
+  const scratch = ["node_modules", "target", "dist", "build", ".cache", "coverage"];
+  const recursive = args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === "--recursive");
+  const destructive =
+    (base === "rm" && recursive && args.some((a) => !a.startsWith("-") && !scratch.includes(a.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? ""))) ||
+    (base === "git" && args[0] === "push" && args.some((a) => a === "-f" || a.startsWith("--force") || a === "--delete" || a.startsWith("+"))) ||
+    (base === "git" && args[0] === "reset" && args.includes("--hard")) ||
+    (base === "git" && args[0] === "clean" && args.some((a) => /^-[a-zA-Z]*f/.test(a))) ||
+    (["npm", "cargo", "pnpm", "yarn"].includes(base) && args[0] === "publish" && !args.includes("--dry-run"));
+  if (destructive) return "Commands that delete, overwrite, rewrite history or publish still need your approval, even with Bypass permissions.";
   return null;
 }
 
@@ -245,11 +261,11 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     x.rev += 1;
     return { ok: true, value, rev: x.rev };
   };
-  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport"].includes(action)) return fail("Only the person can do that.");
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport", "explainProve", "explainSummarize"].includes(action)) return fail("Only the person can do that.");
   // The browser preview has no import (develop_import.rs does it in the app).
   if (action === "boardImport") return fail("Import works in the desktop app.");
   // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.
-  if (model && ["checkApprove", "checkRun", "creditScan", "importWorkflows"].includes(action)) {
+  if (model && ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain"].includes(action)) {
     const pid = action === "checkApprove" || action === "checkRun" ? x.checks.find((c) => c.id === p.id)?.projectId : str(p.projectId);
     const pr = x.projects.find((q) => q.id === pid);
     if (!pr || (pr.bypassUntil ?? 0) <= t) return fail("Only the person can do that. (Bypass permissions are off for this project.)");
@@ -258,6 +274,74 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
       const why = c ? bypassRefusal(c.argv) : null;
       if (why) return fail(why);
     }
+  }
+  // NTI-41 (fast_bridge.rs): the browser preview runs nothing; it shows the card's flow with demo data. Only the
+  // person may scan, port, verify, enable or disable; the model may read status.
+  if (action.startsWith("fast")) {
+    if (model && action !== "fastStatus") return fail("Only the person can do that.");
+    if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+    const fx = (x as unknown as { fast?: { scanned: boolean; ports: Record<string, { verified: boolean; enabled: boolean }> } });
+    fx.fast ??= { scanned: false, ports: {} };
+    const f = fx.fast;
+    const fid = str(p.id);
+    const portsView = () => Object.entries(f.ports).map(([pid, q]) => ({ id: pid, lang: "python", recorded: 160, enabled: q.enabled, verified: q.verified, built: q.verified, total: q.verified ? 34 : null, speedup: q.verified ? 42 : null }));
+    switch (action) {
+      case "fastStatus":
+        return { ok: true, value: { scanned: f.scanned, lang: f.scanned ? "python" : null, command: f.scanned ? ["python3", "app.py"] : [], ports: portsView() } } as unknown as DevelopActResult;
+      case "fastScan":
+        if (!Array.isArray(p.command) || !p.command.length) return fail("Say how your app runs, for example python3 app.py.");
+        f.scanned = true;
+        return { ok: true, value: { wallSeconds: 1.2, hotspots: [
+          { id: "fuzzy.find_duplicates", file: "fuzzy.py", line: 21, share: 0.995, selfShare: 0.004, calls: 1, worth: true, whyNot: null },
+          { id: "app.py:main", file: "app.py", line: 28, share: 0.997, selfShare: 0, calls: 1, worth: false, whyNot: "does I/O: print" },
+          { id: "fuzzy.levenshtein", file: "fuzzy.py", line: 4, share: 0.99, selfShare: 0.6, calls: 12720, worth: false, whyNot: "covered by fuzzy.find_duplicates" },
+        ] } } as unknown as DevelopActResult;
+      case "fastPort":
+        if (!fid) return fail("Pick a function from the scan.");
+        f.ports[fid] = { verified: true, enabled: false };
+        return { ok: true, value: { id: fid, verified: true, fix: null, modelSummary: "Ported find_duplicates; it should match the original.", offline: false, fetchCommand: null } } as unknown as DevelopActResult;
+      case "fastVerify":
+        if (!f.ports[fid]) return fail("No such port.");
+        return { ok: true, value: { id: fid, verified: f.ports[fid].verified, fix: null } } as unknown as DevelopActResult;
+      case "fastEnable":
+        if (!f.ports[fid]?.verified) return fail("Verify this port first: only a port that passed every recorded call can be switched on.");
+        f.ports[fid].enabled = true;
+        return { ok: true, value: { id: fid, enabled: true, sha256: "0".repeat(64) } } as unknown as DevelopActResult;
+      case "fastDisable":
+        if (f.ports[fid]) f.ports[fid].enabled = false;
+        return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
+    }
+  }
+  // NTI-112: CLI worker card (mock: a short fake run; the real work is in claude-rust cli_worker_bridge.rs).
+  if (action.startsWith("cliWorker")) {
+    const presets = {
+      presets: [
+        { id: "qwen-code", name: "Qwen Code", program: "qwen", wire: "OpenAI chat completions", licence: "Apache-2.0", terms: "Runs under its own licence.", advisory: "OSV checked 2026-12-13: no known advisories.", installed: true },
+        { id: "codex", name: "Codex CLI", program: "codex", wire: "OpenAI Responses", licence: "Apache-2.0", terms: "Runs under its own licence.", advisory: "OSV checked 2026-12-13: no known advisories.", installed: false },
+        { id: "claude-code", name: "Claude Code", program: "claude", wire: "Anthropic messages", licence: "Proprietary", terms: "Use it under your own agreement.", advisory: "OSV checked 2026-12-13: no known advisories.", installed: false },
+      ],
+      refused: [{ tool: "aider", why: "Unfixed advisories; no preset." }],
+      defaults: { budget: 200000, minutes: 20 },
+      limits: { minBudget: 1000, maxBudget: 5000000, maxMinutes: 60 },
+      sandbox: "bubblewrap",
+      runtimeUp: true,
+    };
+    if (action === "cliWorkerPresets") return { ok: true, value: presets } as unknown as DevelopActResult;
+    if (model) return fail("Only the person can do that.");
+    if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+    if (action === "cliWorkerRun") {
+      if (!str(p.itemId)) return fail("Pick an item from the board.");
+      return { ok: true, value: {
+        runId: "cw_0123456789abcdef", preset: str(p.preset), model: str(p.model), exitCode: 0, timedOut: false, seconds: 42,
+        usage: { requests: 2, metered: 2, unmetered: 0, failed: 0, prompt: 3100, completion: 120, total: 3220, budget: Number(p.budget) || 200000, budgetReached: false, refused: 0, blocked: 0 },
+        changes: [{ path: "greet.py", kind: "modified", sha256: "ab".repeat(32), bytes: 52 }], changesDigest: "cd".repeat(32), changeError: null,
+        checks: [{ name: "unit tests", ran: true, passed: true, exitCode: 0, timedOut: false, tail: "OK" }],
+        outputTail: "I changed greet.py.", threadId: "", noteId: "", sandbox: "bubblewrap",
+        copied: { files: 2, bytes: 300, skippedSecret: 0, skippedBig: 0, skippedLinks: 0 },
+      } } as unknown as DevelopActResult;
+    }
+    if (action === "cliWorkerApply") return { ok: true, value: { written: 1, notDeleted: 0 } } as unknown as DevelopActResult;
+    if (action === "cliWorkerDiscard") return { ok: true, value: { discarded: str(p.runId) } } as unknown as DevelopActResult;
   }
   switch (action) {
     case "projectCreate": {
@@ -420,6 +504,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         }
       }
       it.state = state;
+      if (typeof p.order === "number" && Number.isFinite(p.order)) it.order = Math.max(-1e12, Math.min(1e12, p.order));
       it.updatedAt = t;
       x.activity.unshift({ at: t, actor: model ? "model" : "person", text: `${it.kind} → ${state}: ${it.title}` });
       return done({ item: it, note, unblocked: [] });
@@ -549,6 +634,104 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     case "importWorkflows":
       if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
       return done({ found: 0, added: 0 });
+    case "converge": {
+      // NTI-82: the browser preview reads no folder; it reports every item with acceptance lines as built and adds
+      // nothing, so the card's flow can be seen. The desktop app compares the real folder (develop_converge.rs).
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      if (!x.projects.some((q) => q.id === p.projectId)) return fail("Unknown project.");
+      for (const k of ["requireFailingTest", "dryRun"]) if (k in p && typeof p[k] !== "boolean") return fail("Options must be true or false.");
+      const mine = x.items.filter((i) => i.projectId === p.projectId && ["plan", "todo", "goal", "roadmap"].includes(i.kind) && i.state !== "cancelled" && !i.title.startsWith("Left: "));
+      const hasLines = (i: DevItem) => /^(file|symbol|test|text|check):/im.test(`${i.detail}\n${i.checklist.map((l) => l.text).join("\n")}`);
+      return {
+        ok: true,
+        rev: x.rev,
+        converge: {
+          projectId: String(p.projectId),
+          checked: mine.length,
+          built: mine.filter(hasLines).map((i) => ({ id: i.id, title: i.title, state: i.state, lines: 1, openLeft: null })),
+          left: [],
+          unchecked: mine.filter((i) => !hasLines(i)).map((i) => ({ id: i.id, title: i.title, state: i.state })),
+          added: 0,
+          lane: "none",
+          size: { items: 0, files: 0 },
+          filesRead: 0,
+          codeNotRead: 0,
+          truncated: false,
+          dryRun: p.dryRun === true,
+        },
+      };
+    }
+    case "explain": {
+      // NTI-108: the browser preview runs no git; it checks the range like the shell (explain_diff::parse_range) and
+      // shows a fixed example outline of the demo folder so the card's flow can be seen. The desktop app explains the
+      // real folder (claude-rust core/src/explain_diff.rs).
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      if ("range" in p && p.range !== null && typeof p.range !== "string") return fail("The range must be text such as main..HEAD.");
+      const range = typeof p.range === "string" ? p.range.trim() : "";
+      const rev = /^[A-Za-z0-9_][A-Za-z0-9._/~^@{}-]{0,99}$/;
+      const sides = range.includes("..") ? [range.slice(0, range.indexOf("..")), range.slice(range.indexOf("..") + 2) || "HEAD"] : [range];
+      if (range && !sides.every((s) => rev.test(s) && !s.includes("..") && !s.includes("@{-"))) {
+        return fail("the range must be BASE..HEAD or BASE (names, hashes or HEAD~N; no options)");
+      }
+      return {
+        ok: true,
+        rev: x.rev,
+        untrackedHint: !range,
+        explain: {
+          symbols: [
+            { handle: "src/main.py:greet", path: "src/main.py", name: "greet", kind: "def", start: 1, end: 3, lines: 2, mark: "unexplained", tests: [], uses: [], explained: false },
+          ],
+          order: ["src/main.py"],
+          other_files: [{ path: "README.md", kind: "docs", lines: 1 }],
+          tests_changed: 0,
+          cut: 0,
+        },
+        changes: {
+          files: [
+            { path: "src/main.py", status: "changed", added: 2, removed: 1, text: "@@ -1,2 +1,3 @@\n-def greet(name):\n+def greet(name, loud=False):\n+    \"\"\"Says hello.\"\"\"\n     return f\"Hello {name}\"\n", cut: false },
+            { path: "README.md", status: "changed", added: 1, removed: 0, text: "@@ -1 +1,2 @@\n # Demo\n+Run it with python3 src/main.py.\n", cut: false },
+          ],
+          files_cut: 0,
+        },
+      };
+    }
+    case "explainSummarize": {
+      // NTI-135: the browser preview has no model; it checks the payload like the shell and shows a fixed example
+      // so the card's flow can be seen. The desktop app asks first and summarizes the real change.
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      if (typeof p.model !== "string" || !/^[A-Za-z0-9._:/@-]{1,256}$/.test(p.model)) return fail("Choose a model to write the summaries.");
+      return {
+        ok: true,
+        rev: x.rev,
+        summary: {
+          generated: "preview example (no model ran)",
+          overall: "This change lets greet say hello loudly and explains how to run the demo.",
+          files: [
+            { path: "src/main.py", text: "greet gets an optional loud setting and a doc comment.", symbols: [{ handle: "src/main.py:greet", text: "Takes a new loud argument." }], cut: false },
+            { path: "README.md", text: "The readme says how to run the demo.", symbols: [], cut: false },
+          ],
+          not_summarized: [],
+          dropped: 0,
+          dropped_text: [],
+          calls: 3,
+          failed_calls: 0,
+          no_change_dropped: 0,
+          retried: 0,
+          follow_ups: 0,
+        },
+      };
+    }
+    case "explainProve": {
+      // NTI-108: the browser preview runs no tests. It checks the payload like the shell (develop_bridge.rs
+      // develop_explain_prove) and then says the desktop app does the run.
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      if (typeof p.range !== "string" || !p.range.trim()) return fail("Proving the marks needs a commit range that ends at HEAD, such as main..HEAD.");
+      const test = typeof p.test === "string" ? p.test.trim() : "";
+      if (!test || test.length > 2000 || test.startsWith("-")) return fail("Type your test command, such as cargo test -p my-crate.");
+      if ("paths" in p && p.paths !== null && (!Array.isArray(p.paths) || p.paths.length > 8)) return fail("At most 8 paths.");
+      if ("sample" in p && p.sample !== null && !(Number.isInteger(p.sample) && Number(p.sample) >= 0 && Number(p.sample) <= 20)) return fail("Sample is a number from 0 to 20.");
+      return fail("The browser preview runs no tests. The desktop app proves the marks in the attached folder.");
+    }
     case "bypassSet": {
       // The demo has no native dialog; the desktop app asks first (develop_bridge.rs develop_bypass_set).
       const pr = x.projects.find((q) => q.id === p.projectId);

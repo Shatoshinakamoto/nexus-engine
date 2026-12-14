@@ -1,0 +1,11 @@
+id: 2026-12-13_063016Z_cancel-nti115_d93a0c8
+verdict: pass
+verdict_reason: not recorded
+passed: 18
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d93a0c83
+machine: cloud

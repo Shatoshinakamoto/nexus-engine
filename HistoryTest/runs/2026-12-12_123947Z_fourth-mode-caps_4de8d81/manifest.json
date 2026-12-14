@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51196f61862702b23c33a27df95bd0d40030734046f82a409669f5b97864176d",
+   "size": 1602
+  },
+  "command.txt": {
+   "sha256": "04c1b00f7b9ec65f1e69e82566a030c348598421862ea9b4ad0bdf61b6dcdd87",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "4c3cd2384bb059e6e2ec34e5961000332012b12eaac7ad73b84cde08352559f4",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "e3431f7ae7c98982b8ed2e2b448425f4b35d648003c52aa1f97064334bf735bc",
+   "size": 44370
+  },
+  "results/summary.txt": {
+   "sha256": "7054375b125543a20a5a0dbd42141383a9c3d6503b324e440a33d3d0523df04f",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8e3d87aabce3ceb5873fb52846bca91139f011d67e2a534d334e3728b0331a53",
+  "run_id": "2026-12-12_123434Z_fourth-mode-gpu-col_250df00"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4de8d81c6bb506b5b2cfb521b115fb0667c8468c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:39:47Z",
+  "dirty": false,
+  "duration_s": 20.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 342,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 11,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domains I-II GPU rows in the cloud: topic 11 + deep column 16 (GPU tests ignored)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

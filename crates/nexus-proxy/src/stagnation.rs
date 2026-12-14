@@ -252,7 +252,10 @@ pub fn before_call(session: &str, tool: &str, args_hash: &str) -> Option<String>
     }
     let g = guard();
     let st = g.sessions.get(session)?;
-    if st.blocked.contains(&(tool.to_string(), args_hash.to_string())) {
+    if st
+        .blocked
+        .contains(&(tool.to_string(), args_hash.to_string()))
+    {
         // SECURITY: fixed text; tool name is the caller's own, length-capped (CWE-209/117).
         let shown: String = tool.chars().take(64).collect();
         return Some(format!(
@@ -269,7 +272,11 @@ fn unit_digest(bytes: &[u8]) -> [u8; 32] {
 }
 
 /// Content units of one step: normalised non-empty summary lines, facts, artifact id.
-pub fn step_units(summary: &str, facts: &[serde_json::Value], artifact: Option<&str>) -> Vec<[u8; 32]> {
+pub fn step_units(
+    summary: &str,
+    facts: &[serde_json::Value],
+    artifact: Option<&str>,
+) -> Vec<[u8; 32]> {
     let mut out = Vec::new();
     for line in summary.lines() {
         let norm = line.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -295,7 +302,12 @@ pub fn step_units(summary: &str, facts: &[serde_json::Value], artifact: Option<&
 /// Called after a successful tool step with the step's content units. Updates H, the
 /// zero-progress streak, and issues a pivot when the streak reaches `ZERO_STEPS_TO_PIVOT`.
 /// Returns None when the escape is off.
-pub fn after_call(session: &str, tool: &str, args_hash: &str, units: &[[u8; 32]]) -> Option<StepProgress> {
+pub fn after_call(
+    session: &str,
+    tool: &str,
+    args_hash: &str,
+    units: &[[u8; 32]],
+) -> Option<StepProgress> {
     if !enabled() {
         return None;
     }
@@ -351,7 +363,11 @@ pub fn after_call(session: &str, tool: &str, args_hash: &str, units: &[[u8; 32]]
             });
         }
     }
-    let zero_streak = if pivot.is_some() { ZERO_STEPS_TO_PIVOT } else { st.zero_streak };
+    let zero_streak = if pivot.is_some() {
+        ZERO_STEPS_TO_PIVOT
+    } else {
+        st.zero_streak
+    };
     Some(StepProgress {
         new_units,
         delta_norm: (new_units as f64).sqrt(),
@@ -372,7 +388,10 @@ mod tests {
             ("patch".to_string(), vec![0.0, 0.0, -1.0]),
             ("anti".to_string(), vec![-1.0, 0.0, 0.0]),
         ];
-        assert_eq!(orthogonal_slice(&s, Some("parse")).as_deref(), Some("patch"));
+        assert_eq!(
+            orthogonal_slice(&s, Some("parse")).as_deref(),
+            Some("patch")
+        );
         assert_eq!(orthogonal_slice(&s, None).as_deref(), Some("parse"));
     }
 

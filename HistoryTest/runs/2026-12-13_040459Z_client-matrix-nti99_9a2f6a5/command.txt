@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/ntiwork/nti99/chat2/cell.sh /tmp/ntiwork/nti99/chat2/arch

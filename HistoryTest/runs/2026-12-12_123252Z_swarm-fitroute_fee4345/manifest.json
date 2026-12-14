@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "765a465d50c95a3645d16acf153ad37cbb666898afba24dc4aff675e5a35e69c",
+   "size": 1396
+  },
+  "command.txt": {
+   "sha256": "6599b8738f010201f6636f7abe34a508f021397015a28800f5548a93158d6911",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "dbd212daacc5bcc0fbf213ab127dec3a0ca9c96e7395ea4ad3a6cfa203d999b0",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "e79f2e05684e9607f2212a993982656ba669aa3409028793498fd53fffe5bfee",
+   "size": 1069
+  },
+  "results/summary.txt": {
+   "sha256": "54a6de167c8235e97fa9ba93a4765c266b8ffa04ecf9d58f570853c36e4c9c1b",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60280b6601ab070262998ba74652c74fb6e35f8bab75ebe36ec99cadfdc581d7",
+  "run_id": "2026-12-12_122932Z_runtime-nfl5_94dcd67"
+ },
+ "run": {
+  "area": "swarm-fitroute",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fee43458b9f71f21881a488ceac37e9ee6f64031",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:32:52Z",
+  "dirty": false,
+  "duration_s": 3.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123252Z_swarm-fitroute_fee4345",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-19 manager sends fit facts behind advert_fit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

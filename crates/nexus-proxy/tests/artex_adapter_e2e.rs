@@ -55,7 +55,10 @@ async fn create_task(
 ) -> impl IntoResponse {
     record_auth(&s, &headers);
     s.lock().unwrap().task_body = Some(body);
-    (StatusCode::CREATED, Json(json!({ "id": "task-123", "accepted": true })))
+    (
+        StatusCode::CREATED,
+        Json(json!({ "id": "task-123", "accepted": true })),
+    )
 }
 
 /// Read-only findings list.
@@ -109,7 +112,7 @@ async fn spawn_server(ok: bool) -> (String, Shared) {
 
 /// A reqwest client that never routes loopback through an outbound proxy.
 fn loopback_client() -> reqwest::Client {
-    reqwest::Client::builder().no_proxy().build().unwrap()
+    nexus_tls::http_client_builder().no_proxy().build().unwrap()
 }
 
 #[tokio::test]
@@ -144,7 +147,12 @@ async fn create_engagement_sends_expected_body() {
     assert_eq!(resp["accepted"], true);
 
     // The forwarded body carries the engagement plus the NEXUS authorization assertion.
-    let body = shared.lock().unwrap().task_body.clone().expect("body captured");
+    let body = shared
+        .lock()
+        .unwrap()
+        .task_body
+        .clone()
+        .expect("body captured");
     assert_eq!(body["name"], "web app test");
     assert_eq!(body["goal"], "enumerate endpoints");
     assert_eq!(body["scope"]["targets"][0], "app.example.test");

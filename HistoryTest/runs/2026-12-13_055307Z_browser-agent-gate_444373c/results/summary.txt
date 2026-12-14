@@ -1,0 +1,11 @@
+id: 2026-12-13_055307Z_browser-agent-gate_444373c
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 3951.4
+commit: 444373cc206edbbad7bbc41e51347ab8ca1baebd
+machine: cloud

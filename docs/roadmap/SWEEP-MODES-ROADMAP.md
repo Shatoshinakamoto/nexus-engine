@@ -64,7 +64,7 @@ PC checks for the next full pass are in §F.*
 | SWP-R6 | Quest-style query-aware KV page selection | Research | paged KV per-page key bounds; EXP-SWP-08 (research plan §5.1) |
 | SWP-R7 | Sampled k-way self-consistency vote | Built (opt-in) | non-greedy sampling per cycle (done); `extras.votes {k, temperature}`: seeded samples, strict majority or `NOT FOUND` |
 | SWP-R8 | Per-token log-probs in `GenerationResult`, then a confidence floor in the stop rule | Built (opt-in) | engine confidence report (done, arena L9); uses `GenerationResult.confidence.mean_top1`; `extras.min_confidence` withholds lower answers; fails closed with no figure |
-| SWP-R9 | Automatic mode selection | Partial | SWP-C8; rule router shipped opt-in (SWP-C8); a learned router needs labelled questions from the B4 runs first |
+| SWP-R9 | Automatic mode selection | [x] Closed 2026-12-12 (partial-row review): rule router shipped opt-in (SWP-C8). remaining work: PRC-63 in the [closure page](PARTIAL-ROW-CLOSURE-2026-12-12.md). | SWP-C8; rule router shipped opt-in (SWP-C8); a learned router needs labelled questions from the B4 runs first |
 | SWP-R10 | Answer-relevance check on grounded evidence (two-hop bridge stops) | Built (opt-in, default off) (2026-12-10: `sweep_exec` rejects a reply whose cited slice does not support the answer on the BARE NLI hypothesis, with a 1-4 word substring path for entity answers, min 0.35 / max 0.30; the bridge names the wrong entity and is rejected, the gold kite and gold cat accept; measured on P-SWP-1 in `HistoryTest/runs/2026-12-10_232218Z_runtime_83ce968`) | SWP-B4 (the measurement it came from); on by default only when `evidence_check` is configured — the bench config `gate1_k3` enables it |
 
 ### SWP-R10 design note
@@ -91,7 +91,7 @@ the gate adds recorded rejection evidence and defense-in-depth for short answers
 | SWP-W1 | CALM-style early exit with calibrated confidence | Research (EXP-SWP-09: per-layer top-1 agreement with the last layer on real prompts; needs the PC pass) |
 | SWP-W2 | LayerSkip early exit + self-speculative verification (for models trained with it) | Research (needs a LayerSkip-trained checkpoint; none is converted yet) |
 | SWP-W3 | Mixture-of-Depths routing at inference (for MoD-trained models) | Research (no public MoD-trained checkpoint to convert; kept as research) |
-| SWP-W4 | MoE expert offloading with LRU cache, joined to `big_model.rs` sliced loading | Partial (2026-12-07 review: RAM copies of hot experts are DRV-5 `NEXUS_HOT_EXPERT_CACHE`, cold experts NNS-9 elastic precision; copies are never evicted while loaded because references are handed out, so LRU eviction needs ref-counted handouts first) |
+| SWP-W4 | MoE expert offloading with LRU cache, joined to `big_model.rs` sliced loading | [x] Closed 2026-12-12 (partial-row review): hot-expert RAM copies are DRV-5 and cold experts NNS-9. remaining work: PRC-64 in the [closure page](PARTIAL-ROW-CLOSURE-2026-12-12.md). Earlier status: Partial (2026-12-07 review: RAM copies of hot experts are DRV-5 `NEXUS_HOT_EXPERT_CACHE`, cold experts NNS-9 elastic precision; copies are never evicted while loaded because references are handed out, so LRU eviction needs ref-counted handouts first) |
 | SWP-W5 | Next-layer expert prefetch (pre-gating heuristic) | Research (same-layer prefetch NRT-4 measured a net loss on the 671B PC run, 2026-12-01: 472 s vs 346 s to first token; a next-layer guess ships only if a PC A/B shows a gain, P-SWP-7) |
 
 ## E. Benchmarks and test runs

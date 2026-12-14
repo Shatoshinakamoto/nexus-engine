@@ -1,0 +1,31 @@
+
+running 1 test
+NTI8 case | raw tokens | arm: tokens/followups/solved ...
+NTI8 test-small     |   1943 | concept-map: 360/2/NO | fold-250: 291/0/yes | fold-500: 475/0/yes
+NTI8 test-core      |   4500 | concept-map: 373/2/NO | fold-250: 287/0/yes | fold-500: 544/0/yes
+NTI8 test-ws-1      |  46606 | concept-map: 322/2/NO | fold-250: 553/2/NO | fold-500: 558/0/yes
+NTI8 test-ws-2      |  46606 | concept-map: 425/3/NO | fold-250: 286/0/yes | fold-500: 562/0/yes
+NTI8 git-log        |  36369 | concept-map: 1341/1/yes | fold-250: 251/0/yes | fold-500: 486/0/yes
+NTI8 git-show       |   4988 | concept-map: 218/1/yes | fold-250: 276/0/yes | fold-500: 542/0/yes
+NTI8 json-providers |   7301 | concept-map: 889/1/yes | fold-250: 309/0/yes | fold-500: 598/0/yes
+NTI8 grep           |   1247 | concept-map: 1291/1/yes | fold-250: 1534/1/yes | fold-500: 511/0/yes
+NTI8 read-rs        |  11169 | concept-map: 1047/3/yes | fold-250: 285/0/yes | fold-500: 540/0/yes
+NTI8 cargo-tree     |   1696 | concept-map: 143/3/yes | fold-250: 178/0/yes | fold-500: 178/0/yes
+NTI8 ls             |    965 | concept-map: 61/2/yes | fold-250: 124/0/yes | fold-500: 124/0/yes
+NTI8 json-licences  |   1456 | concept-map: 71/1/yes | fold-250: 284/0/yes | fold-500: 530/0/yes
+NTI8 csv            |  20584 | concept-map: 160/1/yes | fold-250: 226/0/yes | fold-500: 509/0/yes
+NTI8 h-proxy-test   |   1473 | concept-map: 400/2/NO | fold-250: 291/0/yes | fold-500: 328/0/yes
+NTI8 h-runtime-test |  26646 | concept-map: 1061/2/NO | fold-250: 278/0/yes | fold-500: 531/0/yes
+NTI8 h-formats      |   3989 | concept-map: 510/3/NO | fold-250: 292/0/yes | fold-500: 557/0/yes
+NTI8 h-git-oneline  |   6744 | concept-map: 71/1/yes | fold-250: 267/0/yes | fold-500: 486/0/yes
+NTI8 h-grep         |   1860 | concept-map: 86/1/yes | fold-250: 285/0/yes | fold-500: 517/0/yes
+NTI8 h-cargo-toml   |    531 | concept-map: 281/3/NO | fold-250: 268/0/yes | fold-500: 383/0/yes
+NTI8_RESULT arm=concept-map cases=19 solved=11 total_tokens=9110 followups=35
+NTI8_HELDOUT arm=concept-map cases=6 solved=2 total_tokens=2409 followups=12
+NTI8_RESULT arm=fold-250 cases=19 solved=18 total_tokens=6565 followups=3
+NTI8_HELDOUT arm=fold-250 cases=6 solved=6 total_tokens=1681 followups=0
+NTI8_RESULT arm=fold-500 cases=19 solved=19 total_tokens=8959 followups=0
+NTI8_HELDOUT arm=fold-500 cases=6 solved=6 total_tokens=2802 followups=0
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+

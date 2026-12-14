@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c40b24c06fbd3cc3fef8a4c4ec6606396b75968422ba2762007aa2ab5bc92426",
+   "size": 1571
+  },
+  "command.txt": {
+   "sha256": "f2c5463419b6ce187952daacf028167c9793cba7e9a8ace5c9d0e5cb8622f2aa",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "2f53394c6bfc88b76232ae0cf37075226d84996a6b773f23701e9f08cafd8af8",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "bdb7ae32bcf6d5d9b87aff9b941c1af1d9b1bf9f65c79bd2dba9285dfc2a64e2",
+   "size": 836
+  },
+  "results/summary.txt": {
+   "sha256": "6e99c625814947a69a7254085db4628b7274c91e3405408e19330867c6ef948a",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cab5097170e4ac4348576360126a1179bd5100e279c8c424468f94674722121e",
+  "run_id": "2026-12-12_222052Z_claude-rust-core_f54a37f"
+ },
+ "run": {
+  "area": "nexus-runtime-ttl",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f54a37fe60476ca5b3c395e19a968e8f7193c4f0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:21:35Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_222135Z_nexus-runtime-ttl_f54a37f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-31..37/66 model management",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

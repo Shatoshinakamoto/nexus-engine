@@ -290,10 +290,19 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     let side = if patch_size > 0 { image_size / patch_size } else { 0 };
     // Gemma 3 pools the 64 x 64 patch grid 4 x 4 into 16 x 16 = 256 soft tokens (llama.cpp clip `GEMMA3`).
     // Qwen2-VL merges 2 x 2 patches per token (fixed in the model; the file has no key for it).
-    let scale = if projector == "qwen2vl_merger" { 2 } else { u("projector.scale_factor").unwrap_or(4).max(1) };
+    let qwen = matches!(projector.as_str(), "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger");
+    // Pixtral (PRC-18) keeps every patch as a token (no pooling or merging).
+    let scale = if qwen {
+        2
+    } else if projector == "pixtral" {
+        // Mistral 3 / Ministral 3 (PRC-18b) merge 2 x 2 patches (`clip.vision.spatial_merge_size`).
+        u("spatial_merge_size").unwrap_or(1).max(1)
+    } else {
+        u("projector.scale_factor").unwrap_or(4).max(1)
+    };
     let pooled = side / scale;
     // Qwen2-VL files carry the text width as `feed_forward_length`; the MLP width is read from the tensor instead.
-    let ff = if projector == "qwen2vl_merger" {
+    let ff = if qwen {
         mm.tensors
             .iter()
             .find(|t| t.name == "v.blk.0.ffn_up.weight")
@@ -301,6 +310,20 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
             .ok_or_else(|| Error::Format("projector file is missing tensor 'v.blk.0.ffn_up.weight'".into()))?
     } else {
         need("feed_forward_length")?
+    };
+    let window_pattern = if projector == "qwen2.5vl_merger" { need("n_wa_pattern").map(Some) } else { Ok(None) };
+    // Qwen3-VL DeepStack layers: the blocks that have their own merger in the file (PRC-18). Taken from the tensors,
+    // and the layout check below then requires exactly those mergers.
+    let deepstack: Vec<usize> = if projector == "qwen3vl_merger" {
+        let mut d: Vec<usize> = mm
+            .tensors
+            .iter()
+            .filter_map(|t| t.name.strip_prefix("v.deepstack.")?.strip_suffix(".fc1.weight")?.parse().ok())
+            .collect();
+        d.sort_unstable();
+        d
+    } else {
+        Vec::new()
     };
     let spec = VisionSpec {
         projector,
@@ -318,6 +341,9 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         image_std: tri("image_std", 0.5)?,
         tokens_per_image: pooled * pooled,
         projection_dim: need("projection_dim")?,
+        // Qwen2.5-VL requires it (llama.cpp clip loader); absent for every other projector.
+        window_pattern: window_pattern?,
+        deepstack,
     };
     spec.validate(text_hidden)?;
     let expected = expected_vision_tensors(&spec);
@@ -375,6 +401,7 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
     let u = |k: &str| mm.get_meta(&format!("clip.audio.{k}")).and_then(|v| v.as_usize());
     let need = |k: &str| u(k).ok_or_else(|| Error::Format(format!("projector file is missing clip.audio.{k}")));
     let projector = mm.get_meta("clip.projector_type").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let projector_is_qwen2a = projector == "qwen2a";
     // The learned positions give the encoder window (Whisper: 1500 frames after the stride-2 convolution).
     let max_positions = mm
         .tensors
@@ -394,7 +421,8 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
             .and_then(|v| v.as_f32())
             .unwrap_or(1e-5),
         max_positions,
-        stack_factor: need("projector.stack_factor")?,
+        // Qwen2-Audio (PRC-21) has no stacking key: its fixed stride-2 average pool plays that role.
+        stack_factor: if projector_is_qwen2a { 2 } else { need("projector.stack_factor")? },
         projection_dim: need("projection_dim")?,
     };
     spec.validate(text_hidden)?;
@@ -419,9 +447,10 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
     Ok(spec)
 }
 
-/// Every tensor of a Voxtral audio mmproj with its row-major shapes (NRT-8): the Whisper encoder (two 1-D
-/// convolutions of width 3 with biases, learned positions, pre-LN blocks whose key projection has no bias, final
-/// LayerNorm) and the bias-free two-layer projector over `stack_factor` concatenated frames.
+/// Every tensor of a Voxtral or Qwen2-Audio mmproj with its row-major shapes (NRT-8, PRC-21): the Whisper encoder
+/// (two 1-D convolutions of width 3 with biases, learned positions, pre-LN blocks whose key projection has no bias,
+/// final LayerNorm), then Voxtral's bias-free two-layer projector over `stack_factor` concatenated frames, or
+/// Qwen2-Audio's single linear layer with bias (`mm.a.fc`).
 pub fn expected_audio_tensors(spec: &AudioSpec) -> Vec<(String, Vec<Vec<usize>>)> {
     let (h, f, m) = (spec.hidden, spec.ff, spec.n_mels);
     let stacked = h * spec.stack_factor;
@@ -433,9 +462,14 @@ pub fn expected_audio_tensors(spec: &AudioSpec) -> Vec<(String, Vec<Vec<usize>>)
         ("a.position_embd.weight".to_string(), vec![vec![spec.max_positions, h]]),
         ("a.post_ln.weight".to_string(), vec![vec![h]]),
         ("a.post_ln.bias".to_string(), vec![vec![h]]),
-        ("mm.a.mlp.1.weight".to_string(), vec![vec![spec.projection_dim, stacked]]),
-        ("mm.a.mlp.2.weight".to_string(), vec![vec![spec.projection_dim, spec.projection_dim]]),
     ];
+    if spec.projector == "qwen2a" {
+        v.push(("mm.a.fc.weight".to_string(), vec![vec![spec.projection_dim, h]]));
+        v.push(("mm.a.fc.bias".to_string(), vec![vec![spec.projection_dim]]));
+    } else {
+        v.push(("mm.a.mlp.1.weight".to_string(), vec![vec![spec.projection_dim, stacked]]));
+        v.push(("mm.a.mlp.2.weight".to_string(), vec![vec![spec.projection_dim, spec.projection_dim]]));
+    }
     for i in 0..spec.layers {
         for t in ["attn_q", "attn_v", "attn_out"] {
             v.push((format!("a.blk.{i}.{t}.weight"), vec![vec![h, h]]));
@@ -475,6 +509,46 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
             v.push(("mm.model.fc.weight".to_string(), vec![vec![spec.projection_dim, spec.hidden * k * k]]));
             v
         }
+        "pixtral" => {
+            // Pixtral (PRC-18): a bias-free patch convolution, no learned positions (axial 2-D RoPE inside
+            // attention), the RMSNorm `v.pre_ln`, RMSNorm blocks with bias-free attention and a SwiGLU MLP, the
+            // two-layer Llava projector with biases, and the text model's `[IMG_BREAK]` embedding.
+            // Mistral 3 (PRC-18b, merge 2): an RMSNorm and a bias-free 2 x 2 patch merger before a bias-free
+            // projector instead of the projector biases.
+            let (h, f, p, t) = (spec.hidden, spec.ff, spec.patch_size, spec.projection_dim);
+            let m = spec.merge_factor();
+            let mut v = vec![
+                ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.pre_ln.weight".to_string(), vec![vec![h]]),
+                ("mm.1.weight".to_string(), vec![vec![t, h]]),
+                ("mm.2.weight".to_string(), vec![vec![t, t]]),
+                ("v.token_embd.img_break".to_string(), vec![vec![t]]),
+            ];
+            if m > 1 {
+                v.push(("mm.input_norm.weight".to_string(), vec![vec![h]]));
+                v.push(("mm.patch_merger.weight".to_string(), vec![vec![h, h * m * m]]));
+            } else {
+                v.push(("mm.1.bias".to_string(), vec![vec![t]]));
+                v.push(("mm.2.bias".to_string(), vec![vec![t]]));
+            }
+            for i in 0..spec.layers {
+                let b = |s: &str| format!("v.blk.{i}.{s}");
+                for (n, shape) in [
+                    ("ln1.weight", vec![h]),
+                    ("ln2.weight", vec![h]),
+                    ("attn_q.weight", vec![h, h]),
+                    ("attn_k.weight", vec![h, h]),
+                    ("attn_v.weight", vec![h, h]),
+                    ("attn_out.weight", vec![h, h]),
+                    ("ffn_gate.weight", vec![f, h]),
+                    ("ffn_up.weight", vec![f, h]),
+                    ("ffn_down.weight", vec![h, f]),
+                ] {
+                    v.push((b(n), vec![shape]));
+                }
+            }
+            v
+        }
         "qwen2vl_merger" => {
             // Qwen2-VL: the temporal-2 patch convolution split into two 2-D kernels (no bias), no learned positions
             // (2-D RoPE inside attention), pre-LN blocks with biases, the merger's LayerNorm as `v.post_ln`, then a
@@ -492,6 +566,92 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
                 ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
             ];
             v.extend(siglip_block_tensors(spec.layers, h, f));
+            v
+        }
+        "qwen3vl_merger" => {
+            // Qwen3-VL (PRC-18): Qwen2-VL's two temporal patch kernels plus a bias, learned positions on a square
+            // grid (bilinearly resized to the picture), LayerNorm blocks with a fused QKV and a GELU MLP, the
+            // Qwen2-VL merger, and one merger per DeepStack layer whose LayerNorm runs on the merged 4h vector.
+            let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
+            let m = h * spec.merge_factor().pow(2);
+            let n = (spec.image_size / spec.patch_size).pow(2);
+            let mut v = vec![
+                ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.patch_embd.weight.1".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.patch_embd.bias".to_string(), vec![vec![h]]),
+                ("v.position_embd.weight".to_string(), vec![vec![n, h]]),
+                ("v.post_ln.weight".to_string(), vec![vec![h]]),
+                ("v.post_ln.bias".to_string(), vec![vec![h]]),
+                ("mm.0.weight".to_string(), vec![vec![m, m]]),
+                ("mm.0.bias".to_string(), vec![vec![m]]),
+                ("mm.2.weight".to_string(), vec![vec![spec.projection_dim, m]]),
+                ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
+            ];
+            for i in 0..spec.layers {
+                let b = |s: &str, shape: Vec<usize>| (format!("v.blk.{i}.{s}"), vec![shape]);
+                v.extend([
+                    b("ln1.weight", vec![h]),
+                    b("ln1.bias", vec![h]),
+                    b("ln2.weight", vec![h]),
+                    b("ln2.bias", vec![h]),
+                    b("attn_qkv.weight", vec![3 * h, h]),
+                    b("attn_qkv.bias", vec![3 * h]),
+                    b("attn_out.weight", vec![h, h]),
+                    b("attn_out.bias", vec![h]),
+                    b("ffn_up.weight", vec![f, h]),
+                    b("ffn_up.bias", vec![f]),
+                    b("ffn_down.weight", vec![h, f]),
+                    b("ffn_down.bias", vec![h]),
+                ]);
+            }
+            for i in &spec.deepstack {
+                let b = |s: &str, shape: Vec<usize>| (format!("v.deepstack.{i}.{s}"), vec![shape]);
+                v.extend([
+                    b("norm.weight", vec![m]),
+                    b("norm.bias", vec![m]),
+                    b("fc1.weight", vec![m, m]),
+                    b("fc1.bias", vec![m]),
+                    b("fc2.weight", vec![spec.projection_dim, m]),
+                    b("fc2.bias", vec![spec.projection_dim]),
+                ]);
+            }
+            v
+        }
+        "qwen2.5vl_merger" => {
+            // Qwen2.5-VL (PRC-18): Qwen2-VL's patch kernels and merger MLP, but RMSNorm (weight only) for the block
+            // norms and the merger norm, and a SwiGLU MLP with biases (`ffn_gate`, `ffn_up`, `ffn_down`).
+            let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
+            let m = h * spec.merge_factor().pow(2);
+            let mut v = vec![
+                ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.patch_embd.weight.1".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.post_ln.weight".to_string(), vec![vec![h]]),
+                ("mm.0.weight".to_string(), vec![vec![m, m]]),
+                ("mm.0.bias".to_string(), vec![vec![m]]),
+                ("mm.2.weight".to_string(), vec![vec![spec.projection_dim, m]]),
+                ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
+            ];
+            for i in 0..spec.layers {
+                let b = |s: &str, shape: Vec<usize>| (format!("v.blk.{i}.{s}"), vec![shape]);
+                v.extend([
+                    b("ln1.weight", vec![h]),
+                    b("ln2.weight", vec![h]),
+                    b("attn_q.weight", vec![h, h]),
+                    b("attn_q.bias", vec![h]),
+                    b("attn_k.weight", vec![h, h]),
+                    b("attn_k.bias", vec![h]),
+                    b("attn_v.weight", vec![h, h]),
+                    b("attn_v.bias", vec![h]),
+                    b("attn_out.weight", vec![h, h]),
+                    b("attn_out.bias", vec![h]),
+                    b("ffn_gate.weight", vec![f, h]),
+                    b("ffn_gate.bias", vec![f]),
+                    b("ffn_up.weight", vec![f, h]),
+                    b("ffn_up.bias", vec![f]),
+                    b("ffn_down.weight", vec![h, f]),
+                    b("ffn_down.bias", vec![h]),
+                ]);
+            }
             v
         }
         _ => expected_gemma3_vision_tensors(spec),
@@ -918,6 +1078,19 @@ pub fn native_kquant_enabled() -> bool {
     std::env::var("NEXUS_KQUANT_NATIVE").is_ok_and(|v| v == "1")
 }
 
+/// BSL-4 step 2b (Basalt plan, opt-in): `NEXUS_MTP=1` keeps the first multi-token-prediction (`nextn`) block of a
+/// GGUF (Qwen3.5) as plain tensors named `mtp.<tail>` (for example `mtp.attn_q.weight`, `mtp.nextn.eh_proj.weight`),
+/// outside the layer list, so the runtime can run it as a self-drafter. Off (exactly `1` turns it on): the block is
+/// left out as before and nothing about the forward graph changes.
+///
+/// # Security
+/// A fixed switch value (CWE-20); the kept tensors go through the same checked sink as every other tensor.
+pub fn mtp_tensors_enabled() -> bool {
+    // `NEXUS_SPECULATIVE=mtp` (the drafter itself) implies keeping its tensors.
+    std::env::var("NEXUS_MTP").is_ok_and(|v| v == "1")
+        || std::env::var("NEXUS_SPECULATIVE").is_ok_and(|v| v.trim() == "mtp")
+}
+
 /// Text-model metadata that comes from outside the GGUF file (an Ollama manifest).
 #[derive(Default)]
 pub(crate) struct GgufTextMeta {
@@ -1127,6 +1300,32 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         sink.push(canon_name, info.row_major_shape.clone(), encoded)?;
     }
 
+    // BSL-4 step 2b (opt-in `NEXUS_MTP=1`): the first `nextn` block as `mtp.*` tensors for the MTP self-drafter. Only
+    // plain (unfused, unpacked) tensors are kept; anything else in the block leaves the drafter unavailable (the
+    // runtime checks for every tensor it needs before it offers the drafter).
+    if mtp_tensors_enabled() && main_layers != usize::MAX {
+        let prefix = format!("blk.{main_layers}.");
+        for info in gguf.tensors.iter().filter(|t| t.name.starts_with(&prefix)) {
+            let tail = &info.name[prefix.len()..];
+            // SECURITY: a fixed name space and a bounded, plain tail; nothing outside `mtp.` is ever written (CWE-20).
+            let plain = tail.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_');
+            if tail.is_empty() || tail.len() > 64 || !plain {
+                continue;
+            }
+            let name = format!("mtp.{tail}");
+            if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
+                if sink.borrow(&name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
+                    tally.borrowed(name, dt, info.num_elements, info.byte_len as u64);
+                    continue;
+                }
+            }
+            let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
+            let encoded = encode_tensor(&name, None, &info.row_major_shape, &weights_f32, opts)?;
+            tally.encoded(name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+            sink.push(name, info.row_major_shape.clone(), encoded)?;
+        }
+    }
+
     // Vision or audio encoder tensors (validated above by `vision_spec_from_mmproj` / `audio_spec_from_mmproj`),
     // kept at F16/F32 (quantised projector tensors, such as Voxtral's Q8_0, are widened to F16).
     if let Some(mm) = mmproj {
@@ -1169,9 +1368,15 @@ fn emit_encoder_gguf<S: TensorSink>(
     let mut tokenizer = gguf
         .extract_tokenizer()
         .ok_or_else(|| Error::Format("embedding encoder has no tokenizer".into()))?;
-    if tokenizer.kind != "bert" {
+    // WordPiece (`bert`), or one of the BPE encoder tokenizers the runtime builds with the Hugging Face library
+    // (`jina-v1-en`, `modern-bert`; PRC-14). Anything else is refused rather than tokenised wrongly.
+    let hf_bpe = tokenizer.kind == "gpt2"
+        && matches!(tokenizer.pre_tokenizer.as_deref(), Some("jina-v1-en" | "modern-bert"))
+        && !tokenizer.merges.is_empty();
+    if tokenizer.kind != "bert" && !hf_bpe {
         return Err(Error::Unsupported(format!(
-            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert' is)",
+            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert', and BPE 'jina-v1-en' / \
+             'modern-bert' are)",
             tokenizer.kind
         )));
     }

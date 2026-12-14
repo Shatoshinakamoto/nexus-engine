@@ -1,0 +1,6 @@
+== f32 vs k8v5
+{'common_problems': 20, 'a_pass@1': 30.0, 'b_pass@1': 30.0, 'delta_points': 0.0, 'delta_ci95': [0.0, 0.0], 'per_problem_identical': True}
+{'identical_completions': 17, 'throughput_ratio': 0.9655, 'throughput_ratio_ci95': [0.9204, 1.0219], 'median_request_ratio': 0.9445, 'a_tok_per_s': 3.773, 'b_tok_per_s': 3.643}
+== f32 vs int8c
+{'common_problems': 20, 'a_pass@1': 30.0, 'b_pass@1': 30.0, 'delta_points': 0.0, 'delta_ci95': [0.0, 0.0], 'per_problem_identical': True}
+{'identical_completions': 20, 'throughput_ratio': 1.0107, 'throughput_ratio_ci95': [0.9863, 1.0371], 'median_request_ratio': 1.0038, 'a_tok_per_s': 3.773, 'b_tok_per_s': 3.813}

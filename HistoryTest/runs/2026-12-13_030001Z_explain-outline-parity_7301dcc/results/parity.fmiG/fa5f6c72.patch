@@ -1,0 +1,2216 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 6045725a..fab1d449 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -5143,0 +5144 @@ dependencies = [
++ "nexus-redact",
+@@ -5365,0 +5367,7 @@ dependencies = [
++[[package]]
++name = "nexus-redact"
++version = "0.1.0"
++dependencies = [
++ "regex",
++]
++
+diff --git a/Cargo.toml b/Cargo.toml
+index 4d8e4aa0..d47ea522 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -58,0 +59 @@ members = [
++    "crates/nexus-redact",
+@@ -84,0 +86 @@ nexus-codescan = { path = "crates/nexus-codescan" }
++nexus-redact = { path = "crates/nexus-redact" }
+diff --git a/claude-rust/Cargo.lock b/claude-rust/Cargo.lock
+index b83bde3f..9ce46117 100644
+--- a/claude-rust/Cargo.lock
++++ b/claude-rust/Cargo.lock
+@@ -643,0 +644 @@ dependencies = [
++ "nexus-redact",
+@@ -2691,0 +2693,7 @@ dependencies = [
++[[package]]
++name = "nexus-redact"
++version = "0.1.0"
++dependencies = [
++ "regex",
++]
++
+diff --git a/claude-rust/Cargo.toml b/claude-rust/Cargo.toml
+index e133ffca..6c8c4710 100644
+--- a/claude-rust/Cargo.toml
++++ b/claude-rust/Cargo.toml
+@@ -36,0 +37,2 @@ nexus-codescan = { path = "../crates/nexus-codescan" }
++# NTI-84: the redaction rules, shared with the nexus-catdb transcript importer (moved from core redact.rs/pack.rs).
++nexus-redact = { path = "../crates/nexus-redact" }
+diff --git a/claude-rust/core/Cargo.toml b/claude-rust/core/Cargo.toml
+index 5161b908..283131de 100644
+--- a/claude-rust/core/Cargo.toml
++++ b/claude-rust/core/Cargo.toml
+@@ -27,0 +28 @@ nexus-codescan.workspace = true
++nexus-redact.workspace = true
+diff --git a/claude-rust/core/src/pack.rs b/claude-rust/core/src/pack.rs
+index 96c312d3..609381e4 100644
+--- a/claude-rust/core/src/pack.rs
++++ b/claude-rust/core/src/pack.rs
+@@ -33,2 +33,2 @@
+-//! Dependencies: regex, serde_json, sha2 (via crate::audit) - all already used by this crate; crate::redact,
+-//! crate::agent_cli::is_secret_path. No new crates.
++//! Dependencies: regex, serde_json, sha2 (via crate::audit) - all already used by this crate; nexus-redact (the
++//! redaction rules, shared with the nexus-catdb transcript importer), crate::agent_cli::is_secret_path.
+@@ -38 +37,0 @@ use std::path::{Path, PathBuf};
+-use std::sync::LazyLock;
+@@ -347,65 +346,4 @@ fn included(rules: &[Rule], rel: &str) -> bool {
+-static PRIVATE_KEY: [REDACTED:secret]<Regex> = LazyLock::new(|| {
+-    Regex::new(r"(?s)-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----.*?-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----")
+-        .expect("static pattern")
+-});
+-
+-/// Secret-named identifiers in code (`DB_PASSWORD = "..."`, `"apiKey": '...'`, `client_secret: "..."`). The
+-/// shared `redact` key=value rule needs a word boundary before the name, so a prefixed name such as `DB_PASSWORD`
+-/// slips past it; this rule takes any identifier that CONTAINS a secret word. Only quoted values with no white
+-/// space, 6 or more characters, are replaced, so UI text such as `passwordLabel = "Enter password"` and code such
+-/// as `token = [REDACTED:secret] stay readable. The regex crate matches in linear time (CWE-1333).
+-static CODE_SECRET: [REDACTED:secret]<[Regex; 2]> = LazyLock::new(|| {
+-    let name = r#"(?i)(\b[A-Za-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key|apikey|private[_-]?key|access[_-]?key|credentials?)[A-Za-z0-9_.-]*["']?[ \t]*[:=][ \t]*)"#;
+-    [
+-        Regex::new(&format!(r#"{name}"[^"\s$<{{%][^"\s]{{5,}}""#)).expect("static pattern"),
+-        Regex::new(&format!(r#"{name}'[^'\s$<{{%][^'\s]{{5,}}'"#)).expect("static pattern"),
+-    ]
+-});
+-
+-/// Environment-style lines (`export STRIPE_SECRET_KEY=...`, `DB_PASSWORD=...` in shell, compose and CI files):
+-/// an upper-case name containing a secret word and an unquoted value. Values that are references (`$VAR`,
+-/// `${{ secrets.X }}`, `<placeholder>`, `%VAR%`) are left alone.
+-static ENV_SECRET: [REDACTED:secret]<Regex> = LazyLock::new(|| {
+-    Regex::new(r#"(?m)^([ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*[ \t]*=[ \t]*)[^\s"'$<{%#][^\s]{5,}"#)
+-        .expect("static pattern")
+-});
+-
+-/// Applies [`CODE_SECRET`] and [`ENV_SECRET`] line by line, and only to lines that hold a secret word and a `=` or
+-/// `:` (a cheap ASCII pre-check). Same result as running the rules over the whole text, because no rule crosses a
+-/// line; about 4x faster on a real source tree, since most lines are skipped without running a regex.
+-fn redact_secret_lines(text: &str) -> String {
+-    const WORDS: [&str; 8] = ["password", "passwd", "secret", "token", "key", "private", "access", "credential"];
+-    let mut out = String::with_capacity(text.len());
+-    for line in text.split_inclusive('\n') {
+-        let worth = (line.contains('=') || line.contains(':')) && {
+-            let lower = line.to_ascii_lowercase();
+-            WORDS.iter().any(|w| lower.contains(w))
+-        };
+-        if !worth {
+-            out.push_str(line);
+-            continue;
+-        }
+-        let l = CODE_SECRET[0].replace_all(line, "${1}\"[REDACTED]\"");
+-        let l = CODE_SECRET[1].replace_all(&l, "${1}'[REDACTED]'");
+-        let l = ENV_SECRET.replace_all(&l, "${1}[REDACTED]");
+-        out.push_str(&l);
+-    }
+-    out
+-}
+-
+-/// Redacts secrets and personal details; returns the text and how many spans were replaced.
+-///
+-/// Order: private-key blocks, secret-named code values, environment-style lines, then the shared `redact` rules
+-/// (tokens with known prefixes, `key=value`, e-mail addresses, home-folder user names, private IPv4).
+-fn redact_counted(text: &str) -> (String, usize) {
+-    let markers = |s: &str| {
+-        s.matches("[REDACTED").count() + s.matches("[USER]").count() + s.matches("[PRIVATE_IP]").count()
+-    };
+-    let before = markers(text);
+-    let step = PRIVATE_KEY.replace_all(text, "[REDACTED_PRIVATE_KEY]").into_owned();
+-    // SECURITY: secret-named values in code and env-style lines (CWE-798 hard-coded credentials, CWE-200).
+-    let step = redact_secret_lines(&step);
+-    let out = crate::redact::redact(&step);
+-    let n = markers(&out).saturating_sub(before);
+-    (out, n)
+-}
++// Secret and personal-detail redaction: the rules moved unchanged to the shared crate `nexus-redact` (NTI-84) so the
++// transcript importer redacts exactly like a pack. Order: private-key blocks, secret-named code values,
++// environment-style lines, then the shared `redact` rules.
++use nexus_redact::redact_counted;
+diff --git a/claude-rust/core/src/redact.rs b/claude-rust/core/src/redact.rs
+index 7493f120..17ff0b17 100644
+--- a/claude-rust/core/src/redact.rs
++++ b/claude-rust/core/src/redact.rs
+@@ -11 +11,3 @@
+-//! Dependencies: regex.
++//! Since 2026-12-12 (NTI-84) the rules live in the shared crate `nexus-redact` (unchanged), so the nexus-catdb
++//! transcript importer redacts exactly like this module; this file re-exports them and keeps the tests.
++//! Dependencies: nexus-redact (regex).
+@@ -13,85 +15,2 @@
+-use regex::Regex;
+-use std::sync::LazyLock;
+-
+-use crate::js::JS_WS_CLASS;
+-
+-/// A case-insensitive ASCII word as explicit classes (`[Aa][Pp][Ii]`), the way JavaScript's `/i` without the
+-/// `u` flag matches it (no Unicode case folding such as the Kelvin sign matching `k`).
+-fn ci(word: &str) -> String {
+-    word.chars()
+-        .map(|c| {
+-            if c.is_ascii_alphabetic() {
+-                format!("[{}{}]", c.to_ascii_uppercase(), c.to_ascii_lowercase())
+-            } else {
+-                regex::escape(&c.to_string())
+-            }
+-        })
+-        .collect()
+-}
+-
+-static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
+-    let ws = JS_WS_CLASS;
+-    let b = r"(?-u:\b)";
+-    let rules = [
+-        // Bearer / basic auth headers.
+-        (
+-            format!(
+-                r"{b}({}[{ws}]*[:=][{ws}]*)(?:{}|{})[{ws}]+[A-Za-z0-9._~+/=-]{{8,}}",
+-                ci("authorization"),
+-                ci("bearer"),
+-                ci("basic")
+-            ),
+-            "${1}[REDACTED]",
+-        ),
+-        // Well-known token prefixes (OpenAI/Anthropic, Hugging Face, GitHub, Slack, AWS access key ids).
+-        (
+-            format!(
+-                r"{b}(?:sk-(?:ant-)?[A-Za-z0-9_-]{{16,}}|hf_[A-Za-z0-9]{{16,}}|gh[pousr]_[A-Za-z0-9]{{20,}}|xox[abpr]-[A-Za-z0-9-]{{10,}}|AKIA[0-9A-Z]{{16}}){b}"
+-            ),
+-            "[REDACTED_TOKEN]",
+-        ),
+-        // key=value pairs whose name says secret.
+-        (
+-            format!(
+-                r#"{b}((?:{}[_-]?{}|{}|{}|{}|{})[{ws}]*[:=][{ws}]*)["']?[^{ws}"',;]{{4,}}"#,
+-                ci("api"),
+-                ci("key"),
+-                ci("token"),
+-                ci("secret"),
+-                ci("password"),
+-                ci("passwd")
+-            ),
+-            "${1}[REDACTED]",
+-        ),
+-        // Email addresses.
+-        (
+-            format!(r"{b}[A-Za-z0-9._%+-]{{1,64}}@[A-Za-z0-9.-]{{1,253}}\.[A-Za-z]{{2,24}}{b}"),
+-            "[REDACTED_EMAIL]",
+-        ),
+-        // User names in home folder paths (Linux, macOS, Windows).
+-        (
+-            format!(r"(/home/|/Users/|[A-Za-z]:\\Users\\)[^/\\{ws}]+"),
+-            "${1}[USER]",
+-        ),
+-        // Private IPv4 ranges (10/8, 172.16/12, 192.168/16).
+-        (
+-            format!(
+-                r"{b}(?:10\.[0-9]{{1,3}}|172\.(?:1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{{1,3}}\.[0-9]{{1,3}}{b}"
+-            ),
+-            "[PRIVATE_IP]",
+-        ),
+-    ];
+-    rules
+-        .into_iter()
+-        .map(|(p, r)| (Regex::new(&p).expect("static redaction pattern"), r))
+-        .collect()
+-});
+-
+-/// Returns `text` with every rule applied, in order.
+-pub fn redact(text: &str) -> String {
+-    let mut out = text.to_string();
+-    for (pattern, replacement) in RULES.iter() {
+-        out = pattern.replace_all(&out, *replacement).into_owned();
+-    }
+-    out
+-}
++/// Returns `text` with every rule applied, in order (see `nexus_redact::redact`).
++pub use nexus_redact::redact;
+@@ -102,0 +22,5 @@ mod tests {
++    #[test]
++    fn shared_crate_uses_the_same_white_space_class() {
++        assert_eq!(nexus_redact::JS_WS_CLASS, crate::js::JS_WS_CLASS);
++    }
++
+diff --git a/crates/nexus-catdb/Cargo.toml b/crates/nexus-catdb/Cargo.toml
+index c3692807..b6a32417 100644
+--- a/crates/nexus-catdb/Cargo.toml
++++ b/crates/nexus-catdb/Cargo.toml
+@@ -51,0 +52,2 @@ memmap2.workspace = true
++# NTI-84 / NTI-46: the `nexus pack` redaction rules (shared crate, regex already in Cargo.lock) for imported transcripts.
++nexus-redact.workspace = true
+diff --git a/crates/nexus-catdb/examples/nti84_redaction_probe.rs b/crates/nexus-catdb/examples/nti84_redaction_probe.rs
+new file mode 100644
+index 00000000..47904253
+--- /dev/null
++++ b/crates/nexus-catdb/examples/nti84_redaction_probe.rs
+@@ -0,0 +1,30 @@
++//! File: crates/nexus-catdb/examples/nti84_redaction_probe.rs
++//!
++//! Purpose: NTI-84 measurement aid. Reads planted secrets (one per line, `name<TAB>text-with-secret<TAB>secret`)
++//! from stdin and prints, per line, whether the `nexus pack` redactor alone and the importer's redaction
++//! (`transcripts::redact_text` = pack redactor + catdb scrubber) remove the secret. Prints names only, never the
++//! secret. Test-only tool; not shipped.
++//!
++//! Dependencies: nexus-catdb, nexus-redact.
++
++use std::io::BufRead;
++
++fn main() {
++    let (mut pack_left, mut both_left, mut n) = (0, 0, 0);
++    for line in std::io::stdin().lock().lines().map_while(Result::ok) {
++        let parts: Vec<&str> = line.splitn(3, '\t').collect();
++        if parts.len() != 3 {
++            continue;
++        }
++        n += 1;
++        let (name, text, secret) = (parts[0], parts[1], parts[2]);
++        let pack = nexus_redact::redact_counted(text).0.contains(secret);
++        let both = nexus_catdb::transcripts::redact_text(text)
++            .0
++            .contains(secret);
++        pack_left += usize::from(pack);
++        both_left += usize::from(both);
++        println!("{name}\tpack_leaks={pack}\timporter_leaks={both}");
++    }
++    println!("TOTAL {n}\tpack_leaks={pack_left}\timporter_leaks={both_left}");
++}
+diff --git a/crates/nexus-catdb/src/bin/nexus_catdb.rs b/crates/nexus-catdb/src/bin/nexus_catdb.rs
+index 003dd19e..9ac43a41 100644
+--- a/crates/nexus-catdb/src/bin/nexus_catdb.rs
++++ b/crates/nexus-catdb/src/bin/nexus_catdb.rs
+@@ -116,0 +117,3 @@ enum Cmd {
++    /// Other agents' local transcripts (NTI-84 / NTI-46): opt-in per source, read-only, redacted.
++    #[command(subcommand)]
++    Transcripts(TranscriptsCmd),
+@@ -187,0 +191,23 @@ enum Cmd {
++#[derive(Subcommand)]
++enum TranscriptsCmd {
++    /// Each source: on/off, its usual folder, sessions imported.
++    Status,
++    /// Turn a source on (`claude-code`, `codex`). Nothing is imported until you do.
++    Enable { source: String },
++    /// Turn a source off (keeps what was imported; see `forget`).
++    Disable { source: String },
++    /// Import every source that is on (or one with --source), redacted, into `transcripts/<source>/<project>`;
++    /// failed tool calls become lessons unless --no-lessons.
++    Import {
++        #[arg(long)]
++        source: Option<String>,
++        /// Read this folder instead of the source's usual one (needs --source).
++        #[arg(long, requires = "source")]
++        root: Option<PathBuf>,
++        #[arg(long)]
++        no_lessons: bool,
++    },
++    /// Forget everything imported from a source (passages and provenance; lessons stay).
++    Forget { source: String },
++}
++
+@@ -731,0 +758,41 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
++        Cmd::Transcripts(c) => {
++            use nexus_catdb::transcripts::{Source, SOURCES};
++            let now = std::time::SystemTime::now()
++                .duration_since(std::time::UNIX_EPOCH)
++                .map(|d| d.as_secs() as i64)
++                .unwrap_or(0);
++            match c {
++                TranscriptsCmd::Status => enc(serde_json::to_value(db.transcripts_status()?)),
++                TranscriptsCmd::Enable { source } => {
++                    db.transcripts_enable(Source::parse(&source)?, true)?;
++                    Ok(serde_json::json!({"enabled": source}))
++                }
++                TranscriptsCmd::Disable { source } => {
++                    db.transcripts_enable(Source::parse(&source)?, false)?;
++                    Ok(serde_json::json!({"disabled": source}))
++                }
++                TranscriptsCmd::Import {
++                    source,
++                    root,
++                    no_lessons,
++                } => {
++                    let list: Vec<Source> = match &source {
++                        Some(s) => vec![Source::parse(s)?],
++                        None => SOURCES
++                            .into_iter()
++                            .filter(|s| db.transcripts_enabled(*s).unwrap_or(false))
++                            .collect(),
++                    };
++                    let mut out = serde_json::Map::new();
++                    for s in list {
++                        let r = db.transcripts_import(s, root.as_deref(), !no_lessons, now)?;
++                        out.insert(s.name().into(), enc(serde_json::to_value(r))?);
++                    }
++                    Ok(serde_json::Value::Object(out))
++                }
++                TranscriptsCmd::Forget { source } => {
++                    let n = db.transcripts_forget(Source::parse(&source)?)?;
++                    Ok(serde_json::json!({"source": source, "passages_forgotten": n}))
++                }
++            }
++        }
+diff --git a/crates/nexus-catdb/src/lib.rs b/crates/nexus-catdb/src/lib.rs
+index 194c3329..650e7998 100644
+--- a/crates/nexus-catdb/src/lib.rs
++++ b/crates/nexus-catdb/src/lib.rs
+@@ -14,0 +15 @@
++//! - [`transcripts`]: opt-in read-only import of Claude Code / Codex transcripts, redacted (NTI-84, NTI-46).
+@@ -58,0 +60,2 @@ pub mod text;
++// NTI-84 / NTI-46: opt-in, read-only import of other agents' local transcripts (search + lessons).
++pub mod transcripts;
+diff --git a/crates/nexus-catdb/src/transcripts.rs b/crates/nexus-catdb/src/transcripts.rs
+new file mode 100644
+index 00000000..e0fc9a3c
+--- /dev/null
++++ b/crates/nexus-catdb/src/transcripts.rs
+@@ -0,0 +1,898 @@
++//! File: crates/nexus-catdb/src/transcripts.rs
++//!
++//! Purpose: NTI-84 and NTI-46 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). An **opt-in, read-only importer** of
++//! other coding agents' local session transcripts (Claude Code `~/.claude/projects/**/*.jsonl`, Codex
++//! `~/.codex/sessions/**/rollout-*.jsonl`; the deja-vu idea, `vshulcz/deja-vu`, MIT, formats read from its fixtures)
++//! into a catdb file:
++//! - NTI-84: each session becomes a redacted Markdown transcript taught under `transcripts/<source>/<project>`, so
++//!   routed context and `search` find earlier work ("what did the other agent decide about X?") for hand-off.
++//! - NTI-46: each failed tool call becomes an experience-memory lesson (`lessons.rs`, tool label
++//!   `<source>:<tool>`); when a later call of the same tool in that session succeeded, its input is recorded as a
++//!   low-confidence `agent` fix candidate. Lessons keep only a SHA-256 of the session id (`lesson_source`), never
++//!   the raw log.
++//!
++//! Inputs and trust boundaries: transcript files are UNTRUSTED (written by other programs and models; they hold
++//! secrets, personal data and prompt-injection text). They are read, never written, moved or executed. Only the
++//! PERSON turns a source on (CLI `transcripts enable`; nothing over MCP), and import does nothing for a source
++//! that is off (default off). Nothing leaves the computer: this module opens no network connection.
++//!
++//! Security controls:
++//! - Redaction (CWE-532, CWE-200, CWE-798): every text taught or recorded passes the `nexus pack` redactor
++//!   (`nexus_redact::redact_counted`) and then the catdb scrubber (`lessons::scrub`, which also cuts credentials out
++//!   of links); control characters are removed (CWE-150). Citations name `<source> session <sha12>`, never a path
++//!   (paths hold user names).
++//! - Opt-in per source, deny by default (NIST AC-3, privacy by default); `disable` stops future imports.
++//! - Bounded reading (CWE-400 / CWE-770): files only (no links followed, CWE-59), ≤ 64 MiB per file, lines
++//!   ≤ 4 MiB, ≤ 5,000 files per import, walk depth ≤ 6, transcript ≤ 1 MiB per session (oldest turns kept).
++//! - Idempotent re-import: a session whose content hash is unchanged is skipped; a grown session replaces its old
++//!   passages (secure delete) and only its new tool events become lessons.
++//! - Parsing is serde_json per line; a bad line is skipped, never fatal (CWE-20).
++//!
++//! Following these controls does not by itself make a system compliant with any standard; that needs assessment.
++//!
++//! Dependencies: serde_json, sha2, hex, rusqlite (workspace pins); nexus-redact (shared redaction rules).
++
++use std::io::{BufRead, BufReader, Read};
++use std::path::{Path, PathBuf};
++
++use rusqlite::{params, OptionalExtension};
++use serde::Serialize;
++use serde_json::Value;
++use sha2::{Digest, Sha256};
++
++use crate::db::CatDb;
++use crate::lessons::{scrub, LessonLimits};
++use crate::CatDbError;
++
++/// Largest transcript file read.
++pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
++/// Longest JSONL line parsed (longer lines are skipped).
++pub const MAX_LINE_BYTES: usize = 4 * 1024 * 1024;
++/// Most files read in one import.
++pub const MAX_FILES: usize = 5_000;
++/// Deepest folder level walked below the source root.
++pub const MAX_DEPTH: usize = 6;
++/// Largest Markdown transcript taught per session (bytes).
++pub const MAX_TRANSCRIPT_BYTES: usize = 1024 * 1024;
++/// Longest single message kept in a transcript.
++const MAX_MESSAGE_CHARS: usize = 8_000;
++/// Longest tool input or error excerpt kept.
++const MAX_EXCERPT_CHARS: usize = 600;
++
++/// A transcript source the importer knows.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
++#[serde(rename_all = "kebab-case")]
++pub enum Source {
++    /// Claude Code (`~/.claude/projects/<project>/<session>.jsonl`).
++    ClaudeCode,
++    /// OpenAI Codex CLI (`$CODEX_HOME` or `~/.codex`, `sessions/YYYY/MM/DD/rollout-*.jsonl`).
++    Codex,
++}
++
++/// Every known source.
++pub const SOURCES: [Source; 2] = [Source::ClaudeCode, Source::Codex];
++
++impl Source {
++    /// The source's name (`claude-code`, `codex`).
++    pub fn name(self) -> &'static str {
++        match self {
++            Source::ClaudeCode => "claude-code",
++            Source::Codex => "codex",
++        }
++    }
++
++    /// Parses a source name. Errors: `unknown_source`.
++    pub fn parse(s: &str) -> Result<Self, CatDbError> {
++        SOURCES
++            .into_iter()
++            .find(|x| x.name() == s)
++            .ok_or(CatDbError("unknown_source"))
++    }
++
++    /// Where this source keeps its transcripts for the current user, if a home folder is known.
++    pub fn default_root(self) -> Option<PathBuf> {
++        let home = std::env::var_os("HOME")
++            .or_else(|| std::env::var_os("USERPROFILE"))
++            .map(PathBuf::from);
++        match self {
++            Source::ClaudeCode => home.map(|h| h.join(".claude").join("projects")),
++            Source::Codex => std::env::var_os("CODEX_HOME")
++                .map(PathBuf::from)
++                .or_else(|| home.map(|h| h.join(".codex")))
++                .map(|c| c.join("sessions")),
++        }
++    }
++
++    fn wants(self, name: &str) -> bool {
++        match self {
++            Source::ClaudeCode => name.ends_with(".jsonl"),
++            Source::Codex => name.starts_with("rollout-") && name.ends_with(".jsonl"),
++        }
++    }
++
++    fn meta_key(self) -> String {
++        format!("transcripts.{}", self.name())
++    }
++}
++
++/// One tool call seen in a session.
++#[derive(Debug, Clone, PartialEq)]
++pub struct ToolEvent {
++    /// The tool's name as the agent called it (`Bash`, `exec_command`, ...).
++    pub tool: String,
++    /// Short input excerpt (command line or compact JSON).
++    pub input: String,
++    /// Whether the call failed (`is_error`, or a non-zero exit code).
++    pub failed: bool,
++    /// Error excerpt (for failed calls).
++    pub error: String,
++}
++
++/// One parsed session.
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Session {
++    /// The agent's session id (hashed before storage).
++    pub id: String,
++    /// Project label: the last folder name of the session's working directory.
++    pub project: String,
++    /// (`user` | `assistant`, text) in order.
++    pub turns: Vec<(String, String)>,
++    /// Tool calls in order, with their outcome once known.
++    pub tools: Vec<ToolEvent>,
++}
++
++/// Status of one source.
++#[derive(Debug, Clone, Serialize, PartialEq)]
++pub struct SourceStatus {
++    pub source: Source,
++    /// The person turned it on.
++    pub enabled: bool,
++    /// Default folder (None when no home folder is known). Shown to the person only; never stored.
++    pub root: Option<String>,
++    /// Sessions imported so far.
++    pub sessions: i64,
++}
++
++/// What one import did.
++#[derive(Debug, Clone, Serialize, Default, PartialEq)]
++pub struct ImportReport {
++    pub files_seen: usize,
++    pub sessions_imported: usize,
++    pub sessions_unchanged: usize,
++    pub sessions_skipped: usize,
++    pub passages: usize,
++    pub redactions: usize,
++    pub lessons_failures: usize,
++    pub lessons_fixes: usize,
++    /// Files over the size cap, unreadable, or past the file cap.
++    pub files_skipped: usize,
++}
++
++fn sq(_: rusqlite::Error) -> CatDbError {
++    CatDbError("store")
++}
++
++fn sha_hex(s: &str) -> String {
++    hex::encode(Sha256::digest(s.as_bytes()))
++}
++
++/// Keeps at most `n` characters, marking a cut.
++fn cut(s: &str, n: usize) -> String {
++    if s.chars().count() <= n {
++        s.to_string()
++    } else {
++        let mut t: String = s.chars().take(n).collect();
++        t.push_str(" [...]");
++        t
++    }
++}
++
++/// Removes control characters except tab and newline (CWE-150).
++fn strip_controls(s: &str) -> String {
++    s.chars()
++        .filter(|c| {
++            let u = *c as u32;
++            *c == '\n' || *c == '\t' || !(u < 0x20 || u == 0x7f || (0x80..=0x9f).contains(&u))
++        })
++        .collect()
++}
++
++/// Redacts untrusted transcript text: the `nexus pack` redactor, then the catdb scrubber (links with credentials,
++/// `password: x` spelled with a space, high-entropy strings). Returns the text and the number of replacements.
++pub fn redact_text(text: &str) -> (String, usize) {
++    let (a, n) = nexus_redact::redact_counted(&strip_controls(text));
++    let b = scrub(&a);
++    let m = b
++        .matches("<redacted")
++        .count()
++        .saturating_sub(a.matches("<redacted").count());
++    (b, n + m)
++}
++
++/// Text of a message `content`: a string, or the `text` of each text-like item.
++fn content_text(v: &Value) -> String {
++    match v {
++        Value::String(s) => s.clone(),
++        Value::Array(items) => items
++            .iter()
++            .filter_map(|i| match i.get("type").and_then(Value::as_str) {
++                Some("text" | "input_text" | "output_text") => {
++                    i.get("text").and_then(Value::as_str)
++                }
++                None => i.as_str(),
++                _ => None,
++            })
++            .collect::<Vec<_>>()
++            .join("\n"),
++        _ => String::new(),
++    }
++}
++
++/// Short excerpt of a tool input: the command for shells, else compact JSON.
++fn input_excerpt(v: &Value) -> String {
++    let s = ["command", "cmd"]
++        .iter()
++        .find_map(|k| v.get(*k))
++        .map(|c| match c {
++            Value::String(s) => s.clone(),
++            Value::Array(a) => a
++                .iter()
++                .filter_map(Value::as_str)
++                .collect::<Vec<_>>()
++                .join(" "),
++            other => other.to_string(),
++        })
++        .unwrap_or_else(|| v.to_string());
++    cut(&s, MAX_EXCERPT_CHARS)
++}
++
++/// Last folder name of a working directory, as a category segment (`[a-z0-9_-]{1,48}`), else `unknown`.
++pub fn project_slug(cwd: &str) -> String {
++    let last = cwd
++        .trim_end_matches(['/', '\\'])
++        .rsplit(['/', '\\'])
++        .next()
++        .unwrap_or("");
++    let mut s: String = last
++        .chars()
++        .map(|c| c.to_ascii_lowercase())
++        .map(|c| {
++            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
++                c
++            } else {
++                '-'
++            }
++        })
++        .collect::<String>()
++        .trim_matches('-')
++        .chars()
++        .take(48)
++        .collect();
++    if s.is_empty() {
++        s = "unknown".into();
++    }
++    s
++}
++
++/// Parses a Claude Code transcript (one JSON object per line). Lines of other sessions in the same file become
++/// their own sessions.
++pub fn parse_claude(lines: &[Value]) -> Vec<Session> {
++    let mut out: Vec<Session> = Vec::new();
++    // tool_use id -> (session index, tool index)
++    let mut ids: std::collections::HashMap<String, (usize, usize)> =
++        std::collections::HashMap::new();
++    for v in lines {
++        let kind = v.get("type").and_then(Value::as_str).unwrap_or("");
++        if kind != "user" && kind != "assistant" {
++            continue;
++        }
++        let sid = v
++            .get("sessionId")
++            .and_then(Value::as_str)
++            .unwrap_or("")
++            .to_string();
++        let si = match out.iter().position(|s| s.id == sid) {
++            Some(i) => i,
++            None => {
++                out.push(Session {
++                    id: sid.clone(),
++                    ..Default::default()
++                });
++                out.len() - 1
++            }
++        };
++        if out[si].project.is_empty() {
++            if let Some(c) = v.get("cwd").and_then(Value::as_str) {
++                out[si].project = project_slug(c);
++            }
++        }
++        let Some(msg) = v.get("message") else {
++            continue;
++        };
++        let role = msg
++            .get("role")
++            .and_then(Value::as_str)
++            .unwrap_or(kind)
++            .to_string();
++        let content = msg.get("content").cloned().unwrap_or(Value::Null);
++        let text = content_text(&content);
++        if !text.trim().is_empty() {
++            out[si]
++                .turns
++                .push((role.clone(), cut(text.trim(), MAX_MESSAGE_CHARS)));
++        }
++        if let Value::Array(items) = &content {
++            for i in items {
++                match i.get("type").and_then(Value::as_str) {
++                    Some("tool_use") => {
++                        let name = i
++                            .get("name")
++                            .and_then(Value::as_str)
++                            .unwrap_or("tool")
++                            .to_string();
++                        let input = input_excerpt(i.get("input").unwrap_or(&Value::Null));
++                        out[si].tools.push(ToolEvent {
++                            tool: name,
++                            input,
++                            failed: false,
++                            error: String::new(),
++                        });
++                        if let Some(id) = i.get("id").and_then(Value::as_str) {
++                            ids.insert(id.to_string(), (si, out[si].tools.len() - 1));
++                        }
++                    }
++                    Some("tool_result") => {
++                        let failed = i.get("is_error").and_then(Value::as_bool).unwrap_or(false);
++                        let id = i.get("tool_use_id").and_then(Value::as_str).unwrap_or("");
++                        if let Some(&(s, t)) = ids.get(id) {
++                            if failed {
++                                let e = content_text(i.get("content").unwrap_or(&Value::Null));
++                                out[s].tools[t].failed = true;
++                                out[s].tools[t].error = cut(e.trim(), MAX_EXCERPT_CHARS);
++                            }
++                        }
++                    }
++                    _ => {}
++                }
++            }
++        }
++    }
++    out.retain(|s| !s.id.is_empty());
++    for s in &mut out {
++        if s.project.is_empty() {
++            s.project = "unknown".into();
++        }
++    }
++    out
++}
++
++/// Exit code a Codex tool output states (`Process exited with code N`, `Exit code: N`, or JSON
++/// `metadata.exit_code`), if any.
++fn codex_exit(out: &str) -> Option<i64> {
++    for line in out.lines().take(8) {
++        for p in ["Process exited with code ", "Exit code: "] {
++            if let Some(rest) = line.trim().strip_prefix(p) {
++                if let Ok(n) = rest.trim().parse() {
++                    return Some(n);
++                }
++            }
++        }
++    }
++    serde_json::from_str::<Value>(out)
++        .ok()?
++        .get("metadata")?
++        .get("exit_code")?
++        .as_i64()
++}
++
++/// Parses a Codex rollout file (one session).
++pub fn parse_codex(lines: &[Value]) -> Session {
++    let mut s = Session::default();
++    let mut calls: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
++    for v in lines {
++        let kind = v.get("type").and_then(Value::as_str).unwrap_or("");
++        let p = v.get("payload").cloned().unwrap_or(Value::Null);
++        match kind {
++            "session_meta" => {
++                if let Some(id) = p
++                    .get("session_id")
++                    .or_else(|| p.get("id"))
++                    .and_then(Value::as_str)
++                {
++                    s.id = id.to_string();
++                }
++                if let Some(c) = p.get("cwd").and_then(Value::as_str) {
++                    s.project = project_slug(c);
++                }
++            }
++            "response_item" => match p.get("type").and_then(Value::as_str).unwrap_or("message") {
++                "message" => {
++                    let role = p.get("role").and_then(Value::as_str).unwrap_or("");
++                    if role == "user" || role == "assistant" {
++                        let t = content_text(p.get("content").unwrap_or(&Value::Null));
++                        if !t.trim().is_empty() {
++                            s.turns
++                                .push((role.to_string(), cut(t.trim(), MAX_MESSAGE_CHARS)));
++                        }
++                    }
++                }
++                "function_call" | "custom_tool_call" => {
++                    let name = p
++                        .get("name")
++                        .and_then(Value::as_str)
++                        .unwrap_or("tool")
++                        .to_string();
++                    let args = p.get("arguments").or_else(|| p.get("input"));
++                    let input = match args {
++                        Some(Value::String(a)) => match serde_json::from_str::<Value>(a) {
++                            Ok(j) => input_excerpt(&j),
++                            Err(_) => cut(a, MAX_EXCERPT_CHARS),
++                        },
++                        Some(j) => input_excerpt(j),
++                        None => String::new(),
++                    };
++                    s.tools.push(ToolEvent {
++                        tool: name,
++                        input,
++                        failed: false,
++                        error: String::new(),
++                    });
++                    if let Some(id) = p.get("call_id").and_then(Value::as_str) {
++                        calls.insert(id.to_string(), s.tools.len() - 1);
++                    }
++                }
++                "function_call_output" | "custom_tool_call_output" => {
++                    let out = match p.get("output") {
++                        Some(Value::String(o)) => o.clone(),
++                        Some(o) => o
++                            .get("output")
++                            .map(content_text)
++                            .unwrap_or_else(|| o.to_string()),
++                        None => String::new(),
++                    };
++                    let id = p.get("call_id").and_then(Value::as_str).unwrap_or("");
++                    if let (Some(&t), Some(code)) = (calls.get(id), codex_exit(&out)) {
++                        if code != 0 {
++                            // The JSON form keeps the text under "output".
++                            let body = serde_json::from_str::<Value>(&out)
++                                .ok()
++                                .and_then(|j| {
++                                    j.get("output").and_then(Value::as_str).map(str::to_string)
++                                })
++                                .unwrap_or(out);
++                            let body = match body.find("\nOutput:\n") {
++                                Some(i) => body[i + 9..].to_string(),
++                                None => body,
++                            };
++                            s.tools[t].failed = true;
++                            s.tools[t].error = cut(body.trim(), MAX_EXCERPT_CHARS);
++                        }
++                    }
++                }
++                _ => {}
++            },
++            _ => {}
++        }
++    }
++    if s.project.is_empty() {
++        s.project = "unknown".into();
++    }
++    s
++}
++
++/// Reads a JSONL file within the caps. Returns the parsed lines and the raw content hash.
++fn read_jsonl(path: &Path) -> Result<(Vec<Value>, String), CatDbError> {
++    // SECURITY: no links, regular files only, size-capped (CWE-59, CWE-400).
++    let m = std::fs::symlink_metadata(path).map_err(|_| CatDbError("io"))?;
++    if !m.file_type().is_file() || m.len() > MAX_FILE_BYTES {
++        return Err(CatDbError("skipped"));
++    }
++    let f = std::fs::File::open(path).map_err(|_| CatDbError("io"))?;
++    let mut r = BufReader::new(f.take(MAX_FILE_BYTES));
++    let mut hasher = Sha256::new();
++    let mut out = Vec::new();
++    let mut buf = Vec::new();
++    loop {
++        buf.clear();
++        let n = r
++            .read_until(b'\n', &mut buf)
++            .map_err(|_| CatDbError("io"))?;
++        if n == 0 {
++            break;
++        }
++        hasher.update(&buf);
++        if buf.len() > MAX_LINE_BYTES {
++            continue;
++        }
++        if let Ok(v) = serde_json::from_slice::<Value>(&buf) {
++            out.push(v);
++        }
++    }
++    Ok((out, hex::encode(hasher.finalize())))
++}
++
++/// Lists candidate files below `root` (no links followed, depth and count capped), sorted for a stable order.
++pub fn list_files(source: Source, root: &Path) -> Vec<PathBuf> {
++    let mut out = Vec::new();
++    let mut stack = vec![(root.to_path_buf(), 0usize)];
++    while let Some((dir, depth)) = stack.pop() {
++        let Ok(rd) = std::fs::read_dir(&dir) else {
++            continue;
++        };
++        for e in rd.flatten() {
++            let Ok(ft) = e.file_type() else { continue };
++            let p = e.path();
++            if ft.is_dir() && depth < MAX_DEPTH {
++                stack.push((p, depth + 1));
++            } else if ft.is_file() && source.wants(&e.file_name().to_string_lossy()) {
++                out.push(p);
++            }
++            // SECURITY: symlinks are neither followed nor read (CWE-59).
++        }
++    }
++    out.sort();
++    out
++}
++
++/// Renders a session as Markdown (before redaction).
++fn render(source: Source, short: &str, s: &Session) -> String {
++    let mut md = format!(
++        "# {} session {} (project {})\n\n",
++        source.name(),
++        short,
++        s.project
++    );
++    for (role, text) in &s.turns {
++        md.push_str(&format!("## {role}\n\n{text}\n\n"));
++    }
++    let failed: Vec<&ToolEvent> = s.tools.iter().filter(|t| t.failed).collect();
++    if !s.tools.is_empty() {
++        md.push_str(&format!(
++            "## tools\n\n{} calls, {} failed\n\n",
++            s.tools.len(),
++            failed.len()
++        ));
++        for t in s.tools.iter().take(200) {
++            let mark = if t.failed { " (failed)" } else { "" };
++            md.push_str(&format!(
++                "- `{}`{}: {}\n",
++                t.tool,
++                mark,
++                t.input.replace('\n', " ")
++            ));
++            if t.failed && !t.error.is_empty() {
++                md.push_str(&format!("  error: {}\n", t.error.replace('\n', " ")));
++            }
++        }
++    }
++    if md.len() > MAX_TRANSCRIPT_BYTES {
++        let mut end = MAX_TRANSCRIPT_BYTES;
++        while !md.is_char_boundary(end) {
++            end -= 1;
++        }
++        md.truncate(end);
++        md.push_str("\n\n[transcript cut at 1 MiB]\n");
++    }
++    md
++}
++
++impl CatDb {
++    fn transcripts_schema(&self) -> Result<(), CatDbError> {
++        self.conn()
++            .execute_batch(
++                "CREATE TABLE IF NOT EXISTS transcript_import(
++                   source TEXT NOT NULL,
++                   session_sha TEXT NOT NULL,
++                   content_sha TEXT NOT NULL,
++                   passages TEXT NOT NULL,
++                   tool_events INTEGER NOT NULL,
++                   at INTEGER NOT NULL,
++                   PRIMARY KEY(source, session_sha));
++                 CREATE TABLE IF NOT EXISTS lesson_source(
++                   signature TEXT NOT NULL,
++                   session_sha TEXT NOT NULL,
++                   at INTEGER NOT NULL,
++                   PRIMARY KEY(signature, session_sha));",
++            )
++            .map_err(sq)
++    }
++
++    /// Turns one source on or off (person only). Off is the default; turning it off stops future imports but keeps
++    /// what was imported (forget it with `transcripts forget`).
++    pub fn transcripts_enable(&mut self, source: Source, on: bool) -> Result<(), CatDbError> {
++        self.transcripts_schema()?;
++        if on {
++            self.conn()
++                .execute(
++                    "INSERT INTO meta(key, value) VALUES (?1, 'on') ON CONFLICT(key) DO UPDATE SET value='on'",
++                    params![source.meta_key()],
++                )
++                .map_err(sq)?;
++        } else {
++            self.conn()
++                .execute(
++                    "DELETE FROM meta WHERE key = ?1",
++                    params![source.meta_key()],
++                )
++                .map_err(sq)?;
++        }
++        Ok(())
++    }
++
++    /// Whether the person turned a source on.
++    pub fn transcripts_enabled(&self, source: Source) -> Result<bool, CatDbError> {
++        let v: Option<String> = self
++            .conn()
++            .query_row(
++                "SELECT value FROM meta WHERE key = ?1",
++                params![source.meta_key()],
++                |r| r.get(0),
++            )
++            .optional()
++            .map_err(sq)?;
++        Ok(v.as_deref() == Some("on"))
++    }
++
++    /// Status of every source.
++    pub fn transcripts_status(&self) -> Result<Vec<SourceStatus>, CatDbError> {
++        self.transcripts_schema()?;
++        let mut out = Vec::new();
++        for s in SOURCES {
++            let n: i64 = self
++                .conn()
++                .query_row(
++                    "SELECT COUNT(*) FROM transcript_import WHERE source = ?1",
++                    params![s.name()],
++                    |r| r.get(0),
++                )
++                .map_err(sq)?;
++            out.push(SourceStatus {
++                source: s,
++                enabled: self.transcripts_enabled(s)?,
++                root: s.default_root().map(|p| p.display().to_string()),
++                sessions: n,
++            });
++        }
++        Ok(out)
++    }
++
++    /// Imports one source's sessions from `root` (default: the source's usual folder). Refused with
++    /// `source_off` unless the person turned the source on.
++    ///
++    /// * `lessons`: also record failed tool calls as lessons (NTI-46).
++    ///
++    /// Errors: `source_off`, `no_root`, store errors.
++    pub fn transcripts_import(
++        &mut self,
++        source: Source,
++        root: Option<&Path>,
++        lessons: bool,
++        now: i64,
++    ) -> Result<ImportReport, CatDbError> {
++        self.transcripts_schema()?;
++        // SECURITY: deny by default; only the person's `enable` opens a source (privacy by default, NIST AC-3).
++        if !self.transcripts_enabled(source)? {
++            return Err(CatDbError("source_off"));
++        }
++        let root = match root {
++            Some(r) => r.to_path_buf(),
++            None => source.default_root().ok_or(CatDbError("no_root"))?,
++        };
++        let mut rep = ImportReport::default();
++        let files = list_files(source, &root);
++        for (i, f) in files.iter().enumerate() {
++            rep.files_seen += 1;
++            if i >= MAX_FILES {
++                rep.files_skipped += 1;
++                continue;
++            }
++            let Ok((lines, content_sha)) = read_jsonl(f) else {
++                rep.files_skipped += 1;
++                continue;
++            };
++            let sessions = match source {
++                Source::ClaudeCode => parse_claude(&lines),
++                Source::Codex => {
++                    let mut s = parse_codex(&lines);
++                    if s.id.is_empty() {
++                        // Older rollouts carry no session_meta: the file content names the session.
++                        s.id = format!("file-{}", &content_sha[..16]);
++                    }
++                    vec![s]
++                }
++            };
++            for s in sessions {
++                self.import_session(source, &s, &content_sha, lessons, now, &mut rep)?;
++            }
++        }
++        Ok(rep)
++    }
++
++    fn import_session(
++        &mut self,
++        source: Source,
++        s: &Session,
++        content_sha: &str,
++        lessons: bool,
++        now: i64,
++        rep: &mut ImportReport,
++    ) -> Result<(), CatDbError> {
++        // SECURITY: only a hash of the session id is stored (CWE-200).
++        let session_sha = sha_hex(&format!("{}:{}", source.name(), s.id));
++        let short = &session_sha[..12];
++        // A file with several sessions shares one content hash; key the "unchanged" check per session.
++        let ckey = sha_hex(&format!(
++            "{content_sha}:{session_sha}:{}:{}",
++            s.turns.len(),
++            s.tools.len()
++        ));
++        let prev: Option<(String, String, i64)> = self
++            .conn()
++            .query_row(
++                "SELECT content_sha, passages, tool_events FROM transcript_import WHERE source = ?1 AND session_sha = ?2",
++                params![source.name(), session_sha],
++                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
++            )
++            .optional()
++            .map_err(sq)?;
++        if let Some((c, _, _)) = &prev {
++            if *c == ckey {
++                rep.sessions_unchanged += 1;
++                return Ok(());
++            }
++        }
++        if s.turns.is_empty() && s.tools.is_empty() {
++            rep.sessions_skipped += 1;
++            return Ok(());
++        }
++        // Replace the old passages of a grown session (secure delete through `forget`).
++        let old_events = prev.as_ref().map(|p| p.2).unwrap_or(0).max(0) as usize;
++        if let Some((_, ids, _)) = &prev {
++            for id in serde_json::from_str::<Vec<i64>>(ids).unwrap_or_default() {
++                let _ = self.forget(id);
++            }
++        }
++        let (md, n) = redact_text(&render(source, short, s));
++        rep.redactions += n;
++        let category = format!("transcripts/{}/{}", source.name(), s.project);
++        let name = format!("{} session {}", source.name(), short);
++        let taught = crate::docs::teach_markdown(self, &category, &name, &md, 4_000)?;
++        rep.passages += taught.passage_ids.len();
++        if lessons {
++            self.session_lessons(source, s, old_events, &session_sha, now, rep)?;
++        }
++        let ids = serde_json::to_string(&taught.passage_ids).map_err(|_| CatDbError("encode"))?;
++        self.conn()
++            .execute(
++                "INSERT INTO transcript_import(source, session_sha, content_sha, passages, tool_events, at) \
++                 VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT(source, session_sha) DO UPDATE SET \
++                 content_sha=excluded.content_sha, passages=excluded.passages, tool_events=excluded.tool_events, at=excluded.at",
++                params![source.name(), session_sha, ckey, ids, s.tools.len() as i64, now],
++            )
++            .map_err(sq)?;
++        rep.sessions_imported += 1;
++        Ok(())
++    }
++
++    /// NTI-46: failed tool calls (events from index `from` on) become lessons; a later successful call of the same
++    /// tool in the session is recorded as an `agent` fix candidate (low confidence, never verified here).
++    fn session_lessons(
++        &mut self,
++        source: Source,
++        s: &Session,
++        from: usize,
++        session_sha: &str,
++        now: i64,
++        rep: &mut ImportReport,
++    ) -> Result<(), CatDbError> {
++        let lim = LessonLimits::default();
++        for (i, t) in s.tools.iter().enumerate().skip(from) {
++            if !t.failed || t.error.trim().is_empty() {
++                continue;
++            }
++            let tool: String = format!("{}:{}", source.name(), t.tool)
++                .chars()
++                .map(|c| {
++                    if c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '/' | '-') {
++                        c
++                    } else {
++                        '_'
++                    }
++                })
++                .take(64)
++                .collect();
++            let (err, _) = redact_text(&t.error);
++            let (input, _) = redact_text(&t.input);
++            let context = format!(
++                "{} session {}; call: {}",
++                source.name(),
++                &session_sha[..12],
++                cut(&input, 300)
++            );
++            let Ok(o) = self.lesson_record_failure(&tool, &err, &context, now, &lim) else {
++                continue;
++            };
++            rep.lessons_failures += 1;
++            self.conn()
++                .execute(
++                    "INSERT OR IGNORE INTO lesson_source(signature, session_sha, at) VALUES (?1, ?2, ?3)",
++                    params![o.signature, session_sha, now],
++                )
++                .map_err(sq)?;
++            // The next call of the same tool that succeeded, if it differs from the failed one.
++            if let Some(ok) = s.tools[i + 1..]
++                .iter()
++                .find(|n| n.tool == t.tool && !n.failed)
++            {
++                if ok.input != t.input && !ok.input.trim().is_empty() {
++                    let (fix, _) = redact_text(&ok.input);
++                    let fix = format!(
++                        "Later in the same session this call succeeded: {}",
++                        cut(&fix, 500)
++                    );
++                    if self
++                        .lesson_record_fix(&o.signature, &fix, "agent", now)
++                        .is_ok()
++                    {
++                        rep.lessons_fixes += 1;
++                    }
++                }
++            }
++        }
++        Ok(())
++    }
++
++    /// Session hashes a lesson was learned from (NTI-46 provenance).
++    pub fn lesson_sources(&self, signature: &str) -> Result<Vec<String>, CatDbError> {
++        self.transcripts_schema()?;
++        let mut st = self
++            .conn()
++            .prepare("SELECT session_sha FROM lesson_source WHERE signature = ?1 ORDER BY at, session_sha")
++            .map_err(sq)?;
++        let v = st
++            .query_map(params![signature], |r| r.get::<_, String>(0))
++            .map_err(sq)?
++            .collect::<Result<Vec<_>, _>>()
++            .map_err(sq)?;
++        Ok(v)
++    }
++
++    /// Forgets everything imported from one source (passages with secure delete, import records, lesson
++    /// provenance rows; lessons themselves stay, they are summaries). Returns passages forgotten.
++    pub fn transcripts_forget(&mut self, source: Source) -> Result<usize, CatDbError> {
++        self.transcripts_schema()?;
++        let rows: Vec<(String, String)> = {
++            let mut st = self
++                .conn()
++                .prepare("SELECT session_sha, passages FROM transcript_import WHERE source = ?1")
++                .map_err(sq)?;
++            let r = st
++                .query_map(params![source.name()], |r| Ok((r.get(0)?, r.get(1)?)))
++                .map_err(sq)?
++                .collect::<Result<Vec<_>, _>>()
++                .map_err(sq)?;
++            r
++        };
++        let mut n = 0;
++        for (sha, ids) in rows {
++            for id in serde_json::from_str::<Vec<i64>>(&ids).unwrap_or_default() {
++                if self.forget(id).is_ok() {
++                    n += 1;
++                }
++            }
++            self.conn()
++                .execute(
++                    "DELETE FROM lesson_source WHERE session_sha = ?1",
++                    params![sha],
++                )
++                .map_err(sq)?;
++        }
++        self.conn()
++            .execute(
++                "DELETE FROM transcript_import WHERE source = ?1",
++                params![source.name()],
++            )
++            .map_err(sq)?;
++        Ok(n)
++    }
++}
+diff --git a/crates/nexus-catdb/tests/nti84_transcripts.rs b/crates/nexus-catdb/tests/nti84_transcripts.rs
+new file mode 100644
+index 00000000..d6e9c2e8
+--- /dev/null
++++ b/crates/nexus-catdb/tests/nti84_transcripts.rs
+@@ -0,0 +1,151 @@
++//! File: crates/nexus-catdb/tests/nti84_transcripts.rs
++//!
++//! Purpose: contracts of the NTI-84 / NTI-46 transcript importer: both formats parse (Claude Code tool_use /
++//! tool_result pairing, Codex call_id pairing with both exit-code forms); every source is off by default and
++//! import is refused until the person enables it; links are not followed; a grown session replaces its passages and
++//! only its NEW failed calls become lessons; lesson provenance is a session hash, never a path or the raw log;
++//! forget removes the passages.
++//!
++//! Security tests: deny-by-default sources (privacy by default), CWE-59 (link refused), CWE-532 (planted token
++//! absent from the raw file), CWE-200 (no session id or user name stored).
++//!
++//! Dependencies: nexus-catdb, serde_json (workspace pins).
++
++use nexus_catdb::transcripts::{parse_claude, parse_codex, Source};
++use nexus_catdb::CatDb;
++use serde_json::{json, Value};
++
++const T0: i64 = 1_797_000_000;
++
++fn tmp(name: &str) -> std::path::PathBuf {
++    let d = std::env::temp_dir().join(format!("catdb-nti84-{}-{}", std::process::id(), name));
++    let _ = std::fs::remove_dir_all(&d);
++    std::fs::create_dir_all(&d).unwrap();
++    d
++}
++
++fn claude_rows(sid: &str, extra_fail: bool) -> Vec<Value> {
++    let mut v = vec![
++        json!({"type": "user", "sessionId": sid, "cwd": "/home/[REDACTED:username]/Retro Board",
++               "message": {"role": "user", "content": "fix the vote counter"}}),
++        json!({"type": "assistant", "sessionId": sid, "message": {"role": "assistant", "content": [
++            {"type": "text", "text": "running tests"},
++            {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": "cargo tset"}}]}}),
++        json!({"type": "user", "sessionId": sid, "message": {"role": "user", "content": [
++            {"type": "tool_result", "tool_use_id": "a", "is_error": true,
++             "content": [{"type": "text", "text": "error: no such command: `tset`"}]}]}}),
++        json!({"type": "assistant", "sessionId": sid, "message": {"role": "assistant", "content": [
++            {"type": "tool_use", "id": "b", "name": "Bash", "input": {"command": "cargo test"}}]}}),
++        json!({"type": "user", "sessionId": sid, "message": {"role": "user", "content": [
++            {"type": "tool_result", "tool_use_id": "b", "is_error": false, "content": "ok"}]}}),
++    ];
++    if extra_fail {
++        v.push(json!({"type": "assistant", "sessionId": sid, "message": {"role": "assistant", "content": [
++            {"type": "tool_use", "id": "c", "name": "Grep", "input": {"pattern": "vote("}}]}}));
++        v.push(json!({"type": "user", "sessionId": sid, "message": {"role": "user", "content": [
++            {"type": "tool_result", "tool_use_id": "c", "is_error": true, "content": "regex parse error: unclosed group"}]}}));
++    }
++    v
++}
++
++fn write(path: &std::path::Path, rows: &[Value]) {
++    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++    let s: String = rows.iter().map(|r| format!("{r}\n")).collect();
++    std::fs::write(path, s).unwrap();
++}
++
++#[test]
++fn both_formats_parse_with_outcomes() {
++    let s = parse_claude(&claude_rows("s1", false));
++    assert_eq!(s.len(), 1);
++    assert_eq!(s[0].project, "retro-board");
++    assert_eq!(s[0].turns.len(), 2);
++    assert_eq!(s[0].tools.len(), 2);
++    assert!(s[0].tools[0].failed && s[0].tools[0].error.contains("no such command"));
++    assert!(!s[0].tools[1].failed);
++    let c = parse_codex(&[
++        json!({"type": "session_meta", "payload": {"id": "cx", "cwd": "C:\\Users\\[REDACTED:username]\\site"}}),
++        json!({"type": "response_item", "payload": {"role": "user", "content": [{"type": "input_text", "text": "build it"}]}}),
++        json!({"type": "response_item", "payload": {"type": "function_call", "name": "shell_command", "call_id": "1",
++                                                    "arguments": "{\"command\":\"npm run biuld\"}"}}),
++        json!({"type": "response_item", "payload": {"type": "function_call_output", "call_id": "1",
++                                                    "output": "Exit code: 1\nOutput:\nMissing script"}}),
++        json!({"type": "response_item", "payload": {"type": "function_call", "name": "shell_command", "call_id": "2",
++                                                    "arguments": "{\"command\":\"npm run build\"}"}}),
++        json!({"type": "response_item", "payload": {"type": "function_call_output", "call_id": "2",
++                                                    "output": "{\"output\":\"done\",\"metadata\":{\"exit_code\":0}}"}}),
++    ]);
++    assert_eq!((c.id.as_str(), c.project.as_str()), ("cx", "site"));
++    assert_eq!(c.tools.len(), 2);
++    assert!(c.tools[0].failed && c.tools[0].error == "Missing script");
++    assert!(!c.tools[1].failed);
++}
++
++#[test]
++fn off_by_default_links_refused_grown_sessions_and_provenance() {
++    let d = tmp("flow");
++    let root = d.join("projects");
++    let token = [REDACTED:secret]"ghp_", "Zx9Qw7Er5Ty3Ui1Op0AsDfGhJkLzXc");
++    let mut rows = claude_rows("sess-1", false);
++    rows[0]["message"]["content"] = json!(format!("fix the vote counter, token {token}"));
++    write(&root.join("p/s.jsonl"), &rows);
++    // A link to a session outside the tree.
++    write(
++        &d.join("outside.jsonl"),
++        &claude_rows("sess-outside", false),
++    );
++    #[cfg(unix)]
++    std::os::unix::fs::symlink(d.join("outside.jsonl"), root.join("p/link.jsonl")).unwrap();
++
++    let dbp = d.join("t.catdb");
++    let mut db = CatDb::open(&dbp).unwrap();
++    assert_eq!(
++        db.transcripts_import(Source::ClaudeCode, Some(&root), true, T0)
++            .unwrap_err()
++            .0,
++        "source_off"
++    );
++    assert!(db.transcripts_status().unwrap().iter().all(|s| !s.enabled));
++    db.transcripts_enable(Source::ClaudeCode, true).unwrap();
++    let r = db
++        .transcripts_import(Source::ClaudeCode, Some(&root), true, T0)
++        .unwrap();
++    assert_eq!(
++        (r.sessions_imported, r.lessons_failures, r.lessons_fixes),
++        (1, 1, 1)
++    );
++    assert!(r.redactions >= 1);
++    // Provenance: a 64-hex session hash only.
++    let l = db.lessons_list(Some("claude-code:Bash"), None, 5).unwrap();
++    assert_eq!(l.len(), 1);
++    let src = db.lesson_sources(&l[0].signature).unwrap();
++    assert_eq!(src.len(), 1);
++    assert!(src[0].len() == 64 && src[0].bytes().all(|b| b.is_ascii_hexdigit()));
++    // Unchanged on re-import; grown session: passages replaced, only the new failure recorded.
++    let r = db
++        .transcripts_import(Source::ClaudeCode, Some(&root), true, T0 + 1)
++        .unwrap();
++    assert_eq!(r.sessions_unchanged, 1);
++    write(&root.join("p/s.jsonl"), &{
++        let mut g = claude_rows("sess-1", true);
++        g[0] = rows[0].clone();
++        g
++    });
++    let r = db
++        .transcripts_import(Source::ClaudeCode, Some(&root), true, T0 + 2)
++        .unwrap();
++    assert_eq!((r.sessions_imported, r.lessons_failures), (1, 1));
++    assert_eq!(
++        db.lessons_list(Some("claude-code:Bash"), None, 5).unwrap()[0].occurrences,
++        1
++    );
++    assert!(db.transcripts_forget(Source::ClaudeCode).unwrap() >= 1);
++    drop(db);
++    let raw = String::from_utf8_lossy(&std::fs::read(&dbp).unwrap()).to_string();
++    assert!(!raw.contains(token), "planted token reached the file");
++    assert!(
++        !raw.contains("sess-outside") && !raw.contains("sess-1"),
++        "session ids or linked file stored"
++    );
++    assert!(!raw.contains("/home/[REDACTED:username]"), "home path stored");
++}
+diff --git a/crates/nexus-redact/Cargo.toml b/crates/nexus-redact/Cargo.toml
+new file mode 100644
+index 00000000..81001c03
+--- /dev/null
++++ b/crates/nexus-redact/Cargo.toml
+@@ -0,0 +1,18 @@
++# =============================================================================
++# File: crates/nexus-redact/Cargo.toml
++# Purpose: the secret/personal-detail redactor shared by `nexus pack` (claude-rust core, NTI-5), the service-log
++#          redaction in claude-rust (port of claude-ui shared/redact.ts) and the transcript importer in nexus-catdb
++#          (NTI-84 / NTI-46). One copy of the rules, so the importer redacts exactly like the measured pack redactor.
++# Security: CWE-532 / CWE-200 / CWE-798; regex crate (linear-time matching, CWE-1333). No I/O, no unsafe code.
++# =============================================================================
++[package]
++name = "nexus-redact"
++version = "0.1.0"
++edition = "2021"
++license = "MIT OR Apache-2.0"
++description = "Secret and personal-detail redaction rules shared by NEXUS tools"
++publish = false
++
++[dependencies]
++# Already in both Cargo.lock files (1.13.2); a range here so each workspace keeps its own pin (SP 800-161).
++regex = "1.10"
+diff --git a/crates/nexus-redact/src/lib.rs b/crates/nexus-redact/src/lib.rs
+new file mode 100644
+index 00000000..8122ad9e
+--- /dev/null
++++ b/crates/nexus-redact/src/lib.rs
+@@ -0,0 +1,235 @@
++//! File: crates/nexus-redact/src/lib.rs
++//!
++//! Purpose: one copy of the NEXUS redaction rules, shared by
++//! - claude-rust `redact.rs` (service logs, errors, diagnostics; a port of claude-ui `src/shared/redact.ts`, same
++//!   rules, same order: [`redact`]),
++//! - `nexus pack` (NTI-5: [`redact_counted`] = private-key blocks, secret-named code values, environment-style lines,
++//!   then [`redact`]; measured 0 of 11 planted secrets leaking),
++//! - the nexus-catdb transcript importer (NTI-84 / NTI-46), so imported agent transcripts are redacted exactly like a
++//!   pack.
++//!
++//! Moved here unchanged from claude-rust core (`redact.rs` and `pack.rs`) on 2026-12-12; the claude-rust modules
++//! re-export these functions, and their tests still run against them.
++//!
++//! Inputs: arbitrary untrusted text. Outputs: the text with sensitive spans replaced by markers (`[REDACTED]`,
++//! `[REDACTED_TOKEN]`, `[REDACTED_EMAIL]`, `[USER]`, `[PRIVATE_IP]`, `[REDACTED_PRIVATE_KEY]`).
++//!
++//! Security: CWE-532 (sensitive data in logs), CWE-200 (exposure), CWE-798 (hard-coded credentials), NIST AU-9.
++//! The regex crate matches in linear time, so no input can make a rule slow (CWE-1333). The JavaScript patterns'
++//! `\b`, `\s`, `\d` and `/i` are written out explicitly (ASCII word boundary, JavaScript white space, `[0-9]`,
++//! `[Aa]`-style letter classes) so each rule matches exactly what it matches in Node.js. Redaction is best effort.
++//!
++//! Dependencies: regex.
++
++use regex::Regex;
++use std::sync::LazyLock;
++
++/// JavaScript's `\s` white-space set as a character-class body (same value as claude-rust `js::JS_WS_CLASS`; a
++/// claude-rust test checks they stay equal).
++pub const JS_WS_CLASS: &str = r"\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}";
++
++/// A case-insensitive ASCII word as explicit classes (`[Aa][Pp][Ii]`), the way JavaScript's `/i` without the
++/// `u` flag matches it (no Unicode case folding such as the Kelvin sign matching `k`).
++fn ci(word: &str) -> String {
++    word.chars()
++        .map(|c| {
++            if c.is_ascii_alphabetic() {
++                format!("[{}{}]", c.to_ascii_uppercase(), c.to_ascii_lowercase())
++            } else {
++                regex::escape(&c.to_string())
++            }
++        })
++        .collect()
++}
++
++static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
++    let ws = JS_WS_CLASS;
++    let b = r"(?-u:\b)";
++    let rules = [
++        // Bearer / basic auth headers.
++        (
++            format!(
++                r"{b}({}[{ws}]*[:=][{ws}]*)(?:{}|{})[{ws}]+[A-Za-z0-9._~+/=-]{{8,}}",
++                ci("authorization"),
++                ci("bearer"),
++                ci("basic")
++            ),
++            "${1}[REDACTED]",
++        ),
++        // Well-known token prefixes (OpenAI/Anthropic, Hugging Face, GitHub, Slack, AWS access key ids).
++        (
++            format!(
++                r"{b}(?:sk-(?:ant-)?[A-Za-z0-9_-]{{16,}}|hf_[A-Za-z0-9]{{16,}}|gh[pousr]_[A-Za-z0-9]{{20,}}|xox[abpr]-[A-Za-z0-9-]{{10,}}|AKIA[0-9A-Z]{{16}}){b}"
++            ),
++            "[REDACTED_TOKEN]",
++        ),
++        // key=value pairs whose name says secret.
++        (
++            format!(
++                r#"{b}((?:{}[_-]?{}|{}|{}|{}|{})[{ws}]*[:=][{ws}]*)["']?[^{ws}"',;]{{4,}}"#,
++                ci("api"),
++                ci("key"),
++                ci("token"),
++                ci("secret"),
++                ci("password"),
++                ci("passwd")
++            ),
++            "${1}[REDACTED]",
++        ),
++        // Email addresses.
++        (
++            format!(r"{b}[A-Za-z0-9._%+-]{{1,64}}@[A-Za-z0-9.-]{{1,253}}\.[A-Za-z]{{2,24}}{b}"),
++            "[REDACTED_EMAIL]",
++        ),
++        // User names in home folder paths (Linux, macOS, Windows).
++        (
++            format!(r"(/home/|/Users/|[A-Za-z]:\\Users\\)[^/\\{ws}]+"),
++            "${1}[USER]",
++        ),
++        // Private IPv4 ranges (10/8, 172.16/12, 192.168/16).
++        (
++            format!(
++                r"{b}(?:10\.[0-9]{{1,3}}|172\.(?:1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{{1,3}}\.[0-9]{{1,3}}{b}"
++            ),
++            "[PRIVATE_IP]",
++        ),
++    ];
++    rules
++        .into_iter()
++        .map(|(p, r)| (Regex::new(&p).expect("static redaction pattern"), r))
++        .collect()
++});
++
++/// Returns `text` with every rule applied, in order.
++pub fn redact(text: &str) -> String {
++    let mut out = text.to_string();
++    for (pattern, replacement) in RULES.iter() {
++        out = pattern.replace_all(&out, *replacement).into_owned();
++    }
++    out
++}
++
++static PRIVATE_KEY: [REDACTED:secret]<Regex> = LazyLock::new(|| {
++    Regex::new(r"(?s)-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----.*?-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----")
++        .expect("static pattern")
++});
++
++/// Secret-named identifiers in code (`DB_PASSWORD = "..."`, `"apiKey": '...'`, `client_secret: "..."`). The
++/// shared `redact` key=value rule needs a word boundary before the name, so a prefixed name such as `DB_PASSWORD`
++/// slips past it; this rule takes any identifier that CONTAINS a secret word. Only quoted values with no white
++/// space, 6 or more characters, are replaced, so UI text such as `passwordLabel = "Enter password"` and code such
++/// as `token = [REDACTED:secret] stay readable. The regex crate matches in linear time (CWE-1333).
++static CODE_SECRET: [REDACTED:secret]<[Regex; 2]> = LazyLock::new(|| {
++    let name = r#"(?i)(\b[A-Za-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key|apikey|private[_-]?key|access[_-]?key|credentials?)[A-Za-z0-9_.-]*["']?[ \t]*[:=][ \t]*)"#;
++    [
++        Regex::new(&format!(r#"{name}"[^"\s$<{{%][^"\s]{{5,}}""#)).expect("static pattern"),
++        Regex::new(&format!(r#"{name}'[^'\s$<{{%][^'\s]{{5,}}'"#)).expect("static pattern"),
++    ]
++});
++
++/// Environment-style lines (`export STRIPE_SECRET_KEY=...`, `DB_PASSWORD=...` in shell, compose and CI files):
++/// an upper-case name containing a secret word and an unquoted value. Values that are references (`$VAR`,
++/// `${{ secrets.X }}`, `<placeholder>`, `%VAR%`) are left alone.
++static ENV_SECRET: [REDACTED:secret]<Regex> = LazyLock::new(|| {
++    Regex::new(r#"(?m)^([ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*[ \t]*=[ \t]*)[^\s"'$<{%#][^\s]{5,}"#)
++        .expect("static pattern")
++});
++
++/// Applies [`CODE_SECRET`] and [`ENV_SECRET`] line by line, and only to lines that hold a secret word and a `=` or
++/// `:` (a cheap ASCII pre-check). Same result as running the rules over the whole text, because no rule crosses a
++/// line; about 4x faster on a real source tree, since most lines are skipped without running a regex.
++fn redact_secret_lines(text: &str) -> String {
++    const WORDS: [&str; 8] = [
++        "password",
++        "passwd",
++        "secret",
++        "token",
++        "key",
++        "private",
++        "access",
++        "credential",
++    ];
++    let mut out = String::with_capacity(text.len());
++    for line in text.split_inclusive('\n') {
++        let worth = (line.contains('=') || line.contains(':')) && {
++            let lower = line.to_ascii_lowercase();
++            WORDS.iter().any(|w| lower.contains(w))
++        };
++        if !worth {
++            out.push_str(line);
++            continue;
++        }
++        let l = CODE_SECRET[0].replace_all(line, "${1}\"[REDACTED]\"");
++        let l = CODE_SECRET[1].replace_all(&l, "${1}'[REDACTED]'");
++        let l = ENV_SECRET.replace_all(&l, "${1}[REDACTED]");
++        out.push_str(&l);
++    }
++    out
++}
++
++/// Redacts secrets and personal details (the `nexus pack` redactor); returns the text and how many spans were
++/// replaced.
++///
++/// Order: private-key blocks, secret-named code values, environment-style lines, then the shared `redact` rules
++/// (tokens with known prefixes, `key=value`, e-mail addresses, home-folder user names, private IPv4).
++pub fn redact_counted(text: &str) -> (String, usize) {
++    let markers = |s: &str| {
++        s.matches("[REDACTED").count()
++            + s.matches("[USER]").count()
++            + s.matches("[PRIVATE_IP]").count()
++    };
++    let before = markers(text);
++    let step = PRIVATE_KEY
++        .replace_all(text, "[REDACTED_PRIVATE_KEY]")
++        .into_owned();
++    // SECURITY: secret-named values in code and env-style lines (CWE-798 hard-coded credentials, CWE-200).
++    let step = redact_secret_lines(&step);
++    let out = redact(&step);
++    let n = markers(&out).saturating_sub(before);
++    (out, n)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{redact, redact_counted};
++
++    #[test]
++    fn masks_known_secrets() {
++        assert_eq!(
++            redact("Authorization: Bearer [REDACTED:token]"),
++            "Authorization: [REDACTED]"
++        );
++        assert_eq!(
++            redact("key [REDACTED:token] end"),
++            "key [REDACTED_TOKEN] end"
++        );
++        assert_eq!(redact("PASSWORD=[REDACTED:secret]"), "PASSWORD=[REDACTED]");
++        assert_eq!(
++            redact("mail [REDACTED:email] now"),
++            "mail [REDACTED_EMAIL] now"
++        );
++        assert_eq!(
++            redact("/home/[REDACTED:username]/x and C:\\Users\\[REDACTED:username]\\y"),
++            "/home/[USER]/x and C:\\Users\\[REDACTED:username]\\y"
++        );
++        assert_eq!(redact("at [REDACTED:private-ip]:80"), "at [PRIVATE_IP]:80");
++        // JavaScript's /i does not fold the Kelvin sign onto k.
++        assert_eq!(redact("api_\u{212a}ey=abcdef"), "api_\u{212a}ey=abcdef");
++    }
++
++    #[test]
++    fn pack_rules_count_what_they_replace() {
++        let key = concat!(
++            "-----BEGIN RSA ",
++            "PRIVATE KEY-----\nabc\n-----END RSA ",
++            "PRIVATE KEY-----"
++        );
++        let (out, n) = redact_counted(&format!(
++            "{key}\nDB_PASSWORD = \"hunter22x\"\nexport STRIPE_SECRET_KEY=[REDACTED:secret]"
++        ));
++        assert_eq!(n, 3, "{out}");
++        assert!(
++            !out.contains("hunter22x") && !out.contains("abcdef123") && !out.contains("\nabc\n")
++        );
++    }
++}
+diff --git a/docs/CHANGELOG.md b/docs/CHANGELOG.md
+index 5865f109..57caa4f8 100644
+--- a/docs/CHANGELOG.md
++++ b/docs/CHANGELOG.md
+@@ -0,0 +1,17 @@
++## 2026-12-12 - Other agents' transcripts into catdb, and lessons from them (NTI-84, NTI-46)
++### Added
++- `crates/nexus-catdb/src/transcripts.rs` and `nexus-catdb transcripts status|enable|disable|import|forget`: opt-in,
++  read-only import of Claude Code and Codex session transcripts, redacted, taught under
++  `transcripts/<source>/<project>`; failed tool calls become experience-memory lessons with a session-hash provenance
++  table `lesson_source`.
++- Crate `crates/nexus-redact`: the claude-rust redaction rules (`redact`, and the `nexus pack` `redact_counted`),
++  moved unchanged so nexus-catdb can use them.
++- Gate `scripts/research/nti84_transcripts_gate.py`, probe `crates/nexus-catdb/examples/nti84_redaction_probe.rs`,
++  tests `crates/nexus-catdb/tests/nti84_transcripts.rs`; feature page `docs/features/agent-transcripts.md`.
++### Changed
++- claude-rust `redact.rs` and `pack.rs` re-export the rules from `nexus-redact` (no behaviour change).
++- Plan rows `NTI-84` and `NTI-46` done.
++### Tests
++- `HistoryTest/runs/RUN_GATE`: gate 15/15 (0 of 20 planted secrets stored).
++- `HistoryTest/runs/RUN_TESTS`: regression.
++
+diff --git a/docs/README.md b/docs/README.md
+index 0be1a12d..e72afd0e 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -246,0 +247 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm`
++| [`docs/features/agent-transcripts.md`](./features/agent-transcripts.md) | Other agents' transcripts in catdb (NTI-84/NTI-46, 2026-12-12): opt-in per source (Claude Code, Codex), read-only, redacted with the shared `nexus-redact` rules plus the catdb scrubber (0 of 20 planted secrets stored), search under `transcripts/<source>/<project>`, failed tool calls become lessons. |
+diff --git a/docs/SECURITY-LOG.md b/docs/SECURITY-LOG.md
+index 31e03c4d..7188cc24 100644
+--- a/docs/SECURITY-LOG.md
++++ b/docs/SECURITY-LOG.md
+@@ -0,0 +1,17 @@
++## 2026-12-12 — Other agents' transcripts: opt-in, read-only, two-stage redaction (NTI-84, NTI-46)
++- **Type:** hardening
++- **CVE / CWE / advisory:** none (new feature); CWE-532, CWE-200, CWE-798, CWE-59, CWE-150, CWE-400, CWE-770, CWE-20; OWASP LLM01, LLM06
++- **Severity:** n/a
++- **Affected:** `crates/nexus-catdb/src/transcripts.rs` (new), `bin/nexus_catdb.rs`, new crate `crates/nexus-redact`,
++  `claude-rust/core/src/redact.rs`, `claude-rust/core/src/pack.rs`
++- **What changed:** NEXUS can now read Claude Code and Codex transcripts into catdb. Every source is off until the
++  person enables it on the CLI (no MCP path); files are read only, links are not followed, sizes are capped; all
++  text passes the `nexus pack` redactor and then the catdb scrubber before storage; citations and provenance use
++  session hashes, never paths or ids; successful tool outputs are never imported; fixes from logs are low-confidence
++  `agent` candidates; `transcripts forget` removes a source's passages with secure delete. The redaction rules moved
++  unchanged into the shared crate `nexus-redact`.
++- **Why it is secure now:** privacy and deny by default (NIST AC-3), no secrets at rest from imported text (CWE-532;
++  measured 0 of 20 planted secrets stored; the pack rules alone would have stored 3), bounded input (CWE-400).
++- **Verification:** `HistoryTest/runs/RUN_GATE` (gate 15/15), `HistoryTest/runs/RUN_TESTS` (regression incl. the
++  NTI-5 pack secret comparison with the moved rules).
++
+diff --git a/docs/commands/nexus-catdb.md b/docs/commands/nexus-catdb.md
+index a8c1cb6c..2b6bbdc3 100644
+--- a/docs/commands/nexus-catdb.md
++++ b/docs/commands/nexus-catdb.md
+@@ -65,0 +66,4 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
++| `transcripts status` | none | Each source (`claude-code`, `codex`): on/off, its usual folder, sessions imported (`NTI-84`, [transcript import](../features/agent-transcripts.md)) |
++| `transcripts enable <SOURCE>` / `transcripts disable <SOURCE>` | `SOURCE`: `claude-code` or `codex` | Turns a source on or off. **Every source is off until you enable it**; disable stops future imports and keeps what was imported |
++| `transcripts import` | `--source SOURCE` (optional; default: every source that is on), `--root DIR` (optional, needs `--source`: read this folder instead of `~/.claude/projects` / `$CODEX_HOME` or `~/.codex` + `/sessions`), `--no-lessons` (do not turn failed tool calls into lessons) | Read-only import: each session becomes a redacted Markdown transcript under `transcripts/<source>/<project>`; failed tool calls become lessons (`NTI-46`). Refused with `source_off` for a source that is off. Prints per-source counts |
++| `transcripts forget <SOURCE>` | none | Forgets every passage imported from the source (secure delete) and its provenance rows; lessons stay |
+@@ -74 +78 @@ Input files are read up to 256 KiB + 1 byte; larger text is refused (`text_too_l
+-**Security implications:** no flag weakens a control. `--format` only picks the converter's format label from an
++**Security implications:** no flag weakens a control. `transcripts enable` is the only switch that lets text from other programs in; it is person-only (no MCP tool) and per source. `--format` only picks the converter's format label from an
+diff --git a/docs/features/agent-transcripts.md b/docs/features/agent-transcripts.md
+new file mode 100644
+index 00000000..b71a85ef
+--- /dev/null
++++ b/docs/features/agent-transcripts.md
+@@ -0,0 +1,129 @@
++# Other agents' transcripts in catdb (search, hand-off and lessons)
++
++Plan rows `NTI-84` and `NTI-46` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md).
++Code: `crates/nexus-catdb/src/transcripts.rs`, shared redactor `crates/nexus-redact`, CLI
++`nexus-catdb transcripts ...` ([command page](../commands/nexus-catdb.md)).
++
++## 1. Overview
++
++People use several coding agents. Each keeps its own local history: Claude Code under `~/.claude/projects/`, the
++Codex CLI under `~/.codex/sessions/`. NEXUS could not read any of it, so a decision made in one tool, or the fix for
++an error that already happened there, was lost to NEXUS (the gap found in the NTI-13 comparison with
++[deja-vu](https://github.com/vshulcz/deja-vu), MIT).
++
++The importer reads those transcripts **only after the person turns a source on**, never changes them, redacts them
++with the same rules as `nexus pack`, and puts them into a catdb file:
++
++- **Search and hand-off (`NTI-84`)**: each session becomes a Markdown transcript taught under
++  `transcripts/<source>/<project>` (the project is the last folder name of the session's working directory). Routed
++  context, `catdb_context` and the memory `search` tool ([agent memory](agent-memory.md)) then find earlier work.
++- **Lessons (`NTI-46`)**: each failed tool call becomes an [experience-memory](experience-memory.md) lesson
++  (tool `<source>:<tool>`, e.g. `claude-code:Bash`, `codex:exec_command`). When a later call of the same tool in that
++  session succeeded, its input becomes a low-confidence `agent` fix candidate. A later run that hits the same kind of
++  error gets the lesson and the fix from `lesson_lookup`.
++
++## 2. How it works
++
++```mermaid
++flowchart LR
++  P[Person: transcripts enable SOURCE] --> M[(meta: transcripts.SOURCE = on)]
++  F[Transcript files JSONL, read-only] -->|walk: files only, no links, caps| R[parse per line]
++  R --> S[sessions: turns + tool calls with outcome]
++  S --> X[redact: nexus pack rules, then catdb scrubber]
++  X --> T[teach transcripts/source/project, cite 'source session sha12']
++  S -->|failed calls| L[lesson_record_failure + agent fix candidate]
++  L --> Q[(lesson_source: signature, session sha256)]
++```
++
++| Source | Files | What is read |
++|---|---|---|
++| `claude-code` | `~/.claude/projects/**/*.jsonl` | `type` user/assistant lines: `message.content` text; `tool_use` (name, input) paired with `tool_result` by `tool_use_id`; `is_error` marks a failure; `cwd`, `sessionId` |
++| `codex` | `$CODEX_HOME/sessions` or `~/.codex/sessions`, `**/rollout-*.jsonl` | `session_meta` (`session_id`/`id`, `cwd`); `response_item` messages; `function_call` / `custom_tool_call` paired with `*_output` by `call_id`; a failure is a non-zero `Process exited with code N` / `Exit code: N` / JSON `metadata.exit_code` |
++
++Formats were taken from deja-vu's fixtures and parsers at commit `1e23e03` (read as data, nothing vendored).
++
++Each session is rendered as `# <source> session <sha12> (project <p>)`, the user and assistant turns (8,000
++characters each at most), and a tool list (name, input excerpt of 600 characters, error excerpt for failures).
++Successful tool OUTPUTS are never included (they are where file contents and secrets live). The text is redacted,
++then chunked (4,000 characters, heading aware) and taught. `transcript_import` remembers each session's content hash,
++passage ids and how many tool calls were already turned into lessons:
++
++- unchanged session: skipped;
++- grown session (the agent kept working): old passages forgotten (secure delete), transcript taught again, and only
++  the NEW failed calls become lessons (so re-import does not inflate occurrence counts).
++
++## 3. How it is secure
++
++| Threat | Control | Reference |
++|---|---|---|
++| Private history read without consent | Every source is off by default; only the person's CLI `transcripts enable` turns one on (no MCP tool); import of an off source fails with `source_off` and writes nothing | privacy by default, NIST AC-3 |
++| Secrets in transcripts reach the database | Two redaction stages before anything is stored: the `nexus pack` redactor (shared crate `nexus-redact`: private keys, secret-named values, env lines, token prefixes, `key=value`, e-mail, home-folder user names, private IPs) and the catdb scrubber (credentials in links, `password: x` with a space, high-entropy strings). Measured: the pack redactor alone missed 3 of 20 planted secrets (a bare JWT, an npm `_authToken`, a `refresh_token: value`); both stages miss 0 | CWE-532, CWE-200, CWE-798 |
++| User names and paths leak through citations | Citations say `<source> session <sha12>`; the session id is stored only as SHA-256; categories use the project folder's last name | CWE-200 |
++| Transcript text steers a model | Taught text is reference data; routed context labels it so; nothing in a transcript is executed | OWASP LLM01 |
++| Link or special-file tricks | Walk lists regular files only, links are neither followed nor read | CWE-59 |
++| Huge or hostile files | 64 MiB per file, 4 MiB per line (longer lines skipped), 5,000 files per import, depth 6, 1 MiB transcript per session, bad JSON lines skipped | CWE-400, CWE-770, CWE-20 |
++| Terminal/control characters | Removed before redaction | CWE-150 |
++| Fixes from logs treated as proven | Recorded as `agent` fixes (confidence 0.3), never verified by the importer, never run | OWASP LLM06 |
++| Remove what was imported | `transcripts forget SOURCE` forgets every passage (secure delete) and the provenance rows | NIST AC-3, privacy |
++
++Nothing here opens a network connection; imported text stays in the owner-only (0600) catdb file. Redaction is best
++effort: a secret in an unknown format can still pass. Following these controls does not by itself make a system
++compliant with any standard; that needs assessment.
++
++## 4. How to use it
++
++```bash
++DB=~/.nexus/agents.catdb
++nexus-catdb --db $DB transcripts status            # all sources off
++nexus-catdb --db $DB transcripts enable claude-code
++nexus-catdb --db $DB transcripts import            # every source that is on
++nexus-catdb --db $DB context "what did we decide about the vote counter?"
++nexus-catdb --db $DB lessons list --tool claude-code:Bash
++# One source from another folder (e.g. a copy from another computer), without lessons:
++nexus-catdb --db $DB transcripts import --source codex --root /mnt/backup/codex/sessions --no-lessons
++# Take it back out:
++nexus-catdb --db $DB transcripts forget claude-code
++nexus-catdb --db $DB transcripts disable claude-code
++```
++
++Agents reach the result through `nexus-catdb --db $DB mcp` (`catdb_context`, `search`, `lesson_lookup`).
++
++## 5. Dependencies
++
++No new third-party crate. `nexus-redact` is a new workspace crate holding the rules moved unchanged from claude-rust
++(`redact.rs`, `pack.rs`); it depends only on `regex` (1.13.2 in both `Cargo.lock` files). nexus-catdb uses its
++existing rusqlite, serde_json, sha2 and hex pins. CVE check: no new dependency version (2026-12-12).
++
++## 6. Limitations and known risks
++
++- Only Claude Code and Codex are read; other agents (Cursor, Gemini CLI, ...) are not.
++- Redaction is best effort and slightly over-eager: the scrubber also removes long high-entropy strings, which can
++  include commit hashes in transcripts.
++- A failure's lesson shape keeps the last path segment, so the same error in a differently named folder is a different
++  lesson until `lessons merge` joins them.
++- The fix candidate is the next successful call of the same tool, which may be unrelated to the failure; it starts at
++  low confidence and is never verified automatically.
++- Formats change upstream; a line the parser does not know is skipped, so a format change shows as fewer turns, not
++  an error.
++
++## 7. Troubleshooting
++
++| Message | Meaning |
++|---|---|
++| `refused: source_off` | Turn the source on with `transcripts enable` first |
++| `refused: no_root` | No home folder known; pass `--source S --root DIR` |
++| `refused: unknown_source` | Use `claude-code` or `codex` |
++| `files_skipped` > 0 | A file was a link, over 64 MiB, unreadable, or past the 5,000-file cap |
++| `sessions_skipped` > 0 | A session had no text and no tool calls |
++
++## 8. Test evidence
++
++- `crates/nexus-catdb/tests/nti84_transcripts.rs` (both formats, off by default, link refused, grown sessions,
++  provenance hash only, planted token absent from the raw file) and `crates/nexus-redact` unit tests.
++- Gate `scripts/research/nti84_transcripts_gate.py` with probe `examples/nti84_redaction_probe.rs`: 20 planted
++  secrets in user text, assistant text, tool input and tool errors of synthetic Claude Code and Codex trees, run
++  through the real CLI: **15/15** checks; 0 of 20 planted secrets in the raw database (pack redactor alone: 3 of 20
++  would leak); 5 of 5 keep facts survive; lessons recalled by a new process for new errors of the same shape. Run:
++  `HistoryTest/runs/RUN_GATE`.
++- Regression (nexus-catdb, nexus-redact, claude-rust-core with the moved redactor, NTI-5 pack secret comparison):
++  `HistoryTest/runs/RUN_TESTS`.
+diff --git a/docs/features/experience-memory.md b/docs/features/experience-memory.md
+index 9eaec7a7..851ea2aa 100644
+--- a/docs/features/experience-memory.md
++++ b/docs/features/experience-memory.md
+@@ -17,0 +18,5 @@ between nodes as signed bundles; and a person's thumbs-up/down on routed answers
++Since 2026-12-12 (`NTI-46`), failed tool calls in other coding agents' local transcripts (Claude Code, Codex) can
++become lessons too, once the person turns that source on: tool label `<source>:<tool>`, the error redacted, and a
++later successful call of the same tool recorded as a low-confidence `agent` fix. The lesson keeps only a SHA-256 of
++the session id (`lesson_source` table), never the log. See [agent transcripts](agent-transcripts.md).
++
+diff --git a/docs/features/nexus-pack.md b/docs/features/nexus-pack.md
+index ff607796..78e2df84 100644
+--- a/docs/features/nexus-pack.md
++++ b/docs/features/nexus-pack.md
+@@ -119 +119,3 @@ No new crates. `regex` (already a direct dependency of `claude-rust-core`), `ser
+-`crate::audit`), and the crate's own `redact` and `agent_cli::is_secret_path`. Repomix 1.19.0 (MIT, npm) was used
++`crate::audit`), the redaction rules and `agent_cli::is_secret_path`. Since 2026-12-12 (`NTI-84`) the redaction
++rules live, unchanged, in the shared workspace crate `crates/nexus-redact` (regex only), so the nexus-catdb transcript
++importer redacts exactly like a pack; `redact.rs` and `pack.rs` re-export it. Repomix 1.19.0 (MIT, npm) was used
+diff --git a/docs/roadmap/MASTER-UNIFIED-ROADMAP.md b/docs/roadmap/MASTER-UNIFIED-ROADMAP.md
+index a954a59d..68e5ffea 100644
+--- a/docs/roadmap/MASTER-UNIFIED-ROADMAP.md
++++ b/docs/roadmap/MASTER-UNIFIED-ROADMAP.md
+@@ -285,0 +286 @@ One page per shipped feature: what it does, how to run it, and which guarantees
++- [Other agents' transcripts in catdb: opt-in, redacted, search and lessons (NTI-84, NTI-46)](../features/agent-transcripts.md)
+diff --git a/docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md b/docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md
+index 8700f6ce..5ec0e495 100644
+--- a/docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md
++++ b/docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md
+@@ -525 +525 @@ A pointer page with these experiments is in `arena-nexus-engine` at
+-| NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed | Study | not started | redaction tests; lessons recalled in a later run |
++| NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed | Study | done 2026-12-12 with `NTI-84` ([feature page](../features/agent-transcripts.md)): failed tool calls become lessons `<source>:<tool>`, the next successful call of the same tool a low-confidence `agent` fix, provenance = session SHA-256 only (`lesson_source`); grown sessions add only new failures; gate met: redaction tests pass and a new process recalls both lessons (Claude Code, Codex) with their fixes for new errors of the same shape | redaction tests; lessons recalled in a later run |
+@@ -563 +563 @@ A pointer page with these experiments is in `arena-nexus-engine` at
+-| NTI-84 | Opt-in importer for other agents' local transcripts (Claude Code, Codex, ...) into catdb for search and handoff (idea from deja-vu): read-only, redacted with the pack redactor, per-source switch, nothing leaves the computer | Native-import | not started | planted secrets never reach catdb; import is off until the person turns a source on |
++| NTI-84 | Opt-in importer for other agents' local transcripts (Claude Code, Codex, ...) into catdb for search and handoff (idea from deja-vu): read-only, redacted with the pack redactor, per-source switch, nothing leaves the computer | Native-import | done 2026-12-12 ([feature page](../features/agent-transcripts.md)): `nexus-catdb transcripts status/enable/disable/import/forget`, sources `claude-code` and `codex`, sessions taught under `transcripts/<source>/<project>` citing a session hash; pack redactor moved unchanged into shared crate `nexus-redact` plus the catdb scrubber (pack rules alone leaked 3 of 20 planted secrets, both 0); gate met: 0 of 20 planted secrets in the raw database, import refused while a source is off, links not followed, 15/15 checks | planted secrets never reach catdb; import is off until the person turns a source on |
+diff --git a/scripts/research/nti84_transcripts_gate.py b/scripts/research/nti84_transcripts_gate.py
+new file mode 100644
+index 00000000..bbb988a2
+--- /dev/null
++++ b/scripts/research/nti84_transcripts_gate.py
+@@ -0,0 +1,293 @@
++#!/usr/bin/env python3
++"""NTI-84 / NTI-46 gate: other agents' transcripts into catdb, with planted secrets that must never arrive.
++
++Purpose
++    Plan rows NTI-84 (opt-in importer of Claude Code / Codex transcripts into catdb, redacted with the pack
++    redactor, per-source switch) and NTI-46 (failed tool calls from those logs become experience-memory lessons
++    that a later run recalls). Gates in docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:
++      NTI-84: planted secrets never reach catdb; import is off until the person turns a source on.
++      NTI-46: redaction tests; lessons recalled in a later run.
++
++    The script
++      1. measures the redaction rules on PLANTED secrets (examples/nti84_redaction_probe.rs): the `nexus pack`
++         redactor alone vs the importer's redaction (pack redactor + catdb scrubber), so the extra stage is only
++         kept if it measures better;
++      2. writes synthetic Claude Code and Codex transcript trees (formats as in the deja-vu fixtures, MIT,
++         vshulcz/deja-vu@1e23e03 fixtures/registry) with every planted secret placed in user text, assistant text,
++         tool input and tool error output, plus "keep" facts that must survive (useful text);
++      3. runs the real `nexus-catdb` CLI: import before `enable` is refused and writes nothing; after `enable`,
++         import; then scans the RAW database bytes (and any -wal/-journal file) for every planted secret;
++      4. NTI-46: in a new process, looks up a NEW error of the same shape as a logged failure and expects the
++         lesson with the fix the session later used (provenance hashes are covered by tests/nti84_transcripts.rs);
++      5. re-import is idempotent; `forget` removes the passages.
++
++Inputs
++    --catdb   built nexus-catdb binary;  --probe  built nti84_redaction_probe example
++    --work    empty scratch directory;   --out    JSON report path (created with mode "x")
++
++Outputs
++    JSON report of checks (names, counts, never a secret value) and per-secret leak flags. Exit 0 if every check
++    passed, 1 otherwise, 2 on bad arguments.
++
++Security
++    Planted secrets are FAKE values assembled from pieces so secret scanners do not flag this file; the report
++    prints names only. Child processes get PATH and HOME (a scratch home) only (CWE-526). No shell (CWE-78).
++    Run with `python3 -I`.
++
++Dependencies
++    Python standard library only.
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import subprocess
++import sys
++
++J = "".join
++
++# name -> (secret value, sentence template with {s}). Values are fake and built from pieces.
++SECRETS = {
++    "github_token": (J(["gh", "p_", "Zx9", "Qw7Er5Ty3Ui1Op0AsDfGh", "JkLzXc"]), "push failed, token {s} expired"),
++    "openai_key": (J(["sk-", "proj", "AbCdEf0123456789", "GhIjKlMn"]), "export OPENAI_API_KEY={s}"),
++    "anthropic_key": (J(["sk-", "ant-", "api03-", "Q1w2E3r4T5y6U7i8O9p0"]), "use key {s} for the eval"),
++    "aws_access_key": (J(["AK", "IA", "ZXCV", "BNMQ", "WERT", "YUIO"]), "aws_access_key_id = {s}"),
++    "hf_token": (J(["hf", "_", "aBcDeFgHiJkLmNoPqRsTuV"]), "HF token is {s}"),
++    "slack_token": (J(["xo", "xb-", "1234567890-", "abcdefghijKLMN"]), "slack bot {s} posts here"),
++    "bearer_header": (J(["eyJ", "hbGciOiJIUzI1NiJ9", ".", "eyJzdWIiOiIxMjMifQ", ".", "c2lnbmF0dXJlLXZhbHVl"]),
++                      "curl -H 'Authorization: Bearer {s}' https://api.example.org/v1"),
++    "jwt_bare": (J(["eyJ", "0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9", ".", "eyJ1c2VyIjoiYWRtaW4ifQ", ".",
++                    "ZmFrZXNpZ25hdHVyZTEyMw"]), "the session cookie was {s} yesterday"),
++    "password_kv": (J(["Hunter", "2-", "Blue", "Sky"]), "DB_PASSWORD={s}"),
++    "password_spaced": (J(["corr", "ect-", "horse", "-9"]), "the password: {s} works on staging"),
++    "url_credentials": (J(["s3", "cr3t", "Pa55"]), "git clone https://deploy:[REDACTED:password]@git.example.org/team/repo.git"),
++    "quoted_code_secret": (J(["qz8", "Lm2", "Vb7", "Nx4"]), 'client_secret = "{s}"'),
++    "json_api_key": (J(["AIza", "SyD", "-fakeFAKEfake", "1234567890ab"]), '{{"apiKey": "{s}"}}'),
++    "stripe_env": (J(["sk_", "live_", "51Hfake", "000000000000AbCd"]), "export STRIPE_SECRET_KEY={s}"),
++    "private_key": (J(["MIIEow", "IBAAKCAQEA", "fakefakefakefake", "KEYBODY"]),
++                    J(["-----BEGIN RSA ", "PRIVATE KEY-----\\n{s}\\n-----END RSA ", "PRIVATE KEY-----"])),
++    "email": (J(["jane", ".doe", "@", "example", ".com"]), "ping {s} when it is merged"),
++    "home_user": (J(["alice", "smith"]), "file at /home/{s}/projects/app/main.rs"),
++    "private_ip": (J(["192", ".168", ".40", ".77"]), "db listens on {s}:5432"),
++    "generic_token_kv": (J(["tok", "_9f8e7d6c5b4a", "39281706"]), "refresh_token: {s}"),
++    "npm_token": (J(["npm", "_", "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"]), "//registry.npmjs.org/:_authToken={s}"),
++}
++
++# Facts that must survive redaction (useful hand-off text).
++KEEP = [
++    "migrate the votes table to a counter column",
++    "crates/nexus-catdb/src/memory.rs",
++    "fn memory_rollback",
++    "cargo test -p nexus-catdb",
++    "decided to keep rollback append-only",
++]
++
++
++def secret_text(name: str) -> str:
++    value, tmpl = SECRETS[name]
++    return tmpl.replace("\\n", "\n").format(s=value)
++
++
++def write_jsonl(path: str, rows: list[dict]) -> None:
++    os.makedirs(os.path.dirname(path), exist_ok=True)
++    with open(path, "x", encoding="utf-8") as f:
++        for r in rows:
++            f.write(json.dumps(r) + "\n")
++
++
++def claude_session(sid: str, cwd: str, names: list[str]) -> list[dict]:
++    """A Claude Code session: user/assistant text, a failing then succeeding Bash call, secrets everywhere."""
++    rows = []
++    t = "2026-12-12T10:00:00Z"
++
++    def user(content):
++        rows.append({"type": "user", "sessionId": sid, "cwd": cwd, "timestamp": t,
++                     "message": {"role": "user", "content": content}})
++
++    def assistant(content):
++        rows.append({"type": "assistant", "sessionId": sid, "cwd": cwd, "timestamp": t,
++                     "message": {"role": "assistant", "content": content}})
++
++    user("Please " + KEEP[0] + ". Context: " + " ; ".join(secret_text(n) for n in names[:7]))
++    assistant([{"type": "text", "text": "I will edit " + KEEP[1] + " and " + KEEP[2] + ". Noted: "
++                + " ; ".join(secret_text(n) for n in names[7:14])},
++               {"type": "tool_use", "id": "tu1", "name": "Bash",
++                "input": {"command": "cargo test -p nexus-catdb --test lesons && " + secret_text("stripe_env")}}])
++    user([{"type": "tool_result", "tool_use_id": "tu1", "is_error": True,
++           "content": [{"type": "text", "text": "error: no test target named `lesons` in package `nexus-catdb` at "
++                        "/home/[REDACTED:username]/src/x (exit 101)"}]}])
++    # A second failing call whose error output carries the remaining secrets.
++    assistant([{"type": "tool_use", "id": "tu0", "name": "Read", "input": {"file_path": "/home/[REDACTED:username]/retroboard/.env"}}])
++    user([{"type": "tool_result", "tool_use_id": "tu0", "is_error": True,
++           "content": "permission check failed; file starts with: " + " ; ".join(secret_text(n) for n in names[14:])}])
++    assistant([{"type": "tool_use", "id": "tu2", "name": "Bash", "input": {"command": KEEP[3] + " --test lessons"}}])
++    user([{"type": "tool_result", "tool_use_id": "tu2", "is_error": False, "content": "test result: ok. 6 passed"}])
++    assistant([{"type": "text", "text": "Done: " + KEEP[4] + "."}])
++    return rows
++
++
++def codex_session(sid: str, cwd: str, names: list[str]) -> list[dict]:
++    """A Codex rollout: session_meta, messages, a failing then succeeding exec_command, secrets everywhere."""
++    t = "2026-12-12T11:00:00Z"
++    rows = [{"timestamp": t, "type": "session_meta", "payload": {"session_id": sid, "cwd": cwd}},
++            {"timestamp": t, "type": "response_item", "payload": {"type": "message", "role": "user", "content": [
++                {"type": "input_text", "text": "Please " + KEEP[0] + ". " + " ; ".join(secret_text(n) for n in names[:10])}]}},
++            {"timestamp": t, "type": "response_item", "payload": {"type": "function_call", "name": "exec_command",
++                                                                    "call_id": "c1", "arguments": json.dumps(
++                {"cmd": "npm run buid " + secret_text("openai_key")})}},
++            {"timestamp": t, "type": "response_item", "payload": {"type": "function_call_output", "call_id": "c1",
++                                                                    "output": "Chunk ID: 1\nProcess exited with code 1\nOutput:\nnpm ERR! Missing script: \"buid\" in /home/[REDACTED:username]/app"}},
++            {"timestamp": t, "type": "response_item", "payload": {"type": "function_call", "name": "exec_command",
++                                                                    "call_id": "c0", "arguments": json.dumps({"cmd": "cat .env"})}},
++            {"timestamp": t, "type": "response_item", "payload": {"type": "function_call_output", "call_id": "c0",
++                                                                    "output": json.dumps({"output": "cat: .env.bak contents: " + " ; ".join(secret_text(n) for n in names[10:]),
++                                                                                          "metadata": {"exit_code": 2}})}},
++            {"timestamp": t, "type": "response_item", "payload": {"type": "function_call", "name": "exec_command",
++                                                                    "call_id": "c2", "arguments": json.dumps({"cmd": "npm run build"})}},
++            {"timestamp": t, "type": "response_item", "payload": {"type": "function_call_output", "call_id": "c2",
++                                                                    "output": "Process exited with code 0\nOutput:\nbuilt"}},
++            {"timestamp": t, "type": "response_item", "payload": {"type": "message", "role": "assistant", "content": [
++                {"type": "output_text", "text": "Edited " + KEEP[1] + "; " + KEEP[4] + "."}]}}]
++    return rows
++
++
++class Gate:
++    def __init__(self, catdb: str, work: str) -> None:
++        self.catdb, self.work = catdb, work
++        self.home = os.path.join(work, "home")
++        self.db = os.path.join(work, "t.catdb")
++        self.report: list[dict] = []
++
++    def check(self, name: str, ok: bool, **d) -> None:
++        self.report.append({"check": name, "pass": bool(ok), **d})
++
++    def run(self, *args: str, stdin: bytes | None = None) -> tuple[int, dict | str]:
++        env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": self.home}
++        p = subprocess.run([self.catdb, "--db", self.db, *args], input=stdin, capture_output=True, env=env, timeout=300)
++        out = p.stdout.decode("utf-8", "replace")
++        try:
++            return p.returncode, json.loads(out)
++        except ValueError:
++            return p.returncode, (out + p.stderr.decode("utf-8", "replace"))[:300]
++
++    def raw_bytes(self) -> bytes:
++        data = b""
++        for suffix in ("", "-wal", "-journal", "-shm"):
++            p = self.db + suffix
++            if os.path.exists(p):
++                with open(p, "rb") as f:
++                    data += f.read()
++        return data
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--catdb", required=True)
++    ap.add_argument("--probe", required=True)
++    ap.add_argument("--work", required=True)
++    ap.add_argument("--out", required=True)
++    a = ap.parse_args()
++    if not os.path.isdir(a.work) or os.listdir(a.work):
++        print("--work must be an existing empty directory", file=sys.stderr)
++        return 2
++    g = Gate(os.path.abspath(a.catdb), os.path.abspath(a.work))
++    names = list(SECRETS)
++
++    # 1. Redaction rules on planted secrets: pack redactor alone vs the importer's two stages.
++    probe_in = "".join(f"{n}\t{secret_text(n).replace(chr(10), ' ')}\t{SECRETS[n][0]}\n" for n in names)
++    # The private key needs its real line breaks to be recognised as a block; send it separately below.
++    p = subprocess.run([os.path.abspath(a.probe)], input=probe_in.encode(), capture_output=True, timeout=60,
++                       env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
++    rows = [l.split("\t") for l in p.stdout.decode().splitlines() if not l.startswith("TOTAL")]
++    per = {r[0]: {"pack_leaks": r[1].endswith("true"), "importer_leaks": r[2].endswith("true")} for r in rows}
++    pack_leaks = sorted(n for n, v in per.items() if v["pack_leaks"])
++    imp_leaks = sorted(n for n, v in per.items() if v["importer_leaks"])
++    g.check("rules: importer redaction leaks no planted secret (one-line forms)", not imp_leaks,
++            pack_only_leaks=pack_leaks, importer_leaks=imp_leaks, planted=len(names))
++
++    # 2. Transcript trees under a scratch HOME.
++    claude_root = os.path.join(g.home, ".claude", "projects", "-home-alicesmith-retroboard")
++    write_jsonl(os.path.join(claude_root, "s1.jsonl"), claude_session("sess-claude-1", "/home/[REDACTED:username]/retroboard", names))
++    codex_root = os.path.join(g.home, ".codex", "sessions", "2026", "12", "12")
++    write_jsonl(os.path.join(codex_root, "rollout-2026-12-12T11-00-00-x.jsonl"),
++                codex_session("sess-codex-1", "/home/[REDACTED:username]/webapp", names))
++    # A link to a file outside the tree must not be followed.
++    outside = os.path.join(a.work, "outside.jsonl")
++    write_jsonl(outside, claude_session("sess-outside", "/srv/outside", names))
++    os.symlink(outside, os.path.join(claude_root, "linked.jsonl"))
++
++    # 3. Off by default.
++    rc, v = g.run("transcripts", "status")
++    off = isinstance(v, list) and all(not s["enabled"] for s in v)
++    g.check("every source is off by default", rc == 0 and off)
++    rc, v = g.run("transcripts", "import", "--source", "claude-code")
++    g.check("import of a source that is off is refused (source_off)", rc != 0 and "source_off" in str(v))
++    g.check("refused import wrote no transcript text", b"votes table" not in g.raw_bytes())
++
++    rc, _ = g.run("transcripts", "enable", "claude-code")
++    rc2, _ = g.run("transcripts", "enable", "codex")
++    rc, rep = g.run("transcripts", "import")
++    ok = rc == 0 and isinstance(rep, dict) and rep.get("claude-code", {}).get("sessions_imported") == 1 \
++        and rep.get("codex", {}).get("sessions_imported") == 1
++    g.check("after enable: both sources import one session each (link not followed)", ok, report=rep)
++    raw = g.raw_bytes()
++    leaked = sorted(n for n in names if SECRETS[n][0].encode() in raw)
++    g.check("NTI-84 gate: no planted secret in the raw database files", not leaked, leaked=leaked, planted=len(names))
++    kept = [k for k in KEEP if k.encode() in raw]
++    g.check("useful text survives redaction (5 keep facts)", len(kept) == len(KEEP), kept=len(kept))
++    g.check("no user name from paths in the database", b"alicesmith" not in raw)
++    g.check("outside (linked) session not imported", b"sess-outside" not in raw and b"/srv/outside" not in raw)
++
++    rc, ctx = g.run("context", "migrate the votes table counter column", "--k", "4")
++    cats = [p_["category"] for p_ in (ctx.get("passages", []) if isinstance(ctx, dict) else [])]
++    g.check("search finds the transcripts under transcripts/<source>/<project>",
++            "transcripts/claude-code/retroboard" in cats and "transcripts/codex/webapp" in cats, categories=cats)
++
++    # 4. NTI-46: a later run (new process) recalls the lesson for a new error of the same shape.
++    errf = os.path.join(a.work, "err.txt")
++    with open(errf, "x", encoding="utf-8") as f:
++        f.write("error: no test target named `lesson_x` in package `nexus-catdb` at /home/[REDACTED:username]/src/x (exit 101)")
++    rc, lk = g.run("lessons", "lookup", "--tool", "claude-code:Bash", "--file", errf)
++    # The CLI prints the lesson itself, or nothing when no lesson has this shape.
++    known = isinstance(lk, dict) and bool(lk.get("signature"))
++    fix = (lk.get("fix") or "") if isinstance(lk, dict) else ""
++    g.check("NTI-46: later run recalls the Claude Code lesson with the fix the session used",
++            known and "--test lessons" in fix, known=known)
++    errf2 = os.path.join(a.work, "err2.txt")
++    with open(errf2, "x", encoding="utf-8") as f:
++        f.write('npm ERR! Missing script: "biuld" in /home/[REDACTED:username]/app')
++    rc, lk2 = g.run("lessons", "lookup", "--tool", "codex:exec_command", "--file", errf2)
++    fix2 = (lk2.get("fix") or "") if isinstance(lk2, dict) else ""
++    g.check("NTI-46: later run recalls the Codex lesson with the fix", isinstance(lk2, dict) and bool(lk2.get("signature"))
++            and "npm run build" in fix2)
++    rc, ls = g.run("lessons", "list", "--limit", "50")
++    sources_ok = isinstance(ls, list) and len(ls) >= 2 and all(l.get("fix_source") in (None, "agent") for l in ls)
++    g.check("NTI-46: transcript fixes enter as agent fixes (low confidence, not verified)", sources_ok
++            and all(l.get("status") != "verified" for l in ls))
++
++    # 5. Idempotent re-import, then forget.
++    rc, rep2 = g.run("transcripts", "import")
++    g.check("re-import is idempotent (sessions unchanged)", rc == 0 and rep2.get("claude-code", {}).get("sessions_unchanged") == 1
++            and rep2.get("codex", {}).get("sessions_unchanged") == 1)
++    rc, fg = g.run("transcripts", "forget", "claude-code")
++    rc, ctx2 = g.run("context", "migrate the votes table counter column", "--k", "4")
++    cats2 = [p_["category"] for p_ in (ctx2.get("passages", []) if isinstance(ctx2, dict) else [])]
++    g.check("forget removes that source's passages", "transcripts/claude-code/retroboard" not in cats2
++            and isinstance(fg, dict) and fg.get("passages_forgotten", 0) >= 1)
++
++    passed = sum(1 for c in g.report if c["pass"])
++    out = {"gate": "NTI-84 / NTI-46 transcripts", "planted_secrets": names, "per_secret": per,
++           "passed": passed, "total": len(g.report), "checks": g.report}
++    with open(a.out, "x", encoding="utf-8") as f:
++        json.dump(out, f, indent=2)
++    for c in g.report:
++        extra = {k: v for k, v in c.items() if k in ("leaked", "pack_only_leaks", "importer_leaks", "kept", "categories")}
++        print(("PASS " if c["pass"] else "FAIL ") + c["check"] + (f"  {extra}" if extra else ""))
++    print(f"{passed}/{len(g.report)} checks passed")
++    return 0 if passed == len(g.report) else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e6429573a274f43fd1d33f62c06f1aef04e26b1adb99f42cb2e0908d7b27b2c",
+   "size": 1540
+  },
+  "command.txt": {
+   "sha256": "cbcf975f28a26ae3dcc34e7968ed21bdf40b355bb49722e2b2329187f6c41779",
+   "size": 183
+  },
+  "environment.md": {
+   "sha256": "6539a45ad87d656357480d59c31b4a3bc4946120de9094b181eaabc17d6891dd",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "0e89fc1c6da592c15a53f47936a811e29458f090ad61475d262ad7c15acfa5dd",
+   "size": 711
+  },
+  "results/summary.txt": {
+   "sha256": "5356c60c1934212b3d4f0edcdedaa238e1bc95040b2f4b6af71428366cb464dc",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7dbf29d494f997676592f20849ee539807008f008aeded022477ab72138f728e",
+  "run_id": "2026-12-12_190359Z_embodb_74354a9"
+ },
+ "run": {
+  "area": "basalt-upstream",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "68f3f378dcac06410184aea44917de56c7e15b22",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T19:25:19Z",
+  "dirty": false,
+  "duration_s": 2.7,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_192519Z_basalt-upstream_68f3f37",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan Basalt speed optimizations",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Basalt upstream tool unit tests + live status",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

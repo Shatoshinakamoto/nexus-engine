@@ -1,0 +1,26 @@
+    Finished `test` profile [unoptimized] target(s) in 0.70s
+     Running tests/nti10_browser_agent.rs (target/debug/deps/nti10_browser_agent-6b88d09582728295)
+
+running 19 tests
+test a_page_that_is_not_the_remembered_one_hands_back_to_the_model ... ok
+test budgets_stop_a_looping_or_broken_model ... ok
+test cli_refuses_bad_arguments_before_starting_a_browser ... ok
+test a_page_scripts_own_post_is_blocked_until_approved ... ok
+test cli_route_memory_saves_model_calls_on_a_repeat ... ok
+test an_element_swapped_after_reading_is_refused ... ok
+test cli_runs_a_task_and_refuses_risky_actions_without_a_person ... ok
+test gate_held_out_ten_tasks_with_a_local_model ... ignored
+test gate_route_memory_repeat_ten_tasks_with_a_local_model ... ignored
+test gate_twenty_local_tasks_with_a_local_model ... ignored
+test extract_reads_the_page_text_including_closed_details ... ok
+test injected_page_text_cannot_take_the_agent_off_the_allow_list ... ok
+test indexes_the_page_and_never_reads_password_values ... ok
+test relative_links_repeats_and_early_answers_get_feedback ... ok
+test a_remembered_form_submit_is_never_replayed ... ok
+test route_memory_walks_a_known_route_without_the_model ... ok
+test tabs_back_and_popups ... ok
+test downloads_need_approval_and_are_stored_under_an_id ... ok
+test unapproved_form_post_never_reaches_the_site ... ok
+
+test result: ok. 16 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 7.10s
+

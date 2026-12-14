@@ -30,6 +30,10 @@ memory-bandwidth probe and the files' headers. Part of the [runtime methods plan
 | `--sign` | flag | off | | Signs with the per-user `.nxu` key (`NEXUS_UPDATE_KEY` or `<config>/nexus/update-signing/ed25519.pk8`; created on first use). | Ed25519 (NIST SC-13) |
 | `--no-bandwidth` | flag | off | | Machine card without the ~1 s bandwidth sweep. | |
 | `--out FILE` | path | stdout | | Where to write the card. | |
+| `--measure-widths` | flag | off | | With `--card measured`: loads the model and stores c(W) for W=1..8 (`width_cost_us`) and the batch width (`batch_width`) in the card (PRC-45b). Seconds to minutes. | CPU only; bounded widths (CWE-400) |
+| `--batch-width` | flag | | | Loads `--model` and prints c(W) and the best batch width for parallel chats from a Fibonacci search on measured throughput, as `NEXUS_BATCH_MAX_RUNNING=B`. | CPU only; bounded (CWE-400) |
+| `--max-batch N` | integer | 16 | 1..64 | Upper end of the batch-width search. | range-checked (CWE-20) |
+| `--exhaustive` | flag | off | | With `--batch-width`: also measures every width 1..N and reports how close the search pick is. | |
 | `--verify-card FILE` | path | | | Checks structure and signature; prints kind, signer key id and (measured) median decode speed. Exit 0 valid, 1 invalid. | 64 KiB cap |
 | `--recommend` | flag | | | Predict-then-confirm recommender (`RTM-3`): needs `--with-card` files (one machine card, model cards = candidates, measured cards = evidence); prints JSON predictions with 80 % intervals and a shortlist of 3. | cards verified; a bad card stops the command (CWE-345) |
 | `--with-card FILE` | path, repeatable | | at most 1,281 | A fit card for `--recommend`. | 64 KiB cap per card |
@@ -50,6 +54,11 @@ memory-bandwidth probe and the files' headers. Part of the [runtime methods plan
 Environment variables: none. Exit codes: 0 success (unreadable models are reported as `skip:` on stderr and
 left out), 2 bad usage. `--confirm`: 0 promote, 3 keep baseline, 1 unreadable plan or card, 2 bad usage.
 
+**Split GGUF sets** (`NTI-102`, 2026-12-12): pass shard 1 (`<stem>-00001-of-0000N.gguf`) and the facts cover the
+whole set. Every shard must sit in the same folder (a shard linked from elsewhere is refused, CWE-59) and carry
+matching `split.no` / `split.count` keys, as the loader requires; a missing shard is reported as
+`<file>: shard i of N missing`. Passing a later shard reads that shard alone.
+
 ## Output
 
 Table (default): probe bandwidth per thread count and the knee, then one line per model: parameters, resident MiB,
@@ -66,6 +75,8 @@ nexus-fit --kernel-pick                                          # which exact d
 nexus-fit --hardware                                             # topology + measured bandwidth as JSON
 nexus-fit --card machine --sign --out machine.json               # signed machine fit card
 nexus-fit --verify-card machine.json                             # check a card from another machine
+nexus-fit --batch-width --model qwen.nexus --max-batch 32         # parallel chats to run at once on this machine
+nexus-fit --verify-card model.nxm                                # model card embedded in a .nxm (RTM-4)
 nexus-fit --recommend --with-card machine.json --with-card model_a.json --with-card measured_a.json --speed 0.8
 nexus-fit --confirm plan.json --plan-sha HEX --pair b1.json,n1.json --pair b2.json,n2.json
 nexus-fit --auto --speed 0.9 --memory 0.3 --emit env > auto.env   # review, then load the lines into the server's environment

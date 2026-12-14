@@ -1,0 +1,14 @@
+OK: 86 catalog keys, 86 rendered, no missing or unused keys
+# pass 38
+# fail 0
+# pass 1
+# fail 0
+# pass 3
+# fail 0
+# pass 9
+# fail 0
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+253 passed, 0 failed · report: /tmp/ntiwork/smoke-pc7/report.json

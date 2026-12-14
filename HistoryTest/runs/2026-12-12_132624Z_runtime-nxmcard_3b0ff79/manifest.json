@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c5415777b6b495a95cc855c452cdaf10cf795eae105b701a64e97bd3e635d5ed",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "87bf5352b74f8404c97842309618042238acc19349b629f62a72eeb11a52e71d",
+   "size": 239
+  },
+  "environment.md": {
+   "sha256": "ac9a7d3c00440a1a1ab9d0b2684bba21abb7e0232ca04d6f6218b06e635020ef",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "8e9d451d3b7c1332c3c9a8ce9d1babd84fb0e364a368c0373018fe78fda2f687",
+   "size": 1838
+  },
+  "results/summary.txt": {
+   "sha256": "c5d0465f74c8c3920e86e3521208af75bf203f1dbd9293057f6be3257c7dfce6",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2639632be25bff1cd3296f8fcafc9cf881c1f62ec341f0aa721d9d3213107650",
+  "run_id": "2026-12-12_131322Z_runtime-fitroute_adea6b0"
+ },
+ "run": {
+  "area": "runtime-nxmcard",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3b0ff79b72a0cdd460a39fb87fd59d2000ac0250",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:26:24Z",
+  "dirty": false,
+  "duration_s": 8.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_132624Z_runtime-nxmcard_3b0ff79",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-4 .nxm embedded model card",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

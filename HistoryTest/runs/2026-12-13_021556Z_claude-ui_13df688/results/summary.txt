@@ -1,0 +1,11 @@
+id: 2026-12-13_021556Z_claude-ui_13df688
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 553
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 18.5
+commit: 13df688ea4f89fe2d696dddd4b831c63175588c0
+machine: cloud

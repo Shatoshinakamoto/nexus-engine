@@ -1,0 +1,44 @@
+
+running 441 tests
+....................................................................................... 87/441
+....................................................................................... 174/441
+.................................................................................i..... 261/441
+....................................................................................... 348/441
+....................................................................................... 435/441
+......
+test result: ok. 440 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 37.91s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+channel_bot_adds_a_goal_only_when_allowed --- FAILED
+
+failures:
+
+---- channel_bot_adds_a_goal_only_when_allowed stdout ----
+
+thread 'channel_bot_adds_a_goal_only_when_allowed' (11735) panicked at core/tests/develop_channel_cli.rs:25:61:
+called `Result::unwrap()` on an `Err` value: Os { code: 32, kind: BrokenPipe, message: "Broken pipe" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    channel_bot_adds_a_goal_only_when_allowed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p claude-rust-core --test develop_channel_cli`

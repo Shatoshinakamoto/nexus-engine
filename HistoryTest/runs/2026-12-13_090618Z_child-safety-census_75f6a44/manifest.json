@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff46c173fc9972a92e5701051eabc05027fdc9e78656c7176792fb80885a3347",
+   "size": 2079
+  },
+  "artifacts/run2/census.json": {
+   "sha256": "265105ceb1b831b8adf51e7f51389729204ab7679c7813a378c80dd29ae0a140",
+   "size": 18806
+  },
+  "artifacts/run2/census.sh": {
+   "sha256": "02816244eb95d894f908aaed6a729b850cd81893e8fe3b21c1f4eef5f03f8da1",
+   "size": 601
+  },
+  "command.txt": {
+   "sha256": "b982012fd59258cef5795664293704bf112d598dc2ca823d69ed8c309e665c70",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "3932ae50071f3172b51f3637a598e5458c6bf5d71ecefb28a8232ff5b3b0b1eb",
+   "size": 315
+  },
+  "logs/output.log": {
+   "sha256": "a1b1e0d13be31fed3a6ddf8ca664536fb330300694a5add18d68487178d2168f",
+   "size": 529
+  },
+  "results/summary.txt": {
+   "sha256": "e3ae52afd31c25208a6d04e68a7e665cb55d7a540822f2f61e731edb8c5a8f45",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce4412b33fa26ff9cab7107f01f6b252760644d20474010729150f10a061a421",
+  "run_id": "2026-12-13_085640Z_child-safety-census_75f6a44"
+ },
+ "run": {
+  "area": "child-safety-census",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T09:06:18Z",
+  "dirty": true,
+  "duration_s": 360.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_090618Z_child-safety-census_75f6a44",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Child-safety false-flag census, run 2: core reads adult-role words in adult content",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

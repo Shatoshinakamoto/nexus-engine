@@ -1,0 +1,11 @@
+id: 2026-12-13_132022Z_cs-dbpedia-turns_3f5767b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 367.8
+commit: 3f5767ba44f6cb87710a60c652b1952e8e9c0e9f
+machine: cloud

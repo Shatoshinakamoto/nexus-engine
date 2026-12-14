@@ -1,0 +1,27 @@
+# =============================================================================
+# File: crates/nexus-codescan/Cargo.toml
+# Purpose: dependency-light code scanners shared by the EMB-3 code graph (nexus-embodb) and `nexus pack`
+#          signatures (claude-rust core, NTI-74), and the NTI-108 explain outline (`nexus explain`). No SQLite;
+#          the only I/O is explain::DirTree (reads files inside one folder, links not followed, capped).
+# Security: workspace-pinned dependencies only (NIST SP 800-161); no unsafe code.
+# =============================================================================
+[package]
+name = "nexus-codescan"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Hand-written source scanners (declarations, extents, signature headers) for NEXUS"
+publish = false
+
+[dependencies]
+# Symbol is serialised by the code graph's MCP tools.
+serde = { version = "1", features = ["derive"] }
+# SHA-256 of each symbol's text (the code graph's edit precondition).
+sha2 = "0.10"
+
+[dev-dependencies]
+# NTI-74 gate only (examples/nti74_signature_gate.rs): a real Rust parser as the oracle for signature recall,
+# and the regex of the old line heuristic for the comparison. Already in Cargo.lock; not linked into the crate.
+syn = { version = "2", features = ["full", "parsing", "printing"] }
+quote = "1"
+regex = "1"

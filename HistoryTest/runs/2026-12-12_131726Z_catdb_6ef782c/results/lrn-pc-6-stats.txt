@@ -1,0 +1,7 @@
+rewritten 39 mean chars before 635 after 182
+018a9f4a :: Integration tests in runtime-mpi-real-deepseek failed on cloud. The failure was Mid-prompt injection on real DeepSeek-V2-Lite-Chat (MPI-2) with the DeepSeek-V2 chat format, exiting with code 101. The issue passed again in run 2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a (commit 062489a2fba1).
+0c281d35 :: Unit tests in runtime-mpx-tool failed on cloud with exit code 101. The fix was MPX-8 integration tests (inject route, follow-ups, think, families) with no-fail-fast.
+0e05ef66 :: Unit tests in runtime-training failed on cloud with exit code -15. The fix passed again in run 2026-11-30_102622Z_runtime-training_aadf915 (commit aadf915c0859).
+0e7e9f87 :: Bench tests in runtime-ar18-probe failed on cloud. The failure was "AR-18 probe baseline: decode gaps during 4 long prefills". It passed again in run 2026-12-06_111822Z_runtime-ar18-probe_bfe25cd with the baseline "AR-18 probe baseline: stream slowdown during 4 long prefills".
+0f8095ba :: Error shape: e#e tests in claude-ui-mpx-click failed on cloud. The command ended with exit code 1. The fix passed again in run 2026-12-02_071625Z_claude-ui-mpx-click_7e32dab.
+187b0e7d :: Other tests in runtime-ogec failed on cloud. The failure was seen 3 times and returned 1 time after a fix. The fix was OGEC-13: real SD-Turbo efferent profile written, verified and refused when tampered.

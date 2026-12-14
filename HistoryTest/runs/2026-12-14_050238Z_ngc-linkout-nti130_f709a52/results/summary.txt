@@ -1,0 +1,11 @@
+id: 2026-12-14_050238Z_ngc-linkout-nti130_f709a52
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 600
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 180.5
+commit: f709a52c54aac6237e56dfd1867b4181978b71aa
+machine: cloud

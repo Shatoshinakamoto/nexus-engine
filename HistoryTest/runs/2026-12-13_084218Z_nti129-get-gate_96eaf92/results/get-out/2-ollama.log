@@ -1,0 +1,9 @@
+$ nexus get ollama:all-minilm:22m --yes
+Download library/all-minilm (22m) from Ollama?
+  all-minilm-22m.gguf  45.9 MB  sha256 797b70c4edf85907
+  1 file(s), 45.9 MB in total, saved to <home>/.cache/nexus/models/ollama/library/all-minilm
+Done: library/all-minilm (22m) in <home>/.cache/nexus/models/ollama/library/all-minilm
+  all-minilm-22m.gguf  sha256 797b70c4edf85907fe0a49eb85811256f65fa0f7bf52166b147fd16be2be4662
+  45.9 MB / 45.9 MB
+
+[exit 0]

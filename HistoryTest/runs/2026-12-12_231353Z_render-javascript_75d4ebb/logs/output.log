@@ -1,0 +1,113 @@
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 24s
+     Running unittests src/bin/nexus-render.rs (target/debug/deps/nexus_render-0d94d147d2f4820d)
+
+running 1 test
+test tests::requests_are_checked_before_anything_starts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti11_render_javascript.rs (target/debug/deps/nti11_render_javascript-1b4bb1ea7d357e87)
+
+running 4 tests
+test render_requests_need_the_switch_and_the_helper ... ok
+test the_helper_renders_and_refuses_writes_and_other_hosts ... ok
+test without_rendering_only_the_empty_shell_is_seen ... ok
+test a_javascript_only_site_is_learned_when_rendered ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.48s
+
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+    Finished `test` profile [unoptimized] target(s) in 6.51s
+     Running unittests src/lib.rs (target/debug/deps/nexus_sitelearn-f578cbbc2d9581fd)
+
+running 37 tests
+test bundle::tests::tampered_or_untrusted_bundles_are_refused ... ok
+test config::tests::category_refresh_uses_longest_prefix ... ok
+test config::tests::ceilings_are_enforced ... ok
+test config::tests::defaults_are_valid_and_off ... ok
+test extract::tests::html_to_text_drops_active_content ... ok
+test config::tests::unknown_keys_are_refused ... ok
+test extract::tests::hidden_text_is_not_learned ... ok
+test extract::tests::main_content_preferred_and_chrome_dropped ... ok
+test github::tests::no_branch_no_links_and_garbage_is_ignored ... ok
+test github::tests::links_from_embedded_tree ... ok
+test extract::tests::robots_meta ... ok
+test intent::tests::finds_links_and_the_learn_verb ... ok
+test intent::tests::refuses_unsafe_links_without_fetching ... ok
+test learner::tests::requester_allow_list ... ok
+test learner::tests::github_sections ... ok
+test intent::tests::caps_links_and_ignores_duplicates ... ok
+test net::tests::one_private_answer_refuses_the_host ... ok
+test render::tests::a_missing_program_is_unavailable ... ok
+test net::tests::internal_ranges_are_not_public ... ok
+test render::tests::answers_are_checked_and_codes_sanitised ... ok
+test render::tests::the_program_is_never_looked_up_on_path ... ok
+test robots::tests::empty_disallow_and_ties ... ok
+test robots::tests::our_group_beats_star ... ok
+test robots::tests::hostile_patterns_finish_fast ... ok
+test robots::tests::rfc9309_examples ... ok
+test scope::tests::allow_and_deny_lists ... ok
+test scope::tests::documents_are_in_scope_only_when_the_learner_can_convert_them ... ok
+test scope::tests::folder_scope ... ok
+test scope::tests::github_repo_scope ... ok
+test scope::tests::hostile_links_are_refused ... ok
+test mcp::tests::learn_tool_is_off_by_default_and_validates ... ok
+test sitemap::tests::dates ... ok
+test sitemap::tests::text_sitemap_and_hostile_xml ... ok
+test sitemap::tests::urlset_and_index ... ok
+test extract::tests::broken_html_terminates ... ok
+test scrub::tests::ordinary_prose_is_kept ... ok
+test scrub::tests::known_shapes_are_removed ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running unittests src/bin/nexus_sitelearn.rs (target/debug/deps/nexus_sitelearn-30a7d8bb44ba17dd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/key_permissions.rs (target/debug/deps/key_permissions-481fabbac9313bc5)
+
+running 1 test
+test signing_key_is_owner_only_and_folder_is_created ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/site_learning_batch2.rs (target/debug/deps/site_learning_batch2-b809c5078be343f1)
+
+running 3 tests
+test per_requester_daily_page_quota ... ok
+test signed_bundle_shares_a_crawl_between_nodes ... ok
+test sitemaps_chunks_changes_and_lastmod_refresh ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.13s
+
+     Running tests/site_learning_documents.rs (target/debug/deps/site_learning_documents-521c8e377eda7639)
+
+running 2 tests
+test without_a_converter_documents_are_never_fetched ... ok
+test crawled_documents_are_converted_learned_and_cited ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.10s
+
+     Running tests/site_learning_e2e.rs (target/debug/deps/site_learning_e2e-c74cd102e44e1ebf)
+
+running 5 tests
+test quota_switch_and_validation ... ok
+test ssrf_targets_are_refused_before_any_request ... ok
+test hourly_budget_stops_a_tick ... ok
+test a_crawl_that_learns_nothing_can_be_retried_at_once ... ok
+test learns_a_site_politely_once_per_window ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.26s
+
+   Doc-tests nexus_sitelearn
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

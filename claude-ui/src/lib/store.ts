@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PendingApproval, PullProgress, ServiceStatus } from "../bridge/types";
 import type { Receipt } from "../shared/stream";
+import { isP2pPage, readRole, resolveP2pPage, type P2pPageId, type P2pRole } from "../p2p/model";
 
 export type ViewId =
   | "home"
@@ -33,7 +34,8 @@ export type ViewId =
   | "research"
   | "studio"
   | "develop"
-  | "ide";
+  | "ide"
+  | "artex";
 
 export interface Toast {
   id: number;
@@ -76,6 +78,12 @@ export interface LedgerDay {
 
 export interface AppState {
   view: ViewId;
+  /** X5 option A: which menu the window shows. "p2p" swaps the sidebar for the P2P-AI Network menu. */
+  workspace: "nexus" | "p2p";
+  /** The P2P-AI Network page shown while `workspace` is "p2p". */
+  p2pPage: P2pPageId;
+  /** What this computer does in the P2P-AI network (node first). */
+  p2pRole: P2pRole;
   services: ServiceStatus[];
   config: DesktopConfig | null;
   toasts: Toast[];
@@ -91,10 +99,19 @@ export interface AppState {
   shortcutsOpen: boolean;
   sidebarCollapsed: boolean;
   vaultAvailable: boolean;
+  /** NTI-96: an "Add to NEXUS" link the OS opened the app with, waiting for the Local connectors card to read it. */
+  pendingLink: string | null;
+  /** NTI-125: a Connection a Discover Cloud row asked to prefill; the Connections page reads it once. */
+  pendingConnection: { name: string; baseUrl: string; keyName: string; model?: string } | null;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
   routeQuery: string | null;
   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
   setupOpen: boolean;
+  /**
+   * Bumped after every successful `offlineSet` (PC finding 2026-12-13): the status-bar Offline pill reads Offline
+   * Mode again at once instead of keeping the value it read when the runtime started.
+   */
+  offlineRev: number;
 }
 
 const MAX_LOGS = 4000;
@@ -110,6 +127,9 @@ function readCollapsed(): boolean {
 
 let state: AppState = {
   view: "home",
+  workspace: "nexus",
+  p2pPage: "setup",
+  p2pRole: "node",
   services: [],
   config: null,
   toasts: [],
@@ -124,11 +144,19 @@ let state: AppState = {
   shortcutsOpen: false,
   sidebarCollapsed: typeof window === "undefined" ? false : readCollapsed(),
   vaultAvailable: true,
+  pendingLink: null,
+  pendingConnection: null,
   routeQuery: null,
   setupOpen: false,
+  offlineRev: 0,
 };
 
 const listeners = new Set<() => void>();
+
+/** Tells every Offline Mode reader (the status-bar pill) that Offline Mode was just changed. */
+export function offlineChanged(): void {
+  setState((s) => ({ offlineRev: s.offlineRev + 1 }));
+}
 
 export function getState(): AppState {
   return state;
@@ -197,7 +225,31 @@ export function dismissToast(id: number): void {
 }
 
 export function navigate(view: ViewId): void {
-  setState({ view, paletteOpen: false });
+  // Going to a NEXUS view always returns to the NEXUS workspace (X5), so a palette entry or shell link never lands
+  // on a hidden menu.
+  setState({ view, workspace: "nexus", paletteOpen: false });
+}
+
+/** Opens a P2P-AI Network page (X5). SECURITY: the id is allow-listed and must exist for the current role (CWE-20). */
+export function openP2pPage(page: unknown): void {
+  setState((s) => ({
+    workspace: "p2p",
+    p2pPage: isP2pPage(page) ? resolveP2pPage(s.p2pRole, page) : "setup",
+    paletteOpen: false,
+  }));
+}
+
+/** Switches between the NEXUS and P2P-AI Network menus. */
+export function setWorkspace(workspace: "nexus" | "p2p"): void {
+  setState({ workspace: workspace === "p2p" ? "p2p" : "nexus", paletteOpen: false });
+}
+
+/** Changes the P2P-AI role; the page stays when the new role still has it, otherwise Setup. */
+export function setP2pRole(role: unknown): void {
+  setState((s) => {
+    const p2pRole = readRole(role);
+    return { p2pRole, p2pPage: resolveP2pPage(p2pRole, s.p2pPage) };
+  });
 }
 
 /** Shows the first-run wizard again (it saves nothing until its last step). */

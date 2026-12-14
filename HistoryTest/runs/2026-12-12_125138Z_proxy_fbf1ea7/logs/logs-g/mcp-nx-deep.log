@@ -1,0 +1,12 @@
+== mcp-nx-deep :: cargo test -p nexus-proxy --test fourth_mode_mcp_nx_deep_grid -- --test-threads=1
+   Compiling nexus-proxy v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-proxy)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.45s
+     Running tests\fourth_mode_mcp_nx_deep_grid.rs (A:\nexus-tests\pcpass-e79c9bb\target4\debug\deps\fourth_mode_mcp_nx_deep_grid-2495e3a4a273779a.exe)
+
+running 121 tests
+error: test failed, to rerun pass `-p nexus-proxy --test fourth_mode_mcp_nx_deep_grid`
+
+Caused by:
+  process didn't exit successfully: `A:\nexus-tests\pcpass-e79c9bb\target4\debug\deps\fourth_mode_mcp_nx_deep_grid-2495e3a4a273779a.exe --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.
+test deep_viii_engines_do_real_mcp_nx_work ... 

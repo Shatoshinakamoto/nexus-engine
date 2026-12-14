@@ -1,0 +1,12 @@
+== fresh checkout 17300e2a: CRLF files fast-anything 161, agency-agents 308
+162 files pinned at b72f9e1af757; 161 mismatched
+308 files pinned at dca2ec4dfad6; 308 mismatched
+== fresh checkout 7bcd2975: CRLF files fast-anything 0, agency-agents 0
+162 files pinned at b72f9e1af757; 0 mismatched
+308 files pinned at dca2ec4dfad6; 0 mismatched
+== old checkout updated to 7bcd2975: CRLF 161
+  mismatch: src/util.rs (line endings only: CRLF from a Windows checkout)
+  mismatch: tests/plugin_manifests.rs (line endings only: CRLF from a Windows checkout)
+162 files pinned at b72f9e1af757; 161 mismatched
+== after recipe: CRLF 0
+162 files pinned at b72f9e1af757; 0 mismatched

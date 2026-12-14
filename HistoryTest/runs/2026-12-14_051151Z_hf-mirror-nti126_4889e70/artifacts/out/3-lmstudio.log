@@ -1,0 +1,16 @@
+$ HF_ENDPOINT=https://model.lmstudio.ai nexus get nomic embed gguf
+Hugging Face results for "nomic embed gguf":
+  1. nomic-ai/nomic-embed-text-v1.5-GGUF  apache-2.0
+  2. nomic-ai/nomic-embed-text-v2-moe-GGUF  
+  3. nomic-ai/nomic-embed-text-v1-GGUF  apache-2.0
+  4. bartowski/nomic-ai_nomic-embed-code-GGUF  apache-2.0
+  5. second-state/Nomic-embed-text-v1.5-Embedding-GGUF  apache-2.0
+  6. nomic-ai/nomic-embed-code-GGUF  apache-2.0
+  7. mradermacher/nomic-embed-code-i1-GGUF  apache-2.0
+  8. Mungert/nomic-embed-code-GGUF  apache-2.0
+  9. ggml-org/Nomic-Embed-Text-V2-GGUF  
+ 10. mradermacher/nomic-embed-text-v1.5-GGUF  apache-2.0
+Run `nexus get <id>` with one of these.
+nexus get: HF_ENDPOINT ignored: That is not a mirror (Hugging Face itself, or LM Studio's proxy, which NEXUS does not use).
+
+[exit 0]

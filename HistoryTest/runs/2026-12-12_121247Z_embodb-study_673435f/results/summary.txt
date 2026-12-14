@@ -1,0 +1,11 @@
+id: 2026-12-12_121247Z_embodb-study_673435f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 37.8
+commit: 673435fd2843938095540f7300135e72a07c1c76
+machine: cloud

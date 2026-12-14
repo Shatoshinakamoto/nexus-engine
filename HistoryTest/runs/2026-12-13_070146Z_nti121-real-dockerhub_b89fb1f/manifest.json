@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a3d28fc324664e20530fbd2e85d59c123c8cf16aed7334ef5f0e1374d21d2bb",
+   "size": 1626
+  },
+  "command.txt": {
+   "sha256": "0c881d752b74de767133db526f1c0b430c14d1ac7a05d48d6c91ebb884570b7c",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "a6939a729acb2b79266a9729aedd86679594a0f1728fbe473e55a916aca68b44",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "2fd366421b461c38646281bb54bee3a4bf4926ac4b70790c71fe196a92e43865",
+   "size": 1102
+  },
+  "results/summary.txt": {
+   "sha256": "c35791fb2766356d6edb6f7ffd2731a3b6786fb4d47f3a45e642c08a9aa32c33",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e6db84d254da1b7d93cee0ff3a2ab0deea156b405fa0a4deeb044c64d0d00743",
+  "run_id": "2026-12-13_070051Z_claude-ui_b89fb1f"
+ },
+ "run": {
+  "area": "nti121-real-dockerhub",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b89fb1f885eef13645f3d5aa02a458394525f8b7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:01:46Z",
+  "dirty": true,
+  "duration_s": 7.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Add LM Studio-style model management (NTI-121)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-121 real Docker Hub gate retry after pull limit reset",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

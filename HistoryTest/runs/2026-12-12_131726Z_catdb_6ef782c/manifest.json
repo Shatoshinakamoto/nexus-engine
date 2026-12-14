@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1bbbca718cedbc298d50a6ebb77ae606544e146381bf85abb33917249f44ffd",
+   "size": 1913
+  },
+  "artifacts/lrn-pc-6-side-by-side.md": {
+   "sha256": "2f9610ade6c6f0b0d61206fde7f74477d8724ec3e241427ae057f902d92570a1",
+   "size": 34327
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9a851909bb1d7cc997ed3a265025e0ad48762295655d4a7056d1e8806aada3f5",
+   "size": 126
+  },
+  "logs/lrn-pc-6.txt": {
+   "sha256": "3ece43aee9ad47766b6678797838e0f89f8cd1eda05cec6919dfa822dcc3be17",
+   "size": 1599
+  },
+  "results/lrn-pc-6-stats.txt": {
+   "sha256": "f671b780d73f97cd33e988aa1c206d1752539cd98233c7f3fdaac57a69047b09",
+   "size": 1411
+  },
+  "results/summarize-report.json": {
+   "sha256": "68f84f0dd16c2f911da283d50642e62e4a8ccdc0c912a87548eb35748cc7da80",
+   "size": 891
+  },
+  "results/summary.txt": {
+   "sha256": "60262e23c92ab7bb32fdd6e0bc763fcacc459863295d8525c64805a85594d4cb",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b8f3a330b2e499d91e3bd7a8e328ee147f6cc2fddb83b111587db209ed2f533c",
+  "run_id": "2026-12-12_131532Z_mesh_001c0d2"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:17:26Z",
+  "commit": "6ef782c81",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:17:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131726Z_catdb_6ef782c",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-PC-6 local model rewrites lesson summaries (readability not judged)",
+  "verdict": "pass",
+  "verdict_reason": "The command finished, wrote grounded summaries and rejected ungrounded ones."
+ },
+ "schema": 1
+}

@@ -606,19 +606,14 @@ fn launch_plans() {
             LaunchSecrets {
                 gateway_token: c["token"].as_str().map(str::to_string),
                 resolve_secret: Some(&resolve),
+                // NTI-86: only the "Ask me first" cases carry an approver token.
+                approver_token: c.get("approverToken").and_then(Value::as_str).map(str::to_string),
             }
         };
         let got = match build_launch_plan(&cfg, service, &paths, &secrets, preview) {
-            Ok(plan) => {
-                let mut v = plan.to_value();
-                // NEXUS_ALLOW_WRITE_TOOLS was added after the Electron freeze (the app grants allowed write-level
-                // tools to the proxy); the frozen plans do not have it, so it is left out of this comparison and is
-                // unit-tested in launch.rs.
-                if let Some(env) = v.get_mut("env").and_then(Value::as_array_mut) {
-                    env.retain(|e| e["name"] != "NEXUS_ALLOW_WRITE_TOOLS");
-                }
-                json!({"ok": true, "plan": v})
-            }
+            // NEXUS_ALLOW_WRITE_TOOLS (and NTI-86's NEXUS_ALLOW_DESTRUCTIVE_TOOLS) are built by launch.ts too since
+            // 2026-12-12, so the whole environment is compared.
+            Ok(plan) => json!({"ok": true, "plan": plan.to_value()}),
             Err(e) => json!({"ok": false, "error": e}),
         };
         r.eq(

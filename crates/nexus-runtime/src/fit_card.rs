@@ -185,6 +185,15 @@ pub struct MeasuredCard {
     pub rss_peak_bytes: Option<u64>,
     /// Quality score from a real eval; `null` = not measured.
     pub quality_milli: Option<u64>,
+    /// RTM-6 (PRC-45b): measured forward-pass time in microseconds for W tokens of one sequence, index = W
+    /// (index 0 is 0), from `batch_width::measure_width_costs`. Empty = not measured; omitted from the JSON then, so
+    /// older cards and their signatures are unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub width_cost_us: Vec<u64>,
+    /// RTM-6 (PRC-45b): batch width for parallel chats chosen by Fibonacci search on measured throughput
+    /// (`batch_width::choose_batch_width`); `null`/absent = not measured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_width: Option<u64>,
 }
 
 impl MeasuredCard {
@@ -389,6 +398,18 @@ impl FitCard {
                 }) {
                     return Err("measured-run-invalid");
                 }
+                // SECURITY: bounded, physically possible width table and batch width (CWE-20, CWE-400).
+                let wc = &m.width_cost_us;
+                if !wc.is_empty()
+                    && (wc.len() > crate::batch_width::MAX_MEASURED_WIDTH + 1
+                        || wc[0] != 0
+                        || wc[1..].iter().any(|&us| us == 0 || us > 600_000_000))
+                {
+                    return Err("measured-width-costs-invalid");
+                }
+                if m.batch_width.is_some_and(|b| b == 0 || b > crate::batch_width::MAX_BATCH_SEARCH as u64) {
+                    return Err("measured-batch-width-invalid");
+                }
             }
         }
         Ok(())
@@ -441,6 +462,45 @@ pub fn parse_and_verify(bytes: &[u8]) -> Result<(FitCard, Option<String>), &'sta
     Ok((card, key))
 }
 
+/// RTM-6 (PRC-45b): a measured card's `width_cost_us` as the adaptive scheduler's cost table (milliseconds per width,
+/// 0 = not measured). Entries past the table are ignored.
+pub fn width_cost_table(m: &MeasuredCard) -> crate::spec_adaptive::CostTable {
+    let mut t = [0.0; crate::spec_adaptive::MAX_WIDTH + 1];
+    for (w, &us) in m.width_cost_us.iter().enumerate().skip(1).take(crate::spec_adaptive::MAX_WIDTH) {
+        t[w] = us as f64 / 1000.0;
+    }
+    t
+}
+
+/// Reads the model card embedded in a `.nxm` v2 file's SEG 0 (`fit_card` key, written by
+/// `nexus-ollama compile-nxm --fit-card`, RTM-4). `Ok(None)` when the file has no card.
+///
+/// Only Page 0 and SEG 0 are read (`nexus_ollama::compile_nxm_v2::read_nxm_v2_seg0_json`, capped at 16 MiB), so
+/// this works for models of any size.
+///
+/// # Errors
+/// Fixed strings: `nxm-unreadable` (not an `.nxm` v2 file or bad SEG 0), `card-*` from [`parse_and_verify`],
+/// `card-not-model` when the embedded card is a machine or measured card.
+///
+/// # Security
+/// The card goes through the same size cap, `deny_unknown_fields`, validation and signature check as a card file
+/// (CWE-20, CWE-400, NIST SI-7). SEG 0 integrity itself is checked only by a full-file verify
+/// (`verify_nxm_v2_preimage_sha256`); an unsigned embedded card is therefore advisory, a signed one is
+/// self-authenticating and the caller decides which key ids to trust.
+pub fn nxm_model_card(path: &std::path::Path) -> Result<Option<(FitCard, Option<String>)>, &'static str> {
+    let seg0 = nexus_ollama::compile_nxm_v2::read_nxm_v2_seg0_json(path).map_err(|_| "nxm-unreadable")?;
+    let v: serde_json::Value = serde_json::from_str(&seg0).map_err(|_| "nxm-unreadable")?;
+    let Some(card) = v.get("fit_card") else {
+        return Ok(None);
+    };
+    let bytes = serde_json::to_vec(card).map_err(|_| "card-malformed")?;
+    let (card, key) = parse_and_verify(&bytes)?;
+    if !matches!(card.card, CardBody::Model(_)) {
+        return Err("card-not-model");
+    }
+    Ok(Some((card, key)))
+}
+
 /// Reads allow-listed `NEXUS_*` settings from the environment (cleaned values).
 pub fn settings_from_env() -> BTreeMap<String, String> {
     SETTINGS_ALLOW_LIST
@@ -468,6 +528,8 @@ mod tests {
 
     fn measured() -> FitCard {
         FitCard::new(CardBody::Measured(MeasuredCard {
+            width_cost_us: Vec::new(),
+            batch_width: None,
             machine_id: "a".repeat(64),
             model_sha256: "b".repeat(64),
             runtime: RuntimeIdentity {
@@ -616,5 +678,47 @@ mod tests {
     fn clean_strips_separators() {
         assert_eq!(clean("C:\\Users\\x y@z"), "C:_Users_x_y_z");
         assert_eq!(clean(&"a".repeat(200)).len(), MAX_STR);
+    }
+
+    #[test]
+    fn measured_card_keeps_width_costs_and_batch_width_signed() {
+        // PRC-45b: the fields round-trip, are covered by the signature, and are omitted when empty.
+        let plain = serde_json::to_string(&measured()).unwrap();
+        assert!(!plain.contains("width_cost_us") && !plain.contains("batch_width"), "old cards unchanged");
+        let mut c = measured();
+        if let CardBody::Measured(m) = &mut c.card {
+            m.width_cost_us = vec![0, 9000, 25000, 31000];
+            m.batch_width = Some(14);
+        }
+        c.sign(&key()).unwrap();
+        let bytes = serde_json::to_vec(&c).unwrap();
+        let (back, k) = parse_and_verify(&bytes).unwrap();
+        assert!(k.is_some());
+        let CardBody::Measured(m) = &back.card else { unreachable!() };
+        let t = width_cost_table(m);
+        assert_eq!((t[1], t[3], t[4]), (9.0, 31.0, 0.0));
+        // SECURITY: an edited width table breaks the signature (NIST SI-7).
+        let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        v["card"]["body"]["batch_width"] = serde_json::json!(64);
+        assert!(parse_and_verify(&serde_json::to_vec(&v).unwrap()).is_err());
+    }
+
+    #[test]
+    fn impossible_width_tables_are_refused() {
+        for (wc, bw) in [
+            (vec![5u64, 1], None),            // index 0 must be 0
+            (vec![0u64, 0], None),            // a measured width cannot take 0 us
+            (vec![0u64; 18], None),           // longer than 16 widths
+            (vec![0u64, 700_000_000], None),  // over 10 minutes
+            (Vec::new(), Some(0u64)),         // batch width 0
+            (Vec::new(), Some(65u64)),        // above the search range
+        ] {
+            let mut c = measured();
+            if let CardBody::Measured(m) = &mut c.card {
+                m.width_cost_us = wc.clone();
+                m.batch_width = bw;
+            }
+            assert!(c.validate().is_err(), "{wc:?} {bw:?}");
+        }
     }
 }

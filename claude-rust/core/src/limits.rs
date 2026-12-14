@@ -42,8 +42,17 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "mcp.call" => 128 * KIB,
         // A local connector: 32 arguments of at most 512 characters (crate::mcp_stdio), escaped, plus keys/folders.
         "localMcp.save" => 64 * KIB,
+        // NTI-34: a system prompt of at most 4,000 characters (four bytes each at most) plus the other settings.
+        "modelPrefs.set" => 20 * KIB,
+        // NTI-37: a link of at most 16 KiB plus the envelope.
+        "localMcp.fromLink" => 17 * KIB,
+        // NTI-117: a model.yaml text (64 KiB cap in model_yaml.rs) plus JSON escaping headroom.
+        "hub.modelYaml" => 160 * KIB,
         // One WAV recording of at most 4 MiB (crate::voice::MAX_WAV_BYTES), base64-encoded, plus the envelope.
         "voice.transcribe" => 6 * MIB,
+        // NTI-75: one picked file of at most crate::bridge catdb_bridge MAX_TEACH_FILE_BYTES (2.5 MiB), base64,
+        // plus the database/category/name fields.
+        "catdb.teachFile" => 3 * MIB + 512 * KIB,
         // Read aloud: at most 1000 characters (up to 4 bytes each) plus JSON.
         "voice.speak" => 16 * KIB,
         _ => DEFAULT_PAYLOAD_BYTES,
@@ -66,7 +75,7 @@ pub const METHODS_WITH_OWN_CAP: [&str; 10] = [
 
 /// Methods added after the Electron shell was frozen (2026-11-24) that have their own cap; the parity test keeps
 /// METHODS_WITH_OWN_CAP equal to the frozen TypeScript list, and this list is checked in this crate's tests.
-pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 10] = [
+pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 11] = [
     "workspace.attach",
     "workspace.diff",
     "workspace.apply",
@@ -77,6 +86,7 @@ pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 10] = [
     "localMcp.save",
     "voice.transcribe",
     "voice.speak",
+    "catdb.teachFile",
 ];
 
 /// Payload cap for every other method (they take ids, names, limits or nothing).

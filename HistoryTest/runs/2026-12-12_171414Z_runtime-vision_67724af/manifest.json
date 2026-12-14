@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d092718b48187b551aa8cd60c1e13a7bbbd2d0f4b72d8a6d92bc5906fa5dd589",
+   "size": 2001
+  },
+  "artifacts/llamacpp-reference.txt": {
+   "sha256": "b0cf61e768bec2a9ba37aa65f1570b21b7c03d5847479d844824bf3e862a1dd5",
+   "size": 395
+  },
+  "artifacts/pixtral_ref.py": {
+   "sha256": "c0ec6ade907759e4d8049a4f6459356955071f854c301fba8eec59421879d563",
+   "size": 4669
+  },
+  "command.txt": {
+   "sha256": "0fd22ebda647010ca2ad45e94bda8a1e947005b00146ac91aa7836065562e87b",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "c1048b588203ee68cf00dd3f3745782d3c78f7ec451c101783a9713c6719b7ae",
+   "size": 342
+  },
+  "logs/output.log": {
+   "sha256": "154c5a8a2a45d7400265c81280bd78472164bcb6ee66363a98c45755c4d62d90",
+   "size": 833
+  },
+  "results/summary.txt": {
+   "sha256": "ce373077aaa38e51e6b33c9c3b4e46c2746eefcf393ecba80412d081164a4eb9",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2541c258a358eeb29ba8ce056fab34025b764cb25b7fff3bcb175e9776b6fe6a",
+  "run_id": "2026-12-12_164523Z_runtime-vision_c592568"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "67724af94b8b5f7b58596157ad4936d63def2a75",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T17:14:14Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_171414Z_runtime-vision_67724af",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-18 Pixtral (thread: Add more native model families)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pixtral 12B native vision: HF ids + float64 span + llama.cpp greedy answer",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

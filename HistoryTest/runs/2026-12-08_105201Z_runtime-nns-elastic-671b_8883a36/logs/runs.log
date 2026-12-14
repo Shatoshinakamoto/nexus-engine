@@ -1,0 +1,11 @@
+===  start 2026-12-08T05:51:46.9683993-05:00 A_free_gb=534.7 ELASTIC= SIDECAR= PROFILE=
+=== s-sidecar-build start 2026-12-08T05:52:01.9979533-05:00 A_free_gb=534.7 ELASTIC= SIDECAR= PROFILE=
+=== s-sidecar-build end 2026-12-08T06:29:05.4387923-05:00 A_free_gb=306
+=== v-sidecar-verify start 2026-12-08T06:29:05.4681599-05:00 A_free_gb=306 ELASTIC= SIDECAR= PROFILE=
+=== v-sidecar-verify end 2026-12-08T06:52:41.7876981-05:00 A_free_gb=306
+=== a-elastic-off start 2026-12-08T06:52:41.8072704-05:00 A_free_gb=306 ELASTIC= SIDECAR= PROFILE=1
+=== a-elastic-off end 2026-12-08T07:16:08.4164729-05:00 A_free_gb=306
+=== b-elastic-8-sidecar start 2026-12-08T07:16:08.4247473-05:00 A_free_gb=306 ELASTIC=budget=8 SIDECAR=A:\nexus-tests\pcpass-e79c9bb\nns\ds671b-nexus.q2a PROFILE=1
+=== b-elastic-8-sidecar end 2026-12-08T07:35:51.3960485-05:00 A_free_gb=306
+=== c-elastic-8-coldstart start 2026-12-08T07:35:51.4058011-05:00 A_free_gb=306 ELASTIC=budget=8 SIDECAR=A:\nexus-tests\pcpass-e79c9bb\nns\ds671b-nexus.q2a PROFILE=1
+=== c-elastic-8-coldstart end 2026-12-08T07:53:36.7292742-05:00 A_free_gb=306

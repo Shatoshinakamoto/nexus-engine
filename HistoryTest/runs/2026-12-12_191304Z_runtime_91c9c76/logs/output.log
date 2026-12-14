@@ -1,0 +1,26 @@
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 9m 58s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-dafb2967ad461ab9)
+
+running 3 tests
+test prefix_disk::tests::folder_is_owner_only_and_symlinks_refused ... ok
+test prefix_disk::tests::write_index_load_round_trip_and_checks ... ok
+test prefix_disk::tests::byte_cap_evicts_and_budget_skips ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1300 filtered out; finished in 0.05s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 9m 55s
+     Running tests/nxdb32_prefix_disk.rs (target/release/deps/nxdb32_prefix_disk-6b38fc6c6e0f3c72)
+
+running 3 tests
+test weight_changes_move_the_key_and_cache_off_ignores_disk ... ok
+test prefix_survives_a_restart_and_equals_a_cold_run ... ok
+test another_model_or_a_damaged_file_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+

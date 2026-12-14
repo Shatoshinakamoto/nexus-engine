@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+nice cargo test -p nexus-runtime --test nti14_lmstudio_api -j 2

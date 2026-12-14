@@ -1,0 +1,41 @@
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized] target(s) in 29.11s
+     Running unittests src/lib.rs (target/debug/deps/claude_rust_core-59426deddccae10b)
+
+running 33 tests
+test agent_cli::tests::approvals_show_the_change_and_print_no_escapes ... ok
+test agent_cli::tests::a_refused_command_is_not_asked_again_in_the_run ... ok
+test agent_cli::tests::ask_mode_no_means_no_change_and_plan_mode_is_read_only ... ok
+test agent_cli::tests::agent_writes_keep_the_file_mode ... ok
+test agent_cli::tests::checkout_of_a_project_file_is_asked_as_destructive ... ok
+test agent_cli::tests::edit_without_markers_becomes_a_whole_file ... ok
+test agent_cli::tests::long_approval_details_are_paged_not_cut ... ok
+test agent_cli::tests::long_files_must_be_edited_and_transcript_is_bounded ... ok
+test agent_cli::tests::a_clean_tree_verdict_is_judged_again_before_the_command_starts ... ok
+test agent_cli::tests::nti52_frozen_files_cannot_be_edited_and_tampering_refuses_the_run ... ok
+test agent_cli::tests::parses_actions_outside_fences ... ok
+test agent_cli::tests::paths_stay_inside_and_secrets_are_refused ... ok
+test agent_cli::tests::persona_cannot_widen_tools_or_skip_approvals ... ok
+test agent_cli::tests::plan_files_survive_compaction_and_resume ... ok
+test agent_cli::tests::plan_mode_todo_goes_on_the_board_as_the_model ... ok
+test agent_cli::tests::sandboxed_commands_cannot_write_outside_or_into_git_or_reach_the_network ... ok
+test agent_cli::tests::sessions_save_resume_and_compact ... ok
+test agent_cli::tests::shells_and_escapes_are_refused_without_asking ... ok
+test agent_cli::tests::sticky_approver_remembers_refusals_and_goes_quiet ... ok
+test agent_cli::tests::auto_edit_fixes_a_file_and_runs_an_approved_test ... ok
+test code_runner::tests::a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on ... ok
+test code_runner::tests::a_broken_py_launcher_falls_back_to_the_next_python ... ok
+test code_runner::tests::empty_and_oversized_blocks_are_refused_before_asking ... ok
+test code_runner::tests::finds_fenced_blocks_with_their_tags ... ok
+test code_runner::tests::nothing_runs_without_a_yes ... ok
+test code_runner::tests::sandboxed_blocks_cannot_escape ... ok
+test schedule::tests::commands_refused_by_rule_are_recorded_as_unanswered ... ok
+test schedule::tests::damaged_files_and_bad_input_are_refused ... ok
+test schedule::tests::intervals_parse_within_bounds ... ok
+test schedule::tests::scheduled_runs_are_recorded_pausable_and_never_approve_side_effects ... ok
+test code_runner::tests::a_yes_runs_it_in_its_own_folder ... ok
+test agent_cli::tests::destructive_commands_ask_every_time_and_catastrophic_ones_never_run ... ok
+test agent_cli::tests::nti52_every_checker_must_pass_and_each_verdict_is_recorded ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 561 filtered out; finished in 0.74s
+

@@ -1,0 +1,11 @@
+id: 2026-12-12_142801Z_nexus-pack_8dc80f2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 3.8
+commit: 8dc80f2c027c3864ee54eb117cf68b17d81c6ce6
+machine: cloud

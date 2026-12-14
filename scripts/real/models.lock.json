@@ -1598,6 +1598,313 @@
           "sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
         }
       ]
+    },
+    "gemma-3-4b-it-vision-gguf": {
+      "repo": "ggml-org/gemma-3-4b-it-GGUF",
+      "revision": "d0976223747697cb51e056d85c532013931fe52e",
+      "licence": "gemma",
+      "licence_note": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence",
+      "role": "Gemma 3 4B instruct + SigLIP mmproj (gemma3 vision: pan-and-scan check, PRC-13) as GGUF Q4_K_M + F16 projector",
+      "files": [
+        {
+          "path": "gemma-3-4b-it-Q4_K_M.gguf",
+          "size": 2489757856,
+          "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863"
+        },
+        {
+          "path": "mmproj-model-f16.gguf",
+          "size": 851251104,
+          "sha256": "8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb"
+        }
+      ]
+    },
+    "qwen2.5-vl-7b-gguf": {
+      "repo": "ggml-org/Qwen2.5-VL-7B-Instruct-GGUF",
+      "revision": "508edd0afaa66bb9e9f40587acc2184f02daf1f6",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen2.5-VL-7B (window-attention ViT, RMSNorm + SwiGLU blocks, 2x2 merger, M-RoPE text) as GGUF Q4_K_M + f16 mmproj for native vision (PRC-18)",
+      "files": [
+        {
+          "path": "Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf",
+          "size": 4683072032,
+          "sha256": "9258bf05b12686d097ff3b6b18d968ab393649780aa2b3cd67fec43d50554392"
+        },
+        {
+          "path": "mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf",
+          "size": 1354162912,
+          "sha256": "c24a7f5fcfc68286f0a217023b6738e73bea4f11787a43e8238d4bb1b8604cde"
+        }
+      ],
+      "large": true
+    },
+    "qwen2-audio-7b-gguf": {
+      "repo": "mradermacher/Qwen2-Audio-7B-Instruct-GGUF",
+      "revision": "5bb6ddb5fa02170f2bc9fa3a9ef56aa52e4ee359",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen2-Audio-7B-Instruct (Whisper encoder + avg pool + linear qwen2a projector, Qwen2 text) as GGUF Q4_K_M + f16 mmproj for native audio-in (PRC-21)",
+      "files": [
+        {
+          "path": "Qwen2-Audio-7B-Instruct.Q4_K_M.gguf",
+          "size": 4790394016,
+          "sha256": "1ef119f39f39258c39e1c95c6e0144da2733f4862c673add9afcf3a9d42f48bc"
+        },
+        {
+          "path": "Qwen2-Audio-7B-Instruct.mmproj-f16.gguf",
+          "size": 1289301536,
+          "sha256": "b52435dead2956f1fc113818c3b5ceb42a940cb487e59163cb1ffc69cae69347"
+        }
+      ],
+      "large": true
+    },
+    "qwen3-vl-2b-gguf": {
+      "repo": "ggml-org/Qwen3-VL-2B-Instruct-GGUF",
+      "revision": "ea6a11058182570be6436b9a2e4ee7f7b49f908d",
+      "licence": "apache-2.0",
+      "licence_note": "conversion card has no licence field; upstream Qwen/Qwen3-VL-2B-Instruct card says apache-2.0 (read 2026-12-12)",
+      "role": "Qwen3-VL-2B-Instruct (qwen3vl_merger projector with DeepStack, qwen3vl text) as GGUF Q8_0 + Q8_0 mmproj for native vision (PRC-18)",
+      "files": [
+        {
+          "path": "Qwen3-VL-2B-Instruct-Q8_0.gguf",
+          "size": 1834427296,
+          "sha256": "b7802e29f71a9e5b5e3f83f613df898a2204342dcea71a231ea501d481813c39"
+        },
+        {
+          "path": "mmproj-Qwen3-VL-2B-Instruct-Q8_0.gguf",
+          "size": 445053056,
+          "sha256": "69066c8f279ec85ff48ab4059f6ebba0d2932ca57667f2bbdac7d9805bca9e7b"
+        }
+      ]
+    },
+    "pixtral-12b-gguf": {
+      "repo": "ggml-org/pixtral-12b-GGUF",
+      "revision": "cba1ea4420bc2b4f15f50fdec59e30769880a63c",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Pixtral 12B (pixtral projector: 2-D RoPE ViT, [IMG_BREAK] rows; Mistral Nemo text) as GGUF Q4_K_M + Q8_0 mmproj for native vision (PRC-18)",
+      "files": [
+        {
+          "path": "pixtral-12b-Q4_K_M.gguf",
+          "size": 7477204608,
+          "sha256": "8c87eb351c62c4f1d2e98d3d4eed7c1674a4f1869bfb8fa6c9afa0dbbca72147"
+        },
+        {
+          "path": "mmproj-pixtral-12b-Q8_0.gguf",
+          "size": 463091616,
+          "sha256": "5504fe00067629053e6f99abac05f628c653a50394f4929bcc185bc80a10daf4"
+        }
+      ],
+      "large": true
+    },
+    "ministral-3-3b-gguf": {
+      "repo": "ggml-org/Ministral-3-3B-Instruct-2512-GGUF",
+      "revision": "742ab8db17d5c8ee5dc8f5afb5acfc2da1c33b26",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Ministral 3 3B Instruct (mistral3 text: YaRN + attention temperature; pixtral projector with patch merger) as GGUF Q8_0 + Q8_0 mmproj (PRC-18b)",
+      "files": [
+        {
+          "path": "Ministral-3-3B-Instruct-2512-Q8_0.gguf",
+          "size": 3651679744,
+          "sha256": "70c6e5b77435062a46bfa3f0b9fa21744a10161ed23eabe9fdc47b3fb6711ad3"
+        },
+        {
+          "path": "mmproj-Ministral-3-3B-Instruct-2512-Q8_0.gguf",
+          "size": 448285088,
+          "sha256": "57af826536cde496dde1e8343b8e72c89fdbd89084d58e18eb391ef34c39c9f2"
+        }
+      ]
+    },
+    "gemma-3n-e2b-it-gguf": {
+      "repo": "ggml-org/gemma-3n-E2B-it-GGUF",
+      "revision": "989cffaba23976934324f5e3abfabe31b30eb73b",
+      "licence": "gemma",
+      "licence_note": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence",
+      "role": "Gemma 3n E2B instruct text model (gemma3n family) as GGUF Q8_0 for the native gemma3n tests (PRC-21b); 4.5 GiB",
+      "files": [
+        {
+          "path": "gemma-3n-E2B-it-Q8_0.gguf",
+          "size": 4788112064,
+          "sha256": "038a47c482e7af3009c462b56a7592e1ade3c7862540717aa1d9dee1760c337b"
+        }
+      ],
+      "large": true
+    },
+    "gemma-3n-e2b-it-hf": {
+      "repo": "unsloth/gemma-3n-E2B-it",
+      "revision": "c4291af6285b4f90d88bdf6f9a634a8d2f262cc8",
+      "licence": "gemma",
+      "licence_note": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); copy of google/gemma-3n-E2B-it; fetched only with --accept-licence",
+      "role": "Gemma 3n E2B instruct safetensors (text + USM Conformer audio + MobileNet vision) for the float64 reference and the local gemma3na mmproj conversion (PRC-21b); 10.1 GiB",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 4299,
+          "git_blob": "21f35f33053f8fc1631291b8c5ecc97f096d2012"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 210,
+          "git_blob": "25e51dcd008996b8095b667c89017b6164ad9949"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "size": 159374,
+          "git_blob": "2f3e54110a0ad1964a835889d17bd67794673843"
+        },
+        {
+          "path": "model-00001-of-00003.safetensors",
+          "size": 3077103824,
+          "sha256": "1af26e1fd61af0dc067252c907bf52900c7cd5864893e29970e6ea87320322a6"
+        },
+        {
+          "path": "model-00002-of-00003.safetensors",
+          "size": 4981242176,
+          "sha256": "f53ec36e9b34a1dda547103f7371eaf4dcce40a9e85ef2a04dfa12f30e1146ff"
+        },
+        {
+          "path": "model-00003-of-00003.safetensors",
+          "size": 2820739840,
+          "sha256": "28e11f2029b8d13aa3fde2a948808baa01d8bee0fd184c4faedbd09065e7fd0b"
+        },
+        {
+          "path": "preprocessor_config.json",
+          "size": 1091,
+          "git_blob": "cc3a977b04dec9ef24dc156538f363852b007d64"
+        },
+        {
+          "path": "processor_config.json",
+          "size": 98,
+          "git_blob": "2ffcf33a70b7f8f18caa71940a459bd47db4704e"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 777,
+          "git_blob": "801435eacf33f500a89c3b482ac0f1c91275e096"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 33442553,
+          "sha256": "b6c35ee648c07754b44cd9e371c75d4caa05c4504910b7ad29b1847ee9d8ba5d"
+        },
+        {
+          "path": "tokenizer.model",
+          "size": 4696020,
+          "sha256": "ea5f0cc48abfbfc04d14562270a32e02149a3e7035f368cc5a462786f4a59961"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 1204020,
+          "git_blob": "44b57705582ae369c41a10758d3bdca4a41a0507"
+        },
+        {
+          "path": "chat_template.jinja",
+          "size": 1626,
+          "git_blob": "a0405ea9c2eb8f0c6ea0dd8975f0272714d88011"
+        }
+      ],
+      "large": true
+    },
+    "sdxl-base": {
+      "repo": "stabilityai/stable-diffusion-xl-base-1.0",
+      "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+      "licence": "openrail++",
+      "licence_note": "",
+      "role": "SDXL base 1.0 text-to-image (1024x1024, two CLIP encoders, text_time add-embedding) for the native SDXL pipeline (PRC-20)",
+      "files": [
+        {
+          "path": "model_index.json",
+          "size": 609,
+          "git_blob": "6cc5138ddb67e9309c9b4e058e33e52087f1d215"
+        },
+        {
+          "path": "scheduler/scheduler_config.json",
+          "size": 479,
+          "git_blob": "e5bc8421e047838523be7acfb6720f167f7382f6"
+        },
+        {
+          "path": "text_encoder/config.json",
+          "size": 565,
+          "git_blob": "cde352ada4bb95fdad2fc503b8121257cef215a6"
+        },
+        {
+          "path": "text_encoder/model.fp16.safetensors",
+          "size": 246144152,
+          "sha256": "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"
+        },
+        {
+          "path": "text_encoder_2/config.json",
+          "size": 575,
+          "git_blob": "da1848b5ed17b676f021578838f12c4023b86379"
+        },
+        {
+          "path": "text_encoder_2/model.fp16.safetensors",
+          "size": 1389382176,
+          "sha256": "ec310df2af79c318e24d20511b601a591ca8cd4f1fce1d8dff822a356bcdb1f4"
+        },
+        {
+          "path": "tokenizer/merges.txt",
+          "size": 524619,
+          "git_blob": "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+        },
+        {
+          "path": "tokenizer/special_tokens_map.json",
+          "size": 472,
+          "git_blob": "2c2130b544c0c5a72d5d00da071ba130a9800fb2"
+        },
+        {
+          "path": "tokenizer/tokenizer_config.json",
+          "size": 737,
+          "git_blob": "2e8612a429492973fe60635b3f44a28b065cfac0"
+        },
+        {
+          "path": "tokenizer/vocab.json",
+          "size": 1059962,
+          "git_blob": "469be27c5c010538f845f518c4f5e8574c78f7c8"
+        },
+        {
+          "path": "tokenizer_2/merges.txt",
+          "size": 524619,
+          "git_blob": "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+        },
+        {
+          "path": "tokenizer_2/special_tokens_map.json",
+          "size": 460,
+          "git_blob": "ae0c5be6f35217e51c4c000fd325d8de0294e99c"
+        },
+        {
+          "path": "tokenizer_2/tokenizer_config.json",
+          "size": 725,
+          "git_blob": "a8438e020c4497a429240d6b89e0bf9a6e2ffa92"
+        },
+        {
+          "path": "tokenizer_2/vocab.json",
+          "size": 1059962,
+          "git_blob": "469be27c5c010538f845f518c4f5e8574c78f7c8"
+        },
+        {
+          "path": "unet/config.json",
+          "size": 1680,
+          "git_blob": "c8714c90f0e2409156da42781954416cb7df36af"
+        },
+        {
+          "path": "unet/diffusion_pytorch_model.fp16.safetensors",
+          "size": 5135149760,
+          "sha256": "83e012a805b84c7ca28e5646747c90a243c65c8ba4f070e2d7ddc9d74661e139"
+        },
+        {
+          "path": "vae/config.json",
+          "size": 642,
+          "git_blob": "a66a171ba7c8efb1a8fc3bdc64e65318eade8e13"
+        },
+        {
+          "path": "vae/diffusion_pytorch_model.fp16.safetensors",
+          "size": 167335342,
+          "sha256": "bcb60880a46b63dea58e9bc591abe15f8350bde47b405f9c38f4be70c6161e68"
+        }
+      ],
+      "large": true
     }
   }
 }

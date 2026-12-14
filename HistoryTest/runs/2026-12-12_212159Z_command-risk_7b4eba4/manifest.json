@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2bb917da2860a5faa9d2608a3b7a74268a213327edb86fa2646f7c4ec105f565",
+   "size": 1825
+  },
+  "command.txt": {
+   "sha256": "6a458b89a86e8b32ad3526ec150182a0f5a0f8b83f7fb504fde60f476b0d5839",
+   "size": 241
+  },
+  "environment.md": {
+   "sha256": "333ebdf17bcec6a94f66dd947eac3ca506c498fdf872d1b9b6e2390300a90371",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "38b6d5056b37c8fa91e9a3303c538a11dae74d6a48694bec6cac35816f791589",
+   "size": 1603
+  },
+  "results/summary.txt": {
+   "sha256": "0d56e870db4c2a4242c383756d64e5bd3b49e277720a275ec2f0ce965b8a6199",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee9ed9d053070e9c99bd3e34e33025ec0dadc5b39ec40f2edead26a0f3a5b922",
+  "run_id": "2026-12-12_212044Z_command-risk_7b4eba4"
+ },
+ "run": {
+  "area": "command-risk",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7b4eba4f1f9d36cef0affb1c98efdd13c930b42a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:21:59Z",
+  "dirty": false,
+  "duration_s": 40.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_212159Z_command-risk_7b4eba4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 38,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-81 thread: Plan native tools and integrations for NEXUS",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-81 unit tests: claude-rust-core (whole crate) + claude-ui develop tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

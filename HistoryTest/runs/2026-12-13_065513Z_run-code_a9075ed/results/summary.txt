@@ -1,0 +1,11 @@
+id: 2026-12-13_065513Z_run-code_a9075ed
+verdict: partial
+verdict_reason: The security fix holds; one functional row is blocked by this PC's Python registration.
+passed: 7
+failed: 1
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a9075edb2fbb02ae6b2a05533242229d57474e8f
+machine: pc

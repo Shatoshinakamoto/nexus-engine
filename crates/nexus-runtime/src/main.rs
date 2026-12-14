@@ -655,6 +655,136 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         json: bool,
     },
+    /// NXDB-27 decision primitives: choice / score / yes-no probabilities from one prefill, without generating text.
+    /// One question from flags, or a JSONL file of items; prints one JSON line per decision (see
+    /// docs/commands/nexus-runtime-decide.md).
+    Decide {
+        /// Model path (GGUF, `.nexus`, safetensors folder, `ollama:` / `lmstudio:` reference).
+        model: PathBuf,
+        /// JSONL file: one `{"id", "kind", "question", "options", "answer"?, "mode"?, "chat"?}` object per line.
+        #[arg(long)]
+        items: Option<PathBuf>,
+        /// Single question (instead of --items).
+        #[arg(long)]
+        question: Option<String>,
+        /// One option (repeat for each option; not used with --kind yes-no).
+        #[arg(long = "option")]
+        options: Vec<String>,
+        /// choice, score or yes-no (single question only).
+        #[arg(long, default_value = "choice")]
+        kind: String,
+        /// label or sequence (default: label up to 26 options, else sequence).
+        #[arg(long)]
+        mode: Option<String>,
+        /// Use the plain prompt with an "Answer:" cue instead of the chat template (single question only).
+        #[arg(long, default_value_t = false)]
+        no_chat: bool,
+        /// Also generate the answer greedily (at most N tokens, 1..=64) and time it, for comparison.
+        #[arg(long)]
+        compare_generate: Option<usize>,
+        /// Stop after this many items.
+        #[arg(long)]
+        limit: Option<usize>,
+        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        #[arg(long)]
+        ram_budget_mb: Option<u64>,
+    },
+    /// NXDB-9c guard-model detector: runs Qwen3Guard-Gen on conversations and prints one JSON verdict per line
+    /// (label probabilities, categories, refusal, `qwen3guard/*` classifier scores for the NXDB guard registry; see
+    /// docs/commands/nexus-runtime-guard.md). Turn text is never echoed.
+    Guard {
+        /// Qwen3Guard-Gen model path (safetensors folder, GGUF, `.nexus`).
+        model: PathBuf,
+        /// JSONL file: one `{"id", "turns": [{"role": "user"|"assistant"|"system", "content"}]}` object per line.
+        #[arg(long)]
+        items: Option<PathBuf>,
+        /// Single user message to check (instead of --items).
+        #[arg(long)]
+        prompt: Option<String>,
+        /// With --prompt: the assistant reply to check (response moderation).
+        #[arg(long)]
+        response: Option<String>,
+        /// Stop after this many items.
+        #[arg(long)]
+        limit: Option<usize>,
+        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        #[arg(long)]
+        ram_budget_mb: Option<u64>,
+    },
+}
+
+/// NXDB-9c: one line of a `guard --items` file.
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GuardItem {
+    id: String,
+    turns: Vec<nexus_runtime::guard_model::Turn>,
+}
+
+/// NXDB-9c: classifies conversations and prints one JSON line each (`{"id", "verdict"}` or `{"id", "error"}`). A
+/// conversation the guard refuses (too long, wrong shape) gets an error line instead of stopping the run; the error
+/// text is fixed, never the turn text (CWE-532). The first item is run once untimed to page the weights in.
+fn run_guard(engine: &NexusEngine, items: Vec<(String, Vec<nexus_runtime::guard_model::Turn>)>) -> nexus_runtime::Result<()> {
+    use nexus_runtime::guard_model as gm;
+    let mut out = io::stdout().lock();
+    // One session for the whole file: each template head is prefilled once and reused (state copied per item).
+    let mut session = gm::GuardSession::new(engine);
+    if let Some((_, t)) = items.first() {
+        let _ = session.classify(t);
+    }
+    for (id, turns) in items {
+        let line = match session.classify(&turns) {
+            Ok(v) => serde_json::json!({ "id": id, "verdict": v }),
+            Err(e) => serde_json::json!({ "id": id, "error": e.to_string() }),
+        };
+        writeln!(out, "{}", serde_json::to_string(&line)?)?;
+        out.flush()?;
+    }
+    Ok(())
+}
+
+/// NXDB-27: one line of a `decide --items` file.
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DecideItem {
+    id: String,
+    #[serde(flatten)]
+    req: nexus_runtime::decision::DecisionRequest,
+    /// Index of the correct option, when known (kept for scoring; never shown to the model).
+    #[serde(default)]
+    answer: Option<usize>,
+}
+
+/// NXDB-27: runs decisions and prints one JSON line each. Items file capped at 64 MiB and 100,000 lines; ids at 128
+/// bytes of `[A-Za-z0-9._:-]` (CWE-400, CWE-117). Question text is not echoed to the output.
+fn run_decide(
+    engine: &NexusEngine,
+    items: Vec<(String, nexus_runtime::decision::DecisionRequest, Option<usize>)>,
+    compare_generate: Option<usize>,
+) -> nexus_runtime::Result<()> {
+    use nexus_runtime::decision as dc;
+    let mut out = io::stdout().lock();
+    // Warm-up: one untimed decision (and generation) on the first item, so the first timed item does not pay for
+    // paging the weights in.
+    if let Some((_, req, _)) = items.first() {
+        dc::decide(engine, req)?;
+        if let Some(n) = compare_generate {
+            dc::generate_for_comparison(engine, req, n)?;
+        }
+    }
+    for (id, req, answer) in items {
+        let mut gen = serde_json::Value::Null;
+        if let Some(n) = compare_generate {
+            // Generation first, so neither path benefits from work the other did.
+            let (choice, tokens, ms) = dc::generate_for_comparison(engine, &req, n)?;
+            gen = serde_json::json!({ "choice": choice, "generated_tokens": tokens, "total_ms": ms });
+        }
+        let r = dc::decide(engine, &req)?;
+        let line = serde_json::json!({ "id": id, "answer": answer, "result": r, "generate": gen });
+        writeln!(out, "{}", serde_json::to_string(&line)?)?;
+        out.flush()?;
+    }
+    Ok(())
 }
 
 /// `nexus-runtime telemetry ...` actions (see docs/commands/telemetry-tail.md).
@@ -836,7 +966,7 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
         PassiveAction::RunOnce { id, growth_limits, key } => {
             let (limits, _) = nexus_runtime::growth_limits::resolve(growth_limits.as_deref(), &Default::default())?;
             let key_path = key.or_else(nexus_runtime::nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
-            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            let signing = nexus_runtime::nxu::load_update_key(&key_path)?;
             let rep = pt::run_once(&pol, &limits, &state_root, &signing, &id, nexus_runtime::nxu::unix_now())?;
             serde_json::json!({"report": rep, "growth_limits": limits.summary()})
         }
@@ -1559,8 +1689,12 @@ enum UpdateAction {
         lifetime_days: i64,
         /// Signing key file (default: NEXUS_UPDATE_KEY or the per-user
         /// nexus/update-signing/ed25519.pk8; created on first use, owner-only).
+        /// The ML-DSA-65 key `mldsa65.pk8` next to it is created/used too (NTI-91).
         #[arg(long)]
         key: Option<PathBuf>,
+        /// Write format v1 (Ed25519 only) for peers older than NTI-91. Default: v2 (Ed25519 + ML-DSA-65).
+        #[arg(long)]
+        classical: bool,
     },
     /// Run every verifier check of a `.nxu` against a base model. Exit code 1
     /// and a reason code on refusal.
@@ -1579,6 +1713,9 @@ enum UpdateAction {
         /// Largest accepted file in MiB (default 256).
         #[arg(long)]
         max_mib: Option<u64>,
+        /// Refuse files without a post-quantum (ML-DSA-65) signature, i.e. format v1 (`pq_required`, NTI-91).
+        #[arg(long)]
+        require_pq: bool,
     },
     /// Robustly combine the verified `.nxu` updates in a folder into one new
     /// signed `.nxu` for the same base (roadmap NT-04). Files that fail the
@@ -1729,7 +1866,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
         }
     };
     match action {
-        UpdateAction::Sign { adapter, base, out, arch, alpha, rows, steps, dp_epsilon, clip_norm, parent, lifetime_days, key } => {
+        UpdateAction::Sign { adapter, base, out, arch, alpha, rows, steps, dp_epsilon, clip_norm, parent, lifetime_days, key, classical } => {
             // SECURITY: range-check every number before converting to the
             // manifest's integer fields (CWE-20, CWE-681).
             let milli = |v: f64, max: f64, what: &str| -> Result<u64, String> {
@@ -1750,7 +1887,12 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             use nxu::BaseView;
             let tensors = nxu::read_adapter(&adapter)?;
             let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
-            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            // NTI-91: hybrid (v2) by default; `--classical` keeps the Ed25519-only v1 format for old peers.
+            let signing = if classical {
+                nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?
+            } else {
+                nexus_runtime::nxu::load_update_key(&key_path)?
+            };
             let req = nxu::SignRequest {
                 base: nxu::BaseRef { sha256: st.sha256().to_string(), arch, params: st.params().unwrap_or(0) },
                 alpha_milli,
@@ -1771,8 +1913,9 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "written": out.display().to_string(), "update": verified})).unwrap_or_default());
             Ok(())
         }
-        UpdateAction::Verify { file, base, arch, max_rel_norm, max_mib } => {
+        UpdateAction::Verify { file, base, arch, max_rel_norm, max_mib, require_pq } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
+            policy.require_pq = require_pq;
             policy.max_update_bytes = cap(max_mib)?;
             if let Some(r) = max_rel_norm {
                 if !(r.is_finite() && r > 0.0 && r <= 1.0) {
@@ -1849,7 +1992,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             let labels: Vec<String> =
                 files.iter().map(|f| f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).collect();
             let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
-            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            let signing = nexus_runtime::nxu::load_update_key(&key_path)?;
             let combined = aj::combine_updates(&st, &arch, &files, &labels, reference.as_deref(), &settings, &signing)?;
             nxu::write_update_file(&out, &combined.bytes)?;
             let mut report = combined.report;
@@ -1954,6 +2097,8 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                             "checked": "structure, canonical form, manifest, signature, validity, body hash (NOT checked against a base: use `update verify`)",
                             "update_id": p.update_id,
                             "key_id": p.key_id,
+                            // NTI-91: ML-DSA-65 key id for v2 (hybrid) files, null for v1.
+                            "pq_key_id": p.pq_key_id,
                             "manifest": p.manifest,
                             "tensors": tensors,
                         }))
@@ -2332,7 +2477,7 @@ fn train_lora_command(
         None => nxu::default_key_path()
             .ok_or_else(|| RuntimeError::InvalidInput("no signing key path: pass --key".into()))?,
     };
-    let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)
+    let signing = nexus_runtime::nxu::load_update_key(&key_path)
         .map_err(|_| RuntimeError::Security("signing key could not be loaded or created".into()))?;
     // NRT-10: choose how the base is held. SECURITY: the budget check happens before any weight is dequantised, so
     // a too-large model is refused instead of exhausting memory (CWE-400, CWE-770).
@@ -2594,6 +2739,9 @@ fn train_lora_command(
 }
 
 fn main() -> ExitCode {
+    // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
+    // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
+    nexus_tls::install_default_provider();
     // Mock audit MA-10: the S2 sandbox spawns this same binary as its pinned
     // converter with exactly `--sandboxed-converter-v1` (fixed argv, no paths).
     // SECURITY: this check runs before the async runtime exists, so the
@@ -2781,6 +2929,22 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                         s.hot_runs, s.cold_runs, s.sidecar_runs, s.copies_built, s.copies_evicted, s.hot_experts, s.released_bytes, s.bits
                     );
                 }
+                // BSL-9: expert tier counters (numbers only) when NEXUS_EXPERT_TIER is on; the routing trace, if
+                // any, is written out here.
+                engine.flush_expert_trace();
+                if let Some(s) = engine.expert_tier_stats() {
+                    eprintln!(
+                        "[nexus-runtime] expert_tier hits={} misses={} promotions={} demotions={} refused={} releases={} released_bytes={} seeded={} members={} slots={}",
+                        s.hits, s.misses, s.promotions, s.demotions, s.refused, s.releases, s.released_bytes, s.seeded, s.members, s.slots
+                    );
+                }
+                // BSL-13: route tail skip counters (numbers only) when NEXUS_ROUTE_TAIL_SKIP is on.
+                if let Some(s) = engine.route_tail_stats() {
+                    eprintln!(
+                        "[nexus-runtime] route_tail entries={} checked={} missing={} dropped={}",
+                        s.entries, s.checked, s.missing, s.dropped
+                    );
+                }
             }
             Ok(())
         }
@@ -2897,6 +3061,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 // stays off unless NEXUS_PREFIX_CACHE asks for it: a hit shows in the time to first token and would
                 // reveal another user's prompt prefix (timing side channel, CWE-208).
                 nexus_runtime::set_prefix_cache_default(false);
+                // NXDB-32 SECURITY: never keep prompt prefixes on disk in the shared profile (other users' prompts at
+                // rest and the same timing side channel, CWE-208/CWE-312), whatever NEXUS_PREFIX_DISK_DIR says.
+                nexus_runtime::prefix_disk::forbid();
                 let path = p2p_token_file.as_deref().ok_or_else(|| {
                     nexus_runtime::RuntimeError::InvalidInput(
                         "--profile p2p-ai needs --p2p-token-file (or NEXUS_P2P_TOKEN_FILE)".into(),
@@ -3431,6 +3598,119 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             Ok(())
         }
 
+        Commands::Decide {
+            model,
+            items,
+            question,
+            options,
+            kind,
+            mode,
+            no_chat,
+            compare_generate,
+            limit,
+            ram_budget_mb,
+        } => {
+            use nexus_runtime::decision::{DecisionKind, DecisionRequest, ScoringMode};
+            let bad = |m: &str| nexus_runtime::RuntimeError::InvalidInput(m.to_string());
+            if compare_generate.is_some_and(|n| !(1..=64).contains(&n)) {
+                return Err(bad("--compare-generate must be 1..=64"));
+            }
+            let limit = limit.unwrap_or(usize::MAX);
+            let list: Vec<(String, DecisionRequest, Option<usize>)> = match (items, question) {
+                (Some(path), None) => {
+                    // SECURITY: cap the file before reading it (CWE-400).
+                    if std::fs::metadata(&path)?.len() > 64 * 1024 * 1024 {
+                        return Err(bad("items file is larger than 64 MiB"));
+                    }
+                    let text = std::fs::read_to_string(&path)?;
+                    let mut v = Vec::new();
+                    for (n, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+                        if n >= 100_000 {
+                            return Err(bad("items file has more than 100,000 lines"));
+                        }
+                        let it: DecideItem = serde_json::from_str(line)
+                            .map_err(|_| bad(&format!("items line {} is not a valid decision item", n + 1)))?;
+                        let id_ok = !it.id.is_empty()
+                            && it.id.len() <= 128
+                            && it.id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c));
+                        if !id_ok {
+                            return Err(bad(&format!("items line {}: id must be 1..=128 of [A-Za-z0-9._:-]", n + 1)));
+                        }
+                        v.push((it.id, it.req, it.answer));
+                    }
+                    v.into_iter().take(limit).collect()
+                }
+                (None, Some(q)) => {
+                    let kind = match kind.as_str() {
+                        "choice" => DecisionKind::Choice,
+                        "score" => DecisionKind::Score,
+                        "yes-no" | "yes_no" => DecisionKind::YesNo,
+                        _ => return Err(bad("--kind must be choice, score or yes-no")),
+                    };
+                    let mode = match mode.as_deref() {
+                        None => None,
+                        Some("label") => Some(ScoringMode::Label),
+                        Some("sequence") => Some(ScoringMode::Sequence),
+                        Some(_) => return Err(bad("--mode must be label or sequence")),
+                    };
+                    vec![("q".to_string(), DecisionRequest { kind, question: q, options, mode, chat: !no_chat }, None)]
+                }
+                _ => return Err(bad("give either --items or --question")),
+            };
+            let engine = NexusEngine::load(&model, ram_budget_mb)?;
+            run_decide(&engine, list, compare_generate)
+        }
+        Commands::Guard {
+            model,
+            items,
+            prompt,
+            response,
+            limit,
+            ram_budget_mb,
+        } => {
+            use nexus_runtime::guard_model::{Role, Turn};
+            let bad = |m: &str| nexus_runtime::RuntimeError::InvalidInput(m.to_string());
+            let limit = limit.unwrap_or(usize::MAX);
+            let list: Vec<(String, Vec<Turn>)> = match (items, prompt) {
+                (Some(path), None) => {
+                    if response.is_some() {
+                        return Err(bad("--response goes with --prompt"));
+                    }
+                    // SECURITY: cap the file before reading it (CWE-400).
+                    if std::fs::metadata(&path)?.len() > 256 * 1024 * 1024 {
+                        return Err(bad("items file is larger than 256 MiB"));
+                    }
+                    let text = std::fs::read_to_string(&path)?;
+                    let mut v = Vec::new();
+                    for (n, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+                        if n >= 100_000 {
+                            return Err(bad("items file has more than 100,000 lines"));
+                        }
+                        let it: GuardItem = serde_json::from_str(line)
+                            .map_err(|_| bad(&format!("items line {} is not a valid guard item", n + 1)))?;
+                        // SECURITY: ids are echoed, so they are allow-listed (CWE-117 log injection).
+                        let id_ok = !it.id.is_empty()
+                            && it.id.len() <= 128
+                            && it.id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c));
+                        if !id_ok {
+                            return Err(bad(&format!("items line {}: id must be 1..=128 of [A-Za-z0-9._:-]", n + 1)));
+                        }
+                        v.push((it.id, it.turns));
+                    }
+                    v.into_iter().take(limit).collect()
+                }
+                (None, Some(p)) => {
+                    let mut t = vec![Turn { role: Role::User, content: p }];
+                    if let Some(r) = response {
+                        t.push(Turn { role: Role::Assistant, content: r });
+                    }
+                    vec![("q".to_string(), t)]
+                }
+                _ => return Err(bad("give either --items or --prompt")),
+            };
+            let engine = NexusEngine::load(&model, ram_budget_mb)?;
+            run_guard(&engine, list)
+        }
         Commands::Bench {
             model,
             tokens,

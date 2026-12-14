@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c55f1e96416567d5f5b30955a5b7236c1720e11660ba5042c32b58ab6cf38fd2",
+   "size": 1688
+  },
+  "command.txt": {
+   "sha256": "cba2427089b57ff5c150cf78a28f04531b0b38c4dd64d76c0625d050ae895b84",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "42eed9387017cd7eb5f40623a99a0ce2d71750aac50c45ad8b65f3e10711cec8",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "e63cf1962da9775d262003d168f60271b052d4d609ec397f4acf1fd38827ae27",
+   "size": 16389
+  },
+  "results/summary.txt": {
+   "sha256": "62fe3f12a8842c38b89db9ed2e90c0f6baedc6a5b16d9a9be159825b987ebdcc",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "74f764ddbd2deb1a67dca9e82d9a8c85909a372a719ad5fbce42b37558025aab",
+  "run_id": "2026-12-12_124107Z_catdb_ac40f1c"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5c7a5f09f3a5aaf2d27241dfd35b6afee2e3ece9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:45:58Z",
+  "dirty": false,
+  "duration_s": 243.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_124558Z_catdb_5c7a5f0",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 56,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-7 final: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the native NEXUS runtim",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

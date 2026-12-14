@@ -1,0 +1,3 @@
+[nexus] paging guard (DRV-9): skipped an optional 0.01 GiB weight copy (only 0.4 GiB of RAM free); the run continues on the plain path with the same output. NEXUS_PAGING_GUARD=0 turns this off.
+[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=161384.87 tok/s=0.03 active_ratio=0.063 kv_bytes=7027200 ssm_bytes=0 simd=avx2
+[nexus-runtime] layer_profile attention_s=67.58 attention_kernel_s=0.00 moe_block_s=150.28 routed_experts_s=146.41 dense_ffn_s=1.53 expert_passes=11600

@@ -1,0 +1,80 @@
+# `nexus schedule`: scheduled agent tasks, local only
+
+Plan row: `NTI-63` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), done
+2026-12-12. Idea from AnythingLLM / Odysseus scheduled agents ([item 06](../research/nti-items/06-video-list.md)).
+Command reference: [commands/nexus.md](../commands/nexus.md#nexus-schedule-nti-63).
+
+## 1. Overview
+
+Run a saved `nexus` task (for example "check the dependency advisories and write a report") every few hours or
+days, on your own machine, with the same approvals and budgets as a manual run. Nobody is at the keyboard during a
+scheduled run, so anything that would ask (a command, a file change in ask mode) is answered **no** and listed for
+you to answer later.
+
+## 2. How it works
+
+- `nexus schedule add --every 2h --endpoint URL --model NAME [--root DIR] [--mode ask|auto-edit|plan]
+  [--max-steps N] [--check JSON] [--now] "TASK"` saves a schedule (12-hex id) to
+  `<NEXUS data>/cli/schedules.json`.
+- `nexus schedule run-due` runs every due, unpaused schedule once. Call it from cron, a systemd timer or Windows
+  Task Scheduler; or keep `nexus schedule loop` running (checks every minute).
+- Each run is a normal `nexus` session (saved; resumable with `nexus --resume SESSION`) with an **unattended
+  approver**. The run record keeps time, session id, finished, steps, the questions answered no (≤ 50), and errors;
+  the last 50 runs are kept.
+- The next run time moves forward by whole intervals: missed runs are not stacked.
+- `list`, `log ID`, `pause ID`, `resume ID`, `rm ID`.
+
+## 3. How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| A scheduled run does something nobody approved | unattended approver answers no to every question; command tiers (NTI-81) and the sandbox still apply | AC-3, CWE-862 |
+| Endless or overlapping runs | step budget, one run per schedule per call, interval 5 min..30 days, ≤ 64 schedules | CWE-400 |
+| Key stored on disk | `NEXUS_API_KEY` is read from the environment at run time, never saved | IA-5, CWE-312 |
+| Schedule file tampered by other users | private folder (0700) and file (0600), atomic writes; a damaged file is an error, never guessed. Windows (NTI-PC-63, 2026-12-13): after each write and before each read the file's DACL is replaced by one owner-only entry (protected from inheritance), and a file owned by another standard account is refused | AC-6, CWE-732, CWE-345 |
+| Lost audit trail | every run recorded with its session, refused questions, and commands refused by rule without a question (shells such as `cmd /c`, privilege raisers, inline code, catastrophic commands), shown as `Refused by rule: [argv] (why)` | AU-2, AU-3 |
+
+Local only: there is no remote trigger and no network listener.
+
+## 4. How to use it
+
+```bash
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder \
+  --root ~/projects/site --mode plan "list outdated dependencies and their advisories in REPORT.md"
+crontab -e   # */10 * * * * nexus schedule run-due
+nexus schedule log 3f9a1c2b7d4e   # see refused questions, then: nexus --resume <session>
+```
+
+## 5. Dependencies
+
+None new.
+
+## 6. Limitations and known risks
+
+- `plan` and `ask` modes produce little without a person; `auto-edit` still cannot run commands unattended.
+- Windows Task Scheduler setup is documented, not tested (PC check `NTI-PC-63`, requeued after the 2026-12-13 fixes).
+- Windows: only `schedules.json` is locked, not the whole CLI folder (locking a folder rewrites the ACL of
+  everything under it). Between the atomic rename and the ACL change there is a short window in which the file has
+  the folder's ACL; a replacement in that window is owned by the other account and refused on the next load. Keep
+  `--nexus-data-dir` on a drive only you can write to.
+- No desktop panel yet (Develop tab follow-up with `NTI-88`).
+
+## 7. Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `cannot tell where the NEXUS data folder is` | pass `--nexus-data-dir=PATH` |
+| `the schedules file is damaged` | restore it or remove it (all schedules are lost) |
+| nothing runs | check `nexus schedule list` for `paused` and `nextAt` |
+| `the schedules file belongs to another account; it was not used` (Windows) | someone else wrote it: read it, then remove it and add your schedules again |
+| `the schedules file could not be made private` (Windows) | the drive does not support ACLs (FAT/exFAT) or you lack WRITE_DAC: use an NTFS folder you own |
+
+## 8. Test evidence
+
+- `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`: run recorded with its session and 2 refused questions,
+  nothing changed on disk, paused schedule does not run.
+- `HistoryTest/runs/2026-12-12_215959Z_claude-rust_8967f79`: `schedule::tests` (3).
+- `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9`: `commands_refused_by_rule_are_recorded_as_unanswered` (cmd /c and sh -c listed, node still asked); 33
+  schedule/agent_cli/code_runner tests pass. The Windows ACL code was type-checked with
+  `cargo clippy --target x86_64-pc-windows-gnu -- -D warnings` in a scratch crate (clean); the real check is PC
+  check `NTI-PC-63`.

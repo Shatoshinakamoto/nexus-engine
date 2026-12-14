@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3985f473cefeefa5846ba25cee095240c0d2e26ae6a43242be334e704622dbd0",
+   "size": 2038
+  },
+  "command.txt": {
+   "sha256": "41db30311def424e90ceac6fe567eabc6f194fa4cb8fbd6a9922f46503ae86f0",
+   "size": 236
+  },
+  "environment.md": {
+   "sha256": "1ea40afdb356fd4c44858092d4c8ef756cc7cc0fe4a868e57a34a775a8941aa4",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "b54015d46d42718bca4b992a8163c87713e2d7c286d437a3ccf96705521c51e6",
+   "size": 135
+  },
+  "results/summary.txt": {
+   "sha256": "599c47e108a99e1c6ed70fc2317ed7e2fa225fe582eeb30e8c98c075a10693e0",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "678f69e47b1e2160c2ef1142152dcff880d2e10244d4309406cf03c94dc28915",
+  "run_id": "2026-12-13_013651Z_browser-agent_acd3787"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "acd378701d0a52cfbeb20993e5fe8cafb6cb493c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T01:36:59Z",
+  "dirty": true,
+  "duration_s": 15.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_013659Z_browser-agent_acd3787",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-77 route memory: browser tests with real headless Chromium",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

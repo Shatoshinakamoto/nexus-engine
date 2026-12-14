@@ -1,0 +1,11 @@
+id: 2026-12-13_065256Z_nti121-real-dockerhub_baa9159
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 6.9
+commit: baa91599
+machine: cloud

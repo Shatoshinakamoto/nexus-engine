@@ -1,0 +1,4 @@
+qwen2.5-1.5b-instruct-q4_k_m: PASS
+SmolLM2-135M-Instruct-Q8_0: PASS
+stories15M-q8_0: PASS
+gate PASS: 3/3 models (need 3)

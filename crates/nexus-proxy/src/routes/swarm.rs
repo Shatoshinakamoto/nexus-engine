@@ -41,13 +41,20 @@ fn token_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 fn env_token(name: &str) -> Option<String> {
-    std::env::var(name).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+    std::env::var(name)
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
 }
 
 /// Management gate (mirrors the db/artex guards): foreign Origin -> 403; with NEXUS_MANAGEMENT_TOKEN set, a
 /// missing or wrong token -> 401.
 pub async fn swarm_guard(req: Request, next: Next) -> Response {
-    if let Some(origin) = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
+    if let Some(origin) = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+    {
         if !crate::server::is_allowed_localhost_origin(origin) {
             return (
                 StatusCode::FORBIDDEN,
@@ -62,11 +69,20 @@ pub async fn swarm_guard(req: Request, next: Next) -> Response {
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
-            .or_else(|| req.headers().get("x-nexus-management-token").and_then(|v| v.to_str().ok()));
-        if !provided.map(|t| token_eq(t.as_bytes(), expected.as_bytes())).unwrap_or(false) {
+            .or_else(|| {
+                req.headers()
+                    .get("x-nexus-management-token")
+                    .and_then(|v| v.to_str().ok())
+            });
+        if !provided
+            .map(|t| token_eq(t.as_bytes(), expected.as_bytes()))
+            .unwrap_or(false)
+        {
             return (
                 StatusCode::UNAUTHORIZED,
-                Json(json!({"error": "management token missing or invalid", "code": "unauthorized"})),
+                Json(
+                    json!({"error": "management token missing or invalid", "code": "unauthorized"}),
+                ),
             )
                 .into_response();
         }
@@ -83,7 +99,11 @@ fn err(status: StatusCode, msg: &str, code: &str) -> Response {
 /// Preconditions: the management gate ran (route layer). Errors: 404 `swarm_off` without a runtime upstream,
 /// 400 `invalid` for a body that is not a JSON object, 403 when the offline switch blocks the upstream, 502
 /// `upstream_error` when the runtime cannot be reached.
-pub async fn swarm_chat_handler(State(state): State<AppState>, _headers: HeaderMap, body: Bytes) -> Response {
+pub async fn swarm_chat_handler(
+    State(state): State<AppState>,
+    _headers: HeaderMap,
+    body: Bytes,
+) -> Response {
     let Some(base) = state.config.runtime_url.as_deref() else {
         return err(
             StatusCode::NOT_FOUND,
@@ -94,7 +114,13 @@ pub async fn swarm_chat_handler(State(state): State<AppState>, _headers: HeaderM
     // SECURITY: forward only a JSON object (CWE-20); the runtime validates the fields itself.
     match serde_json::from_slice::<serde_json::Value>(&body) {
         Ok(v) if v.is_object() => {}
-        _ => return err(StatusCode::BAD_REQUEST, "the body must be a JSON object", "invalid"),
+        _ => {
+            return err(
+                StatusCode::BAD_REQUEST,
+                "the body must be a JSON object",
+                "invalid",
+            )
+        }
     }
     let url = format!("{}{}", base.trim_end_matches('/'), SWARM_CHAT_PATH);
     // SECURITY: the offline switch applies to this outbound call too (UNX-SEC-13).
@@ -108,13 +134,21 @@ pub async fn swarm_chat_handler(State(state): State<AppState>, _headers: HeaderM
         .timeout(crate::routes::inject::STREAM_MAX)
         .body(body);
     // SECURITY: the runtime's management token comes from the operator's env, never from the request (CWE-522).
-    if let Some(t) = env_token("NEXUS_RUNTIME_MANAGEMENT_TOKEN").or_else(|| env_token("NEXUS_MANAGEMENT_TOKEN")) {
+    if let Some(t) =
+        env_token("NEXUS_RUNTIME_MANAGEMENT_TOKEN").or_else(|| env_token("NEXUS_MANAGEMENT_TOKEN"))
+    {
         rb = rb.bearer_auth(t);
     }
     let resp = match rb.send().await {
         Ok(r) => r,
         // SECURITY: fixed message; the transport error may name hosts or ports (CWE-209).
-        Err(_) => return err(StatusCode::BAD_GATEWAY, "the runtime did not answer the swarm request", "upstream_error"),
+        Err(_) => {
+            return err(
+                StatusCode::BAD_GATEWAY,
+                "the runtime did not answer the swarm request",
+                "upstream_error",
+            )
+        }
     };
     let status = StatusCode::from_u16(resp.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
     let ctype = resp

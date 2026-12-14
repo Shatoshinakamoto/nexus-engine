@@ -1,0 +1,20 @@
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.00s
+     Running tests/nti122_real_civitai.rs (target/debug/deps/nti122_real_civitai-c77ea45aed140c33)
+
+running 1 test
+watercolor: 11 kept, 39 hidden by the lock
+sexy: 50 raw, 0 kept, 50 hidden
+nude: 50 raw, 0 kept, 50 hidden
+lingerie: 50 raw, 0 kept, 50 hidden
+watercolor girl: 50 raw, 8 kept, 42 hidden
+mature on, nude: 50 raw, 50 kept (50 mature), 0 hidden by the child-safety lock
+mature on, anime girl: 50 raw, 50 kept (48 mature), 0 hidden by the child-safety lock
+option: {"path":"RemarkableAustrianWatercolor.safetensors","size":4829005,"sha256":"1b578c65ef7e1b0c63ae84907bb760a76cea4cd9e213bfc370f5540ac6f410c8","remote":"89026"}
+state Done bytes 4829005 error None
+sha256 1b578c65ef7e1b0c63ae84907bb760a76cea4cd9e213bfc370f5540ac6f410c8 OK, safetensors header 109877 bytes
+bad-digest state Failed error Some("RemarkableAustrianWatercolor.safetensors did not match the SHA-256 that Civitai lists, so it was deleted. Retry downloads it again.")
+test real_civitai_safe_search_and_verified_lora_download ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.99s
+

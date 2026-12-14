@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "102ec4d2125fda906f6109fbf7a7b163b6c1719667e78e1816fcfdfae873073c",
+   "size": 1324
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "e4dc2be79c6004cbbdcb6262a27f4b612ce5bd5449949477cd873713db9ecc44",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "821445dcd21317442e1fda1d6151cd3feca60c8ad1d5aa8e07edac4c0fe492f5",
+   "size": 123495
+  },
+  "results/summary.txt": {
+   "sha256": "a9aff8d2bbc893206ae15479ee8ba306fa45b2076f6835e8c9483c9ccdae866e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16bf0592995a965be56a8d11d6267e4d83d2a1953f978ec148bbbd26f976adc0",
+  "run_id": "2026-12-13_081522Z_nexus-runtime-direct-load_4350db9"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4350db9186f3b06efe4dfe1d985bab2f8fe11c47",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:21:16Z",
+  "dirty": false,
+  "duration_s": 17.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_082116Z_claude-ui_4350db9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 582,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests after NTI-128",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

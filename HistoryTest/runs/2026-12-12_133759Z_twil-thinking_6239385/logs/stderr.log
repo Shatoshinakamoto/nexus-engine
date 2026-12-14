@@ -1,0 +1,2 @@
+[nexus-runtime] loaded 'TwIL-8B-Q4_K_M-verbose.gguf' directly (gguf-direct): 81 of 363 tensors used in place, 8908 MiB transcoded into RAM
+EXIT 0

@@ -3,7 +3,8 @@
  * Purpose: Activity: the tamper-evident log of every approval and change (who asked for what, and what the person
  *          decided), with filters, a chain check and JSON copy; and the combined service output of the proxy,
  *          runtime, gateway and Ollama (plan §5.4 Activity, P27).
- * Inputs: `bridge.audit.list/verify`, `bridge.services.logs`, and live `audit` / `log` events held in the store.
+ * Inputs: `bridge.audit.list/verify`, `bridge.services.logs`, `bridge.gatewayApprovals.list/decide` (NTI-86), and
+ *         live `audit` / `log` events held in the store.
  * Security:
  *  - Approvals happen in native system dialogs, never in this window, so a model reply or a compromised page cannot
  *    fake one; this view only shows the decisions the shell recorded (NIST AU-2, AU-3, AU-12).
@@ -11,11 +12,14 @@
  *  - Log lines arrive already redacted by the shell; copying applies `redact()` again as defence in depth
  *    (CWE-532), and everything is rendered as text (CWE-79).
  *  - Long lists are capped (4,000 log lines, 500 audit entries in memory) to bound memory use (CWE-400).
+ *  - NTI-86 held tool calls: the MCP gateway's calls for "Ask me first" tools are listed with their whole arguments
+ *    (React text, CWE-79). The window can decline one; "Review and run" only opens the native dialog, which shows the
+ *    gateway's own record of the call, so a page or a model reply cannot approve anything (CWE-862, CWE-451).
  * Dependencies: React, the shared component kit, shared/redact.
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { AuditEntry, LogEntry, ServiceId } from "../bridge/types";
+import type { AuditEntry, HeldToolCall, LogEntry, ServiceId } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Drawer, EmptyState, Input, KeyValues, Page, Segmented, Select, Tabs, fmtRelative, fmtTime, type Tone, TableWrap } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
@@ -39,6 +43,7 @@ const ACTION_LABELS: Record<string, string> = {
   "proxy.configReset": "Reset engine tuning",
   "runtime.safeguardsToggle": "Changed a safeguard",
   "runtime.safeguardsProfile": "Applied a safety profile",
+  "runtime.mediaSafeguardsToggle": "Changed a media safety rule",
   "runtime.governorSet": "Changed governor settings",
   "runtime.sweepPeersAdd": "Added a P2P peer",
   "runtime.sweepPeersRemove": "Removed a P2P peer",
@@ -51,6 +56,8 @@ const ACTION_LABELS: Record<string, string> = {
   "models.pull": "Downloaded a model",
   "app.openExternal": "Opened a web link",
   "app.diagnostics": "Saved diagnostics",
+  "gateway.approve": "Approved a held tool call",
+  "gateway.decline": "Declined a held tool call",
 };
 
 const DECISIONS: Record<AuditEntry["decision"], { label: string; tone: Tone }> = {
@@ -115,6 +122,91 @@ function ApprovalsInbox() {
   );
 }
 
+/** How often the held-call list is read while Activity is open (the gateway keeps a call for 5 minutes). */
+const HELD_REFRESH_MS = 3_000;
+
+/**
+ * NTI-86: MCP gateway calls held for "Ask me first" tools. The arguments are shown whole; "Review and run" opens the
+ * native dialog (the only place a call can be approved), "Decline" tells the gateway no at once.
+ */
+function HeldToolCalls() {
+  const bridge = useBridge();
+  const now = useNow(5_000);
+  const [state, setState] = useState<{ enabled: boolean; calls: HeldToolCall[]; error: string | null }>({ enabled: false, calls: [], error: null });
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const r = await bridge.gatewayApprovals.list();
+        if (!alive) return;
+        setState(r.ok ? { enabled: r.enabled, calls: r.calls, error: null } : { enabled: true, calls: [], error: r.error });
+      } catch (e) {
+        if (alive) setState({ enabled: true, calls: [], error: e instanceof Error ? e.message : String(e) });
+      }
+    };
+    void load();
+    const timer = setInterval(() => void load(), HELD_REFRESH_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [bridge]);
+
+  const decide = async (call: HeldToolCall, decision: "approve" | "decline") => {
+    setBusy(call.id);
+    try {
+      const r = await bridge.gatewayApprovals.decide(call.id, decision);
+      if (r.ok) {
+        toast("ok", decision === "approve" ? `${call.server}:${call.tool} may run once` : `${call.server}:${call.tool} declined`, decision === "approve" ? "The agent's next try with these exact arguments runs." : undefined);
+        setState((s) => ({ ...s, calls: s.calls.filter((c) => c.id !== call.id) }));
+      } else if (r.declined) {
+        toast("info", "Not approved", r.error);
+      } else {
+        toast("danger", "Could not answer the held call", r.error);
+      }
+    } catch (e) {
+      toast("danger", "Could not answer the held call", e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Nothing to show until a tool is set to "Ask me first" (Tools › Gateway).
+  if (!state.enabled && state.calls.length === 0) return null;
+  return (
+    <Card title="Held tool calls" subtitle={state.calls.length === 0 ? "Nothing is waiting" : `${state.calls.length} waiting, oldest first`}>
+      {state.error ? <Callout tone="warn">{state.error}</Callout> : null}
+      {state.calls.length === 0 ? (
+        <p className="small muted">Tools set to "Ask me first" in Tools › Gateway wait here before every call. Read the arguments, then approve the call in the system dialog or decline it.</p>
+      ) : (
+        <ul className="inbox" aria-live="polite">
+          {state.calls.map((c) => (
+            <li key={c.id} className="stack" style={{ gap: 8 }}>
+              <div className="inbox-row">
+                <div className="inbox-main">
+                  <div className="mono">{c.server}:{c.tool}</div>
+                  <div className="small muted">
+                    asked {fmtRelative(c.createdAt, now)} · {c.expiresAt > now ? `stops waiting in ${Math.max(1, Math.ceil((c.expiresAt - now) / 60_000))} min` : "stopped waiting"}
+                  </div>
+                </div>
+                <Button size="sm" variant="primary" busy={busy === c.id} onClick={() => void decide(c, "approve")} aria-label={`Review and run ${c.server}:${c.tool}`}>
+                  Review and run…
+                </Button>
+                <Button size="sm" busy={busy === c.id} onClick={() => void decide(c, "decline")} aria-label={`Decline ${c.server}:${c.tool}`}>
+                  Decline
+                </Button>
+              </div>
+              <CodeBlock code={c.argumentsText} label={`Arguments of ${c.server}:${c.tool}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 function AuditLog() {
   const bridge = useBridge();
   const live = useApp((s) => s.audit);
@@ -157,6 +249,7 @@ function AuditLog() {
         NEXUS Desktop asks before anything runs code, deletes data or changes safety settings, in a dialog from your operating system rather than inside this window, so a web page or a model reply cannot fake one. Every answer is recorded here.
       </Callout>
       <ApprovalsInbox />
+      <HeldToolCalls />
       {check ? (
         check.ok ? (
           <Callout tone="ok" title="The log is intact.">

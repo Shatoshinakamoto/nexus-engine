@@ -1,0 +1,23 @@
+    Finished `release` profile [optimized] target(s) in 0.37s
+     Running tests/fourth_mode_mcp_nx_more_caps.rs (target/release/deps/fourth_mode_mcp_nx_more_caps-30bd735d13979106)
+
+running 16 tests
+test cap1328_1329_wasi_binary_frames ... ok
+test cap1344_1345_wasi_provenance_receipts ... ok
+test cap1336_1337_wasi_pre_execution_gate ... ok
+test cap1360_1361_wasi_rollback_and_crash_recovery ... ok
+test cap291_failure_memory_blocks_identical_retry_with_hint ... ok
+test cap1352_1353_wasi_bounded_memory_and_latency ... ok
+test cap295_speculative_readonly_prefetch ... ok
+test cap297_verified_ephemeral_tool_synthesis ... ok
+test cap296_inprocess_wasi_micro_tool_sandbox ... ok
+test cap310_tool_competence_self_calibration ... ok
+test cap1358_validator_savepoint_rollback_and_recovery ... ok
+test cap313_resource_and_prompt_subscription_sync ... ok
+test cap306_browser_dom_broker_ephemeral_profile ... ok
+test cap320_workflow_recorder_parameterized_macro_replay ... ok
+test cap292_desktop_graphical_tool_cards ... ok
+test cap314_timeout_kills_whole_process_tree ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+

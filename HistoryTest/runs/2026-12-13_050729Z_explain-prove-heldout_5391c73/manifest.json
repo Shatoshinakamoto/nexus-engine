@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a50bfc900e64097f2ad784860054f44cde4736ae7d15509d0c9fb40f4307b1b",
+   "size": 2196
+  },
+  "artifacts/r5/clone-status.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/r5/prove-nti74-crates.json": {
+   "sha256": "3e98826004d4adc2d40289b3f1e3e38f69ded6c2de44bef3456451491a830892",
+   "size": 30126
+  },
+  "artifacts/r5/prove-nti74-desktop.json": {
+   "sha256": "5d04f7b29bd83369da9397ca0416ebde0a265ea610b0ca99169046e60e017714",
+   "size": 26443
+  },
+  "command.txt": {
+   "sha256": "65f66b512d620319f126d24e26c1215c20ac23b9b930e7a2339136b4ecaad586",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "4dd3d54ef84af35bead625a2962933a3bf6bd164c0db741da28e1cba81c9b6cf",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "e281895521e92dddb7972e1da3df895ba37fad5e9eb11df367fa8dfe39ddb40b",
+   "size": 782
+  },
+  "projects/input/run5.sh": {
+   "sha256": "cecd6032f7113cd09b2e029cb83a6e673914052a2dbf276c7ef57a14ccee8356",
+   "size": 1408
+  },
+  "projects/input/unit.sh": {
+   "sha256": "5dccc5e388e261d5ce539f8b979a653b9410743eef1d27d2d5852fec3892ee6c",
+   "size": 286
+  },
+  "results/summary.txt": {
+   "sha256": "db2662796a8ed123e327f9ae69ebfa4bb5adbb2fe19252aab9f125f19bb5bacc",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "830abed886b7a70b480839f418e43dd0e00df0817e1bcfc9bf25219f3bebcf0e",
+  "run_id": "2026-12-13_050719Z_explain-prove_5391c73"
+ },
+ "run": {
+  "area": "explain-prove-heldout",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5391c73980bc8b7430ffdfc20cde0f8c19bd70e1",
+  "count_unit": "",
+  "date_utc": "2026-12-13T05:07:29Z",
+  "dirty": true,
+  "duration_s": 471.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_050729Z_explain-prove-heldout_5391c73",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-108 ported --prove on the held-out NTI-74 commit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

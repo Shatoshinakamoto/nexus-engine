@@ -6,7 +6,9 @@
  *          "Will it fit?" calculator, `DR-07` plain-English refusal guidance), Offline Mode toggle (`DR-28`),
  *          `DR-03` "Help classify": an Unknown badge when the TagRecord has no task tags and a user note
  *          written through the approval-gated `modelLabelSet` bridge method (`UNX-SR-09`),
- *          Hugging Face search + Ollama pull queue, `.nexus`/`.nxm` verifier, and the Workshop.
+ *          Hugging Face search + Ollama pull queue, `.nexus`/`.nxm` verifier, and the Workshop. NTI-31..34
+ *          (2026-12-12): "My Models" (load / eject / per-model settings) and "Discover" (Hub search, variants with fit
+ *          badges, download queue, curated shelf) tabs, in components/MyModels.tsx and components/ModelDiscover.tsx.
  * Strings: user-visible text for the new features comes from src/strings/en.ts via `t()` (`P36`).
  * Security: `offlineSet` and `modelLabelSet` are `SENSITIVE_RUNTIME_ACTIONS` (native shell confirmation + audit);
  *           user labels carry `"You said"` and are never marked `"Verified"` (`UNX-SR-09`).
@@ -15,8 +17,10 @@
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Select, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtNumber, fmtRelative, TableWrap } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { toast, useApp, useAsync } from "../lib/store";
+import { offlineChanged, toast, useApp, useAsync } from "../lib/store";
 import { ModelWorkshop } from "./ModelWorkshop";
+import { ModelDiscover } from "../components/ModelDiscover";
+import { MyModels } from "../components/MyModels";
 import { fieldsFor, genRequestBody, parseGenSchema, validateGenValues } from "../lib/generationForm";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
 import { t } from "../strings/en";
@@ -94,6 +98,7 @@ function OfflineModeBar() {
     });
     if (r.ok) {
       offline.refresh();
+      offlineChanged();
       toast("info", next ? "Offline Mode enabled" : "Offline Mode relaxed");
     } else {
       toast("danger", "Could not change Offline Mode", r.error);
@@ -747,7 +752,8 @@ export function taxonomyLabels(t: TaxonomyBody | null | undefined): { formats: s
 }
 
 export function ModelsView() {
-  const [tab, setTab] = useState<"installed" | "disk" | "get" | "verify" | "workshop" | "backends">("installed");
+  const [tab, setTab] = useState<"mine" | "discover" | "installed" | "disk" | "get" | "verify" | "workshop" | "backends">("mine");
+  const allowSearch = useApp((s) => s.config?.privacy.allowCatalogSearch ?? true);
   return (
     <Page title="Models" description="What is installed, whether it fits on your hardware, and how to bundle or verify models." actions={<OfflineModeBar />}>
       <Tabs
@@ -755,6 +761,9 @@ export function ModelsView() {
         value={tab}
         onChange={setTab}
         tabs={[
+          // NTI-34 / NTI-31..33: LM Studio-style My Models and Discover.
+          { value: "mine", label: "My Models" },
+          { value: "discover", label: "Discover" },
           { value: "installed", label: "Installed" },
           { value: "disk", label: "On this computer" },
           { value: "get", label: "Get models" },
@@ -763,7 +772,7 @@ export function ModelsView() {
           { value: "backends", label: "Backends & Stores" },
         ]}
       />
-      {tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : tab === "verify" ? <Verify /> : tab === "backends" ? <BackendsAndStores /> : <ModelWorkshop />}
+      {tab === "mine" ? <MyModels /> : tab === "discover" ? <ModelDiscover allowSearch={allowSearch} /> : tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : tab === "verify" ? <Verify /> : tab === "backends" ? <BackendsAndStores /> : <ModelWorkshop />}
     </Page>
   );
 }

@@ -276,6 +276,56 @@ mod platform {
             .ok()?;
         rx.await.ok().flatten()
     }
+
+    /// The native GTK "Save as" chooser for one file, opened in the home folder with `suggested` as the name.
+    /// @returns the chosen path, or None when the person cancelled or the dialog could not be shown.
+    /// Security: the person chooses the place (NTI-PC-7); GTK asks before replacing an existing file.
+    pub async fn save_as<R: Runtime>(
+        handle: &AppHandle<R>,
+        suggested: String,
+    ) -> Option<std::path::PathBuf> {
+        use gtk::{FileChooserAction, FileChooserDialog};
+        let (tx, rx) = tokio::sync::oneshot::channel::<Option<std::path::PathBuf>>();
+        let h = handle.clone();
+        handle
+            .run_on_main_thread(move || {
+                let parent = h.get_webview_window(MAIN).and_then(|w| w.gtk_window().ok());
+                let dialog = FileChooserDialog::with_buttons(
+                    Some("Save the pack"),
+                    parent.as_ref(),
+                    FileChooserAction::Save,
+                    &[
+                        (CANCEL_LABEL, ResponseType::Cancel),
+                        ("Save", ResponseType::Accept),
+                    ],
+                );
+                dialog.set_modal(true);
+                dialog.set_local_only(true);
+                // SECURITY: never replace a file silently (CWE-73).
+                dialog.set_do_overwrite_confirmation(true);
+                if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
+                    let _ = dialog.set_current_folder(std::path::Path::new(&home));
+                }
+                dialog.set_current_name(&suggested);
+                let tx = Cell::new(Some(tx));
+                dialog.connect_response(move |d, response| {
+                    let Some(tx) = tx.take() else { return };
+                    let chosen = if response == ResponseType::Accept {
+                        d.filename()
+                    } else {
+                        None
+                    };
+                    let _ = tx.send(chosen);
+                    if response != ResponseType::DeleteEvent {
+                        d.close();
+                    }
+                });
+                dialog.show_all();
+                dialog.present();
+            })
+            .ok()?;
+        rx.await.ok().flatten()
+    }
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -392,6 +442,34 @@ mod platform {
             .ok()?;
         rx.await.ok()?.await.filter(|v: &Vec<std::path::PathBuf>| !v.is_empty())
     }
+
+    /// The native "Save as" dialog (IFileSaveDialog on Windows, NSSavePanel on macOS) through rfd, with
+    /// `suggested` as the file name. Both ask before replacing an existing file.
+    /// @returns the chosen path, or None when the person cancelled or the dialog could not be shown.
+    pub async fn save_as<R: Runtime>(
+        handle: &AppHandle<R>,
+        suggested: String,
+    ) -> Option<std::path::PathBuf> {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let h = handle.clone();
+        handle
+            .run_on_main_thread(move || {
+                let mut dialog = rfd::AsyncFileDialog::new()
+                    .set_title("Save the pack")
+                    .set_file_name(suggested);
+                if let Some(window) = h.get_webview_window(MAIN) {
+                    dialog = dialog.set_parent(&window);
+                }
+                let fut: std::pin::Pin<
+                    Box<dyn std::future::Future<Output = Option<std::path::PathBuf>> + Send>,
+                > = Box::pin(
+                    async move { dialog.save_file().await.map(|f| f.path().to_path_buf()) },
+                );
+                let _ = tx.send(fut);
+            })
+            .ok()?;
+        rx.await.ok()?.await
+    }
 }
 
 /// File patterns the Browse files dialog offers first (the allow-list in claude_rust_core::model_intake decides).
@@ -441,6 +519,13 @@ impl<R: Runtime> DialogPort for NativeDialog<R> {
     fn pick_paths(&self, folder: bool) -> BoxFuture<Option<Vec<std::path::PathBuf>>> {
         let handle = self.handle.clone();
         Box::pin(async move { platform::pick(&handle, folder).await })
+    }
+
+    /// "Save as" for the Develop pack (NTI-PC-7).
+    fn pick_save_path(&self, suggested: &str) -> BoxFuture<Option<std::path::PathBuf>> {
+        let handle = self.handle.clone();
+        let suggested = suggested.to_string();
+        Box::pin(async move { platform::save_as(&handle, suggested).await })
     }
 }
 

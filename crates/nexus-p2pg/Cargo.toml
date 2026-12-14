@@ -25,3 +25,8 @@ ring.workspace = true
 crc32fast = "=1.5.6"
 # Strict RFC 4648 base64 for plan files (the gateway's plan_b64). Already in Cargo.lock (0.22.1); exact pin.
 base64 = "=0.22.1"
+
+[target.'cfg(windows)'.dependencies]
+# Windows owner/DACL checks for seed and trust files and the owner-only plan ledger (src/winacl.rs, CWE-732,
+# CWE-367). Same =0.61.2 already in Cargo.lock (tokio / mio / nexus-pq-sign); no new crate.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }

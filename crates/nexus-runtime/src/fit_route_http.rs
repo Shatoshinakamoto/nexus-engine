@@ -9,8 +9,8 @@
 //
 // Request: `GET /v1/nexus/fit?model=NAME[&ctx=N]` — `NAME` is a server model name (a direct-load listing entry or a
 //          `.nexus` / `.nxm` file in the models folder); `ctx` 1..=1,048,576, default 4096.
-// Response: `{ model, source, basis, facts|null, fit }`; `basis` is `gguf-header` (resident and KV bytes from the
-//          header) or `file-size` (no header facts: the file or folder size stands in for resident bytes, KV 0).
+// Response: `{ model, source, basis, facts|null, fit }`; `basis` is `gguf-header`, `safetensors-header` or
+//          `nexus-manifest` (resident and KV bytes read from the header, RTM-2) or `file-size` (no header facts: the file or folder size stands in for resident bytes, KV 0).
 //
 // Opt-in: off unless `NEXUS_FIT_ROUTE=1` (or `true` / `on`); when off the route answers 404 like an unknown route.
 //
@@ -108,14 +108,17 @@ pub async fn handle_fit_get(
             }
         };
         let avail = crate::hardware::HardwareProfile::probe_cached().available_ram_bytes;
-        let facts = if path.is_file() {
+        // RTM-2 (2026-12-12): GGUF files, safetensors files/folders and `.nexus` files all get header facts; the
+        // path is the server's own contained resolution, never request text (CWE-22).
+        let facts = if path.is_file() || path.is_dir() {
             fit_facts::model_facts(&path, RuntimeLayout::Nexus).ok()
         } else {
             None
         };
+        let header_basis = fit_facts::facts_basis(&path);
         let (basis, fit, facts_json) = match &facts {
             Some(f) => (
-                "gguf-header",
+                header_basis,
                 fit_facts::verdict(f.resident_bytes, f.kv_bytes_per_token, ctx, avail),
                 serde_json::json!({
                     "arch": f.arch,

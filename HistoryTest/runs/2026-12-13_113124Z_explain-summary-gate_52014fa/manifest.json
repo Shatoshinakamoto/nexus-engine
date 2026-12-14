@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "19265f8b54c1bd68287dc153bbc5cef17ebceaa4d531b21e395a66efa0e5568c",
+   "size": 2196
+  },
+  "artifacts/out/5391c739.json": {
+   "sha256": "1ad032ff8dcbc0da2fc257ecf8e326f60c32b114ad598b695b07ddb9384466c1",
+   "size": 96061
+  },
+  "artifacts/out/8a7053be.json": {
+   "sha256": "d09fb69797dc403c4a3c80cd7daa9ee2ec9c93d565a014b43e75919966bf1d4f",
+   "size": 70841
+  },
+  "command.txt": {
+   "sha256": "9b7c0b5ee2b3e6ecda70f27b23ac487cf6f170e707e92046f9dff57aa2b6c0ba",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "863f50912d473c5deb5533a15cef9a563c360cb7fe408efe9dbd2a9aabb9a052",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "b1b9d1cb0bdb79d2397b6daab9805b2e18d2b3905b149f53b2cef6dc2d3de11a",
+   "size": 1431
+  },
+  "projects/input/gate.sh": {
+   "sha256": "0cf95399c1a979d54bef7b2e9100c241e7edbbb9242b9e1e7aaba9a1bfb7e812",
+   "size": 570
+  },
+  "projects/input/score.py": {
+   "sha256": "6b8ae07d87376923cf63f7c286a8b79281c5ccc3eb93cf2e7d879fb3fca72115",
+   "size": 4548
+  },
+  "results/summary.txt": {
+   "sha256": "b9ff966ebbd5e343146c8211e06e781fa4a3a259b9888254fdcb1b035ad55770",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0e6d00f3003f6f7f4d5bedd98f3f3445d56ae099aafa97444ca27f2c5d46261",
+  "run_id": "2026-12-13_102712Z_runtime_8a7053b"
+ },
+ "run": {
+  "area": "explain-summary-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "52014fa36d66a7ce2967d3f58af02d207f7a0e19",
+  "count_unit": "",
+  "date_utc": "2026-12-13T11:31:24Z",
+  "dirty": true,
+  "duration_s": 4760.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_113124Z_explain-summary-gate_52014fa",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/out/8a7053be.json": {
+    "username": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-135 plain-English summaries: held-out gate (7B local model)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

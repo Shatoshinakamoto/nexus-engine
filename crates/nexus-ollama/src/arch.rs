@@ -147,6 +147,11 @@ pub struct ArchVariant {
     /// YaRN `beta_fast` / `beta_slow` (defaults 32 and 1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rope_yarn_beta: Option<(f32, f32)>,
+    /// Llama-4 style attention temperature (Ministral 3 / `mistral3`, PRC-18b; llama.cpp `attention.temperature_scale`,
+    /// Hugging Face `llama_4_scaling_beta`): `(beta, floor)` scales every query at rotary position `p` by
+    /// `1 + beta * ln(1 + floor(p / floor))`, so it is 1 for the first `floor` positions (the YaRN original context).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attn_temperature: Option<(f32, usize)>,
     /// Expert MLP activation when it is not SwiGLU. Only `"swiglu_oai"` (gpt-oss) is defined:
     /// `g = min(gate, limit)`, `u = clamp(up, -limit, limit)`, `out = g * sigmoid(alpha * g) * (u + 1)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -208,6 +213,11 @@ pub struct ArchVariant {
     /// column. `None` for ordinary RoPE.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mrope_sections: Option<[usize; 3]>,
+    /// Interleaved M-RoPE (Qwen3-VL, llama.cpp `IMROPE`, Hugging Face `apply_interleaved_mrope`, PRC-18): rotary pair
+    /// `i` takes the height position when `i % 3 == 1 && i < 3 * h`, the width position when `i % 3 == 2 &&
+    /// i < 3 * w`, and the temporal one otherwise, instead of contiguous sections.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mrope_interleaved: bool,
     /// Multiplies the shared expert's output by `sigmoid(w . x)` with the layer's `shared.gate_inp` vector
     /// (Qwen2-MoE / Qwen3.5-MoE `shared_expert_gate`). Read per layer from the tensor, so only documented here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -223,6 +233,43 @@ pub struct ArchVariant {
     /// (llama.cpp `kv_source`, Hugging Face `kv_sharing_modes`). `None` when every layer keeps its own cache.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kv_shared_from: Option<usize>,
+    /// Gemma 3n alternating updates (AltUp) with Laurel blocks and Gaussian top-k activation sparsity (PRC-21b,
+    /// llama.cpp `gemma3n`, Hugging Face `Gemma3nTextModel`). `None` for every other model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub altup: Option<AltUpSpec>,
+}
+
+/// Geometry of Gemma 3n's alternating updates (Baykal et al. 2023, "Alternating Updates for Efficient Transformers";
+/// Hugging Face `Gemma3nTextAltUp`, llama.cpp `llm_build_gemma3n_iswa`).
+///
+/// The residual stream is widened to `inputs` copies of the hidden vector. Each layer runs attention and the FFN on
+/// the `active` copy only (after a learned 4x4 "predict" mix of all copies) and then spreads the change to every copy
+/// ("correct"). Every layer also has a Laurel block (a rank-`r` residual branch beside attention, `laurel_l` /
+/// `laurel_r` / `laurel_post_norm`). Layers whose `sparsity` entry is non-zero keep only the FFN gate activations
+/// above `mean + sparsity * std` (Gaussian top-k; the entry is the standard-normal quantile of the target sparsity).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AltUpSpec {
+    /// Number of residual copies (`altup.num_inputs`, 4 in every released Gemma 3n).
+    pub inputs: usize,
+    /// The copy that runs through attention and the FFN (`altup.active_idx`, 0).
+    pub active: usize,
+    /// Per layer: standard-deviation multiplier of the Gaussian top-k gate (`activation_sparsity_scale`, the
+    /// standard-normal quantile of the target sparsity); `None` = dense (llama.cpp writes `-inf` for sparsity 0).
+    pub sparsity: Vec<Option<f32>>,
+}
+
+impl AltUpSpec {
+    /// `true` when the geometry is bounded and consistent with `layers` (checked at conversion and load).
+    ///
+    /// # Security
+    /// Bounds keep the `inputs * hidden` stream allocation and the `inputs^2` coefficient table small (CWE-400,
+    /// CWE-190); a non-finite multiplier is refused instead of producing NaN activations (CWE-754).
+    pub fn is_valid(&self, layers: usize) -> bool {
+        (2..=8).contains(&self.inputs)
+            && self.active < self.inputs
+            && self.sparsity.len() == layers
+            && self.sparsity.iter().flatten().all(|s| s.is_finite() && (-8.0..=8.0).contains(s))
+    }
 }
 
 /// Geometry of a Gated DeltaNet layer (Yang, Kautz, Hatamizadeh 2024, "Gated Delta Networks"; Qwen3-Next / Qwen3.5).
@@ -408,7 +455,8 @@ pub fn gguf_embedding_spec(gguf: &GgufFile, family: &str, hidden: usize, ctx: us
 /// linear layer, NRT-5). [`VisionSpec::validate`] refuses anything else and any geometry outside fixed bounds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VisionSpec {
-    /// Projector type (`clip.projector_type`): `"gemma3"` or `"idefics3"`.
+    /// Projector type (`clip.projector_type`): one of [`SUPPORTED_VISION_PROJECTORS`]. Pixtral (PRC-18) keeps one
+    /// token per 16 x 16 patch (no merging), so its `tokens_per_image` is the full `(image_size / patch_size)^2` grid.
     pub projector: String,
     /// Square input image side in pixels (Gemma 3: 896).
     pub image_size: usize,
@@ -431,10 +479,21 @@ pub struct VisionSpec {
     pub tokens_per_image: usize,
     /// Text model width the projector outputs.
     pub projection_dim: usize,
+    /// Qwen2.5-VL window attention (PRC-18): every `n`-th block (`(i + 1) % n == 0`) attends over the whole picture,
+    /// the others only inside windows of [`Self::window_tokens`] merged tokens per side (`clip.vision.n_wa_pattern`).
+    /// `None` for every other tower. Serde default keeps older manifests loadable.
+    #[serde(default)]
+    pub window_pattern: Option<usize>,
+    /// Qwen3-VL DeepStack (PRC-18): vision block indices whose output, merged 2 x 2 by its own merger, is added to
+    /// the text model's residual stream after text layer `k` for the `k`-th entry (picture tokens only). Empty for
+    /// every other tower. Serde default keeps older manifests loadable.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deepstack: Vec<usize>,
 }
 
 /// Vision projector types (`clip.projector_type`) with a native implementation.
-pub const SUPPORTED_VISION_PROJECTORS: [&str; 3] = ["gemma3", "idefics3", "qwen2vl_merger"];
+pub const SUPPORTED_VISION_PROJECTORS: [&str; 6] =
+    ["gemma3", "idefics3", "qwen2vl_merger", "qwen2.5vl_merger", "qwen3vl_merger", "pixtral"];
 
 impl VisionSpec {
     /// Side of the square window each soft token covers, in patches (Gemma 3: 4x4 average pool; Idefics3: the
@@ -455,7 +514,13 @@ impl VisionSpec {
     /// resized to multiples of `patch_size * merge` with at most `image_size^2` pixels, and each 2 x 2 patch window
     /// becomes one token). `tokens_per_image` is then the largest count, for a square picture.
     pub fn dynamic_resolution(&self) -> bool {
-        self.projector == "qwen2vl_merger"
+        matches!(self.projector.as_str(), "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger")
+    }
+
+    /// Qwen2.5-VL window side in merged tokens: the 112-pixel attention window (Hugging Face `window_size`, llama.cpp
+    /// default) over 14-pixel patches merged 2 x 2.
+    pub fn window_tokens(&self) -> usize {
+        (112 / self.patch_size.max(1) / 2).max(1)
     }
 
     /// Checks the geometry against fixed bounds so a crafted file cannot request unbounded work or memory
@@ -486,7 +551,24 @@ impl VisionSpec {
             && pooled_side > 0
             && pooled_side * pooled_side == self.tokens_per_image
             && patches_side % pooled_side == 0
-            && self.projection_dim == text_hidden;
+            && self.projection_dim == text_hidden
+            // SECURITY: a window pattern only on the tower that implements it, and within the block count (CWE-20).
+            && match self.window_pattern {
+                None => true,
+                Some(n) => self.projector == "qwen2.5vl_merger" && (1..=self.layers).contains(&n),
+            }
+            // SECURITY: DeepStack layers only on Qwen3-VL, strictly ascending, inside the block count, at most 8
+            // (bounds the extra per-token work in the text model, CWE-400 / CWE-20).
+            && (self.deepstack.is_empty()
+                || (self.projector == "qwen3vl_merger"
+                    && self.deepstack.len() <= 8
+                    && self.deepstack.windows(2).all(|w| w[0] < w[1])
+                    && self.deepstack.iter().all(|&i| i < self.layers)))
+            // SECURITY: Pixtral merges no patches (Pixtral 12B) or 2 x 2 (Mistral 3, PRC-18b) and needs a head width the
+            // axial 2-D rotary split covers (four equal quarters, CWE-20).
+            && (self.projector != "pixtral"
+                || ((pooled_side == patches_side || pooled_side * 2 == patches_side)
+                    && (self.hidden / self.heads) % 4 == 0));
         if !ok {
             return fmt_err("vision encoder geometry is outside the supported bounds");
         }
@@ -496,10 +578,11 @@ impl VisionSpec {
 
 /// Geometry of a Whisper-style audio encoder plus its projector into the text model (NRT-8), read from a llama.cpp
 /// `clip` GGUF with `clip.has_audio_encoder` (Voxtral: 128 mel bins, 32 blocks 1280 wide, 4-frame stacking into a
-/// two-layer MLP to the text width).
+/// two-layer MLP to the text width; Qwen2-Audio `qwen2a` (PRC-21): the same encoder, a stride-2 average pool before
+/// the final LayerNorm and one linear layer with bias to the text width).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AudioSpec {
-    /// Projector type (`clip.projector_type`): `"voxtral"`.
+    /// Projector type (`clip.projector_type`): `"voxtral"` or `"qwen2a"`.
     pub projector: String,
     /// Log-mel bins per frame (128).
     pub n_mels: usize,
@@ -515,14 +598,15 @@ pub struct AudioSpec {
     pub eps: f32,
     /// Encoder frames per window after the stride-2 convolution (1500 for a 30 s Whisper window).
     pub max_positions: usize,
-    /// Consecutive encoder frames concatenated into one soft token (`clip.audio.projector.stack_factor`, 4).
+    /// Consecutive encoder frames that become one soft token: concatenated for Voxtral
+    /// (`clip.audio.projector.stack_factor`, 4), averaged for Qwen2-Audio (the fixed stride-2 pool, 2).
     pub stack_factor: usize,
     /// Text model width the projector outputs.
     pub projection_dim: usize,
 }
 
 /// Audio projector types (`clip.projector_type`) with a native implementation (NRT-8).
-pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 1] = ["voxtral"];
+pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 3] = ["voxtral", "qwen2a", "gemma3na"];
 
 impl AudioSpec {
     /// Soft tokens one 30 s window becomes (Voxtral: 1500 / 4 = 375).
@@ -549,11 +633,19 @@ impl AudioSpec {
             && (1..=64).contains(&self.layers)
             && self.eps.is_finite()
             && self.eps > 0.0
-            // Whisper windows: 30 s of 10 ms frames, halved by the stride-2 convolution.
-            && self.max_positions == 1500
             && (1..=16).contains(&self.stack_factor)
-            && self.max_positions % self.stack_factor == 0
-            && self.projection_dim == text_hidden;
+            && self.projection_dim == text_hidden
+            && if self.projector == "gemma3na" {
+                // PRC-21b Gemma 3n USM: one clip of at most 30 s, 2997 mel frames quartered by two stride-2
+                // convolutions to 750, every 4th kept (188 soft tokens; 750 is not a multiple of 4).
+                self.max_positions == 750 && self.stack_factor == 4
+            } else {
+                // Whisper windows: 30 s of 10 ms frames, halved by the stride-2 convolution.
+                self.max_positions == 1500
+                    // Qwen2-Audio's pool is fixed at stride 2 (Hugging Face `AvgPool1d(2, 2)`).
+                    && (self.projector != "qwen2a" || self.stack_factor == 2)
+                    && self.max_positions % self.stack_factor == 0
+            };
         if !ok {
             return fmt_err("audio encoder geometry is outside the supported bounds");
         }
@@ -894,6 +986,16 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "inp_gate.weight" => Some((format!("layers.{idx}.ple.gate.weight"), "ple_gate".into())),
         "proj.weight" => Some((format!("layers.{idx}.ple.proj.weight"), "ple_proj".into())),
         "post_norm.weight" => Some((format!("layers.{idx}.ple.post_norm.weight"), "ple_post_norm".into())),
+        // Gemma 3n (PRC-21b): AltUp predict/correct coefficients, router and its norm, correction scale, and the
+        // Laurel low-rank residual branch.
+        "altup_correct_coef.weight" => Some((format!("layers.{idx}.altup.correct_coef.weight"), "altup_correct_coef".into())),
+        "altup_correct_scale.weight" => Some((format!("layers.{idx}.altup.correct_scale.weight"), "altup_correct_scale".into())),
+        "altup_predict_coef.weight" => Some((format!("layers.{idx}.altup.predict_coef.weight"), "altup_predict_coef".into())),
+        "altup_router.weight" => Some((format!("layers.{idx}.altup.router.weight"), "altup_router".into())),
+        "altup_router_norm.weight" => Some((format!("layers.{idx}.altup.router_norm.weight"), "altup_router_norm".into())),
+        "laurel_l.weight" => Some((format!("layers.{idx}.laurel.l.weight"), "laurel_l".into())),
+        "laurel_r.weight" => Some((format!("layers.{idx}.laurel.r.weight"), "laurel_r".into())),
+        "laurel_post_norm.weight" => Some((format!("layers.{idx}.laurel.post_norm.weight"), "laurel_post_norm".into())),
         // Gemma 4 26B-A4B MoE (NRT-3): router input scale, per-expert output scale, and the norms around the dense
         // MLP (`post_ffn_norm_1`) and the expert block (`pre_ffn_norm_2`, `post_ffn_norm_2`).
         "ffn_gate_inp.scale" => Some((format!("layers.{idx}.moe.router.scale"), "router_scale".into())),
@@ -1359,6 +1461,8 @@ fn gguf_rope_interleaved(family: &str) -> bool {
             | "gemma2"
             | "gemma3"
             | "gemma4"
+            // Gemma 3n (PRC-21b): llama.cpp NEOX rope type, Hugging Face `rotate_half`.
+            | "gemma3n"
             | "phi3"
             | "gpt-oss"
             // Qwen3.5: llama.cpp IMROPE; with one position per text token every section sees the same position, so
@@ -1686,6 +1790,68 @@ fn gguf_variant(
                 }
             }
         }
+        "gemma3n" => {
+            // Gemma 3n (PRC-21b; llama.cpp `llama_model_gemma3n`, Hugging Face `Gemma3nTextModel`): embedding times
+            // sqrt(hidden), GeGLU, sandwich norms (stored as raw weights, no `1 +`), attention scale 1.0 with Q/K norms
+            // and a weightless V norm, 4 sliding + 1 global layer per period (`sliding_window_pattern` array), RoPE base
+            // 10 000 on sliding layers, per-layer embeddings, KV-shared final layers, AltUp streams with Laurel blocks,
+            // Gaussian top-k sparsity on the first FFNs, and a final logit soft-cap of 30 (llama.cpp's default: the
+            // GGUF does not store it).
+            let ple = u("embedding_length_per_layer_input").unwrap_or(0);
+            // SECURITY: bounded widths and the model-level tensors present (CWE-20, CWE-754); shapes are checked again
+            // when the engine loads.
+            if ple == 0 || ple > 4096 {
+                return fmt_err("Gemma 3n per-layer embedding width missing or out of range");
+            }
+            for t in [
+                "per_layer_token_embd.weight",
+                "per_layer_model_proj.weight",
+                "per_layer_proj_norm.weight",
+                "altup_proj.weight",
+                "altup_unembd_proj.weight",
+            ] {
+                if !gguf.tensors.iter().any(|x| x.name == t) {
+                    return fmt_err(format!("Gemma 3n file without '{t}'"));
+                }
+            }
+            v.ple_dim = Some(ple);
+            // `shared_kv_layers` is written as a float by llama.cpp's converter (10.0); accept an exact integer only.
+            let shared = gguf
+                .get_meta(&key("attention.shared_kv_layers"))
+                .and_then(|x| x.as_usize().or_else(|| x.as_f32().filter(|f| f.fract() == 0.0 && *f >= 0.0).map(|f| f as usize)))
+                .unwrap_or(0);
+            if shared > 0 {
+                let Some(first) = blocks.checked_sub(shared).filter(|&n| n >= 2) else {
+                    return fmt_err("Gemma 3n shared_kv_layers leaves fewer than two layers with their own K/V");
+                };
+                v.kv_shared_from = Some(first);
+            }
+            let pattern = gemma4_sliding_pattern(gguf, family, blocks)?;
+            let inputs = u("altup.num_inputs").unwrap_or(4);
+            let active = u("altup.active_idx").unwrap_or(0);
+            // `-inf` (the quantile of sparsity 0) marks a dense layer; any other non-finite value is refused below.
+            let sparsity: Vec<Option<f32>> = match gguf.get_meta(&key("activation_sparsity_scale")) {
+                Some(crate::gguf::GgufValue::Array(items)) => items
+                    .iter()
+                    .filter_map(|x| x.as_f32())
+                    .map(|m| if m == f32::NEG_INFINITY { None } else { Some(m) })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let spec = AltUpSpec { inputs, active, sparsity };
+            if !spec.is_valid(blocks) {
+                return fmt_err("Gemma 3n AltUp / activation-sparsity metadata is missing or out of range");
+            }
+            v.altup = Some(spec);
+            v.embed_scale = Some((hidden as f32).sqrt());
+            v.ffn_activation = Some("gelu_tanh".into());
+            v.final_softcap = Some(f("final_logit_softcapping").filter(|x| *x > 0.0).unwrap_or(30.0));
+            v.attn_scale = Some(1.0);
+            v.v_norm = true;
+            v.sliding_window = window;
+            v.sliding_window_pattern = window.map(|_| pattern);
+            v.rope_theta_local = window.map(|_| f("rope.freq_base_swa").unwrap_or(10_000.0));
+        }
         "gemma4" => {
             // Gemma 4 dense (llama.cpp `llama_model_gemma4`): embedding times sqrt(hidden), GeGLU, sandwich norms,
             // attention scale 1.0 with Q/K norms and a weightless V norm, sliding layers of `key_length_swa` heads
@@ -1768,7 +1934,9 @@ fn gguf_variant(
         "mamba2" => {
             v.ssm_groups = Some(u("ssm.group_count").unwrap_or(1));
         }
-        "qwen2vl" | "qwen25vl" => {
+        "qwen2vl" | "qwen25vl" | "qwen3vl" => {
+            // Qwen3-VL (PRC-18): the same sections, assigned to rotary pairs interleaved (llama.cpp IMROPE).
+            v.mrope_interleaved = family == "qwen3vl";
             // Qwen2-VL / Qwen2.5-VL text model (llama.cpp `build_qwen2vl`): Qwen2 with M-RoPE. The sections count
             // rotary pairs; they must cover exactly the rotated half of the head (NRT-5).
             let secs: Vec<usize> = gguf
@@ -1851,6 +2019,18 @@ fn gguf_variant(
             // The rotary size describes the rotary part only; the engine reads it from `mla`.
             v.rope_dim = None;
         }
+        "qwen2moe" => {
+            // Qwen1.5-MoE / Qwen2-MoE (llama.cpp `build_qwen2moe`, Hugging Face `norm_topk_prob = false`): softmax
+            // routing WITHOUT renormalising the chosen weights, unlike the default top-k rule (fixed 2026-12-12,
+            // PRC-22; before, the engine renormalised and computed a different model).
+            v.moe_routing = Some(MoeRouting {
+                gating: "softmax".into(),
+                norm_topk: false,
+                scale: f("expert_weights_scale").filter(|x| x.is_finite() && *x > 0.0).unwrap_or(1.0),
+                groups: None,
+            });
+            v.shared_expert_gated = gguf.tensors.iter().any(|t| t.name.ends_with(".ffn_gate_inp_shexp.weight"));
+        }
         "granite" | "granitemoe" => {
             // Granite 3: four scalars (llama.cpp `build_granite`): embedding times `embedding_scale`, attention score
             // scale `attention.scale`, each branch output times `residual_scale`, logits divided by `logit_scale`.
@@ -1869,16 +2049,32 @@ fn gguf_variant(
                 if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 1.0) {
                     v.rope_yarn_factor = Some(factor);
                     v.rope_original_ctx = u("rope.scaling.original_context_length").filter(|&n| n > 0);
-                    let beta_fast = f("rope.scaling.beta_fast").filter(|x| x.is_finite() && *x > 0.0);
-                    let beta_slow = f("rope.scaling.beta_slow").filter(|x| x.is_finite() && *x > 0.0);
+                    // llama.cpp writes `yarn_beta_fast` / `yarn_beta_slow` (mistral3); older files `beta_fast`.
+                    let beta = |k: &str| {
+                        f(&format!("rope.scaling.yarn_{k}"))
+                            .or_else(|| f(&format!("rope.scaling.{k}")))
+                            .filter(|x| x.is_finite() && *x > 0.0)
+                    };
+                    let (beta_fast, beta_slow) = (beta("beta_fast"), beta("beta_slow"));
                     if beta_fast.is_some() || beta_slow.is_some() {
                         v.rope_yarn_beta = Some((beta_fast.unwrap_or(32.0), beta_slow.unwrap_or(1.0)));
                     }
-                    v.rope_attn_factor = yarn_attn_correction(
-                        factor,
-                        f("rope.scaling.mscale"),
-                        f("rope.scaling.mscale_all_dim"),
-                    );
+                    // PRC-18b: llama.cpp stores Hugging Face's `mscale_all_dim` as `yarn_log_multiplier` (with
+                    // `mscale` assumed 1, `llama_model::get_yarn_attn_factor`); Ministral 3 has both at 1, so its
+                    // cos/sin keep magnitude 1.
+                    let log_mul = f("rope.scaling.yarn_log_multiplier").filter(|x| x.is_finite() && *x >= 0.0);
+                    let (mscale, mscale_all) = match (f("rope.scaling.mscale"), f("rope.scaling.mscale_all_dim"), log_mul) {
+                        (None, None, Some(m)) => (Some(1.0), Some(m)),
+                        (a, b, _) => (a, b),
+                    };
+                    v.rope_attn_factor = yarn_attn_correction(factor, mscale, mscale_all);
+                    // Llama-4 style attention temperature (PRC-18b), counted in original-context windows.
+                    if let (Some(beta), Some(floor)) = (
+                        f("attention.temperature_scale").filter(|x| x.is_finite() && *x > 0.0 && *x <= 10.0),
+                        v.rope_original_ctx,
+                    ) {
+                        v.attn_temperature = Some((beta, floor));
+                    }
                 }
             }
         }
@@ -2116,10 +2312,27 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let mut packed_counts = BTreeMap::<usize, usize>::new();
 
     let geometry = fused_geometry_gguf(gguf);
+    // PRC-21b: llama.cpp's Gemma 3n conversion keeps K/V weights in the KV-shared layers although those layers read
+    // an earlier layer's cache (Hugging Face ignores them on load). They are left out of the layer roles so the
+    // engine's shared-KV check (no K/V in a shared layer) holds and no unused projection runs.
+    let gemma3n_shared_from = (family == "gemma3n")
+        .then(|| {
+            let shared = gguf.get_meta(&format!("{family}.attention.shared_kv_layers")).and_then(|x| {
+                x.as_usize().or_else(|| x.as_f32().filter(|f| f.fract() == 0.0 && *f >= 0.0).map(|f| f as usize))
+            })?;
+            meta_usize("block_count")?.checked_sub(shared).filter(|_| shared > 0)
+        })
+        .flatten();
     for t in &gguf.tensors {
         // Multi-token-prediction (`nextn`) blocks are a draft head, not part of the forward pass: left out whole.
         if gguf_block_index(&t.name).is_some_and(|i| i >= main_layers) {
             continue;
+        }
+        if let (Some(first), Some(i)) = (gemma3n_shared_from, gguf_block_index(&t.name)) {
+            let tail = t.name.splitn(3, '.').nth(2).unwrap_or("");
+            if i >= first && matches!(tail, "attn_k.weight" | "attn_v.weight" | "attn_k_norm.weight") {
+                continue;
+            }
         }
         if let Some(why) = unsupported_tensor_reason(&t.name) {
             return Err(Error::Unsupported(format!(
@@ -2813,6 +3026,23 @@ mod packed_expert_tests {
             ["blk.0.inp_gate.weight", "blk.0.proj.weight", "blk.0.post_norm.weight"].into_iter()
         )
         .is_ok());
+    }
+
+    /// PRC-21b: the Gemma 3n AltUp geometry check accepts the released layout (4 copies, 10 sparse + 20 dense
+    /// layers) and refuses out-of-range values (CWE-400, CWE-754).
+    #[test]
+    fn altup_spec_bounds() {
+        use super::AltUpSpec;
+        let mut sparsity = vec![Some(1.6448534f32); 10];
+        sparsity.extend(vec![None; 20]);
+        let ok = AltUpSpec { inputs: 4, active: 0, sparsity };
+        assert!(ok.is_valid(30));
+        assert!(!ok.is_valid(29), "one entry per layer");
+        assert!(!AltUpSpec { inputs: 4, active: 4, ..ok.clone() }.is_valid(30), "active copy inside the copies");
+        assert!(!AltUpSpec { inputs: 64, ..ok.clone() }.is_valid(30), "bounded copy count");
+        let mut nan = ok.clone();
+        nan.sparsity[0] = Some(f32::NAN);
+        assert!(!nan.is_valid(30), "non-finite multiplier");
     }
 
     #[test]

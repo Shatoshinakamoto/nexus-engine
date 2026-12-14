@@ -19,7 +19,10 @@
 //! - CWE-400: connect and total timeouts; body streamed with a byte cap (`too_large`); a
 //!   Content-Length over the cap is refused before reading.
 //! - Media-type allow-list: HTML, XHTML, plain text, Markdown only (`bad_content_type`); nothing
-//!   executable or binary is read.
+//!   executable or binary is read. NTI-71: with `Purpose::PageOrDocument` (only when the learner has a
+//!   converter hook and `learn_documents` is on) office files, PDFs and e-books are also accepted by an
+//!   explicit media-type allow-list ([`document_label`]) and returned as raw bytes for the isolated
+//!   converter, capped at `max_document_bytes`; they are never parsed here.
 //! - CWE-209: every failure is a fixed code; server text never reaches errors or logs.
 //!
 //! Dependencies: reqwest (rustls), url, tokio.
@@ -49,6 +52,40 @@ pub enum Purpose {
     Robots,
     /// A sitemap (XML or text).
     Sitemap,
+    /// A page, or an office file / PDF / e-book for the converter hook (NTI-71).
+    PageOrDocument,
+}
+
+/// The converter format label for a response's media type (NTI-71), or `None` when it is not a document type.
+/// `application/octet-stream` (and an empty type) is accepted only when the link's file extension names a
+/// document format, because many file servers send that generic type for downloads.
+///
+/// Security: an allow-list (CWE-183); executables, archives and media stay refused.
+pub fn document_label(ctype: &str, url: &Url) -> Option<&'static str> {
+    let by_type = match ctype {
+        "application/pdf" => Some("pdf"),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => Some("docx"),
+        "application/vnd.ms-word.document.macroenabled.12" => Some("docm"),
+        "application/msword" => Some("doc"),
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation" => Some("pptx"),
+        "application/vnd.ms-powerpoint" => Some("ppt"),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => Some("xlsx"),
+        "application/vnd.ms-excel" => Some("xls"),
+        "application/vnd.oasis.opendocument.text" => Some("odt"),
+        "application/vnd.oasis.opendocument.spreadsheet" => Some("ods"),
+        "application/vnd.oasis.opendocument.presentation" => Some("odp"),
+        "application/epub+zip" => Some("epub"),
+        "application/rtf" | "text/rtf" => Some("rtf"),
+        "text/csv" => Some("csv"),
+        _ => None,
+    };
+    if by_type.is_some() {
+        return by_type;
+    }
+    if ctype.is_empty() || ctype == "application/octet-stream" || ctype == "binary/octet-stream" {
+        return nexus_catdb::docs::label_for_name(url.path());
+    }
+    None
 }
 
 /// A successful response (2xx or 304).
@@ -60,8 +97,12 @@ pub struct Fetched {
     pub final_url: Url,
     /// Lowercase media type without parameters (empty for 304).
     pub content_type: String,
-    /// Body as UTF-8 (lossy); empty for 304.
+    /// Body as UTF-8 (lossy); empty for 304 and for a document (see `raw`).
     pub body: String,
+    /// NTI-71: the converter format label when the response is a document (`PageOrDocument` only).
+    pub doc_label: Option<&'static str>,
+    /// NTI-71: a document's raw bytes (at most `max_document_bytes`), for the converter hook; empty otherwise.
+    pub raw: Vec<u8>,
     /// Bytes read from the network (body only).
     pub bytes: u64,
     /// `ETag` header, if any (capped at 256 bytes).
@@ -144,6 +185,12 @@ pub async fn fetch(
                 }
                 Purpose::Robots => "text/plain",
                 Purpose::Sitemap => "application/xml,text/xml,text/plain;q=0.8",
+                Purpose::PageOrDocument => {
+                    "text/html,application/xhtml+xml,text/plain;q=0.9,text/markdown;q=0.9,application/pdf;q=0.8,\
+                     application/vnd.openxmlformats-officedocument.*;q=0.8,application/vnd.oasis.opendocument.*;q=0.8,\
+                     application/epub+zip;q=0.8,application/msword;q=0.7,application/vnd.ms-excel;q=0.7,\
+                     application/vnd.ms-powerpoint;q=0.7,application/rtf;q=0.7,text/csv;q=0.7"
+                }
             },
         );
         if let Some(e) = etag {
@@ -185,6 +232,8 @@ pub async fn fetch(
                 final_url: checked,
                 content_type: String::new(),
                 body: String::new(),
+                doc_label: None,
+                raw: Vec::new(),
                 bytes: 0,
                 etag: etag_v.or_else(|| etag.map(str::to_string)),
                 last_modified: lm_v.or_else(|| last_modified.map(str::to_string)),
@@ -213,15 +262,22 @@ pub async fn fetch(
             .unwrap_or("")
             .trim()
             .to_ascii_lowercase();
+        let page_type = matches!(
+            ctype.as_str(),
+            "text/html"
+                | "application/xhtml+xml"
+                | "text/plain"
+                | "text/markdown"
+                | "text/x-markdown"
+        );
+        // NTI-71: a document type is only ever accepted for PageOrDocument (converter present, switch on).
+        let doc_label = match purpose {
+            Purpose::PageOrDocument if !page_type => document_label(&ctype, &checked),
+            _ => None,
+        };
         let ok_type = match purpose {
-            Purpose::Page => matches!(
-                ctype.as_str(),
-                "text/html"
-                    | "application/xhtml+xml"
-                    | "text/plain"
-                    | "text/markdown"
-                    | "text/x-markdown"
-            ),
+            Purpose::Page => page_type,
+            Purpose::PageOrDocument => page_type || doc_label.is_some(),
             // robots.txt is often served with a wrong type; any text/* or missing type is read.
             Purpose::Robots => ctype.is_empty() || ctype.starts_with("text/"),
             // Gzip sitemaps are not read (no decompressor: no zip-bomb surface).
@@ -240,7 +296,8 @@ pub async fn fetch(
             });
         }
         let cap = match purpose {
-            Purpose::Page => cfg.max_page_bytes,
+            Purpose::PageOrDocument if doc_label.is_some() => cfg.max_document_bytes,
+            Purpose::Page | Purpose::PageOrDocument => cfg.max_page_bytes,
             Purpose::Robots => crate::robots::MAX_ROBOTS_BYTES as u64,
             Purpose::Sitemap => crate::sitemap::MAX_SITEMAP_BYTES,
         };
@@ -289,11 +346,19 @@ pub async fn fetch(
             }
         }
         let bytes = body.len() as u64;
+        // A document keeps its raw bytes for the converter; its text body stays empty until conversion.
+        let (text, raw) = if doc_label.is_some() {
+            (String::new(), body)
+        } else {
+            (String::from_utf8_lossy(&body).into_owned(), Vec::new())
+        };
         return Ok(Fetched {
             status,
             final_url: checked,
             content_type: ctype,
-            body: String::from_utf8_lossy(&body).into_owned(),
+            body: text,
+            doc_label,
+            raw,
             bytes,
             etag: etag_v,
             last_modified: lm_v,
@@ -310,7 +375,7 @@ fn client_for(
     host: &str,
     addr: std::net::SocketAddr,
 ) -> Result<reqwest::Client, FetchError> {
-    let mut b = reqwest::Client::builder()
+    let mut b = nexus_tls::http_client_builder()
         .user_agent(USER_AGENT)
         // SECURITY: redirects are handled above so each hop is re-checked (CWE-918, CWE-601).
         .redirect(reqwest::redirect::Policy::none())

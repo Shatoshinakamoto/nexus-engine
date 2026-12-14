@@ -1,0 +1,1 @@
+cargo test -p nexus-proxy --test nti10_browser_agent gate -- --ignored --nocapture

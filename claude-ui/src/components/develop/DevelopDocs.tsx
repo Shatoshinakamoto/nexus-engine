@@ -6,7 +6,10 @@
  *          ids, where open tasks can be put on the Develop plan board, and the layout findings; and it runs the
  *          documenter (set up the layout, refresh the docs index, draft the changelog from git, verify project
  *          memory).
- * Inputs: bridge `docs.get` / `docs.act`, the Develop board (to see which roadmap ids are already on the plan),
+ *          "Pack for a model" (NTI-74) runs `nexus pack` on the folder through the app core (`workspace.pack`) and
+ *          offers the text to copy or save (same bytes as the command line); Save opens the native "Save as"
+ *          dialog through `workspace.pack` with `save` (NTI-PC-7).
+ * Inputs: bridge `docs.get` / `docs.act`, `workspace.pack`, the Develop board (to see which roadmap ids are already on the plan),
  *         attached folders (`workspace.list`). Outputs: person actions only.
  * Security: every value renders as React text (no HTML, CWE-79); folder text was cleaned of control/bidi characters
  *           by the core (CWE-117). Only folders the person attached are read; writes need the project's opt-in and
@@ -36,6 +39,9 @@ export default function DevelopDocs(props: DevPanelProps) {
   const [filter, setFilter] = useState<StateFilter>("notDone");
   const [busy, setBusy] = useState(false);
   const [attachPath, setAttachPath] = useState("");
+  const [packSig, setPackSig] = useState(false);
+  const [packXml, setPackXml] = useState(false);
+  const [pack, setPack] = useState<{ text: string; files: number; leftOut: number; tokens: number; redactions: number; bytes: number } | null>(null);
   const pj = props.projectId;
 
   useEffect(() => {
@@ -154,6 +160,54 @@ export default function DevelopDocs(props: DevPanelProps) {
                 docs folder <code>{s.docsDir}</code> · test history <code>{s.historyDir}</code> · summary window {s.summaryDays} days
               </span>
             </div>
+          </Card>
+
+          <Card title="Pack for a model" subtitle="The same file as `nexus pack` on the command line: files .gitignore keeps, secret files left out, secret-looking lines redacted. Nothing leaves this computer.">
+            <div className="row small">
+              <Switch label="Signatures only" checked={packSig} onChange={setPackSig} />
+              <span>Signatures only (declarations and doc comments)</span>
+              <Switch label="XML instead of Markdown" checked={packXml} onChange={setPackXml} />
+              <span>XML</span>
+              <span style={{ flex: 1 }} />
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const r = await bridge.workspace.pack(wsId, { signatures: packSig, format: packXml ? "xml" : "md" });
+                  setBusy(false);
+                  if (r.ok) setPack(r);
+                  else toast("danger", "Pack", r.error);
+                }}
+              >
+                Pack
+              </Button>
+              {pack ? (
+                <>
+                  <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard?.writeText(pack.text).then(() => toast("ok", "Pack", "Copied."))}>
+                    Copy
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={async () => {
+                      // NTI-PC-7: the app core packs again (same bytes) and asks where to save in the native "Save
+                      // as" dialog; the page never names a path and never writes files itself.
+                      const r = await bridge.workspace.savePack(wsId, { signatures: packSig, format: packXml ? "xml" : "md" });
+                      if (!r.ok) toast("danger", "Pack", r.error);
+                      else if (!r.cancelled) toast("ok", "Pack", `Saved as ${r.saved}.`);
+                    }}
+                  >
+                    Save…
+                  </Button>
+                </>
+              ) : null}
+            </div>
+            {pack ? (
+              <div className="small muted">
+                {pack.files} files · {pack.leftOut} left out · {pack.redactions} redactions · about {pack.tokens.toLocaleString()} tokens · {(pack.bytes / 1024).toFixed(0)} KiB
+              </div>
+            ) : null}
           </Card>
 
           <Card title={`Summary: ${sum.title}`} subtitle={`${sum.about || "No description in README."} Built from the folder's own files; no model wrote it.`}>

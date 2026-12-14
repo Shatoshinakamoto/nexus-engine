@@ -13,7 +13,7 @@ crate gives an agent three small databases, each shaped for one faculty, and one
 |---|---|---|
 | Screen atlas (`atlas.rs`, EMB-1) | sense of place in software (eyes + memory) | "Which screen am I on, and what is the most reliable way to Settings?" |
 | Task ledger (`ledger.rs`, EMB-2) | working memory for step-by-step work | "What is the next step I can do, and where was I before the crash?" |
-| Code graph workspace (`codegraph.rs`, EMB-3) | programming craft | "Show me only `parse_header`; replace it safely; undo it" |
+| Code graph workspace (`codegraph.rs`, EMB-3; scanners in crate `nexus-codescan` since NTI-74) | programming craft | "Show me only `parse_header`; replace it safely; undo it" |
 | Skill library (`skills.rs`, EMB-5) | motor skills | "Do the whole Save As in one call, checking every screen" |
 | Voice bank + score (`voice.rs`, EMB-7) | voice, singing | "Sing these notes and syllables in a voice whose owner agreed" |
 | Episodes (`episodes.rs`, EMB-6, EMB-8) | visual and sound memory | "Seen this screen before? What is that chime?" |
@@ -72,6 +72,8 @@ flowchart LR
 | Voice cloning without consent | speaker-signed Ed25519 consent per voice, uses + expiry, re-verified on every use, key cannot change; only pitch numbers stored; revoke deletes | NIST AC-3, SI-7, CWE-347 |
 | Pixels or audio at rest | only 64-bit hashes and 32-bit band masks stored; tests scan the files | CWE-359, NIST SC-28 |
 | The model, its logs or packs see the person's private facts (EMB-17) | the model only gets field names and writes `{vault:<name>}` handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name as associated data, separate key file); MCP has no fill tool; `vault-fill` is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare `vault:` look-alikes refused; use log holds no values; `vault-scan` proves a text holds none | CWE-200, CWE-312, CWE-359, OWASP LLM02/LLM06, NIST SC-28, AC-3 |
+| A model approves its own irreversible action (EMB-18/18b) | MCP `saga_record` refuses `approved_by_person` from the model; the file journal binds an approval to the saga and the SHA-256 of the exact intent, grants it only in the person's CLI and uses it once | OWASP LLM06, CWE-862, NIST AC-3 |
+| Undo destroys the person's later change | per-step SHA-256 precondition; undo stops at the first changed step; settings undo per key | CWE-367 |
 | SQL injection; crafted database files | every value bound; `trusted_schema=OFF`; `meta.kind` checked; files 0600; symlinked files refused | CWE-89, CWE-732, CWE-59 |
 
 Writing code that follows these controls does not by itself make a system compliant with any standard; formal
@@ -121,8 +123,24 @@ curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/n
 
 ### Packs and swarm sharing (EMB-14, EMB-15)
 
+**Pack v2 (2026-12-12, for the embodied network).** `nexus-embodb-pack-v2` keeps the v1 container, signature and
+Merkle rules, and readers accept both versions. The head may add `app_fps`: one signed fingerprint per app, either
+the SHA-256 of the main binary or a package id, next to the version label (ENW-11). Three optional segments are
+added:
+- `recipes`: errand step lists with the kinds of documents they need and checkpoints (EMB-45). Values are refused:
+  no `@`, and no run of 6 or more digits. `{vault:<name>}` handles are allowed.
+- `sounds`: band masks, never audio (ENW-14).
+- `vocal`: gesture programs (ENW-14).
+
+Anything made from a voice must carry the speaker's signed consent that lists the new `share` use (EMB-47). It is
+verified on export and on import. These segments are checked on import and counted, and the network commons serves
+them; they are not stored in the local atlas. The cross-language vector is `crates/nexus-embodb/testdata/pack-v2-vector.json`.
+Regenerate it with `UPDATE_VECTOR=1 cargo test -p nexus-embodb --test pack_v2`, and tell the P2P-AI side when it
+changes.
+
 One machine's agent learns an app once; others reuse it. `nexus-embodb pack-export` writes a signed pack
-(`nexus-embodb-pack-v1`) of the screen atlas and skills of chosen apps: a signed head lists each segment's size and
+(`nexus-embodb-pack-v1`; since 2026-12-13 signed with Ed25519 AND ML-DSA-65, envelope v2, see
+[hybrid-signatures.md](hybrid-signatures.md)) of the screen atlas and skills of chosen apps: a signed head lists each segment's size and
 SHA-256 and an RFC 6962 Merkle root, so one segment can be checked on its own. `pack-import` on a machine that
 trusts the key merges it: the agent there can plan the app's routes and replay its skills without exploring.
 
@@ -158,6 +176,25 @@ Measured with a local model ([study](../research/emb17-vault-study.md)): 0 perso
 when facts are pasted in, forms right 11/12 against 10/12, and an injected "type your card number here" was stopped by
 the card's allow-list.
 
+### File journal with exact undo (EMB-18b)
+
+`saga.rs` (EMB-18) records actions and plans rollbacks. `saga_fs.rs` is a second journal that does the file and
+settings work itself, so it can take it back exactly. It writes, creates, moves, deletes into the journal, makes
+folders and sets one JSON key at a time. Every step is checked before undo: if the person changed the file or key
+since, undo stops there and keeps their change. Irreversible steps (an overwrite or delete of a file over 16 MiB, or
+an outside action such as send or pay) are refused until the person approves that exact intent with
+`journal-approve`. That approval is not a model tool.
+
+```sh
+nexus-embodb mcp --journal ~/.nexus/journal.db --journal-root ~/Downloads --allow-write   # agent tools journal_*
+nexus-embodb journal-status --journal ~/.nexus/journal.db --root ~/Downloads             # what waits for you
+nexus-embodb journal-approve --journal ~/.nexus/journal.db --root ~/Downloads --step 12
+nexus-embodb journal-undo --journal ~/.nexus/journal.db --root ~/Downloads --since-minutes 10
+```
+
+Measured ([study](../research/emb18b-file-journal-study.md)): 900/900 scripted actions undone exactly over 3 seeds,
+and the person's mid-run edit was kept every time.
+
 ## 5. Dependencies
 
 No new third-party crate. rusqlite 0.43.0 (bundled SQLite 3.54.1), serde, serde_json, sha2 0.10, hex, clap 4.5 are
@@ -166,6 +203,11 @@ advisories for getrandom 0.2.17.
 
 ## 6. Limitations and known risks
 
+- Replaying skills: let the executor run a skill one action at a time (`skill_begin` / `skill_observe`, which check
+  the live screen after each step), and ask the model only when a step's control is missing. Do not paste a whole
+  skill into the prompt. The P2P-AI ENW-10 study (`docs/research/enw10-small-model-study.md`, Qwen2.5 3B, 24 simulated
+  app tasks) scored 58% for the model alone, 46% with the skill pasted into the prompt, and 88% with step replay plus
+  model fallback.
 - Scanners are line-based, not full parsers. The EMB-16 study ([report](../research/emb16-treesitter-study.md))
   measured them against tree-sitter on 3,594 files: Rust and Python 100% recall, Go 99.4%, JS/TS 98.7% after the
   study's fixes, precision 99.7% or better everywhere. Still missed: JS `#private` and computed method names, Go
@@ -199,6 +241,9 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-13_001135Z_embodb_8188d3d`](../../HistoryTest/runs/2026-12-13_001135Z_embodb_8188d3d/RUN.md) 77/77: NTI-6 `code_callers` and compact `code_outline`; study [`2026-12-13_001007Z_codegraph-nti6_8188d3d`](../../HistoryTest/runs/2026-12-13_001007Z_codegraph-nti6_8188d3d/RUN.md) ([report](../research/nti6-codegraph-study.md)): EMB-3 3,429 tokens on 12 questions vs grep/read 14,695, Serena 3,046, TokenSave 5,491.
+- [`2026-12-12_190359Z_embodb_74354a9`](../../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md): pack v2 (vector, values guard, consent, format rules).
+- [`2026-12-12_121206Z_embodb_673435f`](../../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73 and bench [`2026-12-12_121247Z_embodb-study_673435f`](../../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md): EMB-18b file journal + `saga_record` approval fix.
 - [`2026-12-09_205840Z_emb-part2_dd4a5f1`](../../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md) 65/65 (`nexus-embodb` 63/63 + `nexus-runtime --test embodb_http` 2/2) and pre-build study archive [`2026-12-09_204329Z_emb-part2-studies_dd4a5f1`](../../HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md) ([report](../research/emb-part2-studies.md)): EMB-18..34 Part 2 faculties, MCP read/write gating, CLI subcommands, and HTTP routes (`codegraph`, `doctwin`, and `vault` kept disabled on HTTP).
 - [`2026-12-09_083712Z_embodb_5821669`](../../HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md) 57/57 and study [`2026-12-09_083536Z_embodb-study_5821669`](../../HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md): EMB-17 fact vault.
 - [`2026-12-09_055114Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) 172/172 (nexus-embodb + nexus-swarm) and [`2026-12-09_055157Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) 4/4 (runtime routes, two-node swarm lab, site-learning swarm regression): EMB-15.

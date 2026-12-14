@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "66d1f1c5c7d42b28f4f1cef38d56678445bdac0566626db7feedc81478d3d81f",
+   "size": 1588
+  },
+  "command.txt": {
+   "sha256": "ad585fbf2affd81256b13e1e0d11edf8a548fb59ad50e2be00d6f6f4e49116f2",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "8627f93b474733aed2c0fea657a561afd38be0e0493fa9c09ed1635e1dd9942e",
+   "size": 130
+  },
+  "logs/core-lib.log": {
+   "sha256": "27dc18f56cdb08596716e30452da51b138859e5155abfc82101ef79f039bf3d8",
+   "size": 709
+  },
+  "logs/test.log": {
+   "sha256": "eb625fb142332cdd92ce786f6fdced128d1b51d922dedb78e0f7daf6bf3a567a",
+   "size": 120078
+  },
+  "results/summary.txt": {
+   "sha256": "1ee5e62cd3f9a73c52ec9457fc4cbd8eec3523fae390658c11c2930ce7d81f78",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "66d9453766cef4e81f8f3db8c00f2d9c9aba2b7bfd9b53eb1b2935bf7878cc08",
+  "run_id": "2026-12-13_053620Z_cli-worker-nti112_add432e"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T05:36:21Z",
+  "commit": "add432eb67cebe789cb122892b637f2aafe06f7e",
+  "count_unit": "",
+  "date_utc": "2026-12-13T05:36:21Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_053621Z_claude-rust_add432e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1100,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NTI-112",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-112 claude-rust core lib + claude-ui tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

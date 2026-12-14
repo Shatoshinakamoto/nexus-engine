@@ -1,0 +1,13 @@
+
+running 1 test
+loaded in 0.2 s
+prompt 207 ids, encoder 5.8 s
+log-mel 1097 frames: max |diff| 3.772e-4 (range 11.51)
+189 soft vectors (69 from speech): max |diff| 9.537e-6, range 16.004, worst cosine 1.00000000
+test gemma3n_audio_matches_reference_and_listens has been running for over 60 seconds
+207 positions in 84.9 s
+logits: same argmax 19/19; worst top-16 |diff| 3.996e-3; last position all-vocab 2.822e-5
+"Transcribe this audio clip exactly." -> "And so, my fellow Americans, ask not what your country can do for you. Ask what you can do for your country." (26 tokens, 103.9 s)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 198.47s
+

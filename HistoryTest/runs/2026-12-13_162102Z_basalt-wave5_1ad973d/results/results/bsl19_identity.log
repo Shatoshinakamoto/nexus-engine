@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 2.97s
+     Running tests/bsl19_batch_identity.rs (target/release/deps/bsl19_batch_identity-850067a94e9a3c2c)
+
+running 4 tests
+test real_models_are_batch_invariant ... [nexus-runtime] loaded 'Qwen3.5-0.8B-Q8_0.gguf' directly (gguf-direct): 320 of 320 tensors used in place, 153 MiB transcoded into RAM
+Qwen3.5-0.8B-Q8_0.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+qwen2.5-0.5b-instruct-q4_k_m.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+ok
+test real_models_prefill_chain_matches_token_path ... [nexus-runtime] loaded 'Qwen3.5-0.8B-Q8_0.gguf' directly (gguf-direct): 320 of 320 tensors used in place, 153 MiB transcoded into RAM
+Qwen3.5-0.8B-Q8_0.gguf: 18 prompt positions bit-identical chain vs token path (batched path: true)
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+qwen2.5-0.5b-instruct-q4_k_m.gguf: 18 prompt positions bit-identical chain vs token path (batched path: true)
+ok
+test row_bits_do_not_depend_on_batch_width ... ok
+test synthetic_models_are_batch_invariant ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.58s
+

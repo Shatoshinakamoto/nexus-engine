@@ -80,7 +80,9 @@ async fn fetch_ollama_tags(state: &AppState) -> Result<Value, ProxyError> {
         .get(&upstream_url)
         .send()
         .await
-        .map_err(|_| ProxyError::Upstream("Ollama model catalog service unavailable".to_string()))?;
+        .map_err(|_| {
+            ProxyError::Upstream("Ollama model catalog service unavailable".to_string())
+        })?;
     if !resp.status().is_success() {
         return Err(ProxyError::Upstream(format!(
             "Ollama model catalog service returned HTTP {}",
@@ -332,7 +334,7 @@ mod tests {
             cache: Arc::new(ToolCache::new()),
             failure_memory: Arc::new(FailureMemory::new()),
             verifier: Arc::new(Verifier::new()),
-            http_client: reqwest::Client::new(),
+            http_client: nexus_tls::http_client(),
             mcp_gateway: None,
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),
@@ -422,11 +424,19 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .map(|m| (m["name"].as_str().unwrap().to_string(), m["nexus_upstream"].as_str().unwrap().to_string()))
+            .map(|m| {
+                (
+                    m["name"].as_str().unwrap().to_string(),
+                    m["nexus_upstream"].as_str().unwrap().to_string(),
+                )
+            })
             .collect();
         assert_eq!(
             names,
-            [("gemma3-4b".to_string(), "runtime".to_string()), ("llama3.2:latest".to_string(), "ollama".to_string())]
+            [
+                ("gemma3-4b".to_string(), "runtime".to_string()),
+                ("llama3.2:latest".to_string(), "ollama".to_string())
+            ]
         );
         ol_task.abort();
 

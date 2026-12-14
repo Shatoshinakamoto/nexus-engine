@@ -20,3 +20,24 @@
 ## Decision Rule Applied
 
 Each study had a clear quantitative improvement over its baseline under fixed LCG seeds (`21_2026`, `24_2026`, `27_2026`, `2800..2804`, `30_2026`, `31_2026`, `33_2026`). `EMB-21`, `EMB-24`, `EMB-27`, `EMB-28` (parametric DSP + acoustic synthesizer), `EMB-30`, `EMB-31`, and `EMB-33` all clear their build gates and are implemented in `nexus-embodb`, while human audio perception for `EMB-28` stays explicitly open as `EMB-PC-10`.
+
+## Correction 2026-12-13 (EMB-30b): the studies' generator drew one parity class
+
+- **Run ID:** [`2026-12-13_150119Z_emb-part2-studies_3cd8d16`](../../HistoryTest/runs/2026-12-13_150119Z_emb-part2-studies_3cd8d16/RUN.md)
+- **What was wrong:** `Rng::usize` returned `next % bound` on a 64-bit LCG. The lowest bit of such an LCG alternates
+  0, 1, 0, 1, so with an even `bound` the parity of each choice followed the parity of the draw count. EMB-30 draws
+  twice per episode, so every episode drew an odd edge (the slow half) and the fast edges were never exercised;
+  EMB-31's random walk, choosing between two exits, alternated them instead of choosing at random; EMB-27's start and
+  goal always had opposite parity. Found while mirroring EMB-30 on NXDB (nexus-database row NXDB-58.30, bench M,
+  where a xorshift generator gave a fixed 150 ms sleep about 50 % flaky steps, not 100 %). The old run reproduces
+  exactly in a separate re-implementation (19 / 400, 400 / 400, 187.5 s).
+- **Fix:** `usize` now takes the high 32 bits (multiply-shift), commit `3cd8d168b`. Seeds and sizes unchanged.
+
+| Task | Before (run `2026-12-09_204329Z`) | After (run `2026-12-13_150119Z`) | Decision |
+|---|---|---|---|
+| **EMB-21** | `48/200` bad batches, `928` partial items; `48/48` caught | `48/200`, `865` partial items; `48/48` caught | unchanged: build |
+| **EMB-27** | blind probe `2488` vs atlas `494` (`5.0x`), `120/120` goals | `2057` vs `423` (`4.9x`), `116/120` goals reachable for both | unchanged: build |
+| **EMB-30** | fixed 150 ms `400/400` flaky; learned `19/400`, `187.5 s` waiting | fixed 150 ms `181/400`; learned `24/400`, `113.9 s` (fixed 500 ms: `0/400`, `200 s`) | still a clear win: 7.5x fewer flaky steps than 150 ms, 43 % less waiting than 500 ms |
+| **EMB-31** | random walk `27.7 %` coverage vs novelty frontier `100 %` | random walk **`93.4 %`** vs `100 %` | still better, by 6.6 points, not 72: the feature stays (owner rule 2026-12-13: never drop a feature that improves a side of the triangle), the claim is corrected |
+| **EMB-24, 28, 33** | | identical (no choice draws) | unchanged |
+

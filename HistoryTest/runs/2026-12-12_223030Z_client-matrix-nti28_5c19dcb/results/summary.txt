@@ -1,0 +1,11 @@
+id: 2026-12-12_223030Z_client-matrix-nti28_5c19dcb
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: 5c19dcb05bd27a391963d5dbb3383fc691701b80
+machine: cloud

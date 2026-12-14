@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/nti121_real_dockerhub.rs (target/debug/deps/nti121_real_dockerhub-6716d1e367fbdbe9)
+
+running 1 test
+search rows: [String("ai/smollm2"), String("ai/smollm2-vllm")]
+tags: [String("360m-safetensors"), String("360m-q8_0"), String("360m-q4_K_M"), String("360m-mlx"), String("360m-f16"), String("360m"), String("135m-safetensors"), String("135m-q8_0"), String("135m-q4_K_M"), String("135m-mlx"), String("135m-f16"), String("135m"), String("1.7b-safetensors"), String("1.7b-q8_0"), String("1.7b-q4_K_M"), String("1.7b-mlx"), String("1.7b-f16"), String("1.7b")]
+manifest files: [ManifestFile { path: "SmolLM2-135M-Instruct-Q4_K_M.gguf", size: 105454144, digest: "sha256:ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747" }]
+state Done bytes 105454144 error None
+sha256 ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747 OK
+test real_dockerhub_search_tags_manifest_and_verified_download ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.86s
+

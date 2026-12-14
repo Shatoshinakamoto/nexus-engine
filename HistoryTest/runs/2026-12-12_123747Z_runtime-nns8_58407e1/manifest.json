@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da0aa5b42737a28d5bae1f168441abe2e4fc1f44af4548e68646bc40501ddf8f",
+   "size": 1282
+  },
+  "command.txt": {
+   "sha256": "d5ed3b8cbf9f66e3fb8a70ea4d2658497e074c3495a940ef7a0bbc254b7ca457",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "8da96361b8c68f06659a14a309f456dce1070e7335ffe54392550a116e3405c4",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "2afd937ff1db40e77afabec780b9a659a5e2284f51bf60ab0cfd0e4d8615dd5f",
+   "size": 1155
+  },
+  "results/summary.txt": {
+   "sha256": "cfbb77f3ab2735765d5f0bf5d917a021ca5564253493327e132eda60a207e29b",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3dbb3dafb5f0f246d02852e03f00fa58a4a864bb9dc827df0c74b03bb128d36",
+  "run_id": "2026-12-12_123252Z_swarm-fitroute_fee4345"
+ },
+ "run": {
+  "area": "runtime-nns8",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "58407e1b4439d5d93eb3bda0d306d6cb0b71f253",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:37:47Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123747Z_runtime-nns8_58407e1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-8 realtime socket mux wiring",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

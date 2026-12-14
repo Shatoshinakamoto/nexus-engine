@@ -1,0 +1,92 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "883453eb958f0d39c8d0a9c6befa7f0737015cc287c5732c0da8ee84f0582712",
+   "size": 2852
+  },
+  "artifacts/scripts/mutation_gate.sh": {
+   "sha256": "3bbe451d1f612c94f09828ac3cb754436bc4b695e86d0b73af09231c0d50cb23",
+   "size": 1460
+  },
+  "artifacts/scripts/parity.py": {
+   "sha256": "eacc8c9d8d49c390e55251cb03f8d98106f8ee90b5e811b627cdd152d6d52377",
+   "size": 1087
+  },
+  "artifacts/scripts/parity_cli.py": {
+   "sha256": "a805166011731013d9d71c1efaa033302c9d928083648c02846e2eac83e88367",
+   "size": 605
+  },
+  "artifacts/scripts/parity_run.sh": {
+   "sha256": "a292061ea9a6ea10fedcee446ae871bb31fb03a4e16ba3e362dadea301bdad26",
+   "size": 1245
+  },
+  "command.txt": {
+   "sha256": "5e4cda017dfc4dd754f0fa8ce5177616836e309eb000041f5a5de122ba7acaf8",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "e5abf6ebee1de8ff829f3172e9b08392c83542802afc51c97251d3ae54cd3ea8",
+   "size": 334
+  },
+  "logs/output.log": {
+   "sha256": "a479db1d33341db015b353102d2bec8a3b9f1551482da07f5d4fa5dad852bfeb",
+   "size": 2458
+  },
+  "results/mut.SRKO/marks.json": {
+   "sha256": "ea595a8a281499c6ecfba94133ee3f7606d1decb07993a2b352ec184f8571b19",
+   "size": 58997
+  },
+  "results/mut.SRKO/mutation.json": {
+   "sha256": "33fead942dc4c961a2cec7e593465959f1c84ceb1df4326dddfb3120c633ebb9",
+   "size": 12413
+  },
+  "results/summary.txt": {
+   "sha256": "dc2533c0057ca9a43d3d35baf9c994d892ebcf43c1610a171a323fb50faa7a02",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f1886e97efbd0492d089f9b5d4f72f89cf13e8e48a3f29e3de9f625ce9f3bae",
+  "run_id": "2026-12-13_030001Z_explain-outline-parity_7301dcc"
+ },
+ "run": {
+  "area": "explain-outline-mutation",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bba883f3151c1b5183d6c50ed7adaa5d3af31bfa",
+  "count_unit": "",
+  "date_utc": "2026-12-13T03:06:25Z",
+  "dirty": false,
+  "duration_s": 45.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_030625Z_explain-outline-mutation_bba883f",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 5
+   },
+   "results/mut.SRKO/marks.json": {
+    "secret": 13
+   },
+   "results/mut.SRKO/mutation.json": {
+    "secret": 5
+   }
+  },
+  "requested_by": "thread: Plan native tools and integrations (NTI-108)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-108 held-out mutation gate: nexus explain marks vs panic mutants on the NTI-106 commit (nexus-pq-sign)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-13_155225Z_basalt-wave4_b00a920
+verdict: pass
+verdict_reason: not recorded
+passed: 10
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b00a920a
+machine: cloud

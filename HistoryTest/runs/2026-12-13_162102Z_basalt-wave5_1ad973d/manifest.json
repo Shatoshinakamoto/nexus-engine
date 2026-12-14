@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1f2809bfdd0064d181206b5d226aeaaa6d8d913163980d320ebe32417034f42",
+   "size": 2552
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3a65eab783af93abdc707a58e8315913d83b3d6ef1dc8c7182d54b3cc8d86f95",
+   "size": 131
+  },
+  "results/results/bsl19_identity.log": {
+   "sha256": "1654601c6397e2306b19b4ac1ff0ecd2a948c9a14f1da9bf0915e5ac70f65e8b",
+   "size": 1439
+  },
+  "results/results/r_0_1.json": {
+   "sha256": "6d83371ea7a39ed7b00fd6acc40936dfd3f6742b4894d232e214f7e1246505a5",
+   "size": 868
+  },
+  "results/results/r_0_2.json": {
+   "sha256": "d7a60b4c00fb584633f6e7dfdbc121973e143ca6c57ce6d230c6c0599b70f4d9",
+   "size": 869
+  },
+  "results/results/r_0_3.json": {
+   "sha256": "22a01fa06f3c91d5ab49b081fd5503089d6fb032a760d3bf33080f1e97260731",
+   "size": 868
+  },
+  "results/results/r_1_1.json": {
+   "sha256": "61ab1733721dd0e26f7e798e68171d584995aa4052db808fa382fe09dcfe4242",
+   "size": 867
+  },
+  "results/results/r_1_2.json": {
+   "sha256": "58d6d1411f0f579be44f70c3160fb828eb3f47bf5f09033eee582d9fe9b555e3",
+   "size": 868
+  },
+  "results/results/r_1_3.json": {
+   "sha256": "93ee344c1560ae2e7b74b2bb51de714562108c583e30de20fde8de16685ac95b",
+   "size": 867
+  },
+  "results/summary.txt": {
+   "sha256": "432402c4da921304c3dc48b9ef9075b0d4475c744600f23c36b08e280ef64a36",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "28ec57592bd64a9bedc037eefaa7dacefd2de7446f4dfbf4bd8ef31a28cd7d24",
+  "run_id": "2026-12-13_155225Z_basalt-wave4_b00a920"
+ },
+ "run": {
+  "area": "basalt-wave5",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T16:21:02Z",
+  "commit": "1ad973d5",
+  "count_unit": "",
+  "date_utc": "2026-12-13T16:21:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_162102Z_basalt-wave5_1ad973d",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-4 step 1: batched Qwen3.5 Gated DeltaNet prefill, identity + speed",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

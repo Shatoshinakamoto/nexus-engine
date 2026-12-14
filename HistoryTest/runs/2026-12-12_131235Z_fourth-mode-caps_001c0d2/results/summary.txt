@@ -1,0 +1,11 @@
+id: 2026-12-12_131235Z_fourth-mode-caps_001c0d2
+verdict: pass
+verdict_reason: Every selected test passed; exclusions are stated under how.
+passed: 67
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 001c0d2c1
+machine: pc

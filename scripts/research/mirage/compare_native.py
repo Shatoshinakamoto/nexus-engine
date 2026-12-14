@@ -39,6 +39,33 @@ def iou(a, b):
     return inter / union if union > 0 else 0.0
 
 
+def raster(polys):
+    """Rasterise flat [x0, y0, x1, y1, ...] polygons (0..1000 axes) on a 1000 x 1000 grid; None without Pillow."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    im = Image.new("L", (1000, 1000), 0)
+    dr = ImageDraw.Draw(im)
+    for p in polys or []:
+        if isinstance(p, list) and len(p) >= 6 and all(isinstance(v, (int, float)) for v in p):
+            dr.polygon(list(zip(p[0::2], p[1::2])), fill=1)
+    return im
+
+
+def mask_iou(a, b):
+    """IoU of two polygon masks on the 1000 grid, or None when either is missing or Pillow is absent."""
+    if not a or not b:
+        return None
+    ra, rb = raster(a), raster(b)
+    if ra is None:
+        return None
+    pa, pb = ra.tobytes(), rb.tobytes()
+    inter = sum(1 for x, y in zip(pa, pb) if x and y)
+    union = sum(1 for x, y in zip(pa, pb) if x or y)
+    return inter / union if union else None
+
+
 def official_lists(doc, image_key):
     """Return (objects, text) from an official capture; accepts the sandbox layout or a direct result."""
     if "results" in doc:
@@ -80,6 +107,11 @@ def main():
                 "iou": round(score, 3),
             }
             good = best is not None and score >= 0.5 and abs(best["score"] - r.get("score", 0)) <= 0.06
+            if kind == "object" and best is not None and isinstance(best.get("mask"), list):
+                mi = mask_iou(r.get("mask"), best.get("mask"))
+                row["mask_iou"] = None if mi is None else round(mi, 3)
+                # A matched box with a mask must also match its mask (IoU >= 0.75).
+                good = good and (mi is None or mi >= 0.75)
             if kind == "text":
                 row["official_string"] = r.get("string") or r.get("text")
                 row["native_string"] = best.get("string") if best else None

@@ -1,0 +1,13 @@
+{
+  "prompts": 8,
+  "max_tokens": 96,
+  "together": {
+    "identical": 8,
+    "differing_prompt_indices": []
+  },
+  "together_reversed": {
+    "identical": 8,
+    "differing_prompt_indices": []
+  },
+  "all_identical": true
+}

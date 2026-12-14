@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0; cargo test -q -p nexus-proxy --lib nti132 2>&1 | grep -E "test result|FAILED|panicked"; cargo test -q -p nexus-proxy --test nti10_browser_agent -- --test-threads=1 2>&1 | grep -E "test result|FAILED|panicked"

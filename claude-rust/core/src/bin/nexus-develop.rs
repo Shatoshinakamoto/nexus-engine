@@ -10,6 +10,9 @@
 //!   nexus-develop channel allow NAME [--actions=a,b] | revoke NAME | list
 //!                                                  the person's switch for channels (crate::develop_channel)
 //!   nexus-develop actions                          list the actions
+//!   nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
+//!                                                  NTI-82: compare the folder with the project's acceptance lines
+//!                                                  and add a "Left: ..." item for each item not built (read only)
 //!   nexus-develop coord show [--project ID] [--json]       coordinator workflows (plan CWF, crate::coord)
 //!   nexus-develop coord act ACTION 'JSON'                  one coordinator action as the person
 //!   nexus-develop coord context --thread=ID                what that thread is told each turn
@@ -22,7 +25,7 @@
 //!                                                          background thread runner (crate::coord_runner, CWF-14):
 //!                                                          runs a kept thread's next turn when mail arrives
 //!   nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME
-//!                      [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files]
+//!                      [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files] [--candidates N] [--candidate-temperature T]
 //!                                                          local-model work loop (crate::work_loop, CWF-10/DEV-10);
 //!                                                          runs ONLY the person-approved check; key from
 //!                                                          NEXUS_WORK_API_KEY
@@ -91,12 +94,12 @@ fn default_data_dir() -> Option<PathBuf> {
 fn usage() -> &'static str {
     "nexus-develop: the NEXUS Develop board from a terminal or an MCP client\n\
      \n\
-     usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
+     usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
        \x20\x20nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once] [--max-tokens N] [--show-answer]\n\
-       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files]\n\
+       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files] [--candidates N] [--candidate-temperature T]\n\
      \n\
      options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --channel=NAME          serve MCP to a chat bot on an allowed channel (DEV-20)\n  -h, --help              this text\n"
 }
@@ -164,6 +167,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ["show", more @ ..] => show(&store, more),
+        ["converge", more @ ..] => converge_cmd(&store, more),
         ["act", action, payload] => {
             let text = if *payload == "-" {
                 let mut s = String::new();
@@ -217,6 +221,94 @@ fn main() -> ExitCode {
         _ => {
             eprint!("{}", usage());
             ExitCode::from(2)
+        }
+    }
+}
+
+/// `converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]` (NTI-82), as the person.
+///
+/// Security: the folder is only read (crate::develop_converge: no links followed, secret files skipped, nothing
+/// runs); it must be an existing directory, resolved once before the walk (CWE-22, CWE-59).
+fn converge_cmd(store: &DevelopStore, more: &[&str]) -> ExitCode {
+    let value = |name: &str| {
+        more.iter()
+            .position(|a| *a == name)
+            .and_then(|i| more.get(i + 1))
+            .copied()
+    };
+    let known = ["--project", "--folder", "--require-failing-test", "--dry-run", "--json"];
+    let mut i = 0;
+    while i < more.len() {
+        match more[i] {
+            "--project" | "--folder" => i += 2,
+            a if known.contains(&a) => i += 1,
+            other => {
+                eprintln!(
+                    "nexus-develop: converge does not take {}",
+                    other.chars().take(60).collect::<String>()
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(project) = value("--project").filter(|p| develop::is_id(p)) else {
+        eprintln!("nexus-develop: converge needs --project ID (such as pj_0123456789abcdef)");
+        return ExitCode::from(2);
+    };
+    let Some(folder) = value("--folder")
+        .and_then(|f| std::fs::canonicalize(f).ok())
+        .filter(|f| f.is_dir())
+    else {
+        eprintln!("nexus-develop: converge needs --folder DIR, an existing folder");
+        return ExitCode::from(2);
+    };
+    let opt = claude_rust_core::develop_converge::Options {
+        require_failing_test: more.contains(&"--require-failing-test"),
+        dry_run: more.contains(&"--dry-run"),
+    };
+    match claude_rust_core::develop_converge::converge(store, Actor::Person, project, &folder, opt) {
+        Ok((report, rev)) => {
+            if more.contains(&"--json") {
+                println!("{}", json!({ "ok": true, "converge": report, "rev": rev }));
+            } else {
+                let n = |k: &str| report[k].as_array().map_or(0, Vec::len);
+                println!(
+                    "converge: {} checked, {} built, {} left ({} added), {} without acceptance lines; change size: {}",
+                    report["checked"],
+                    n("built"),
+                    n("left"),
+                    report["added"],
+                    n("unchecked"),
+                    report["lane"].as_str().unwrap_or("")
+                );
+                // A definition in a file that was not read counts as missing: say so instead of hiding it.
+                let not_read = report["codeNotRead"].as_u64().unwrap_or(0);
+                if not_read > 0 || report["truncated"] == json!(true) {
+                    println!(
+                        "  note: {not_read} code file(s) not read (over 1 MiB or not text){}",
+                        if report["truncated"] == json!(true) {
+                            "; folder too large, only part read"
+                        } else {
+                            ""
+                        }
+                    );
+                }
+                for l in report["left"].as_array().into_iter().flatten() {
+                    println!("  left: {}", l["title"].as_str().unwrap_or(""));
+                    for m in l["missing"].as_array().into_iter().flatten() {
+                        println!(
+                            "    - {} ({})",
+                            m["line"].as_str().unwrap_or(""),
+                            m["why"].as_str().unwrap_or("")
+                        );
+                    }
+                }
+            }
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("nexus-develop: {e}");
+            ExitCode::from(1)
         }
     }
 }
@@ -741,6 +833,18 @@ fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCod
     };
     // CWF-15: `--warm` resumes each worker's previous KV on nexus-runtime (same answers, less prefill).
     m.warm = more.contains(&"--warm");
+    // ACC-1 (opt-in, accuracy over speed): `--candidates N` (1..8, default 1 = off) asks each failing item for up to
+    // N-1 sampled answers and keeps the first that passes the approved check; `--candidate-temperature T` (0..2).
+    let Some(candidates) = num("--candidates", 1).filter(|n| (1..=claude_rust_core::work_loop::MAX_CANDIDATES).contains(n)) else {
+        eprintln!("nexus-develop: --candidates takes 1..{}", claude_rust_core::work_loop::MAX_CANDIDATES);
+        return ExitCode::from(2);
+    };
+    let Some(candidate_temperature) = opt("--candidate-temperature")
+        .map_or(Some(0.8f32), |v| v.parse::<f32>().ok().filter(|t| t.is_finite() && (0.0..=2.0).contains(t)))
+    else {
+        eprintln!("nexus-develop: --candidate-temperature takes 0..2");
+        return ExitCode::from(2);
+    };
     let spec = claude_rust_core::work_loop::WorkSpec {
         project_id: project,
         goal,
@@ -750,6 +854,8 @@ fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCod
         max_rounds: rounds,
         map_chars,
         whole_files: more.contains(&"--whole-files"),
+        candidates,
+        candidate_temperature,
     };
     match claude_rust_core::work_loop::run(&spec, &mut m, store, cstore, &mut io::stderr()) {
         Ok(rep) => {

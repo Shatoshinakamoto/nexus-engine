@@ -1,0 +1,11 @@
+id: 2026-12-12_131236Z_gpu_001c0d2
+verdict: fail
+verdict_reason: Committed shader does not compile.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 001c0d2c1
+machine: pc

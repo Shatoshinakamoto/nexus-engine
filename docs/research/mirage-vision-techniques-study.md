@@ -56,6 +56,22 @@ kind next to `Q2A` in `neuro_elastic.rs` and measure perplexity on Granite 4 Tin
 a Hadamard-128 matvec kernel. This is a measurement task first (owner rule 2026-12-06: build only what benchmarks
 show improves).
 
+**MRG-R1 result (2026-12-12): measured, won, built.**
+- Measurement: Qwen2.5 0.5B with every MLP matrix (the expert shape) copied, scored by perplexity on 4,096 tokens.
+
+  | Copy from Q4_0 | Bits per weight | Perplexity |
+  |---|---|---|
+  | none (Q4_0 itself) | 4.5 | 31.3 |
+  | Q2A | 3.0 | 341.0 |
+  | CQ2 | 2.125 | 217.5 |
+  | CQ3 | 3.125 | 45.9 |
+
+- Built: `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=3` (opt-in), `CopyKind::Cq3` in `neuro_elastic.rs`, with a
+  rotate-x-once matvec.
+- Speed: 1.9 ms per 2048 x 7168 matvec, against 1.0 ms for Q2A and 2.9 ms for Q4_0.
+- Not yet measured: a real MoE model (Granite 4 Tiny), listed as PC-MRG-5.
+- Evidence: [`2026-12-12_130559Z`](../../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md).
+
 ## 4. Single-pass multi-task design (F2, F5, F6)
 
 Mirage splits the work: a CenterNet-style detector proposes object and text boxes for the whole grid in one head

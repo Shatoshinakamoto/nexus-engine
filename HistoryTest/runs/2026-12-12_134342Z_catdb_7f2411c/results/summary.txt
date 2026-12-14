@@ -1,0 +1,11 @@
+id: 2026-12-12_134342Z_catdb_7f2411c
+verdict: pass
+verdict_reason: Mixed errors are under the target of 15 and precision is above 0.8.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7f2411c55
+machine: pc

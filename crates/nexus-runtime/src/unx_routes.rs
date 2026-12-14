@@ -908,13 +908,23 @@ pub async fn handle_nexus_models_fit(
 ) -> Response {
     let vram_bytes: Option<u64> = None;
     let ram_bytes = state.hardware.available_ram_bytes;
-    let ex = match crate::tags::explain_with_budget(
-        &state.tag_cache,
-        &state.models_dir,
-        q.path.trim(),
-        ram_bytes,
-        vram_bytes,
-    ) {
+    let mut found = crate::tags::explain_with_budget(&state.tag_cache, &state.models_dir, q.path.trim(), ram_bytes, vram_bytes);
+    // PC finding (a) 2026-12-13: a model listed by its direct name (a Discover download in the NEXUS library,
+    // `hf--owner--name`) is not a path under the models folder; estimate it from the file the name resolves to.
+    // SECURITY: resolve_direct_name keeps only entries inside the allowed roots (CWE-22, CWE-59), and the file is
+    // read through the same explain code, rooted at its own folder with its bare file name.
+    if matches!(found, Err(crate::tags::TagError::NotFound)) {
+        if let Some(m) = crate::direct_load::resolve_direct_name(&state.models_dir, q.path.trim()) {
+            if m.path.is_file() {
+                if let (Some(dir), Some(file)) = (m.path.parent(), m.path.file_name().and_then(|f| f.to_str())) {
+                    // A fresh cache: the shared one is keyed by path under the models folder, and two library files
+                    // could share a bare file name.
+                    found = crate::tags::explain_with_budget(&crate::tags::TagCache::new(), dir, file, ram_bytes, vram_bytes);
+                }
+            }
+        }
+    }
+    let ex = match found {
         Ok(ex) => ex,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.message()),
     };
@@ -1355,8 +1365,15 @@ pub async fn handle_v1_nexus_backend_load_plan_post(
 pub struct DocumentIngestRequest {
     /// File name (extension decides the extraction path).
     pub name: String,
-    /// Extracted text for native formats; bytes-as-text for `.txt`/`.md`.
+    /// Extracted text for native formats; bytes-as-text for `.txt`/`.md`. May be empty when `document` is set.
+    #[serde(default)]
     pub text: String,
+    /// NTI-45: the original office/PDF/e-book file (base64 or `data:...;base64,`) for a name such as `report.docx`
+    /// or `paper.pdf`. It is converted to Markdown in the isolated `nexus-docconv` helper (never in this process,
+    /// `UNX-SR-07`) and the Markdown is indexed with citations. Without the helper the answer stays
+    /// `helper-required:<ext>:docconv-unavailable`.
+    #[serde(default)]
+    pub document: Option<String>,
     /// `UNX-RUN-14`: when set, an embedding job embeds the new chunks with this model right after the ingest.
     #[serde(default)]
     pub embed_model: Option<String>,
@@ -1406,6 +1423,53 @@ pub async fn handle_v1_nexus_documents_ingest(
                 req.embed_model.as_deref(),
                 "documents",
                 serde_json::json!({ "ok": true, "outcome": outcome, "ocr": { "model": engine, "lines": page.lines, "truncated": page.truncated } }),
+            )
+            .await,
+            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+    }
+    // NTI-45: an office/PDF/e-book file is converted in the isolated helper, then its Markdown is indexed.
+    // NTI-1: HTML and JSON are converted natively in this process (every platform, no helper needed).
+    if let Some(document) = req.document {
+        let native = crate::doc_convert::native_label_for_name(&req.name);
+        let Some(label) = native.or_else(|| crate::doc_convert::label_for_name(&req.name)) else {
+            return Json(serde_json::json!({ "ok": false, "refused": "docconv-unsupported-format" })).into_response();
+        };
+        let helper = if native.is_some() {
+            None
+        } else {
+            let Some(helper) = crate::doc_convert::locate_helper_from_env() else {
+                return Json(serde_json::json!({ "ok": false, "refused": format!("helper-required:{label}:docconv-unavailable") }))
+                    .into_response();
+            };
+            Some(helper)
+        };
+        let converted = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, crate::doc_convert::Converted), String> {
+            let raw = document.split_once(";base64,").map(|(_, b)| b).unwrap_or(&document);
+            // SECURITY: decode with an output cap (CWE-400); the route body limit bounds it further.
+            let bytes = crate::image_codec::base64_decode(raw, crate::doc_convert::MAX_INPUT_BYTES)
+                .map_err(|_| "document-invalid-base64".to_string())?;
+            let c = match helper {
+                // SECURITY: bounded std-only converter (doc_convert::convert_native; UNX-SR-07 reviewed there).
+                None => crate::doc_convert::convert_native(&bytes, label)?,
+                Some(helper) => crate::doc_convert::convert_isolated(&helper, &bytes, label, crate::doc_convert::DEFAULT_TIMEOUT)?,
+            };
+            Ok((bytes, c))
+        })
+        .await
+        .map_err(|_| "docconv-task-failed".to_string())
+        .and_then(|r| r);
+        let (bytes, c) = match converted {
+            Ok(v) => v,
+            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+        let result = state.documents.write().await.ingest_converted(&req.name, &bytes, &c.markdown, c.converter);
+        return match result {
+            Ok(outcome) => embed_after(
+                &state,
+                req.embed_model.as_deref(),
+                "documents",
+                serde_json::json!({ "ok": true, "outcome": outcome, "converted": { "label": c.label, "converter": c.converter, "markdown_bytes": c.markdown.len() } }),
             )
             .await,
             Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
@@ -1687,29 +1751,22 @@ fn anthropic_error_kind(status: StatusCode) -> &'static str {
     }
 }
 
-/// Runs the neutral chat surface and maps the answer back into the
-/// dialect's response shape (`UNX-API-10`). Streaming is refused in
-/// adapter v1 with a named reason; the decode refusal of the neutral
-/// surface is re-wrapped in the dialect's error envelope.
-async fn run_chat_dialect(
+/// Calls the neutral OpenAI chat surface with a translated body. On success it returns the raw response (JSON, or
+/// an SSE stream when the body asked for one); a refusal comes back as `(status, {"refused": message})` so each
+/// dialect can wrap it in its own error envelope (`UNX-API-10`).
+async fn call_neutral_chat(
     state: Arc<RuntimeAppState>,
     neutral: serde_json::Value,
-    id: &str,
-) -> Result<serde_json::Value, (StatusCode, serde_json::Value)> {
-    if neutral.get("stream").and_then(serde_json::Value::as_bool) == Some(true) {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            serde_json::json!({ "refused": format!("stream-unsupported-in-adapter-v1:{id}") }),
-        ));
-    }
+) -> Result<Response, (StatusCode, serde_json::Value)> {
     let req: crate::server::OpenAiChatRequest =
-        serde_json::from_value(neutral.clone()).map_err(|e| {
+        serde_json::from_value(neutral).map_err(|e| {
             (
                 StatusCode::BAD_REQUEST,
                 serde_json::json!({ "refused": format!("translation-invalid:{e}") }),
             )
         })?;
     match crate::server::handle_v1_chat_completions(State(state), Json(req)).await {
+        Ok(response) if response.status().is_success() => Ok(response),
         Ok(response) => {
             let status = response.status();
             let body_bytes = axum::body::to_bytes(
@@ -1720,17 +1777,13 @@ async fn run_chat_dialect(
             .unwrap_or_default();
             let parsed: serde_json::Value =
                 serde_json::from_slice(&body_bytes).unwrap_or(serde_json::Value::Null);
-            if status.is_success() {
-                Ok(parsed)
-            } else {
-                let message = parsed
-                    .get("error")
-                    .and_then(|e| e.get("message"))
-                    .and_then(serde_json::Value::as_str)
-                    .unwrap_or("the neutral surface refused the request")
-                    .to_string();
-                Err((status, serde_json::json!({ "refused": message })))
-            }
+            let message = parsed
+                .get("error")
+                .and_then(|e| e.get("message"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("the neutral surface refused the request")
+                .to_string();
+            Err((status, serde_json::json!({ "refused": message })))
         }
         Err(err) => {
             let (status, message) = match &err.0 {
@@ -1742,6 +1795,228 @@ async fn run_chat_dialect(
             Err((status, serde_json::json!({ "refused": message })))
         }
     }
+}
+
+/// Runs the neutral chat surface without streaming and returns its JSON answer (`UNX-API-10`).
+async fn run_chat_dialect(
+    state: Arc<RuntimeAppState>,
+    mut neutral: serde_json::Value,
+    _id: &str,
+) -> Result<serde_json::Value, (StatusCode, serde_json::Value)> {
+    neutral["stream"] = Value::Bool(false);
+    let response = call_neutral_chat(state, neutral).await?;
+    let body_bytes = axum::body::to_bytes(response.into_body(), crate::api_surface::LIMIT_TEXT_BYTES as usize)
+        .await
+        .unwrap_or_default();
+    Ok(serde_json::from_slice(&body_bytes).unwrap_or(serde_json::Value::Null))
+}
+
+/// The client wire a streamed dialect answer is written in (NTI-100).
+#[derive(Clone, Copy)]
+enum DialectWire {
+    Anthropic,
+    Responses,
+}
+
+/// One streamed dialect answer's encoder. The event encoders are shared with `nexus-router9`, where Claude Code
+/// and Codex were checked end to end (NTI-28), so the runtime and the router speak the same SSE.
+enum DialectEncoder {
+    Anthropic(nexus_router9::translate::SseEncoder),
+    Responses(nexus_router9::responses::ResponsesEncoder),
+}
+
+impl DialectEncoder {
+    fn new(wire: DialectWire, model: &str) -> Self {
+        match wire {
+            DialectWire::Anthropic => DialectEncoder::Anthropic(nexus_router9::translate::SseEncoder::new(
+                nexus_router9::translate::ClientApi::Anthropic,
+                model,
+            )),
+            DialectWire::Responses => DialectEncoder::Responses(nexus_router9::responses::ResponsesEncoder::new(model)),
+        }
+    }
+    fn encode(&mut self, ev: &nexus_router9::translate::Ev) -> String {
+        match self {
+            DialectEncoder::Anthropic(e) => e.encode(ev),
+            DialectEncoder::Responses(e) => e.encode(ev),
+        }
+    }
+    fn error(&mut self, msg: &str) -> String {
+        match self {
+            DialectEncoder::Anthropic(e) => e.error(msg),
+            DialectEncoder::Responses(e) => e.error(msg),
+        }
+    }
+    fn finished(&self) -> bool {
+        match self {
+            DialectEncoder::Anthropic(e) => e.finished,
+            DialectEncoder::Responses(e) => e.finished,
+        }
+    }
+    /// Opening frames (`message_start` / `response.created`), sent before the model's first token.
+    fn start(&mut self) -> String {
+        match self {
+            DialectEncoder::Anthropic(e) => e.start(),
+            DialectEncoder::Responses(e) => e.start(),
+        }
+    }
+    /// A keep-alive the client ignores (Anthropic `ping`, a Responses SSE comment). The status text is the
+    /// runtime's own constant, never client data.
+    fn heartbeat(&self) -> String {
+        match self {
+            DialectEncoder::Anthropic(e) => e.heartbeat("reading the prompt"),
+            DialectEncoder::Responses(e) => e.heartbeat("reading the prompt"),
+        }
+    }
+}
+
+/// NTI-100: how long the dialect stream may stay silent before a keep-alive is sent. A 14k-token coding-agent
+/// prompt takes many minutes to read on a 4-core CPU; without keep-alives clients give up on an idle stream.
+const DIALECT_KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Most bytes one SSE frame from the neutral surface may hold before the stream is ended as malformed (CWE-400).
+const MAX_DIALECT_SSE_FRAME: usize = 4 * 1024 * 1024;
+
+/// NTI-100: streams a dialect answer. The neutral chat runs with `stream: true`; each OpenAI SSE frame it sends is
+/// parsed into wire-neutral events and re-encoded in the client's dialect as it arrives (Anthropic
+/// `message_start` ... `message_stop`, or Responses `response.created` ... `response.completed`). A refusal before
+/// the stream starts keeps the dialect's plain JSON error envelope; a failure after it starts ends the stream with
+/// the dialect's SSE error frame.
+///
+/// Security: the upstream is the runtime itself (no network). Frames are size-capped and parsed as JSON only
+/// (CWE-400, CWE-20); text is copied as data, never interpreted; status text in frames is the encoder's own,
+/// single-line and capped (CWE-93).
+async fn stream_chat_dialect(
+    state: Arc<RuntimeAppState>,
+    mut neutral: serde_json::Value,
+    wire: DialectWire,
+    model: String,
+) -> Result<Response, (StatusCode, serde_json::Value)> {
+    use futures_util::StreamExt;
+    neutral["stream"] = Value::Bool(true);
+    let response = call_neutral_chat(state, neutral).await?;
+    let upstream = response.into_body().into_data_stream();
+    struct St<S> {
+        upstream: S,
+        buf: Vec<u8>,
+        enc: DialectEncoder,
+        ids: std::collections::HashMap<usize, bool>,
+        last_usage: (Option<u64>, Option<u64>),
+        done: bool,
+    }
+    let st = St {
+        upstream,
+        buf: Vec::new(),
+        enc: DialectEncoder::new(wire, &model),
+        ids: Default::default(),
+        last_usage: (None, None),
+        done: false,
+    };
+    let body_stream = futures_util::stream::unfold(st, |mut st| async move {
+        use nexus_router9::translate::Ev;
+        if st.done {
+            return None;
+        }
+        loop {
+            // Complete frames already buffered are encoded first.
+            if let Some(pos) = st.buf.windows(2).position(|w| w == b"\n\n") {
+                let frame: Vec<u8> = st.buf.drain(..pos + 2).collect();
+                let text = String::from_utf8_lossy(&frame);
+                let mut out = String::new();
+                for line in text.lines() {
+                    let Some(data) = line.strip_prefix("data:") else { continue };
+                    // NTI-100: the runtime's own final chunk carries `nexus_usage` (not OpenAI `usage`); read it so
+                    // the dialect's final event reports token counts (Codex shows "tokens used", NTI-112 budgets
+                    // need them). Numbers only, parsed as JSON (CWE-20).
+                    if data.contains("\"nexus_usage\"") {
+                        if let Ok(v) = serde_json::from_str::<Value>(data.trim_start()) {
+                            let u = &v["nexus_usage"];
+                            if let (Some(p), Some(c)) = (u["prompt_tokens"].as_u64(), u["completion_tokens"].as_u64()) {
+                                st.last_usage = (Some(p), Some(c));
+                            }
+                        }
+                    }
+                    match nexus_router9::translate::openai_chunk(data.trim_start(), &mut st.ids) {
+                        Ok(evs) => {
+                            for ev in evs {
+                                if let Ev::Done { finish, prompt_tokens, completion_tokens } = &ev {
+                                    if finish.is_empty() {
+                                        // Usage-only frame: remembered for the final event.
+                                        st.last_usage = (*prompt_tokens, *completion_tokens);
+                                        continue;
+                                    }
+                                    let ev = Ev::Done {
+                                        finish: finish.clone(),
+                                        prompt_tokens: prompt_tokens.or(st.last_usage.0),
+                                        completion_tokens: completion_tokens.or(st.last_usage.1),
+                                    };
+                                    out.push_str(&st.enc.encode(&ev));
+                                } else {
+                                    out.push_str(&st.enc.encode(&ev));
+                                }
+                            }
+                        }
+                        Err(msg) => {
+                            out.push_str(&st.enc.error(&msg.chars().take(300).collect::<String>()));
+                            st.done = true;
+                        }
+                    }
+                }
+                if st.enc.finished() {
+                    st.done = true;
+                }
+                if !out.is_empty() {
+                    return Some((Ok::<_, std::convert::Infallible>(axum::body::Bytes::from(out)), st));
+                }
+                if st.done {
+                    return None;
+                }
+                continue;
+            }
+            // Opening frames go out at once, so the client sees a live response while the prompt is read.
+            let opening = st.enc.start();
+            if !opening.is_empty() {
+                return Some((Ok(axum::body::Bytes::from(opening)), st));
+            }
+            let next = match tokio::time::timeout(DIALECT_KEEPALIVE, st.upstream.next()).await {
+                Ok(n) => n,
+                Err(_) => {
+                    let ka = st.enc.heartbeat();
+                    return Some((Ok(axum::body::Bytes::from(ka)), st));
+                }
+            };
+            match next {
+                Some(Ok(bytes)) => {
+                    st.buf.extend_from_slice(&bytes);
+                    if st.buf.len() > MAX_DIALECT_SSE_FRAME {
+                        st.done = true;
+                        let out = st.enc.error("neutral stream frame too large");
+                        return Some((Ok(axum::body::Bytes::from(out)), st));
+                    }
+                }
+                Some(Err(_)) | None => {
+                    // The neutral stream ended without a finish reason: close the dialect stream cleanly.
+                    st.done = true;
+                    let out = if st.enc.finished() {
+                        String::new()
+                    } else {
+                        st.enc.encode(&Ev::Done {
+                            finish: "stop".into(),
+                            prompt_tokens: st.last_usage.0,
+                            completion_tokens: st.last_usage.1,
+                        })
+                    };
+                    return if out.is_empty() { None } else { Some((Ok(axum::body::Bytes::from(out)), st)) };
+                }
+            }
+        }
+    });
+    let mut resp = Response::new(axum::body::Body::from_stream(body_stream));
+    resp.headers_mut()
+        .insert(axum::http::header::CONTENT_TYPE, axum::http::HeaderValue::from_static("text/event-stream"));
+    resp.headers_mut()
+        .insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-cache"));
+    Ok(resp)
 }
 
 /// `POST /v1/messages` (`PAR-B3`, `UNX-API-10`): the Anthropic messages
@@ -1756,11 +2031,13 @@ pub async fn handle_v1_dialect_anthropic_messages(
     let (neutral, notes) = match crate::dialects::translate_anthropic_messages(&body) {
         Ok(t) => t,
         Err(reason) => {
-            return Json(crate::dialects::anthropic_error(
-                "invalid_request_error",
-                &reason,
-            ))
-            .into_response()
+            // NTI-100: a refusal is HTTP 400 as Anthropic's own API answers it (it was 200, which clients took
+            // for a malformed success).
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(crate::dialects::anthropic_error("invalid_request_error", &reason)),
+            )
+                .into_response()
         }
     };
     let model = body
@@ -1768,6 +2045,16 @@ pub async fn handle_v1_dialect_anthropic_messages(
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
+    if neutral.get("stream").and_then(Value::as_bool) == Some(true) {
+        // NTI-100: Claude Code always streams.
+        return match stream_chat_dialect(state, neutral, DialectWire::Anthropic, model).await {
+            Ok(resp) => resp,
+            Err((status, refused)) => {
+                let message = refused.get("refused").and_then(Value::as_str).unwrap_or("the neutral surface refused the request");
+                (status, Json(crate::dialects::anthropic_error(anthropic_error_kind(status), message))).into_response()
+            }
+        };
+    }
     match run_chat_dialect(state, neutral, "anthropic-messages").await {
         Ok(chat) => {
             let mut answer = crate::dialects::chat_to_anthropic_message(&chat, &model);
@@ -1821,6 +2108,23 @@ pub async fn handle_v1_dialect_responses(
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
+    if neutral.get("stream").and_then(Value::as_bool) == Some(true) {
+        // NTI-100: Codex always streams.
+        return match stream_chat_dialect(state, neutral, DialectWire::Responses, model).await {
+            Ok(resp) => resp,
+            Err((status, refused)) => {
+                let message = refused.get("refused").and_then(Value::as_str).unwrap_or("the neutral surface refused the request");
+                (
+                    status,
+                    Json(serde_json::json!({ "error": {
+                        "code": if status.as_u16() == 404 { "model_not_found" } else { "invalid_request_error" },
+                        "message": message
+                    } })),
+                )
+                    .into_response()
+            }
+        };
+    }
     match run_chat_dialect(state, neutral, "responses").await {
         Ok(chat) => {
             let mut answer = crate::dialects::chat_to_responses(&chat, &model);

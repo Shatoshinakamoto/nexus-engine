@@ -38,6 +38,7 @@
 | `version` | integer | `1` | `1` | no | Format version. |
 | `services` | object | see below | | no | The local services the app runs. |
 | `mockUpstream` | boolean | `true` | | no | Starts nexus-proxy with `--mock-ollama`: answers come from a built-in deterministic mock, so the app works without a model. Turn off to use Ollama. |
+| `modelLibraryDir` | string (left out when not set) | not set | an absolute folder path (`/…` or `X:\…`), at most 1,024 characters, without `..` and without control, bidirectional or zero-width characters; empty means not set | no | Settings › Models › Model downloads folder (added 2026-12-13, PC finding). Folder for Discover downloads (`<dir>/hf`, `<dir>/<source>`), imported files (`<dir>/imported`) and the runtime's model library (passed as `NEXUS_LIBRARY_DIR`). Not set: `~/.cache/nexus/models`. Written last in the file and only when set. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are and stay listed (the runtime lists the chosen folder and the default one). |
 | `engineStatePath` | string or null | `null` | null (or empty), or an absolute path to a `.db`, `.sqlite` or `.sqlite3` file, at most 1,024 characters, without `..` and without control, bidirectional or zero-width characters | no | The proxy's engine state file (`--db-path`: memories, tool cards, artifacts). `null` means the app's own `<data folder>/services/nexus_state.db`. Set by "Keep using your existing engine state" when importing NEXUS Studio's settings, or in Settings › Services › Engine state. Before every proxy start the shell checks the file again (see "Security impact") and refuses to start the proxy if the check fails. |
 | `setupDone` | boolean | `false` | | no | `true` once the first-run setup was finished or skipped. Until then the setup wizard opens at every start and **no service starts by itself**. A settings file written before this key existed has no `setupDone`, so the wizard opens once. Settings › Advanced › "Run setup again" opens the wizard without changing this key. |
 | `modelRoots` | string[] | `[]` | at most 16 absolute paths (or `~/…`), 1,024 characters each | no | Extra folders for Models › On this computer. The usual folders (`~/models`, `~/.cache/nexus/models`, the Hugging Face cache, Ollama's and LM Studio's model folders) are always scanned. The first folder listed is also the runtime's models folder (`--models-dir`); with none, the runtime uses `models/` in the data folder. |
@@ -91,6 +92,7 @@ Reserved flags (the app sets them itself and refuses them in `args`): proxy `--h
 |---|---|---|---|---|
 | `allowCatalogSearch` | boolean | `false` (was `true` before 2026-11-23) | | Models › Get models may search huggingface.co when you type a search. This is the only internet request the app makes on its own. Off by default, so a fresh install sends nothing until the person turns it on (in the setup wizard's Privacy step or in Settings › Privacy). Existing settings files keep their value. |
 | `allowUpdateChecks` | boolean | `false` | | Settings › Privacy › Check for updates. When on, Settings › Privacy › Check now asks the app's update feed once (no background checks); the app asks again before it downloads or installs anything. Off: `updates.check` and `updates.install` are refused and nothing is contacted. A build made without `--update-pubkey` has no feed and refuses both either way. Secure value: `false` unless the person wants in-app updates (NIST AC-21). |
+| `allowMatureModels` | boolean | `false` | | Settings › Privacy › Show mature (18+) models (added 2026-12-13, owner decision D10: mature content is a switchable safe default). On: Models › Discover lists Civitai models rated above PG. Content that sexualises minors, models marked `minor` or `poi` (a real person's likeness) and young-people words on mature models stay hidden whatever this says (child-safety lock). Secure value: `false` unless the person wants mature models. |
 
 ### `shortcuts`
 
@@ -111,6 +113,7 @@ Reserved flags (the app sets them itself and refuses them in `args`): proxy `--h
 | `servers[].url` | string | | sse: http(s) URL without user name or password | Server address. The gateway accepts loopback addresses only unless it is configured otherwise. |
 | `allowedTools` | string[] | `[]` | at most 512 unique `server:tool` ids of configured servers | Tools the model may call. Nothing is allowed by default. |
 | `toolPolicies` | object | `{}` | `readonly`, `write`, `destructive` per allowed tool; missing means `destructive` | Risk level per tool, passed to the proxy and the gateway (`NEXUS_MCP_TOOL_POLICIES`) for their workflow policy. A tool run started from the app always asks first, and the dialog states the risk level. |
+| `approvalTools` | string[] | omitted (none) | at most 512 entries, 193 characters each; only ids that are in `allowedTools` are kept, in `allowedTools` order; the key is left out when the list is empty | "Ask me first" (NTI-86). The gateway holds each call of these tools (`NEXUS_MCP_APPROVAL_TOOLS`) until you approve it in the native dialog from Activity › Held tool calls. A `destructive` tool on this list is also granted to the proxy (`NEXUS_ALLOW_DESTRUCTIVE_TOOLS`), because each of its calls now waits for you; destructive tools off this list stay refused. Restart the gateway and the proxy to apply. |
 
 ### `tuning` (nexus-proxy live tuning)
 
@@ -143,10 +146,12 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
 | `services.*.port` | None beyond a clash | Unprivileged ports only (1024+), enforced | No |
 | `mockUpstream` | Off: chats go to your Ollama | Either is safe; mock is for trying the app | No |
 | `engineStatePath` | Another file decides what the proxy remembers and which tools it offers; a file others can change could feed it planted memories or tool cards | Keep `null` (the app's own file) unless you want Studio's memories. The shells start the proxy with a chosen file only when it is a regular file (not a symbolic link) that is a SQLite database: on Linux and macOS given by its real path (starting with `/`, no symbolic link on the way), owned by you, not writable by group or others, and with every folder from its own up to `/` owned by you or root and not writable by group or others unless the folder is sticky (like `/tmp`); on Windows inside your own user folder (CWE-59, CWE-73, CWE-367, CWE-732) | Yes for a new file; going back to the app's own file does not ask |
+| `modelLibraryDir` | Decides where model files are written and which files the runtime lists and loads; a folder others can write could feed the runtime planted model files | A folder only you can write (your own drive or folder). Choosing one is confirmed in the native dialog; going back to the default does not ask (CWE-22, CWE-73, NIST CM-5) | Yes for a new folder |
 | `setupDone` | `false`: nothing starts by itself, so a program found on `PATH` that you have not seen is never run unasked (CWE-427, CWE-829) | Let the wizard set it | No |
 | `privacy.allowCatalogSearch` | On: your search text goes to huggingface.co | Off (the default) for offline or private use (CWE-359) | No |
 | `mcp.servers` | Runs programs or connects to servers with access to your data | Only servers you trust; credentials as `${secret:NAME}` (CWE-798, CWE-312) | Yes for an added or changed server; removing one does not ask |
 | `mcp.allowedTools`, `mcp.toolPolicies` | Lets the model call tools; lower risk levels skip per-run questions | Allow few tools; keep `destructive` unless sure | Yes for a newly allowed tool or a lowered risk level |
+| `mcp.approvalTools` | On: each call waits for your yes in the native dialog, and a `destructive` tool becomes callable (one approved call at a time). Removing a `write` tool lets its calls run without asking; a `destructive` one goes back to refused | Switch it on for every tool that changes or deletes things; approve only after reading the whole arguments in the dialog (CWE-862, CWE-451, NIST AC-3) | Yes when a tool stops asking; switching it on does not ask |
 | `tuning.system_instructions_override` | Replaces the engine's safety-relevant instructions | Leave null | Yes for new text |
 | `tuning.failure_loop_guard`, `strict_schema_validation`, `require_fact_provenance` | Off weakens guards | Keep on | Yes when switched off |
 | `chat.keepHistory` | On: conversations are kept (encrypted) | Off on shared computers | No |
@@ -169,16 +174,18 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
   "modelRoots": ["~/models", "/data/models"],
   "appearance": { "theme": "system", "density": "comfortable", "reduceMotion": false },
   "chat": { "defaultModel": "llama3.2", "temperature": 0.7, "showReceipts": true, "keepHistory": true },
-  "privacy": { "allowCatalogSearch": false, "allowUpdateChecks": false },
+  "privacy": { "allowCatalogSearch": false, "allowUpdateChecks": false, "allowMatureModels": false },
   "shortcuts": { "quickAsk": "CommandOrControl+Shift+Space" },
   "mcp": {
     "servers": [
       { "name": "files", "type": "stdio", "command": "/usr/local/bin/mcp-files", "args": ["--root", "/data/shared"], "env": { "FILES_TOKEN": "${secret:files-token}" } }
     ],
-    "allowedTools": ["files:read_file"],
-    "toolPolicies": { "files:read_file": "readonly" }
+    "allowedTools": ["files:read_file", "files:delete_file"],
+    "toolPolicies": { "files:read_file": "readonly", "files:delete_file": "destructive" },
+    "approvalTools": ["files:delete_file"]
   },
-  "tuning": { "token_budget": 4096, "failure_loop_guard": true }
+  "tuning": { "token_budget": 4096, "failure_loop_guard": true },
+  "modelLibraryDir": "/data/nexus-models"
 }
 ```
 

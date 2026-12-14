@@ -29,7 +29,7 @@ use crate::js::utf16_len;
 ///  - The 2026-12-07 quality-hub references (owner chose "Add the reference sites" on 2026-12-07, plan QAH-11): security,
 ///    language and performance guides that Develop › Quality links to (audit_kit.rs REFS). Exact hosts only:
 ///    owasp.org, cheatsheetseries.owasp.org, genai.owasp.org, cwe.mitre.org, csrc.nist.gov, nvd.nist.gov, www.cisa.gov, osv.dev, www.first.org, slsa.dev, rustsec.org, anssi-fr.github.io, doc.rust-lang.org, docs.rs, nnethercote.github.io, bheisler.github.io, go.dev, pkg.go.dev, docs.python.org, bandit.readthedocs.io, guides.rubyonrails.org, wiki.sei.cmu.edu, best.openssf.org, learn.microsoft.com, docs.oracle.com, support.apple.com, www.cisecurity.org, docs.github.com, www.shellcheck.net, www.brendangregg.com, perfwiki.github.io, sre.google, web.dev.
-pub const EXTERNAL_HOSTS: [&str; 37] = [
+pub const EXTERNAL_HOSTS: [&str; 39] = [
     "github.com",
     "ollama.com",
     "huggingface.co",
@@ -67,6 +67,10 @@ pub const EXTERNAL_HOSTS: [&str; 37] = [
     "perfwiki.github.io",
     "sre.google",
     "web.dev",
+    // NTI-130 (2026-12-14): Discover "Search on NGC" link-out; NEXUS lists and downloads nothing from NGC.
+    "catalog.ngc.nvidia.com",
+    // NTI-123: Discover "Open on Kaggle" link-out.
+    "www.kaggle.com",
 ];
 
 /// Longest URL accepted for opening in the browser.

@@ -1,0 +1,15 @@
+
+running 10 tests
+test deep_d1_t0_gpu_coexec ... ok
+test deep_d1_t1_gpu_coexec ... ok
+test deep_d1_t2_gpu_coexec ... ok
+test deep_d1_t3_gpu_coexec ... ok
+test deep_d1_t4_gpu_coexec ... ok
+test deep_d2_t0_gpu_coexec ... ok
+test deep_d2_t1_gpu_coexec ... ok
+test deep_d2_t2_gpu_coexec ... ok
+test deep_d2_t3_gpu_coexec ... ok
+test deep_d2_t4_gpu_coexec ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 244 filtered out; finished in 3.01s
+

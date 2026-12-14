@@ -17,9 +17,16 @@
 //! groups, renormalisation, routed scale, shared experts). The expert choice is not differentiable and is made the
 //! engine's way on detached router scores; the chosen experts' weights are differentiable, so gradients reach the
 //! router's input exactly as in the Hugging Face model. Routed experts are frozen and read from the file only when a
-//! token chooses them. Sliding windows, soft-caps, logit or residual scales, post-norms, other MoE families, SSM and
-//! partial / scaled RoPE on other families are refused by name (CWE-754): computing a different model and training
-//! against it would silently corrupt the adapter.
+//! token chooses them.
+//!
+//! PRC-22 (NRT-9, 2026-12-12) adds the other attention + MoE families and the Gemma layer features, each computed
+//! the way the engine computes it: Qwen2-MoE (no renormalisation, sigmoid-gated shared expert `shared.gate_inp`),
+//! Qwen3-MoE, Mixtral and Granite-MoE routing; Gemma / Gemma 2 / Gemma 3 sliding-window layers (local RoPE base,
+//! window mask `i - j < window`), attention and final logit soft-caps, sandwich post-norms
+//! (`post_attn_norm`, `post_ffn_norm`), linear RoPE scaling (`rope_freq_scale`), Granite residual and logit scales.
+//! Embedding scales need nothing here: the engine's `token_embedding` already applies them. SSM layers, per-layer head
+//! geometry (Gemma 4), partial RoPE outside DeepSeek and anything else unknown are still refused by name (CWE-754):
+//! computing a different model and training against it would silently corrupt the adapter.
 //!
 //! Inputs: a loaded [`NexusEngine`] (trusted after its digest check), token sequences built by the caller from
 //! untrusted text. Outputs: f32 adapter tensors, training losses.
@@ -76,15 +83,19 @@ pub const LORA_ROLES: [&str; 14] = [
 
 /// Layer roles the trainer knows how to compute. A layer with any other tensor is refused (CWE-754); routed expert
 /// projections `expert.N.{gate,up,down}_proj` are recognised separately ([`is_expert_role`]).
-const KNOWN_ROLES: [&str; 25] = [
+const KNOWN_ROLES: [&str; 28] = [
     "attn_norm", "q_proj", "k_proj", "v_proj", "o_proj", "q_bias", "k_bias", "v_bias", "q_norm", "k_norm",
     "ffn_norm", "gate_proj", "up_proj", "down_proj", "q_a_proj", "q_a_norm", "q_b_proj", "kv_a_proj_with_mqa",
     "kv_a_norm", "kv_b_proj", "router", "expert_select_bias", "shared.gate_proj", "shared.up_proj",
-    "shared.down_proj",
+    "shared.down_proj", "post_attn_norm", "post_ffn_norm", "shared.gate_inp",
 ];
 
 /// Families whose layers this trainer computes exactly.
-pub const TRAINABLE_FAMILIES: [&str; 6] = ["llama", "mistral", "qwen2", "qwen3", "granite", "deepseek2"];
+pub const TRAINABLE_FAMILIES: [&str; 13] = [
+    "llama", "mistral", "qwen2", "qwen3", "granite", "deepseek2",
+    // PRC-22 (2026-12-12): attention + MoE families and Gemma layer features.
+    "qwen2moe", "qwen3moe", "mixtral", "granitemoe", "gemma", "gemma2", "gemma3",
+];
 
 /// Bytes of dequantised routed-expert weights a trainer may keep between uses (the rest are re-read from the file
 /// when a token chooses them). Bounds memory for models whose experts are far larger than RAM (CWE-400).
@@ -246,6 +257,13 @@ struct LayerWeights {
     proj: BTreeMap<&'static str, (String, FrozenLinear)>,
     /// Routed experts of a MoE layer; `None` for a dense MLP.
     moe: Option<MoeWeights>,
+    /// Layer index (picks the sliding-window or global attention settings).
+    index: usize,
+    /// Gemma 2 / 3 sandwich norms on the attention and FFN outputs, before the residual add.
+    post_attn_norm: Option<Tensor>,
+    post_ffn_norm: Option<Tensor>,
+    /// Qwen2-MoE shared-expert gate vector `[hidden]`: shared output times `sigmoid(n . w)`.
+    shared_gate: Option<Tensor>,
 }
 
 /// One routed expert's frozen SwiGLU: gate `[inter, hidden]`, up `[inter, hidden]`, down `[hidden, inter]`.
@@ -305,6 +323,32 @@ struct Geometry {
     mla: Option<MlaSpec>,
     /// Expert routing rule; the engine's default (softmax, top-k, renormalise) when the manifest has none.
     routing: MoeRouting,
+    /// Linear RoPE position scale (`rope_freq_scale`; 1 = none). Global layers only when a local base is set.
+    freq_scale: f64,
+    /// RoPE base of sliding-window layers (Gemma 3 `rope_theta_local`), else the global base is used there too.
+    theta_local: Option<f64>,
+    /// Sliding window `(tokens, pattern)`: see [`Geometry::sliding`].
+    window: Option<(usize, Option<usize>)>,
+    /// Gemma 2 attention-score soft-cap `c * tanh(s / c)`, applied after the score scale.
+    attn_softcap: Option<f64>,
+    /// Gemma 2 final-logit soft-cap.
+    final_softcap: Option<f64>,
+    /// Granite: each residual branch times this.
+    residual_scale: f64,
+    /// Granite: logits divided by this.
+    logit_scale: f64,
+}
+
+impl Geometry {
+    /// True when layer `i` attends only inside the window: the same rule as `ArchVariant::is_sliding_layer`
+    /// (no pattern = every layer; pattern `n` = all but every `n`-th layer).
+    fn sliding(&self, i: usize) -> bool {
+        match self.window {
+            None => false,
+            Some((_, None)) => true,
+            Some((_, Some(n))) => n > 0 && i % n < n - 1,
+        }
+    }
 }
 
 /// How the frozen base is held while training (`NRT-10`).
@@ -325,6 +369,8 @@ struct SeqCtx {
     cos: Tensor,
     sin: Tensor,
     mask: Tensor,
+    /// Sliding-window layers' `(cos, sin, mask)`: local RoPE base and the causal mask cut to the window.
+    local: Option<(Tensor, Tensor, Tensor)>,
 }
 
 /// Bytes of f32 a fully resident base would take (all tensors the trainer dequantises and keeps; routed experts are
@@ -460,14 +506,22 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     if v.embedding.is_some() {
         return refuse("embedding models");
     }
-    if v.sliding_window.is_some() || v.rope_theta_local.is_some() {
-        return refuse("sliding-window attention");
+    // SECURITY: the scalars the forward pass multiplies or divides by must be finite and positive, and a window
+    // must be non-empty, or the trained model would not be the engine's (CWE-20, CWE-369).
+    let pos = |x: Option<f32>| x.is_none_or(|x| x.is_finite() && x > 0.0);
+    if v.sliding_window == Some(0)
+        || !pos(v.rope_theta_local)
+        || !pos(v.attn_softcap)
+        || !pos(v.final_softcap)
+        || !pos(v.embed_scale)
+        || !pos(v.residual_scale)
+        || !pos(v.logit_scale)
+        || !pos(v.rope_freq_scale)
+    {
+        return Err(RuntimeError::Format("invalid attention or scale settings in the manifest".into()));
     }
-    if v.attn_softcap.is_some() || v.final_softcap.is_some() {
-        return refuse("soft-capped attention or logits");
-    }
-    if v.embed_scale.is_some() || v.residual_scale.is_some() || v.logit_scale.is_some() {
-        return refuse("scaled embeddings, residuals or logits");
+    if v.rope_theta_local.is_some() && v.sliding_window.is_none() {
+        return refuse("a local RoPE base without a sliding window");
     }
     let deepseek = a.family == "deepseek2";
     if deepseek != v.mla.is_some() {
@@ -482,7 +536,7 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     // DeepSeek's YaRN with an attention factor is computed exactly like the engine's MLA path; elsewhere only plain
     // full-width RoPE is.
     if v.rope_dim.is_some_and(|d| d != a.head_dim)
-        || v.rope_freq_scale.is_some_and(|s| s != 1.0)
+        || (deepseek && v.rope_freq_scale.is_some_and(|s| s != 1.0))
         || (!deepseek && (v.rope_attn_factor.is_some_and(|s| s != 1.0) || v.rope_yarn_factor.is_some()))
         || v.no_rope
     {
@@ -513,7 +567,7 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
         return Err(RuntimeError::Format("model has no layers".into()));
     }
     for layer in &m.layers {
-        let moe_ok = deepseek && layer.kind == LayerKind::AttentionMoe;
+        let moe_ok = layer.kind == LayerKind::AttentionMoe;
         if layer.kind != LayerKind::AttentionMlp && !moe_ok {
             return refuse("mixture-of-experts or state-space layers");
         }
@@ -590,6 +644,13 @@ impl<'e> LoraTrainer<'e> {
                 scale: 1.0,
                 groups: None,
             }),
+            freq_scale: a.variant.rope_freq_scale.unwrap_or(1.0) as f64,
+            theta_local: a.variant.rope_theta_local.map(|x| x as f64),
+            window: a.variant.sliding_window.map(|w| (w, a.variant.sliding_window_pattern)),
+            attn_softcap: a.variant.attn_softcap.map(|x| x as f64),
+            final_softcap: a.variant.final_softcap.map(|x| x as f64),
+            residual_scale: a.variant.residual_scale.unwrap_or(1.0) as f64,
+            logit_scale: a.variant.logit_scale.unwrap_or(1.0) as f64,
         };
         if geo.n_q == 0
             || geo.n_kv == 0
@@ -780,6 +841,10 @@ impl<'e> LoraTrainer<'e> {
             kv_a_norm,
             proj,
             moe,
+            index: layer.index,
+            post_attn_norm: opt_vec("post_attn_norm", h)?,
+            post_ffn_norm: opt_vec("post_ffn_norm", h)?,
+            shared_gate: opt_vec("shared.gate_inp", h)?,
         })
     }
 
@@ -924,12 +989,18 @@ impl<'e> LoraTrainer<'e> {
     /// cos / sin tables `[T, rope_dim/2]` for positions `0..t`, in the llama.cpp / Hugging Face definition; with
     /// YaRN (DeepSeek) the llama.cpp `rope_yarn` blend and magnitude, as the engine's `rope_apply` computes them.
     fn rope_tables(&self, t: usize) -> Result<(Tensor, Tensor)> {
+        self.rope_tables_with(t, self.geo.theta, self.geo.freq_scale)
+    }
+
+    /// [`Self::rope_tables`] with an explicit base and linear position scale (the engine's `rope_table`: the scale
+    /// multiplies the position, and is ignored under YaRN).
+    fn rope_tables_with(&self, t: usize, theta: f64, freq_scale: f64) -> Result<(Tensor, Tensor)> {
         let g = &self.geo;
         let half = g.rope_dim / 2;
         // llama.cpp `ggml_rope_yarn_corr_dims`: the dimension range over which interpolation and extrapolation blend.
         let corr = g.yarn.map(|(_, orig, bf, bs)| {
             let c = |n_rot: f64| {
-                g.rope_dim as f64 * (orig as f64 / (n_rot * 2.0 * std::f64::consts::PI)).ln() / (2.0 * g.theta.ln())
+                g.rope_dim as f64 * (orig as f64 / (n_rot * 2.0 * std::f64::consts::PI)).ln() / (2.0 * theta.ln())
             };
             (c(bf).floor().max(0.0), c(bs).ceil().min(g.rope_dim as f64 - 1.0))
         });
@@ -938,9 +1009,10 @@ impl<'e> LoraTrainer<'e> {
         let mut sin = Vec::with_capacity(t * half);
         for pos in 0..t {
             for i in 0..half {
-                let freq = g.theta.powf(-((2 * i) as f64) / g.rope_dim as f64);
+                let freq = theta.powf(-((2 * i) as f64) / g.rope_dim as f64);
                 let div = self.rope_factors.as_ref().map_or(1.0, |f| f[i]);
-                let mut angle = pos as f64 * freq / div;
+                let pos_f = pos as f64 * if g.yarn.is_some() { 1.0 } else { freq_scale };
+                let mut angle = pos_f * freq / div;
                 if let (Some((factor, ..)), Some((low, high))) = (g.yarn, corr) {
                     let y = (i as f64 - low) / (high - low).max(0.001);
                     let mix = 1.0 - y.clamp(0.0, 1.0);
@@ -1001,8 +1073,30 @@ impl<'e> LoraTrainer<'e> {
                 mask[i * t + j] = -1e9;
             }
         }
-        let mask = Tensor::from_vec(mask, (t, t), &Device::Cpu).and_then(|m| m.to_dtype(self.cfg.dtype)).map_err(ce)?;
-        Ok(SeqCtx { t, cos, sin, mask })
+        let mask_of = |m: Vec<f64>| {
+            Tensor::from_vec(m, (t, t), &Device::Cpu).and_then(|m| m.to_dtype(self.cfg.dtype)).map_err(ce)
+        };
+        let local = match self.geo.window {
+            Some((w, _)) => {
+                // The engine's window: query i sees keys j with i - j < w (kv_attention `first = len - w`).
+                let mut lm = mask.clone();
+                for i in 0..t {
+                    for j in 0..=i {
+                        if i - j >= w {
+                            lm[i * t + j] = -1e9;
+                        }
+                    }
+                }
+                // Gemma 3: local layers use their own base and no linear scale (engine `attn_prepare`).
+                let (lc, ls) = match self.geo.theta_local {
+                    Some(th) => self.rope_tables_with(t, th, 1.0)?,
+                    None => (cos.clone(), sin.clone()),
+                };
+                Some((lc, ls, mask_of(lm)?))
+            }
+            None => None,
+        };
+        Ok(SeqCtx { t, cos, sin, mask: mask_of(mask)?, local })
     }
 
     /// Frozen input embeddings `[T, hidden]`, looked up outside the graph (no gradient for the table, CWE-400).
@@ -1033,13 +1127,27 @@ impl<'e> LoraTrainer<'e> {
             Some(mla) => self.mla_attention(lw, mla, x, ctx)?,
             None => self.gqa_attention(lw, x, ctx)?,
         };
-        let o = self.proj(lw, "o_proj", &att)?;
+        let mut o = self.proj(lw, "o_proj", &att)?;
+        if let Some(w) = &lw.post_attn_norm {
+            o = self.rmsnorm(&o, w)?;
+        }
+        // Granite: each branch times `residual_scale` (1 elsewhere, skipped so other families keep their exact graph).
+        let rs = self.geo.residual_scale;
+        if rs != 1.0 {
+            o = (o * rs).map_err(ce)?;
+        }
         let x = (x + o).map_err(ce)?;
         let n = self.rmsnorm(&x, &lw.ffn_norm)?;
-        let ffn = match &lw.moe {
+        let mut ffn = match &lw.moe {
             Some(moe) => self.moe_ffn(lw, moe, &n)?,
             None => self.swiglu(lw, "", &n, self.geo.gelu)?,
         };
+        if let Some(w) = &lw.post_ffn_norm {
+            ffn = self.rmsnorm(&ffn, w)?;
+        }
+        if rs != 1.0 {
+            ffn = (ffn * rs).map_err(ce)?;
+        }
         (x + ffn).map_err(ce)
     }
 
@@ -1163,7 +1271,12 @@ impl<'e> LoraTrainer<'e> {
             acc = acc.index_add(&toks, &ye, 0).map_err(ce)?;
         }
         if lw.proj.contains_key("shared.gate_proj") {
-            let shared = self.swiglu(lw, "shared.", n, false)?;
+            let mut shared = self.swiglu(lw, "shared.", n, false)?;
+            if let Some(gw) = &lw.shared_gate {
+                // Qwen2-MoE: shared output times sigmoid(n . w) per token (engine `shared_expert_gate`).
+                let gate = n.broadcast_mul(gw).and_then(|p| p.sum_keepdim(1)).map_err(ce)?;
+                shared = shared.broadcast_mul(&sigmoid(&gate)?).map_err(ce)?;
+            }
             acc = (acc + shared).map_err(ce)?;
         }
         Ok(acc)
@@ -1240,8 +1353,13 @@ impl<'e> LoraTrainer<'e> {
         if let Some(w) = &lw.k_norm {
             k = self.head_norm(&k, w)?;
         }
-        let q = self.rope(&q, &ctx.cos, &ctx.sin)?;
-        let k = self.rope(&k, &ctx.cos, &ctx.sin)?;
+        // Sliding-window layers use the local tables and the windowed mask (Gemma 2 / 3).
+        let (cos, sin, mask) = match (&ctx.local, g.sliding(lw.index)) {
+            (Some((c, s, m)), true) => (c, s, m),
+            _ => (&ctx.cos, &ctx.sin, &ctx.mask),
+        };
+        let q = self.rope(&q, cos, sin)?;
+        let k = self.rope(&k, cos, sin)?;
         // GQA: query head h reads KV head h / groups.
         let expand = |y: Tensor| -> Result<Tensor> {
             if groups == 1 {
@@ -1254,9 +1372,12 @@ impl<'e> LoraTrainer<'e> {
         };
         let k = expand(k)?;
         let v = expand(v)?;
-        q.matmul(&k.t().map_err(ce)?)
-            .and_then(|s| s * g.attn_scale)
-            .and_then(|s| s.broadcast_add(&ctx.mask))
+        let mut s = q.matmul(&k.t().map_err(ce)?).and_then(|s| s * g.attn_scale).map_err(ce)?;
+        if let Some(c) = g.attn_softcap {
+            // Gemma 2: c * tanh(s / c) after the scale, before the mask (ops `gqa_attention_step_paged_ext`).
+            s = (s / c).and_then(|s| s.tanh()).and_then(|s| s * c).map_err(ce)?;
+        }
+        s.broadcast_add(mask)
             .and_then(|s| candle_nn::ops::softmax(&s, D::Minus1))
             .and_then(|p| p.matmul(&v))
             .and_then(|o| o.transpose(0, 1))
@@ -1267,7 +1388,14 @@ impl<'e> LoraTrainer<'e> {
     /// Final norm and LM head: `[T, hidden]` -> logits `[T, vocab]`.
     fn head_logits(&self, x: &Tensor, head: &FrozenLinear) -> Result<Tensor> {
         let n = self.rmsnorm(x, &self.out_norm)?;
-        n.contiguous().and_then(|n| n.apply_op1(head.clone())).map_err(ce)
+        let mut l = n.contiguous().and_then(|n| n.apply_op1(head.clone())).map_err(ce)?;
+        if self.geo.logit_scale != 1.0 {
+            l = (l / self.geo.logit_scale).map_err(ce)?;
+        }
+        if let Some(c) = self.geo.final_softcap {
+            l = (l / c).and_then(|l| l.tanh()).and_then(|l| l * c).map_err(ce)?;
+        }
+        Ok(l)
     }
 
     /// Runs `f` with layer `i`'s weights: the resident copy, or a freshly loaded one that is dropped afterwards.
@@ -2640,7 +2768,7 @@ mod media_tests {
 
     #[test]
     fn spans_must_fit_and_be_finite() {
-        let sp = |start, n, w: usize, v: f32| crate::engine::ImageSpan { start, embeds: vec![vec![v; w]; n], grid: None };
+        let sp = |start, n, w: usize, v: f32| crate::engine::ImageSpan { start, embeds: vec![vec![v; w]; n], grid: None, deepstack: Vec::new() };
         assert!(check_spans(10, 4, &[sp(2, 3, 4, 0.5)]).is_ok());
         assert!(check_spans(10, 4, &[sp(8, 3, 4, 0.5)]).is_err(), "past the end");
         assert!(check_spans(10, 4, &[sp(2, 3, 5, 0.5)]).is_err(), "wrong width");

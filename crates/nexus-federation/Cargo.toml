@@ -27,7 +27,8 @@ thiserror.workspace = true
 duckdb = { version = "=1.20001.0", features = ["bundled", "vtab-arrow", "json", "parquet"] }
 arrow = { version = "=60.2.0", default-features = false, features = ["ipc"] }
 postgres = "=0.19.15"
-mysql = { version = "=28.0.4", default-features = false, features = ["rustls-tls-ring"] }
+# NTI-92: `rustls-tls` = rustls with aws-lc-rs (was rustls-tls-ring); the workspace has one TLS provider.
+mysql = { version = "=28.0.4", default-features = false, features = ["rustls-tls"] }
 # mysql_common compiles flate2 without a backend when mysql's default features are off; pick the pure-Rust one
 # (no C zlib). Already in Cargo.lock (flate2 1.1.11); present only to satisfy that feature requirement.
 flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }

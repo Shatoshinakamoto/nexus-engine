@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b2a1ab9df76f89f1628a32a9b5e8bac1a1612f0056f6644343d950e86cf6319",
+   "size": 1838
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c4f13d486dc3aef6134c8f711097581f1043231332475ce9f7dac615d14d16f5",
+   "size": 137
+  },
+  "logs/gpu-batch4.txt": {
+   "sha256": "daa9c3cfd2fd93061733ea169617f3c511625cba45af69fb30788170626938d5",
+   "size": 655
+  },
+  "logs/xii3.err": {
+   "sha256": "49cb06198e70d8c1e6075af645dc5a55454e196ae11afa5fab285b40c2202089",
+   "size": 305
+  },
+  "logs/xii3.log": {
+   "sha256": "c35842e5abbfd5e385a46c1ee9abea92e900b802850400b1b5107eb68a66fed7",
+   "size": 158
+  },
+  "logs/xii4-deep.log": {
+   "sha256": "8ecc5ec764ae6bf28ff4a9bb0761437391ddd9334b7d3fb350798a97a427977f",
+   "size": 419
+  },
+  "logs/xii4-ext.log": {
+   "sha256": "760da5ecf5c68d5effddca88b32f83569be67ecd1c71e434b9ef7e1632df0935",
+   "size": 498
+  },
+  "logs/xii5.log": {
+   "sha256": "f214e9ea8bff43372b2e6420ca7037d7c0e91dab838200a6094aaaa2187ab382",
+   "size": 294
+  },
+  "results/summary.txt": {
+   "sha256": "20f0924d4cf225a7d56e9f0604312e4425faf133c7a3ae4576a4eb1064554248",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1863be8f7b0b93a6e304354db8822a47427b84cc6e4e35815731319c93915d19",
+  "run_id": "2026-12-12_131510Z_fourth-mode-caps_a5048f0"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:27:33Z",
+  "commit": "78b3f5802",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:27:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_132733Z_fourth-mode-caps_78b3f58",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 23,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-XII-3 to 6 official rerun on the RX 7900 XT",
+  "verdict": "pass",
+  "verdict_reason": "All selected tests passed on committed code."
+ },
+ "schema": 1
+}

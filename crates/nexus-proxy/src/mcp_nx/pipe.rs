@@ -81,6 +81,17 @@ impl Privilege {
 }
 
 impl PipeBroker {
+    /// SHA-256 (hex) naming the broker's content: every handle with its content digest, taint flag and producer, in
+    /// handle order. Used by the Domain XIV savepoint (column 8) to check that a restore is exact.
+    pub fn state_digest(&self) -> String {
+        let mut line = String::new();
+        for (h, a) in &self.artifacts {
+            line.push_str(&format!("{h}\t{}\t{}\t{}\n", a.sha256, a.untrusted, a.producer));
+        }
+        sha256_hex(line.as_bytes())
+    }
+
+
     /// Empty broker.
     pub fn new() -> Self {
         Self::default()
@@ -246,7 +257,14 @@ impl PipeBroker {
         let mut used = Vec::new();
         let out = self.walk(args, 0, &mut used)?;
         // CAP-1367: pipe telemetry (references resolved for this call).
-        super::telemetry::emit("mcp_nx.pipe", "resolve", super::telemetry::MetricKind::Progress, used.len() as f64, Some(used.len() as f64), true);
+        super::telemetry::emit(
+            "mcp_nx.pipe",
+            "resolve",
+            super::telemetry::MetricKind::Progress,
+            used.len() as f64,
+            Some(used.len() as f64),
+            true,
+        );
         used.sort();
         used.dedup();
         Ok((out, used))

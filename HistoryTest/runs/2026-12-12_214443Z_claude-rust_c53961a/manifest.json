@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b548de74bdaadce65d3ff1a33a9ae710259e7529423cbc1202d73050bd43d0fb",
+   "size": 1534
+  },
+  "command.txt": {
+   "sha256": "3002588a9e954c0c92e22dd07c6f58987b1654796b51d421ba23d72ef8e1fae9",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "8d8b01267f1bf6472fb40010e1d43c9e595974826cf53dcc32a365705b1f0b87",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "31bce8677dc1c21dc77263bb608baa9a5f46cb8cdacb3dbb72bbf00968e19b49",
+   "size": 28332
+  },
+  "results/summary.txt": {
+   "sha256": "c7a454abae8ee24ea9c77dff491c8a8d110336914b4a01040ebc829c54cbb80b",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "befb17785fadad81b6801b7d88851ea2084727438ee306ba59999fb2ad8d4916",
+  "run_id": "2026-12-12_214426Z_claude-ui_c53961a"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c53961a97e11561a391c8fc9ce3730954e341921",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:44:43Z",
+  "dirty": false,
+  "duration_s": 42.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_214443Z_claude-rust_c53961a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 399,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Integrate fast-anything into NEXUS",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core lib tests after NTI-41 (fast_kit + bridge fast card)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

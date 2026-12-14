@@ -1,0 +1,11 @@
+id: 2026-12-12_221825Z_command-risk_9ba4644
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 17.1
+commit: 9ba464464e9a4824beb004ac91318a5526a417d5
+machine: cloud

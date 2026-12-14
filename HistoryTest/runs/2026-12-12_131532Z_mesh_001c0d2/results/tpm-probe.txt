@@ -1,0 +1,7 @@
+RSA 2048: ok (2048 bit)
+RSA 3072: refused: The parameter is incorrect.
+RSA 4096: refused: The parameter is incorrect.
+ECDH_P256 0: ok (256 bit)
+ECDH_P384 0: ok (384 bit)
+ECDSA_P256 0: ok (256 bit)
+ECDSA_P384 0: ok (384 bit)

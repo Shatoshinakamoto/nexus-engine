@@ -163,6 +163,35 @@ fn pick_keys(o: &Map<String, Value>, keys: &[&str]) -> Map<String, Value> {
     picked
 }
 
+/// Most stores the runtime keeps (`MAX_STORES` in crates/nexus-runtime/src/nxdb_routes.rs).
+const NXDB_MAX_STORES: usize = 64;
+
+/// Body of `nxdbConfigSet`: the runtime's patch keys only; `stores`, when sent, must be a list of at most 64 objects,
+/// each cut down to `name`, `path` and `model` (the same rule as nxdbConfigBody in claude-ui endpoints.ts).
+///
+/// # Errors
+/// `"Invalid stores"` for any other `stores`.
+///
+/// # Security
+/// Mass assignment is refused here and by the runtime's `deny_unknown_fields` (CWE-915); names, paths, models and the
+/// budget are validated again by the runtime (CWE-20, CWE-22).
+fn nxdb_config_body(o: &Map<String, Value>) -> Result<Map<String, Value>, String> {
+    let mut body = pick_keys(o, &["enabled", "auto_bound", "budget_tokens", "stores"]);
+    if let Some(list) = body.get("stores") {
+        let entries = match list {
+            Value::Array(a) if a.len() <= NXDB_MAX_STORES && a.iter().all(Value::is_object) => a,
+            _ => return Err("Invalid stores".to_string()),
+        };
+        let cut: Vec<Value> = entries
+            .iter()
+            .filter_map(Value::as_object)
+            .map(|e| Value::Object(pick_keys(e, &["name", "path", "model"])))
+            .collect();
+        body.insert("stores".into(), Value::Array(cut));
+    }
+    Ok(body)
+}
+
 fn enc(units: &[u16]) -> Result<String, String> {
     encode_uri_component_units(units)
 }
@@ -300,6 +329,16 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             picked.insert("stream".into(), Value::Bool(false));
             EndpointCall::post("/r9/v1/chat/completions", Value::Object(picked))
         }
+        // ARTEX agent-security panel (ARX-10): fixed paths under /v1/nexus/artex (live only when NEXUS_ARTEX=1 on
+        // the proxy, else 404 artex_off). SECURITY: only the three documented keys are forwarded on create (CWE-915);
+        // the proxy owns the loopback management gate, authorization and never returns the ARTEX token.
+        "artexStatus" => EndpointCall::get("/v1/nexus/artex/status"),
+        "artexHealth" => EndpointCall::post("/v1/nexus/artex/health", Value::Object(Map::new())),
+        "artexCreateEngagement" => EndpointCall::post(
+            "/v1/nexus/artex/engagements",
+            Value::Object(pick_keys(&o, &["name", "goal", "scope_targets"])),
+        ),
+        "artexFindings" => EndpointCall::get("/v1/nexus/artex/findings"),
         _ => return Err(not_allowed(action)),
     })
 }
@@ -312,6 +351,32 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "safeguardsGet" => EndpointCall::get("/v1/nexus/safeguards"),
         "safeguardsToggle" => EndpointCall::post("/v1/nexus/safeguards/toggle", Value::Object(o)),
         "safeguardsProfile" => EndpointCall::post("/v1/nexus/safeguards/profile", Value::Object(o)),
+        // Media safety rules (UNX-SEC-07; the child-safety broad screen is switchable since 2026-12-13).
+        "mediaSafeguardsGet" => EndpointCall::get("/v1/nexus/media/safeguards"),
+        // SECURITY: exactly { rule_id, enabled }: an `ms-` rule id and a real boolean (CWE-20, CWE-915); the
+        // runtime still refuses unknown and locked rules.
+        "mediaSafeguardsToggle" => {
+            let id = match o.get("rule_id") {
+                Some(Value::String(s))
+                    if s.len() <= 63
+                        && s.starts_with("ms-")
+                        && s.len() > 3
+                        && s[3..]
+                            .bytes()
+                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') =>
+                {
+                    s.clone()
+                }
+                _ => return Err("Invalid rule_id".to_string()),
+            };
+            let Some(Value::Bool(enabled)) = o.get("enabled") else {
+                return Err("Invalid enabled".to_string());
+            };
+            let mut m = Map::new();
+            m.insert("rule_id".into(), Value::String(id));
+            m.insert("enabled".into(), Value::Bool(*enabled));
+            EndpointCall::post("/v1/nexus/media/safeguards/toggle", Value::Object(m))
+        }
         "governorGet" => EndpointCall::get("/v1/nexus/governor/config"),
         "governorSet" => EndpointCall::post("/v1/nexus/governor/config", Value::Object(o)),
         "governorEvaluate" => {
@@ -580,6 +645,18 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "p2pGatewayKeyUpdate" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/update", Value::Object(pick_keys(&o, &["id", "monthly_cap", "min_trust"]))),
         "p2pGatewayKeyDelete" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/delete", Value::Object(pick_keys(&o, &["id"]))),
         "p2pGatewayJoinFile" => EndpointCall::post("/v1/nexus/p2p/control/gateway/join-file", Value::Object(pick_keys(&o, &["hours"]))),
+        "p2pAccountStatus" => EndpointCall::get("/v1/nexus/p2p/control/account"),
+        "p2pAccountBegin" => EndpointCall::post("/v1/nexus/p2p/control/account/begin", Value::Object(pick_keys(&o, &["home"]))),
+        "p2pAccountCancel" => EndpointCall::post("/v1/nexus/p2p/control/account/cancel", Value::Object(pick_keys(&o, &[]))),
+        "p2pAccountSignOut" => EndpointCall::post("/v1/nexus/p2p/control/account/sign-out", Value::Object(pick_keys(&o, &[]))),
+        "p2pAccountSessions" => EndpointCall::get("/v1/nexus/p2p/control/account/sessions"),
+        "p2pAccountEndSession" => EndpointCall::post("/v1/nexus/p2p/control/account/sessions/end", Value::Object(pick_keys(&o, &["id"]))),
+        // P2P Files page: `area` is required and closed; the runtime picks the folder (CWE-20, CWE-22).
+        "p2pFilesList" => match o.get("area").and_then(Value::as_str) {
+            Some(a @ ("node" | "handout" | "gateway")) => EndpointCall::get(format!("/v1/nexus/p2p/control/files?area={a}")),
+            _ => return Err("Invalid area".to_string()),
+        },
+        "p2pSplitStatus" => EndpointCall::get("/v1/nexus/p2p/control/split"),
         // Phase 10 tool share connector (documented keys only, CWE-915).
         "toolShareStatus" => EndpointCall::get("/v1/nexus/p2p/control/tool-share"),
         "toolShareLocalTools" => EndpointCall::get("/v1/nexus/p2p/control/tool-share/local-tools"),
@@ -666,6 +743,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 Some(
                     "create" | "stats" | "categories" | "add_category" | "teach" | "forget" | "passages" | "classify"
                         | "context" | "research_lookup" | "research_remember" | "bind"
+                        // NTI-107: the notebook view (answers from picked sources, citations opened by id).
+                        | "notebook_ask" | "notebook_overview" | "notebook_passage"
                 )
             ) {
                 return Err("Invalid catdb operation".to_string());
@@ -676,7 +755,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     &o,
                     &[
                         "op", "db", "category", "text", "source", "passage_id", "prompt", "beam", "k", "max_chars", "limit",
-                        "offset", "url", "title", "ttl_days", "model",
+                        "offset", "url", "title", "ttl_days", "model", "document", "name", "chunk_chars", "documents",
+                        "categories",
                     ],
                 )),
             )
@@ -700,6 +780,15 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 m.insert(k.into(), Value::Bool(v));
             }
             EndpointCall::post("/v1/nexus/embodb/config", Value::Object(m))
+        }
+        // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b). SECURITY: documented keys only
+        // (CWE-915); the config change is a patch and sensitive (native confirmation + audit); the preview names a
+        // registered store, never a path (CWE-22); the runtime validates everything again.
+        "nxdbConfig" => EndpointCall::get("/v1/nexus/nxdb/config"),
+        "nxdbConfigSet" => EndpointCall::post("/v1/nexus/nxdb/config", Value::Object(nxdb_config_body(&o)?)),
+        "nxdbList" => EndpointCall::get("/v1/nexus/nxdb/list"),
+        "nxdbContext" => {
+            EndpointCall::post("/v1/nexus/nxdb/context", Value::Object(pick_keys(&o, &["store", "question"])))
         }
         "sitesList" => EndpointCall::get("/v1/nexus/catdb/sites"),
         "sitesSettingsSet" => EndpointCall::post(
@@ -735,7 +824,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                         &lo,
                         &[
                             "url", "requested_by", "catdb", "category", "whole_host", "max_pages", "max_depth", "refresh_days",
-                            "auto_refresh",
+                            // NTI-11 follow-up: the runtime refuses it unless the operator turned `render_javascript` on in
+                            // sitelearn.json (not a window setting) and the render helper is installed.
+                            "auto_refresh", "render_javascript",
                         ],
                     )),
                 );
@@ -867,5 +958,27 @@ mod tests {
             resolve_endpoint(Table::Proxy, None, None).unwrap_err(),
             "Action is not allowed: undefined"
         );
+    }
+
+    #[test]
+    fn nxdb_bodies_keep_only_the_documented_keys() {
+        let set = |b: Value| resolve_endpoint(Table::Runtime, Some(&json!("nxdbConfigSet")), Some(&b));
+        let c = set(json!({"enabled": true, "x": 1, "stores": [{"name": "wiki", "path": "/s/wiki", "model": "q", "extra": "/etc"}]}))
+            .unwrap();
+        assert_eq!(c.path, "/v1/nexus/nxdb/config");
+        assert_eq!(c.body, Some(json!({"enabled": true, "stores": [{"name": "wiki", "path": "/s/wiki", "model": "q"}]})));
+        // A switch alone sends no `stores`, so the runtime keeps the saved list.
+        assert_eq!(set(json!({"auto_bound": false})).unwrap().body, Some(json!({"auto_bound": false})));
+        let too_many: Vec<Value> = (0..65).map(|_| json!({})).collect();
+        for bad in [json!({"stores": "x"}), json!({"stores": [1]}), json!({"stores": [[]]}), json!({"stores": too_many})] {
+            assert_eq!(set(bad).unwrap_err(), "Invalid stores");
+        }
+        let c = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("nxdbContext")),
+            Some(&json!({"store": "wiki", "question": "q", "path": "/etc"})),
+        )
+        .unwrap();
+        assert_eq!((c.path.as_str(), c.body), ("/v1/nexus/nxdb/context", Some(json!({"store": "wiki", "question": "q"}))));
     }
 }

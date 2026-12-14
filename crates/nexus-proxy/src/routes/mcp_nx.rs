@@ -34,7 +34,10 @@ pub const MAX_TOOLS: usize = 8_192;
 
 /// True when the operator switched the MCP-NX listing on (`NEXUS_MCP_NX=1`).
 pub fn mcp_nx_enabled() -> bool {
-    matches!(std::env::var("NEXUS_MCP_NX").as_deref(), Ok("1") | Ok("on") | Ok("true"))
+    matches!(
+        std::env::var("NEXUS_MCP_NX").as_deref(),
+        Ok("1") | Ok("on") | Ok("true")
+    )
 }
 
 /// Constant-time byte comparison (CWE-208).
@@ -61,14 +64,24 @@ pub(crate) fn guard(headers: &HeaderMap) -> Option<Response> {
             );
         }
     }
-    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN")
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty());
     if let Some(expected) = expected {
         let provided = headers
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
-            .or_else(|| headers.get("x-nexus-management-token").and_then(|v| v.to_str().ok()));
-        if !provided.map(|t| token_eq(t.as_bytes(), expected.as_bytes())).unwrap_or(false) {
+            .or_else(|| {
+                headers
+                    .get("x-nexus-management-token")
+                    .and_then(|v| v.to_str().ok())
+            });
+        if !provided
+            .map(|t| token_eq(t.as_bytes(), expected.as_bytes()))
+            .unwrap_or(false)
+        {
             return Some(
                 (StatusCode::UNAUTHORIZED, Json(json!({"error": "management token missing or invalid", "code": "unauthorized"})))
                     .into_response(),
@@ -81,7 +94,8 @@ pub(crate) fn guard(headers: &HeaderMap) -> Option<Response> {
 /// Public view of one card: drops embedding, tags and signature (CWE-200).
 pub fn tool_entry(card: &ToolCard) -> Value {
     // A schema that no longer parses is shown as an empty object schema, never as raw text.
-    let schema: Value = serde_json::from_str(&card.full_schema_json).unwrap_or_else(|_| json!({"type": "object"}));
+    let schema: Value =
+        serde_json::from_str(&card.full_schema_json).unwrap_or_else(|_| json!({"type": "object"}));
     json!({
         "id": card.id,
         "server": card.server_name,
@@ -106,7 +120,10 @@ pub fn listing(cards: &[ToolCard], q: &ToolsQuery) -> Result<Value, &'static str
         if q.server.as_deref().map_or(false, |s| s != c.server_name) {
             continue;
         }
-        if q.class.as_deref().map_or(false, |k| k != c.side_effect_level) {
+        if q.class
+            .as_deref()
+            .map_or(false, |k| k != c.side_effect_level)
+        {
             continue;
         }
         if out.len() >= MAX_TOOLS {
@@ -119,7 +136,11 @@ pub fn listing(cards: &[ToolCard], q: &ToolsQuery) -> Result<Value, &'static str
 }
 
 /// `GET /v1/nexus/mcp/tools`.
-pub async fn tools_handler(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<ToolsQuery>) -> Response {
+pub async fn tools_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<ToolsQuery>,
+) -> Response {
     if !mcp_nx_enabled() {
         return (StatusCode::NOT_FOUND, Json(json!({"error": "MCP-NX listing is off; start the proxy with NEXUS_MCP_NX=1", "code": "mcp_nx_off"})))
             .into_response();
@@ -130,10 +151,20 @@ pub async fn tools_handler(State(state): State<AppState>, headers: HeaderMap, Qu
     let cards = match state.store.list_tool_cards() {
         Ok(c) => c,
         // SECURITY: fixed message, no store internals (CWE-209).
-        Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": "tool store unavailable", "code": "store_error"}))).into_response(),
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"error": "tool store unavailable", "code": "store_error"})),
+            )
+                .into_response()
+        }
     };
     match listing(&cards, &q) {
         Ok(v) => Json(v).into_response(),
-        Err(m) => (StatusCode::BAD_REQUEST, Json(json!({"error": m, "code": "invalid"}))).into_response(),
+        Err(m) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": m, "code": "invalid"})),
+        )
+            .into_response(),
     }
 }

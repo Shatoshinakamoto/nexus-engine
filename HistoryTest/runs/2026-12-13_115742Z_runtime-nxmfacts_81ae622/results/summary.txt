@@ -1,0 +1,11 @@
+id: 2026-12-13_115742Z_runtime-nxmfacts_81ae622
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.0
+commit: 81ae622d3b14684d0c3fc772e445a1251aaab424
+machine: cloud

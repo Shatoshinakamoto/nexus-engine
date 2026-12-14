@@ -1,0 +1,159 @@
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.66s
+     Running unittests src/lib.rs (target/debug/deps/nexus_embodb-b5284af3fc510ccc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus_embodb.rs (target/debug/deps/nexus_embodb-65549d60e01cd96b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/atlas.rs (target/debug/deps/atlas-6f19646be1a8174a)
+
+running 8 tests
+test password_names_do_not_change_state ... ok
+test picture_states_match_within_radius ... ok
+test plans_most_reliable_route_and_labels ... ok
+test same_structure_same_state_and_digits_masked ... ok
+test symlinked_atlas_refused ... ok
+test bounds_and_allow_lists ... ok
+test privacy_no_screen_text_in_file ... ok
+test simulated_app_route_vs_exploration ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/codegraph.rs (target/debug/deps/codegraph-417c3018f84c6244)
+
+running 8 tests
+test js_study_fixes ... ok
+test concurrent_change_refused_and_stale_read_refreshed ... ok
+test line_endings_backslashes_and_missing_files ... ok
+test scans_python_ts_go ... ok
+test scans_rust ... ok
+test outline_find_read_refs_replace_undo ... ok
+test root_confinement ... ok
+test bench_on_own_crates ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.15s
+
+     Running tests/ledger.rs (target/debug/deps/ledger-1f6583d436a3ef00)
+
+running 9 tests
+test deleted_event_detected ... ok
+test bounds ... ok
+test cycles_refused ... ok
+test inherited_cycles_refused ... ok
+test dependency_order_and_parent_finish ... ok
+test inherited_dependencies ... ok
+test retry_then_success ... ok
+test leases_recovery_retries_and_blocking ... ok
+test hash_chain_detects_edits ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mcp.rs (target/debug/deps/mcp-32242b45acac162d)
+
+running 4 tests
+test deny_by_default ... ok
+test cli_stdio_server ... ok
+test agent_flow_over_all_faculties ... ok
+test competence_trails_vox_tools ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/pack.rs (target/debug/deps/pack-71135a23baa095b1)
+
+running 5 tests
+test local_evidence_wins_and_labels_only_on_request ... ok
+test peer_uses_pack_without_exploring ... ok
+test trusted_but_hostile_content_refused_whole ... ok
+test signatures_publishers_and_merkle_root ... ok
+test files_keys_and_cli ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/part2.rs (target/debug/deps/part2-8558c3fd4d8c5664)
+
+running 6 tests
+test emb18_saga_irreversible_gate_and_reverse_rollback ... ok
+test emb20_affordance_and_emb21_rehearsal ... ok
+test emb19_prospective_signed_triggers_and_rate_limits ... ok
+test emb22_preferences_and_emb23_receipts ... ok
+test emb24_effector_emb25_doctwin_emb26_demo_capture ... ok
+test emb27_to_emb34_remaining_faculties_and_mcp_gate ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/perception.rs (target/debug/deps/perception-76b608c0fd6b303f)
+
+running 5 tests
+test competence_is_conservative_and_decays ... ok
+test competence_seeded_from_atlas_and_skills ... ok
+test keyframes_only_when_surprising ... ok
+test associative_recall_and_trails ... ok
+test sound_events_recognised ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/saga_fs.rs (target/debug/deps/saga_fs-3667269a8a2b59b5)
+
+running 10 tests
+test hostile_paths_and_overwrites_refused ... ok
+test irreversible_actions_need_an_exact_approval_and_compensations_are_listed ... ok
+test mcp_journal_tools_never_include_approval ... ok
+test mcp_saga_record_refuses_model_self_approval ... ok
+test large_files_become_irreversible_and_gated ... ok
+test undo_restores_files_and_settings_exactly ... ok
+test journal_file_reopens_and_refuses_other_kinds ... ok
+test undo_since_walks_across_sagas ... ok
+test undo_stops_at_the_persons_later_change ... ok
+test bench_small_run_undoes_everything_and_keeps_the_persons_edit ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.71s
+
+     Running tests/skills.rs (target/debug/deps/skills-e67ada8c6d0a0dd4)
+
+running 5 tests
+test divergence_stops_and_replans ... ok
+test compile_only_proven_routes ... ok
+test export_import_digest ... ok
+test mcp_skill_tools ... ok
+test full_run_and_privacy ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/vault.rs (target/debug/deps/vault-2b4f675ae9257295)
+
+running 4 tests
+test hostile_input_refused ... ok
+test blind_fill_policies_and_log ... ok
+test encrypted_at_rest_tamper_and_key_file ... ok
+test mcp_never_returns_values_and_cli_reads_value_from_stdin ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/voice.rs (target/debug/deps/voice-c809e6cf75c22d21)
+
+running 9 tests
+test contour_vibrato_glide ... ok
+test extended_range_reported ... ok
+test consent_is_required_and_checked ... ok
+test note_names ... ok
+test timeline_and_melisma ... ok
+test validation ... ok
+test cli_render_refuses_overwrite ... ok
+test guide_tone_round_trip ... ok
+test measure_fit_revoke_and_no_audio_stored ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+   Doc-tests nexus_embodb
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

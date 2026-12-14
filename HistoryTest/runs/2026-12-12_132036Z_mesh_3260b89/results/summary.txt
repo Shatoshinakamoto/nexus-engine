@@ -1,0 +1,11 @@
+id: 2026-12-12_132036Z_mesh_3260b89
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.6
+commit: 3260b89871dd2a06e588818dd35d1b5ee8d630c6
+machine: cloud

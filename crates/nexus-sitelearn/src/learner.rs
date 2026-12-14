@@ -95,6 +95,11 @@ pub struct LearnRequest {
     /// Background refresh for this site (default: config `auto_refresh`).
     #[serde(default)]
     pub auto_refresh: Option<bool>,
+    /// NTI-11: also render each HTML page with JavaScript (for sites that build their pages with scripts). Needs
+    /// config `render_javascript` on (else `render_disabled`) and a renderer installed (else `render_unavailable`).
+    /// Kept per site; a later request for an already learned site does not change it.
+    #[serde(default)]
+    pub render_javascript: bool,
 }
 
 /// Answer to a learn request.
@@ -167,6 +172,10 @@ pub struct TickReport {
     pub skipped_by_lastmod: u32,
     /// Sitemaps read.
     pub sitemaps_read: u32,
+    /// NTI-11: pages rendered with JavaScript (and learned from the rendered HTML).
+    pub rendered: u32,
+    /// NTI-11: renders that failed or left the site; the fetched HTML was learned instead.
+    pub render_failed: u32,
     /// Change summary of every site that finished in this tick (SL-8).
     pub finished: Vec<FinishedSite>,
 }
@@ -187,6 +196,10 @@ pub struct SiteLearner {
     ledger: Ledger,
     catdb_dir: PathBuf,
     resolver: Arc<dyn Resolver>,
+    /// NTI-71: converts office files, PDFs and e-books to Markdown (the isolated `nexus-docconv` helper), or `None`.
+    converter: Option<nexus_catdb::docs::DocConverter>,
+    /// NTI-11: renders pages with JavaScript (the `nexus-render` helper), or `None`.
+    renderer: Option<crate::render::PageRenderer>,
 }
 
 /// Validates a requester label (provenance + quota key).
@@ -217,13 +230,53 @@ impl SiteLearner {
         resolver: Arc<dyn Resolver>,
     ) -> Result<Self, SiteLearnError> {
         cfg.validate()?;
+        // SECURITY (CWE-732, NIST AC-3/AC-6; PC run 2026-12-12): on Windows a new file inherits its folder's ACL, and
+        // on the owner's A: drive that let `Authenticated Users` modify the ledger, the `.catdb` files (and their
+        // SQLite -wal/-shm files) and exported `.dbrt` models. The data folder gets one inheritable owner-only ACE
+        // (inheritance from the parent cut), which also re-applies to the files already in it. Only a folder this
+        // account owns is tightened; another account's folder is left as it is (documented limitation).
+        #[cfg(windows)]
+        restrict_data_dir(catdb_dir)?;
         let ledger = Ledger::open(catdb_dir.join(LEDGER_FILE))?;
         Ok(Self {
             cfg,
             ledger,
             catdb_dir: catdb_dir.to_path_buf(),
             resolver,
+            converter: None,
+            renderer: None,
         })
+    }
+
+    /// NTI-71: installs (or removes) the document converter hook. With a hook and `learn_documents` on, links to
+    /// office files, PDFs and e-books are fetched (raw, capped at `max_document_bytes`), converted by the hook and
+    /// learned like pages.
+    ///
+    /// Security: the hook must isolate the parser (the runtime's hook runs `nexus-docconv` under the CPU-parser
+    /// seccomp profile; `nexus_catdb::docs::ExternalConverter` runs the same program). This crate never parses a
+    /// document itself.
+    pub fn set_converter(&mut self, converter: Option<nexus_catdb::docs::DocConverter>) {
+        self.converter = converter;
+    }
+
+    /// NTI-11: installs (or removes) the JavaScript renderer hook. With a hook and config `render_javascript` on, a
+    /// learn request may ask for `render_javascript`; each HTML page of that site is then rendered by the hook and
+    /// the rendered HTML is learned.
+    ///
+    /// Security: the hook must render in an isolated, read-only browser limited to the site's host (the runtime's
+    /// hook is `render::ExternalRenderer`, which runs the `nexus-render` helper on the CAP-306 broker).
+    pub fn set_renderer(&mut self, renderer: Option<crate::render::PageRenderer>) {
+        self.renderer = renderer;
+    }
+
+    /// True when "render JavaScript" can be asked for (a renderer is installed and `render_javascript` is on).
+    pub fn render_on(&self) -> bool {
+        self.cfg.render_javascript && self.renderer.is_some()
+    }
+
+    /// True when document links are learned (a converter is installed and `learn_documents` is on).
+    pub fn documents_on(&self) -> bool {
+        self.cfg.learn_documents && self.converter.is_some()
     }
 
     /// The config in use.
@@ -316,14 +369,23 @@ impl SiteLearner {
                 dir.join(format!("site-{site_id}-{now}.dbrt"))
             }
         };
-        db.export_dbrt(
-            &path,
-            &nexus_catdb::dbrt_export::DbrtExportOptions {
-                category: Some(site.category.clone()),
-                f32,
-            },
-        )
-        .map_err(|e| SiteLearnError(e.0))
+        let report = db
+            .export_dbrt(
+                &path,
+                &nexus_catdb::dbrt_export::DbrtExportOptions {
+                    category: Some(site.category.clone()),
+                    f32,
+                },
+            )
+            .map_err(|e| SiteLearnError(e.0))?;
+        // SECURITY (CWE-732): a `.dbrt` the person wrote outside the data folder would inherit that folder's ACL
+        // on Windows; make it owner-only. A failure removes the file rather than leave it world-writable.
+        #[cfg(windows)]
+        if crate::winacl::restrict_to_owner(&path).is_err() {
+            let _ = std::fs::remove_file(&path);
+            return Err(SiteLearnError("io"));
+        }
+        Ok(report)
     }
 
     fn catdb_path(&self, name: &str) -> PathBuf {
@@ -347,6 +409,15 @@ impl SiteLearner {
             || req.max_pages == Some(0)
         {
             return Err(SiteLearnError("bad_config"));
+        }
+        // NTI-11: rendering is the operator's opt-in, and needs the helper and a browser.
+        if req.render_javascript {
+            if !self.cfg.render_javascript {
+                return Err(SiteLearnError("render_disabled"));
+            }
+            if self.renderer.is_none() {
+                return Err(SiteLearnError("render_unavailable"));
+            }
         }
         // SECURITY: per-user daily quota before any network work (CWE-770).
         if self.ledger.requests_since(who, now - DAY_MS)?
@@ -435,6 +506,7 @@ impl SiteLearner {
             auto_refresh: req.auto_refresh.unwrap_or(self.cfg.auto_refresh),
             max_pages,
             max_depth,
+            render_js: req.render_javascript,
         };
         let id = self.ledger.insert_site(&new, &seed_key, now)?;
         Ok(RequestOutcome::Accepted {
@@ -792,12 +864,17 @@ impl SiteLearner {
                 return Ok(());
             }
         }
-        let in_scope = |u: &Url| scope.contains(u);
+        let docs = self.documents_on();
+        let in_scope = |u: &Url| scope.contains_with(u, docs);
         let res = fetch(
             &self.cfg,
             self.resolver.as_ref(),
             &url,
-            Purpose::Page,
+            if docs {
+                Purpose::PageOrDocument
+            } else {
+                Purpose::Page
+            },
             &in_scope,
             prev.as_ref().and_then(|p| p.etag.as_deref()),
             prev.as_ref().and_then(|p| p.last_modified.as_deref()),
@@ -850,7 +927,7 @@ impl SiteLearner {
                         .set_site_status(site_id, "crawling", Some(e.code.0))?;
                 }
             }
-            Ok(f) => {
+            Ok(mut f) => {
                 rep.bytes += f.bytes;
                 self.ledger.add_usage(now, 1, f.bytes as i64)?;
                 self.ledger.add_user_pages(&site.requested_by, now, 1)?;
@@ -858,10 +935,113 @@ impl SiteLearner {
                 h.backoff_ms = 0;
                 h.next_at = now + delay;
                 self.ledger.put_host(&hk, &h)?;
+                // NTI-71: a document is converted by the hook (isolated helper) on the blocking pool, then learned
+                // as Markdown like any page. A refused document is skipped with a fixed code (CWE-209).
+                if let (Some(label), Some(conv)) = (f.doc_label, self.converter.clone()) {
+                    let raw = std::mem::take(&mut f.raw);
+                    let md = tokio::task::spawn_blocking(move || conv(&raw, label))
+                        .await
+                        .unwrap_or_else(|_| Err("docconv-task-failed".into()));
+                    match md {
+                        Ok(md) => {
+                            f.body = md;
+                            f.content_type = "text/markdown".into();
+                            f.doc_label = None;
+                        }
+                        Err(code) => {
+                            let reason = if code.starts_with("docconv-needs-ocr") {
+                                "document_needs_ocr"
+                            } else {
+                                "document_not_converted"
+                            };
+                            self.ledger.mark(
+                                site_id,
+                                &link.url_key,
+                                "skipped",
+                                Some(reason),
+                                false,
+                            )?;
+                            rep.skipped += 1;
+                            return Ok(());
+                        }
+                    }
+                }
+                // NTI-11: a site learned with "render JavaScript" has each HTML page rendered too; the rendered HTML
+                // (text and links the scripts added) replaces the fetched shell. A failed render keeps the fetched
+                // HTML, so a refusal never loses what plain fetching would learn.
+                if site.render_js
+                    && f.status == 200
+                    && f.doc_label.is_none()
+                    && is_html(&f.content_type)
+                {
+                    match self.render_page(&scope, &f.final_url).await {
+                        Some(html) => {
+                            f.body = html;
+                            rep.rendered += 1;
+                        }
+                        None => rep.render_failed += 1,
+                    }
+                }
                 self.learn_page(&site, &scope, &link, prev, f, rep, now)?;
             }
         }
         Ok(())
+    }
+
+    /// NTI-11: renders one fetched page with the hook and returns its rendered HTML, or `None` (no hook, a refusal,
+    /// or the page navigated out of the site's scope).
+    ///
+    /// # Security
+    /// The renderer may reach only the site's own host (CWE-918); a host the operator allowed to be private is passed
+    /// with the one address checked here (`resolve_checked`), so the browser cannot be pointed at another private
+    /// address. The result is untrusted: it is cut at `max_page_bytes` and goes through the same extractor and
+    /// scrubber as a fetched page. A page that navigated itself out of scope is not learned from (CWE-601).
+    async fn render_page(&mut self, scope: &SiteScope, url: &Url) -> Option<String> {
+        let hook = self.renderer.clone()?;
+        let host = host_string(url).ok()?;
+        let port = url.port_or_known_default()?;
+        let allow_private = self
+            .cfg
+            .insecure_allow_private_hosts
+            .iter()
+            .any(|h| h.eq_ignore_ascii_case(&host));
+        let mut private = Vec::new();
+        if allow_private {
+            let addr = resolve_checked(self.resolver.as_ref(), &host, port, true)
+                .await
+                .ok()?;
+            private.push((host.clone(), addr));
+        }
+        let req = crate::render::RenderRequest {
+            url: url.to_string(),
+            allow_hosts: vec![host],
+            plain_http: url.scheme() == "http",
+            private,
+            timeout: Duration::from_secs(self.cfg.timeout_secs.clamp(5, 120)),
+            // Characters, not bytes; the byte cap is applied below.
+            max_chars: usize::try_from(self.cfg.max_page_bytes)
+                .unwrap_or(usize::MAX)
+                .min(2 * 1024 * 1024),
+        };
+        let page = tokio::task::spawn_blocking(move || hook(&req))
+            .await
+            .ok()?
+            .ok()?;
+        let final_url = Url::parse(&page.final_url).ok()?;
+        // SECURITY: the rendered page must still be inside the site (a script may have navigated elsewhere).
+        if !scope.contains_with(&final_url, false) {
+            return None;
+        }
+        let mut html = page.html;
+        let cap = usize::try_from(self.cfg.max_page_bytes).unwrap_or(usize::MAX);
+        if html.len() > cap {
+            let mut end = cap;
+            while !html.is_char_boundary(end) {
+                end -= 1;
+            }
+            html.truncate(end);
+        }
+        Some(html)
     }
 
     /// Effective per-host gap: max(config gap, robots Crawl-delay).
@@ -1047,7 +1227,7 @@ impl SiteLearner {
                 let Ok(u) = check_url(loc, &self.cfg) else {
                     continue;
                 };
-                if !scope.contains(&u) {
+                if !scope.contains_with(&u, self.documents_on()) {
                     continue;
                 }
                 let Ok(norm) = normalize_url(u.as_str()) else {
@@ -1119,9 +1299,17 @@ impl SiteLearner {
         let ex = extract(&f.body, &f.content_type);
         // Links first (a noindex page may still be followed unless nofollow).
         if !(ex.nofollow || f.nofollow) && (link.depth as u32) < site.max_depth as u32 {
+            let docs = self.documents_on();
             let cap = site.max_pages * 4;
             let mut size = self.ledger.frontier_size(site.id)?;
-            for href in &ex.links {
+            // GitHub draws folder lists with a script; take folder/file links from the page's embedded JSON too
+            // (PC run SL-PC-2). They are untrusted like any href and pass the same scope + SSRF checks below.
+            let gh: Vec<String> = if scope.github_repo && f.content_type.contains("html") {
+                crate::github::embedded_tree_links(&f.body, &scope.prefix)
+            } else {
+                Vec::new()
+            };
+            for href in ex.links.iter().chain(gh.iter()) {
                 if size >= cap {
                     break;
                 }
@@ -1129,7 +1317,8 @@ impl SiteLearner {
                     continue;
                 };
                 next.set_fragment(None);
-                if check_url(next.as_str(), &self.cfg).is_err() || !scope.contains(&next) {
+                if check_url(next.as_str(), &self.cfg).is_err() || !scope.contains_with(&next, docs)
+                {
                     continue;
                 }
                 let Ok(norm) = normalize_url(next.as_str()) else {
@@ -1267,6 +1456,11 @@ impl SiteLearner {
     }
 }
 
+/// NTI-11: media types that are rendered with JavaScript (HTML only; text and Markdown have no scripts).
+fn is_html(content_type: &str) -> bool {
+    matches!(content_type, "text/html" | "application/xhtml+xml")
+}
+
 /// `scheme://host:port` (the politeness unit).
 pub fn host_key(scheme: &str, host: &str, port: u16) -> String {
     format!("{scheme}://{host}:{port}")
@@ -1275,6 +1469,21 @@ pub fn host_key(scheme: &str, host: &str, port: u16) -> String {
 /// Frontier key of a normalised link (SHA-256, same as catdb's research key).
 fn key_of(norm: &str) -> String {
     nexus_catdb::research::url_key(norm)
+}
+
+/// Windows only: makes the site-learning data folder owner-only (inheritable), creating it if needed.
+///
+/// Errors: `io` when the folder cannot be created or its ACL cannot be set.
+///
+/// Security: CWE-732. The ACL comes from this process's own token (see `winacl`). A folder owned by another
+/// account is not changed, so a shared folder chosen on purpose keeps its sharing.
+#[cfg(windows)]
+fn restrict_data_dir(dir: &Path) -> Result<(), SiteLearnError> {
+    std::fs::create_dir_all(dir).map_err(|_| SiteLearnError("io"))?;
+    if crate::winacl::owned_by_current_user(dir).map_err(|_| SiteLearnError("io"))? {
+        crate::winacl::restrict_dir_to_owner(dir).map_err(|_| SiteLearnError("io"))?;
+    }
+    Ok(())
 }
 
 /// Sub-category for a page: the site's category plus the page's section under the scope

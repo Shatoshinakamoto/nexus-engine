@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running tests/nti119_real_modelscope.rs (target/debug/deps/nti119_real_modelscope-f1d4e880345abf75)
+
+running 1 test
+search rows: 7
+files with SHA-256: 16
+state Done bytes 49361088 error None
+sha256 a25579241bc4d68d246fe9e12720dda4ed2f735d18e677a207d01d55591f6907 OK
+bad-digest state Failed error Some("nomic-embed-text-v1.5.Q2_K.gguf did not match the SHA-256 that ModelScope lists, so it was deleted. Retry downloads it again.")
+test real_modelscope_search_files_and_verified_download ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.37s
+

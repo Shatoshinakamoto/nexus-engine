@@ -628,7 +628,8 @@ fn cap299_quarantine_wrapping_and_taint_guard() {
         assert!(t.authorize(&b, p, &[]).is_err());
     }
     t.confirm_by_user();
-    t.authorize(&b, Privilege::Write, std::slice::from_ref(&h_ok)).unwrap();
+    t.authorize(&b, Privilege::Write, std::slice::from_ref(&h_ok))
+        .unwrap();
     assert!(
         t.authorize(&b, Privilege::Network, &[h_evil]).is_err(),
         "confirmation never launders a tainted argument"
@@ -1229,7 +1230,7 @@ async fn cap315_zero_trust_http_admission() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let url = format!("http://{addr}/tool");
     let send = |host: &str, origin: Option<&str>, tok: Option<&str>, ct: &str, body: String| {
         let mut r = c

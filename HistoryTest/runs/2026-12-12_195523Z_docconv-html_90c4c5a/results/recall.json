@@ -1,0 +1,88 @@
+[
+ {
+  "fixture": "report.html",
+  "truth": "source.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 892,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "hidden_leaks": null,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 893,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "hidden_leaks": null,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "page.html",
+  "truth": "page.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 731,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "hidden_leaks": 0,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 894,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "hidden_leaks": 4,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "data.json",
+  "truth": "data.json",
+  "nexus": {
+   "rc": 0,
+   "bytes": 568,
+   "recall": 1.0,
+   "table": null,
+   "table_ok": null,
+   "hidden_leaks": null,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 454,
+   "recall": 1.0,
+   "table": null,
+   "table_ok": null,
+   "hidden_leaks": null,
+   "stderr_tail": ""
+  }
+ }
+]

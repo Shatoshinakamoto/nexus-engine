@@ -24,8 +24,8 @@ test("every allow-listed action has exactly one route, and nothing else does", (
 test("routes are absolute loopback paths without traversal, whatever the body", () => {
   // Fields that a route REQUIRES in a strict shape (ids, action/op enums, the boolean `enabled` of firingCapture)
   // carry valid values so every action builds a call; their refusals are tested in each feature's own test file
-  // (e.g. tests/firing.test.ts refuses a non-boolean `enabled`). Everything else stays hostile.
-  const hostile = { session_id: "../../etc/passwd", q: "a&top_k=9999#x", limit: -5, peer_id: "peer-1", quorum_id: "quorum-1", job_id: "job_0123456789abcdef01234567", task_id: "task_0123456789abcdef01234567", top_k: "1e9", action: "disable", op: "stats", enabled: false };
+  // (e.g. tests/firing.test.ts refuses a non-boolean `enabled`; tests/p2p-workspace.test.ts refuses a bad `area`). Everything else stays hostile.
+  const hostile = { session_id: "../../etc/passwd", q: "a&top_k=9999#x", limit: -5, peer_id: "peer-1", quorum_id: "quorum-1", job_id: "job_0123456789abcdef01234567", task_id: "task_0123456789abcdef01234567", top_k: "1e9", action: "disable", op: "stats", enabled: false, area: "node", rule_id: "ms-child-safety-broad-screen", document: "Li4vLi4vZXRjL3Bhc3N3ZA==", name: "../../etc/passwd.pdf", chunk_chars: -1 };
   for (const [table, actions] of [
     [PROXY_ENDPOINTS, PROXY_ACTIONS],
     [RUNTIME_ENDPOINTS, RUNTIME_ACTIONS],
@@ -105,7 +105,7 @@ test("actions that change state or run code are marked sensitive", () => {
   for (const a of ["statePrune", "memoriesDelete", "failuresClear", "toolsExecute", "workflowsExecute", "configSet", "configReset"] as const) {
     assert.ok(SENSITIVE_PROXY_ACTIONS.includes(a), a);
   }
-  for (const a of ["safeguardsToggle", "safeguardsProfile", "governorSet", "sweepPeersAdd", "sweepPeersRemove", "tuneForDeviceApply"] as const) {
+  for (const a of ["safeguardsToggle", "mediaSafeguardsToggle", "safeguardsProfile", "governorSet", "sweepPeersAdd", "sweepPeersRemove", "tuneForDeviceApply"] as const) {
     assert.ok(SENSITIVE_RUNTIME_ACTIONS.includes(a), a);
   }
   // Read-only routes stay prompt-free.

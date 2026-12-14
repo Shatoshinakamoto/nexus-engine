@@ -1,0 +1,42 @@
+sha256:
+39801618373cd7699e66d9fea4e1347db7dd76744268b32b85dda8a9ec0dc88f  /tmp/ntiwork/pc106.2tTC/x/pc.nxpack
+94bf96d493746e13b232d052d3d6a8421c07699d586c6910467785c7b5d28ebd  /tmp/ntiwork/pc106.2tTC/x/pc-public-key.json
+== 1. verify with NEXUS_REQUIRE_PQ=1 and the PC's Ed25519 key (must pass)
+{
+  "app_fps": [],
+  "apps": [
+    "demo.app"
+  ],
+  "created_at": 1797143531683,
+  "format": "nexus-embodb-pack-v1",
+  "merkle_root": "67fda403b7fbdf9f8e39d6635c945e36543c57aa1e95ea01452d59781fe9abfc",
+  "present": [
+    "atlas",
+    "skills"
+  ],
+  "publisher": "018efe1c37ea965f108409f3fe27b74b7eb3e6f32e68118e9d27b08569ad644f",
+  "segments": [
+    {
+      "bytes": 24,
+      "name": "atlas",
+      "sha256": "aeafc56debfa8909c2679b9d3f247d4f67ff7fc58c86b9260ac1680806aceadd"
+    },
+    {
+      "bytes": 13,
+      "name": "skills",
+      "sha256": "0b513961955003886d251c9091e61f5dc648adbb93b431b1a951b08e0f6201ac"
+    }
+  ],
+  "v2": {
+    "recipes": 0,
+    "sounds": 0,
+    "vocal": 0
+  }
+}
+exit=0
+== 2. wrong trust key (must fail)
+error: untrusted_publisher
+refused as expected
+== 3. one flipped byte in the middle of the file (must fail)
+error: bad_pack
+refused as expected

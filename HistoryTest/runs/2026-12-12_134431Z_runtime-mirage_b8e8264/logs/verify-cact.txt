@@ -1,0 +1,8 @@
+{
+  "bit_exact": false,
+  "match_fraction": 0.9999451568161232,
+  "matrices_checked": 60,
+  "max_abs_diff": 0.0009894371032714844,
+  "weights_checked": 4521984,
+  "weights_with_other_code": 248
+}

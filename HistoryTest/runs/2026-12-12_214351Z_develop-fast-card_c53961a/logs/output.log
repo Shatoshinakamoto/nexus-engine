@@ -1,0 +1,14 @@
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.95s
+     Running unittests src/lib.rs (/home/user/nexus-engine/claude-rust/target/debug/deps/claude_rust_core-628d64cc33e7f9fe)
+
+running 2 tests
+test bridge::tests::fast_card_is_person_only_and_asks_before_running ... ok
+scan: {"ok":true,"value":{"hotspots":[{"id":"fuzzy.find_duplicates","file":"fuzzy.py","line":21,"share":0.9958923530065189,"selfShare":0.004185862666293217,"calls":1,"worth":true,"whyNot":null},{"id":"app.py:main","file":"app.py","line":28,"share":0.9969620854635199,"selfShare":0.00004230202917322968,"calls":1,"worth":false,"whyNot":"does I/O: print"},{"id":"fuzzy.levenshtein","file":"fuzzy.py","line":4,"share":0.9914774319689712,"selfShare":0.6042719035559954,"calls":12720,"worth":false,"whyNot":"covered by fuzzy.find_duplicates"},{"id":"app.py:make_names","file":"app.py","line":16,"share":0.0010174416332876899,"selfShare":0.0002573752946803431,"calls":1,"worth":false,"whyNot":"not deterministic: random.Random"},{"id":"fuzzy.normalize","file":"fuzzy.py","line":17,"share":0.0001787248435006176,"selfShare":0.00009347020441365697,"calls":160,"worth":false,"whyNot":"covered by fuzzy.find_duplicates"}],"wallSeconds":1.2604123500000242}}
+port: {"ok":true,"value":{"id":"fuzzy.find_duplicates","verified":true,"fix":null}}
+status: {"ok":true,"value":{"lang":"python","command":["python3","app.py"],"ports":[{"id":"fuzzy.find_duplicates","lang":"python","recorded":1,"enabled":false,"verified":true,"built":true,"total":34,"speedup":350.72253747041077}],"scanned":true}}
+enable: {"ok":true,"value":{"id":"fuzzy.find_duplicates","enabled":true,"sha256":"d09460bcecaea051e4452455b0aecb3e5e702b8a4a4d1747a7cb268abdc4c3a5"}}
+test bridge::tests::fast_card_real_flow ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 398 filtered out; finished in 20.18s
+

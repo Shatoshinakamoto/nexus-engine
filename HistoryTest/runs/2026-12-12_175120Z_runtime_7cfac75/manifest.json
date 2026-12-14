@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0287478d005c3f43884cd7b3fe6f8bb17e658aa88dd9d668b3ea94d30812325e",
+   "size": 1502
+  },
+  "command.txt": {
+   "sha256": "82043598100b292ed84876a4e279ab6bedf5231cabb7ea37a167fb7533324139",
+   "size": 370
+  },
+  "environment.md": {
+   "sha256": "2811abf1aa69053ffd5e5aa7d14aa932149b25a6606e81eb1c06bb219284cd35",
+   "size": 335
+  },
+  "logs/output.log": {
+   "sha256": "1892c0e1a648f452a7cc7928dc83e247f08d57c49dc7a93f6cc065e6ec1f987e",
+   "size": 22016
+  },
+  "results/summary.txt": {
+   "sha256": "caaa435cd226868430bdc773f8b0069741445eeb134a46142e8fcac19c72430e",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d092fc18f0daf68ca1ed163d073d9cf8592cce942b0f81a71af2b71fe8bd6aed",
+  "run_id": "2026-12-12_175042Z_runtime-vision_7cfac75"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7cfac75698e41ecd48111478495b86edd8485012",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T17:51:20Z",
+  "dirty": false,
+  "duration_s": 463.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_175120Z_runtime_7cfac75",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 287,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 4,
+    "secret": 45
+   }
+  },
+  "requested_by": "PRC-18b Ministral 3 regressions",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

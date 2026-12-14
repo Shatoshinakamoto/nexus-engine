@@ -561,6 +561,8 @@ mod tests {
         // 101 tokens: decode time = 100 / tok_s seconds.
         let decode_us = (100.0 / tok_s * 1e6) as u64;
         MeasuredCard {
+            width_cost_us: Vec::new(),
+            batch_width: None,
             machine_id: "a".repeat(64),
             model_sha256: model.model_sha256.clone(),
             runtime: RuntimeIdentity {

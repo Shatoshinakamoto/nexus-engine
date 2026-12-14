@@ -16,7 +16,10 @@
 //               other local processes could attach to;
 //            4. opens a new browser context (zero cookies, zero storage) and drives
 //               it with CDP: navigate, read text, click, type, DOM snapshot,
-//               screenshot, list cookies;
+//               screenshot, list cookies; and (NTI-10, for the browser agent in
+//               browser_agent.rs) tabs inside the same context, back, settle
+//               waits, compile-time-constant page functions with JSON arguments,
+//               and downloads refused or stored under a random id;
 //            5. on close/drop: disposes the context, kills the browser process group
 //               and deletes the profile directory.
 // Inputs:  model-chosen URLs and CSS selectors (untrusted); operator policy.
@@ -28,7 +31,9 @@
 //   - CWE-359 / CWE-200: ephemeral profile and browser context; no user cookies.
 //   - CWE-94: selectors and typed text are JSON-encoded into the page script, never
 //     concatenated as code.
-//   - CWE-400: request-head, message and DOM size caps; per-command timeouts.
+//   - CWE-400: request-head, message and DOM size caps; per-command timeouts; at most
+//     MAX_TABS tabs; downloads over MAX_DOWNLOAD_BYTES are cancelled.
+//   - CWE-22: downloads are stored under the browser's download id, never the site's name.
 //   - SECURITY-WARNING: `no_sandbox` disables Chromium's own sandbox. It exists only
 //     for root-run CI containers (Chromium refuses to start as root otherwise) and
 //     defaults to false. INSECURE — DEV ONLY.
@@ -55,6 +60,16 @@ pub const MAX_CONNS: usize = 64;
 pub const MAX_CDP_MESSAGE: usize = 64 * 1024 * 1024;
 /// Longest DOM / text returned to the model.
 pub const MAX_DOM_CHARS: usize = 2 * 1024 * 1024;
+
+/// NTI-11: the size of the rendered page (element count, visible text length, ready state), for
+/// [`BrowserSession::wait_rendered`]. Runs in the isolated world.
+const RENDER_SIZE_FN: &str = "() => [document.getElementsByTagName('*').length, \
+     (document.body ? document.body.innerText.length : 0), document.readyState]";
+
+/// NTI-11: the address and the rendered HTML of the page, cut at `a.max` UTF-16 units, for
+/// [`BrowserSession::rendered`]. Runs in the isolated world.
+const RENDERED_FN: &str = "(a) => ({ url: String(location.href), \
+     html: document.documentElement ? document.documentElement.outerHTML.slice(0, a.max) : '' })";
 
 /// True for addresses a browser tool must never reach (CWE-918).
 pub fn is_forbidden_ip(ip: IpAddr) -> bool {
@@ -104,7 +119,10 @@ pub struct SystemResolver;
 
 impl Resolver for SystemResolver {
     fn resolve(&self, host: &str, port: u16) -> Vec<IpAddr> {
-        (host, port).to_socket_addrs().map(|it| it.map(|a| a.ip()).collect()).unwrap_or_default()
+        (host, port)
+            .to_socket_addrs()
+            .map(|it| it.map(|a| a.ip()).collect())
+            .unwrap_or_default()
     }
 }
 
@@ -146,7 +164,11 @@ pub struct Decision {
 fn valid_host(h: &str) -> bool {
     !h.is_empty()
         && h.len() <= 253
-        && h.split('.').all(|l| !l.is_empty() && l.len() <= 63 && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+        && h.split('.').all(|l| {
+            !l.is_empty()
+                && l.len() <= 63
+                && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        })
 }
 
 impl EgressPolicy {
@@ -156,14 +178,21 @@ impl EgressPolicy {
         if h.parse::<IpAddr>().is_ok() || !valid_host(&h) {
             return false;
         }
-        self.allow_domains.iter().any(|d| match d.strip_prefix("*.") {
-            Some(suffix) => h.ends_with(&format!(".{suffix}")),
-            None => h == *d,
-        })
+        self.allow_domains
+            .iter()
+            .any(|d| match d.strip_prefix("*.") {
+                Some(suffix) => h.ends_with(&format!(".{suffix}")),
+                None => h == *d,
+            })
     }
 
     /// Resolves and checks one destination; returns the single address to connect to.
-    pub fn admit(&self, resolver: &dyn Resolver, host: &str, port: u16) -> std::result::Result<SocketAddr, &'static str> {
+    pub fn admit(
+        &self,
+        resolver: &dyn Resolver,
+        host: &str,
+        port: u16,
+    ) -> std::result::Result<SocketAddr, &'static str> {
         if !self.host_allowed(host) {
             return Err("not_allow_listed");
         }
@@ -176,7 +205,10 @@ impl EgressPolicy {
         // one bad answer refuses the host, so a mixed public/private answer cannot be used
         // for DNS rebinding (CWE-350).
         for ip in &ips {
-            let excepted = self.private_exceptions.iter().any(|(h, a)| *h == host && *a == SocketAddr::new(*ip, port));
+            let excepted = self
+                .private_exceptions
+                .iter()
+                .any(|(h, a)| *h == host && *a == SocketAddr::new(*ip, port));
             if is_forbidden_ip(*ip) && !excepted {
                 return Err("private_ip");
             }
@@ -218,7 +250,12 @@ fn pump(mut a: TcpStream, mut b: TcpStream) {
     let _ = t.join();
 }
 
-fn handle(client: TcpStream, policy: &EgressPolicy, resolver: &dyn Resolver, log: &Mutex<Vec<Decision>>) {
+fn handle(
+    client: TcpStream,
+    policy: &EgressPolicy,
+    resolver: &dyn Resolver,
+    log: &Mutex<Vec<Decision>>,
+) {
     let _ = client.set_read_timeout(Some(Duration::from_secs(30)));
     let mut reader = BufReader::new(match client.try_clone() {
         Ok(c) => c,
@@ -228,7 +265,11 @@ fn handle(client: TcpStream, policy: &EgressPolicy, resolver: &dyn Resolver, log
     // SECURITY: bounded request head (CWE-400).
     loop {
         let mut line = Vec::new();
-        match reader.by_ref().take(MAX_HEAD as u64).read_until(b'\n', &mut line) {
+        match reader
+            .by_ref()
+            .take(MAX_HEAD as u64)
+            .read_until(b'\n', &mut line)
+        {
             Ok(0) | Err(_) => return,
             Ok(_) => {}
         }
@@ -244,15 +285,26 @@ fn handle(client: TcpStream, policy: &EgressPolicy, resolver: &dyn Resolver, log
     let deny = |mut c: &TcpStream, host: String, port: u16, reason: &'static str| {
         if let Ok(mut l) = log.lock() {
             if l.len() < 10_000 {
-                l.push(Decision { host, port, allowed: false, reason });
+                l.push(Decision {
+                    host,
+                    port,
+                    allowed: false,
+                    reason,
+                });
             }
         }
-        let _ = c.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let _ = c
+            .write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     };
     let allow = |host: &str, port: u16| {
         if let Ok(mut l) = log.lock() {
             if l.len() < 10_000 {
-                l.push(Decision { host: host.into(), port, allowed: true, reason: "ok" });
+                l.push(Decision {
+                    host: host.into(),
+                    port,
+                    allowed: true,
+                    reason: "ok",
+                });
             }
         }
     };
@@ -304,7 +356,11 @@ fn handle(client: TcpStream, policy: &EgressPolicy, resolver: &dyn Resolver, log
             let mut out = format!("{method} {path} HTTP/1.1\r\n");
             for l in text.lines().skip(1) {
                 let lower = l.to_ascii_lowercase();
-                if l.is_empty() || lower.starts_with("proxy-") || lower.starts_with("connection:") || lower.starts_with("keep-alive:") {
+                if l.is_empty()
+                    || lower.starts_with("proxy-")
+                    || lower.starts_with("connection:")
+                    || lower.starts_with("keep-alive:")
+                {
                     continue;
                 }
                 out.push_str(l);
@@ -331,8 +387,10 @@ impl EgressProxy {
     /// Starts the proxy on an ephemeral loopback port.
     pub fn start(policy: EgressPolicy, resolver: Arc<dyn Resolver>) -> Result<Self> {
         // SECURITY: loopback only; never reachable from the network (NIST SC-7).
-        let l = TcpListener::bind("127.0.0.1:0").map_err(|_| McpNxError::Io("proxy bind".into()))?;
-        l.set_nonblocking(true).map_err(|_| McpNxError::Io("proxy".into()))?;
+        let l =
+            TcpListener::bind("127.0.0.1:0").map_err(|_| McpNxError::Io("proxy bind".into()))?;
+        l.set_nonblocking(true)
+            .map_err(|_| McpNxError::Io("proxy".into()))?;
         let addr = l.local_addr().map_err(|_| McpNxError::Io("proxy".into()))?;
         let stop = Arc::new(AtomicBool::new(false));
         let log = Arc::new(Mutex::new(Vec::new()));
@@ -348,7 +406,12 @@ impl EgressProxy {
                             continue; // dropped: connection cap (CWE-400)
                         }
                         active.fetch_add(1, Ordering::Relaxed);
-                        let (p, r, lg, a) = (Arc::clone(&policy), Arc::clone(&resolver), Arc::clone(&l2), Arc::clone(&active));
+                        let (p, r, lg, a) = (
+                            Arc::clone(&policy),
+                            Arc::clone(&resolver),
+                            Arc::clone(&l2),
+                            Arc::clone(&active),
+                        );
                         std::thread::spawn(move || {
                             handle(c, &p, r.as_ref(), &lg);
                             a.fetch_sub(1, Ordering::Relaxed);
@@ -358,7 +421,12 @@ impl EgressProxy {
                 }
             }
         });
-        Ok(Self { addr, stop, log, thread: Some(thread) })
+        Ok(Self {
+            addr,
+            stop,
+            log,
+            thread: Some(thread),
+        })
     }
 
     /// Decisions so far.
@@ -393,10 +461,131 @@ struct Cdp {
     rx: mpsc::Receiver<Value>,
     next_id: u64,
     events: Vec<Value>,
+    /// Write gate (NTI-10): when on, every request is paused in the browser and only GET/HEAD/OPTIONS go on,
+    /// unless `writes_allowed` is set for one approved action.
+    write_gate: bool,
+    /// True only while an action a person approved is running.
+    writes_allowed: bool,
+    /// Writes refused by the gate since the last `take_write_log` ("METHOD url").
+    blocked: Vec<String>,
+    /// Writes let through (approved) since the last `take_write_log`.
+    passed: Vec<String>,
+    /// Pop-up windows closed before they could run.
+    popups_closed: usize,
 }
 
+/// Most write-log lines kept between two reads (CWE-400).
+const MAX_WRITE_LOG: usize = 256;
+
 impl Cdp {
-    fn send(&mut self, session: Option<&str>, method: &str, params: Value, timeout: Duration) -> Result<Value> {
+    /// Writes one fire-and-forget command (its reply is ignored).
+    fn post(&mut self, session: Option<&str>, method: &str, params: Value) {
+        self.next_id += 1;
+        let mut msg = json!({"id": self.next_id, "method": method, "params": params});
+        if let Some(s) = session {
+            msg["sessionId"] = json!(s);
+        }
+        if let Ok(mut bytes) = serde_json::to_vec(&msg) {
+            bytes.push(0);
+            let _ = self.writer.write_all(&bytes);
+        }
+    }
+
+    /// Handles browser events that must be answered at once, wherever they arrive. Returns true when `v`
+    /// was consumed.
+    ///
+    /// - `Fetch.requestPaused` (write gate on): GET/HEAD/OPTIONS continue; any other method continues only
+    ///   while `writes_allowed` is set, otherwise it fails with `BlockedByClient` and is logged.
+    /// - `Target.attachedToTarget` from a tab's auto-attach (sent on the tab's session, target still paused):
+    ///   a pop-up page is closed before it runs a single line; a cross-site frame gets the same write gate and
+    ///   is then resumed; anything else is resumed. Attach events for tabs the session opened itself arrive on
+    ///   the browser session and are not touched.
+    ///
+    /// # Security
+    /// The gate sits in the browser, below page JavaScript, so a page script that submits a form or calls
+    /// `fetch(..., {method: "POST"})` by itself is stopped the same way as a model's click (OWASP LLM06,
+    /// NIST AC-3). Pop-ups are closed paused, so they cannot send anything (CWE-1021).
+    fn intercept(&mut self, v: &Value) -> bool {
+        let session = v["sessionId"].as_str().map(str::to_string);
+        match v["method"].as_str() {
+            Some("Fetch.requestPaused") => {
+                let id = v["params"]["requestId"].as_str().unwrap_or("").to_string();
+                let method = v["params"]["request"]["method"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_ascii_uppercase();
+                let url: String = v["params"]["request"]["url"]
+                    .as_str()
+                    .unwrap_or("")
+                    .chars()
+                    .take(300)
+                    .collect();
+                let safe = matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS");
+                if safe || self.writes_allowed {
+                    if !safe && self.passed.len() < MAX_WRITE_LOG {
+                        self.passed.push(format!("{method} {url}"));
+                    }
+                    self.post(
+                        session.as_deref(),
+                        "Fetch.continueRequest",
+                        json!({"requestId": id}),
+                    );
+                } else {
+                    if self.blocked.len() < MAX_WRITE_LOG {
+                        self.blocked.push(format!("{method} {url}"));
+                    }
+                    // SECURITY: an unapproved state-changing request never leaves the browser.
+                    self.post(
+                        session.as_deref(),
+                        "Fetch.failRequest",
+                        json!({"requestId": id, "errorReason": "BlockedByClient"}),
+                    );
+                }
+                true
+            }
+            // Only targets attached by a tab's own auto-attach (event sent on that tab's session, target paused).
+            // Our own attachToTarget calls for tabs we open arrive on the browser session and are left alone.
+            Some("Target.attachedToTarget")
+                if session.is_some()
+                    && v["params"]["waitingForDebugger"].as_bool() == Some(true) =>
+            {
+                let child = v["params"]["sessionId"].as_str().unwrap_or("").to_string();
+                let kind = v["params"]["targetInfo"]["type"].as_str().unwrap_or("");
+                let target = v["params"]["targetInfo"]["targetId"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_string();
+                match kind {
+                    "page" => {
+                        // SECURITY: a pop-up (window.open, target=_blank) is closed while still paused.
+                        self.popups_closed += 1;
+                        self.post(None, "Target.closeTarget", json!({"targetId": target}));
+                    }
+                    "iframe" => {
+                        if self.write_gate {
+                            self.post(
+                                Some(&child),
+                                "Fetch.enable",
+                                json!({"patterns": [{"urlPattern": "*", "requestStage": "Request"}]}),
+                            );
+                        }
+                        self.post(Some(&child), "Runtime.runIfWaitingForDebugger", json!({}));
+                    }
+                    _ => self.post(Some(&child), "Runtime.runIfWaitingForDebugger", json!({})),
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn send(
+        &mut self,
+        session: Option<&str>,
+        method: &str,
+        params: Value,
+        timeout: Duration,
+    ) -> Result<Value> {
         self.next_id += 1;
         let id = self.next_id;
         let mut msg = json!({"id": id, "method": method, "params": params});
@@ -405,12 +594,16 @@ impl Cdp {
         }
         let mut bytes = serde_json::to_vec(&msg).map_err(|_| McpNxError::Invalid("cdp".into()))?;
         bytes.push(0);
-        self.writer.write_all(&bytes).map_err(|_| McpNxError::Io("browser pipe closed".into()))?;
+        self.writer
+            .write_all(&bytes)
+            .map_err(|_| McpNxError::Io("browser pipe closed".into()))?;
         let deadline = std::time::Instant::now() + timeout;
         loop {
             let left = deadline.saturating_duration_since(std::time::Instant::now());
             if left.is_zero() {
-                return Err(McpNxError::Limit(format!("browser command {method} timed out")));
+                return Err(McpNxError::Limit(format!(
+                    "browser command {method} timed out"
+                )));
             }
             match self.rx.recv_timeout(left) {
                 Ok(v) if v.get("id").and_then(Value::as_u64) == Some(id) => {
@@ -420,27 +613,79 @@ impl Cdp {
                     return Ok(v.get("result").cloned().unwrap_or(Value::Null));
                 }
                 Ok(v) => {
-                    if self.events.len() < 10_000 {
+                    // Replies to fire-and-forget commands carry an id and no method: not events.
+                    if !self.intercept(&v)
+                        && v.get("method").is_some()
+                        && self.events.len() < 10_000
+                    {
                         self.events.push(v);
                     }
                 }
-                Err(_) => return Err(McpNxError::Limit(format!("browser command {method} timed out"))),
+                Err(_) => {
+                    return Err(McpNxError::Limit(format!(
+                        "browser command {method} timed out"
+                    )))
+                }
             }
         }
     }
 
-    fn wait_event(&mut self, method: &str, timeout: Duration) -> bool {
-        if let Some(i) = self.events.iter().position(|e| e["method"] == method) {
+    /// Waits for event `method` (from `session` when given). Unrelated events are kept (bounded) for later
+    /// waits instead of being dropped, so one tab's event is never consumed by another tab's wait.
+    fn wait_event(&mut self, session: Option<&str>, method: &str, timeout: Duration) -> bool {
+        let matches = |e: &Value| {
+            e["method"] == method && session.is_none_or(|s| e["sessionId"].as_str() == Some(s))
+        };
+        if let Some(i) = self.events.iter().position(matches) {
             self.events.remove(i);
             return true;
         }
         let deadline = std::time::Instant::now() + timeout;
-        while let Ok(v) = self.rx.recv_timeout(deadline.saturating_duration_since(std::time::Instant::now())) {
-            if v["method"] == method {
+        while let Ok(v) = self
+            .rx
+            .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
+        {
+            if self.intercept(&v) {
+                continue;
+            }
+            if matches(&v) {
                 return true;
+            }
+            // SECURITY: bounded buffer (CWE-400).
+            if v.get("method").is_some() && self.events.len() < 10_000 {
+                self.events.push(v);
             }
         }
         false
+    }
+
+    /// Drops queued events named `method` (stale load events from an earlier navigation).
+    fn forget_events(&mut self, method: &str) {
+        self.events.retain(|e| e["method"] != method);
+    }
+
+    /// Receives events for up to `timeout` and returns (and removes) those named `method`.
+    fn take_events(&mut self, method: &str, timeout: Duration) -> Vec<Value> {
+        let deadline = std::time::Instant::now() + timeout;
+        while let Ok(v) = self
+            .rx
+            .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
+        {
+            if self.intercept(&v) {
+                continue;
+            }
+            if v.get("method").is_some() && self.events.len() < 10_000 {
+                self.events.push(v);
+            }
+            if self.events.iter().any(|e| e["method"] == method) {
+                break;
+            }
+        }
+        let (hit, rest): (Vec<Value>, Vec<Value>) = std::mem::take(&mut self.events)
+            .into_iter()
+            .partition(|e| e["method"] == method);
+        self.events = rest;
+        hit
     }
 }
 
@@ -453,7 +698,34 @@ pub struct BrowserSession {
     child: Option<super::proc::ToolChild>,
     cdp: Cdp,
     context: String,
+    /// DevTools session of the current tab.
     session: String,
+    /// Every tab of this session: (target id, DevTools session id). Index 0 is the first tab.
+    tabs: Vec<(String, String)>,
+    /// Index of the current tab in `tabs`.
+    cur: usize,
+    /// The agent's isolated JavaScript world: (tab session, execution context id).
+    world: Option<(String, i64)>,
+}
+
+/// Most tabs one session may open (CWE-400).
+pub const MAX_TABS: usize = 8;
+/// Largest download kept after an approved download; bigger ones are cancelled (CWE-400).
+pub const MAX_DOWNLOAD_BYTES: u64 = 64 * 1024 * 1024;
+
+/// A finished (or refused) download.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DownloadInfo {
+    /// File name the site suggested (display only; the file is stored under `guid`).
+    pub suggested_name: String,
+    /// Stored file (`<download dir>/<guid>`), present only when `state` is `completed`.
+    pub path: Option<PathBuf>,
+    /// `completed`, `canceled` or `too_large`.
+    pub state: String,
+    /// Bytes received.
+    pub bytes: u64,
+    /// SHA-256 of the stored file (completed only).
+    pub sha256: String,
 }
 
 /// Creates a private browser profile directory under the system temp directory.
@@ -478,10 +750,15 @@ fn fresh_profile() -> Result<PathBuf> {
     {
         use std::os::unix::fs::DirBuilderExt;
         // SECURITY: private profile dir (CWE-276); create fails if it already exists.
-        std::fs::DirBuilder::new().mode(0o700).create(&p).map_err(|_| McpNxError::Io("profile dir".into()))?;
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&p)
+            .map_err(|_| McpNxError::Io("profile dir".into()))?;
     }
     #[cfg(not(unix))]
-    std::fs::DirBuilder::new().create(&p).map_err(|_| McpNxError::Io("profile dir".into()))?;
+    std::fs::DirBuilder::new()
+        .create(&p)
+        .map_err(|_| McpNxError::Io("profile dir".into()))?;
     Ok(p)
 }
 
@@ -490,11 +767,17 @@ impl BrowserSession {
     ///
     /// # Errors
     /// `Refused` on non-Unix platforms; `Io` when Chromium cannot start.
-    pub fn launch(cfg: BrowserConfig, policy: EgressPolicy, resolver: Arc<dyn Resolver>) -> Result<Self> {
+    pub fn launch(
+        cfg: BrowserConfig,
+        policy: EgressPolicy,
+        resolver: Arc<dyn Resolver>,
+    ) -> Result<Self> {
         #[cfg(not(unix))]
         {
             let _ = (cfg, policy, resolver);
-            Err(McpNxError::Refused("the browser broker needs the Unix DevTools pipe".into()))
+            Err(McpNxError::Refused(
+                "the browser broker needs the Unix DevTools pipe".into(),
+            ))
         }
         #[cfg(unix)]
         {
@@ -513,7 +796,11 @@ impl BrowserSession {
                 let mut r = BufReader::new(reader);
                 loop {
                     let mut buf = Vec::new();
-                    match r.by_ref().take(MAX_CDP_MESSAGE as u64).read_until(0, &mut buf) {
+                    match r
+                        .by_ref()
+                        .take(MAX_CDP_MESSAGE as u64)
+                        .read_until(0, &mut buf)
+                    {
                         Ok(0) | Err(_) => break,
                         Ok(_) => {}
                     }
@@ -528,7 +815,17 @@ impl BrowserSession {
                 }
             });
             let mut me = Self {
-                cdp: Cdp { writer, rx, next_id: 0, events: Vec::new() },
+                cdp: Cdp {
+                    writer,
+                    rx,
+                    next_id: 0,
+                    events: Vec::new(),
+                    write_gate: false,
+                    writes_allowed: false,
+                    blocked: Vec::new(),
+                    passed: Vec::new(),
+                    popups_closed: 0,
+                },
                 cfg,
                 policy,
                 proxy,
@@ -536,17 +833,36 @@ impl BrowserSession {
                 child: Some(child),
                 context: String::new(),
                 session: String::new(),
+                tabs: Vec::new(),
+                cur: 0,
+                world: None,
             };
             let t = me.cfg.timeout;
             // SECURITY: a new browser context = no cookies, storage or cache from anywhere else.
-            let ctx = me.cdp.send(None, "Target.createBrowserContext", json!({"disposeOnDetach": true}), t)?;
+            let ctx = me.cdp.send(
+                None,
+                "Target.createBrowserContext",
+                json!({"disposeOnDetach": true}),
+                t,
+            )?;
             me.context = ctx["browserContextId"].as_str().unwrap_or("").to_string();
-            let tg = me.cdp.send(None, "Target.createTarget", json!({"url": "about:blank", "browserContextId": me.context}), t)?;
+            let tg = me.cdp.send(
+                None,
+                "Target.createTarget",
+                json!({"url": "about:blank", "browserContextId": me.context}),
+                t,
+            )?;
             let target = tg["targetId"].as_str().unwrap_or("").to_string();
-            let at = me.cdp.send(None, "Target.attachToTarget", json!({"targetId": target, "flatten": true}), t)?;
+            let at = me.cdp.send(
+                None,
+                "Target.attachToTarget",
+                json!({"targetId": target, "flatten": true}),
+                t,
+            )?;
             me.session = at["sessionId"].as_str().unwrap_or("").to_string();
             let s = me.session.clone();
             me.cdp.send(Some(&s), "Page.enable", json!({}), t)?;
+            me.tabs.push((target, s));
             Ok(me)
         }
     }
@@ -560,28 +876,389 @@ impl BrowserSession {
     /// Navigates and waits for the load event. The URL host is pre-checked against the
     /// allow-list (the proxy enforces it again on every connection).
     pub fn navigate(&mut self, url: &str) -> Result<()> {
+        self.check_url(url)?;
+        // A click that navigated earlier leaves its load event queued; without this the wait below would
+        // return at once, before the new page loaded.
+        self.cdp.forget_events("Page.loadEventFired");
+        let r = self.page("Page.navigate", json!({"url": url}))?;
+        if r.get("errorText").is_some() {
+            return Err(McpNxError::Refused(
+                "navigation failed (blocked or unreachable)".into(),
+            ));
+        }
+        let t = self.cfg.timeout;
+        let s = self.session.clone();
+        if !self.cdp.wait_event(Some(&s), "Page.loadEventFired", t) {
+            return Err(McpNxError::Limit("page load timed out".into()));
+        }
+        Ok(())
+    }
+
+    /// Pre-checks a URL before the browser sees it: `https://` (or `http://` when the policy allows it), no
+    /// user info, host on the allow-list. The proxy checks every connection again (CWE-918).
+    pub fn check_url(&self, url: &str) -> Result<()> {
         let rest = url
             .strip_prefix("https://")
-            .or_else(|| url.strip_prefix("http://").filter(|_| self.policy.allow_plain_http))
+            .or_else(|| {
+                url.strip_prefix("http://")
+                    .filter(|_| self.policy.allow_plain_http)
+            })
             .ok_or_else(|| McpNxError::Refused("scheme not allowed".into()))?;
         let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
         let host = authority.rsplit_once(':').map_or(authority, |(h, _)| h);
         if authority.contains('@') || !self.policy.host_allowed(host) {
             return Err(McpNxError::Refused("host not on the allow-list".into()));
         }
-        let r = self.page("Page.navigate", json!({"url": url}))?;
-        if r.get("errorText").is_some() {
-            return Err(McpNxError::Refused("navigation failed (blocked or unreachable)".into()));
+        Ok(())
+    }
+
+    /// Runs a page function that ships in this binary, with JSON arguments, and returns its JSON result
+    /// (crate-internal: the browser agent layer uses it).
+    ///
+    /// # Security
+    /// `func` is `&'static str`, so only script text compiled into NEXUS can run; values chosen by a model or
+    /// read from a page travel only inside `args`, which enter the page as one JSON literal (CWE-94).
+    ///
+    /// The function runs in an isolated world (a separate JavaScript world over the same DOM, like a browser
+    /// extension's content script), so page scripts cannot replace the built-ins it uses or read the state it
+    /// keeps (OWASP LLM01: the page cannot lie to the agent through patched prototypes). The world lives as
+    /// long as the document; after a navigation a new one is made.
+    pub(crate) fn call_fn(&mut self, func: &'static str, args: &Value) -> Result<Value> {
+        let a = serde_json::to_string(args).map_err(|_| McpNxError::Invalid("args".into()))?;
+        let expr = format!("({func})({a})");
+        for attempt in 0..2 {
+            let ctx = match &self.world {
+                Some((sid, c)) if *sid == self.session && attempt == 0 => *c,
+                _ => self.new_world()?,
+            };
+            match self.page(
+                "Runtime.evaluate",
+                json!({"expression": expr, "returnByValue": true, "awaitPromise": true, "contextId": ctx}),
+            ) {
+                Ok(r) => {
+                    if r.get("exceptionDetails").is_some() {
+                        return Err(McpNxError::Invalid("page script failed".into()));
+                    }
+                    return Ok(r["result"]["value"].clone());
+                }
+                // The cached world died with its document (navigation): make a new one once.
+                Err(McpNxError::Refused(_)) if attempt == 0 => self.world = None,
+                Err(e) => return Err(e),
+            }
         }
+        Err(McpNxError::Refused("page script context".into()))
+    }
+
+    /// Creates the agent's isolated world in the current tab's main frame.
+    fn new_world(&mut self) -> Result<i64> {
+        let tree = self.page("Page.getFrameTree", json!({}))?;
+        let frame = tree["frameTree"]["frame"]["id"]
+            .as_str()
+            .ok_or_else(|| McpNxError::Invalid("frame".into()))?
+            .to_string();
+        let w = self.page(
+            "Page.createIsolatedWorld",
+            json!({"frameId": frame, "worldName": "nexus-agent"}),
+        )?;
+        let ctx = w["executionContextId"]
+            .as_i64()
+            .ok_or_else(|| McpNxError::Invalid("world".into()))?;
+        self.world = Some((self.session.clone(), ctx));
+        Ok(ctx)
+    }
+
+    /// Waits until the current tab has settled after an action: when the action started a navigation, until
+    /// the new document has loaded; otherwise a short quiet period. Bounded by the command timeout.
+    ///
+    /// The agent's page functions set the `data-nexus-mark` attribute on the root element before acting (the
+    /// DOM is shared with the agent's isolated world); a new document does not have the mark, which tells a
+    /// navigation apart from an in-page change. A page that fakes the mark changes only how long this waits.
+    pub fn wait_settled(&mut self) -> Result<()> {
+        let deadline = std::time::Instant::now() + self.cfg.timeout;
+        let quiet = std::time::Instant::now() + Duration::from_millis(400);
+        loop {
+            std::thread::sleep(Duration::from_millis(80));
+            // A destroyed execution context (navigation in progress) is an error here: keep polling.
+            if let Ok(v) = self.eval(
+                "[document.documentElement.getAttribute('data-nexus-mark') === '1', document.readyState]",
+            ) {
+                let marked = v[0] == json!(true);
+                let complete = v[1] == json!("complete");
+                if complete && (!marked || std::time::Instant::now() >= quiet) {
+                    return Ok(());
+                }
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err(McpNxError::Limit("page did not settle".into()));
+            }
+        }
+    }
+
+    /// Goes one step back in the current tab's history; false when there is nothing to go back to.
+    pub fn back(&mut self) -> Result<bool> {
+        let h = self.page("Page.getNavigationHistory", json!({}))?;
+        let cur = h["currentIndex"].as_u64().unwrap_or(0) as usize;
+        let Some(prev) = cur
+            .checked_sub(1)
+            .and_then(|i| h["entries"].as_array().and_then(|a| a.get(i)))
+        else {
+            return Ok(false);
+        };
+        let id = prev["id"]
+            .as_i64()
+            .ok_or_else(|| McpNxError::Invalid("history".into()))?;
+        // SECURITY: the entry was admitted when it was first visited, and the proxy checks every connection
+        // again, so going back cannot reach a host that is not on the allow-list (CWE-918).
+        let _ = self.call_fn(
+            "() => { document.documentElement.setAttribute('data-nexus-mark', '1'); return true; }",
+            &json!(null),
+        );
+        self.page("Page.navigateToHistoryEntry", json!({"entryId": id}))?;
+        self.wait_settled()?;
+        Ok(true)
+    }
+
+    /// Opens `url` in a new tab of this session's private context and makes it the current tab.
+    /// Returns the new tab's number (0-based).
+    ///
+    /// # Errors
+    /// `Limit` past [`MAX_TABS`]; `Refused` when the URL fails [`Self::check_url`].
+    pub fn open_tab(&mut self, url: &str) -> Result<usize> {
+        if self.tabs.len() >= MAX_TABS {
+            return Err(McpNxError::Limit("too many tabs".into()));
+        }
+        self.check_url(url)?;
         let t = self.cfg.timeout;
-        if !self.cdp.wait_event("Page.loadEventFired", t) {
-            return Err(McpNxError::Limit("page load timed out".into()));
+        let ctx = self.context.clone();
+        // SECURITY: the tab opens in this session's own browser context (no cookies from anywhere else).
+        let tg = self.cdp.send(
+            None,
+            "Target.createTarget",
+            json!({"url": "about:blank", "browserContextId": ctx}),
+            t,
+        )?;
+        let target = tg["targetId"].as_str().unwrap_or("").to_string();
+        let at = self.cdp.send(
+            None,
+            "Target.attachToTarget",
+            json!({"targetId": target, "flatten": true}),
+            t,
+        )?;
+        let sid = at["sessionId"].as_str().unwrap_or("").to_string();
+        self.cdp.send(Some(&sid), "Page.enable", json!({}), t)?;
+        if self.cdp.write_gate {
+            self.guard_session(&sid)?;
+        }
+        self.tabs.push((target, sid.clone()));
+        self.session = sid;
+        self.cur = self.tabs.len() - 1;
+        self.navigate(url)?;
+        Ok(self.cur)
+    }
+
+    /// Makes tab `n` (0-based) the current tab.
+    pub fn switch_tab(&mut self, n: usize) -> Result<()> {
+        let (_, sid) = self
+            .tabs
+            .get(n)
+            .ok_or_else(|| McpNxError::NotFound("tab".into()))?;
+        self.session = sid.clone();
+        self.cur = n;
+        Ok(())
+    }
+
+    /// Number of open tabs.
+    pub fn tab_count(&self) -> usize {
+        self.tabs.len()
+    }
+
+    /// The current tab's number (0-based).
+    pub fn current_tab(&self) -> usize {
+        self.cur
+    }
+
+    /// Turns the write gate on for every tab (and every tab opened later): requests other than
+    /// GET/HEAD/OPTIONS are refused in the browser unless [`Self::set_writes_allowed`] is on, and pop-up
+    /// windows are closed before they run. The browser agent turns it on for its whole session.
+    pub fn enable_write_gate(&mut self) -> Result<()> {
+        self.cdp.write_gate = true;
+        let sessions: Vec<String> = self.tabs.iter().map(|(_, s)| s.clone()).collect();
+        for s in sessions {
+            self.guard_session(&s)?;
         }
         Ok(())
     }
 
+    /// Fetch interception + paused auto-attach on one tab session.
+    fn guard_session(&mut self, sid: &str) -> Result<()> {
+        let t = self.cfg.timeout;
+        self.cdp.send(
+            Some(sid),
+            "Fetch.enable",
+            json!({"patterns": [{"urlPattern": "*", "requestStage": "Request"}]}),
+            t,
+        )?;
+        self.cdp.send(
+            Some(sid),
+            "Target.setAutoAttach",
+            json!({"autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true}),
+            t,
+        )?;
+        Ok(())
+    }
+
+    /// Lets state-changing requests through (true) or refuses them again (false). Only meaningful with the
+    /// write gate on; the agent sets it around one action a person approved.
+    pub fn set_writes_allowed(&mut self, on: bool) {
+        self.cdp.writes_allowed = on;
+    }
+
+    /// Closes every page in this session's browser context that the session did not open itself (a pop-up
+    /// that got past the browser's pop-up blocker). Returns how many were closed.
+    ///
+    /// # Security
+    /// The agent only works in tabs it opened (and guarded); a stray page would run outside the write gate,
+    /// so it is closed (CWE-1021). Pages are not given user gestures, so Chromium's pop-up blocker refuses
+    /// most pop-ups before this point.
+    pub fn close_stray_tabs(&mut self) -> Result<usize> {
+        let t = self.cfg.timeout;
+        let r = self.cdp.send(None, "Target.getTargets", json!({}), t)?;
+        let ours: Vec<String> = self.tabs.iter().map(|(id, _)| id.clone()).collect();
+        let mut closed = 0;
+        for ti in r["targetInfos"].as_array().cloned().unwrap_or_default() {
+            let id = ti["targetId"].as_str().unwrap_or("").to_string();
+            if ti["type"] == "page"
+                && ti["browserContextId"].as_str() == Some(self.context.as_str())
+                && !ours.contains(&id)
+            {
+                let _ = self
+                    .cdp
+                    .send(None, "Target.closeTarget", json!({"targetId": id}), t);
+                closed += 1;
+            }
+        }
+        self.cdp.popups_closed += closed;
+        Ok(closed)
+    }
+
+    /// Returns and clears the gate's log: (refused writes, approved writes, pop-ups closed).
+    pub fn take_write_log(&mut self) -> (Vec<String>, Vec<String>, usize) {
+        (
+            std::mem::take(&mut self.cdp.blocked),
+            std::mem::take(&mut self.cdp.passed),
+            std::mem::take(&mut self.cdp.popups_closed),
+        )
+    }
+
+    /// Sets what happens to downloads in this session's context: `None` refuses them (what the browser agent
+    /// uses unless a person approved one download); `Some(dir)` stores them in `dir` under a random id.
+    ///
+    /// # Security
+    /// Files are named by the browser's download id (`allowAndName`), never by the site's suggested name, so a
+    /// crafted name cannot write outside `dir` (CWE-22). The caller owns `dir` (create it 0700).
+    pub fn set_downloads(&mut self, dir: Option<&Path>) -> Result<()> {
+        let t = self.cfg.timeout;
+        let ctx = self.context.clone();
+        let params = match dir {
+            None => json!({"behavior": "deny", "browserContextId": ctx}),
+            Some(d) => json!({"behavior": "allowAndName", "downloadPath": d.to_string_lossy(),
+                              "browserContextId": ctx, "eventsEnabled": true}),
+        };
+        self.cdp
+            .send(None, "Browser.setDownloadBehavior", params, t)?;
+        Ok(())
+    }
+
+    /// Waits (up to `timeout`) for a download started by the last action to finish, cancelling it past
+    /// [`MAX_DOWNLOAD_BYTES`]. `None` when no download started.
+    pub fn wait_download(&mut self, dir: &Path, timeout: Duration) -> Result<Option<DownloadInfo>> {
+        let begin = self
+            .cdp
+            .take_events("Browser.downloadWillBegin", Duration::from_millis(1500));
+        let Some(b) = begin.first() else {
+            return Ok(None);
+        };
+        let guid = b["params"]["guid"].as_str().unwrap_or("").to_string();
+        // SECURITY: the id becomes a file name; accept only the browser's own id shape (CWE-22).
+        if guid.is_empty()
+            || guid.len() > 64
+            || !guid.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+        {
+            return Err(McpNxError::Invalid("download id".into()));
+        }
+        let suggested: String = b["params"]["suggestedFilename"]
+            .as_str()
+            .unwrap_or("")
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(200)
+            .collect();
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            if left.is_zero() {
+                return Err(McpNxError::Limit("download timed out".into()));
+            }
+            for e in self.cdp.take_events(
+                "Browser.downloadProgress",
+                left.min(Duration::from_millis(500)),
+            ) {
+                if e["params"]["guid"].as_str() != Some(guid.as_str()) {
+                    continue;
+                }
+                let got = e["params"]["receivedBytes"].as_f64().unwrap_or(0.0) as u64;
+                let state = e["params"]["state"].as_str().unwrap_or("");
+                if got > MAX_DOWNLOAD_BYTES {
+                    let t = self.cfg.timeout;
+                    let ctx = self.context.clone();
+                    let _ = self.cdp.send(
+                        None,
+                        "Browser.cancelDownload",
+                        json!({"guid": guid, "browserContextId": ctx}),
+                        t,
+                    );
+                    let _ = std::fs::remove_file(dir.join(&guid));
+                    return Ok(Some(DownloadInfo {
+                        suggested_name: suggested,
+                        path: None,
+                        state: "too_large".into(),
+                        bytes: got,
+                        sha256: String::new(),
+                    }));
+                }
+                match state {
+                    "completed" => {
+                        let path = dir.join(&guid);
+                        let bytes =
+                            std::fs::read(&path).map_err(|_| McpNxError::Io("download".into()))?;
+                        return Ok(Some(DownloadInfo {
+                            suggested_name: suggested,
+                            path: Some(path),
+                            state: "completed".into(),
+                            bytes: bytes.len() as u64,
+                            sha256: super::sha256_hex(&bytes),
+                        }));
+                    }
+                    "canceled" => {
+                        return Ok(Some(DownloadInfo {
+                            suggested_name: suggested,
+                            path: None,
+                            state: "canceled".into(),
+                            bytes: got,
+                            sha256: String::new(),
+                        }));
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
     fn eval(&mut self, expr: &str) -> Result<Value> {
-        let r = self.page("Runtime.evaluate", json!({"expression": expr, "returnByValue": true, "awaitPromise": true}))?;
+        let r = self.page(
+            "Runtime.evaluate",
+            json!({"expression": expr, "returnByValue": true, "awaitPromise": true}),
+        )?;
         if r.get("exceptionDetails").is_some() {
             return Err(McpNxError::Invalid("page script failed".into()));
         }
@@ -591,20 +1268,23 @@ impl BrowserSession {
     /// Text content of the first element matching `selector` (None when absent).
     pub fn text(&mut self, selector: &str) -> Result<Option<String>> {
         // SECURITY: the selector enters the script as a JSON string literal (CWE-94).
-        let sel = serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
+        let sel =
+            serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
         let v = self.eval(&format!("(() => {{ const e = document.querySelector({sel}); return e ? e.textContent : null; }})()"))?;
         Ok(v.as_str().map(|s| s.chars().take(MAX_DOM_CHARS).collect()))
     }
 
     /// Clicks the first element matching `selector`; false when absent.
     pub fn click(&mut self, selector: &str) -> Result<bool> {
-        let sel = serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
+        let sel =
+            serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
         Ok(self.eval(&format!("(() => {{ const e = document.querySelector({sel}); if (!e) return false; e.click(); return true; }})()"))? == json!(true))
     }
 
     /// Sets the value of an input matching `selector` and fires `input`; false when absent.
     pub fn type_text(&mut self, selector: &str, text: &str) -> Result<bool> {
-        let sel = serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
+        let sel =
+            serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
         let val = serde_json::to_string(text).map_err(|_| McpNxError::Invalid("text".into()))?;
         Ok(self.eval(&format!(
             "(() => {{ const e = document.querySelector({sel}); if (!e) return false; e.value = {val}; e.dispatchEvent(new Event('input', {{bubbles: true}})); return true; }})()"
@@ -614,7 +1294,55 @@ impl BrowserSession {
     /// Serialized DOM (capped).
     pub fn dom(&mut self) -> Result<String> {
         let v = self.eval("document.documentElement.outerHTML")?;
-        Ok(v.as_str().unwrap_or("").chars().take(MAX_DOM_CHARS).collect())
+        Ok(v.as_str()
+            .unwrap_or("")
+            .chars()
+            .take(MAX_DOM_CHARS)
+            .collect())
+    }
+
+    /// NTI-11: waits until a page that builds itself with JavaScript has stopped changing: the document has
+    /// loaded and the element count and visible text length stayed the same for `quiet`. Bounded by `max` (and
+    /// by the command timeout per check); a page that never settles is read as it is at `max`.
+    ///
+    /// # Security
+    /// The check runs in the isolated world (compile-time constant, no arguments from the page), so page scripts
+    /// cannot patch the built-ins it reads (CWE-94). The wait is bounded (CWE-400).
+    pub fn wait_rendered(&mut self, quiet: Duration, max: Duration) -> Result<()> {
+        let deadline = std::time::Instant::now() + max;
+        let mut last: Option<Value> = None;
+        let mut stable_since = std::time::Instant::now();
+        loop {
+            // A navigation in progress destroys the world: treat it as "still changing".
+            let now_v = self.call_fn(RENDER_SIZE_FN, &json!({})).ok();
+            let now = std::time::Instant::now();
+            let complete = now_v.as_ref().is_some_and(|v| v[2] == json!("complete"));
+            if !complete || now_v != last {
+                last = now_v;
+                stable_since = now;
+            } else if now.duration_since(stable_since) >= quiet {
+                return Ok(());
+            }
+            if now >= deadline {
+                return Ok(());
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    /// NTI-11: the current tab's address and its rendered HTML (`outerHTML` of the root element after scripts
+    /// ran), at most `max_chars` characters (and never more than [`MAX_DOM_CHARS`]).
+    ///
+    /// # Security
+    /// Read in the isolated world, so a page cannot fake its own address or replace `outerHTML` for this reader
+    /// (OWASP LLM01, CWE-94). The text is untrusted page content: callers treat it as data (site learning runs it
+    /// through its own HTML extractor and secret scrubber).
+    pub fn rendered(&mut self, max_chars: usize) -> Result<(String, String)> {
+        let max = max_chars.min(MAX_DOM_CHARS);
+        let v = self.call_fn(RENDERED_FN, &json!({ "max": max }))?;
+        let url = v["url"].as_str().unwrap_or("").to_string();
+        let html: String = v["html"].as_str().unwrap_or("").chars().take(max).collect();
+        Ok((url, html))
     }
 
     /// PNG screenshot, base64 (as Chromium returns it).
@@ -627,10 +1355,24 @@ impl BrowserSession {
     pub fn cookies(&mut self) -> Result<Vec<(String, String)>> {
         let t = self.cfg.timeout;
         let ctx = self.context.clone();
-        let r = self.cdp.send(None, "Storage.getCookies", json!({"browserContextId": ctx}), t)?;
+        let r = self.cdp.send(
+            None,
+            "Storage.getCookies",
+            json!({"browserContextId": ctx}),
+            t,
+        )?;
         Ok(r["cookies"]
             .as_array()
-            .map(|a| a.iter().map(|c| (c["name"].as_str().unwrap_or("").to_string(), c["domain"].as_str().unwrap_or("").to_string())).collect())
+            .map(|a| {
+                a.iter()
+                    .map(|c| {
+                        (
+                            c["name"].as_str().unwrap_or("").to_string(),
+                            c["domain"].as_str().unwrap_or("").to_string(),
+                        )
+                    })
+                    .collect()
+            })
             .unwrap_or_default())
     }
 
@@ -652,7 +1394,12 @@ impl BrowserSession {
     fn shutdown(&mut self) {
         if !self.context.is_empty() {
             let ctx = std::mem::take(&mut self.context);
-            let _ = self.cdp.send(None, "Target.disposeBrowserContext", json!({"browserContextId": ctx}), Duration::from_secs(2));
+            let _ = self.cdp.send(
+                None,
+                "Target.disposeBrowserContext",
+                json!({"browserContextId": ctx}),
+                Duration::from_secs(2),
+            );
         }
         if let Some(mut c) = self.child.take() {
             c.kill_tree();
@@ -669,13 +1416,19 @@ impl Drop for BrowserSession {
 }
 
 #[cfg(unix)]
-fn spawn_chromium(cfg: &BrowserConfig, profile: &Path, proxy: SocketAddr) -> Result<(super::proc::ToolChild, std::fs::File, std::fs::File)> {
+fn spawn_chromium(
+    cfg: &BrowserConfig,
+    profile: &Path,
+    proxy: SocketAddr,
+) -> Result<(super::proc::ToolChild, std::fs::File, std::fs::File)> {
     use std::os::fd::{FromRawFd, RawFd};
     use std::os::unix::process::CommandExt;
     let mut to_child: [RawFd; 2] = [0; 2];
     let mut from_child: [RawFd; 2] = [0; 2];
     // SAFETY: pipe(2) writes two fds into the arrays; we check the return value.
-    if unsafe { libc::pipe(to_child.as_mut_ptr()) } != 0 || unsafe { libc::pipe(from_child.as_mut_ptr()) } != 0 {
+    if unsafe { libc::pipe(to_child.as_mut_ptr()) } != 0
+        || unsafe { libc::pipe(from_child.as_mut_ptr()) } != 0
+    {
         return Err(McpNxError::Io("pipe".into()));
     }
     // Move every pipe end to fd >= 10 with FD_CLOEXEC: no other child inherits them, and

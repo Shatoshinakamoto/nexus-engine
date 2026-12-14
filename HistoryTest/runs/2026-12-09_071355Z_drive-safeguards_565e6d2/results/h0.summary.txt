@@ -1,0 +1,14 @@
+pid=10336 start=2026-12-09T02:13:55.6616613-05:00
+end=2026-12-09T02:28:54.6230917-05:00 wall_s=899 exit=0 killed=
+peak_ws_gb=73.86 peak_private_gb=1.86 peak_commit_gb=43.53 ram_gb=95.9
+first_stdout_s=828.3414233
+events:
+828s stdout 0->4 bytes
+838s stdout 4->12 bytes
+847s stdout 12->15 bytes
+857s stdout 15->22 bytes
+866s stdout 22->25 bytes
+873s stdout 25->31 bytes
+882s stdout 31->32 bytes
+888s stdout 32->33 bytes
+888s stderr 0->291 bytes

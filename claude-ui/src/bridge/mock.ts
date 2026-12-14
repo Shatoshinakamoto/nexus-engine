@@ -10,13 +10,17 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
+import { mockRosterGet } from "./mockRoster";
+import { createMediaRulesDemo } from "./mockMediaRules";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
 import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOllamaTags } from "../shared/setup";
 import { mapStudioSettings } from "../shared/studio-import";
+import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
+import { createMockHub, readLinkDemo } from "./mockHub";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -25,6 +29,7 @@ import type {
   AuditEntry,
   Bridge,
   BridgeEvent,
+  HeldToolCall,
   CallResult,
   DesktopConfig,
   ErrorCode,
@@ -141,6 +146,21 @@ const demoWorkspace = {
     ["src/config.toml", "[app]\nname = \"demo\"\nport = 8080\n"],
   ]),
 };
+/**
+ * NTI-38: a second demo folder standing in for another app's skills folder (`~/.claude/skills`). Typing its path in
+ * Chat › Workspace attaches it next to the project; the Develop `@` palette then lists its skills ("from skills").
+ */
+const DEMO_SKILLS_WS = { id: "ws_fedcba9876543210", name: "skills", path: "/home/you/.claude/skills" };
+const demoSkills = {
+  attached: false,
+  files: new Map<string, string>([
+    ["review/SKILL.md", "---\nname: review\ndescription: Review a change for bugs before it is merged.\n---\n1. Read the whole diff first.\n2. Name each bug with its file and line.\n"],
+    ["release-notes/SKILL.md", "---\nname: release-notes\ndescription: Write release notes from merged changes.\n---\n1. List user-visible changes.\n"],
+  ]),
+};
+/** The attached demo folder with this id (the project or the skills folder), or null. */
+const demoFolder = (id: string) =>
+  id === DEMO_WS.id && demoWorkspace.attached ? { info: DEMO_WS, state: demoWorkspace } : id === DEMO_SKILLS_WS.id && demoSkills.attached ? { info: DEMO_SKILLS_WS, state: demoSkills } : null;
 /** Connections of the demo (no network is used in the browser preview). */
 const demoConnections: { enabled: boolean; items: import("./types").ConnectionInfo[] } = { enabled: false, items: [] };
 /** Demo connectors the person "signed in" to (the preview opens no browser and keeps no token). */
@@ -260,6 +280,11 @@ export function createMockBridge(): Bridge {
     gateway: svc("gateway", "stopped", 11437),
     ollama: svc("ollama", "external", 11434, { managed: false }),
   };
+  // NTI-86: `?held-call` shows one MCP gateway call held for "Ask me first" (UI tests and screenshots). The demo has
+  // no native dialog: "Review and run" there stands in for the person's "Run once".
+  let heldCalls: HeldToolCall[] = query.has("held-call")
+    ? [{ id: "0123456789abcdef0123456789abcdef", server: "filesystem", tool: "delete_file", argumentsText: JSON.stringify({ path: "notes/old-draft.md", recursive: false }, null, 2), createdAt: NOW - 30_000, expiresAt: NOW + 270_000 }]
+    : [];
   // The approvals inbox: in the demo nothing asks unless `?pending-approval` is set (there are no native dialogs).
   let pendingApprovals: PendingApproval[] = query.has("pending-approval")
     ? [{ id: "demo-approval-1", action: "proxy.toolsExecute", target: "filesystem:write_file", title: "Run the tool filesystem:write_file?", since: NOW - 20_000, shown: true }]
@@ -502,6 +527,16 @@ export function createMockBridge(): Bridge {
       case "dbTelemetryRecent":
         // Honest preview (mock audit rule): no database engine runs in the browser, so nothing publishes.
         return ok({ events: [], stats: { published: 0, delivered: 0, coalesced: 0, dropped_invalid: 0 }, last_seq: 0, ring_cap: 4096 });
+      // ARTEX agent-security panel (ARX-10). Honest preview (mock audit rule): no real ARTEX is connected in the
+      // browser demo, so the adapter reports itself off and the actions do nothing rather than inventing findings.
+      case "artexStatus":
+        return ok({ enabled: false, configured: false, endpoint_set: false, authorized: false });
+      case "artexHealth":
+        return ok({ ok: false, demo: true, note: "Demo data: no ARTEX connected. Set NEXUS_ARTEX=1 and the endpoint/token on the proxy." });
+      case "artexCreateEngagement":
+        return ok({ created: false, demo: true, note: "Demo data: connect a real ARTEX to create engagements." });
+      case "artexFindings":
+        return ok({ findings: [], demo: true });
       case "r9BenchGet":
         return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
           models: [
@@ -526,6 +561,8 @@ export function createMockBridge(): Bridge {
 
   // Runtime state for the demo, seeded from responses captured from a real nexus-runtime (fixtures/runtime.json).
   const rt = structuredClone(RT);
+  // Media safety rules (child-safety broad screen switch), per bridge like `rt`.
+  const media = createMediaRulesDemo();
   const peers: Record<string, unknown>[] = [];
   const demoJobs = new Map<string, string>();
   const err = (error: string, code: ErrorCode, status?: number): CallResult => ({ ok: false, error, code, status });
@@ -559,6 +596,11 @@ export function createMockBridge(): Bridge {
           latest_audit: { decision: item.enabled ? "enabled" : "disabled", detail: `enabled=${item.enabled}, require_confirmation=false, scopes=0`, event: "toggle", receipt_id: `nxguard_${hex(12)}`, safeguard_id: item.id, target_scope: null },
         });
       }
+      case "mediaSafeguardsGet":
+        return ok(media.get());
+      case "mediaSafeguardsToggle":
+        // The 200-with-refusal shape of the runtime (a locked rule answers { ok: false, refused }).
+        return ok(media.toggle(String(b.rule_id ?? ""), b.enabled === true));
       case "safeguardsProfile": {
         const profile = rt.safeguards.profiles.find((x) => x.id === b.profile_id);
         if (!profile) return err("Failed to deserialize the JSON body into the target type: profile_id: unknown variant", "E_BAD_REQUEST", 422);
@@ -789,6 +831,14 @@ export function createMockBridge(): Bridge {
         return ok({ enabled: false, allow_write: false, files: {} });
       case "embodbTools":
         return ok({ tools: [] });
+      case "nxdbConfig":
+        // Honest preview: no runtime, so NXDB stores are off and none is registered.
+        return ok({ enabled: false, auto_bound: false, budget_tokens: 1024, stores: [] });
+      case "nxdbList":
+        return ok({ enabled: false, auto_bound: false, budget_tokens: 1024, helper_found: false, stores: [] });
+      case "nxdbConfigSet":
+      case "nxdbContext":
+        return { ok: false, error: "NXDB stores are read by the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "embodbConfigSet":
         return { ok: false, error: "Embodied memory runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "sitesList":
@@ -864,6 +914,14 @@ export function createMockBridge(): Bridge {
       case "p2pGatewayKeyUpdate":
       case "p2pGatewayKeyDelete":
       case "p2pGatewayJoinFile":
+      case "p2pAccountStatus":
+      case "p2pAccountBegin":
+      case "p2pAccountCancel":
+      case "p2pAccountSignOut":
+      case "p2pAccountSessions":
+      case "p2pAccountEndSession":
+      case "p2pFilesList":
+      case "p2pSplitStatus":
       case "toolShareStatus":
       case "toolShareLocalTools":
       case "toolShareStart":
@@ -1323,8 +1381,11 @@ export function createMockBridge(): Bridge {
 
   const streams = new Map<string, ReturnType<typeof setInterval>>();
 
+  // LM Studio-style model management demo (plan NTI-31..37).
+  const hubParts = createMockHub((a, t, d, x) => addAudit(a, t, d as AuditEntry["decision"], x));
   const bridge: Bridge = {
     kind: "mock",
+    ...hubParts,
     app: {
       info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)" }),
       openExternal: async (url) => {
@@ -1503,6 +1564,16 @@ export function createMockBridge(): Bridge {
         return { ok: true };
       },
     },
+    gatewayApprovals: {
+      list: () => delay({ ok: true as const, enabled: heldCalls.length > 0 || (config.mcp.approvalTools ?? []).length > 0, calls: heldCalls.map((c) => ({ ...c })) }),
+      async decide(id, decision) {
+        const call = heldCalls.find((c) => c.id === id);
+        if (!call) return delay({ ok: false as const, error: "This call is no longer waiting (it ran out of time or was answered).", code: "E_UNAVAILABLE" as const });
+        heldCalls = heldCalls.filter((c) => c.id !== id);
+        addAudit(decision === "approve" ? "gateway.approve" : "gateway.decline", `${call.server}:${call.tool}`, decision === "approve" ? "allowed" : "declined", decision === "approve" ? "Run once (demo)" : "Held tool call declined in Activity");
+        return delay({ ok: true as const, decision });
+      },
+    },
     approvals: {
       pending: () => delay(pendingApprovals.map((p) => ({ ...p }))),
       async decline(id) {
@@ -1591,52 +1662,82 @@ export function createMockBridge(): Bridge {
         return delay({ running: true, version: "0.13.0", port: config.services.ollama.port, models: parseOllamaTags({ models: [...OLLAMA_TAGS.models, ...pulledModels] }), error: null }, 200);
       },
     },
-    // The chat Workspace in the demo: one made-up folder held in memory; "attach" stands in for the native dialog.
+    // The chat Workspace in the demo: made-up folders held in memory (the project, and another app's skills folder);
+    // "attach" stands in for the native dialog.
     workspace: {
       async list() {
-        return delay({ ok: true as const, workspaces: demoWorkspace.attached ? [DEMO_WS] : [] });
+        return delay({ ok: true as const, workspaces: [...(demoWorkspace.attached ? [DEMO_WS] : []), ...(demoSkills.attached ? [DEMO_SKILLS_WS] : [])] });
       },
       async attach(path) {
         if (!path.trim().startsWith("/") && !/^[A-Za-z]:\\/.test(path.trim())) return delay({ ok: false as const, error: "Type the full path of a folder.", code: "E_BAD_REQUEST" as const });
+        if (path.trim().replace(/\/+$/, "") === DEMO_SKILLS_WS.path) {
+          demoSkills.attached = true;
+          addAudit("workspace.attach", DEMO_SKILLS_WS.path, "allowed", "Allowed in the confirmation dialog (demo)");
+          return delay({ ok: true as const, workspace: DEMO_SKILLS_WS }, 200);
+        }
         demoWorkspace.attached = true;
         addAudit("workspace.attach", DEMO_WS.path, "allowed", "Allowed in the confirmation dialog (demo)");
         return delay({ ok: true as const, workspace: DEMO_WS }, 200);
       },
       async detach(id) {
-        const ok = demoWorkspace.attached && id === DEMO_WS.id;
-        demoWorkspace.attached = false;
-        return delay({ ok });
+        const f = demoFolder(id);
+        if (f) f.state.attached = false;
+        return delay({ ok: !!f });
       },
       async files(id) {
-        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
-        return delay({ ok: true as const, truncated: false, files: [...demoWorkspace.files].map(([path, text]) => ({ path, bytes: new TextEncoder().encode(text).length })) });
+        const f = demoFolder(id);
+        if (!f) return delay(notAttached());
+        return delay({ ok: true as const, truncated: false, files: [...f.state.files].map(([path, text]) => ({ path, bytes: new TextEncoder().encode(text).length })) });
       },
       async read(id, path) {
-        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
-        const text = demoWorkspace.files.get(path);
+        const f = demoFolder(id);
+        if (!f) return delay(notAttached());
+        const text = f.state.files.get(path);
         if (text === undefined) return delay({ ok: false as const, error: "No such file in the folder.", code: "E_BAD_REQUEST" as const });
         return delay({ ok: true as const, path, text, bytes: new TextEncoder().encode(text).length, sha256: await webSha256Hex(text) });
       },
       async search(id, query) {
-        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        const f = demoFolder(id);
+        if (!f) return delay(notAttached());
         const q = query.trim().toLowerCase();
         if (!q) return delay({ ok: false as const, error: "Type 1 to 200 characters to search for.", code: "E_BAD_REQUEST" as const });
-        const hits = [...demoWorkspace.files].flatMap(([path, text]) => text.split("\n").flatMap((line, i) => (line.toLowerCase().includes(q) ? [{ path, line: i + 1, text: line.trim().slice(0, 200) }] : [])));
+        const hits = [...f.state.files].flatMap(([path, text]) => text.split("\n").flatMap((line, i) => (line.toLowerCase().includes(q) ? [{ path, line: i + 1, text: line.trim().slice(0, 200) }] : [])));
         return delay({ ok: true as const, hits: hits.slice(0, 200), truncated: hits.length > 200 });
       },
       async diff(id, path, content) {
-        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
-        const old = demoWorkspace.files.get(path);
+        const f = demoFolder(id);
+        if (!f) return delay(notAttached());
+        const old = f.state.files.get(path);
         return delay({ ok: true as const, path, isNew: old === undefined, sha256: old === undefined ? null : await webSha256Hex(old), ...demoLineDiff(old ?? "", content) });
       },
       async apply(id, path, content, expectedSha256) {
-        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
-        const old = demoWorkspace.files.get(path);
+        const f = demoFolder(id);
+        if (!f) return delay(notAttached());
+        const old = f.state.files.get(path);
         const current = old === undefined ? null : await webSha256Hex(old);
         if (current !== expectedSha256) return delay({ ok: false as const, error: "The file changed after you reviewed it. Look at the new version and try again.", code: "E_BAD_REQUEST" as const });
-        demoWorkspace.files.set(path, content);
-        addAudit("workspace.apply", `${DEMO_WS.path}/${path}`, "allowed", "Allowed in the confirmation dialog (demo)");
+        f.state.files.set(path, content);
+        addAudit("workspace.apply", `${f.info.path}/${path}`, "allowed", "Allowed in the confirmation dialog (demo)");
         return delay({ ok: true as const, sha256: await webSha256Hex(content) }, 200);
+      },
+      async pack(id, opts) {
+        // Preview (mock audit rule): a small Markdown pack of the demo folder's in-memory files, clearly labelled;
+        // the real pack (gitignore, secret rules, code-graph signatures) is built by the app core.
+        const f = demoFolder(id);
+        if (!f) return delay(notAttached());
+        const paths = [...f.state.files.keys()].sort();
+        const body = paths.map((p) => `## ${p}\n\n\`\`\`\n${f.state.files.get(p) ?? ""}\n\`\`\`\n`).join("\n");
+        const text = `# Pack of ${f.info.name} (browser preview: not a real pack)\n\n${body}`;
+        const tokens = Math.ceil(text.length / 4);
+        return delay({ ok: true as const, text, files: paths.length, leftOut: 0, tokens, redactions: 0, sha256: await webSha256Hex(text), signatures: !!opts.signatures, bytes: text.length }, 200);
+      },
+      async savePack(id, opts) {
+        // Preview: the browser has no "Save as" dialog the page can drive, so the demo reports the name the app
+        // would suggest and writes nothing.
+        const f = demoFolder(id);
+        if (!f) return delay(notAttached());
+        const text = `# Pack of ${f.info.name} (browser preview: not a real pack)\n`;
+        return delay({ ok: true as const, saved: `${f.info.name}-pack.${opts.format === "xml" ? "xml" : "md"}`, bytes: text.length, sha256: await webSha256Hex(text) }, 200);
       },
     },
     // Connections in the demo: kept in memory; "save" and "setEnabled" stand in for the native dialogs.
@@ -1717,7 +1818,19 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, audio: toBase64(encodeWav(tone, rate)), seconds: 1.5 }, 200);
       },
     },
+    catdb: {
+      async teachFile(req) {
+        // Honest preview (mock audit rule): converting a document needs the runtime's isolated helper.
+        const problem = teachFileProblem(req.name, Math.floor((req.document.length * 3) / 4));
+        if (problem) return delay({ ok: false as const, error: problem, code: "E_BAD_REQUEST" as const });
+        return delay({ ok: false as const, error: "Teaching a file converts it in the NEXUS runtime; start the desktop app with the runtime to use it.", code: "E_UNAVAILABLE" as const });
+      },
+    },
     localMcp: {
+      // NTI-37: reading a link never saves; the card's Add button calls save(), which asks.
+      async fromLink(link) {
+        return delay(readLinkDemo(link));
+      },
       async list() {
         return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: "bubblewrap" as const, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });
       },
@@ -1875,6 +1988,32 @@ export function createMockBridge(): Bridge {
         // The browser demo has no folders: answer like the app does for a project without one.
         return delay({ ok: false as const, error: "Attach a folder to this project first: the export goes to its docs/project-memory.", code: "E_BAD_REQUEST" });
       },
+    },
+    roster: {
+      get: ((slug?: string) => delay(mockRosterGet(slug))) as Bridge["roster"]["get"],
+    },
+    // NTI-88 / NTI-89 in the browser preview: sample usage; code never runs here (no shell, no sandbox).
+    usage: {
+      summary: (days) =>
+        delay({
+          ok: true as const,
+          days: days ?? 30,
+          pricesFile: false,
+          summary: {
+            total: { sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4, cost: 0 },
+            byModel: [{ model: "qwen2.5-coder:7b", sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4, cost: 0 }],
+            byDay: [{ day: "2026-12-12", sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4 }],
+          },
+        }),
+    },
+    code: {
+      run: () => delay({ ok: false, error: "The browser preview cannot run code. Use NEXUS Desktop." }),
+    },
+    // NTI-78 in the browser preview: no browser agent runs here (no native dialogs, no program).
+    browse: {
+      start: () => delay({ ok: false as const, error: "The browser preview cannot run the browser agent. Use NEXUS Desktop.", code: "E_UNAVAILABLE" }),
+      status: () => delay({ ok: true as const, run: null }),
+      stop: () => delay({ ok: false as const, error: "No browser agent run is going.", code: "E_UNAVAILABLE" }),
     },
     docs: {
       async get(id, projectId) {

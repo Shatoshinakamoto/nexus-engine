@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "76eb383516d37d24e5bc20639820dbd10588bde36602092f53ac7e180dd71913",
+   "size": 1496
+  },
+  "command.txt": {
+   "sha256": "9ad9ab41b38bff7440b197a7d8e58c4fa5051df0942914f881852869a0b28bc0",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "725cafee18f1e74803e645dcf205e0476cff0e68278d7ce2c1554d68f5f877d3",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "911fd383ee9f04c6c07b9db6e09921e24722e166fa08fc9bcd40c6f524ee8950",
+   "size": 1167
+  },
+  "results/summary.txt": {
+   "sha256": "a63a4b23fa0b980e4b954fa52abc2d5b699ac68653d91feac6b034ab1725b5f7",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "713e4252ed0c2fe62a0b4d2b60c50a815892c1debf3a6ee27edab0c5df37f07f",
+  "run_id": "2026-12-12_130201Z_mcp-nx-wasmi_d18d389"
+ },
+ "run": {
+  "area": "mcp-nx-wasmi-release",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d18d3892e93336204642b1ee6f66971667d7dd02",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:02:37Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP-NX more_caps in release after wasmi 2.0.6 (CAP-1358 1 ms bound unchanged)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

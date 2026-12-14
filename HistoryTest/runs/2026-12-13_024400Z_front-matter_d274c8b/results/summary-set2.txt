@@ -1,0 +1,44 @@
+model "qwen2.5-7b-instruct-q4_k_m"
+set "2"
+docs 40
+formats {"docx": 14, "odt": 8, "pdf": 9, "html": 9}
+field_accuracy {"title": 0.875, "authors": 0.65, "date": 0.9, "doc_type": 0.9, "organization": 0.875, "language": 1.0}
+overall 0.8667
+ungrounded_values 0
+dropped_total 4
+mean_seconds 52.42
+gate {"a_accuracy_ge_90": false, "b_zero_ungrounded": true, "c_loopback_only": true}
+verdict "fail"
+misses:
+  ["b04", "authors", [], ["Priya Nair"]]
+  ["b05", "title", "MEMORANDUM", "Fume hood checks"]
+  ["b05", "authors", ["Dr. Irene Vasquez"], ["Irene Vasquez"]]
+  ["b06", "title", "Communiqué de presse", "La Fromagerie Belmont reçoit le prix régional de la qualité"]
+  ["b06", "authors", [], ["Claire Dumas"]]
+  ["b07", "date", null, "2025-09-01"]
+  ["b09", "organization", null, "Eastmoor University"]
+  ["b10", "authors", ["Arch. Luca Bianchi"], ["Luca Bianchi"]]
+  ["b12", "authors", ["Sanne de Vries", "Joost Bakker", "Fatima El Amrani"], ["Joost Bakker"]]
+  ["b14", "authors", [], ["Graham Liddell"]]
+  ["b16", "title", "Loading dock lights", "Re: Loading dock lights"]
+  ["b18", "title", "Nota de imprensa", "Cooperativa Vale Verde abre mercado de produtores em Braga"]
+  ["b18", "authors", [], ["Rui Fonseca"]]
+  ["b18", "date", null, "2025-10-22"]
+  ["b19", "authors", ["Ruth", "Daniel Osei"], ["Ruth Osei", "Daniel Osei"]]
+  ["b21", "date", "2026-12-03", "2026-03-12"]
+  ["b21", "doc_type", "other", "invoice"]
+  ["b22", "doc_type", "minutes", "report"]
+  ["b22", "organization", "Gemeente Zandhoven, afdeling Mobiliteit", "Gemeente Zandhoven"]
+  ["b23", "date", null, "2026-01-15"]
+  ["b24", "authors", [], ["Sophie Garnier"]]
+  ["b25", "authors", ["Service Desk"], []]
+  ["b29", "title", null, "Tamsin Ward Named Chief Executive of Brightfield Housing"]
+  ["b29", "authors", [], ["Owen Hale"]]
+  ["b32", "authors", [], ["Elena Marchetti"]]
+  ["b32", "doc_type", "other", "memo"]
+  ["b34", "doc_type", "report", "paper"]
+  ["b35", "organization", null, "Hausverwaltung Stein & Partner"]
+  ["b38", "authors", [], ["Imogen Clarke"]]
+  ["b38", "organization", "Hartfield Borough Council Planning Department", "Hartfield Borough Council"]
+  ["b39", "authors", ["Selin Arslan Bluefinch Payments"], ["Selin Arslan"]]
+  ["b39", "organization", null, "Bluefinch Payments"]

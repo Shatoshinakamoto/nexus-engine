@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "af816f3266444d373577b5996a8fe86dd98bdc43de4c3dadbb3152acf6d3ba7c",
+   "size": 2179
+  },
+  "artifacts/real2/approvals.json": {
+   "sha256": "d27a4e547adc35f48beb1b7392e98d67fecf09e30560b5694a263f47b83aed85",
+   "size": 3393
+  },
+  "artifacts/real2/result.json": {
+   "sha256": "be0d4e4ab66c0556e9b1b1c8f33946205d09c26c7b0300c4ea4397e36c4e1456",
+   "size": 1333
+  },
+  "command.txt": {
+   "sha256": "93363ea706baf94fe36a912c07e2f94d53e74edf17f32d5839a01ed56a38eb33",
+   "size": 145
+  },
+  "environment.md": {
+   "sha256": "4482a00d4dce161345bd21489a237d41b0aa08e8ef903cba0593857673597c2c",
+   "size": 286
+  },
+  "logs/output.log": {
+   "sha256": "1096089dd0b84da0e29496c611d04111eaff54a09d2351ad24d23209de3e5238",
+   "size": 572
+  },
+  "results/summary.txt": {
+   "sha256": "a27a2522e36b1cb1873abe7242aeccaa1a5df8a9704c8ab9a923269dce5f3895",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4f267f739ba5fb65e5d6936041e97da873c6578232eed9368d429f812738f2a0",
+  "run_id": "2026-12-12_224930Z_approval-desktop_ed2174a"
+ },
+ "run": {
+  "area": "approval-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d059cf3c9678ef66501b9222db22bb43821db817",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:53:39Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_225339Z_approval-desktop_d059cf3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-86 held-call reader against the real MCP gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

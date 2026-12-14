@@ -74,6 +74,10 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
     if (next.engineStatePath === null) add("engineStatePath", "Engine state: back to this app's own file");
     else add("engineStatePath", `Engine state file: ${next.engineStatePath}`, true);
   }
+  if ((prev.modelLibraryDir ?? null) !== (next.modelLibraryDir ?? null)) {
+    if (!next.modelLibraryDir) add("modelLibraryDir", "Model downloads: back to the default folder");
+    else add("modelLibraryDir", `Model downloads folder: ${next.modelLibraryDir}`, true);
+  }
   if (prev.setupDone !== next.setupDone) add("setupDone", next.setupDone ? "First-run setup finished" : "First-run setup shows again at the next start");
 
   // MCP servers are compared by name; an added or edited server can run a new program.
@@ -102,6 +106,14 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
     // SECURITY: lowering a risk level weakens approvals and workflow pauses (CWE-269).
     add(`mcp.toolPolicies.${tool}`, `Risk level of ${tool}: ${RISK_LABEL[a]} → ${RISK_LABEL[b]}`, RISK_RANK[b] < RISK_RANK[a]);
   }
+  // NTI-86: "Ask me first". Turning it on adds a per-call native approval; turning it off for a tool that stays
+  // allowed lets that tool run without one, so it is confirmed (CWE-269, NIST AC-3).
+  const askBefore = prev.mcp.approvalTools ?? [];
+  const askAfter = next.mcp.approvalTools ?? [];
+  const asks = askAfter.filter((t) => !askBefore.includes(t));
+  const stops = askBefore.filter((t) => next.mcp.allowedTools.includes(t) && !askAfter.includes(t));
+  if (asks.length) add("mcp.approvalTools", `Ask before each call: ${asks.join(", ")}`);
+  if (stops.length) add("mcp.approvalTools", `No longer asks before each call: ${stops.join(", ")}`, true);
 
   if (!same(prev.modelRoots, next.modelRoots)) add("modelRoots", `Model folders: ${next.modelRoots.length ? next.modelRoots.join(", ") : "(none)"}`);
   for (const k of ["defaultModel", "temperature", "showReceipts", "keepHistory"] as const) {
@@ -110,6 +122,7 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
   for (const k of ["allowCatalogSearch", "allowUpdateChecks"] as const) {
     if (prev.privacy[k] !== next.privacy[k]) add(`privacy.${k}`, `${k === "allowCatalogSearch" ? "Catalog search" : "Update checks"} ${next.privacy[k] ? "allowed" : "turned off"}`);
   }
+  if (prev.privacy.allowMatureModels !== next.privacy.allowMatureModels) add("privacy.allowMatureModels", `Mature (18+) models ${next.privacy.allowMatureModels ? "shown" : "hidden"}`);
   for (const k of ["theme", "density", "reduceMotion"] as const) {
     if (prev.appearance[k] !== next.appearance[k]) add(`appearance.${k}`, `Appearance ${k === "reduceMotion" ? "reduced motion" : k}: ${String(next.appearance[k])}`);
   }

@@ -1,0 +1,8 @@
+{"turn": 1, "prompt_tokens": 899, "entries": 0, "bytes": 0, "writes": 0, "write_bytes": 0, "hits": 0, "skipped_floor": 0}
+{"turn": 2, "prompt_tokens": 978, "entries": 1, "bytes": 22024585, "writes": 1, "write_bytes": 22024585, "hits": 0, "skipped_floor": 0}
+{"turn": 3, "prompt_tokens": 1056, "entries": 2, "bytes": 23995591, "writes": 2, "write_bytes": 23995591, "hits": 0, "skipped_floor": 0}
+{"turn": 4, "prompt_tokens": 1135, "entries": 3, "bytes": 25966918, "writes": 3, "write_bytes": 25966918, "hits": 0, "skipped_floor": 0}
+{"turn": 5, "prompt_tokens": 1215, "entries": 4, "bytes": 27545286, "writes": 4, "write_bytes": 27545286, "hits": 0, "skipped_floor": 0}
+{"turn": 6, "prompt_tokens": 1297, "entries": 5, "bytes": 29517190, "writes": 5, "write_bytes": 29517190, "hits": 0, "skipped_floor": 0}
+{"turn": 7, "prompt_tokens": 1376, "entries": 6, "bytes": 31882694, "writes": 6, "write_bytes": 31882694, "hits": 0, "skipped_floor": 0}
+{"turn": 8, "prompt_tokens": 1456, "entries": 7, "bytes": 33855302, "writes": 7, "write_bytes": 33855302, "hits": 0, "skipped_floor": 0}

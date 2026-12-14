@@ -5,8 +5,8 @@
 //! created carry only owner entries (no inherited ACE, no Users / Authenticated Users / Everyone). Found by the
 //! embodied-databases PC run on 2026-12-09, where keys inherited the folder's ACL.
 
-use ring::signature::KeyPair;
 use nexus_catdb::lesson_bundle::{load_or_create_key, public_key_hex};
+use ring::signature::KeyPair;
 
 #[test]
 fn signing_key_is_owner_only_and_folder_is_created() {

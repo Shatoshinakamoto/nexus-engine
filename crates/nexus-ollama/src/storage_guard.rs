@@ -131,6 +131,7 @@ impl StorageGuardConfig {
             || self.hdd_single_reader
             || self.auto_throttle.enabled
             || self.resource.enabled
+            || self.resource.gpu
             || self.drive_health.enabled
     }
 
@@ -512,7 +513,7 @@ impl StorageGuard {
         } else {
             None
         };
-        let resource = if cfg.resource.enabled {
+        let resource = if cfg.resource.enabled || cfg.resource.gpu {
             Some(crate::resource_monitor::ResourceGuard::new(cfg.resource.clone())?)
         } else {
             None

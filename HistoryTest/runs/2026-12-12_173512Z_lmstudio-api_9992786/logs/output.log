@@ -1,0 +1,11 @@
+    Finished `test` profile [unoptimized] target(s) in 0.40s
+     Running tests/nti14_lmstudio_api.rs (target/debug/deps/nti14_lmstudio_api-0f30fef074a15482)
+
+running 4 tests
+test the_layer_is_off_unless_switched_on ... ok
+test chat_refuses_what_it_must_not_do ... ok
+test models_list_load_unload_and_download_answers ... ok
+test chat_is_stateful_and_streams_lm_studio_events ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+

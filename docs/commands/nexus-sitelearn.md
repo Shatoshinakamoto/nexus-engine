@@ -14,7 +14,13 @@ Privileges: the normal user (never root). It reads and writes only `<dir>` (the 
 `sitelearn.ledger`, created 0600) and makes outbound HTTPS requests within the config's limits.
 
 Output: JSON on stdout. Errors: one fixed code on stderr (`sitelearn: <code>`). Exit codes: `0` ok, `1` error, `2`
-usage error. Environment variables: none of its own (`HTTPS_PROXY` is used only with `use_system_proxy: true`).
+usage error. Environment variables: `NEXUS_DOCCONV_BIN` (`NTI-71`): the **absolute** path of the `nexus-docconv`
+helper; when unset, the helper must sit in the same folder as `nexus-sitelearn`. A relative value is ignored and
+`PATH` is never searched (CWE-426). With the helper found and `learn_documents` on in the config, links to office
+files, PDFs and e-books are learned too (converted in the helper's isolated child process); without it they are
+skipped. `NEXUS_RENDER_BIN`, `NEXUS_CHROMIUM` and `NEXUS_RENDER_NO_SANDBOX` (`NTI-11`): the `nexus-render` helper and the
+browser for `--render-javascript` ([nexus-render](nexus-render.md)); same absolute-path rule. `HTTPS_PROXY` is used only
+with `use_system_proxy: true`.
 
 ## Global options
 
@@ -41,6 +47,7 @@ fetched by `learn` itself apart from a DNS lookup (the crawl happens in `run` / 
 | `--max-depth <n>` | int | config | Lower depth cap |
 | `--refresh-days <n>` | 1..=365 | config / category | This site's window |
 | `--no-auto-refresh` | flag | off | No background refresh for this site |
+| `--render-javascript` | flag | off | `NTI-11`: also render each page with JavaScript (sites that build their pages with scripts). Needs `render_javascript: true` in the config (else `render_disabled`), the `nexus-render` helper and `NEXUS_CHROMIUM` (else `render_unavailable`). Kept per site |
 
 Outcomes: `accepted`, `already_learned` (with `next_allowed_at`), `in_progress`, `refresh_started`.
 
@@ -85,7 +92,8 @@ on first use. Give this key to nodes that should trust your bundles.
 
 ### `export <site> --out <file>`
 
-Signs a bundle of a learned site (`nexus-site-bundle-v1`: pages, passages, provenance, crawl time) and writes it to
+Signs a bundle of a learned site (`nexus-site-bundle-v1`: pages, passages, provenance, crawl time; since 2026-12-13
+signed with Ed25519 AND ML-DSA-65, envelope v2, [hybrid-signatures.md](../features/hybrid-signatures.md)) and writes it to
 `<file>`, which must not exist yet (no overwrite, no symlink following). Error `not_learned` if the site never
 finished a crawl.
 
@@ -129,6 +137,8 @@ and list `learn_site` in `NEXUS_MCP_APPROVAL_TOOLS` and
   learned text of public pages (already scrubbed of credential-looking strings) and is safe to share.
 - `sitelearn-signing.key` is a private key (0600); `key` prints only the public half.
 - `forget --forget-passages` is irreversible for the taught text (by design: secure delete).
+- `NEXUS_DOCCONV_BIN` names a program that will be run on downloaded documents: point it only at the `nexus-docconv`
+  shipped with NEXUS. It must be an absolute path; documents are parsed only inside that helper's isolated child.
 
 ## Examples
 

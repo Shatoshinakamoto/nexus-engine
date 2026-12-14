@@ -1,0 +1,11 @@
+id: 2026-12-13_053620Z_cli-worker-nti112_add432e
+verdict: pass
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: add432eb67cebe789cb122892b637f2aafe06f7e
+machine: cloud

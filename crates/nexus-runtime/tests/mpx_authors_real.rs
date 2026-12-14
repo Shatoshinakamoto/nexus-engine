@@ -42,7 +42,7 @@ async fn authors_and_a_feed_on_a_real_model() {
     tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     // GGUF files are listed for direct loading under their own names; take the listed one.
     let tags: serde_json::Value = client.get(format!("{base}/api/tags")).send().await.unwrap().json().await.unwrap();
     let model = tags["models"]

@@ -54,7 +54,8 @@ flowchart LR
 | `competence` | competence tag per tool fingerprint; slices use a tool natively, mount a signed `.nxskill` adapter, or hide it; calibration report | 310 |
 | `resource_sync` | `resources/subscribe` per dependency, cache invalidation and task wake on `notifications/resources/updated` and `prompts/list_changed`, unsubscribe when the last task ends (SQLite) | 313 |
 | `proc` + `job_windows` | process-tree kill: Unix process group; Windows Job Object with `KILL_ON_JOB_CLOSE`, child created suspended and resumed only after it is in the job | 314 |
-| `browser` | ephemeral-profile Chromium (0700 temp dir, DevTools over a pipe, no remote port), loopback egress proxy with domain allow-list and private-IP / rebinding refusal, DOM actions with selector escaping | 306 |
+| `browser` | ephemeral-profile Chromium (0700 temp dir, DevTools over a pipe, no remote port), loopback egress proxy with domain allow-list and private-IP / rebinding refusal, DOM actions with selector escaping. NTI-10 (2026-12-12): tabs (at most 8), back, settle wait, an isolated world for compile-time page functions, a write gate (non-GET requests paused in the browser and refused unless the current action was approved), pop-ups closed while paused, downloads refused or stored under the browser's random id | 306 |
+| `browser_agent` | NTI-10 browser agent on the broker: numbered page state, one model action per step, budgets, signed one-use approvals for form posts, log-ins, purchases, downloads, password typing and page-script writes; see [browser-agent.md](browser-agent.md) | — |
 | `validator_store` | validator schema set in SQLite (WAL, `synchronous=FULL`); batches applied under a SAVEPOINT, rolled back as a whole; crash-safe reopen | 1358 |
 | `cards` | server side of the desktop tool cards: stage the result, choose the card kind, emit the card frame | 292, 1330, 1338, 1346, 1354, 1362 |
 | `macros` | workflow recorder: gated, successful calls become a sealed, parameterized `nxmacro/1` DAG; replay re-gates every step and refuses drifted tools; same format as the desktop recorder | 320 |
@@ -163,7 +164,7 @@ spin 0.9.9, libm 0.2.16, leb128fmt 0.1.0, unicode-width 0.2.3):
 
 | Crate | Pin | Why |
 |---|---|---|
-| `wasmi` | `=2.0.5`, default features off, `std` + `validate` + `auto-dispatch` | in-process WASI interpreter (no JIT, fuel metering); `auto-dispatch` avoids native stack overflow (CWE-674) |
+| `wasmi` | `=2.0.6` (2026-12-12, fixes a Windows debug miscompile crash, wasmi #2102; OSV clean), default features off, `std` + `validate` + `auto-dispatch` (`portable-dispatch` on Windows); dev profile builds wasmi* at opt-level 3 (needs wasmi >= 2.0.6; Windows PC pass 2026-12-12) | in-process WASI interpreter (no JIT, fuel metering); `auto-dispatch` avoids native stack overflow (CWE-674) |
 | `wat` | `=1.264.0` | WAT text to wasm for model-written micro-tools (parser only) |
 | `windows-sys` | `=0.61.2` (Windows only, already in `Cargo.lock`) | Job Object API for CAP-314 |
 | `nexus-mesh` | workspace | signed `.nxskill` capsule parser and the secret scrubber |

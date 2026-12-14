@@ -13,8 +13,20 @@
 //! segment on its own against the signed root (a swarm peer may fetch only `skills`), and any change to any
 //! segment breaks the root.
 //!
+//! Envelope v2 (NTI-106, hybrid post-quantum, both content versions): the file also carries `pq_alg`
+//! (`ml-dsa-65`), `pq_public_key` and `pq_signature`; the Ed25519 AND the ML-DSA-65 signature then cover
+//! `nexus_pq_sign::hybrid::message("nexus-embodb-pack", ...)` (both public keys + the head bytes) and both must
+//! verify. The CLI and swarm sharing write v2 (ML-DSA-65 key `<dir>/embodb-signing-mldsa65.pk8`); v1 files still
+//! verify unless the person sets `NEXUS_REQUIRE_PQ=1`.
+//!
 //! Segments: `atlas` ([`AtlasSegment`]: state ids, picture hashes, node counts, edges with counts; labels only when
 //! the publisher opts in) and `skills` (skill exports with their digests).
+//!
+//! Version 2 (`nexus-embodb-pack-v2`, see `pack_v2.rs`): the head may add `app_fps` (a signed app version
+//! fingerprint per app: SHA-256 of the main binary or a package id, next to the version label, ENW-11) and three
+//! optional segments: `recipes` (errand step lists, no values, EMB-45), `sounds` and `vocal` (sound event band masks
+//! and vocal gesture programs; voice-derived items carry the speaker's signed consent with the `share` use, ENW-14 /
+//! EMB-47). Readers accept v1 and v2; a v1 head may not carry `app_fps` or v2 segments.
 //! Competence, trails, tasks, episodes and voices are never packed: they describe this person and this agent, not
 //! the app.
 //!
@@ -35,13 +47,16 @@
 //! - Not an agent tool: export and import are CLI actions for the person (OWASP LLM06), like catdb lesson bundles.
 //! - Signing key: PKCS#8 in `<dir>/embodb-signing.key`, created 0600, never printed (CWE-522, NIST SC-12).
 //!
-//! Dependencies: ring (workspace pin, Ed25519), sha2, hex, serde_json.
+//! Dependencies: ring (workspace pin, Ed25519), sha2, hex, serde_json, nexus-pq-sign (ML-DSA-65 via aws-lc-rs
+//! =1.20.0 and the shared hybrid envelope, NTI-106).
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use nexus_pq_sign::hybrid::{self, Policy, Presented, Refusal};
+use nexus_pq_sign::PqSigningKey;
 use ring::rand::SystemRandom;
-use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
+use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -61,8 +76,16 @@ pub const MAX_PACK_SKILLS: usize = 5_000;
 pub const PEER_COUNT_CAP: i64 = 3;
 /// Signing key file name.
 pub const KEY_FILE: &str = "embodb-signing.key";
-/// Segment names a pack may carry, in Merkle order.
+/// ML-DSA-65 key file name, beside [`KEY_FILE`] (NTI-106).
+pub const PQ_KEY_FILE: &str = "embodb-signing-mldsa65.pk8";
+/// Hybrid signature domain label of embodied packs (inside the signed message; NTI-106).
+pub const SIG_DOMAIN: &str = "nexus-embodb-pack";
+/// Segment names a v1 pack may carry, in Merkle order.
 pub const SEGMENTS: &[&str] = &["atlas", "skills"];
+/// Format label of version 2.
+pub const FORMAT_V2: &str = "nexus-embodb-pack-v2";
+/// Segment names a v2 pack may carry, in Merkle (name) order.
+pub const SEGMENTS_V2: &[&str] = &["atlas", "recipes", "skills", "sounds", "vocal"];
 /// Allowed clock skew for the "not in the future" check.
 const SKEW_MS: i64 = 5 * 60 * 1000;
 
@@ -74,10 +97,19 @@ pub struct Pack {
     pub head: String,
     /// Ed25519 public key, 64 hex characters.
     pub public_key: String,
-    /// Ed25519 signature over `head`, 128 hex characters.
+    /// Ed25519 signature: over `head` (v1) or over the hybrid message (v2), 128 hex characters.
     pub signature: String,
     /// Segment name to JSON text. May hold a subset of the head's segments.
     pub segments: BTreeMap<String, String>,
+    /// Envelope v2 only (NTI-106): `ml-dsa-65`. The three pq fields are present together or not at all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_alg: Option<String>,
+    /// Envelope v2 only: ML-DSA-65 public key, 3,904 lowercase hex characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_public_key: Option<String>,
+    /// Envelope v2 only: ML-DSA-65 signature over the hybrid message, 6,618 lowercase hex characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature: Option<String>,
 }
 
 /// The signed head.
@@ -91,6 +123,9 @@ pub struct Head {
     pub segments: Vec<SegmentRef>,
     pub merkle_scheme: String,
     pub merkle_root: String,
+    /// v2 only: signed app version fingerprints (at most one per app in `apps`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub app_fps: Vec<crate::pack_v2::AppFp>,
 }
 
 /// One segment entry in the head.
@@ -119,6 +154,47 @@ pub struct ImportReport {
     pub skills_added: Vec<String>,
     /// Skills not added, with the reason code (e.g. `skill_exists`).
     pub skills_skipped: Vec<(String, String)>,
+    /// v2 segments that were present and passed their checks (counts only; they are served by the commons, not
+    /// stored in the local atlas or skills).
+    pub v2: crate::pack_v2::V2Counts,
+}
+
+/// Loads this machine's ML-DSA-65 key ([`PQ_KEY_FILE`] in `dir`), creating it on first use (NTI-106).
+///
+/// Errors: `bad_key` when malformed or readable/replaceable by another account (refused, never replaced), `io` when
+/// it cannot be created.
+///
+/// # Security
+/// Owner-only file created before any key byte is written, never overwritten (`nexus_pq_sign::key_file`; CWE-732,
+/// CWE-367, NIST SC-12).
+pub fn load_or_create_pq_key(dir: &Path) -> Result<PqSigningKey, EmbError> {
+    PqSigningKey::load_or_create_at(&dir.join(PQ_KEY_FILE)).map_err(|e| {
+        if e.contains("write") || e.contains("folder") || e.contains("permissions") {
+            EmbError("io")
+        } else {
+            EmbError("bad_key")
+        }
+    })
+}
+
+/// Signs `head_text` and assembles the pack: v2 (hybrid) when `pq` is given, v1 (Ed25519 over the head) otherwise.
+pub(crate) fn sign_pack(
+    head_text: String,
+    segments: BTreeMap<String, String>,
+    key: &Ed25519KeyPair,
+    pq: Option<&PqSigningKey>,
+) -> Result<Pack, EmbError> {
+    let s =
+        hybrid::sign(SIG_DOMAIN, key, pq, head_text.as_bytes()).map_err(|_| EmbError("bad_key"))?;
+    Ok(Pack {
+        head: head_text,
+        public_key: s.public_key,
+        signature: s.signature,
+        segments,
+        pq_alg: s.pq_alg,
+        pq_public_key: s.pq_public_key,
+        pq_signature: s.pq_signature,
+    })
 }
 
 /// Loads this machine's signing key from `dir`, creating the folder and the key on first use (0600 on Unix,
@@ -221,7 +297,7 @@ pub fn merkle_root(leaves: &[(String, [u8; 32])]) -> [u8; 32] {
     tree(&hashed)
 }
 
-fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
+pub(crate) fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
     let v = hex::decode(hex_s).ok()?;
     v.try_into().ok()
 }
@@ -232,14 +308,16 @@ fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
 /// * `atlas` - source of the atlas segment (`None` leaves it out).
 /// * `skills` - source of the skills segment; only skills of `apps` are packed (`None` leaves it out).
 /// * `include_labels` - share the person's state labels too.
+/// * `pq` - this machine's ML-DSA-65 key: `Some` writes envelope v2 (hybrid, NTI-106), `None` writes v1.
 ///
-/// Errors: `bad_app`, `nothing_to_pack`, `too_large`, `store`.
+/// Errors: `bad_app`, `nothing_to_pack`, `too_large`, `store`, `bad_key`.
 pub fn export(
     atlas: Option<&Atlas>,
     skills: Option<&SkillLibrary>,
     apps: &[String],
     include_labels: bool,
     key: &Ed25519KeyPair,
+    pq: Option<&PqSigningKey>,
 ) -> Result<Pack, EmbError> {
     if apps.is_empty() || apps.len() > 64 {
         return Err(EmbError("bad_app"));
@@ -293,47 +371,71 @@ pub fn export(
         segments: refs,
         merkle_scheme: MERKLE_SCHEME.into(),
         merkle_root: hex::encode(merkle_root(&leaves)),
+        app_fps: Vec::new(),
     };
     let head_text = serde_json::to_string(&head).map_err(|_| EmbError("store"))?;
     let total: u64 = head_text.len() as u64 + segs.values().map(|t| t.len() as u64).sum::<u64>();
     if total > MAX_PACK_BYTES {
         return Err(EmbError("too_large"));
     }
-    let sig = key.sign(head_text.as_bytes());
-    Ok(Pack {
-        head: head_text,
-        public_key: public_key_hex(key),
-        signature: hex::encode(sig.as_ref()),
-        segments: segs,
-    })
+    sign_pack(head_text, segs, key, pq)
 }
 
-/// Verifies the head: signature, publisher, format, time, segment list and Merkle root.
+/// Verifies the head: signature, publisher, format, time, segment list and Merkle root. The post-quantum policy
+/// comes from `NEXUS_REQUIRE_PQ` (see [`verify_head_with`]).
 ///
 /// * `trusted` - publisher keys the person listed (hex). `own_key` - this machine's key, always trusted.
 ///
-/// Errors: `bad_pack`, `untrusted_publisher`.
+/// Errors: `bad_pack`, `untrusted_publisher`, `pq_required`.
 pub fn verify_head(p: &Pack, trusted: &[String], own_key: Option<&str>) -> Result<Head, EmbError> {
+    verify_head_with(p, trusted, own_key, Policy::from_env())
+}
+
+/// [`verify_head`] with an explicit post-quantum policy (NTI-106): envelope v2 needs both signatures; v1 is refused
+/// with `pq_required` when `policy.require_pq`.
+pub fn verify_head_with(
+    p: &Pack,
+    trusted: &[String],
+    own_key: Option<&str>,
+    policy: Policy,
+) -> Result<Head, EmbError> {
     const BAD: EmbError = EmbError("bad_pack");
-    if p.head.len() > 1024 * 1024 || p.public_key.len() != 64 || p.signature.len() != 128 {
+    if p.head.len() > 1024 * 1024 {
         return Err(BAD);
     }
-    let pk = hex::decode(&p.public_key).map_err(|_| BAD)?;
-    let sig = hex::decode(&p.signature).map_err(|_| BAD)?;
-    // SECURITY: signature first, over the exact head bytes, before parsing them (CWE-347).
-    UnparsedPublicKey::new(&ED25519, &pk)
-        .verify(p.head.as_bytes(), &sig)
-        .map_err(|_| BAD)?;
-    let pk_hex = p.public_key.to_ascii_lowercase();
+    // SECURITY: signatures first (both in v2), over the exact head bytes, before parsing them (CWE-347).
+    let checked = hybrid::verify(
+        SIG_DOMAIN,
+        Presented {
+            public_key: &p.public_key,
+            signature: &p.signature,
+            pq_alg: p.pq_alg.as_deref(),
+            pq_public_key: p.pq_public_key.as_deref(),
+            pq_signature: p.pq_signature.as_deref(),
+        },
+        p.head.as_bytes(),
+        policy,
+    )
+    .map_err(|r| match r {
+        Refusal::PqRequired => EmbError("pq_required"),
+        Refusal::Malformed | Refusal::BadSignature => BAD,
+    })?;
+    let pk_hex = checked.public_key;
     // SECURITY: deny by default: only keys the person listed, or this machine's own (NIST SI-7, CWE-345).
     if !trusted.iter().any(|k| k.eq_ignore_ascii_case(&pk_hex)) && own_key != Some(pk_hex.as_str())
     {
         return Err(EmbError("untrusted_publisher"));
     }
     let h: Head = serde_json::from_str(&p.head).map_err(|_| BAD)?;
-    if h.format != FORMAT || h.merkle_scheme != MERKLE_SCHEME || h.created_at > now_ms() + SKEW_MS {
+    let names: &[&str] = match h.format.as_str() {
+        FORMAT if h.app_fps.is_empty() => SEGMENTS,
+        FORMAT_V2 => SEGMENTS_V2,
+        _ => return Err(BAD),
+    };
+    if h.merkle_scheme != MERKLE_SCHEME || h.created_at > now_ms() + SKEW_MS {
         return Err(BAD);
     }
+    crate::pack_v2::check_app_fps(&h.apps, &h.app_fps)?;
     if h.apps.is_empty() || h.apps.len() > 64 {
         return Err(BAD);
     }
@@ -341,7 +443,7 @@ pub fn verify_head(p: &Pack, trusted: &[String], own_key: Option<&str>) -> Resul
     let mut last: Option<usize> = None;
     let mut leaves = Vec::new();
     for r in &h.segments {
-        let pos = SEGMENTS.iter().position(|n| *n == r.name).ok_or(BAD)?;
+        let pos = names.iter().position(|n| *n == r.name).ok_or(BAD)?;
         if last.is_some_and(|l| pos <= l) || r.bytes > MAX_PACK_BYTES {
             return Err(BAD);
         }
@@ -430,8 +532,11 @@ pub fn import(
     }
     let wanted =
         |n: &str| p.segments.contains_key(n) && only.is_none_or(|o| o.iter().any(|x| x == n));
+    // v2 segments are checked in full (values guard, consents) even when they are not stored locally.
+    let v2 = crate::pack_v2::check_segments(p)?;
     let mut rep = ImportReport {
         publisher: p.public_key.to_ascii_lowercase(),
+        v2,
         ..Default::default()
     };
     if wanted("atlas") {

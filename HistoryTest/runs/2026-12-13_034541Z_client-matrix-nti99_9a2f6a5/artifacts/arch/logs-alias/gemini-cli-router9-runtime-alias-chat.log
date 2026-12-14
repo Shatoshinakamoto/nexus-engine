@@ -1,0 +1,18 @@
+$ exit=1 seconds=8.3
+--- stdout
+
+--- stderr
+Warning: Basic terminal detected (TERM=dumb). Visual rendering will be limited. For the best experience, use a terminal emulator with truecolor support.
+Warning: 256-color support not detected. Using a terminal with at least 256-color support is recommended for a better visual experience.
+YOLO mode is enabled. All tool calls will be automatically approved.
+YOLO mode is enabled. All tool calls will be automatically approved.
+Error when talking to Gemini API Full report available at: /tmp/gemini-client-error-Turn.run-sendMessageStream-2026-12-13T03-45-49-424Z.json _ApiError: got status: UNAVAILABLE. {"error":{"code":503,"message":"no model could answer. rt/qwen2.5-coder-1.5b-instruct-q8_0: HTTP 400 from rt: Security violation: content-blocked:ms-child-safety-block:child-safety-prompt","status":"UNAVAILABLE"}}
+    at ApiClient.processStreamResponse_1 (file:///tmp/ntiwork/nti99/cli/node_modules/@google/gemini-cli/bundle/chunk-ZNXJHYID.js:280464:34)
+    at processStreamResponse_1.next (<anonymous>)
+    at resume (file:///tmp/ntiwork/nti99/cli/node_modules/@google/gemini-cli/bundle/chunk-ZNXJHYID.js:275390:18)
+    at fulfill (file:///tmp/ntiwork/nti99/cli/node_modules/@google/gemini-cli/bundle/chunk-ZNXJHYID.js:275399:5)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  status: 503
+}
+An unexpected critical error occurred: no model could answer. rt/qwen2.5-coder-1.5b-instruct-q8_0: HTTP 400 from rt: Security violation: content-blocked:ms-child-safety-block:child-safety-prompt (Status: 503)
+

@@ -1,0 +1,16 @@
+prefill   220 tokens in    6.9 s = 32.1 tok/s
+prefill   704 tokens in   23.5 s = 29.9 tok/s
+prefill  1345 tokens in   39.7 s = 33.9 tok/s
+stream        busy  15.6 cpu-s before drop; idle   0.50 s after (  0.8 cpu-s) PASS
+plain         busy  15.3 cpu-s before drop; idle   1.00 s after (  3.4 cpu-s) PASS
+tools-stream  busy  15.0 cpu-s before drop; idle   0.50 s after (  1.6 cpu-s) PASS
+tools-plain   busy  15.1 cpu-s before drop; idle   1.00 s after (  2.7 cpu-s) PASS
+completions   busy  15.5 cpu-s before drop; idle   1.00 s after (  2.8 cpu-s) PASS
+decode-plain  busy  15.5 cpu-s before drop; idle   0.50 s after (  0.5 cpu-s) PASS
+ollama-chat-stream busy  15.2 cpu-s before drop; idle   1.00 s after (  2.1 cpu-s) PASS
+ollama-chat   busy  15.2 cpu-s before drop; idle   0.50 s after (  0.4 cpu-s) PASS
+ollama-generate busy  15.0 cpu-s before drop; idle   0.50 s after (  0.9 cpu-s) PASS
+counter 0 -> 9; still serving True; PASS
+batching stats:
+[{"admitted": 14, "finished": 14, "injected": 0, "injections_replayed": 0, "kv_fragmentation_avg_permille": 26, "kv_fragmentation_permille": 0, "kv_pages_peak": 114, "kv_pages_total": 4096, "kv_pages_used": 0, "kv_tokens_held": 0, "max_running": 8, "peak_running": 1, "preempted": 0, "refused": 0, "running": 0, "withdrawn": 0}]
+generations_stopped_on_disconnect 9

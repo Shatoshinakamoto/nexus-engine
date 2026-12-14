@@ -1,4 +1,4 @@
-# Native audio input: Voxtral listens inside NEXUS (NRT-8)
+# Native audio input: Voxtral and Qwen2-Audio listen inside NEXUS (NRT-8, PRC-21)
 
 ## 1. Overview
 
@@ -42,6 +42,28 @@ flowchart LR
   `nexus_vision: {"status": "grounded", "audio_parts": n, "encoder": "native voxtral whisper"}`. CLI:
   `nexus-runtime run MODEL --audio clip.wav --prompt "..."`. Rust: `NexusEngine::generate_chat_audio`,
   `generate_chat_media`, `encode_audio`, `audio_token_count`.
+
+### 2.0 Gemma 3n (PRC-21b, 2026-12-12)
+
+Gemma 3n's audio tower is a different encoder (USM Conformer, not Whisper) and is read from the model's Hugging Face
+checkpoint beside the GGUF; see [native-gemma3n.md](native-gemma3n.md).
+
+### 2.1 Qwen2-Audio (PRC-21, 2026-12-12)
+
+A Qwen2-Audio GGUF with its llama.cpp `qwen2a` mmproj also listens natively. It shares the Whisper front end and the
+32 encoder blocks above; what differs follows Hugging Face `Qwen2AudioModel` / `Qwen2AudioEncoder`:
+
+- **Padding is masked.** The clip's real mel frames are `ceil(samples / 160)` per window; encoder frames at or past
+  `(frames - 1) / 2 + 1` are padding, and their keys get `-inf` in every block. Without the mask the soft tokens are
+  wrong (a probe with it disabled gave worst cosine -0.009 against the reference).
+- **Projector:** a stride-2 average of each frame pair, the final LayerNorm, then one linear layer with bias
+  (`mm.a.fc`) to the text width. Only the tokens of real frames are kept (`(feat - 2) / 2 + 1`). An 11 s clip becomes
+  275 soft tokens, and a full 30 s window becomes 750.
+- **Chat format:** the model's ChatML turns with the processor's default template. Each clip is written as
+  `Audio k: <|audio_bos|>` + n `<|AUDIO|>` + `<|audio_eos|>\n` ahead of the text, with `k` counting clips across the
+  chat. Text between two control ids is tokenized as one piece. The prompt ids equal `Qwen2AudioProcessor`'s.
+- Hugging Face truncates a clip to 30 s. NEXUS encodes up to four windows (120 s), and each window is masked on its
+  own.
 
 ## 3. How it is secure
 
@@ -88,13 +110,17 @@ No new crates. The NumPy reference used for testing (`voxtral_ref.py`, archived 
 
 ## 6. Limitations and known risks
 
-- Projector `voxtral` only. Qwen2-Audio, Ultravox and Gemma 3n audio are not supported yet.
+- Projectors `voxtral`, `qwen2a` (PRC-21) and `gemma3na` (PRC-21b, [native-gemma3n.md](native-gemma3n.md)).
+  Ultravox (Llama licence, needs the owner's opt-in) is not supported yet.
+- Qwen2-Audio 7B on the 4 vCPU cloud box (Q8_0 text): about 15 s to encode an 11 s clip and 65 s for a
+  one-sentence answer.
 - WAV only (no MP3, Ogg, FLAC decoders until a pinned decoder passes a CVE check).
 - At most 120 s per clip and 4 clips per request; a request carries pictures or audio, not both.
 - CPU speed (4 vCPU cloud, Voxtral Mini 3B Q4_K_M): 60 to 70 s for a one-sentence answer or transcription of an
   11 s clip (one 30 s window: encoder, 375-token prefill and about 15 to 30 answer tokens).
 - `nexus_inject` and the Ollama `/api/chat` route do not take audio yet.
-- Every clip is padded to whole 30 s windows (375 tokens each), so short clips cost as much as 30 s ones.
+- Voxtral pads every clip to whole 30 s windows (375 tokens each), so short clips cost as much as 30 s ones.
+  Qwen2-Audio keeps only the tokens of real frames, but its encoder still runs over the whole padded window.
 
 ## 7. Troubleshooting
 
@@ -118,4 +144,11 @@ No new crates. The NumPy reference used for testing (`voxtral_ref.py`, archived 
   control (the model does not produce the sentence), and hostile parts refused.
 - Unit tests: `audio_voxtral::tests` (log-mel shape and tone peak, hostile input), `vision_input::tests::
   hostile_audio_is_refused`, `tokenizer::tests::tekken_pretokenizer_splits_case_runs_and_digits`.
+- Qwen2-Audio (PRC-21): [`2026-12-12_161227Z_runtime-audio_437b3ed`](../../HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md),
+  `tests/qwen2_audio_real.rs` on the real Qwen2-Audio-7B-Instruct (Q4_K_M converted to Q8_0, f16 mmproj). All 308
+  prompt ids equal `Qwen2AudioProcessor`. The 275 soft tokens match a float64 Hugging Face reference
+  (`qwen2a_ref.py`, archived) with max |diff| 9.2e-3 on a range of 6.6 and worst cosine 0.999986. Log-mel max |diff|
+  is 2.4e-7. Greedy answer: "The original content of this audio is: 'And so my fellow Americans, ask not what your
+  country can do for you, ask what you can do for your country.'" Unit and regression tests:
+  [`2026-12-12_161408Z_runtime-audio_437b3ed`](../../HistoryTest/runs/2026-12-12_161408Z_runtime-audio_437b3ed/RUN.md).
 - Regression: [`2026-12-02_021504Z_runtime_b02f455`](../../HistoryTest/runs/2026-12-02_021504Z_runtime_b02f455/RUN.md) (regression, 1253 passed, 0 failed).

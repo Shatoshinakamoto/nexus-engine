@@ -95,8 +95,6 @@
       "suffix": "/v1/completions only: fill-in-the-middle when the model has FIM control tokens (Qwen/StarCoder/DeepSeek families); refused with fim-unsupported otherwise"
     },
     "refused": {
-      "presence_penalty": "not implemented; silently ignoring it would change output semantics without the caller knowing",
-      "frequency_penalty": "not implemented; silently ignoring it would change output semantics without the caller knowing",
       "logit_bias": "token-id biasing is not part of the neutral schema",
       "best_of": "sampling is single-pass; best_of would silently multiply cost for the same output",
       "echo": "not implemented",
@@ -104,7 +102,9 @@
       "top_logprobs": "not implemented"
     },
     "refused_conditionally": {
-      "n": "refused when n > 1"
+      "n": "refused when n > 1",
+      "presence_penalty": "refused unless 0 (the OpenAI default, which changes nothing): not implemented, and silently ignoring a non-zero value would change output semantics without the caller knowing",
+      "frequency_penalty": "refused unless 0 (the OpenAI default, which changes nothing): not implemented, and silently ignoring a non-zero value would change output semantics without the caller knowing"
     },
     "ignored_metadata": ["user", "stream_options", "metadata"]
   }

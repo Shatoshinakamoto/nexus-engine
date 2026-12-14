@@ -1,0 +1,11 @@
+id: 2026-12-12_150743Z_fourth-mode-caps_ea6744a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 32
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 573.2
+commit: ea6744a466f712811055e6fcb5fd27a48ef03e61
+machine: cloud

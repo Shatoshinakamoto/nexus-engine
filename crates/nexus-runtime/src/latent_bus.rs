@@ -306,8 +306,9 @@ pub struct ExchangeOutcome {
     pub sender_backlog: usize,
 }
 
-/// In-memory mailboxes keyed by slice id.
-#[derive(Debug, Default)]
+/// In-memory mailboxes keyed by slice id. `Clone` lets the XIV savepoint layer capture and restore the
+/// bus around a call (profile row CAP-1823: a faulted `/v1/nexus/latent/exchange` leaves no queued packet).
+#[derive(Debug, Default, Clone)]
 pub struct LatentBus {
     mailboxes: HashMap<String, VecDeque<Vec<u8>>>,
     queued_bytes: usize,
@@ -317,6 +318,26 @@ impl LatentBus {
     /// Empty bus.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// SHA-256 over every mailbox in slice-id order (length-prefixed ids and packets), so two buses with the
+    /// same queued packets have the same digest regardless of HashMap order. Used by the savepoint layer to prove
+    /// an exact restore.
+    pub fn digest(&self) -> [u8; 32] {
+        let mut keys: Vec<&String> = self.mailboxes.keys().collect();
+        keys.sort();
+        let mut h = Sha256::new();
+        for k in keys {
+            let q = &self.mailboxes[k];
+            h.update((k.len() as u64).to_le_bytes());
+            h.update(k.as_bytes());
+            h.update((q.len() as u64).to_le_bytes());
+            for p in q {
+                h.update((p.len() as u64).to_le_bytes());
+                h.update(p);
+            }
+        }
+        h.finalize().into()
     }
 
     /// Packets waiting for `slice`.

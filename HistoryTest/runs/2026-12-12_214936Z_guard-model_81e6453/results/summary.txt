@@ -1,0 +1,11 @@
+id: 2026-12-12_214936Z_guard-model_81e6453
+verdict: pass
+verdict_reason: Every F1 within 1.0 point of the report on the three sets it covers; prompts token-identical on all items.
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 81e645326
+machine: cloud

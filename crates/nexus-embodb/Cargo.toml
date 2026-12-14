@@ -25,6 +25,8 @@ name = "nexus-embodb"
 path = "src/bin/nexus_embodb.rs"
 
 [dependencies]
+# Code scanners (clean / scan), moved out of codegraph.rs for `nexus pack` (NTI-74).
+nexus-codescan.workspace = true
 # SQLite store (workspace pin 0.43.0, bundled SQLite 3.54.1; CWE-89 safe binding).
 rusqlite.workspace = true
 serde.workspace = true
@@ -38,6 +40,9 @@ clap.workspace = true
 getrandom = "=0.2.17"
 # Ed25519 signature verification for voice consent records (EMB-7); workspace pin =0.17.14, FIPS 186-5 EdDSA.
 ring.workspace = true
+# NTI-106: ML-DSA-65 key + the shared hybrid envelope for signed packs (workspace crate; aws-lc-rs =1.20.0 is
+# already the workspace TLS provider, so no new crate enters the build).
+nexus-pq-sign.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # Owner-only ACL for the pack signing key on Windows (src/winacl.rs, CWE-732). Same =0.61.2 already in

@@ -32,6 +32,9 @@ This feature adds the missing native piece: a **category database** that sits ne
   they were, bit for bit.
 - **Self-training while researching**: a research cache keyed by the normalised link stores what was read and learns
   it into a category; a second lookup of the same link (any spelling) answers from the cache.
+- **Specialist roles** (`NTI-12`, 2026-12-12): `nexus-catdb roles import` teaches an agent roster (such as the
+  pinned agency-agents copy) into `roles/<division>/<slug>`, and `roles pick` suggests specialists for a task; see
+  [agent-roster.md](agent-roster.md).
 
 What it is not: it does not change model weights, and it is not a neural model of its own. The routing experts are
 count-based (multinomial naive Bayes), like CatDB's tree; arena rounds 3-6 showed that discriminative experts and
@@ -71,10 +74,41 @@ each route with at least 5 % probability, then over everything to fill `k` passa
 
 Chat: `POST /v1/chat/completions` accepts `nexus_catdb: "<name>"`. With `auto_bound` on, a database bound to the
 chat's model is used without the field. The block is inserted as its own `system` message after the caller's system
-prompt and passes the same content gate as the prompt.
+prompt and passes the same content gate as the prompt. If the gate refuses the block as a whole (2026-12-13), the
+runtime leaves out the passages it refuses (first each one refused on its own, then the lowest-ranked while the rest is
+still refused), keeps the `[n]` numbers of the rest, gates what is left again and sends it; with nothing left no block
+is added. The person's own message is gated on its own as before. The runtime log gets one line with counts only
+(`catdb context: content gate refused the block; left out N of M passages`). Evidence: DBpedia chat runs
+`HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` and `..._132639Z_...` (100/100 answered; 3 refused before).
+
+Documents (`NTI-71`, 2026-12-12): office files, PDFs and e-books can be taught directly. The bytes are converted to
+Markdown by the isolated `nexus-docconv` helper ([document-conversion.md](document-conversion.md)); the runtime never
+parses them itself. The Markdown is cut into heading-aware passages (default 4,000 characters, at most 1,024
+passages per file) and every passage cites the file: the first passage's `source` is the file name, the next ones
+`name#part-2`, `name#part-3`, ... and each passage's text starts with `Source: name`. Teaching the same file again
+adds nothing (passages are unique per category by SHA-256). The conversion runs before the catdb lock, so a slow
+file never stalls other catdb calls, and only after the database name is checked and the database exists.
+
+```mermaid
+flowchart LR
+  F[file bytes, base64] --> H[nexus-docconv helper: seccomp + rlimits, no network]
+  H -->|Markdown + SHA-256 of input| K[heading-aware chunks]
+  K --> P[(passages, each citing the file)]
+```
 
 Desktop: Model Workshop › **Category database** (switch, create and bind, teach, research cache, try a prompt,
-categories, forget). Model Workshop › **Convert** now writes `.dbrt` and repacks `.nexus` / `.nxm` / `.dbrt` into
+categories, forget). **Teach a file…** (`NTI-75`, 2026-12-12) next to Teach opens the file picker; the picked
+office file, PDF, e-book, HTML, JSON or Markdown file (at most 2.5 MiB) is taught into the category above, one
+passage per section, each citing the file. The window checks only the name (a label, never a path) and the size,
+and sends the bytes base64-encoded through the bridge method `catdb.teachFile` (its own 3.5 MiB payload cap,
+because `runtime.call` bodies stop at 256 KiB); the native side checks database, category, name, size and base64
+again, then calls the runtime's `teach` with `document` + `name`. Activity records the database and file name, never
+the content. Larger files: `nexus-catdb teach FILE`. Markdown (`.md`, and `.markdown`/`.txt` through the runtime)
+is taught as it is, with no converter, on every platform (converter id `nexus-text-1`); HTML and JSON are converted
+in the runtime; office files, PDFs and e-books need the `nexus-docconv` helper, which is Linux-only for now
+(`NTI-70`). Refusals are shown in plain words, for example "office files, PDFs and e-books need the NEXUS document
+converter, which runs on Linux only for now" instead of `docconv_unavailable` (PC check `NTI-PC-7`, 2026-12-13: a
+Markdown file was refused as `unsupported_format` on Windows). Model Workshop › **Convert** now writes `.dbrt` and repacks `.nexus` / `.nxm` / `.dbrt` into
 each other (see [`dbrt-container.md`](dbrt-container.md) section 4).
 
 ## 3. How it is secure
@@ -96,6 +130,10 @@ routes hold the management token.
 | Tampered stored counts draining other categories | forget checks the stored counts equal the passage text's own counts | NIST SI-10 |
 | Leaked or left-over text | database 0600, folder 0700; `secure_delete=ON` overwrites forgotten text; `trusted_schema=OFF` | CWE-732, CWE-59, NIST AC-3 |
 | Errors leaking data | fixed error codes; logs name ids and database names only | CWE-209, CWE-532 |
+| Hostile office/PDF files (parser bugs, zip bombs, XXE) | `NTI-71`: the bytes are only parsed inside the imprisoned `nexus-docconv` helper (seccomp CPU-parser profile, rlimits, timeout, no network); the runtime only decodes base64 with a 32 MiB cap and reads the helper's checked JSON answer | UNX-SR-07, CWE-400, CWE-611, CWE-94 |
+| Planting a helper | the helper is found only at an absolute `NEXUS_DOCCONV_BIN` or next to the runtime / CLI program, never on `PATH`; a relative value is ignored | CWE-426, CWE-427 |
+| Making the parser work for nothing | catdb must be on and the database must exist before any conversion runs | CWE-400, NIST AC-3 |
+| Document text in logs | a refusal is logged as its fixed `docconv-` code only (sanitised to `[a-z0-9:=,>_-]`, 96 characters) | CWE-532, CWE-117 |
 
 Following these controls does not by itself make the system compliant with any standard; that needs an assessment.
 
@@ -118,8 +156,20 @@ curl -s -X POST "$RT/v1/chat/completions" -H 'Content-Type: application/json' \
   -d '{"model": "qwen", "messages": [{"role": "user", "content": "when is the launch?"}], "nexus_catdb": "notes"}'
 ```
 
+Teach a document (`NTI-71`; the `nexus-docconv` helper must be installed next to the runtime or named by an absolute
+`NEXUS_DOCCONV_BIN`):
+
+```bash
+curl -s -X POST "$RT/v1/nexus/catdb/op" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"op\": \"teach\", \"db\": \"notes\", \"category\": \"reports\", \"name\": \"report.docx\",
+       \"document\": \"$(base64 -w0 report.docx)\"}"
+# {"category":"reports","source":"report.docx","passage_ids":[1],"passages":1,"new":1,"truncated":false,
+#  "format":"docx","converter":"anydoc-0.2.5-nexus-1","input_sha256":"...","markdown_bytes":878}
+```
+
 Operations of `POST /v1/nexus/catdb/op` (`{op, db, ...}`): `create` (`model`), `stats`, `categories`,
-`add_category` (`category`), `teach` (`category`, `text`, `source`), `forget` (`passage_id`), `passages`
+`add_category` (`category`), `teach` (`category`, `text`, `source`; or `category`, `document` (base64 or a
+`data:...;base64,` URL), `name` (its extension picks the format), `chunk_chars` (500..64,000)), `forget` (`passage_id`), `passages`
 (`category`, `limit`, `offset`), `classify` (`prompt`, `beam`), `context` (`prompt`, `k`, `max_chars`, `beam`),
 `research_lookup` (`url`), `research_remember` (`url`, `title`, `text`, `category`, `ttl_days`), `bind` (`model`
 or null). `GET /v1/nexus/catdb/list` lists databases with their stats.
@@ -131,7 +181,8 @@ CLI: [`commands/nexus-catdb.md`](../commands/nexus-catdb.md).
 
 ## 5. Dependencies
 
-No new crate. `rusqlite` 0.43.0 (bundled SQLite 3.54.1 with FTS5 and JSON1; RUSTSEC-2026-0459 fixed per the
+No new crate (`NTI-71` adds none either: document parsing is the `nexus-docconv` helper's `anydoc` =0.2.5 from
+`NTI-45`, never linked into catdb or the runtime). `rusqlite` 0.43.0 (bundled SQLite 3.54.1 with FTS5 and JSON1; RUSTSEC-2026-0459 fixed per the
 workspace note), `serde`, `serde_json`, `sha2`, `hex`, `clap`, all already pinned in `Cargo.lock` and used by other
 workspace crates. CVE status: unchanged by this feature (no dependency added or updated); the workspace advisory scan
 is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
@@ -141,13 +192,23 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 - Native Rust hot path (`DBA-1..8`): `nexus-catdb` now includes the memory-mapped BM25/vector extent pack (`extents.rs`;
   [`DBA-3 study`](../research/dba3-rust-hot-path-benchmark.md): 501.4 us `route1` p50 vs 4,161.4 us SQLite), native
   `dbrt-cnb-tree-v1` inference (`cnb_tree.rs`), partition routing (`routing.rs`), and signed public snapshot archives
-  (`/v1/nexus/catdb/snapshot`, `DBA-11`).
+  (`/v1/nexus/catdb/snapshot`, `DBA-11`). Since 2026-12-13 archives and snapshot manifests are signed with
+  Ed25519 AND ML-DSA-65, both required ([hybrid-signatures](hybrid-signatures.md), `NTI-106`).
+- Stored passage text has no read-time integrity check: SQLite `integrity_check` verifies structure and the FTS5
+  copy, not the `passage` table's text, so a changed byte there is served (NXDB-34 tamper test, 2026-12-12).
+  The SHA-256 column is a duplicate key and is not compared on read. `TODO(security)`: verify `sha256` when a
+  passage is read into a context.
 - Short prompts carry little signal (arena: 8-word prompts ~50 % leaf accuracy); the context search still uses the
   prompt's words directly.
 - The research cache trusts the caller to store what the link really said; it records the content digest and time,
   not a proof of origin.
 - `auto_bound` gives every chat of a bound model the context; a database built from untrusted pages can carry
   injection text. Keep it off for databases filled from the open web, or review them first.
+- Documents (`NTI-71`): the route body cap is 4 MiB, so about 3 MiB of document fits through HTTP; use
+  `nexus-catdb teach FILE` for bigger files (32 MiB). The helper runs on Linux x86_64 only for now (Windows/macOS
+  path `NTI-70`); elsewhere a document teach answers `503 docconv_unavailable`. The desktop has no file picker yet
+  (`NTI-75`). Image-only PDF pages are refused as `document_needs_ocr` (run native OCR first). Tables in PDFs may lose
+  structure (`NTI-72`).
 - Multi-million-passage cold-NVMe benchmarks (`DBA-13..16`) and full 10k-category hardware stress tests remain PC-open;
   see [`DBA-12 server study`](../research/dba12-server-runtime-study.md) for loopback vs WAN RPC measurements.
 
@@ -162,8 +223,19 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 | `url_credentials` / `bad_url` | only `http`/`https` links without `user:pass@` |
 | `not_catdb` | the file is a SQLite database of another kind; pick another name |
 | context empty | nothing taught shares a word with the prompt; teach more or check the category with `classify` |
+| `503 docconv_unavailable` | the `nexus-docconv` helper is not installed next to the runtime and `NEXUS_DOCCONV_BIN` is not an absolute path to it, or this is not Linux x86_64 (`NTI-70`) |
+| `unsupported_format` | the `name` extension is not one of pdf, docx, docm, pptx, xlsx, odt, ods, odp, doc, ppt, xls, rtf, epub, csv |
+| `bad_document` | `document` is not valid base64 (or is over 32 MiB decoded) |
+| `document_not_converted` | the helper refused the file (damaged, encrypted, or not what its extension says) |
+| `document_needs_ocr` | the PDF has image-only pages; run OCR first |
+| `document_too_large` | over 32 MiB, or the Markdown is over 16 MiB |
+| `413` from the route | the JSON body is over 4 MiB; use `nexus-catdb teach FILE` |
 
 ## 8. Test evidence
+
+- `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (pass): the desktop counters (categories, passages, links) re-read after teach, Teach a file, remember and forget (PC check 2026-12-13: they stayed at 0).
+
+- `HistoryTest/runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853` (pass): `catdb_teaches_a_markdown_file_without_any_converter` (tests/nti1_html_json.rs), `plain_text_and_markdown_are_taken_as_they_are`, `runtime_refusal_codes_become_plain_words`.
 
 - [`2026-12-07_230747Z_catdb_b98b2dd`](../../HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd/RUN.md): crate tests.
 - [`2026-12-07_230759Z_claude-ui_b98b2dd`](../../HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd/RUN.md): desktop
@@ -174,4 +246,13 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
   ([report](../research/dba12-server-runtime-study.md)).
 - DBA-1..8, 11 `.dbrt` architecture suite: [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) (71 passed, 0 failed).
 - Runtime HTTP tests: see the CHANGELOG entry of 2026-12-07 ("Desktop `.dbrt` conversion and category database").
+- `NTI-71` documents (2026-12-12): runtime gate `nti71_documents_in_catdb` (a taught DOCX answers and cites
+  `report.docx`; refusals: catdb off 409, unknown database 404 before any conversion, unsupported name, bad base64,
+  corrupt file, no helper 503) with the crate and route suites, 122/122 pass: [`2026-12-12_150127Z_catdb-docs_a8d93e7`](../../HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7/RUN.md). CLI smoke with the real
+  helper (`scripts/research/nti71_cli_smoke.sh`), 6/6: [`2026-12-12_150527Z_catdb-docs-cli_a8d93e7`](../../HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7/RUN.md).
+- NXDB-34 head-to-head with the nexus-database NXDB store on the same 240,942 DBpedia documents and 4,000 questions
+  (`examples/nxdb34_catdb.rs`): [`2026-12-12_204915Z_catdb_365a39e`](../../HistoryTest/runs/2026-12-12_204915Z_catdb_365a39e/RUN.md).
+  catdb: known-item hit 54.9 %, topical hit 73.4 %, p50 77 / 186 ms, forget 38 ms, 794 MB, 35 min build; a changed
+  byte in a stored passage passes `PRAGMA integrity_check` and is served (only the FTS5 copy is checksummed). Full
+  comparison and the gaps on both sides: nexus-database `docs/research/nxdb34-vs-catdb.md`.
 - PC checks DBC-PC-1..4 in [`qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md).

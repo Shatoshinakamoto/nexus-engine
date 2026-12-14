@@ -26,7 +26,10 @@ import {
 } from "../lib/layoutPrefs";
 import { dismissToast, getState, navigate, setSidebarCollapsed, setState, useApp, useAsync, useNow, type ViewId } from "../lib/store";
 import { NAV, SHORTCUTS, navItem } from "./nav";
+import { P2pMenu, P2pStatusPill, WorkspaceSwitch } from "../p2p/P2pWorkspace";
+import { p2pPage } from "../p2p/model";
 import { t } from "../strings/en";
+import { StatusBar } from "./StatusBar";
 import type { ServiceStatus } from "../bridge/types";
 
 export function serviceTone(s: ServiceStatus["state"]): "ok" | "warn" | "danger" | "neutral" {
@@ -48,6 +51,7 @@ export const STATE_LABEL: Record<ServiceStatus["state"], string> = {
 
 function Sidebar() {
   const view = useApp((s) => s.view);
+  const workspace = useApp((s) => s.workspace);
   const collapsed = useApp((s) => s.sidebarCollapsed);
   const tuning = useApp((s) => s.config?.tuning);
   const prefs = useLayoutPrefs();
@@ -69,7 +73,10 @@ function Sidebar() {
           <small>Engine control center</small>
         </div>
       </div>
-      {groups.map((g) => {
+      {/* X5 option A: the switch sits above both menus, so one click returns to the other. */}
+      <WorkspaceSwitch />
+      {workspace === "p2p" ? <P2pMenu /> : null}
+      {workspace === "p2p" ? null : groups.map((g) => {
         const items = visible.filter((n) => n.group === g);
         if (items.length === 0) return null;
         return (
@@ -128,12 +135,17 @@ function Sidebar() {
 function OfflinePill() {
   const bridge = useBridge();
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  // PC finding 2026-12-13: the pill kept "Offline" after Offline Mode was turned off, because it read the state only
+  // when the runtime started. It now reads again after every change made in the app (offlineRev) and every 30 s
+  // while the runtime runs (a change made from the command line or the API).
+  const offlineRev = useApp((s) => s.offlineRev);
   const offline = useAsync(
     () =>
       runtimeUp
         ? asLoad(bridge.runtime.call<{ offline_mode: boolean }>("offlineGet"))
         : Promise.resolve({ ok: true as const, data: { offline_mode: true } }),
-    [runtimeUp, bridge],
+    [runtimeUp, bridge, offlineRev],
+    runtimeUp ? 30_000 : undefined,
   );
   const isOffline = offline.data?.offline_mode ?? true;
   return (
@@ -159,7 +171,10 @@ function ServicePills() {
   return (
     <>
       <OfflinePill />
-      <div className="status-pills" aria-label="Service status">
+      <div className="status-pills" role="group" aria-label="P2P-AI status">
+        <P2pStatusPill />
+      </div>
+      <div className="status-pills" role="group" aria-label="Service status">
         {[...services]
           .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
           .map((s) => (
@@ -181,13 +196,15 @@ function TopBar({ title, onCustomize }: { title: string; onCustomize: () => void
     <header className="topbar">
       <h1>{title}</h1>
       <span className="spacer" />
+      {/* NTI-36: three experience levels (LM Studio's User / Power User / Developer). */}
       <Segmented<DisplayMode>
-        label="Display mode"
+        label="Experience level"
         value={prefs.displayMode}
         onChange={setDisplayMode}
         options={[
           { value: "simple", label: "Simple" },
-          { value: "advanced", label: "Advanced" },
+          { value: "power", label: "Power" },
+          { value: "advanced", label: "Developer" },
         ]}
       />
       <Button size="sm" variant="ghost" icon="panel" onClick={onCustomize} title="Customize sidebar order, hidden tabs and presets">
@@ -325,6 +342,8 @@ function useShortcuts(onNewChat: () => void) {
 
 export function Shell({ children, onNewChat }: { children: ReactNode; onNewChat: () => void }) {
   const view = useApp((s) => s.view);
+  const workspace = useApp((s) => s.workspace);
+  const p2pPageId = useApp((s) => s.p2pPage);
   const collapsed = useApp((s) => s.sidebarCollapsed);
   const bridge = useBridge();
   const [customizerOpen, setCustomizerOpen] = useState(false);
@@ -345,10 +364,11 @@ export function Shell({ children, onNewChat }: { children: ReactNode; onNewChat:
             <Icon name="info" size={14} /> Demo data: this is the browser preview. Open NEXUS Desktop to manage real services.
           </div>
         ) : null}
-        <TopBar title={navItem(view as ViewId).label} onCustomize={() => setCustomizerOpen(true)} />
+        <TopBar title={workspace === "p2p" ? `P2P-AI Network: ${p2pPage(p2pPageId).label}` : navItem(view as ViewId).label} onCustomize={() => setCustomizerOpen(true)} />
         <main className="content" id="main" tabIndex={-1}>
           {children}
         </main>
+        <StatusBar />
       </div>
       <Toasts />
       <ShortcutsDialog />

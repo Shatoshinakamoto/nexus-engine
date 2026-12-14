@@ -157,7 +157,7 @@ pub fn compile_gguf_to_nxm_v2(
     opts: &CompileOptions,
     max_bytes: u64,
 ) -> Result<NxMCompileReport> {
-    compile_to_nxm_v2(source, output, opts, max_bytes, compile_gguf)
+    compile_to_nxm_v2(source, output, opts, max_bytes, compile_gguf, None)
 }
 
 /// Compiles a `.safetensors` checkpoint into an `.nxm` v2 universal container
@@ -172,7 +172,102 @@ pub fn compile_safetensors_to_nxm_v2(
     opts: &CompileOptions,
     max_bytes: u64,
 ) -> Result<NxMCompileReport> {
-    compile_to_nxm_v2(source, output, opts, max_bytes, compile_safetensors)
+    compile_to_nxm_v2(source, output, opts, max_bytes, compile_safetensors, None)
+}
+
+/// Largest fit card (`nexus-fit-card-v1` JSON, RTM-4) that may be embedded in SEG 0, in bytes. Same cap as the
+/// runtime's `fit_card::MAX_CARD_BYTES`.
+pub const MAX_EMBEDDED_FIT_CARD_BYTES: usize = 64 * 1024;
+/// Largest SEG 0 superblock [`read_nxm_v2_seg0_json`] will read (the per-layer fidelity report of very large models
+/// is the biggest part).
+pub const MAX_SEG0_READ_BYTES: u64 = 16 * 1024 * 1024;
+
+/// Like [`compile_gguf_to_nxm_v2`], and embeds an optional fit card under SEG 0 key `fit_card` (RTM-4).
+///
+/// The card is checked for shape only ([`check_fit_card_shape`]); its full validation and signature check belong to
+/// the reader (`nexus_runtime::fit_card::nxm_model_card`). Because SEG 0 is covered by the Merkle root and the
+/// preimage SHA-256, the embedded card cannot be edited later without breaking `verify_nxm_v2_preimage_sha256`.
+pub fn compile_gguf_to_nxm_v2_with_card(
+    source: &Path,
+    output: &Path,
+    opts: &CompileOptions,
+    max_bytes: u64,
+    fit_card: Option<&serde_json::Value>,
+) -> Result<NxMCompileReport> {
+    if let Some(c) = fit_card {
+        check_fit_card_shape(c)?;
+    }
+    compile_to_nxm_v2(source, output, opts, max_bytes, compile_gguf, fit_card)
+}
+
+/// Like [`compile_safetensors_to_nxm_v2`], and embeds an optional fit card under SEG 0 key `fit_card` (RTM-4).
+pub fn compile_safetensors_to_nxm_v2_with_card(
+    source: &Path,
+    output: &Path,
+    opts: &CompileOptions,
+    max_bytes: u64,
+    fit_card: Option<&serde_json::Value>,
+) -> Result<NxMCompileReport> {
+    if let Some(c) = fit_card {
+        check_fit_card_shape(c)?;
+    }
+    compile_to_nxm_v2(source, output, opts, max_bytes, compile_safetensors, fit_card)
+}
+
+/// Shape check of a fit card before it is embedded: a JSON object whose `format` is `nexus-fit-card-v1` and whose
+/// compact form is at most [`MAX_EMBEDDED_FIT_CARD_BYTES`].
+///
+/// # Security
+/// CWE-20 / CWE-400: refuses other JSON and oversized cards so SEG 0 cannot be used to smuggle arbitrary or huge
+/// data. It does not trust the card: readers validate and verify it again.
+pub fn check_fit_card_shape(card: &serde_json::Value) -> Result<()> {
+    let ok_format = card.get("format").and_then(|v| v.as_str()) == Some("nexus-fit-card-v1");
+    if !card.is_object() || !ok_format {
+        return Err(Error::Format("fit card must be a nexus-fit-card-v1 JSON object".to_string()));
+    }
+    let len = serde_json::to_vec(card)?.len();
+    if len > MAX_EMBEDDED_FIT_CARD_BYTES {
+        return Err(Error::Format(format!(
+            "fit card is {len} bytes; the limit is {MAX_EMBEDDED_FIT_CARD_BYTES}"
+        )));
+    }
+    Ok(())
+}
+
+/// Reads only the SEG 0 superblock JSON of a `.nxm` v2 file (Page 0 table, then SEG 0), without reading the
+/// weights. Used to find an embedded fit card in models of any size.
+///
+/// # Errors
+/// Wrong magic, a SEG 0 range outside the file, a SEG 0 over [`MAX_SEG0_READ_BYTES`], or non-UTF-8 bytes.
+///
+/// # Security
+/// CWE-125 / CWE-400: offsets are checked against the file length with checked arithmetic and the read is capped;
+/// CWE-59: only regular files are opened. The returned text is untrusted; callers parse it with bounded parsers.
+/// Integrity is NOT checked here (that needs the whole file); a signed card carries its own integrity.
+pub fn read_nxm_v2_seg0_json(path: &Path) -> Result<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let meta = fs::metadata(path)?;
+    // SECURITY: regular files only (CWE-59: no devices, FIFOs or directories).
+    if !meta.is_file() {
+        return Err(Error::Format("not a regular file".to_string()));
+    }
+    let mut f = fs::File::open(path)?;
+    let mut head = [0u8; 176];
+    f.read_exact(&mut head)?;
+    if head[..8] != NXM_V2_MAGIC {
+        return Err(Error::Format("not an .nxm v2 file".to_string()));
+    }
+    let off = u64::from_le_bytes(head[48..56].try_into().expect("8 bytes"));
+    let len = u64::from_le_bytes(head[56..64].try_into().expect("8 bytes"));
+    // SECURITY: bounded, in-file range only (CWE-125, CWE-400).
+    let end = off.checked_add(len).ok_or_else(|| Error::Format("SEG 0 range overflows".to_string()))?;
+    if len == 0 || len > MAX_SEG0_READ_BYTES || end > meta.len() || off < 176 {
+        return Err(Error::Format("SEG 0 range is invalid or too large".to_string()));
+    }
+    f.seek(SeekFrom::Start(off))?;
+    let mut buf = vec![0u8; len as usize];
+    f.read_exact(&mut buf)?;
+    String::from_utf8(buf).map_err(|_| Error::Format("SEG 0 is not UTF-8".to_string()))
 }
 
 /// Converts [`NexusTensorDtype`] to the GGML dequantizer type consumed by
@@ -199,6 +294,7 @@ fn compile_to_nxm_v2(
     opts: &CompileOptions,
     max_bytes: u64,
     stage: StagingFn,
+    fit_card: Option<&serde_json::Value>,
 ) -> Result<NxMCompileReport> {
     assert_extension_is_nxm(output)?;
     reject_input_output_alias(source, output)?;
@@ -249,6 +345,7 @@ fn compile_to_nxm_v2(
         &fidelity_entries,
         &executable_v1,
         max_bytes,
+        fit_card,
     )?;
 
     // STEP 4: write exclusively to a sibling temp path, verify on-disk digest,
@@ -508,6 +605,7 @@ fn assemble_nxm_v2(
     fidelity_entries: &[FidelityEntry],
     executable_v1: &[u8],
     max_bytes: u64,
+    fit_card: Option<&serde_json::Value>,
 ) -> Result<(Vec<u8>, String, String, u64)> {
     let seg1_json = serde_json::to_string(&serde_json::json!({
         "version": 2,
@@ -620,7 +718,7 @@ fn assemble_nxm_v2(
     };
 
     let build_seg0 = |placeholder_or_preimage_hex: &str| -> Result<String> {
-        Ok(serde_json::to_string(&serde_json::json!({
+        let mut seg0 = serde_json::json!({
             "format": "nxm-v2",
             "merkle_scheme": NXM_COMPILED_MERKLE_SCHEME,
             "family": manifest.architecture.family,
@@ -640,7 +738,13 @@ fn assemble_nxm_v2(
                 "mean_mse": mean_mse,
                 "layers": fidelity_entries,
             }
-        }))?)
+        });
+        // RTM-4: optional embedded fit card (shape-checked by the caller; covered by the Merkle root and the
+        // preimage SHA-256 like every other SEG 0 key). Absent key = no card, so old readers are unaffected.
+        if let (Some(card), Some(obj)) = (fit_card, seg0.as_object_mut()) {
+            obj.insert("fit_card".to_string(), card.clone());
+        }
+        Ok(serde_json::to_string(&seg0)?)
     };
 
     let zero_hex = "00".repeat(32);

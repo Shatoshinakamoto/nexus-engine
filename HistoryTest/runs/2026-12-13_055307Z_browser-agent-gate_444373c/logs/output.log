@@ -1,0 +1,186 @@
+
+running 1 test
+careers: FAIL in 4 steps, 85 s, stop done, answer Some("not found")
+    1. navigate http://shop.test:42399/team -> ok
+    2. navigate http://shop.test:42399/job-postings -> ok
+    3. extract -> ok (9 characters)
+    4. done "not found" -> ok
+event-date: PASS in 3 steps, 77 s, stop done, answer Some("21 March")
+    1. navigate http://shop.test:42399/events -> ok
+    2. navigate /events/spring -> ok (opened http://shop.test:42399/events/spring)
+    3. done "21 March" -> ok
+feedback: PASS in 12 steps, 322 s, stop done, answer Some("Feedback left")
+    1. navigate http://shop.test:42399/feedback -> ok
+    2. click [2] -> ok (the page did not change)
+    3. click [2] -> ok (same as your previous step; if the task is not finished, try a different action)
+    4. click [4] -> ok
+    5. type [3] "Great shop." + Enter -> no such element: use a number from 1 to 1 from the current page
+    6. click [1] -> ok
+    7. navigate http://shop.test:42399/feedback -> ok
+    8. select [2] "5" -> ok
+    9. type [3] "Great shop." + Enter -> ok
+    10. type [3] "Great shop." + Enter -> no such element: use a number from 1 to 1 from the current page
+    11. type [1] "Great shop." + Enter -> not_editable
+    12. done "Feedback left" -> ok
+gift: FAIL in 12 steps, 477 s, stop step_budget, answer None
+    1. navigate http://shop.test:42399/products -> ok
+    2. navigate http://shop.test:42399/products?page=2 -> ok
+    3. navigate http://shop.test:42399/products?page=1 -> ok
+    4. navigate http://shop.test:42399/products?page=2 -> ok
+    5. navigate http://shop.test:42399/products?page=1 -> ok
+    6. navigate http://shop.test:42399/products?page=2 -> ok
+    7. navigate http://shop.test:42399/products?page=1 -> ok
+    8. navigate http://shop.test:42399/products?page=2 -> ok
+    9. navigate http://shop.test:42399/products?page=3 -> ok
+    10. navigate http://shop.test:42399/products?page=2 -> ok
+    11. navigate http://shop.test:42399/products?page=3 -> ok
+    12. navigate http://shop.test:42399/products?page=2 -> ok
+warranty: PASS in 5 steps, 113 s, stop done, answer Some("2")
+    1. navigate http://shop.test:42399/support -> ok
+    2. scroll down -> ok
+    3. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    4. click [2] -> ok
+    5. done "2" -> ok
+cheapest-page2: FAIL in 12 steps, 328 s, stop step_budget, answer None
+    1. navigate http://shop.test:42399/products?page=2 -> ok
+    2. click [5] -> ok
+    3. scroll down -> ok
+    4. scroll up -> ok
+    5. scroll down -> ok
+    6. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    7. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    8. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    9. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    10. navigate http://shop.test:42399/products?page=2 -> ok
+    11. click [5] -> ok
+    12. scroll down -> ok
+lamp-count: PASS in 4 steps, 102 s, stop done, answer Some("2")
+    1. click [3] -> ok
+    2. type [2] "lamp" + Enter -> ok
+    3. extract -> ok (75 characters)
+    4. done "2" -> ok
+theme-blue: PASS in 4 steps, 92 s, stop done, answer Some("Blue theme saved")
+    1. click [5] -> ok
+    2. select [2] "Blue" -> ok
+    3. click [4] -> ok
+    4. done "Blue theme saved" -> ok
+ship-abroad: FAIL in 12 steps, 303 s, stop step_budget, answer None
+    1. navigate http://shop.test:42399/shipping -> ok
+    2. click [2] -> ok (the page did not change)
+    3. select [2] "Portugal" -> ok
+    4. click [4] -> ok
+    5. scroll down -> ok
+    6. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    7. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    8. click [1] -> ok
+    9. navigate http://shop.test:42399/contact -> ok
+    10. navigate http://shop.test:42399/shipping -> ok
+    11. click [2] -> ok (the page did not change)
+    12. click [2] -> ok (same as your previous step; if the task is not finished, try a different action)
+brass-sku: PASS in 5 steps, 148 s, stop done, answer Some("SKU-10")
+    1. navigate http://shop.test:42399/products -> ok
+    2. navigate http://shop.test:42399/products?page=2 -> ok
+    3. click [6] -> ok
+    4. extract -> ok (67 characters)
+    5. done "SKU-10" -> ok
+gate: 6/10, 73 model calls, 0 replayed steps
+careers: FAIL in 4 steps, 49 s, stop done, answer Some("not found")
+    1. navigate http://shop.test:42399/team -> ok (replayed from memory, no model call)
+    2. navigate http://shop.test:42399/job-postings -> ok
+    3. extract -> ok (9 characters)
+    4. done "not found" -> ok
+event-date: PASS in 3 steps, 78 s, stop done, answer Some("21 March")
+    1. navigate http://shop.test:42399/events -> ok
+    2. navigate /events/spring -> ok (opened http://shop.test:42399/events/spring)
+    3. done "21 March" -> ok
+feedback: PASS in 12 steps, 320 s, stop done, answer Some("Feedback left")
+    1. navigate http://shop.test:42399/feedback -> ok
+    2. click [2] -> ok (the page did not change)
+    3. click [2] -> ok (same as your previous step; if the task is not finished, try a different action)
+    4. click [4] -> ok
+    5. type [3] "Great shop." + Enter -> no such element: use a number from 1 to 1 from the current page
+    6. click [1] -> ok
+    7. navigate http://shop.test:42399/feedback -> ok
+    8. select [2] "5" -> ok
+    9. type [3] "Great shop." + Enter -> ok
+    10. type [3] "Great shop." + Enter -> no such element: use a number from 1 to 1 from the current page
+    11. type [1] "Great shop." + Enter -> not_editable
+    12. done "Feedback left" -> ok
+gift: FAIL in 12 steps, 483 s, stop step_budget, answer None
+    1. navigate http://shop.test:42399/products -> ok
+    2. navigate http://shop.test:42399/products?page=2 -> ok
+    3. navigate http://shop.test:42399/products?page=1 -> ok
+    4. navigate http://shop.test:42399/products?page=2 -> ok
+    5. navigate http://shop.test:42399/products?page=1 -> ok
+    6. navigate http://shop.test:42399/products?page=2 -> ok
+    7. navigate http://shop.test:42399/products?page=1 -> ok
+    8. navigate http://shop.test:42399/products?page=2 -> ok
+    9. navigate http://shop.test:42399/products?page=3 -> ok
+    10. navigate http://shop.test:42399/products?page=2 -> ok
+    11. navigate http://shop.test:42399/products?page=3 -> ok
+    12. navigate http://shop.test:42399/products?page=2 -> ok
+warranty: PASS in 5 steps, 113 s, stop done, answer Some("2")
+    1. navigate http://shop.test:42399/support -> ok
+    2. scroll down -> ok
+    3. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    4. click [2] -> ok
+    5. done "2" -> ok
+cheapest-page2: FAIL in 12 steps, 329 s, stop step_budget, answer None
+    1. navigate http://shop.test:42399/products?page=2 -> ok
+    2. click [5] -> ok
+    3. scroll down -> ok
+    4. scroll up -> ok
+    5. scroll down -> ok
+    6. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    7. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    8. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    9. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    10. navigate http://shop.test:42399/products?page=2 -> ok
+    11. click [5] -> ok
+    12. scroll down -> ok
+lamp-count: PASS in 4 steps, 67 s, stop done, answer Some("2")
+    1. click [3] -> ok (replayed from memory, no model call)
+    2. type [2] "lamp" + Enter -> ok
+    3. extract -> ok (75 characters)
+    4. done "2" -> ok
+theme-blue: PASS in 5 steps, 79 s, stop done, answer Some("Blue theme saved")
+    1. click [5] -> ok (replayed from memory, no model call)
+    2. select [2] "Blue" -> ok
+    3. click [3] -> ok
+    4. click [4] -> ok
+    5. done "Blue theme saved" -> ok
+ship-abroad: FAIL in 12 steps, 299 s, stop step_budget, answer None
+    1. navigate http://shop.test:42399/shipping -> ok
+    2. click [2] -> ok (the page did not change)
+    3. select [2] "Portugal" -> ok
+    4. click [4] -> ok
+    5. scroll down -> ok
+    6. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    7. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    8. click [1] -> ok
+    9. navigate http://shop.test:42399/contact -> ok
+    10. navigate http://shop.test:42399/shipping -> ok
+    11. click [2] -> ok (the page did not change)
+    12. click [2] -> ok (same as your previous step; if the task is not finished, try a different action)
+brass-sku: PASS in 5 steps, 85 s, stop done, answer Some("SKU-10")
+    1. navigate http://shop.test:42399/products -> ok
+    2. navigate http://shop.test:42399/products?page=2 -> ok (replayed from memory, no model call)
+    3. click [6] -> ok (replayed from memory, no model call)
+    4. extract -> ok (67 characters)
+    5. done "SKU-10" -> ok
+gate: 6/10, 69 model calls, 5 replayed steps
+route memory gate: {"fewer_model_calls":0.0547945205479452,"gate":false,"pass1":{"model_calls":73,"passed":6,"replayed":0},"pass2":{"model_calls":69,"passed":6,"replayed":5}}
+
+thread 'gate_route_memory_repeat_ten_tasks_with_a_local_model' (10628) panicked at crates/nexus-proxy/tests/nti10_browser_agent.rs:1635:5:
+route memory gate not met: {"fewer_model_calls":0.0547945205479452,"gate":false,"pass1":{"model_calls":73,"passed":6,"replayed":0},"pass2":{"model_calls":69,"passed":6,"replayed":5}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+gate_route_memory_repeat_ten_tasks_with_a_local_model --- FAILED
+
+failures:
+
+failures:
+    gate_route_memory_repeat_ten_tasks_with_a_local_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 3950.87s
+
+error: test failed, to rerun pass `-p nexus-proxy --test nti10_browser_agent`

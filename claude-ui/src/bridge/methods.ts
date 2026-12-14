@@ -59,6 +59,8 @@ export const BRIDGE_METHODS = [
   "workspace.search",
   "workspace.diff",
   "workspace.apply",
+  // Develop tab Pack button (NTI-74): `nexus pack` of an attached folder, same bytes as the command line.
+  "workspace.pack",
   // Connections (desktop plan P26, 2026-11-24): other services, behind their own switch.
   "connections.list",
   "connections.save",
@@ -80,6 +82,8 @@ export const BRIDGE_METHODS = [
   "voice.arm",
   "voice.transcribe",
   "voice.speak",
+  // Category database "Teach a file" (NTI-75): one picked document to the runtime's catdb teach.
+  "catdb.teachFile",
   // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
   "models.pick",
   // Settings export, import and share codes (2026-12-07; crate::settings_bridge).
@@ -99,6 +103,14 @@ export const BRIDGE_METHODS = [
   // Documenter panel (plan DOC-10, 2026-12-07).
   "docs.get",
   "docs.act",
+  "roster.get",
+  // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog first, sandbox only).
+  "usage.summary",
+  "code.run",
+  // NTI-78: browser agent runs (native dialogs for the start and every risky action).
+  "browse.start",
+  "browse.status",
+  "browse.stop",
   "quality.plan",
   "quality.findings",
   "quality.head",
@@ -110,6 +122,32 @@ export const BRIDGE_METHODS = [
   // Web search and page reading in Develop (plan DEV-26, 2026-12-06): behind the Connections switch.
   "web.search",
   "web.fetch",
+  // LM Studio-style model management (plan NTI-31..37, 2026-12-12): Discover, downloads, shelf, My Models,
+  // status bar, Add to NEXUS links.
+  "hub.search",
+  "hub.repo",
+  "hub.card",
+  "hub.download",
+  "hub.downloads",
+  "hub.control",
+  "hub.shelf",
+  // NTI-97: exact fit badge from the GGUF header.
+  "hub.fit",
+  "hub.publishers",
+  "hub.licences",
+  "hub.modelYaml",
+  "modelPrefs.get",
+  "modelPrefs.set",
+  "models.load",
+  "models.eject",
+  "models.loaded",
+  "models.estimate",
+  "models.import",
+  "system.stats",
+  "localMcp.fromLink",
+  // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
+  "gatewayApprovals.list",
+  "gatewayApprovals.decide",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

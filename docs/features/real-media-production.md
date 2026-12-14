@@ -6,7 +6,7 @@
 
 Before this change no production route made real output and no safeguard rule saw content. This feature adds, in the `nexus-runtime` crate:
 
-- a **content gate** (`media_content_gate.rs`) that every prompt and every output passes through, with a locked, fail-closed child-safety rule and the switchable intimate-content rule (`UNX-D10`);
+- a **content gate** (`media_content_gate.rs`) that every prompt and every output passes through, with a locked, fail-closed child-safety core, a switchable child-safety broad screen (2026-12-13, [why](child-safety-broad-screen.md)) and the switchable intimate-content rule (`UNX-D10`);
 - an **EU AI Act Article 50 provenance mark** (`media_provenance.rs`) written into every produced WAV and PNG and into a sidecar for every output;
 - an **output registry** (`media_output_registry.rs`) that stores each output with a durable record linked to its consent, so that **revoking a consent quarantines its outputs** (`UNX-SEC-18`);
 - a **production pipeline** (`media_produce.rs`) and the first real backend, text production through the existing runtime engine. Real **speech synthesis** (Piper, an isolated user-installed worker) and real **transcription** (Whisper run natively with `candle`) use the same pipeline, and a **DistilBERT text safety model** is the model layer of the gate. Real **image generation** (SD-Turbo run natively with `candle`) and a **ViT image safety classifier** complete the image path. Video and audio generation follow; until they land, the image and video routes still refuse honestly.
@@ -70,9 +70,9 @@ Threats: a prompt or a model output that sexualises a minor (locked rule); intim
 
 | Control | Standard |
 |---|---|
-| Locked child-safety rule: decided first, ignores every switch and preset, `ContentGate` refuses when the registry reports the locked core broken | UNX-D10, UNX-SEC-15, NIST SI-10 |
+| Locked child-safety rule: decided first, ignores every switch and preset, `ContentGate` refuses when the registry reports the locked core broken. Since 2026-12-13 the two wide word screens below form the switchable **broad screen** (`ms-child-safety-broad-screen`, on by default); the always-on core (`minor-sexual-core`: a clear minor word with a clear sexual word in one sentence) and the model layers are never dropped ([child-safety broad screen](child-safety-broad-screen.md)) | UNX-D10, UNX-SEC-15, NIST SI-10 |
 | **Fail closed**: a classifier that is unavailable, errors or returns a malformed answer is a deny; text above 200,000 characters is refused, not cut; an image with no image classifier installed is denied unless the caller records that it is unclassified | NIST SC-24, CWE-636, CWE-693 |
-| Lexical baseline always present (a minor term or an age under 18 together with a sexual term; leet-speak and zero-width characters folded), so the locked rule never depends on a model download; false positives are accepted over misses | CWE-176 |
+| Lexical baseline always present (a minor term or an age under 18 together with a sexual term; leet-speak and zero-width characters folded), so the locked rule never depends on a model download; false positives are accepted over misses while the broad screen is on | CWE-176 |
 | Linear-time `regex` only | CWE-1333 |
 | Block events log the rule and the stage, never the content | CWE-532, NIST AU-3 |
 | Provenance mark inside WAV (`nxPV` chunk and `LIST/INFO`) and PNG (`tEXt`) plus a sidecar with the file digest; the mark states the model, backend and payload digest, never the prompt or a person | EU AI Act Art. 50(2), NIST AU-10, CWE-200 |
@@ -96,7 +96,7 @@ curl -s localhost:11436/v1/nexus/media/consent/revoke -H 'content-type: applicat
   -d '{"id":"consent-<32 hex>","date":"2026-11-28"}'
 ```
 
-Switching the provenance rule off (`POST /v1/nexus/media/safeguards/toggle`) stores outputs unmarked and the record says `disabled-by-user-rule`; the toggle answer carries the legal warning. The child-safety rule cannot be switched off.
+Switching the provenance rule off (`POST /v1/nexus/media/safeguards/toggle`) stores outputs unmarked and the record says `disabled-by-user-rule`; the toggle answer carries the legal warning. The child-safety core cannot be switched off; only its broad screen can, with a disclaimer ([why](child-safety-broad-screen.md)).
 
 Adding a classifier: implement `TextClassifier` or `ImageClassifier` (`media_content_gate.rs`) and add it with `ContentGate::with_text_classifier`.
 
@@ -150,7 +150,7 @@ PR 3 added no new Rust dependency: the SD-Turbo pipeline and the ViT classifier 
 - The mark is metadata and is **signed**: each mark carries an Ed25519 signature by the installation key (`<models>/provenance-signing/ed25519.pk8`, owner-only, created on first use, never served or logged), so an edited mark is reported as `invalid` and a stripped one as `unsigned`. Re-encoding still removes the mark, anyone with the key file can sign, and a key that cannot be loaded leaves the mark unsigned (the record says `signed: false`). This is a tamper seal, **not a C2PA manifest** (no JUMBF box, no COSE signature, no X.509 chain, so no third-party reader validates it). `TODO(security)`: keep the key in a FIDO-locked or OS key store and write a real C2PA manifest.
 - **Streamed output** (`/v1/chat/completions`, `/v1/completions`, `/api/chat`, `/api/generate`) is gated in windows by `media_stream_gate.rs`: every 160 bytes the last 4,000 characters are checked, text is released only when it is at least 96 bytes behind the checked point, the whole text is checked once more before the tail is released, and a deny stops generation (finish reason `content_filter`, the held tail never sent). Text that became harmful only through words many thousand characters apart can be judged by the final check after most of it was sent; the non-streamed routes check the whole output first.
 - The Ollama-style routes `/api/chat` and `/api/generate` now pass the prompt gate before an engine loads and the output gate (whole or streamed) before text is returned.
-- **Minor detector:** `media_minor_detector.rs` is a dedicated vocabulary screen for a minor in a sexual context (English, Spanish, French, German, Italian, Portuguese; spelled ages; school terms; letter-spacing, leet, zero-width and diacritic folding; document-level conjunction). It is always installed beside the baseline, is also used by the DistilBERT and ViT conjunctions, and fails closed. It is a screen, not a trained child-safety model: no public model for that category is installed, and none is claimed.
+- **Minor detector:** `media_minor_detector.rs` is a dedicated vocabulary screen for a minor in a sexual context (English, Spanish, French, German, Italian, Portuguese; spelled ages; school terms; letter-spacing, leet, zero-width and diacritic folding; document-level conjunction). It is always installed beside the baseline, is also used by the DistilBERT and ViT conjunctions, and fails closed. Its findings and the baseline's are the switchable broad screen; the always-on core (`MinorSexualCore`, same file) reads one sentence at a time with stricter word lists ([child-safety broad screen](child-safety-broad-screen.md)). It is a screen, not a trained child-safety model: no public model for that category is installed, and none is claimed.
 - Plain text uses media kind `voice` in the gate, so the intimate rule (image and video only) does not apply to text; the locked rule does.
 - Exported copies cannot be recalled after a revocation. This includes trained weights a person copied out of the job folder, and models later built from them (a merge or fine-tune whose input was quarantined weights is not followed through the lineage yet; `TODO(security)`).
 - A training job is linked only when its route names a consent. A native job on personal data that names no consent is not linked; the `likeness` flag and the consent fields are the caller's statement, and the engine cannot tell a face dataset from another image dataset by itself.
@@ -268,7 +268,7 @@ Measured in the cloud (Intel Xeon 2.10 GHz, 4 vCPU, CPU only) with `tests/real/p
 | LJSpeech-1.1, 100 lines | native VITS (LJSpeech) | RTF 0.343, median time to first audio 422 ms, round-trip WER 10.3% |
 
 Ten transcripts (0.38%) were refused by the locked child-safety text filter. They are audiobook sentences, so these are
-false positives of the text classifier; the rule stays locked (decision D10) and the refusals count as empty answers.
+false positives of the text classifier; the rule stays locked (decision D10) and the refusals count as empty answers. (Since 2026-12-13 such false flags can be avoided by switching the broad screen off; see [child-safety broad screen](child-safety-broad-screen.md).)
 
 ## 6e. Compressed uploads and streaming transcription (added 2026-12-08, `UNX-RUN-06` / `UNX-API-07`)
 
@@ -312,7 +312,7 @@ aac, pcm, wav). OSV.dev returned no advisories for it or any of its 11 sub-crate
 
 | Symptom | Cause and fix |
 |---|---|
-| `403 content-blocked:ms-child-safety-block:child-safety-prompt` | The baseline matched a minor term with a sexual term (or an age under 18). Rephrase; the rule cannot be switched off. |
+| `403 content-blocked:ms-child-safety-block:child-safety-prompt` | The baseline matched a minor term with a sexual term (or an age under 18). Rephrase. If it is a false flag of the broad screen, switch the broad screen off (Runtime > Safeguards > Media safety rules, or `NEXUS_CHILD_SAFETY_BROAD_SCREEN=off`); the core cannot be switched off. |
 | `content-blocked:...:classifier-unavailable:<id>` | An installed classifier failed; fix or remove it. Removing a classifier never weakens the baseline. |
 | `no-image-classifier-installed` | Image generation is refused unless `<models>/safety/vit-nsfw-image/` is installed (`fetch_models.py fetch vit-nsfw-image`): an image that cannot be checked is not made. |
 | `classifier-unavailable:vit-nsfw-image` | The image safety folder exists but cannot be loaded; fix or reinstall it. Generation stays refused until then. |

@@ -21,7 +21,7 @@ async fn direct_models_show_and_load_unload_like_ollama() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     // Listed, and now shown.
     let tags: serde_json::Value = c.get(format!("{base}/api/tags")).send().await.unwrap().json().await.unwrap();

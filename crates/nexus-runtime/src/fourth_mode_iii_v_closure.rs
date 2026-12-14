@@ -2775,7 +2775,7 @@ pub async fn pull_and_transcode(url: &str, expected_sha256: Option<&str>, fmt: S
     use futures_util::StreamExt;
     let u = check_pull_url(url, policy)?;
     let pol = policy.clone();
-    let client = reqwest::Client::builder()
+    let client = nexus_tls::http_client_builder()
         .redirect(reqwest::redirect::Policy::custom(move |a| {
             if a.previous().len() >= 5 || check_pull_url(a.url().as_str(), &pol).is_err() {
                 a.error("redirect to a host outside the pull policy")
@@ -2837,7 +2837,7 @@ pub async fn ollama_registry_blob(model: &str, tag: &str, policy: &PullPolicy) -
     let ns = if model.contains('/') { model.to_string() } else { format!("library/{model}") };
     let url = format!("https://registry.ollama.ai/v2/{ns}/manifests/{tag}");
     check_pull_url(&url, policy)?;
-    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(20)).build().map_err(|e| bad(format!("http client: {e}")))?;
+    let client = nexus_tls::http_client_builder().connect_timeout(Duration::from_secs(20)).build().map_err(|e| bad(format!("http client: {e}")))?;
     let v: serde_json::Value = client.get(&url).header("Accept", "application/vnd.docker.distribution.manifest.v2+json").send().await.map_err(|e| bad(format!("manifest: {e}")))?.json().await.map_err(|e| bad(format!("manifest: {e}")))?;
     let layer = v["layers"].as_array().and_then(|ls| ls.iter().find(|l| l["mediaType"] == "application/vnd.ollama.image.model")).ok_or_else(|| bad("manifest has no model layer"))?;
     let digest = layer["digest"].as_str().ok_or_else(|| bad("digest"))?;
@@ -2852,7 +2852,7 @@ pub async fn huggingface_file(repo: &str, file: &str, policy: &PullPolicy) -> Re
     }
     let api = format!("https://huggingface.co/api/models/{repo}?blobs=true");
     check_pull_url(&api, policy)?;
-    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(20)).build().map_err(|e| bad(format!("http client: {e}")))?;
+    let client = nexus_tls::http_client_builder().connect_timeout(Duration::from_secs(20)).build().map_err(|e| bad(format!("http client: {e}")))?;
     let v: serde_json::Value = client.get(&api).send().await.map_err(|e| bad(format!("hf api: {e}")))?.json().await.map_err(|e| bad(format!("hf api: {e}")))?;
     let s = v["siblings"].as_array().and_then(|a| a.iter().find(|s| s["rfilename"] == file)).ok_or_else(|| bad("file not in repo"))?;
     let sha = s["lfs"]["sha256"].as_str().ok_or_else(|| bad("file is not an LFS file (no sha256)"))?;

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a76f1c8703f9ecfc87f608e4bc83d236b6291271c606efd62183c369cfe4328e",
+   "size": 1610
+  },
+  "command.txt": {
+   "sha256": "4e4c8428a604aae5328154e62a955592ea495fcb1c1e6d12c85388d5b55d9ec9",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "1cb59d6478bba264c23e9bf37dff833d8a559b3d6080d374a8680e9092280351",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "24933e4d83a026547ee4e3020f233e67fed95ca0e5e322e8b3a52a8761b245f3",
+   "size": 5713
+  },
+  "results/summary.txt": {
+   "sha256": "7ee38d89c03c4b64d8ae497c93940dc7436c98274815c3a7d19c10a695868948",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee90445d6836f1921d82fba613878ab0e31d1ee094e64e10ed2782c9fa0ad192",
+  "run_id": "2026-12-13_063039Z_runtime_ec7a510"
+ },
+ "run": {
+  "area": "nti127-real-filters",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "440bf905",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T06:43:14Z",
+  "dirty": false,
+  "duration_s": 11.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_064314Z_nti127-real-filters_440bf90",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-127 real gate: every Discover filter narrows real Hugging Face and ModelScope results",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

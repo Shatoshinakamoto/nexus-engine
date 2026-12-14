@@ -1,0 +1,305 @@
+{
+  "sizes": {
+    "small": {
+      "model": "qwen2.5-coder-1.5b-instruct-q8_0",
+      "arms": {
+        "a_one_read": {
+          "found": 22,
+          "mutants": 40,
+          "found_pct": 55.0,
+          "found_exact": 7,
+          "wrong_line": 18,
+          "false_alarms": 40,
+          "controls": 40,
+          "false_alarm_pct": 100.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 4,
+            "flipped_comparison": 6,
+            "wrong_variable": 7,
+            "dropped_edge_case": 2,
+            "swapped_arguments": 3
+          }
+        },
+        "b_panel": {
+          "found": 21,
+          "mutants": 40,
+          "found_pct": 52.5,
+          "found_exact": 8,
+          "wrong_line": 19,
+          "false_alarms": 40,
+          "controls": 40,
+          "false_alarm_pct": 100.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 4,
+            "flipped_comparison": 6,
+            "wrong_variable": 7,
+            "dropped_edge_case": 1,
+            "swapped_arguments": 3
+          },
+          "vs_one_read": {
+            "found_points": -2.5,
+            "found_ci95": [
+              -12.5,
+              5.0
+            ],
+            "false_alarm_points": 0.0,
+            "false_alarm_ci95": [
+              0.0,
+              0.0
+            ],
+            "gate_met": false
+          }
+        },
+        "c_panel_second_model": {
+          "found": 1,
+          "mutants": 40,
+          "found_pct": 2.5,
+          "found_exact": 0,
+          "wrong_line": 0,
+          "false_alarms": 0,
+          "controls": 40,
+          "false_alarm_pct": 0.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 1,
+            "flipped_comparison": 0,
+            "wrong_variable": 0,
+            "dropped_edge_case": 0,
+            "swapped_arguments": 0
+          },
+          "vs_one_read": {
+            "found_points": -52.5,
+            "found_ci95": [
+              -70.0,
+              -35.0
+            ],
+            "false_alarm_points": -100.0,
+            "false_alarm_ci95": [
+              -100.0,
+              -100.0
+            ],
+            "gate_met": false
+          }
+        }
+      },
+      "passes": {
+        "correctness": {
+          "found": 21,
+          "mutants": 40,
+          "found_pct": 52.5,
+          "found_exact": 8,
+          "wrong_line": 19,
+          "false_alarms": 40,
+          "controls": 40,
+          "false_alarm_pct": 100.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 4,
+            "flipped_comparison": 6,
+            "wrong_variable": 7,
+            "dropped_edge_case": 1,
+            "swapped_arguments": 3
+          }
+        },
+        "edge_cases": {
+          "found": 17,
+          "mutants": 40,
+          "found_pct": 42.5,
+          "found_exact": 6,
+          "wrong_line": 23,
+          "false_alarms": 40,
+          "controls": 40,
+          "false_alarm_pct": 100.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 3,
+            "flipped_comparison": 4,
+            "wrong_variable": 6,
+            "dropped_edge_case": 2,
+            "swapped_arguments": 2
+          }
+        },
+        "data_flow": {
+          "found": 23,
+          "mutants": 40,
+          "found_pct": 57.5,
+          "found_exact": 8,
+          "wrong_line": 17,
+          "false_alarms": 40,
+          "controls": 40,
+          "false_alarm_pct": 100.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 4,
+            "flipped_comparison": 6,
+            "wrong_variable": 8,
+            "dropped_edge_case": 2,
+            "swapped_arguments": 3
+          }
+        }
+      },
+      "chance_found_pct": 35.3
+    },
+    "large": {
+      "model": "qwen2.5-coder-7b-instruct-q4_k_m",
+      "arms": {
+        "a_one_read": {
+          "found": 8,
+          "mutants": 40,
+          "found_pct": 20.0,
+          "found_exact": 7,
+          "wrong_line": 1,
+          "false_alarms": 0,
+          "controls": 40,
+          "false_alarm_pct": 0.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 2,
+            "flipped_comparison": 0,
+            "wrong_variable": 3,
+            "dropped_edge_case": 0,
+            "swapped_arguments": 3
+          }
+        },
+        "b_panel": {
+          "found": 4,
+          "mutants": 40,
+          "found_pct": 10.0,
+          "found_exact": 3,
+          "wrong_line": 0,
+          "false_alarms": 0,
+          "controls": 40,
+          "false_alarm_pct": 0.0,
+          "unparsed": 1,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 1,
+            "flipped_comparison": 0,
+            "wrong_variable": 1,
+            "dropped_edge_case": 0,
+            "swapped_arguments": 2
+          },
+          "vs_one_read": {
+            "found_points": -10.0,
+            "found_ci95": [
+              -22.5,
+              0.0
+            ],
+            "false_alarm_points": 0.0,
+            "false_alarm_ci95": [
+              0.0,
+              0.0
+            ],
+            "gate_met": false
+          }
+        },
+        "c_panel_second_model": {
+          "found": 9,
+          "mutants": 40,
+          "found_pct": 22.5,
+          "found_exact": 8,
+          "wrong_line": 2,
+          "false_alarms": 2,
+          "controls": 40,
+          "false_alarm_pct": 5.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 2,
+            "flipped_comparison": 0,
+            "wrong_variable": 5,
+            "dropped_edge_case": 0,
+            "swapped_arguments": 2
+          },
+          "vs_one_read": {
+            "found_points": 2.5,
+            "found_ci95": [
+              -5.0,
+              12.5
+            ],
+            "false_alarm_points": 5.0,
+            "false_alarm_ci95": [
+              0.0,
+              12.5
+            ],
+            "gate_met": false
+          }
+        }
+      },
+      "passes": {
+        "correctness": {
+          "found": 4,
+          "mutants": 40,
+          "found_pct": 10.0,
+          "found_exact": 3,
+          "wrong_line": 0,
+          "false_alarms": 0,
+          "controls": 40,
+          "false_alarm_pct": 0.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 1,
+            "flipped_comparison": 0,
+            "wrong_variable": 1,
+            "dropped_edge_case": 0,
+            "swapped_arguments": 2
+          }
+        },
+        "edge_cases": {
+          "found": 2,
+          "mutants": 40,
+          "found_pct": 5.0,
+          "found_exact": 1,
+          "wrong_line": 0,
+          "false_alarms": 0,
+          "controls": 40,
+          "false_alarm_pct": 0.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 1,
+            "flipped_comparison": 0,
+            "wrong_variable": 0,
+            "dropped_edge_case": 0,
+            "swapped_arguments": 1
+          }
+        },
+        "data_flow": {
+          "found": 9,
+          "mutants": 40,
+          "found_pct": 22.5,
+          "found_exact": 8,
+          "wrong_line": 1,
+          "false_alarms": 0,
+          "controls": 40,
+          "false_alarm_pct": 0.0,
+          "unparsed": 0,
+          "missing_calls": 0,
+          "found_by_op": {
+            "off_by_one": 2,
+            "flipped_comparison": 0,
+            "wrong_variable": 5,
+            "dropped_edge_case": 0,
+            "swapped_arguments": 2
+          }
+        }
+      },
+      "chance_found_pct": 35.3
+    }
+  },
+  "gate": {
+    "b_panel": false,
+    "c_panel_second_model": false,
+    "any_arm": false
+  }
+}

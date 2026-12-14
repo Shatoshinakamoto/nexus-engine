@@ -1,0 +1,48 @@
+{"passed": false, "n_tests": 33, "n_passed": 0, "error": "wrong answer", "question_id": "3709", "sample": 0, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-02-15T18:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 0, "error": "wrong answer", "question_id": "3709", "sample": 1, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-02-15T18:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 21, "error": "wrong answer", "question_id": "3709", "sample": 2, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-02-15T18:30:00"}
+{"passed": true, "n_tests": 33, "n_passed": 33, "error": null, "question_id": "3747", "sample": 0, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-01-18T06:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 0, "error": "wrong answer", "question_id": "3747", "sample": 1, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-01-18T06:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 2, "error": "runtime: IndexError", "question_id": "3747", "sample": 2, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-01-18T06:30:00"}
+{"passed": false, "n_tests": 34, "n_passed": 3, "error": "wrong answer", "question_id": "3788", "sample": 0, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-03-15T19:30:00"}
+{"passed": false, "n_tests": 34, "n_passed": 3, "error": "wrong answer", "question_id": "3788", "sample": 1, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-03-15T19:30:00"}
+{"passed": false, "n_tests": 34, "n_passed": 0, "error": "runtime: TypeError", "question_id": "3788", "sample": 2, "difficulty": "easy", "platform": "leetcode", "contest_date": "2025-03-15T19:30:00"}
+{"passed": false, "n_tests": 44, "n_passed": 0, "error": "wrong answer", "question_id": "abc390_a", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-01-25T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc390_a", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-01-25T00:00:00"}
+{"passed": false, "n_tests": 44, "n_passed": 0, "error": "wrong answer", "question_id": "abc390_a", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-01-25T00:00:00"}
+{"passed": false, "n_tests": 43, "n_passed": 0, "error": "wrong answer", "question_id": "abc390_b", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-01-25T00:00:00"}
+{"passed": true, "n_tests": 43, "n_passed": 43, "error": null, "question_id": "abc390_b", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-01-25T00:00:00"}
+{"passed": true, "n_tests": 43, "n_passed": 43, "error": null, "question_id": "abc390_b", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-01-25T00:00:00"}
+{"passed": false, "n_tests": 42, "n_passed": 0, "error": "wrong answer", "question_id": "abc394_b", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-02-22T00:00:00"}
+{"passed": true, "n_tests": 42, "n_passed": 42, "error": null, "question_id": "abc394_b", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-02-22T00:00:00"}
+{"passed": true, "n_tests": 42, "n_passed": 42, "error": null, "question_id": "abc394_b", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-02-22T00:00:00"}
+{"passed": false, "n_tests": 43, "n_passed": 0, "error": "wrong answer", "question_id": "abc395_a", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-01T00:00:00"}
+{"passed": true, "n_tests": 43, "n_passed": 43, "error": null, "question_id": "abc395_a", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-01T00:00:00"}
+{"passed": true, "n_tests": 43, "n_passed": 43, "error": null, "question_id": "abc395_a", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-01T00:00:00"}
+{"passed": false, "n_tests": 43, "n_passed": 0, "error": "wrong answer", "question_id": "abc397_a", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-15T00:00:00"}
+{"passed": true, "n_tests": 43, "n_passed": 43, "error": null, "question_id": "abc397_a", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-15T00:00:00"}
+{"passed": true, "n_tests": 43, "n_passed": 43, "error": null, "question_id": "abc397_a", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-15T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc399_a", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-29T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc399_a", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-29T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc399_a", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2025-03-29T00:00:00"}
+{"passed": false, "n_tests": 33, "n_passed": 7, "error": "runtime: IndexError", "question_id": "3612", "sample": 0, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-09T18:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 7, "error": "runtime: IndexError", "question_id": "3612", "sample": 1, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-09T18:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 1, "error": "wrong answer", "question_id": "3612", "sample": 2, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-09T18:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 1, "error": "time limit", "question_id": "3626", "sample": 0, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-09T06:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 0, "error": "runtime: TypeError", "question_id": "3626", "sample": 1, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-09T06:30:00"}
+{"passed": false, "n_tests": 33, "n_passed": 0, "error": "wrong answer", "question_id": "3626", "sample": 2, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-09T06:30:00"}
+{"passed": true, "n_tests": 33, "n_passed": 33, "error": null, "question_id": "3636", "sample": 0, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-02T19:30:00"}
+{"passed": true, "n_tests": 33, "n_passed": 33, "error": null, "question_id": "3636", "sample": 1, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-02T19:30:00"}
+{"passed": true, "n_tests": 33, "n_passed": 33, "error": null, "question_id": "3636", "sample": 2, "difficulty": "easy", "platform": "leetcode", "contest_date": "2024-11-02T19:30:00"}
+{"passed": false, "n_tests": 17, "n_passed": 0, "error": "runtime: IndexError", "question_id": "abc377_b", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-10-26T00:00:00"}
+{"passed": false, "n_tests": 17, "n_passed": 0, "error": "wrong answer", "question_id": "abc377_b", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-10-26T00:00:00"}
+{"passed": false, "n_tests": 17, "n_passed": 0, "error": "wrong answer", "question_id": "abc377_b", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-10-26T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc380_a", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-11-16T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc380_a", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-11-16T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc380_a", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-11-16T00:00:00"}
+{"passed": false, "n_tests": 43, "n_passed": 2, "error": "wrong answer", "question_id": "abc381_b", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-11-22T00:00:00"}
+{"passed": false, "n_tests": 43, "n_passed": 8, "error": "wrong answer", "question_id": "abc381_b", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-11-22T00:00:00"}
+{"passed": false, "n_tests": 43, "n_passed": 0, "error": "wrong answer", "question_id": "abc381_b", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-11-22T00:00:00"}
+{"passed": false, "n_tests": 44, "n_passed": 0, "error": "wrong answer", "question_id": "abc384_a", "sample": 0, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-12-14T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc384_a", "sample": 1, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-12-14T00:00:00"}
+{"passed": true, "n_tests": 44, "n_passed": 44, "error": null, "question_id": "abc384_a", "sample": 2, "difficulty": "easy", "platform": "atcoder", "contest_date": "2024-12-14T00:00:00"}

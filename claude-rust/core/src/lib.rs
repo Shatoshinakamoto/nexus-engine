@@ -68,6 +68,8 @@ pub mod coord;
 pub mod coord_runner;
 pub mod credit_match;
 pub mod develop;
+// NTI-82: Develop board "Converge" (compare the attached folder with acceptance lines, add what is left).
+pub mod develop_converge;
 pub mod develop_import;
 pub mod develop_channel;
 pub mod work_loop;
@@ -76,6 +78,33 @@ pub mod agent_auto;
 pub mod agent_stream;
 pub mod agent_tools;
 pub mod agent_media;
+// NTI-40: fast-anything bridge for the `nexus` CLI (`nexus fast`, task "-" on stdin); remove to drop it.
+pub mod agent_fast;
+// NTI-41: pure helpers of the Develop "Speed up this project" card (fast-anything argument vectors, port digests).
+pub mod fast_kit;
+// NTI-112: external CLI worker kind (presets, scratch folder, counting relay).
+pub mod cli_worker;
+// NTI-5: `nexus pack` (a folder packed into one model-ready file, secrets kept out); remove to drop it.
+pub mod pack;
+// NTI-108: `nexus explain` (explain outline of a diff: checked / reached / assumed / unexplained); remove to drop it.
+pub mod explain_diff;
+// NTI-108: opt-in mutation check of an explain outline ("prove the marks").
+pub mod explain_prove;
+pub mod explain_summary;
+// NTI-81: risk tiers for model-requested commands (Bypass never covers deleting/publishing commands).
+pub mod command_risk;
+// NTI-95: reads `.git/index` (no git process) so a clean-tree `git checkout .` is not flagged as destructive.
+pub mod git_index;
+// NTI-23/NTI-51: Lean 4 proof checker (kernel replay, statement match, axiom audit) for `nexus lean` and Cogentic.
+pub mod lean_check;
+// NTI-52: `nexus --challenge` (hashed frozen spec + several independent checkers, all must pass).
+pub mod challenge;
+// NTI-64: run one chat code block in the `nexus` sandbox after a yes (`nexus run-code`).
+pub mod code_runner;
+// NTI-63: scheduled agent tasks (`nexus schedule`), same approvals and budgets as a manual run.
+pub mod schedule;
+// NTI-20: token/cost ledger view over saved CLI sessions (`nexus usage`).
+pub mod usage;
 pub mod docs_cli;
 pub mod audit_kit;
 pub mod docs_kit;
@@ -87,11 +116,34 @@ pub mod mcp_client;
 pub mod mcp_oauth;
 pub mod mcp_stdio;
 pub mod http;
+pub mod gguf_head;
+pub mod hub;
+pub mod discover_filters;
+pub mod model_sources;
+pub mod model_yaml;
+pub mod source_modelscope;
+pub mod source_docker;
+pub mod source_ollama;
+pub mod source_civitai;
+pub mod collections;
+pub mod source_openrouter;
+pub mod source_kaggle;
+pub mod model_import;
+pub mod model_resolve;
+pub mod model_get;
+pub mod hub_downloads;
+pub mod hub_shelf;
+pub mod mcp_link;
+pub mod model_prefs;
+pub mod sysstats;
 pub mod keystore;
 pub mod model_intake;
 pub mod models;
 pub mod paths;
+pub mod plan_files;
 pub mod rng;
+pub mod roster;
+pub mod runbook;
 pub mod secrets;
 pub mod service_logs;
 pub mod setup_host;
@@ -102,5 +154,8 @@ pub mod vault;
 pub mod voice;
 pub mod win_sandbox;
 pub mod web;
+/// Owner-only file ACLs for private CLI state on Windows (NTI-PC-63).
+#[cfg(windows)]
+pub mod winacl;
 pub mod window_rules;
 pub mod workspace;

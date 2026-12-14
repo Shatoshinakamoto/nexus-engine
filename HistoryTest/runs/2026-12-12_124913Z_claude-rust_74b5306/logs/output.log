@@ -1,0 +1,18 @@
+test work_loop::tests::project_map_ranks_budgets_and_skips ... ok
+test workspace::tests::attach_needs_a_real_folder_that_is_not_too_broad ... ok
+test workspace::tests::diffs_show_every_changed_line ... ok
+test workspace::tests::paths_stay_inside_the_folder ... ok
+test workspace::tests::reads_only_small_text ... ok
+test workspace::tests::save_makes_missing_folders_inside_only ... ok
+test workspace::tests::saves_are_atomic_and_refuse_a_changed_file ... ok
+test workspace::tests::search_is_plain_text_and_capped ... ok
+test workspace::tests::the_list_is_bounded_and_ids_are_checked ... ok
+test spawn::tests::the_wizards_version_check_passes_no_secrets_and_is_bounded ... ok
+test settings_pack::tests::envelope_token_passphrase_and_tamper ... ok
+test settings_pack::tests::unpack_refuses_damage_and_bombs ... ok
+
+test result: ok. 371 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.14s
+
+warning: `claude-rust-core` (lib) generated 23 warnings (run `cargo clippy --fix --lib -p claude-rust-core -- ` to apply 6 suggestions)
+   --> core/src/bin/nexus.rs:333:21
+warning: `claude-rust-core` (bin "nexus") generated 1 warning

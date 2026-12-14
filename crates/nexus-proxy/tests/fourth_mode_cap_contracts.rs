@@ -31,7 +31,7 @@ fn state(store: Arc<NexusStore>) -> AppState {
         cache: Arc::new(ToolCache::new()),
         failure_memory: Arc::new(FailureMemory::new()),
         verifier: Arc::new(Verifier::new()),
-        http_client: reqwest::Client::new(),
+        http_client: nexus_tls::http_client(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),
@@ -79,7 +79,7 @@ async fn cap541_artifact_slice_modes_and_byte_pointers() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let get = |id: String, q: String| {
         let client = client.clone();
         let base = base.clone();
@@ -317,7 +317,12 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
     let off_l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let off_base = format!("http://{}", off_l.local_addr().unwrap());
     let off_srv = tokio::spawn(async move { axum::serve(off_l, off_app).await.unwrap() });
-    let r = reqwest::Client::new().post(format!("{off_base}/v1/nexus/db/query")).json(&json!({})).send().await.unwrap();
+    let r = nexus_tls::http_client()
+        .post(format!("{off_base}/v1/nexus/db/query"))
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 404);
     assert_eq!(r.json::<Value>().await.unwrap()["code"], "sqlite_nx_off");
     off_srv.abort();
@@ -329,15 +334,26 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |path: &str, body: Value| {
-        let rb = client.post(format!("{base}/v1/nexus/db{path}")).bearer_auth("fmv-db-token").json(&body);
+        let rb = client
+            .post(format!("{base}/v1/nexus/db{path}"))
+            .bearer_auth("fmv-db-token")
+            .json(&body);
         async move {
             let r = rb.send().await.unwrap();
-            (r.status().as_u16(), r.json::<Value>().await.unwrap_or(Value::Null))
+            (
+                r.status().as_u16(),
+                r.json::<Value>().await.unwrap_or(Value::Null),
+            )
         }
     };
-    let no_tok = client.post(format!("{base}/v1/nexus/db/query")).json(&json!({"tenant": "t"})).send().await.unwrap();
+    let no_tok = client
+        .post(format!("{base}/v1/nexus/db/query"))
+        .json(&json!({"tenant": "t"}))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(no_tok.status().as_u16(), 401);
     let foreign = client
         .post(format!("{base}/v1/nexus/db/query"))
@@ -351,14 +367,19 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
 
     // ---- CAP-539 twin
     let a_rs = "pub fn leaf() -> u32 { 1 }\npub fn mid() -> u32 { leaf() + 1 }\n";
-    let b_rs = "use crate::a::mid;\npub fn top() -> u32 { mid() * 2 }\npub fn other() -> u32 { 3 }\n";
+    let b_rs =
+        "use crate::a::mid;\npub fn top() -> u32 { mid() * 2 }\npub fn other() -> u32 { 3 }\n";
     let c_rs = "use std::process::Command;\npub fn launch() {\n    let c = std::env::var(\"CMD\").unwrap();\n    Command::new(c).spawn().unwrap();\n    top();\n}\n";
     let files = json!([
         {"path": "src/a.rs", "content": a_rs},
         {"path": "src/b.rs", "content": b_rs},
         {"path": "src/c.rs", "content": c_rs}
     ]);
-    let (s, v) = post("/twin/index", json!({"tenant": "t", "files": files, "full": true})).await;
+    let (s, v) = post(
+        "/twin/index",
+        json!({"tenant": "t", "files": files, "full": true}),
+    )
+    .await;
     assert_eq!(s, 200, "{v}");
     assert_eq!(v["parsed"].as_array().unwrap().len(), 3);
     let (s, v) = post("/twin/query", json!({"tenant": "t", "name": "mid"})).await;
@@ -369,17 +390,49 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
     assert_eq!(v["taint"][0]["variable"], "c");
     assert_eq!(v["taint"][0]["source"], "env::var");
     assert_eq!(v["taint"][0]["sink"], "Command::new");
-    let (s, v) = post("/twin/impact", json!({"tenant": "t", "name": "leaf", "depth": 8})).await;
+    let (s, v) = post(
+        "/twin/impact",
+        json!({"tenant": "t", "name": "leaf", "depth": 8}),
+    )
+    .await;
     assert_eq!(s, 200);
-    let names: Vec<(String, u64)> = v["names"].as_array().unwrap().iter().map(|n| (n[0].as_str().unwrap().to_string(), n[1].as_u64().unwrap())).collect();
-    assert_eq!(names, vec![("leaf".into(), 0), ("mid".into(), 1), ("top".into(), 2), ("launch".into(), 3)]);
+    let names: Vec<(String, u64)> = v["names"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| (n[0].as_str().unwrap().to_string(), n[1].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            ("leaf".into(), 0),
+            ("mid".into(), 1),
+            ("top".into(), 2),
+            ("launch".into(), 3)
+        ]
+    );
     assert_eq!(v["files"], json!(["src/a.rs", "src/b.rs", "src/c.rs"]));
-    let (_, v) = post("/twin/impact", json!({"tenant": "t", "name": "other", "depth": 8})).await;
+    let (_, v) = post(
+        "/twin/impact",
+        json!({"tenant": "t", "name": "other", "depth": 8}),
+    )
+    .await;
     assert_eq!(v["names"], json!([["other", 0]]));
     let edited = json!([{"path": "src/a.rs", "content": a_rs}, {"path": "src/b.rs", "content": b_rs.replace("* 2", "* 3")}, {"path": "src/c.rs", "content": c_rs}]);
-    let (_, v) = post("/twin/index", json!({"tenant": "t", "files": edited, "full": true})).await;
-    assert_eq!((v["parsed"].clone(), v["unchanged"].clone()), (json!(["src/b.rs"]), json!(2)));
-    let (s, _) = post("/twin/index", json!({"tenant": "t", "files": [{"path": "../x.rs", "content": "fn a(){}"}]})).await;
+    let (_, v) = post(
+        "/twin/index",
+        json!({"tenant": "t", "files": edited, "full": true}),
+    )
+    .await;
+    assert_eq!(
+        (v["parsed"].clone(), v["unchanged"].clone()),
+        (json!(["src/b.rs"]), json!(2))
+    );
+    let (s, _) = post(
+        "/twin/index",
+        json!({"tenant": "t", "files": [{"path": "../x.rs", "content": "fn a(){}"}]}),
+    )
+    .await;
     assert_eq!(s, 400);
 
     // ---- CAP-540 query
@@ -413,12 +466,34 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
     });
     let (s, v) = post("/query", q).await;
     assert_eq!(s, 200, "{v}");
-    assert_eq!(v["sql"]["rows"], json!([["a", 2], ["b", 1], ["c", 1], ["d", 1]]));
+    assert_eq!(
+        v["sql"]["rows"],
+        json!([["a", 2], ["b", 1], ["c", 1], ["d", 1]])
+    );
     let h = &v["hybrid"];
-    let list = |k: &str| -> Vec<String> { h[k].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect() };
-    let graph: Vec<String> = h["graph"].as_array().unwrap().iter().map(|g| g[0].as_str().unwrap().to_string()).collect();
-    assert_eq!(list("lexical").into_iter().collect::<std::collections::BTreeSet<_>>(), ["a", "b"].iter().map(|s| s.to_string()).collect());
-    assert!(graph.contains(&"c".to_string()), "graph walk from the lexical seeds must reach c");
+    let list = |k: &str| -> Vec<String> {
+        h[k].as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_str().unwrap().to_string())
+            .collect()
+    };
+    let graph: Vec<String> = h["graph"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| g[0].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        list("lexical")
+            .into_iter()
+            .collect::<std::collections::BTreeSet<_>>(),
+        ["a", "b"].iter().map(|s| s.to_string()).collect()
+    );
+    assert!(
+        graph.contains(&"c".to_string()),
+        "graph walk from the lexical seeds must reach c"
+    );
     let mut score: std::collections::BTreeMap<String, f64> = Default::default();
     for l in [list("lexical"), list("vector"), graph.clone()] {
         for (i, id) in l.iter().enumerate() {
@@ -427,20 +502,63 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
     }
     let mut want: Vec<(String, f64)> = score.into_iter().collect();
     want.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    let got: Vec<(String, f64)> = h["hits"].as_array().unwrap().iter().map(|x| (x["doc_id"].as_str().unwrap().to_string(), x["rrf_score"].as_f64().unwrap())).collect();
-    assert_eq!(got.iter().map(|g| g.0.clone()).collect::<Vec<_>>(), want.iter().take(10).map(|w| w.0.clone()).collect::<Vec<_>>());
+    let got: Vec<(String, f64)> = h["hits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| {
+            (
+                x["doc_id"].as_str().unwrap().to_string(),
+                x["rrf_score"].as_f64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        got.iter().map(|g| g.0.clone()).collect::<Vec<_>>(),
+        want.iter()
+            .take(10)
+            .map(|w| w.0.clone())
+            .collect::<Vec<_>>()
+    );
     for (g, w) in got.iter().zip(&want) {
         assert!((g.1 - w.1).abs() < 1e-9);
     }
     assert_eq!(h["contradictions"], json!([["a", "b"]]));
-    assert_eq!(h["hits"].as_array().unwrap().iter().find(|x| x["doc_id"] == "a").unwrap()["body"], "ledger timeout corrected to forty five seconds");
+    assert_eq!(
+        h["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["doc_id"] == "a")
+            .unwrap()["body"],
+        "ledger timeout corrected to forty five seconds"
+    );
     assert_eq!(v["entity"]["claims"].as_array().unwrap().len(), 2);
-    assert_eq!(v["entity"]["open_contradictions"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        v["entity"]["open_contradictions"].as_array().unwrap().len(),
+        1
+    );
     // As of t=150 the old version of `a` is returned.
-    let (_, v) = post("/query", json!({"tenant": "t", "as_of_utc": 150, "hybrid": {"text": "ledger timeout", "k": 10}})).await;
-    assert_eq!(v["hybrid"]["hits"].as_array().unwrap().iter().find(|x| x["doc_id"] == "a").unwrap()["body"], "ledger timeout is thirty seconds");
+    let (_, v) = post(
+        "/query",
+        json!({"tenant": "t", "as_of_utc": 150, "hybrid": {"text": "ledger timeout", "k": 10}}),
+    )
+    .await;
+    assert_eq!(
+        v["hybrid"]["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["doc_id"] == "a")
+            .unwrap()["body"],
+        "ledger timeout is thirty seconds"
+    );
     // Writes through the SQL part are refused by the authorizer.
-    for bad in ["DELETE FROM docs", "SELECT * FROM nx_docs", "ATTACH DATABASE 'x' AS y"] {
+    for bad in [
+        "DELETE FROM docs",
+        "SELECT * FROM nx_docs",
+        "ATTACH DATABASE 'x' AS y",
+    ] {
         let (s, v) = post("/query", json!({"tenant": "t", "sql": bad})).await;
         assert_eq!(s, 400, "{bad}: {v}");
     }
@@ -520,6 +638,7 @@ fn calc(session: &str, expr: &str) -> nexus_proxy::executor::ToolExecuteRequest 
         mock_output: None,
         simulate_failure: None,
         approval_id: None,
+        ask: None,
     }
 }
 
@@ -541,7 +660,8 @@ fn cap430_stagnation_escape_pivots_after_two_zero_progress_steps() {
     let fm = Arc::new(FailureMemory::new());
     let verifier = Arc::new(Verifier::new());
     let tuning = nexus_proxy::ProxyRuntimeTuning::default();
-    let run = |req| execute_tool_pipeline_tuned(req, &store, &airlock, &cache, &fm, &verifier, &tuning);
+    let run =
+        |req| execute_tool_pipeline_tuned(req, &store, &airlock, &cache, &fm, &verifier, &tuning);
 
     // Off (default): ten identical calls, no pivot, never refused.
     stagnation::set_enabled(false);
@@ -567,7 +687,11 @@ fn cap430_stagnation_escape_pivots_after_two_zero_progress_steps() {
     };
     let expected = slices[1..]
         .iter()
-        .min_by(|a, b| cos(&slices[0].1, &a.1).partial_cmp(&cos(&slices[0].1, &b.1)).unwrap())
+        .min_by(|a, b| {
+            cos(&slices[0].1, &a.1)
+                .partial_cmp(&cos(&slices[0].1, &b.1))
+                .unwrap()
+        })
         .unwrap()
         .0
         .clone();
@@ -581,10 +705,20 @@ fn cap430_stagnation_escape_pivots_after_two_zero_progress_steps() {
     assert!(!s2.next_capabilities.iter().any(|c| c.starts_with("pivot:")));
     let s3 = run(calc("s-on", "6 * 7"));
     assert!(s3.success);
-    assert!(s3.next_capabilities.contains(&"pivot:blocked:math:calculate".to_string()), "{:?}", s3.next_capabilities);
-    assert!(s3.next_capabilities.contains(&format!("pivot:slice:{expected}")));
+    assert!(
+        s3.next_capabilities
+            .contains(&"pivot:blocked:math:calculate".to_string()),
+        "{:?}",
+        s3.next_capabilities
+    );
+    assert!(s3
+        .next_capabilities
+        .contains(&format!("pivot:slice:{expected}")));
     assert!(s3.summary.contains("[stagnation escape]"));
-    assert_eq!(stagnation::active_slice("s-on").as_deref(), Some(expected.as_str()));
+    assert_eq!(
+        stagnation::active_slice("s-on").as_deref(),
+        Some(expected.as_str())
+    );
 
     // Step 4: the stagnant call is refused (forced strategy pivot); nothing ran.
     let s4 = run(calc("s-on", "6 * 7"));
@@ -623,7 +757,7 @@ async fn cap556_raw_airlock_ingest_is_lossless_with_concept_map() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |body: Vec<u8>, query: &'static str| {
         let client = client.clone();
         let url = format!("{base}/v1/nexus/airlock/ingest{query}");
@@ -650,7 +784,9 @@ async fn cap556_raw_airlock_ingest_is_lossless_with_concept_map() {
     png.extend_from_slice(&3u32.to_be_bytes());
     png.extend_from_slice(&2u32.to_be_bytes());
     png.extend_from_slice(&[8, 6, 0, 0, 0, 0x00, 0x00, 0x00, 0x00]);
-    let binary: Vec<u8> = (0..4096u32).map(|i| (i.wrapping_mul(2654435761) >> 13) as u8).collect();
+    let binary: Vec<u8> = (0..4096u32)
+        .map(|i| (i.wrapping_mul(2654435761) >> 13) as u8)
+        .collect();
     let cases: Vec<(Vec<u8>, &str)> = vec![
         (log.clone().into_bytes(), "?source=ci:build-log"),
         (b"hi".to_vec(), ""),
@@ -665,11 +801,17 @@ async fn cap556_raw_airlock_ingest_is_lossless_with_concept_map() {
         assert_eq!(v["sha256"], hex::encode(Sha256::digest(body)));
         assert_eq!(v["byte_size"], body.len());
         // Lossless: the stored copy equals the body, byte for byte.
-        let stored = store.get_artifact(&id, 0).unwrap().expect("artifact stored");
+        let stored = store
+            .get_artifact(&id, 0)
+            .unwrap()
+            .expect("artifact stored");
         assert_eq!(stored.raw_payload, *body);
         let cm = v["concept_map"].as_str().unwrap();
         assert!(!cm.is_empty());
-        assert!(!cm.contains("compiling unit_399"), "concept map must not echo the payload");
+        assert!(
+            !cm.contains("compiling unit_399"),
+            "concept map must not echo the payload"
+        );
         assert_eq!(v["slice_url"], format!("/v1/nexus/artifacts/{id}/slice"));
     }
     // The large log compresses to a short concept map (~30 tokens, at most 64 here).
@@ -683,8 +825,14 @@ async fn cap556_raw_airlock_ingest_is_lossless_with_concept_map() {
     // Sniffed headers, not the declared content type.
     let (_, v) = post(png, "?source=camera").await;
     let headers: Vec<String> = serde_json::from_value(v["headers"].clone()).unwrap();
-    assert!(headers.contains(&"mime:image/png".to_string()), "{headers:?}");
-    assert!(headers.contains(&"dimensions:3x2".to_string()), "{headers:?}");
+    assert!(
+        headers.contains(&"mime:image/png".to_string()),
+        "{headers:?}"
+    );
+    assert!(
+        headers.contains(&"dimensions:3x2".to_string()),
+        "{headers:?}"
+    );
 
     // Refusals.
     assert_eq!(post(vec![], "").await.0, 400);
@@ -706,7 +854,7 @@ async fn cap555_context_pack_route_is_deterministic_with_prefix_hash() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |body: Value| {
         let client = client.clone();
         let url = format!("{base}/v1/nexus/context/pack");

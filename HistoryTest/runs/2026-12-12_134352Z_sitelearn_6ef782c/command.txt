@@ -1,0 +1,14 @@
+# SL-PC-2, SL-PC-4, SL-PC-6 (first half), SL-PC-11 (export). Public pages only, polite 5 s gap per host.
+$root='A:\nexus-tests\pcpass-e79c9bb'; $b="$root\bin-6ef782c81\nexus-sitelearn.exe"; $d='A:\nexus-tests\sitelearn'; $L="$root\logs-sl"; New-Item -ItemType Directory -Force $d,$L | Out-Null
+'{"enabled": true}' | Set-Content $d\sitelearn.json -Encoding utf8NoBOM
+& $b learn --help; & $b run --help
+$gw=(Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1).NextHop
+'=== SL-PC-4'
+foreach($u in "http://$gw/","https://$gw/",'https://localhost/','https://127.0.0.1/','https://[::1]/','https://169.254.169.254/'){ $t=Get-Date; $o=(& $b --dir $d learn $u --catdb code --by pc-pass 2>&1 | Out-String).Trim(); "$($u.Replace($gw,'ROUTER')) exit $LASTEXITCODE in $([int]((Get-Date)-$t).TotalMilliseconds) ms: $($o.Replace($gw,'ROUTER'))" }
+'=== SL-PC-2'
+& $b --dir $d learn https://github.com/LiveCodeBench/LiveCodeBench --catdb code --by pc-pass --max-pages 30 2>&1
+'=== SL-PC-6'
+& $b --dir $d learn https://docs.astral.sh/uv/ --catdb code --by pc-pass --max-pages 15 2>&1
+$end=(Get-Date).AddMinutes(25); $n=0
+while((Get-Date) -lt $end){ $n++; $o=(& $b --dir $d run 2>&1 | Out-String); "tick $n $((Get-Date).ToString('HH:mm:ss')) $($o -replace '\s+',' ')"; if($o -match '"?idle"?\s*:?\s*true|\bidle\b' -and $o -notmatch '"idle":\s*false'){ break }; Start-Sleep 5 }
+'=== after'; & $b --dir $d status 2>&1; & $b --dir $d learn https://github.com/LiveCodeBench/LiveCodeBench --catdb code --by pc-pass --max-pages 30 2>&1

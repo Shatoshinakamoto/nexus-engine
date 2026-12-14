@@ -1,0 +1,11 @@
+id: 2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 7.2
+commit: b89fb1f885eef13645f3d5aa02a458394525f8b7
+machine: cloud

@@ -139,6 +139,32 @@ The side-effect level used is the **trusted** one from the registry, never the r
 self-declared field. Budgets default generous-but-bounded and can be tightened with
 `NEXUS_GUARDRAIL_MAX_TURNS` / `NEXUS_GUARDRAIL_MAX_TOKENS` / `NEXUS_GUARDRAIL_MAX_SIDE_EFFECTS`.
 
+### Desktop panel (ARX-10)
+
+NEXUS Desktop surfaces the adapter as an **Agent security** tab (`claude-ui/src/views/Artex.tsx`, Engine group,
+badge *Experimental*). It is a thin view over the existing routes — it drives four allow-listed proxy actions and
+holds no policy of its own:
+
+| UI action | Route | Sensitive |
+|---|---|---|
+| `artexStatus` | `GET /v1/nexus/artex/status` | no |
+| `artexHealth` | `POST /v1/nexus/artex/health` | no |
+| `artexCreateEngagement` | `POST /v1/nexus/artex/engagements` | **yes** |
+| `artexFindings` | `GET /v1/nexus/artex/findings` | no |
+
+The panel shows whether the adapter is enabled and configured (never the token — `/status` returns no secrets),
+pings the developer's ARTEX, creates an authorized engagement, and lists findings. When the proxy answers
+`404 artex_off` (or reports `enabled: false`), the panel shows how to turn it on and does nothing else.
+
+Security: `artexCreateEngagement` is in `SENSITIVE_PROXY_ACTIONS`, so the Tauri shell shows a native approval
+dialog before the outbound call (deny-by-default, NIST AC-3; CWE-862); a declined dialog is surfaced, not retried.
+The view adds a defence-in-depth guard — it refuses to send an engagement until the operator ticks an explicit
+authorization confirmation — on top of the proxy's `NEXUS_ARTEX_AUTHORIZED` gate and ARTEX's own scope/approval
+gates. The action name maps to a fixed path in both endpoint tables (`claude-ui/src/shared/endpoints.ts` and
+`claude-rust/core/src/endpoints.rs`); no window input reaches the path (CWE-22, CWE-918) and only `name`, `goal` and
+`scope_targets` are forwarded (CWE-915). The renderer never holds the ARTEX token. The browser preview shows honest
+"Demo data" (no real ARTEX is connected), per the project's mock-audit rule.
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |

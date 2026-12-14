@@ -1,0 +1,11 @@
+id: 2026-12-12_204915Z_catdb_365a39e
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 365a39e89c4d0182d55e47ec4e89f4c25cc4dda3
+machine: cloud

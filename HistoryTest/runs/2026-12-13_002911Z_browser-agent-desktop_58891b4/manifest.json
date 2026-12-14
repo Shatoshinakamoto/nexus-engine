@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "829410f25d83e50a297dd05ca7b07bcb93466d7f63ff5ae29049d0c061c5186a",
+   "size": 2335
+  },
+  "artifacts/nti78_real/run-report.json": {
+   "sha256": "1f6d337f088dca89f95bfa6529995f03eb7be959f865c9ef56028a7421b6f4ba",
+   "size": 2006
+  },
+  "command.txt": {
+   "sha256": "a104a563c4145d6bf91ffacccec5cdfa37876883ce9f3ebfb450388deb38e032",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "49426094e65199baf613cecf61e5a69206f47332b6344f90a72a8729ae967245",
+   "size": 389
+  },
+  "logs/output.log": {
+   "sha256": "0db102229f3601855b6278024eadc43064fa16e063277e93b1891884f3a769d2",
+   "size": 115
+  },
+  "results/summary.txt": {
+   "sha256": "5a61f875d09ca681b1093090e1e59518a45f0ed0a55111c5c0b1bbcbe2d84dcf",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d433a1816ccd8adfde9986a2dab5394d3d6656ad359fb107d3b3a59a21e003b",
+  "run_id": "2026-12-13_002833Z_browser-agent-desktop_58891b4"
+ },
+ "run": {
+  "area": "browser-agent-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "58891b4e1fee3fdfe618b08a7fd30fcab280bcbd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:29:11Z",
+  "dirty": true,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_002911Z_browser-agent-desktop_58891b4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-78",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-78 real run: nexus-browse --approval-pipe + headless Chromium through the desktop bridge",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

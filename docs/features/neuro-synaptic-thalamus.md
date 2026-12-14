@@ -76,8 +76,12 @@ Parler-TTS (`ogec_tts.rs`), streaming VAD (`speech_vad.rs`) and Whisper (`speech
 
 ## 6. Limitations and known risks
 
-- Not yet wired into an HTTP or WebSocket route: the realtime socket transport (`realtime.rs`, `UNX-RUN-11`) does not
-  exist yet. When it lands, it should open one mux session per socket.
+- Route wiring (2026-12-12, opt-in `NEXUS_REALTIME_THALAMUS=1`, `realtime_thalamus.rs`): each realtime voice socket
+  (`GET /v1/nexus/realtime/ws`) opens one mux session; its decoded audio chunks and its barge-in / `response.cancel`
+  signals travel through the mux (a metering receptor), sessions are capped at the realtime channel limit and closed
+  when the socket ends; `session.created` says `"thalamus": true`. VAD and Whisper still run in the socket task (the
+  duplex test measured them fast enough there). Unit tests [run](../../HistoryTest/runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md); a live voice run with the switch
+  on is a PC pass item (PRC-25b).
 - One queue per receptor, shared by all sessions: per-session caps stop one session from filling it, but there is no
   weighted fairness between sessions.
 - A handler that blocks forever holds its receptor; long work (Whisper) belongs on its own thread, as in the test.

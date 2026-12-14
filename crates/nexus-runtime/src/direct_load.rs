@@ -246,47 +246,25 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     if !s.enabled {
         return out;
     }
-    // SECURITY: entries are listed only when they resolve inside the models folder, so a link to a file elsewhere is
-    // neither listed nor loadable (CWE-59, CWE-22).
-    let canon_dir = std::fs::canonicalize(models_dir).ok();
-    if let (Ok(entries), Some(canon_dir)) = (std::fs::read_dir(models_dir), canon_dir) {
-        for e in entries.flatten().take(MAX_LISTED * 4) {
-            let path = e.path();
-            if !std::fs::canonicalize(&path).is_ok_and(|p| p.starts_with(&canon_dir)) {
-                continue;
-            }
-            let Some(fname) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
-            if fname.starts_with('.') || fname.to_ascii_lowercase().starts_with("mmproj") {
-                continue;
-            }
-            match nexus_ollama::sniff_direct_source(&path) {
-                Some(nexus_ollama::DirectSourceKind::Gguf) => {
-                    let mut stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
-                    let mut size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-                    // A split set (`<stem>-00001-of-0000N.gguf`) is one model, listed once under its first shard.
-                    if let Some((set_stem, idx, total)) = nexus_ollama::big_model::parse_split_name(&fname) {
-                        if idx != 1 {
-                            continue;
-                        }
-                        match split_set_size(&path, &set_stem, total, &canon_dir) {
-                            Some(n) => size = n,
-                            None => continue,
-                        }
-                        stem = set_stem;
-                    }
-                    if crate::server::validate_model_name(&stem).is_ok() {
-                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
-                    }
-                }
-                Some(nexus_ollama::DirectSourceKind::Safetensors)
-                    if path.is_dir() && crate::server::validate_model_name(&fname).is_ok() =>
-                {
-                    let size = dir_size(&path);
-                    out.push(DirectModel { name: fname.clone(), source: DirectSource::Safetensors, label: fname, size_bytes: size, path, licence_text: None });
-                }
-                _ => {}
-            }
-        }
+    scan_root(models_dir, models_dir, None, &mut out);
+    // NFL-5: extra folders (`NEXUS_DIRECT_DIRS`, path-list syntax) and the Hugging Face hub cache
+    // (`NEXUS_DIRECT_HF_CACHE=1`). Both are opt-in; each root has its own containment check.
+    for root in extra_roots() {
+        scan_root(&root, &root, Some("dir"), &mut out);
+    }
+    if let Some(hub) = hf_cache_root() {
+        scan_hf_cache(&hub, &mut out);
+    }
+    // NTI-128: files the desktop downloaded (Discover) or imported (`models.import`) live in the NEXUS library
+    // `~/.cache/nexus/models/<area>/<owner>/<name>/`; list them so My Models can load them.
+    // PC finding (b) 2026-12-13: after the person moves downloads to another folder, models already in the default
+    // folder stay listed (chosen folder first; a name already listed is not repeated).
+    for lib in library_roots() {
+        let before = out.len();
+        scan_library(&lib, &mut out);
+        let mut fresh = out.split_off(before);
+        fresh.retain(|m| !out.iter().any(|o| o.name == m.name));
+        out.extend(fresh);
     }
     if s.ollama {
         if let Some(dir) = nexus_ollama::discover_models_dir(None) {
@@ -330,6 +308,193 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     out
 }
 
+
+/// Name with an optional source prefix (`dir--<name>`), so extra folders cannot shadow the models folder.
+fn prefixed(prefix: Option<&str>, name: &str) -> String {
+    match prefix {
+        Some(p) => format!("{p}--{name}"),
+        None => name.to_string(),
+    }
+}
+
+/// Lists `.gguf` files and safetensors folders directly inside `dir`, keeping only entries that resolve inside
+/// `containment`. Shared by the models folder, `NEXUS_DIRECT_DIRS` folders and Hugging Face snapshots.
+fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec<DirectModel>) {
+    // SECURITY: entries are listed only when they resolve inside the models folder, so a link to a file elsewhere is
+    // neither listed nor loadable (CWE-59, CWE-22).
+    let canon_dir = std::fs::canonicalize(containment).ok();
+    if let (Ok(entries), Some(canon_dir)) = (std::fs::read_dir(dir), canon_dir) {
+        for e in entries.flatten().take(MAX_LISTED * 4) {
+            let path = e.path();
+            if !std::fs::canonicalize(&path).is_ok_and(|p| p.starts_with(&canon_dir)) {
+                continue;
+            }
+            let Some(fname) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
+            if fname.starts_with('.') || fname.to_ascii_lowercase().starts_with("mmproj") {
+                continue;
+            }
+            match nexus_ollama::sniff_direct_source(&path) {
+                Some(nexus_ollama::DirectSourceKind::Gguf) => {
+                    let mut stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                    let mut size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                    // A split set (`<stem>-00001-of-0000N.gguf`) is one model, listed once under its first shard.
+                    if let Some((set_stem, idx, total)) = nexus_ollama::big_model::parse_split_name(&fname) {
+                        if idx != 1 {
+                            continue;
+                        }
+                        match split_set_size(&path, &set_stem, total, &canon_dir) {
+                            Some(n) => size = n,
+                            None => continue,
+                        }
+                        stem = set_stem;
+                    }
+                    let stem = prefixed(prefix, &stem);
+                    if crate::server::validate_model_name(&stem).is_ok() {
+                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
+                    }
+                }
+                // PRC-12b: llamafiles are listed only when opted in (`NEXUS_DIRECT_LLAMAFILE=1`); their stored GGUF
+                // member is mapped in place and the program part is never run.
+                Some(nexus_ollama::DirectSourceKind::Llamafile) if llamafile_enabled() => {
+                    let stem = prefixed(prefix, path.file_stem().and_then(|s| s.to_str()).unwrap_or(""));
+                    let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                    if crate::server::validate_model_name(&stem).is_ok() {
+                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
+                    }
+                }
+                Some(nexus_ollama::DirectSourceKind::Safetensors)
+                    if path.is_dir() && crate::server::validate_model_name(&prefixed(prefix, &fname)).is_ok() =>
+                {
+                    let size = dir_size(&path);
+                    out.push(DirectModel { name: prefixed(prefix, &fname), source: DirectSource::Safetensors, label: fname, size_bytes: size, path, licence_text: None });
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// True when `NEXUS_DIRECT_LLAMAFILE` is `1`, `true` or `on` (PRC-12b; off by default).
+pub fn llamafile_enabled() -> bool {
+    matches!(std::env::var("NEXUS_DIRECT_LLAMAFILE").ok().as_deref().map(str::trim), Some("1") | Some("true") | Some("on"))
+}
+
+/// Extra model folders from `NEXUS_DIRECT_DIRS` (platform path-list syntax). At most 8, each an existing directory.
+/// Security: opt-in only; listed entries must resolve inside their own root (CWE-22, CWE-59).
+pub fn extra_roots() -> Vec<PathBuf> {
+    let Some(v) = std::env::var_os("NEXUS_DIRECT_DIRS") else { return Vec::new() };
+    std::env::split_paths(&v).filter(|p| !p.as_os_str().is_empty() && p.is_dir()).take(8).collect()
+}
+
+/// Areas of the NEXUS library the desktop writes: `imported` (NTI-128 `models.import`) and one folder per Discover
+/// source (NTI-32, NTI-118..122).
+const LIBRARY_AREAS: [&str; 6] = ["imported", "hf", "modelscope", "docker", "ollama", "civitai"];
+
+/// The NEXUS library folders (where NEXUS Desktop downloads and imports), unless `NEXUS_DIRECT_LIBRARY=0`: the
+/// folder the person chose (`NEXUS_LIBRARY_DIR`, PC finding 2026-12-13) first, then the default
+/// `~/.cache/nexus/models`, so models downloaded before the change stay listed. Only folders that exist.
+/// Security: the chosen folder is used only when absolute and without `..` segments (CWE-22); the default is a fixed
+/// folder under the person's home; nothing outside these roots is followed.
+pub fn library_roots() -> Vec<PathBuf> {
+    if matches!(std::env::var("NEXUS_DIRECT_LIBRARY").ok().as_deref().map(str::trim), Some("0") | Some("false") | Some("off")) {
+        return vec![];
+    }
+    let mut out = vec![];
+    if let Some(chosen) = std::env::var_os("NEXUS_LIBRARY_DIR").filter(|v| !v.is_empty()) {
+        let dir = PathBuf::from(chosen);
+        let clean = dir.is_absolute() && !dir.components().any(|c| matches!(c, std::path::Component::ParentDir));
+        if clean && dir.is_dir() {
+            out.push(dir);
+        }
+    }
+    if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
+        let dir = PathBuf::from(home).join(".cache").join("nexus").join("models");
+        if dir.is_dir() && !out.contains(&dir) {
+            out.push(dir);
+        }
+    }
+    out
+}
+
+/// The first NEXUS library folder (see [`library_roots`]).
+pub fn library_root() -> Option<PathBuf> {
+    library_roots().into_iter().next()
+}
+
+/// Lists `<lib>/<area>/<owner>/<name>/` folders of the NEXUS library under the name prefix `<area>--<owner>--<name>`
+/// (so they never shadow models-folder names). Owner and name folders that are links are skipped, and every listed
+/// entry must resolve inside the library (CWE-59, CWE-22); counts are bounded (CWE-400).
+fn scan_library(lib: &Path, out: &mut Vec<DirectModel>) {
+    let is_real_dir = |p: &Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir());
+    for area in LIBRARY_AREAS {
+        let area_dir = lib.join(area);
+        if !is_real_dir(&area_dir) {
+            continue;
+        }
+        for owner in std::fs::read_dir(&area_dir).into_iter().flatten().flatten().take(MAX_LISTED) {
+            let op = owner.path();
+            let oname = owner.file_name().to_string_lossy().to_string();
+            if oname.starts_with('.') || !is_real_dir(&op) {
+                continue;
+            }
+            for model in std::fs::read_dir(&op).into_iter().flatten().flatten().take(MAX_LISTED) {
+                let mp = model.path();
+                let mname = model.file_name().to_string_lossy().to_string();
+                if mname.starts_with('.') || !is_real_dir(&mp) || out.len() >= MAX_LISTED {
+                    continue;
+                }
+                let prefix = format!("{area}--{oname}--{mname}");
+                let before = out.len();
+                scan_root(&mp, lib, Some(&prefix), out);
+                // A folder with one model file lists as `<area>--<owner>--<name>` alone (no repeated stem).
+                if out.len() == before + 1 && out[before].source == DirectSource::Gguf {
+                    if crate::server::validate_model_name(&prefix).is_ok() {
+                        out[before].name = prefix;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The Hugging Face hub cache (`HF_HUB_CACHE`, else `HF_HOME/hub`, else `~/.cache/huggingface/hub`) when
+/// `NEXUS_DIRECT_HF_CACHE=1`. Security: opt-in; nothing outside this root is ever followed.
+pub fn hf_cache_root() -> Option<PathBuf> {
+    if std::env::var("NEXUS_DIRECT_HF_CACHE").ok().as_deref() != Some("1") {
+        return None;
+    }
+    let dir = std::env::var_os("HF_HUB_CACHE").map(PathBuf::from)
+        .or_else(|| std::env::var_os("HF_HOME").map(|h| PathBuf::from(h).join("hub")))
+        .or_else(|| std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))
+            .map(|h| PathBuf::from(h).join(".cache").join("huggingface").join("hub")))?;
+    dir.is_dir().then_some(dir)
+}
+
+/// Lists `models--<org>--<name>/snapshots/<rev>` folders of a hub cache. Snapshot files are symlinks into the
+/// cache's `blobs/` folder; they are accepted only when they resolve inside the cache root.
+fn scan_hf_cache(hub: &Path, out: &mut Vec<DirectModel>) {
+    let Ok(canon_hub) = std::fs::canonicalize(hub) else { return };
+    for repo in std::fs::read_dir(hub).into_iter().flatten().flatten().take(MAX_LISTED) {
+        let fname = repo.file_name().to_string_lossy().to_string();
+        let Some(repo_name) = fname.strip_prefix("models--") else { continue };
+        let snaps = repo.path().join("snapshots");
+        for snap in std::fs::read_dir(&snaps).into_iter().flatten().flatten().take(8) {
+            let sp = snap.path();
+            if !std::fs::canonicalize(&sp).is_ok_and(|p| p.starts_with(&canon_hub)) {
+                continue;
+            }
+            let rev: String = snap.file_name().to_string_lossy().chars().take(8).collect();
+            let prefix = slug("hf", &format!("{}/{rev}", repo_name.replace("--", "/")));
+            if nexus_ollama::sniff_direct_source(&sp) == Some(nexus_ollama::DirectSourceKind::Safetensors)
+                && crate::server::validate_model_name(&prefix).is_ok()
+            {
+                out.push(DirectModel { name: prefix.clone(), source: DirectSource::Safetensors, label: prefix.clone(), size_bytes: dir_size(&sp), path: sp.clone(), licence_text: None });
+            }
+            scan_root(&sp, hub, Some(&prefix), out);
+        }
+    }
+}
+
 /// Total size of a split GGUF set whose first shard is `first`, or `None` when a shard is missing, is not a regular
 /// file, or resolves outside the models folder.
 ///
@@ -369,9 +534,15 @@ pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel>
     let found = list_direct_models(models_dir).into_iter().find(|m| m.name == name)?;
     // SECURITY: a folder entry must stay inside the models folder after resolving links (CWE-22, CWE-59).
     if matches!(found.source, DirectSource::Gguf | DirectSource::Safetensors) {
-        let dir = std::fs::canonicalize(models_dir).ok()?;
         let p = std::fs::canonicalize(&found.path).ok()?;
-        if !p.starts_with(&dir) {
+        // NFL-5: the entry must sit inside the models folder, an opted-in extra folder, the opted-in HF cache or
+        // (NTI-128) the NEXUS library.
+        let mut roots = vec![models_dir.to_path_buf()];
+        roots.extend(extra_roots());
+        roots.extend(hf_cache_root());
+        // NTI-128: or the NEXUS library the desktop downloads and imports into.
+        roots.extend(library_roots());
+        if !roots.iter().filter_map(|r| std::fs::canonicalize(r).ok()).any(|r| p.starts_with(&r)) {
             return None;
         }
     }
@@ -466,6 +637,83 @@ fn report(file: &NexusFile, label: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// NFL-5: a fake hub cache lists its snapshot, resolves blob links inside the cache, and refuses a link that
+    /// leaves it (CWE-59).
+    #[cfg(unix)]
+    #[test]
+    fn hf_cache_lists_snapshots_and_refuses_links_out_of_the_cache() {
+        let base = std::env::temp_dir().join(format!("nfl5-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let hub = base.join("hub");
+        std::fs::create_dir_all(&base).unwrap();
+        let outside = base.join("outside.gguf");
+        std::fs::write(&outside, b"GGUF-outside").unwrap();
+        let repo = hub.join("models--acme--tiny");
+        std::fs::create_dir_all(repo.join("blobs")).unwrap();
+        std::fs::create_dir_all(repo.join("snapshots/abcdef1234567890")).unwrap();
+        std::fs::write(repo.join("blobs/b1"), b"GGUF-inside").unwrap();
+        let snap = repo.join("snapshots/abcdef1234567890");
+        std::os::unix::fs::symlink("../../blobs/b1", snap.join("tiny-q8.gguf")).unwrap();
+        std::os::unix::fs::symlink(&outside, snap.join("evil.gguf")).unwrap();
+        let mut out = Vec::new();
+        scan_hf_cache(&hub, &mut out);
+        let names: Vec<_> = out.iter().map(|m| m.name.clone()).collect();
+        assert_eq!(names, vec!["hf--acme__tiny__abcdef12--tiny-q8".to_string()], "{names:?}");
+        assert!(out.iter().all(|m| crate::server::validate_model_name(&m.name).is_ok()));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// NFL-5: an extra folder is listed under the `dir--` prefix and cannot shadow a models-folder name.
+    #[test]
+    fn extra_folder_models_carry_a_prefix() {
+        let base = std::env::temp_dir().join(format!("nfl5b-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("m.gguf"), b"GGUF-x").unwrap();
+        let mut out = Vec::new();
+        scan_root(&base, &base, Some("dir"), &mut out);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].name, "dir--m");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// NTI-128: imported and downloaded files in the NEXUS library are listed under `<area>--<owner>--<name>`;
+    /// links and wrong areas are not.
+    #[test]
+    fn library_lists_imported_and_downloaded_models() {
+        let base = std::env::temp_dir().join(format!("nti128-lib-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let one = base.join("imported/local/tiny-q4");
+        std::fs::create_dir_all(&one).unwrap();
+        std::fs::write(one.join("tiny-q4.gguf"), b"GGUF-x").unwrap();
+        let two = base.join("hf/acme/pair");
+        std::fs::create_dir_all(&two).unwrap();
+        std::fs::write(two.join("a-q4.gguf"), b"GGUF-a").unwrap();
+        std::fs::write(two.join("a-q8.gguf"), b"GGUF-b").unwrap();
+        std::fs::create_dir_all(base.join("elsewhere/x/y")).unwrap();
+        std::fs::write(base.join("elsewhere/x/y/z.gguf"), b"GGUF-z").unwrap();
+        #[cfg(unix)]
+        {
+            let outside = std::env::temp_dir().join(format!("nti128-out-{}", std::process::id()));
+            std::fs::create_dir_all(&outside).unwrap();
+            std::fs::write(outside.join("evil.gguf"), b"GGUF-e").unwrap();
+            std::fs::create_dir_all(base.join("imported/bad")).unwrap();
+            std::os::unix::fs::symlink(&outside, base.join("imported/bad/link")).unwrap();
+            std::os::unix::fs::symlink(outside.join("evil.gguf"), one.join("evil.gguf")).unwrap();
+        }
+        let mut out = Vec::new();
+        scan_library(&base, &mut out);
+        let mut names: Vec<_> = out.iter().map(|m| m.name.clone()).collect();
+        names.sort();
+        assert_eq!(
+            names,
+            vec!["hf--acme--pair--a-q4", "hf--acme--pair--a-q8", "imported--local--tiny-q4"],
+            "{names:?}"
+        );
+        assert!(out.iter().all(|m| crate::server::validate_model_name(&m.name).is_ok()));
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn slug_is_a_valid_server_name() {

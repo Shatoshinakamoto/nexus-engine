@@ -1,0 +1,10 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 14.79s
+     Running tests/runtime_integration.rs (target/release/deps/runtime_integration-3714e29159547e92)
+
+running 2 tests
+test speech_contract_serves_tasks_dialect_and_metrics ... ok
+test dialect_adapters_are_off_by_default_and_translate_when_enabled ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.02s
+

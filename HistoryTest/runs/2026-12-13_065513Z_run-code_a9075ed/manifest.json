@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0e6f1f407ee29d9018d1df8d98d383dc4829a06d1a46d8c47dd7926079a83b9",
+   "size": 1972
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2df667fd7953a4ce0501f67255342772776fbee8c97975c10d40ed4ce7e53cb8",
+   "size": 129
+  },
+  "logs/NTI-PC-64b.txt": {
+   "sha256": "43d7045f74134754ed9d8be596d7b80b94a8be40a43f100a7a4436ef13c24851",
+   "size": 1109
+  },
+  "logs/nti64b-unit8b.txt": {
+   "sha256": "bdba0c15d028241a894637593a0e749b43c999d7246b43a5051f8e97875da570",
+   "size": 2549
+  },
+  "results/summary.txt": {
+   "sha256": "27a012b0a5b6de85e08c57cfc904a70d52763a11d0874a5dd9030f4a997ecfe0",
+   "size": 327
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e29d6b6515fd5457704d80b402c3aaa4683814064bc7a4a153f0bbdcfc39a228",
+  "run_id": "2026-12-13_065459Z_update-signing_a9075ed"
+ },
+ "run": {
+  "area": "run-code",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T06:55:13Z",
+  "commit": "a9075edb2fbb02ae6b2a05533242229d57474e8f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T06:55:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_065513Z_run-code_a9075ed",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-64b: run-code refuses without isolation on Windows",
+  "verdict": "partial",
+  "verdict_reason": "The security fix holds; one functional row is blocked by this PC's Python registration."
+ },
+ "schema": 1
+}

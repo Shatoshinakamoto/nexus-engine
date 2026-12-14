@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running tests/library_dirs.rs (target/debug/deps/library_dirs-53bdb3fbd7b6fdcd)
+
+running 1 test
+test chosen_and_default_library_folders_are_both_listed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+

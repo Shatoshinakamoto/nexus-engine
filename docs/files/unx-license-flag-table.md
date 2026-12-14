@@ -21,6 +21,11 @@ licence id and the recorded SPDX string, and the task-role tables take their
 known-role set from the same files. Adding a licence or a flag is a data edit;
 no code changes.
 
+**Also read by NEXUS Desktop Discover (`NTI-127`, 2026-12-13):** `claude-rust/core/src/discover_filters.rs`
+compiles this file in (`include_str!`) and serves it as `hub.licences` for the Discover licence picker; the
+"Commercial use allowed" filter keeps only ids flagged `commercial-allowed`, and an unknown licence never passes a
+licence filter. A flag change here therefore also changes what Discover shows after a rebuild.
+
 ### Entries added 2026-12-08 (P2P-AI ADR-056)
 
 Requested by the P2P-AI owner (ADR-056 licence-aware routing, built on the shared registry so P2P-AI and NEXUS keep

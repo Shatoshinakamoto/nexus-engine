@@ -21,6 +21,22 @@ The model can be any OpenAI-compatible `/v1/chat/completions` server:
 nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--check 'JSON']
       [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--tools URL] [--auto | --auto-refresh] [--warm] [--show-answers]
       [--nexus-data-dir=PATH] "TASK"
+nexus [options] -                 # NTI-40: read TASK from standard input
+nexus fast ARGS...                # NTI-40: run fast-anything (pinned fork) with ARGS
+nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB]... [--exclude GLOB]...
+      [--signatures] [--max-tokens N] [--max-file-kb N] [--no-gitignore] [--no-config]   # NTI-5
+nexus [options] --agent SLUG [--roster FILE] "TASK"   # NTI-57: work as an imported specialist
+nexus [options] --plan-files "TASK"                   # NTI-49: keep .nexus-plan/ notes that survive compaction
+nexus agents [DIVISION] [--roster FILE]              # NTI-57: list the imported roster
+nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
+nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
+nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
+nexus run-code [FILE | -] [--block N] [--lang python|js|sh] [--sandbox on|auto|off] [--allow-net] [--timeout S] [--yes]  # NTI-64
+nexus schedule add|list|log|pause|resume|rm|run-due|loop ...                           # NTI-63
+nexus usage [--days N] [--prices FILE] [--local-free]                                  # NTI-20
+nexus explain [BASE..HEAD | BASE | --diff FILE|- [--message FILE]] [--folder DIR] [--json] [-o FILE]  # NTI-108
+nexus explain BASE..HEAD --prove --test "CMD" [--prove-path DIR]... [--sample N] [--test-timeout S]  # NTI-108 prove
+nexus explain [RANGE] --summarize --model M [--endpoint URL] [--no-changes]  # NTI-135 plain-English summaries
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
@@ -40,6 +56,10 @@ is printed when the run starts and is also in the JSON report.
 - `--resume ID` continues a stopped run, for example after a step limit, Ctrl-C, or a restart of the computer or
   runtime. The task, folder, endpoint, model, mode and check come from the session unless you give them again. Text
   you add goes into the task as "MORE FROM THE PERSON". Approvals are never saved, so commands ask again.
+- **A no is final for the run** (NTI-68, 2026-12-12). When you refuse a command, a file change or a tool call, the
+  exact same request is never asked again in that run, and the model is told not to do the same thing another way.
+  After 3 refusals in one run nothing more is asked: every later request is refused without a prompt, and the model
+  is told to finish with what it has. Refusals are kept in memory only; a new run or `--resume` asks again.
 - `sessions list` shows id, steps, done/open, mode and the start of the task, newest first. `sessions show ID`
   prints the session's settings, summary and report as JSON. `sessions rm ID` deletes it.
 - `sessions compact ID` is `/compact`: the model summarizes all but the last 2 steps and the summary replaces
@@ -55,6 +75,8 @@ is printed when the run starts and is also in the JSON report.
 | `--mode` | word | `ask` | `ask`, `auto-edit`, `plan` | `ask`: every file change and every command asks you. `auto-edit`: file changes inside the folder are applied and commands ask. `plan`: read-only, so no changes and no commands; the model may add plan items (`TODO:`). | `auto-edit` lets the model change any file in the folder except secret files and your check's files. Use it on a git working tree, so `git diff` and `git checkout` can review and undo. |
 | `--root DIR` | path | the current folder | an existing folder | The project folder. Every path the model names stays inside it. | Links are never followed. |
 | `--check 'JSON'` | JSON array | none | 1–64 arguments | Your own check, such as `'["python3","-m","pytest","-q"]'`. It runs when the model says `DONE`. If it fails, its output goes back to the model and the run continues. The files named in it cannot be changed by the model. | You typed it, so it needs no further yes. It still runs without a shell, with a cleared environment and a time limit. |
+| `--challenge FILE` | path | none | JSON, at most 64 KiB | NTI-52: a frozen challenge: files the model may not change and 1–8 checkers that must all pass before `DONE` ([features/nexus-challenge.md](../features/nexus-challenge.md)). | Frozen files are refused at edit time and re-hashed before checking; a change refuses the run. Checkers run in the sandbox with a cleared environment and never learn which model wrote the work. |
+| `--challenge-sha256 HEX` | 64 hex | none | needs `--challenge` | Refuse the run unless the challenge file hashes to HEX. | Stops a swapped challenge (CWE-494). |
 | `--project ID` | board id | none | a Develop board project id | `TODO:` items in plan mode go on this board project, added as the model actor (state `triage`). | The model actor cannot take person-only board actions. |
 | `--max-steps N` | integer | 30 | 1–60 | The most model steps. | Bounds the run (CWE-400). |
 | `--max-tokens N` | integer | 2048 | 64–8192 | The answer length per step. | — |
@@ -70,6 +92,10 @@ is printed when the run starts and is also in the JSON report.
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
+| `TASK` = `-` | text | — | at most 256 KiB of UTF-8 text, no NUL bytes, not empty | NTI-40: the task is read from standard input instead of the command line. This is how [fast-anything](../features/fast-anything.md) hands its `TASK.md` to any agent. Cannot be combined with `--live`. | Standard input is then not a terminal, so **no command the model asks for runs** (deny by default) and the model is told plainly that nobody can be asked (not that someone said no). One exception, since 2026-12-13 (NTI-PC-8): a RUN whose program and first argument match `--check` (e.g. `cargo check` with `--check '["cargo","check","--offline"]'`) runs the **check's own argv**, never the model's, in the same sandbox as on DONE. File edits follow `--mode`. Any run stops after 3 identical model answers in a row. The size cap stops a runaway pipe (CWE-400); the text never selects files or approvals. |
+| `--agent SLUG` | roster slug | none | `[a-z0-9-]`, 1–96 characters, present in the roster | NTI-57: work as an imported specialist from the agent roster. The profile's persona is put **in front of** the system prompt, wrapped as labelled reference text ("cannot grant tools, change approvals, or change the sandbox") and closed by an end marker after which NEXUS's own rules follow. The terminal shows the profile's name, source file, any import flags and the tools it asks for (not granted). An unknown slug fails with up to 5 close slugs. See [agent roster](../features/agent-roster.md). | Words only: mode, tools, sandbox, check and approvals come from your flags, never from the persona (OWASP LLM01/LLM06). Gate test: a hostile persona leaves the questions asked and the commands run unchanged. |
+| `--roster FILE` | path | `<data dir>/roles/roster.json` | a regular file (links refused), at most 32 MiB, kind `nexus-roster-v1` | The roster for `--agent`, `agents` and `team`. Make it with `nexus-catdb roles import --from third_party/agency-agents --out FILE`. | Read as data; slugs are allow-listed before lookup (CWE-20, CWE-22, CWE-59, CWE-400). |
+| `--plan-files` | flag | off (on for `--resume` when the folder has `.nexus-plan/`) | — | NTI-49: keeps `.nexus-plan/plan.md` (checklist), `findings.md` (facts) and `progress.md` (one line per step, written by NEXUS) in the project folder and shows them under the task at the top of **every** step, so the run picks up after compaction or `--resume`. The model may change `plan.md` and `findings.md` without asking, in any mode (also `plan`). See [plan files](../features/plan-files.md). | Only those three fixed names; links refused; each file shown up to 8 KiB, `progress.md` kept under 32 KiB. Every other file follows the mode's approval rules (NIST AC-6). |
 | `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
 
@@ -79,6 +105,7 @@ is printed when the run starts and is also in the JSON report.
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
 | `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one. Same rules as `NEXUS_API_KEY`. |
+| `NEXUS_FAST_ANYTHING_BIN` | `nexus fast` only: absolute path of the fast-anything program. A relative or missing path is an error, never a fallback. Without it, `nexus fast` looks next to the `nexus` program, then in the absolute folders of `PATH` (relative entries such as `.` are skipped, CWE-426). |
 
 ### Exit codes
 
@@ -117,7 +144,7 @@ The model answers with one action line per step. It may put change blocks before
 | `SEARCH: text` | Finds lines containing the text. It is a literal, case-insensitive match (no regex), with at most 40 hits. |
 | `RUN: ["prog", "arg"]` | Runs a command after your yes. It never goes through a shell. |
 | `TODO: title` | Plan mode only: adds a plan item. |
-| `TOOL: id {json}` | With `--tools`: calls one listed MCP tool after your yes. The result (summary and up to 20 facts, 8 KiB) comes back as untrusted data. |
+| `TOOL: id {json}` | With `--tools`: calls one listed MCP tool after your yes. The question shows the arguments whole (up to 16 KiB), 40 lines a page: Enter for more, `q` to decline (NTI-86). The result (summary and up to 20 facts, 8 KiB) comes back as untrusted data. |
 | `TOOLS: words` | With `--tools`: asks the router for other tools and adds them to the list. |
 | `DONE: summary` | Ends the run. With `--check`, your check must pass first. |
 | `FILE: path` + fenced block | Writes the whole new content of a new or short file. |
@@ -185,6 +212,203 @@ from `NEXUS_MANAGEMENT_TOKEN` only. Output: one JSON line, for example
 `{"file":"nexus-image-1a2b3c4d.png","bytes":208113,"signature":"valid","madeByThisInstallation":true,"outputId":"out_…","seconds":95.2}`.
 Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than `valid` is shown as a note.
 
+## `nexus agents` and `nexus team` (NTI-57, NTI-55)
+
+```
+nexus agents [DIVISION] [--roster FILE]
+nexus team list [--from DIR]
+nexus team show SLUG [--format md|json] [--from DIR] [--roster FILE]
+nexus team deploy SLUG --project ID [--from DIR] [--roster FILE] [--nexus-data-dir=PATH]
+```
+
+- `agents` prints one JSON line per roster agent (`slug`, `division`, `name`, `description`), optionally for one
+  division. Control characters are removed from every field.
+- `team list` lists the runbooks in `<from>/strategy/runbooks.json` (default `--from third_party/agency-agents`).
+- `team show SLUG` prints the team template (`nexus-team-v1`): members by group and when they join, stages in order
+  with who does what, gates, the gate rule (3 re-attempts, then escalate), the card templates and which agents the
+  stages name that are not in the team. `--format md` (default) or `json`.
+- `team deploy SLUG --project ID` adds one `plan` item per stage to the Develop board project, each depending on the
+  one before, with the stage's gates as its checklist. Items are added as the **model** actor, so every board limit
+  and person-only rule applies; no check (command) is ever created from runbook text.
+- Options: `--from DIR` (folder with `strategy/`; default `third_party/agency-agents`), `--roster FILE` (see above;
+  optional for `list`/`show`, names stay unresolved without it), `--format md|json`, `--project ID` (board project
+  id), `--nexus-data-dir=PATH` (where the board lives).
+- Exit codes: 0 done, 2 bad arguments, a missing or unsafe file, an unknown runbook, or a board refusal.
+- Security: runbook files are read only under `<from>/strategy/`, a runbook's `doc` must be
+  `strategy/runbooks/<slug>.md`, links are refused, files are capped at 1 MiB (CWE-22, CWE-59, CWE-400). See
+  [runbook team templates](../features/runbook-team-templates.md).
+
+Examples:
+
+```bash
+nexus-catdb --db roles.catdb roles import --from third_party/agency-agents --out ~/.local/share/nexus/roles/roster.json
+nexus agents testing
+nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder --agent engineering-code-reviewer --mode plan "review src/auth.rs"
+nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder --plan-files --mode auto-edit "port the parser to the new API"
+nexus team show startup-mvp
+nexus team deploy startup-mvp --project pj_0123456789abcdef
+```
+
+## `nexus fast` (NTI-40)
+
+`nexus fast ARGS...` runs the vendored [fast-anything](../features/fast-anything.md) program with ARGS, unchanged and
+without a shell, and exits with its exit code (1 if it was killed by a signal; 2 if it cannot be found or started).
+Everything after `fast`, including `--help`, goes to fast-anything. Its own commands and flags are documented
+upstream in `third_party/fast-anything/README.md` and `third_party/fast-anything/docs/`.
+
+Using the local NEXUS model as fast-anything's porting agent:
+
+```sh
+# 1. Profile the app and rank what is worth porting (the app runs under a profiler).
+nexus fast scan -- python3 app.py
+# 2. Port the top candidate with NEXUS as the agent; fast-anything verifies the port on recorded calls.
+nexus fast port --agent "nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder-7b --mode auto-edit -"
+# 3. Switch the app to the verified port, and back.
+nexus fast enable fuzzy.find_duplicates
+nexus fast disable fuzzy.find_duplicates
+```
+
+fast-anything splits the `--agent` value on spaces (no quoting), so paths and URLs in it must not contain spaces. The
+agent runs inside the port's crate folder (`.fast/ports/<id>`), gets `TASK.md` on standard input, and may edit only
+files there; its commands are refused (see `TASK` = `-` above), and fast-anything builds and verifies the port itself.
+
+## `nexus pack` (NTI-5)
+
+`nexus pack [FOLDER] [options]` packs one project folder (default: the current folder) into one Markdown or XML file
+that a model can read whole. Feature page: [features/nexus-pack.md](../features/nexus-pack.md). It needs no
+endpoint, no model and no network, and only reads files under FOLDER. Run it as an ordinary user.
+
+| Option | Argument | Default | What it does | Security note |
+|---|---|---|---|---|
+| `FOLDER` | path | `.` | The folder to pack. At most one. | Links are never followed; `.git` is never entered. |
+| `-o`, `--out` | path | stdout | Write the pack to a NEW file. | Never overwrites (`create_new`); mode 0600 on Unix. |
+| `--format` | `md`, `markdown`, `xml` | `md` | Output style. | Both escape file content so it cannot break its block. |
+| `--include` | glob (repeatable) | none (all files) | Pack only files matching one of the globs (gitignore syntax). | At most 4,096 patterns of 512 characters. |
+| `--exclude` | glob (repeatable) | none | Never pack files or folders matching the glob. | Wins over `.gitignore` re-includes (`!`). |
+| `--signatures` | — | off | Shrink Rust, Python, JS/TS and Go files to declarations and doc comments. | — |
+| `--max-tokens` | 1..100000000 | no budget | Fit about N tokens: lock/fixture/vendored/HistoryTest files go first, then docs and tests, biggest first. Each dropped file is listed. | Range-checked. |
+| `--max-file-kb` | 1..4096 | 256 | Skip files over N KiB. | Hard limit 4 MiB per file, 64 MiB in total. |
+| `--no-gitignore` | — | off | Do not read `.gitignore` files. | Ignored folders such as `target/` are then walked. |
+| `--no-config` | — | off | Do not read `repomix.config.json`. | — |
+| `--tokenizer` | model name | none (estimate) | Exact token counts from the NEXUS runtime's own tokenizer for MODEL (`POST /v1/nexus/tokens/count`); the budget uses them too (NTI-73). | Sends the redacted packed text to `--endpoint`; a failed count fails the pack. |
+| `--endpoint` | URL | `http://127.0.0.1:11436` | The runtime for `--tokenizer`. | https, or http on 127.0.0.1/localhost/::1 only (CWE-319). |
+| `-h`, `--help` | — | — | Print the pack help. | — |
+
+Never packed: `.git`, links, binary or non-UTF-8 files, earlier `nexus pack` outputs, and secret-looking files
+(`.env*`, SSH keys, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.kdbx`, `.npmrc`, `.netrc`,
+`.pypirc`). Packed text is redacted (see the feature page). Environment variables: `NEXUS_API_KEY` (bearer key for
+`--endpoint`, only with `--tokenizer`; never printed). Exit codes: 0 written, 1 the pack could not be written, 2 usage
+error (bad option, missing folder, output exists, invalid pattern or config) or the token count failed. Output: the
+pack on stdout or in FILE; one summary line on stderr (`nexus pack: N files, about T tokens, L left out, R
+redactions, sha256 H`, or `T tokens (tokenizer of MODEL)` with `--tokenizer`).
+
+```sh
+nexus pack > pack.md                                            # basic
+nexus pack ~/src/app --format xml -o app.xml                    # common
+nexus pack . --include "crates/**/*.rs" --signatures \
+  --max-tokens 120000 --exclude "**/tests/**" -o api.md         # advanced
+nexus pack . --tokenizer qwen2.5-1.5b-instruct-q4_k_m \
+  --max-tokens 30000 -o fits-qwen.md                            # exact counts for one model (NTI-73)
+```
+
+## `nexus explain` (NTI-108)
+
+`nexus explain [RANGE] [options]` prints the explain outline of a diff: each changed code symbol marked `checked`
+(a test names it), `reached` (a checked symbol uses it), `assumed` (only explained: doc comment, commit message,
+docs) or `unexplained` (review these first), files ordered callees first. Feature page:
+[features/explain-outline.md](../features/explain-outline.md). Needs no model and no network.
+
+| Flag | Type | Default | What it does | Security note |
+|---|---|---|---|---|
+| `RANGE` | `BASE..HEAD` or `BASE` | none: uncommitted changes (`git diff HEAD`) | The commits in the range; the new side is read from git's objects at HEAD. At most one. | Checked by `valid_rev` (no leading `-`, no `...`), passed after `--end-of-options` (CWE-88). git runs only if `.git/config` passes the allow-list. |
+| `--diff` | path or `-` | none | Explain this patch file (or standard input) instead; git is never run. Not with RANGE. | Read capped at 64 MiB; paths in it must be plain relative paths (CWE-22). |
+| `--message` | path | none | With `--diff`: the commit message(s), counted as an explanation. | At most 1 MiB of text. |
+| `--folder` | path | `.` | The project folder (the git repository, or the new side of `--diff`). | Links are never followed. |
+| `--json` | flag | off | Print the outline as JSON (`symbols`, `order`, `other_files`, `tests_changed`, `cut`). | — |
+| `--prove` | flag | off | Prove the marks: a mutation check with your tests (feature page section 2.1). Needs RANGE ending at HEAD, `--test`, and no uncommitted edits. Adds a "Prove the marks" section (JSON: a `prove` key with `mutants`, `by_mark`, `checked_and_reached_caught_pct`). | **Runs your test command and edits your files** (one `panic!` at a time, each file restored). Refused on a dirty folder or a range not ending at HEAD. |
+| `--test` | text | none | With `--prove`: your test command, split on spaces (no shell, no quotes or `&&`; wrap those in a script). | Argument vector only (CWE-78); a first word starting with `-` is refused (CWE-88). It runs with your full environment in a terminal. |
+| `--prove-path` | relative path, repeatable (≤32) | every changed Rust file | With `--prove`: only functions under these folders (the code your command really builds). | Plain relative paths only (CWE-22). |
+| `--sample` | 0..100 | 5 | With `--prove`: also mutate this many assumed/unexplained functions (first in reading order). | Each one is another test run. |
+| `--test-timeout` | seconds 10..7200 | 900 | With `--prove`: limit per test run (baseline and each mutant). | Bounds run time (CWE-400). |
+| `--summarize` | flag | off | Add plain-English summaries (whole change, each file, each changed function) written by `--model`; Markdown starts with **What changed**, JSON gets a `summary` key (`generated`, `overall`, `files`, `not_summarized`, `dropped`, `dropped_text`, `calls`, `failed_calls`, `no_change_dropped`, `retried`, `follow_ups`). One call per changed text file (at most 40) plus one; a failed file call is retried once with half its diff, and functions left without a sentence get one follow-up call (NTI-136), so at most 3 calls per file. | **Sends the changed code to the endpoint.** Sentences naming anything not in the change, or claiming a changed part did not change, are left out. The text is a model's: check it against the change. |
+| `--model` | text | none | With `--summarize`: the model id the endpoint serves. | — |
+| `--endpoint` | URL | `http://127.0.0.1:11436` (the NEXUS runtime) | With `--summarize`: an OpenAI-compatible server (`/v1/chat/completions`). | https, or http to this computer only (CWE-319); a key only from `NEXUS_API_KEY` (never a flag, CWE-214). |
+| `--no-changes` | flag | off | Leave out **The change itself** (the per-file `diff` blocks) from the Markdown. JSON always has `changes` (`files`: `path`, `status`, `added`, `removed`, `text`, `cut`; `files_cut`). | — |
+| `-o`, `--out` | path | stdout | Write to a NEW file. | Never overwrites (`create_new`); mode 0600 on Unix. |
+| `-h`, `--help` | — | — | Print the explain help. | — |
+
+`--prove` refusals (exit 2, message starts with `prove:`): `bad-test-command`, `bad-prove-path`, `not-owned` (the
+folder belongs to another user), the HEAD and uncommitted-edits texts, `baseline-failed`, `baseline-timeout`.
+Refusals: a `.git/config` key outside the allow-list (named in the message, for example `core.fsmonitor`), any
+`[include]`, a `.git` that is a file or link. The way out is always a patch you make yourself and `--diff`. Exit
+codes: 0 written, 1 the outline could not be written, 2 usage error or refused. Output: the outline on stdout or in
+FILE; one summary line on stderr (`nexus explain: N changed symbols: C checked, R reached, A assumed, U unexplained`).
+Environment: `NEXUS_API_KEY` (only with `--summarize`, sent as a bearer key to the endpoint); otherwise none read by `nexus explain` itself; git gets `GIT_DIR`/`GIT_WORK_TREE` pinned to the folder,
+`GIT_TERMINAL_PROMPT=0`, `GIT_PAGER=cat`, `GIT_OPTIONAL_LOCKS=0`, `GIT_NO_LAZY_FETCH=1`, and inherited `GIT_DIR`,
+`GIT_INDEX_FILE`, `GIT_EXTERNAL_DIFF`, `GIT_CONFIG_PARAMETERS` and similar are removed.
+
+```sh
+nexus explain                                         # basic: uncommitted changes
+nexus explain main..HEAD -o review.md                 # common: a branch's commits into a new file
+git diff --unified=0 v1.2 v1.3 > c.patch && git log --format=%B v1.2..v1.3 > c.txt
+nexus explain --diff c.patch --message c.txt --json   # advanced: a patch you made, as JSON
+nexus explain main..HEAD --prove --test "cargo test -p my-crate" --prove-path crates/my-crate  # prove the marks
+nexus explain main..HEAD --summarize --model qwen2.5-7b-instruct-q4_k_m -o review.md  # what changed, in plain English
+```
+
+## `nexus lean` (NTI-23, NTI-51)
+
+Checks a Lean 4 proof against a frozen challenge with the Lean kernel; `nexus lean mcp` offers it as the MCP tool
+`lean_check`. Options: `--challenge FILE`, `--solution FILE`, `--challenge-sha256 HEX`, `--cogentic-attempt ID`,
+`--lean PROGRAM` (default `lean` on PATH), `--lean-path DIR` (repeatable, absolute; trusted), `--lake-project DIR`
+(NTI-94: adds a built Lake project's library folders, e.g. Mathlib; Lake is not run), `--timeout S` (1–86400,
+default 600), `--sandbox on|auto|off` (default `on`; `off` lets the solution run code while it compiles),
+`--evidence DIR` (default `<data>/lean-evidence`), `--no-evidence`. Exit 0 passed, 1 refused, 2 usage or setup.
+Details: [features/lean-checker.md](../features/lean-checker.md).
+
+```bash
+nexus lean check --challenge ch.lean --solution sol.lean --lean /opt/lean-4.22.0/bin/lean            # basic
+nexus lean check --challenge ch.lean --solution sol.lean --challenge-sha256 "$PIN" --cogentic-attempt a1  # Cogentic
+nexus lean mcp --lean /opt/lean-4.22.0/bin/lean --sandbox on                                       # MCP server
+```
+
+## `nexus run-code` (NTI-64)
+
+Runs one fenced code block (python, js, sh) from a saved chat answer, or a source file, after your yes, in a fresh
+empty folder in the sandbox. Options: `--block N`, `--lang python|js|sh`, `--sandbox on|auto|off` (default `on`:
+refuse without a sandbox; `off` = **no isolation**), `--allow-net` (default off), `--timeout S` (1–3600, default 60),
+`--yes` (skip the question; required with `-`). Exit 0 passed, 1 failed, 2 not run.
+Details: [features/nexus-run-code.md](../features/nexus-run-code.md).
+
+```bash
+nexus run-code answer.md --block 2
+cat snippet.py | nexus run-code - --lang python --yes --timeout 10
+```
+
+## `nexus schedule` (NTI-63)
+
+Saved tasks on an interval (5m–30d), local only, with the same approvals and budgets as a manual run; questions are
+answered no and listed in `log`. `add --every 30m|2h|1d --endpoint URL --model NAME [--root DIR]
+[--mode ask|auto-edit|plan] [--max-steps N] [--check JSON] [--now] "TASK"`; `list`; `log ID`; `pause ID`;
+`resume ID`; `rm ID`; `run-due` (for cron / systemd / Task Scheduler); `loop`. Reads `NEXUS_API_KEY` at run time
+(never stored). File: `<data>/cli/schedules.json` (0600). Details:
+[features/nexus-schedule.md](../features/nexus-schedule.md).
+
+```bash
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode plan "update REPORT.md"
+nexus schedule run-due     # from cron: */10 * * * *
+```
+
+## `nexus usage` (NTI-20)
+
+Tokens per model and per day from saved sessions (endpoint-reported counts). `--days N` (default 30, 0 = all),
+`--prices FILE` (JSON prices per million tokens), `--local-free` (unpriced models cost 0). Output JSON has no task
+text, folders or endpoints. Details: [features/nexus-usage.md](../features/nexus-usage.md).
+
+```bash
+nexus usage --days 7 --local-free
+```
+
 ## How it is secured
 
 See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#how-it-is-secure).
@@ -204,6 +428,11 @@ One run (or more) per CLI piece (CLI-10). Feature-level notes are in
 | CLI-2..8 unit tests | agent_* and work_loop tests | `HistoryTest/runs/2026-12-07_211723Z_nexus-cli-agent_8be56f9` | pass |
 | CLI-6 `--tools` | Unit tests; real read + held write through nexus-proxy and the MCP gateway | `HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1`, `..._8b0f7b1-2` | pass |
 | CLI-5 media | Unit tests; real SD 2.1 image and VITS voice with valid provenance | `HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533`, `..._ce38533-2` | pass |
+| NTI-40 `nexus fast` + task `-` | 8 unit tests (`agent_fast`); fast-anything → `nexus` → MOCK scripted model → port verified 33/33; stdin refusals | `HistoryTest/runs/2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306`, `..._124342Z_fast-anything-vendor_74b5306` | pass (plumbing; mock model) |
+| NTI-5 `nexus pack` | 9 unit tests (`pack::tests`); 0 of 11 planted fake secrets leak (Repomix 1.19.0: 8); same bytes twice on nexus-engine and `crates/nexus-runtime` | `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2`, `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2` | pass |
+| NTI-23/51/52/63/64/20 | end-to-end gate through the real `nexus` binary and Lean 4.22.0 under bubblewrap, 17/17; `claude-rust-core` lib 432 passed; real Lean gate; Cogentic 12 passed | `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`, `..._215959Z_claude-rust_8967f79`, `..._220051Z_claude-rust_8967f79`, `..._220105Z_runtime_8967f79` | pass |
+| NTI-108 `nexus explain` | 23 unit tests (planted `.git/config` programs never run; range read from git objects); prototype vs library vs `nexus explain` give the same marks on the two NTI-53 study diffs | `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc`, `..._030001Z_explain-outline-parity_7301dcc` | pass |
+| NTI-86 terminal pager | `long_approval_details_are_paged_not_cut` and the whole `claude-rust-core` suite, 457 passed | `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8` | pass |
 | CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
 
 Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen

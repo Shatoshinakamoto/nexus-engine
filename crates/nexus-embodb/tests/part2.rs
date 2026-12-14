@@ -696,3 +696,41 @@ fn emb27_to_emb34_remaining_faculties_and_mcp_gate() {
         .unwrap();
     assert_eq!(denied["result"]["isError"], json!(true));
 }
+
+/// EMB-34 fix (2026-12-13, found by the NXDB-58.34 bench): `explain_task` with an app must ask competence about
+/// `app:<app>`, the domain the atlas seeds. Before the fix it asked about the bare app name, which is never a valid
+/// domain, so `competence_advice` was always `None`.
+#[test]
+fn emb34_explain_asks_competence_for_the_app_domain() {
+    let ledger = Ledger::memory().unwrap();
+    let tid = ledger.add(None, "Save the file", None, 2).unwrap();
+    let comp = Competence::memory().unwrap();
+    for _ in 0..20 {
+        comp.record("app:notepad", true).unwrap();
+    }
+    // SECURITY: a bare name is still refused as a domain (allow-list, CWE-20); explain builds the prefixed form.
+    assert_eq!(comp.assess("notepad").unwrap_err().0, "bad_domain");
+    let ctx = ExplainContext {
+        app: Some("notepad"),
+        ..ExplainContext::default()
+    };
+    let report =
+        explain_task(&ledger, tid, ctx, Some(&comp), None, None, None, None, None).unwrap();
+    let advice = report.competence_advice.expect("advice for app:notepad");
+    assert_eq!(advice.domain, "app:notepad");
+    assert!(advice.total > 19.0, "{}", advice.total);
+    // No app: no advice, as before.
+    let none = explain_task(
+        &ledger,
+        tid,
+        ExplainContext::default(),
+        Some(&comp),
+        None,
+        None,
+        None,
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(none.competence_advice.is_none());
+}

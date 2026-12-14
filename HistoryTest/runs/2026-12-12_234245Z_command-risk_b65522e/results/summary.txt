@@ -1,0 +1,11 @@
+id: 2026-12-12_234245Z_command-risk_b65522e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 527
+failed: 0
+skipped: 7
+count_unit: tests
+exit_code: 0
+duration_s: 48.2
+commit: b65522eee4f4963e069338d6ffa79b3dcff42e89
+machine: cloud

@@ -57,7 +57,7 @@ async fn fit_route_is_off_by_default_then_answers_listed_models_only() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let get = |q: &str| c.get(format!("{base}/v1/nexus/fit?{q}")).send();
 
     // SECURITY: deny by default.

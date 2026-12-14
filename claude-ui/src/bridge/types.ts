@@ -10,9 +10,28 @@
  * Dependencies: none.
  */
 
+import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
+import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
+import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
+
+/** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
+export interface UsageRow {
+  model?: string;
+  day?: string;
+  sessions: number;
+  modelCalls: number;
+  promptTokens: number;
+  completionTokens: number;
+  seconds: number;
+  cost?: number;
+}
+/** `usage.summary` answer (plan NTI-88). */
+export type UsageSummaryResult =
+  | { ok: true; days: number; pricesFile: boolean; summary: { currency?: string; total: UsageRow; byModel: UsageRow[]; byDay: UsageRow[] } }
+  | { ok: false; error: string; code?: string };
 import type { AuditFail, AuditFindings, AuditPlan, AuditGitignore, AuditHead } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
@@ -109,6 +128,13 @@ export const PROXY_ACTIONS = [
   "r9BenchStop",
   // SQLite-NX database telemetry (fourth mode CAP-1286..1293, 2026-12-08): the Live telemetry tab's "Database" source.
   "dbTelemetryRecent",
+  // ARTEX clean-room agent-security panel (ARX-10, 2026-12-12): opt-in, read-mostly surface over the proxy's
+  // /v1/nexus/artex/* routes (only live when NEXUS_ARTEX=1 on the proxy). The proxy owns the loopback management
+  // gate and never returns secrets; creating an engagement is the one sensitive, outbound action.
+  "artexStatus",
+  "artexHealth",
+  "artexCreateEngagement",
+  "artexFindings",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -119,6 +145,9 @@ export const RUNTIME_ACTIONS = [
   "safeguardsGet",
   "safeguardsToggle",
   "safeguardsProfile",
+  // Media safety rules (UNX-SEC-07); the child-safety broad screen is switchable (owner request 2026-12-13).
+  "mediaSafeguardsGet",
+  "mediaSafeguardsToggle",
   "governorGet",
   "governorSet",
   "governorEvaluate",
@@ -236,6 +265,14 @@ export const RUNTIME_ACTIONS = [
   "p2pGatewayKeyUpdate",
   "p2pGatewayKeyDelete",
   "p2pGatewayJoinFile",
+  "p2pAccountStatus",
+  "p2pAccountBegin",
+  "p2pAccountCancel",
+  "p2pAccountSignOut",
+  "p2pAccountSessions",
+  "p2pAccountEndSession",
+  "p2pFilesList",
+  "p2pSplitStatus",
   "toolShareStatus",
   "toolShareLocalTools",
   "toolShareStart",
@@ -276,6 +313,11 @@ export const RUNTIME_ACTIONS = [
   "embodbStatus",
   "embodbTools",
   "embodbConfigSet",
+  // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b): settings, store list, preview.
+  "nxdbConfig",
+  "nxdbConfigSet",
+  "nxdbList",
+  "nxdbContext",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -298,6 +340,9 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "sessionRootSet",
   // Replaces the 9router routing config (providers, combos, aliases): which models and clouds get prompts.
   "r9ConfigSet",
+  // Creates an engagement on the developer's own ARTEX (an outbound call that drives an offensive-security tool),
+  // so the person confirms it; the proxy and ARTEX still enforce authorization and scope on top.
+  "artexCreateEngagement",
   // Loads/unloads models (GPU through Ollama): the person approves each one.
   "r9PoolApply",
   "r9PoolRelease",
@@ -305,6 +350,8 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
+  // Switching a media safety rule off or on: confirmed natively and written to the activity log.
+  "mediaSafeguardsToggle",
   "safeguardsProfile",
   "governorSet",
   // P2P porting B2: writing a node setup and starting or stopping a node that serves other people.
@@ -318,6 +365,9 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "p2pGatewayKeyUpdate",
   "p2pGatewayKeyDelete",
   "p2pGatewayJoinFile",
+  "p2pAccountBegin",
+  "p2pAccountSignOut",
+  "p2pAccountEndSession",
   // Phase 10: starting or stopping a tool share and deciding a waiting call.
   "toolShareStart",
   "toolShareStop",
@@ -377,6 +427,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "sitesSettingsSet",
   // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
   "embodbConfigSet",
+  // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
+  "nxdbConfigSet",
 ];
 
 /**
@@ -552,16 +604,26 @@ export interface DesktopConfig {
   modelRoots: string[];
   appearance: { theme: ThemePref; density: "comfortable" | "compact"; reduceMotion: boolean };
   chat: { defaultModel: string; temperature: number; showReceipts: boolean; keepHistory: boolean };
-  privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean };
+  privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean; allowMatureModels: boolean };
   shortcuts: { quickAsk: string | null };
-  /** MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables). */
-  mcp: { servers: McpServerConfig[]; allowedTools: string[]; toolPolicies: Record<string, ToolRisk> };
+  /**
+   * MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables).
+   * `approvalTools` (NTI-86): allowed tools whose every call the gateway holds until the person approves it in
+   * Activity › Held tool calls and then in the native dialog; a subset of `allowedTools`, in its order. Left out
+   * when empty, so settings saved before NTI-86 keep their exact form.
+   */
+  mcp: { servers: McpServerConfig[]; allowedTools: string[]; toolPolicies: Record<string, ToolRisk>; approvalTools?: string[] };
   /**
    * Live proxy tuning the person chose. The proxy keeps tuning in memory only, so the shell re-sends these keys
    * with `POST /nexus/config` every time the proxy reaches Running (plan idea 45). Keys left out keep the
    * proxy's own defaults.
    */
   tuning: Partial<ProxyTuning>;
+  /**
+   * The folder for model downloads (Discover), imports and the runtime's model library; left out for the default
+   * `~/.cache/nexus/models`. Takes effect the next time NEXUS Desktop starts.
+   */
+  modelLibraryDir?: string;
 }
 
 /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */
@@ -617,6 +679,19 @@ export interface AuditEntry {
   prev: string;
 }
 
+/**
+ * NTI-86: one MCP gateway tool call held for the person's approval ("Ask me first"), as Activity › Held tool calls
+ * shows it. `argumentsText` is the exact arguments as indented JSON, whole (the shell read it from the gateway).
+ */
+export interface HeldToolCall {
+  id: string;
+  server: string;
+  tool: string;
+  argumentsText: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
 /** A native confirmation that is waiting or on screen, as the approvals inbox in Activity shows it (PR 4c). */
 export interface PendingApproval {
   /** Random id, used only to decline it from the inbox. */
@@ -651,6 +726,8 @@ export type BridgeEvent =
   | { type: "audit"; entry: AuditEntry }
   | { type: "approvals"; pending: PendingApproval[] }
   | { type: "navigate"; view: string }
+  /** NTI-96: the OS opened a nexus://add_mcp link (already shape-checked by the shell; never saved by this). */
+  | { type: "link"; kind: "addMcp"; link: string }
   | { type: "pull"; progress: PullProgress }
   /** Files or folders dropped on the window, already validated by the shell. */
   | { type: "drop"; result: IntakeResult }
@@ -816,7 +893,7 @@ export type SettingsShareResult =
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
 
-export interface Bridge {
+export interface Bridge extends HubBridgeParts {
   readonly kind: "tauri" | "mock";
   app: {
     info(): Promise<AppInfo>;
@@ -895,6 +972,15 @@ export interface Bridge {
     /** Declines a waiting confirmation; `ok` is false when it was no longer waiting. */
     decline(id: string): Promise<{ ok: boolean }>;
   };
+  /**
+   * NTI-86: the MCP gateway's held tool calls. The window lists and declines them; `approve` only opens the native
+   * dialog, which shows the gateway's own record of the call, and the person's "Run once" there approves it.
+   * `enabled` is false when no tool is set to "Ask me first".
+   */
+  gatewayApprovals: {
+    list(): Promise<{ ok: true; enabled: boolean; calls: HeldToolCall[] } | { ok: false; error: string; code?: ErrorCode }>;
+    decide(id: string, decision: "approve" | "decline"): Promise<{ ok: true; decision: "approve" | "decline" } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
+  };
   audit: {
     list(limit?: number): Promise<AuditEntry[]>;
     /** Re-computes the hash chain of the audit log; `brokenAt` is the first entry whose link does not match. */
@@ -937,6 +1023,20 @@ export interface Bridge {
     search(id: string, query: string): Promise<{ ok: true; hits: WorkspaceHit[]; truncated: boolean } | WorkspaceFail>;
     diff(id: string, path: string, content: string): Promise<({ ok: true } & WorkspaceDiff) | WorkspaceFail>;
     apply(id: string, path: string, content: string, expectedSha256: string | null): Promise<{ ok: true; sha256: string; unchanged?: boolean } | WorkspaceFail>;
+    /**
+     * NTI-74: `nexus pack` of the attached folder (same bytes as the command line with the same switches): files
+     * the folder's .gitignore keeps, secret files left out, secret-looking lines redacted. At most 8 MiB.
+     */
+    pack(id: string, opts: { signatures?: boolean; format?: "md" | "xml" }): Promise<
+      { ok: true; text: string; files: number; leftOut: number; tokens: number; redactions: number; sha256: string; signatures: boolean; bytes: number } | WorkspaceFail
+    >;
+    /**
+     * NTI-PC-7: the same pack, written where the person chooses in the native "Save as" dialog (the page never
+     * names a path). `cancelled` when the person closed the dialog; `saved` is the chosen file name.
+     */
+    savePack(id: string, opts: { signatures?: boolean; format?: "md" | "xml" }): Promise<
+      { ok: true; cancelled: true } | { ok: true; cancelled?: undefined; saved: string; bytes: number; sha256: string } | WorkspaceFail
+    >;
   };
   /**
    * Connections to other services (desktop plan P26). Adding one, or changing its address or key, asks in a native
@@ -979,6 +1079,12 @@ export interface Bridge {
     save(connector: LocalConnectorDraft): Promise<{ ok: true; connector: LocalConnectorInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
     stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
+    /** Reads an "Add to NEXUS" link (NTI-37) into a draft for the confirmation card. Never saves anything. */
+    fromLink(link: string): Promise<
+      | { ok: true; kind: "local"; draft: LinkDraft; warnings: string[] }
+      | { ok: true; kind: "remote"; name: string; url: string; host: string; warnings: string[] }
+      | WorkspaceFail
+    >;
   };
   /**
    * Dictation (plan DEV-29): `arm(true)` opens the microphone window (the first time in a run asks in a native
@@ -989,6 +1095,16 @@ export interface Bridge {
     transcribe(audio: string): Promise<{ ok: true; text: string; seconds: number } | WorkspaceFail>;
     /** Read aloud (DEV-29b): at most 1000 characters to the local runtime's text-to-speech; a checked WAV back. */
     speak(text: string): Promise<{ ok: true; audio: string; seconds: number } | WorkspaceFail>;
+  };
+  /**
+   * Category database "Teach a file" (NTI-75): one picked office file, PDF, e-book, HTML, JSON or Markdown file
+   * (base64, at most 2.5 MiB) goes to the runtime's catdb `teach`; the runtime converts it in its isolated helper
+   * and teaches one passage per section, each citing the file name.
+   */
+  catdb: {
+    teachFile(req: { db: string; category: string; name: string; document: string; chunk_chars?: number }): Promise<
+      ({ ok: true; category: string; source: string; passages: number; new: boolean; truncated?: boolean; format?: string; converter?: string } & Record<string, unknown>) | WorkspaceFail
+    >;
   };
   /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
   github: {
@@ -1034,6 +1150,33 @@ export interface Bridge {
    * Documenter and project summaries (plan DOC-10, 2026-12-07) for an attached folder (`id` = workspace id).
    * `get` is read-only; `act` runs as the person, and writes need the project's documenter switched on.
    */
+  /** Agents library (plan NTI-56): the imported agent roster, read-only data; a profile never changes tools or approvals. */
+  roster: {
+    get(): Promise<RosterList | RosterFail>;
+    get(slug: string): Promise<RosterProfileView | RosterFail>;
+  };
+  /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
+  usage: {
+    summary(days?: number): Promise<UsageSummaryResult>;
+  };
+  /**
+   * Chat "Run in sandbox" (plan NTI-89): the shell shows the native dialog with the code first; it runs only in the
+   * sandbox, in an empty folder, with no network unless `allowNet` (shown in the dialog). There is no way to skip
+   * the dialog from the window.
+   */
+  code: {
+    run(lang: string, code: string, allowNet?: boolean): Promise<import("../lib/markdown").RunCodeResult>;
+  };
+  /**
+   * Browser agent (plan NTI-78): `start` asks the person in a native dialog that lists the task and every site, then
+   * runs `nexus-browse`; each risky action (form, sign-in, purchase, download, password) asks again in its own native
+   * dialog. The window can only ask, read the status and stop; nothing here approves anything.
+   */
+  browse: {
+    start(req: BrowseStartRequest): Promise<BrowseStartResult>;
+    status(): Promise<BrowseStatusResult>;
+    stop(): Promise<BrowseStopResult>;
+  };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
     act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
@@ -1046,7 +1189,7 @@ export interface Bridge {
     plan(id: string): Promise<AuditPlan | AuditFail>;
     /** SARIF reports written by the catalog tools in the folder, as findings (plan QAH-9). Read-only. */
     findings(id: string): Promise<AuditFindings | AuditFail>;
-    /** Current commit and whether .gitignore ignores the audit reports (QAH-15/16). Read-only; git is not run. */
+    /** Current commit, branch (NTI-38) and whether .gitignore ignores the audit reports (QAH-15/16). Read-only; git is not run. */
     head(id: string): Promise<AuditHead | AuditFail>;
     /** Person-only: append `nexus-audit-*.sarif` to the folder's .gitignore (QAH-16). Only appends. */
     gitignore(id: string): Promise<AuditGitignore | AuditFail>;

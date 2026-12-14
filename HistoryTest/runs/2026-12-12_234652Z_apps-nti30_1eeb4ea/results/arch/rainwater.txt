@@ -1,0 +1,5 @@
+Rainwater tank sizing note (test fixture written for the NTI-30 smoke test, 2026-12-12).
+A roof of 120 square metres in a region with 600 millimetres of rain per year collects about 72,000 litres a year
+before losses. With a 0.8 runoff coefficient the usable figure is about 57,600 litres. A household using 150 litres a
+day for toilets and the garden needs about 54,750 litres a year, so a 5,000 litre tank covers most months except the
+dry season, when the tank empties in roughly 33 days.

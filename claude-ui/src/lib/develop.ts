@@ -17,7 +17,7 @@
  *          (https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban). Ideas only; no code copied.
  */
 
-import type { DevBoard, DevItem, DevNote, DevThread, DevelopAction, ItemState, ThreadKind } from "../bridge/develop-types";
+import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ExplainMark, ExplainOutline, ExplainSymbol, ItemState, ProveReport, ThreadKind } from "../bridge/develop-types";
 
 /** Actions a model may ask for from a reply (the shell enforces the same list for the model actor). */
 export const MODEL_ACTIONS: readonly DevelopAction[] = [
@@ -38,7 +38,7 @@ export const MODEL_ACTIONS: readonly DevelopAction[] = [
 
 /** Extra actions a reply may ask for while the project's Bypass permissions window is open; the shell checks the
  *  window again and refuses shells, inline code and sudo (core develop::bypass_refusal). */
-export const BYPASS_ACTIONS: readonly DevelopAction[] = ["checkApprove", "checkRun", "creditScan", "importWorkflows"];
+export const BYPASS_ACTIONS: readonly DevelopAction[] = ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain"];
 
 /** Most actions applied from one reply, and most characters in one block (CWE-400). */
 export const MAX_REPLY_ACTIONS = 24;
@@ -204,6 +204,29 @@ export function queueSections(items: DevItem[], kinds?: readonly string[]): Queu
     triage: list.filter((i) => i.state === "triage").sort(byPriorityThenOrder),
     done: list.filter((i) => i.state === "done" || i.state === "cancelled").sort((a, b) => b.updatedAt - a.updatedAt),
   };
+}
+
+/**
+ * Where an item must go to move one step up (-1) or down (+1) inside its board column (D25, G-17).
+ * The column is the items of the same project, kind, state and priority, shown in `order` (the same sort as the
+ * Develop board). Returns the new `order` number for `itemMove`, or null at the end of the column / unknown id.
+ * Security: pure arithmetic on numbers from the shell; the shell clamps `order` to +-1e12 again (CWE-20), and a
+ * reorder never changes state, so the done/dependency gates are untouched.
+ */
+export function reorderValue(items: DevItem[], id: string, dir: -1 | 1): number | null {
+  const it = items.find((x) => x.id === id);
+  if (!it) return null;
+  const col = items
+    .filter((x) => x.projectId === it.projectId && x.kind === it.kind && x.state === it.state && x.priority === it.priority)
+    .sort((a, b) => a.order - b.order);
+  const i = col.findIndex((x) => x.id === id);
+  const next = col[i + dir];
+  if (i < 0 || !next) return null;
+  const after = col[i + dir * 2];
+  // Land between the neighbour and the one behind it; at the end of the column go one step past it.
+  const v = after ? (next.order + after.order) / 2 : next.order + dir;
+  // Equal orders (older boards) would make a no-op move: step past the neighbour instead.
+  return v === it.order ? next.order + dir * 0.5 : v;
 }
 
 export interface ThreadNode {
@@ -603,6 +626,7 @@ export const SLASH_COMMANDS: { cmd: string; args?: string; help: string }[] = [
   { cmd: "/panels", help: "Show or hide the side panels" },
   { cmd: "/export", help: "Download the chat as Markdown" },
   { cmd: "/rename", args: "TITLE", help: "Rename the chat" },
+  { cmd: "/skill", args: "WHAT", help: "Draft a reusable skill from this chat (a SKILL.md you keep or discard)" },
   { cmd: "/help", help: "List the commands" },
 ];
 
@@ -669,14 +693,180 @@ export function bypassLeft(project: { bypassUntil?: number } | null | undefined,
 
 /**
  * Fills in what a model cannot know for actions that need the window's folders (checkRun, creditScan,
- * importWorkflows): the attached workspace and the project. The shell still checks Bypass and every other rule.
+ * importWorkflows, converge, explain): the attached workspace and the project. The shell still checks Bypass and every
+ * other rule.
  */
 export function withWindowContext(a: ParsedAction, ctx: { workspaceId?: string; projectId: string }): ParsedAction {
-  if (!["checkRun", "creditScan", "importWorkflows"].includes(a.action)) return a;
+  if (!["checkRun", "creditScan", "importWorkflows", "converge", "explain"].includes(a.action)) return a;
   const payload = { ...a.payload };
   if (ctx.workspaceId && typeof payload.workspaceId !== "string") payload.workspaceId = ctx.workspaceId;
   if (a.action !== "checkRun" && typeof payload.projectId !== "string") payload.projectId = ctx.projectId;
   return { ...a, payload };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Converge (NTI-82): compare the attached folder with the project's acceptance lines (core develop_converge.rs).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The acceptance-line grammar the shell reads from an item's detail or checklist, one per line (shown as help). */
+export const ACCEPTANCE_HELP: readonly string[] = [
+  "file: src/cart.rs",
+  "symbol: add_item",
+  'test: adds_one_item   or   test: "sums the cart"',
+  'text: "retries = 3" in config/app.toml',
+  "check: unit tests",
+];
+
+/** One line that sums up a converge report, e.g. "12 checked: 7 built, 3 left (3 added), 2 without acceptance lines". */
+export function convergeSummary(r: Pick<ConvergeReport, "checked" | "built" | "left" | "unchecked" | "added" | "dryRun">): string {
+  const added = r.dryRun ? "dry run, nothing added" : `${r.added} added`;
+  const plain = `${r.checked} checked: ${r.built.length} built, ${r.left.length} left (${added})`;
+  return r.unchecked.length ? `${plain}, ${r.unchecked.length} without acceptance lines` : plain;
+}
+
+/** Plain words for the change size the shell picked: none, fast (at most 2 items and 3 files) or full. */
+export function laneLabel(lane: ConvergeReport["lane"]): string {
+  if (lane === "none") return "Nothing left to build";
+  if (lane === "fast") return "Small change: fine to do straight away";
+  return "Larger change: plan it before building";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Explain (NTI-108): where to look first in a large change (core explain_diff.rs over nexus_codescan::explain).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The four marks in the order the outline explains them, with plain words for each. */
+export const EXPLAIN_MARKS: readonly { mark: ExplainMark; label: string; meaning: string }[] = [
+  { mark: "checked", label: "Checked", meaning: "a test names it: read the test" },
+  { mark: "reached", label: "Reached", meaning: "no test names it, but a checked function uses it" },
+  { mark: "assumed", label: "Assumed", meaning: "only explained (doc comment, commit message or docs): check the words against the code" },
+  { mark: "unexplained", label: "Unexplained", meaning: "neither: review these first" },
+];
+
+/** Count and changed lines per mark. */
+export function explainCounts(o: Pick<ExplainOutline, "symbols">): Record<ExplainMark, { symbols: number; lines: number }> {
+  const out = { checked: { symbols: 0, lines: 0 }, reached: { symbols: 0, lines: 0 }, assumed: { symbols: 0, lines: 0 }, unexplained: { symbols: 0, lines: 0 } };
+  for (const s of o.symbols) {
+    out[s.mark].symbols += 1;
+    out[s.mark].lines += s.lines;
+  }
+  return out;
+}
+
+/** One line that sums up an outline, e.g. "12 changed functions: 4 checked, 5 reached, 1 assumed, 2 unexplained". */
+export function explainSummary(o: Pick<ExplainOutline, "symbols" | "tests_changed">): string {
+  const c = explainCounts(o);
+  const n = o.symbols.length;
+  const tests = o.tests_changed ? `; ${o.tests_changed} test${o.tests_changed === 1 ? "" : "s"} changed` : "";
+  return `${n} changed symbol${n === 1 ? "" : "s"}: ${c.checked.symbols} checked, ${c.reached.symbols} reached, ${c.assumed.symbols} assumed, ${c.unexplained.symbols} unexplained${tests}`;
+}
+
+/**
+ * Splits a test reference from the outline: `path:name` for a test changed in the diff, or a plain test file path.
+ * Only the part before the first single `:` is the path (Rust paths in the name use `::`).
+ */
+export function testRef(ref: string): { path: string; name: string | null } {
+  const m = /^([^:]+):(?!:)(.+)$/.exec(ref);
+  if (!m) return { path: ref, name: null };
+  const name = m[2].split("::").pop() ?? m[2];
+  return { path: m[1], name: name.replace(/#\d+$/, "") };
+}
+
+/**
+ * The hunks of one file's diff text that touch new-side lines `start..end` (1-based), as the shell's
+ * explain_view::hunks_in does: a hunk `@@ -a,b +c,d @@` covers c..c+d-1; a removal-only hunk (d = 0) sits after
+ * line c. Integer parsing only (CWE-1333 safe: the pattern is anchored and has no nested repetition).
+ */
+export function hunksIn(text: string, start: number, end: number): string {
+  const out: string[] = [];
+  let take = false;
+  for (const line of text.split("\n")) {
+    const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (m) {
+      const c = Number(m[1]);
+      const n = m[2] === undefined ? 1 : Number(m[2]);
+      const [lo, hi] = n === 0 ? [c, c + 1] : [c, c + n - 1];
+      take = lo <= end && hi >= start;
+    }
+    if (take && line !== "") out.push(line);
+  }
+  return out.join("\n");
+}
+
+/** How one diff line is shown: added (+), removed (-), a hunk header (@@) or context. */
+export function diffLineKind(line: string): "add" | "del" | "hunk" | "ctx" {
+  if (line.startsWith("@@")) return "hunk";
+  if (line.startsWith("+")) return "add";
+  if (line.startsWith("-")) return "del";
+  return "ctx";
+}
+
+/** "new" when every line of a symbol is added, else "changed" (from the outline's counts). */
+export function changeWord(s: Pick<ExplainSymbol, "start" | "end" | "lines">): "new" | "changed" {
+  return s.lines >= s.end - s.start + 1 ? "new" : "changed";
+}
+
+/** Most paths and most chars of one path the prove form sends (the shell checks the same, develop_bridge.rs). */
+export const PROVE_MAX_PATHS = 8;
+const PROVE_MAX_PATH_CHARS = 300;
+
+/**
+ * Splits the prove form's "Only under" text (comma or newline separated folders) into paths. Returns null when
+ * there are too many or one is too long, or looks like an absolute path or walks up (`..`): the shell refuses
+ * those too (explain_prove.rs, CWE-22); checking here only gives the person the reason sooner.
+ */
+export function parseProvePaths(text: string): string[] | null {
+  const parts = text
+    .split(/[,\n]/)
+    .map((x) => x.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  if (parts.length > PROVE_MAX_PATHS) return null;
+  for (const x of parts) {
+    if (x.length > PROVE_MAX_PATH_CHARS || x.startsWith("/") || x.includes("\\") || x.split("/").includes("..")) return null;
+  }
+  return parts;
+}
+
+/** One line that sums up a prove report, e.g. "Tests caught 7 of 8 checked or reached functions (87.5%)". */
+export function proveSummary(r: ProveReport): string {
+  const cr = r.by_mark.filter((m) => m.mark === "checked" || m.mark === "reached");
+  const run = cr.reduce((a, m) => a + m.run, 0);
+  const caught = cr.reduce((a, m) => a + m.caught, 0);
+  const pct = r.checked_and_reached_caught_pct;
+  const other = r.mutants.length - r.mutants.filter((m) => m.result === "caught" || m.result === "survived").length;
+  const head = run ? `Tests caught ${caught} of ${run} checked or reached functions${pct === null ? "" : ` (${pct}%)`}` : "No checked or reached function ran";
+  return other ? `${head}; ${other} gave no verdict (did not build, timed out or had no body)` : head;
+}
+
+/** Most lines a code or test snippet shows (CWE-400). */
+export const EXPLAIN_SNIPPET_LINES = 120;
+
+/**
+ * Lines `start`..`end` (1-based, inclusive) of a file's text with their numbers, at most EXPLAIN_SNIPPET_LINES; the
+ * caller shows them as plain text after previewText's hidden-character marking.
+ */
+export function snippet(text: string, start: number, end: number): { text: string; cut: boolean } {
+  const lines = text.split("\n");
+  const a = Math.max(1, Math.min(start, lines.length));
+  const b = Math.max(a, Math.min(end, lines.length, a + EXPLAIN_SNIPPET_LINES - 1));
+  const width = String(b).length;
+  const out = lines.slice(a - 1, b).map((l, i) => `${String(a + i).padStart(width, " ")}  ${l}`);
+  return { text: out.join("\n"), cut: b < Math.min(end, lines.length) };
+}
+
+/**
+ * Where a test sits in its file: the first line that declares it (`fn NAME`, `def NAME`, `NAME(` in a test call,
+ * or `"NAME"`), else the first line naming it, else the top. Plain string search: no pattern is built from the
+ * name (CWE-1333).
+ */
+export function testLine(text: string, name: string | null): number {
+  if (!name) return 1;
+  const lines = text.split("\n");
+  const decl = [`fn ${name}`, `def ${name}`, `function ${name}`, `func ${name}`, `"${name}"`, `'${name}'`];
+  const i = lines.findIndex((l) => decl.some((d) => l.includes(d)));
+  if (i >= 0) return i + 1;
+  const j = lines.findIndex((l) => l.includes(name));
+  return j >= 0 ? j + 1 : 1;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

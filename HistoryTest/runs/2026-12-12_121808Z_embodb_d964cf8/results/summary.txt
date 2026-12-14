@@ -1,0 +1,11 @@
+id: 2026-12-12_121808Z_embodb_d964cf8
+verdict: partial
+verdict_reason: Release benchmark meets the target, but the specified debug test command fails.
+passed: 12
+failed: 2
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d964cf803
+machine: pc

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cd claude-rust; export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 NEXUS_REAL_KAGGLE=1; cargo test -q -p claude-rust-core --lib -- --ignored real_kaggle_search --nocapture 2>&1 | grep -E "NTI123_SUMMARY|test result"; cargo test -q -p claude-rust-core --lib -- source_kaggle hub_kaggle links 2>&1 | grep "test result"; cargo test -q -p claude-rust-core --test parity 2>&1 | grep "test result"

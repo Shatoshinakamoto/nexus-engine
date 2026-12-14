@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e7dc0fd87cc0b396cb25bcc5724aa211bc1a32aad32b12086e102237078e3e3f",
+   "size": 1848
+  },
+  "command.txt": {
+   "sha256": "e055fcb5868ee8241fa61a25b525f931bcc6f294d62e784726992e40ae4fdb2c",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "818a771a073ec8c7afed18da29be70b87e5d579c61dc50f5b6accfa250d884ad",
+   "size": 351
+  },
+  "logs/output.log": {
+   "sha256": "491cf7fafd1bda36754906e6396ab98ed16da4607ff8b64a7cc7d913f7659ffa",
+   "size": 323
+  },
+  "results/summary.txt": {
+   "sha256": "4eab8df712a9d9da52fde33f5188ad5058f157b957caab6b4cb48ac8adbb96ff",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95d00d1e25cbe0ef1315c36db3570170e6e95f78d6715b00e733c0451e8cee2c",
+  "run_id": "2026-12-12_130531Z_runtime-mirage_079de45"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "079de451f9980d1575ce08335c207b2bf32ab689",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:05:45Z",
+  "dirty": true,
+  "duration_s": 4.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130545Z_runtime-mirage_079de45",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "POST /v1/nexus/vision/mirage live check on a loopback runtime server",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

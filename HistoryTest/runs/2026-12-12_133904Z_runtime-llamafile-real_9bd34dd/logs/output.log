@@ -1,0 +1,11 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running tests/prc12b_llamafile.rs (target/debug/deps/prc12b_llamafile-49246e58f2d889be)
+
+running 1 test
+[nexus-runtime] loaded 'TinyLLama-4.6M-v0.0-F16.gguf' directly (gguf-direct): 75 of 75 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'TinyLLama-4.6M-v0.0-F16.llamafile' directly (llamafile-direct): 75 of 75 tensors used in place, 0 MiB transcoded into RAM
+real llamafile: member 'TinyLLama-4.6M-v0.0-F16.gguf' at offset 11468800 (10009056 bytes); 75 tensors byte-identical; greedy tokens [646, 350, 393, 900, 6055, 31843, 636, 393, 900, 6055, 289, 499, 357, 31843, 636, 393]
+test real_llamafile_matches_its_gguf_when_provided ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.63s
+

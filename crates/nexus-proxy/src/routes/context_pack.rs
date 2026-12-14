@@ -131,7 +131,11 @@ pub async fn context_pack_handler(
             return bad("turn too long");
         }
     }
-    if req.system_instructions.as_ref().is_some_and(|s| s.len() > MAX_SYSTEM_BYTES) {
+    if req
+        .system_instructions
+        .as_ref()
+        .is_some_and(|s| s.len() > MAX_SYSTEM_BYTES)
+    {
         return bad("system_instructions too long");
     }
     let mut cfg = PackerConfig::default();

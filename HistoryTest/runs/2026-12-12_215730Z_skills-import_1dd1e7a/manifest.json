@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "285c8952f1e4470cb0d5eaff7eaace340df9fbaea8bf66c1fb5fcfa8f9443e63",
+   "size": 2032
+  },
+  "command.txt": {
+   "sha256": "1c24c9285c3e33a6319c0c510ab2d82b50a0681926dce00bdb038a393a2da9e2",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "d917bec6a0769de19c51051d72e25449b054b039b2b999c7949ed0dae1af0f83",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "3585e82281fa208903cea05340d8d3db920981b30454961a276bd877d07b7453",
+   "size": 317
+  },
+  "projects/output/anthropics.json": {
+   "sha256": "708bdeb526115350cc0b902eea6e36202d361be17d679b9db89a5e74c45dbe2c",
+   "size": 306
+  },
+  "projects/output/obsidian.json": {
+   "sha256": "5dd856353f45641781841e2beb7d6dfcdb8b2cf3c885c08b0c27cfbbbc6ae750",
+   "size": 303
+  },
+  "projects/output/scientific.json": {
+   "sha256": "7d55816cbd999866ce633acd73b98be2c34609fff94f337cdbd5aef539eff1e3",
+   "size": 330
+  },
+  "projects/output/summary.tsv": {
+   "sha256": "3585e82281fa208903cea05340d8d3db920981b30454961a276bd877d07b7453",
+   "size": 317
+  },
+  "projects/output/vercel.json": {
+   "sha256": "9bc6f7c9f66549941baf400a1d0b5f669e9fa38bb40b040de0dab24f15246672",
+   "size": 305
+  },
+  "results/summary.txt": {
+   "sha256": "4acaefd2894b1bb4877fc3b8a143c6d7237632caae831450b704e1c486d35b92",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b9d6cf7de9321ec33afef0d793f80ad30647da40dac2c9a4b0057cf81c4705dc",
+  "run_id": "2026-12-12_214936Z_guard-model_81e6453"
+ },
+ "run": {
+  "area": "skills-import",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1dd1e7a6a756ca88563cd277f88385200b806c66",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:57:30Z",
+  "dirty": false,
+  "duration_s": 16.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215730Z_skills-import_1dd1e7a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish agent roster follow-ups",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-26 skill import gate: 4 real collections at pinned commits",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

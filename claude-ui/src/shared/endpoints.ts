@@ -45,6 +45,21 @@ function obj(body: unknown): Record<string, unknown> {
 
 const enc = encodeURIComponent;
 
+/** Media safety rule ids (`ms-` and lower-case words), as the runtime declares them. */
+const MEDIA_RULE_ID = /^ms-[a-z0-9-]{1,60}$/;
+
+/**
+ * Body of `mediaSafeguardsToggle`: exactly `{ rule_id, enabled }`.
+ * SECURITY: the id must look like a media rule id and `enabled` must be a real boolean, so a renderer cannot send
+ * extra keys or a truthy string (CWE-20, CWE-915); the runtime still refuses unknown and locked rules.
+ */
+function mediaToggleBody(body: unknown): { rule_id: string; enabled: boolean } {
+  const b = obj(body);
+  if (typeof b.rule_id !== "string" || !MEDIA_RULE_ID.test(b.rule_id)) throw new Error("Invalid rule_id");
+  if (typeof b.enabled !== "boolean") throw new Error("Invalid enabled");
+  return { rule_id: b.rule_id, enabled: b.enabled };
+}
+
 /** 1..32 telemetry topic names (`[a-z0-9_.:-]{1,64}`) joined by commas: the runtime's own filter rule. */
 const TELEMETRY_TOPICS = /^[a-z0-9_.:-]{1,64}(,[a-z0-9_.:-]{1,64}){0,31}$/;
 
@@ -185,16 +200,31 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   // read from nexus-proxy's /v1/nexus/db/telemetry/recent (management read; NEXUS_SQLITE_NX=1 on the proxy).
   // SECURITY: same allow-list for `topics` and whole-number rule for `after` (CWE-20, CWE-74); no body (CWE-915).
   dbTelemetryRecent: (b) => ({ method: "GET", path: telemetryRecentPath("/v1/nexus/db/telemetry/recent", b) }),
+  // ARTEX agent-security panel (ARX-10): fixed paths under /v1/nexus/artex, only live when NEXUS_ARTEX=1 on the
+  // proxy (else the proxy answers 404 artex_off). The proxy adds the loopback management gate and never returns the
+  // ARTEX token. SECURITY: only the three documented keys are forwarded on create (CWE-915); no window input reaches
+  // the path, so no traversal or host retarget is possible (CWE-22, CWE-918).
+  artexStatus: () => ({ method: "GET", path: "/v1/nexus/artex/status" }),
+  artexHealth: () => ({ method: "POST", path: "/v1/nexus/artex/health", body: {} }),
+  artexCreateEngagement: (b) => ({ method: "POST", path: "/v1/nexus/artex/engagements", body: pick(obj(b), ["name", "goal", "scope_targets"]) }),
+  artexFindings: () => ({ method: "GET", path: "/v1/nexus/artex/findings" }),
 };
 
 /** catdb operations the window may run (the same list as CATDB_OPS in claude-rust core/src/endpoints.rs). */
 export const CATDB_OPS: readonly string[] = [
   "create", "stats", "categories", "add_category", "teach", "forget", "passages", "classify", "context",
   "research_lookup", "research_remember", "bind",
+  // NTI-107: the notebook view (answers from picked sources only; a citation opens its passage by id).
+  "notebook_ask", "notebook_overview", "notebook_passage",
 ];
 const CATDB_KEYS = [
   "op", "db", "category", "text", "source", "passage_id", "prompt", "beam", "k", "max_chars", "limit", "offset", "url",
   "title", "ttl_days", "model",
+  // NTI-75: `teach` with a small document (base64) + its file name + passage size; the runtime converts it in its
+  // isolated helper. Larger files go through the catdb.teachFile bridge method (own 3.5 MiB cap).
+  "document", "name", "chunk_chars",
+  // NTI-107: notebook source picks (document names as taught, category paths); the runtime caps them at 32.
+  "documents", "categories",
 ];
 
 /** Site-learning operations the window may run (same list as SITES_OPS in claude-rust core/src/endpoints.rs).
@@ -208,7 +238,38 @@ const SITES_SETTINGS_KEYS = [
   "enabled", "refresh_days", "auto_refresh", "max_pages_per_site", "max_depth", "min_host_delay_ms", "pages_per_tick",
   "max_pages_per_hour", "use_sitemaps", "pages_per_user_per_day",
 ];
-const SITES_LEARN_KEYS = ["url", "requested_by", "catdb", "category", "whole_host", "max_pages", "max_depth", "refresh_days", "auto_refresh"];
+// NTI-11 follow-up: `render_javascript` asks for the headless render of one site. The runtime refuses it unless the
+// operator turned `render_javascript` on in sitelearn.json (not a window setting) and the render helper is installed.
+const SITES_LEARN_KEYS = [
+  "url", "requested_by", "catdb", "category", "whole_host", "max_pages", "max_depth", "refresh_days", "auto_refresh",
+  "render_javascript",
+];
+
+/** Keys of the runtime's NXDB config patch (crates/nexus-runtime/src/nxdb_routes.rs `ConfigPatch`). */
+const NXDB_CONFIG_KEYS = ["enabled", "auto_bound", "budget_tokens", "stores"];
+/** Keys of one registered NXDB store (`NxdbStore`). */
+const NXDB_STORE_KEYS = ["name", "path", "model"];
+/** Most stores the runtime keeps (`MAX_STORES`). */
+const NXDB_MAX_STORES = 64;
+
+/**
+ * Body of `nxdbConfigSet`: the documented patch keys only; `stores`, when sent, must be a list of at most 64 objects,
+ * each cut down to `name`, `path` and `model` (the same rule as nxdb_config_body in claude-rust core/src/endpoints.rs).
+ * @throws Error("Invalid stores") for any other `stores`.
+ * SECURITY: mass assignment is refused at both ends (CWE-915: here and the runtime's deny_unknown_fields); names,
+ * paths, models and the budget are validated again by the runtime (CWE-20, CWE-22); the action is sensitive.
+ */
+function nxdbConfigBody(b: unknown): Record<string, unknown> {
+  const body = pick(obj(b), NXDB_CONFIG_KEYS);
+  if (body.stores !== undefined) {
+    const list = body.stores;
+    if (!Array.isArray(list) || list.length > NXDB_MAX_STORES || !list.every((e) => e !== null && typeof e === "object" && !Array.isArray(e))) {
+      throw new Error("Invalid stores");
+    }
+    body.stores = list.map((e) => pick(e as Record<string, unknown>, NXDB_STORE_KEYS));
+  }
+  return body;
+}
 
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   health: () => ({ method: "GET", path: "/health" }),
@@ -216,6 +277,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   safeguardsGet: () => ({ method: "GET", path: "/v1/nexus/safeguards" }),
   safeguardsToggle: (b) => ({ method: "POST", path: "/v1/nexus/safeguards/toggle", body: obj(b) }),
   safeguardsProfile: (b) => ({ method: "POST", path: "/v1/nexus/safeguards/profile", body: obj(b) }),
+  mediaSafeguardsGet: () => ({ method: "GET", path: "/v1/nexus/media/safeguards" }),
+  mediaSafeguardsToggle: (b) => ({ method: "POST", path: "/v1/nexus/media/safeguards/toggle", body: mediaToggleBody(b) }),
   governorGet: () => ({ method: "GET", path: "/v1/nexus/governor/config" }),
   governorSet: (b) => ({ method: "POST", path: "/v1/nexus/governor/config", body: obj(b) }),
   // SECURITY: the runtime's evaluate route also accepts `config` (replaces the governor config), and
@@ -451,6 +514,20 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   p2pGatewayKeyUpdate: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/update", body: pick(obj(b), ["id", "monthly_cap", "min_trust"]) }),
   p2pGatewayKeyDelete: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/delete", body: pick(obj(b), ["id"]) }),
   p2pGatewayJoinFile: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/join-file", body: pick(obj(b), ["hours"]) }),
+  p2pAccountStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/account" }),
+  p2pAccountBegin: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/account/begin", body: pick(obj(b), ["home"]) }),
+  p2pAccountCancel: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/account/cancel", body: pick(obj(b), []) }),
+  p2pAccountSignOut: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/account/sign-out", body: pick(obj(b), []) }),
+  p2pAccountSessions: () => ({ method: "GET", path: "/v1/nexus/p2p/control/account/sessions" }),
+  p2pAccountEndSession: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/account/sessions/end", body: pick(obj(b), ["id"]) }),
+  // P2P Files page: names only, one of three runtime-chosen folders. SECURITY: `area` is a REQUIRED closed value and is
+  // refused otherwise (never encoded through, CWE-20, CWE-22); no path from the page can reach the runtime.
+  p2pFilesList: (b) => {
+    const area = obj(b).area;
+    if (area !== "node" && area !== "handout" && area !== "gateway") throw new Error("Invalid area");
+    return { method: "GET", path: `/v1/nexus/p2p/control/files?area=${area}` };
+  },
+  p2pSplitStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/split" }),
   // Phase 10 tool share connector: documented keys only; levels come from the local MCP gateway (CWE-915).
   toolShareStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/tool-share" }),
   toolShareLocalTools: () => ({ method: "GET", path: "/v1/nexus/p2p/control/tool-share/local-tools" }),
@@ -562,6 +639,14 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     };
     return { method: "POST", path: "/v1/nexus/embodb/config", body: { enabled: flag("enabled"), allow_write: flag("allow_write") } };
   },
+  // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b). SECURITY: documented keys only
+  // (CWE-915); the config change is a patch (keys left out keep their saved values) and sensitive (native
+  // confirmation + audit); the preview names a registered store, never a path (CWE-22); the runtime runs `nxdb` in
+  // its read-only helper jail and validates everything again.
+  nxdbConfig: () => ({ method: "GET", path: "/v1/nexus/nxdb/config" }),
+  nxdbConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/config", body: nxdbConfigBody(b) }),
+  nxdbList: () => ({ method: "GET", path: "/v1/nexus/nxdb/list" }),
+  nxdbContext: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/context", body: pick(obj(b), ["store", "question"]) }),
 };
 
 /**

@@ -1,0 +1,13 @@
+
+running 8 tests
+test xii_deep_t4_pty_gpu_copy1 ... ok
+test xii_deep_t4_pty_gpu_copy2 ... ok
+test xii_deep_t4_pty_gpu_copy3 ... ok
+test xii_deep_t4_pty_gpu_copy4 ... ok
+test xii_deep_t4_pty_gpu_copy5 ... ok
+test xii_deep_t4_pty_gpu_copy6 ... ok
+test xii_deep_t4_pty_gpu_copy7 ... ok
+test xii_deep_t4_pty_gpu_copy8 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 13.21s
+

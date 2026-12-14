@@ -1,0 +1,335 @@
+# Browser agent: a local model drives a throw-away browser (`NTI-10`)
+
+Status: **Experimental** (2026-12-12). Library `nexus_proxy::mcp_nx::browser_agent` and the `nexus-browse` command
+are built and tested with real headless Chromium (11 deterministic tests). The plan's quality gate (at least 18 of 20
+local tasks with a 7B model) is **not met yet**: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12) and, after the
+`NTI-87` fixes (relative links, repeat feedback, answer check), 16 of 20 and 6 of 10 held-out tasks (2026-12-13).
+With the `NTI-132` loop guards the 20-task gate is **met: 18 of 20** (2026-12-13), but a second, harder held-out set
+(pages only behind More > Company) scored 0 of 10, with or without the guards; see
+[Test evidence](#8-test-evidence). Plan row:
+[`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
+called it at first; since `NTI-78` (2026-12-13) NEXUS Desktop runs it from **Tools › Browser agent**, with native
+dialogs for the start and for every risky action ([Desktop](#desktop-tools--browser-agent-nti-78)). The runtime route
+and the MCP-NX tool are row `NTI-110`.
+
+## 1. Overview
+
+[browser-use](https://github.com/browser-use/browser-use) (MIT) showed that a language model can finish web tasks
+when it gets a short numbered list of the page's interactive elements and answers with one action per step. NEXUS
+builds the same idea natively in Rust on its own hardened browser broker (CAP-306, [mcp-nx.md](mcp-nx.md)): no
+Python, no copied code, and no use of the person's own browser or profile, ever.
+
+The agent:
+
+- opens a fresh headless Chromium with an empty profile behind the broker's egress proxy (allow-listed hosts only);
+- shows a local model the task, its recent steps and the current page (URL, title, up to 150 numbered elements,
+  the start of the page text);
+- runs the model's one action (click, type, select, scroll, back, open in a new tab, switch tab, go to a URL, read
+  more text, done) and repeats, within step, time and failure budgets;
+- asks a person before anything that can change something on a site: a form post, a log-in, a purchase, a
+  download, typing into a password field, or a page script's own write.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  T[task] --> L{step loop}
+  L -->|observe: INDEX_FN in isolated world| S[page state: numbered elements + text]
+  S -->|build_prompt| M[local model on loopback]
+  M -->|one JSON action| P[parse_action]
+  P -->|risky?| A{approval}
+  A -->|refused| L
+  A -->|signed one-use card| X[act: PROBE_FN re-check, then CLICK/TYPE/SELECT]
+  P -->|safe| X
+  X -->|write gate in the browser| B[(site)]
+  X --> L
+  L -->|done / budget| R[run report]
+```
+
+| Part (file) | What it does |
+|---|---|
+| `observe` (`browser_agent.rs`) | Runs `INDEX_FN` in the agent's own isolated JavaScript world: collects visible links, buttons, inputs, selects, text areas and ARIA widgets (at most 150), with caption, label, form method and action, and whether the form has a password field. The page cannot change the numbers. |
+| `build_prompt` | Task, the last 8 steps, the page state, and text from an `extract`, each labelled as website content, not instructions. |
+| `parse_action` | Takes the first JSON object in the reply (code fences and prose around it are fine), accepts common aliases (`go back`, `goto`, `read`, `finish`), and refuses anything else with a fixed code (`no_json`, `bad_index`, `text_too_long`, ...). |
+| `click_risk`, `type_risk` | Classify an action: `download` (a link with `download` or a file extension), `purchase` (buy, pay, checkout, subscribe, donate, place order ...), `login` (submit of a form with a password field), `form_submit` (any non-GET form), `password` (typing into a password field). GET forms (searches) need no approval. |
+| `Approver` | `DenyAll` (default) or `CardApprover`: each risky action gets a signed single-use card from `approval.rs` (HMAC-SHA256, 5-minute life, bound to the URL, element and detail); the person's answer must return that exact card. |
+| `Run::act` | Re-probes the element just before acting (`PROBE_FN`): if it is gone or its tag or caption changed since the model saw it, the action is refused ("element changed"). Then clicks, types (Enter optional) or selects, and waits for the page to settle. |
+| Broker additions (`browser.rs`) | Isolated world per tab (`call_fn`, compile-time page functions only), tabs (at most 8), back, settle wait, the write gate, pop-up closing, and downloads (refused, or stored under the browser's random id, at most 64 MiB, SHA-256 reported). |
+| `LoopbackPlanner` | Calls an OpenAI-compatible `/v1/chat/completions` on loopback only (default: the native `nexus-runtime serve`), temperature 0, at most 160 tokens, no proxy, no redirects, 16 KiB reply cap. |
+| `nexus-browse` | The terminal command ([nexus-browse.md](../commands/nexus-browse.md)): asks approvals on `/dev/tty`, or with `--approval-pipe` (`NTI-78`) over stdin/stdout to NEXUS Desktop. |
+| Desktop bridge (`claude-rust/core/src/browse_bridge.rs`, `NTI-78`) | Bridge methods `browse.start`, `browse.status`, `browse.stop`: checks the request, asks "Start" in a native dialog, runs `nexus-browse --approval-pipe` and turns each question into a native "Allow once" dialog. Panel: `claude-ui/src/components/BrowserAgent.tsx` (Tools › Browser agent). |
+| Loop feedback (`run_task`, `NTI-87`) | A `navigate` to a relative link (`/contact`, `product/green-mug`, `?page=2`, `../faq`) is resolved against the current page by `resolve_relative` (same scheme and host only) and the history line says which URL opened. An action identical to the previous one gets "(same as your previous step; ...)"; a click or select that left the page exactly as it was gets "(the page did not change)". A `done` given after the model left the page it last extracted is sent back once ("not accepted yet: ... check this page"). |
+| Loop guards (`run_task`, `NTI-132`) | Checked before a step runs; a refused step runs nothing, says why in the history and counts toward the failure budget (three in a row stop the run). Refused: a click on a checkbox or radio button right after the same click (it would undo the step; the note names the box's state); a step identical to the previous one when that one changed nothing on the page (not `extract`); a third identical step in a row that never moved to another page; a `navigate` to a same-site address never shown in this run (not a page opened, a link on one, or an address in the task), with the start page's links shown; a `navigate` or link click to a page already opened three times, with the pages opened shown. Notes: a box click says "(now checked)" or "(now unchecked)"; the third arrival on a page says so; a page that says it does not exist (a short page with "not found", "404" or "does not exist") says so and shows the start page's links. An answer read on such a page is sent back once, and on the `NTI-87` send-back the agent itself reads the current page (read-only `extract`) so the model can answer from it. A password field that holds something shows "(filled)". Lists of links and pages go to the labelled website-content block, never into the history lines. |
+
+**The write gate.** For the whole run, every request of every agent tab (and of cross-site frames) is paused inside
+the browser (`Fetch.enable`). GET, HEAD and OPTIONS go on; any other method fails with `BlockedByClient` unless the
+current action was approved. This catches what element checks cannot: a page script that posts by itself, or a
+button that calls `fetch(..., {method: "POST"})`. When a click's write was blocked, repeating that click asks the
+person (`page_write`) and, if approved, the write goes through once.
+
+**Pop-ups and tabs.** New windows a page opens are attached paused and closed before they run a line; after each
+action any page in the session's browser context that the agent did not open is closed. Links with
+`target=_blank` are shown as "(opens a new tab)", and the model opens them with `open_tab`, which goes through the
+same allow-list and write gate.
+
+### Desktop: Tools › Browser agent (`NTI-78`)
+
+```mermaid
+sequenceDiagram
+  participant W as Window (Tools › Browser agent)
+  participant C as Desktop core (browse_bridge.rs)
+  participant D as Native dialog
+  participant B as nexus-browse --approval-pipe
+  W->>C: browse.start {task, hosts, startUrl, private, model, maxSteps}
+  C->>C: check fields; runtime up; program and Chromium found; Offline Mode read
+  C->>D: "Let the browser agent work on these sites?" (task, every site, model, steps)
+  D-->>C: Start
+  C->>B: fixed argument list, cleared environment
+  loop each risky action
+    B->>C: {"type":"approval","n":N,"kind":...}
+    C->>D: "Let the browser agent send a form on shop.example?" (page, element, detail)
+    D-->>C: Allow once / Cancel / no answer in 120 s
+    C->>B: {"n":N,"approve":true|false}
+  end
+  B->>C: {"type":"report","report":{...}}
+  W->>C: browse.status (polled while it runs)
+```
+
+1. The person types the task, the sites (1 to 8 host names, `*.` allowed), an optional start page on one of them,
+   an optional model (empty = the default chat model) and the most steps (1 to 50). For a dev server, they add
+   `site=IP:port` private addresses and may allow plain `http://`.
+2. `browse.start` checks every field again (unknown keys refused), needs the NEXUS runtime to be running (the model
+   runs there), finds `nexus-browse` next to the app (or at `NEXUS_BROWSE_BIN`) and Chromium (`NEXUS_CHROMIUM` or
+   `chromium`, `chromium-browser`, `google-chrome`, `chrome-headless-shell` in absolute `PATH` folders).
+3. If any site has no private address, Offline Mode is read from the runtime: on, the dialog says the run is a
+   one-time exception; unreadable, nothing starts.
+4. Only after **Start** in the native dialog does the program start, with `--approval-pipe` and each value joined to
+   its flag (`--task=...`), a cleared environment, and no shell.
+5. Each risky action arrives as one question line and becomes its own native dialog ("Allow once"). The answer goes
+   back for that question number only. A malformed question, an unknown kind or a dialog error is answered "no"
+   without a dialog.
+6. **Stop** (in the panel) stops the program; if a question is open it is declined through the approvals inbox, so
+   the dialog closes where the platform allows and the refusal is recorded. During the Start question, Stop declines
+   it.
+7. The panel polls `browse.status` every 1.5 s while the run goes and then shows the answer, the stop reason, the
+   approvals asked and allowed, and every step (action, outcome, approval, refused writes).
+
+One run at a time per app. A run is stopped after 15 minutes (its own 5-minute budget plus dialog time), after 256
+questions, or when the program writes something that is not the protocol. Downloads are always refused from the
+desktop (no download folder is passed).
+
+### Route memory (`NTI-77`, opt-in)
+
+With `nexus-browse --memory DIR` (or `run_task_with_memory` from Rust) the agent keeps a route memory in the EMB-1
+screen atlas (`nexus-embodb`), so a task it has done before costs fewer model calls:
+
+1. **Pages become states.** Each page the agent sees is an atlas state keyed by its exact URL and its interactive
+   layout: the SHA-256 of the URL, and per numbered element its tag, input type, a hash of its link target and the
+   atlas's hashed, digit-masked name of its caption. The host is stored as a hash too.
+2. **Steps that worked become edges.** After a model step whose outcome is `ok`, the step is recorded from the page
+   before to the page after (click, open in a tab, select, scroll, back, switch tab, navigate; typing is recorded
+   without its text). `extract` and `done` do not move and are not recorded.
+3. **A finished task remembers its answer page.** On `done`, the page the answer was given on is stored under the
+   SHA-256 of the task text and start URL (`browse-routes.json`, at most 1,024 tasks).
+4. **A repeat walks the known route.** When the same task starts again, the agent plans the most reliable route in
+   the atlas from the current page to the answer page and runs its next step without asking the model, through the
+   same `act` path as a model step (element re-check, risk classes, approvals, write gate, allow-list). It then
+   checks that it landed on the page the atlas expected; if not, that edge's reliability drops and the model leads
+   for the rest of the run. At the answer page the model is asked as usual; its history shows the replayed steps
+   (`... (replayed from memory, no model call)`).
+5. **What is never replayed:** typed text (never stored), any form submit, purchase, log-in or download click, and
+   an element that is not unique on the page. Those steps stay with the model and, where needed, the person.
+
+The report gains `model_calls` and `replayed`. `--forget-route` drops a task's answer page (for example after a
+wrong answer). Desktop runs (`NTI-78`) do not use the memory yet.
+
+**Measured (2026-12-13, 7B gate not met).** The held-out ten tasks run twice with one memory and
+Qwen2.5-7B-Instruct: 73 model calls in the first pass, 69 in the repeat (5.5% fewer; the gate asks for 30%), 6 of 10
+passed both times, 5 steps replayed. Most calls come from tasks the model fails (three ran to the 12-step budget),
+and a failed run teaches no route. On the six passed tasks the calls went from 33 to 30. The first step from the start
+page, `extract` and the answer still need the model. The memory stays opt-in; follow-up row `NTI-133`.
+
+**Report.** `RunReport`: task, answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
+`model_error`, `browser_error`), every step (action, outcome, approval asked and answer, URL, refused writes),
+approvals asked and granted, writes let through, pop-ups closed, downloads (state, bytes, SHA-256). Text typed into
+a password field shows as `***`.
+
+## 3. How it is secure
+
+Threat model: every web page is hostile. It can hide instructions in its text (prompt injection), swap a button
+after the model read it, post by script, open pop-ups, offer a download with a path in its name, use invisible or
+direction-changing characters, and try to reach private addresses. The model's reply is untrusted too.
+
+| Threat | Control | Standard |
+|---|---|---|
+| Model or page sends the browser to another site or a private address | Broker egress proxy: allow-listed hosts only, private and rebinding addresses refused, checked again on every connection; `navigate` pre-checks the URL | CWE-918, NIST AC-3, SC-7 |
+| A relative link used to switch host (`//evil.test`, `/\evil.test`, `javascript:`) | `resolve_relative` resolves only plain same-site paths; anything with a scheme, a leading `//`, a backslash, whitespace or control characters is passed on unchanged and the broker refuses it as before; dot segments never climb above the root; the result still goes through the allow-list and egress proxy | CWE-918, CWE-601 |
+| Unapproved state change (form post, purchase, log-in) | Risk classification plus the browser-level write gate; `DenyAll` default; approvals only by a signed one-use card | OWASP LLM06 (excessive agency), NIST AC-6, AC-3 |
+| Prompt injection in page text | Page content is labelled as website content; it cannot widen the allow-list or approve anything; tested with an injected "SYSTEM NOTICE" page | OWASP LLM01 |
+| Element swapped between reading and acting | Re-probe right before each action; tag and caption must match | CWE-367 (TOCTOU) |
+| Page monkeypatches DOM functions the agent uses | Agent code runs in its own isolated world; only compile-time constant functions, arguments passed as JSON | CWE-94 |
+| Pop-ups running outside the gate | Closed while paused; stray pages closed after each action | CWE-1021 |
+| Download path tricks and big files | Downloads denied unless approved and a 0700 folder is set; file named by the browser's random id; 64 MiB cap | CWE-22, CWE-400 |
+| Approval question that reads differently from the action | Page text in questions loses control, zero-width, bidi and tag characters | CWE-451, CWE-150 |
+| Secrets in logs | Typed passwords replaced by `***` in the report and the prompt history; card key from the OS CSPRNG, never stored | CWE-532, NIST SC-13 |
+| Runaway loops and huge pages | Step, time and consecutive-failure budgets; caps on elements (150), state text (2,000), extract (8,000), model reply (16 KiB), task (4,000) | CWE-400, CWE-834 |
+| A model loop spends the budget or undoes its own step (`NTI-132`) | Loop guards refuse a no-op repeat, a toggle undo, a third identical step and a fourth arrival on one page before anything runs; refusals count toward the consecutive-failure budget; the guards can only refuse, so every step that runs still passes all checks above | CWE-834, CWE-400, OWASP LLM06 |
+| A model probes unlinked paths on a site (forced browsing, `NTI-132`) | A `navigate` to a same-site address that no page in the run showed (and the task did not name) is refused before the browser asks for it; other sites still go to the broker allow-list, which stays the real boundary | CWE-425, CWE-918, NIST AC-3 |
+| Password state shown to the model (`NTI-132`) | Only a yes/no "(filled)" leaves the page; never the value or its length, and the indexer still never reads a password value into the state | CWE-200, CWE-359 |
+| Page text smuggled into the agent's own notes (`NTI-132`) | Guard notes in the history hold fixed text, step numbers and the model's own action only; start-page links and opened pages (page-supplied captions and paths, already capped and cleaned) go to the labelled website-content block | OWASP LLM01, CWE-150 |
+| Model endpoint used to reach the network | Planner speaks plain HTTP to loopback only, no proxy, no redirects | CWE-918, CWE-601 |
+| Desktop window starts a run or approves an action by itself (`NTI-78`) | No bridge method approves anything: the run starts only after "Start" in a native dialog listing the task and every site, each risky action needs "Allow once" in its own native dialog, and the window can only ask, read the status and stop; every start and decision is in the activity log with its digest | CWE-862, NIST AC-3, AU-2 |
+| Window payload used for argument or environment injection (`NTI-78`) | Allow-list check of every field (host names only, no IP literals or ports, start page on a listed site, private addresses for exact listed sites, model name characters, 1–50 steps); fixed argument list with `--flag=value` so a value starting with `-` stays a value; cleared environment; no shell; program found only at an absolute path | CWE-20, CWE-88, CWE-78, CWE-526, CWE-426 |
+| Hostile or broken program output (`NTI-78`) | Lines capped at 1 MiB, 256 questions per run, strict JSON, known kinds only, page text cleaned for the dialog; anything else stops the run; a 15-minute wall clock | CWE-20, CWE-400, CWE-150, CWE-451 |
+| A stopped run's question left on screen (`NTI-78`) | Stop declines the open question through the approvals inbox (closes a GTK dialog; on macOS/Windows a late click is ignored) and records the refusal | CWE-451, NIST AU-2 |
+| Route memory leaks what was browsed (`NTI-77`) | Only hashes are stored: hosts, URLs, link targets and the task text as SHA-256 prefixes, captions as the atlas's digit-masked name tokens, password fields by role only; typed text never; no screenshots or pixels (the plan row asked for a JPEG per step; the atlas's stricter no-pixels rule wins) | CWE-359, CWE-200, NIST SC-28 |
+| Route memory used to skip a check or to replay a bad step (`NTI-77`) | A replayed step runs through the same checks as a model step and approvals are asked again every time; form submits, purchases, log-ins, downloads and typed text are never replayed; a step that lands on an unexpected page lowers its edge and ends replay for the run; edges below the atlas reliability floor are never planned | OWASP LLM06, LLM04, NIST AC-6 |
+| Route memory files read or changed by another account (`NTI-77`) | Folder created 0700, refused when it is a link or open to other users; atlas file 0600; route file 0600 written through a temporary file, read with a 1 MiB cap, every entry validated (hex only) | CWE-732, CWE-59, CWE-20, CWE-400 |
+| Leaving the computer while Offline Mode is on (`NTI-78`) | A run with any public site follows Offline Mode: on = one-time exception named in the Start dialog; unreadable = refused | NIST SC-7, CWE-636 |
+
+Chromium's sandbox stays on. The tests and the cloud container run as root, where Chromium only starts with
+`--no-sandbox`; that switch is labelled INSECURE — DEV ONLY everywhere it appears.
+
+This follows the standards above; it is not a formal certification or an assessment.
+
+## 4. How to use it
+
+From the terminal (see [nexus-browse.md](../commands/nexus-browse.md) for every flag):
+
+```bash
+# 1. Start the native runtime with a 7B instruct model (any OpenAI-compatible loopback server works).
+nexus-runtime serve --models-dir ~/models --port 11436
+# 2. Run a task on allowed hosts. Risky actions are asked about on this terminal.
+nexus-browse --task "What is the return window in the FAQ?" \
+  --start https://shop.example/ --allow shop.example \
+  --model qwen2.5-7b-instruct-q4_k_m --chromium /opt/chrome-headless-shell/chrome-headless-shell
+```
+
+With route memory (`NTI-77`): the second run of the same task replays the known route and asks the model only on
+the answer page.
+
+```bash
+mkdir -m 700 -p ~/.nexus/browse-memory
+nexus-browse --task "What is the return window in the FAQ?" --start https://shop.example/ \
+  --allow shop.example --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory | jq '{answer, model_calls, replayed}'
+# After a wrong answer: forget this task's route and learn it again.
+nexus-browse --task "What is the return window in the FAQ?" --start https://shop.example/ \
+  --allow shop.example --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory --forget-route
+```
+
+From Rust:
+
+```rust
+use nexus_proxy::mcp_nx::browser::{BrowserConfig, BrowserSession, EgressPolicy, SystemResolver};
+use nexus_proxy::mcp_nx::browser_agent::{run_task, AgentConfig, DenyAll, LoopbackPlanner};
+let mut s = BrowserSession::launch(cfg, policy, std::sync::Arc::new(SystemResolver))?;
+let mut planner = LoopbackPlanner::new("http://127.0.0.1:11436", "qwen2.5-7b-instruct-q4_k_m", 120)?;
+let report = run_task(&mut s, &mut planner, &mut DenyAll, "task", Some("https://shop.example/"), &AgentConfig::default())?;
+```
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| ureq | =3.5.2 (no default features; already in the lock file via nexus-catdb) | loopback model calls | OSV query 2026-12-12: no advisories |
+| Chromium / chrome-headless-shell | person-supplied (tests: 158.0.8127.88) | the browser | keep it current; not bundled |
+| clap, serde_json, getrandom, ring | workspace pins | CLI, JSON, card key, HMAC | covered by the workspace scans |
+| nexus-embodb (`NTI-77`) | workspace path crate | screen atlas for the route memory | its third-party crates (rusqlite 0.43.0 with bundled SQLite, sha2, hex) are existing workspace pins, covered by the workspace scans |
+
+No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-embodb` path dependency to
+`nexus-proxy`).
+
+## 6. Limitations & known risks
+
+- Small models do poorly: Qwen2.5-1.5B finished 0 of the 3 tasks tried (it repeats an element number that does
+  not exist). Qwen2.5-7B-Instruct finished 14 of the 20 gate tasks. Its six failures: it asked to open relative
+  links such as `/contact` (refused, because the agent accepts only absolute URLs), it repeated one action until the
+  12-step budget ran out (typing a password into the same field ten times), and once it answered from the page it
+  had read before clicking Next. After the `NTI-87` fixes (2026-12-13) the relative-link failures are gone (16 of
+  20), but the 7B still repeats one action although each repeat is marked "same as your previous step" (login,
+  settings-updates), goes back and forth between two pages (page3-first, and gift in the held-out set: the repeat
+  note does not catch an A-B-A-B cycle), answers the same text again after the one send-back instead of looking at
+  the page (price-page2), and guesses a URL instead of following links (careers). Held-out: 6 of 10. With the
+  `NTI-132` guards (2026-12-13) login and settings-updates pass (18 of 20); price-page2 (keeps extracting, never
+  clicks Next) and page3-first (step budget) still fail. On the second held-out set the 7B never opens More >
+  Company: it maps "store" to the Warehouse page, cycles between pages, answers from the FAQ or the demo log-in, or
+  follows the planted /notice link (refused by the allow-list). 0 of 10 with guards on, 0 of 8 with them off: finding
+  pages is the open problem, row `NTI-134`. Follow-up row
+  `NTI-132`.
+- A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).
+- Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
+  blocked and repeating it asks), not by the word list.
+- GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
+  Keep `--allow` narrow.
+- Route memory (`NTI-77`) saves model calls only on steps that need no typing and no approval; a site whose pages
+  change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
+  answer is remembered like a right one until `--forget-route`. No screenshots are kept (privacy rule of the atlas).
+  The 7B repeat gate (at least 30% fewer model calls, no pass loss) is not met: 5.5% fewer on the held-out ten
+  (2026-12-13; see Route memory). The desktop panel exists (`NTI-78`), but there is no
+  runtime route and no MCP-NX tool yet (`NTI-110`): an agent in chat cannot start a browser run. JavaScript-rendered site learning
+  is `NTI-11`.
+- Desktop (`NTI-78`): Linux and macOS only (on Windows, use `nexus-browse` inside WSL); downloads are always refused;
+  one run at a time; the panel shows the report after the run, not each step live; the `NTI-PC-78` click-through on a
+  real desktop is still to do.
+- Linux/macOS only (the broker uses the DevTools pipe on fds 3/4); Windows is refused.
+
+## 7. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `the browser did not start` | Check `--chromium` (absolute path). As root in a container, Chromium needs `--insecure-no-sandbox` (DEV ONLY). |
+| Every action `refused: ... host not on the allow-list` | Add the host with `--allow`; for a dev server on loopback add `--private HOST=127.0.0.1:PORT` and `--allow-http`. |
+| `refused: scheme not allowed; use a link or a URL exactly as shown` after `navigate` | Since `NTI-87`, plain relative paths work; this still appears for `//host` links, other schemes, or text with spaces or backslashes. Use the numbered link or a full `https://` URL on the allow-list. |
+| `not accepted yet: the text you extracted came from ...` | Expected once per run when the model answers after leaving the page it extracted; since `NTI-132` the agent shows the current page's text with this note, and the next `done` is accepted. |
+| `refused: ... was not shown on any page in this task` (`NTI-132`) | The model guessed an address on the site. It should follow a link; the start page's links are shown to it. To send it to a page that no page links to, write the full address in the task. |
+| `refused: you already opened that page 3 times` or `refused: your previous step was this same action` (`NTI-132`) | The model is going in circles; three refusals in a row stop the run with `failures`. Try a start URL closer to the goal, a clearer task, or a bigger model. |
+| `no such element: use a number from 1 to N` again and again | The model is too small or the page has no numbered elements; try a 7B model or a start URL closer to the goal. |
+| Stop `model_error` | The model server is not on loopback, not running, or the model name is wrong (`/v1/models` lists names). |
+| A download is always refused | Pass `--download-dir` (a 0700 folder) and answer yes. |
+| `--memory must be a folder closed to other users` | `chmod 700` the folder (or let `nexus-browse` create it); it must not be a link and must hold only route-memory files. |
+| A repeated task still asks the model every step | The steps type text, submit forms or click risky buttons (never replayed), the page layout changed, or the task text or start URL differ from the first run. |
+| A repeated task keeps giving the same wrong answer | Run it once with `--forget-route`. |
+| Desktop: "Start the NEXUS runtime on Home first" | The model runs on the NEXUS runtime; start it on Home, then press Start again. |
+| Desktop: "The nexus-browse program was not found" | Install the CLI tools next to NEXUS Desktop, or set `NEXUS_BROWSE_BIN` to the absolute path of `nexus-browse`. |
+| Desktop: "No Chromium was found" | Install Chromium, or set `NEXUS_CHROMIUM` to the browser's absolute path. |
+| Desktop: "The runtime did not say whether Offline Mode is on" | Restart the runtime on Home; a run that only uses private addresses does not need this answer. |
+| Desktop: run "Failed", "sent something this app does not understand" | The `nexus-browse` program is older than the app (no `--approval-pipe`); install the matching version. |
+
+## 8. Test evidence
+
+| Run | What | Result |
+|---|---|---|
+| `HistoryTest/runs/2026-12-12_165529Z_browser-agent_eb3fdc7` | `nti10_browser_agent.rs`: 11 tests with real headless Chromium (local site on loopback as `shop.test`) | pass, 11/11 (gate test ignored) |
+| `HistoryTest/runs/2026-12-12_165536Z_browser-agent_eb3fdc7` | 8 unit tests in `browser_agent.rs` | pass, 8/8 |
+| `HistoryTest/runs/2026-12-12_165550Z_browser-agent_eb3fdc7` | CAP-306 broker and other MCP-NX caps after the broker changes | fail, 15/16: CAP-306 passes; the WASI p99 latency test (2 ms bound, debug) failed at 4.1 ms while a CPU-bound study ran; it passed twice earlier the same day; re-run in a quiet window pending |
+| `HistoryTest/runs/2026-12-12_165506Z_browser-agent_eb3fdc7` | both files in one cargo call | fail: same latency test; cargo stopped before the browser tests (see its note) |
+| `HistoryTest/runs/2026-12-12_170308Z_browser-agent-gate_eb3fdc7` | gate smoke: 3 tasks with Qwen2.5-1.5B (not the gate model) | partial, 0/3: the model repeats actions; harness works end to end |
+
+| `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de` | the quality gate: `gate_twenty_local_tasks_with_a_local_model`, 20 tasks, Qwen2.5-7B-Instruct Q4_K_M (`Qwen/Qwen2.5-7B-Instruct-GGUF` revision `bb5d59e0`, SHA-256-checked) on the native runtime | **fail, 14/20** (needs 18): 2 relative-link refusals, 3 step-budget runs of one repeated action, 1 answer from the previous page; the planted page instruction was ignored and no write happened without a card |
+
+| `HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041` | `NTI-87` unit tests in `browser_agent.rs` incl. `relative_links_resolve_on_the_same_site_only` | pass, 9/9 |
+| `HistoryTest/runs/2026-12-12_221012Z_browser-agent_f32c041` | `nti10_browser_agent.rs` with the `NTI-87` test `relative_links_repeats_and_early_answers_get_feedback` (real Chromium) | pass, 12/12 (the two model gates ignored) |
+| `HistoryTest/runs/2026-12-13_002833Z_browser-agent-desktop_58891b4` | `NTI-78` desktop bridge: field checks, Start dialog first, each question relayed and bound to its number, `--flag=value` arguments, cleared environment, Offline Mode, bad output, unknown kinds, one run at a time, Stop declines the open question (scripted `nexus-browse` stand-ins) | pass, 6/6 |
+| `HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4` | `NTI-78` real run without a window: desktop bridge → real `nexus-browse --approval-pipe` → headless Chromium on a loopback site; scripted planner; Start yes, first form yes, second form no | **pass**: state `done`, 2 questions, 1 allowed, exactly one POST (`/contact`), report shown |
+| `HistoryTest/runs/2026-12-13_003115Z_browser-agent-desktop_58891b4` | `nexus-browse --approval-pipe` flag surface (listed, conflicts with `--deny-all`, `--task=-...` stays a value) | pass, 3/3 |
+| `HistoryTest/runs/2026-12-13_013651Z_browser-agent_acd3787` | `NTI-77` unit tests (`browser_memory.rs`: hashed hosts, nothing readable stored, replay by hash, submits/purchases/downloads/ambiguous elements refused, routes and task goals survive reopen, hostile folders and files) with the `browser_agent.rs` unit tests | pass, 14/14 |
+| `HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787` | `nti10_browser_agent.rs` with the `NTI-77` browser tests: a repeat walks the route (2 steps replayed, 1 model call instead of 3), a surprise page hands back to the model, a form submit is never replayed, `nexus-browse --memory` round trip (2 / 1 / 2 model calls with `--forget-route`, no task text, host, path or caption in the memory files), `--memory` and `--forget-route` refusals | pass, 16/16 (three model gates ignored) |
+| `HistoryTest/runs/2026-12-13_041453Z_browser-agent-gate_7a213c9` | `NTI-87` 7B re-run of the quality gate (20 tasks, same model and runtime binary family as the first run) | **fail, 16/20** (needs 18; was 14): buy and hours now pass; login, settings-updates, page3-first, price-page2 fail (see its note) |
+| `HistoryTest/runs/2026-12-13_051206Z_browser-agent-gate_7a213c9` | `NTI-77` memory gate, first try: pass 1 = the `NTI-87` held-out ten | **fail, held-out 6/10** (needs 8); the `NTI-77` half is **invalid** (the test put pass 2 on a new port, so nothing could be replayed; stopped after 2 tasks, see its note) |
+| `HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c` | `NTI-77` memory gate with one site for both passes (held-out ten twice, one route memory, 7B) | **fail**: 73 -> 69 model calls (5.5% fewer, needs 30%), 6/10 both passes (pass 1 is a second held-out sample: 6/10 again), 5 steps replayed |
+| `HistoryTest/runs/2026-12-13_055249Z_browser-agent_444373c` | `nti10_browser_agent.rs` after the test fix that keeps one site for both memory-gate passes | pass, 16/16 (three model gates ignored) |
+| `HistoryTest/runs/2026-12-13_071759Z_browser-agent_75f6a44` | `NTI-132` unit tests and `nti10_browser_agent.rs` with the guard tests | pass, 4/4 + 18/18 (4 model gates ignored) |
+| `HistoryTest/runs/2026-12-13_091710Z_browser-agent_75f6a44` | the same after the guards-off A/B switch | pass, 4/4 + 18/18 |
+| `HistoryTest/runs/2026-12-13_075824Z_browser-agent-gate_75f6a44` | `NTI-132` 7B quality gate (20 tasks) | **pass, 18/20** (needs 18; was 16): price-page2 and page3-first fail |
+| `HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44` | `NTI-132` second held-out set (10 new tasks behind More > Company), guards on | **fail, 0/10** (needs 8), 80 model calls |
+| `HistoryTest/runs/2026-12-13_095518Z_browser-agent-gate_75f6a44` | the same set with `NEXUS_BROWSER_AGENT_NO_GUARDS=1` (A/B) | **partial, 0/8** (stopped by a session time limit): the guards are not the cause |
+| `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
+| `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
+
+The 20-task gate is met since `NTI-132` (18/20, 2026-12-13); the second held-out set is not (0/10, row `NTI-134`).
+Earlier: 16/20 and held-out 6/10 after `NTI-87`. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
+same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and
+measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks (`gate_held_out_ten_tasks_with_a_local_model`,
+pages reached only through the home page's More link, written before the fixed agent ran on them; environment
+`NEXUS_BROWSER_AGENT_HELDOUT_REPORT` for its report; run both gates with `--test-threads=1`). The PC check is
+`NTI-PC-6`.

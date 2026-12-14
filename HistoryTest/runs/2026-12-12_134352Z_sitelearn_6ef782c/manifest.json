@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0860601ab325b5fab50e9186ba28070fcd2367650e59926f5806077d2ebeb5ee",
+   "size": 1941
+  },
+  "command.txt": {
+   "sha256": "eb26f07b33d06ff5507e786333caed929302dbd54395bf119ceef96eafd4ff3f",
+   "size": 1555
+  },
+  "environment.md": {
+   "sha256": "8c94d990bdc19f8f19ab593b4b1eaedb79c050434c85057102290103893f911c",
+   "size": 130
+  },
+  "logs/sl.txt": {
+   "sha256": "e2de7e21ce3dc9754a703b5946bfc8f59097c646af9e069d08aa8773199a792e",
+   "size": 5891
+  },
+  "results/pages-github.json": {
+   "sha256": "e701a30c2e08f04e8b6bfea34aa983ea5b55252aaca47e7ddb1d1c09f22e7231",
+   "size": 11517
+  },
+  "results/summary.txt": {
+   "sha256": "6e127b713d3b7c850658681f51696c6547cc239064f69e5ec4fe6ea715e32503",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f288ee3b744db7c7a7a83ba0e5430c94174e892050e8f31d31afa581068487f",
+  "run_id": "2026-12-12_134351Z_proxy_7f2411c"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:43:52Z",
+  "commit": "6ef782c81",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:43:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134352Z_sitelearn_6ef782c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SL-PC-2 and SL-PC-4: live GitHub repository and own-network refusal",
+  "verdict": "pass",
+  "verdict_reason": "Both checks met their pass conditions apart from the router log."
+ },
+ "schema": 1
+}

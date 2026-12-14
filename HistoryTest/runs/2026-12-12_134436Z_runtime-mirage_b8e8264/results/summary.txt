@@ -1,0 +1,11 @@
+id: 2026-12-12_134436Z_runtime-mirage_b8e8264
+verdict: partial
+verdict_reason: All native route checks pass; the official half is open.
+passed: 9
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b8e8264d7
+machine: pc

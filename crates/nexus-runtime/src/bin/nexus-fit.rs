@@ -272,6 +272,19 @@ fn card_main(args: &[String], kind: &str) -> i32 {
                 }
             }
             let p_ids = prompt_ids.unwrap_or_default();
+            // RTM-6 (PRC-45b): optional measured width costs and batch width, taken with the same settings as the
+            // bench runs. Loads the model in this process (CPU only).
+            let (width_cost_us, batch_width) = if args.iter().any(|a| a == "--measure-widths") {
+                match measure_widths(p, args) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return 1;
+                    }
+                }
+            } else {
+                (Vec::new(), None)
+            };
             CardBody::Measured(MeasuredCard {
                 machine_id: machine.machine_id,
                 model_sha256: hash,
@@ -293,6 +306,8 @@ fn card_main(args: &[String], kind: &str) -> i32 {
                 tokens_sha256: fit_card::token_ids_sha256(&first_tokens.unwrap_or_default()),
                 rss_peak_bytes: None,
                 quality_milli: None,
+                width_cost_us,
+                batch_width,
             })
         }
         _ => {
@@ -322,8 +337,144 @@ fn card_main(args: &[String], kind: &str) -> i32 {
     0
 }
 
+/// Parses `--max-batch N` (1..=64, default 16).
+fn max_batch_arg(args: &[String]) -> Result<usize, String> {
+    match opt(args, "--max-batch") {
+        None => Ok(16),
+        Some(v) => v
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=nexus_runtime::batch_width::MAX_BATCH_SEARCH).contains(n))
+            .ok_or_else(|| "--max-batch must be 1..=64".to_string()),
+    }
+}
+
+/// RTM-6 (PRC-45b): loads `model` and measures c(W) for W = 1..=8 and the batch width by Fibonacci search.
+///
+/// # Security
+/// CPU-only forward passes on synthetic token ids; widths and repetitions bounded by `batch_width` (CWE-400).
+fn measure_widths(model: &std::path::Path, args: &[String]) -> Result<(Vec<u64>, Option<u64>), String> {
+    let max_b = max_batch_arg(args)?;
+    let engine = nexus_runtime::NexusEngine::load(model, None).map_err(|e| format!("cannot load model: {e}"))?;
+    let costs = nexus_runtime::batch_width::measure_width_costs(&engine, 8, 5).map_err(|e| e.to_string())?;
+    let choice = nexus_runtime::batch_width::choose_batch_width(&engine, max_b, 5).map_err(|e| e.to_string())?;
+    Ok((costs, Some(choice.width as u64)))
+}
+
+/// `nexus-fit --batch-width --model F [--max-batch N] [--exhaustive] [--json]`: measures decode throughput at the widths a
+/// Fibonacci search picks and prints the best batch width for parallel chats (NEXUS_BATCH_MAX_RUNNING).
+fn batch_width_main(args: &[String]) -> i32 {
+    let Some(model) = opt(args, "--model") else {
+        eprintln!("--batch-width needs --model FILE");
+        return 2;
+    };
+    let max_b = match max_batch_arg(args) {
+        Ok(n) => n,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
+    };
+    let engine = match nexus_runtime::NexusEngine::load(model, None) {
+        Ok(e) => e,
+        Err(e) => {
+            eprintln!("cannot load model: {e}");
+            return 1;
+        }
+    };
+    let costs = match nexus_runtime::batch_width::measure_width_costs(&engine, 8, 5) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("{e}");
+            return 1;
+        }
+    };
+    let choice = match nexus_runtime::batch_width::choose_batch_width(&engine, max_b, 5) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("{e}");
+            return 1;
+        }
+    };
+    let mut steps = choice.measured_step_us.clone();
+    steps.sort_unstable();
+    // `--exhaustive`: also measure every width 1..=max (evidence that the search lands at or near the best).
+    let mut sweep: Vec<(usize, u64)> = Vec::new();
+    if args.iter().any(|a| a == "--exhaustive") {
+        for b in 1..=max_b {
+            match nexus_runtime::batch_width::measure_batch_step_us(&engine, b, 5) {
+                Ok(us) => sweep.push((b, us)),
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 1;
+                }
+            }
+        }
+    }
+    let tok_s = |b: usize, us: u64| (b as f64) * 1e6 / (us as f64);
+    let sweep_best = sweep
+        .iter()
+        .map(|&(b, us)| (b, tok_s(b, us)))
+        .fold(None::<(usize, f64)>, |a, (b, t)| match a {
+            Some((_, at)) if at >= t => a,
+            _ => Some((b, t)),
+        });
+    if args.iter().any(|a| a == "--json") {
+        let v = serde_json::json!({
+            "batch_width": choice.width,
+            "env": format!("NEXUS_BATCH_MAX_RUNNING={}", choice.width),
+            "width_cost_us": costs,
+            "batch_step_us": steps.iter().map(|(b, us)| serde_json::json!({
+                "batch": b, "step_us": us, "tok_s": tok_s(*b, *us)
+            })).collect::<Vec<_>>(),
+            "exhaustive_step_us": sweep.iter().map(|(b, us)| serde_json::json!({
+                "batch": b, "step_us": us, "tok_s": tok_s(*b, *us)
+            })).collect::<Vec<_>>(),
+            "exhaustive_best": sweep_best.map(|(b, t)| serde_json::json!({"batch": b, "tok_s": t})),
+        });
+        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+    } else {
+        println!("width cost c(W), one sequence (us): {:?}", &costs[1..]);
+        for (b, us) in &steps {
+            println!("batch {b:>2}: step {us:>8} us, {:>8.1} tok/s", (*b as f64) * 1e6 / (*us as f64));
+        }
+        println!("best batch width: {} (NEXUS_BATCH_MAX_RUNNING={})", choice.width, choice.width);
+        if let Some((b, t)) = sweep_best {
+            let picked = sweep.iter().find(|(w, _)| *w == choice.width).map(|&(w, us)| tok_s(w, us)).unwrap_or(0.0);
+            println!("exhaustive best: batch {b} at {t:.1} tok/s; the search pick measures {picked:.1} tok/s in the sweep ({:.1} %)", 100.0 * picked / t);
+        }
+    }
+    0
+}
+
 /// `nexus-fit --verify-card FILE`: structure + signature check. Exit 0 valid, 1 invalid.
 fn verify_card_main(path: &str) -> i32 {
+    // RTM-4: an `.nxm` v2 file is checked for its embedded model card (SEG 0 `fit_card`), by content, not name.
+    let mut magic = [0u8; 8];
+    let is_nxm = std::fs::File::open(path)
+        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
+        .is_ok()
+        && magic == nexus_ollama::NXM_V2_MAGIC;
+    if is_nxm {
+        return match nexus_runtime::fit_card::nxm_model_card(std::path::Path::new(path)) {
+            Ok(Some((card, key))) => {
+                println!(
+                    "valid {} card embedded in .nxm, {}",
+                    card.kind(),
+                    key.map(|k| format!("signed by key {k}")).unwrap_or_else(|| "unsigned".into())
+                );
+                0
+            }
+            Ok(None) => {
+                eprintln!("no fit card embedded in this .nxm");
+                1
+            }
+            Err(e) => {
+                eprintln!("invalid card: {e}");
+                1
+            }
+        };
+    }
     let bytes = match std::fs::metadata(path) {
         Ok(m) if m.len() <= nexus_runtime::fit_card::MAX_CARD_BYTES as u64 => {
             std::fs::read(path).unwrap_or_default()
@@ -742,7 +893,8 @@ fn usage() -> ! {
                 nexus-fit --kernel-pick [--threads N] [--json]\n\
                 nexus-fit --hardware\n\
                 nexus-fit --card machine|model|measured [--model F] [--bench R.json]... [--hash file|header]\n\
-                          [--setting K=V]... [--commit SHA] [--sign] [--out FILE]\n\
+                          [--setting K=V]... [--commit SHA] [--measure-widths [--max-batch N]] [--sign] [--out FILE]\n\
+                nexus-fit --batch-width --model F [--max-batch N] [--exhaustive] [--json]\n\
                 nexus-fit --verify-card FILE\n\
                 nexus-fit --recommend --with-card F... [--quality Q] [--speed S] [--memory M]\n\
                           [--floor-tps X] [--ram-gb G] [--plan-baseline SHA [--pairs N]]\n\
@@ -770,6 +922,10 @@ fn main() {
     }
     if let Some(p) = opt(&args, "--verify-card") {
         std::process::exit(verify_card_main(p));
+    }
+    // RTM-6 (PRC-45b): batch width for parallel chats from measured throughput.
+    if args.iter().any(|a| a == "--batch-width") {
+        std::process::exit(batch_width_main(&args));
     }
     // RTM-3 + AR-19: predict-then-confirm recommender over verified fit cards.
     if args.iter().any(|a| a == "--auto") {

@@ -1,0 +1,14 @@
+[
+ {"id": "def-parse_retry_after", "kind": "definition", "symbol": "parse_retry_after", "q": "Where is parse_retry_after defined and what is its signature?", "facts": ["upstream.rs", "fn parse_retry_after(v: Option<&str>) -> u64"]},
+ {"id": "def-plan_ctx", "kind": "definition", "symbol": "plan_ctx", "q": "What arguments does plan_ctx take?", "facts": ["ollama.rs", "prompt_tokens: u64", "loaded_ctx: Option<u32>"]},
+ {"id": "def-cap_output_tokens", "kind": "definition", "symbol": "cap_output_tokens", "q": "Which request fields does cap_output_tokens trim?", "facts": ["max_completion_tokens", "max_tokens"]},
+ {"id": "type-Settings", "kind": "type", "symbol": "Settings", "q": "Which cooldown and timeout settings does Settings hold?", "facts": ["cooldown_max_s", "cooldown_default_s", "load_timeout_s"]},
+ {"id": "type-CtxPlan", "kind": "type", "symbol": "CtxPlan", "q": "What variants does CtxPlan have?", "facts": ["Fit {", "TooBig {"]},
+ {"id": "callers-demote_cooling", "kind": "callers", "symbol": "demote_cooling", "def_file": "server.rs", "q": "Which function calls demote_cooling?", "facts": ["dispatch"]},
+ {"id": "callers-preload", "kind": "callers", "symbol": "preload", "def_file": "ollama.rs", "q": "Which functions call ollama::preload?", "facts": ["run_bench", "keeper_tick", "attempt"]},
+ {"id": "callers-cap_output_tokens", "kind": "callers", "symbol": "cap_output_tokens", "def_file": "upstream.rs", "q": "Which function calls cap_output_tokens outside tests?", "facts": ["open"]},
+ {"id": "callers-responses_to_internal", "kind": "callers", "symbol": "responses_to_internal", "def_file": "responses.rs", "q": "Which handler calls responses_to_internal?", "facts": ["responses_api"]},
+ {"id": "callers-check_base_url", "kind": "callers", "symbol": "check_base_url", "def_file": "config.rs", "q": "Which function validates provider URLs with check_base_url?", "facts": ["validate"]},
+ {"id": "outline-responses", "kind": "outline", "symbol": "", "file": "responses.rs", "q": "What are the main items of responses.rs?", "facts": ["ResponsesEncoder", "collected_to_response", "responses_to_internal"]},
+ {"id": "route-responses", "kind": "route", "symbol": "\"/v1/responses\"", "handler": "responses_api", "q": "Which handler serves /v1/responses?", "facts": ["/v1/responses", "responses_api"]}
+]

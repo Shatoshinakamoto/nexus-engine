@@ -172,6 +172,15 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             ),
         }
     }
+    // SECURITY: the model library folder decides where model downloads and imports are written and which files the
+    // runtime lists and loads, so choosing one is confirmed like the engine state file (CWE-73, NIST CM-5); going
+    // back to the default only takes that away.
+    if prev.model_library_dir != next.model_library_dir {
+        match &next.model_library_dir {
+            None => add("modelLibraryDir".into(), "Model downloads: back to the default folder".into(), false),
+            Some(path) => add("modelLibraryDir".into(), format!("Model downloads folder: {path}"), true),
+        }
+    }
     if prev.setup_done != next.setup_done {
         let label = if next.setup_done {
             "First-run setup finished"
@@ -269,6 +278,36 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             b < a,
         );
     }
+    // NTI-86: "Ask me first". Turning it on adds a per-call native approval; turning it off for a tool that stays
+    // allowed lets that tool run without one, so it is confirmed (CWE-269, NIST AC-3).
+    let asks: Vec<&str> = next
+        .mcp
+        .approval_tools
+        .iter()
+        .filter(|t| !prev.mcp.approval_tools.contains(t))
+        .map(String::as_str)
+        .collect();
+    let stops: Vec<&str> = prev
+        .mcp
+        .approval_tools
+        .iter()
+        .filter(|t| next.mcp.allowed_tools.contains(t) && !next.mcp.approval_tools.contains(t))
+        .map(String::as_str)
+        .collect();
+    if !asks.is_empty() {
+        add(
+            "mcp.approvalTools".into(),
+            format!("Ask before each call: {}", asks.join(", ")),
+            false,
+        );
+    }
+    if !stops.is_empty() {
+        add(
+            "mcp.approvalTools".into(),
+            format!("No longer asks before each call: {}", stops.join(", ")),
+            true,
+        );
+    }
 
     if prev.model_roots != next.model_roots {
         let shown = if next.model_roots.is_empty() {
@@ -341,6 +380,10 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             format!("Update checks {state}"),
             false,
         );
+    }
+    if prev.privacy.allow_mature_models != next.privacy.allow_mature_models {
+        let state = if next.privacy.allow_mature_models { "shown" } else { "hidden" };
+        add("privacy.allowMatureModels".into(), format!("Mature (18+) models {state}"), false);
     }
     if prev.appearance.theme != next.appearance.theme {
         add(

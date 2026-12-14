@@ -1,0 +1,7 @@
+ok   teach report.pdf (rc=0) -> source report.pdf, format pdf
+ok   teach report.docx --source coop-report.docx (rc=0)
+ok   context answers 'forty two active members' with a file citation
+ok   no helper -> refused converter_not_found (rc=1)
+ok   relative NEXUS_DOCCONV_BIN ignored -> converter_not_found (rc=1)
+ok   corrupt .docx -> document_not_converted (rc=1)
+checks failed: 0

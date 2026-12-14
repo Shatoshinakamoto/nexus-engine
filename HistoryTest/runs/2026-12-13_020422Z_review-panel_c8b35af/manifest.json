@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "88bd46ab9725aefde5f0eef8c876265bbbb1a81bb996df24bf3b0d4587b497f3",
+   "size": 2659
+  },
+  "artifacts/run2/answers.jsonl": {
+   "sha256": "cc37a5cbe625bc4ee1df4617bb96e8c6b6537afb8cbed3343fc213ac8e6eff28",
+   "size": 272849
+  },
+  "artifacts/run2/build_summary.json": {
+   "sha256": "6270483f6c48cc03773d725824b5e52957fa45420b0e499e26e18f3dab6ad56b",
+   "size": 3755
+  },
+  "artifacts/run2/items.jsonl": {
+   "sha256": "138a8944d7e84128ef72191647671baea8e9aa4c63f22e6d9eb01aa7376618f9",
+   "size": 77982
+  },
+  "artifacts/run2/score.json": {
+   "sha256": "99d4db581e26337e699712a6ebe4788b987b0c18a89db812559ccaf8d3e2f80f",
+   "size": 7944
+  },
+  "artifacts/run2/score.md": {
+   "sha256": "d52aa7b13193aef86ee96b09dd29a4b0859860a87b855a8b364624e2e8d28cbe",
+   "size": 1497
+  },
+  "command.txt": {
+   "sha256": "72114cbddc9290df793716ee3d0dd9e2f40b589c79c3e859c50b9bbe9eb76753",
+   "size": 1162
+  },
+  "environment.md": {
+   "sha256": "ab5c079b461e35fc36e4c7d69593af078c0a8edd94b3f8e22af1e5597a1b202f",
+   "size": 329
+  },
+  "logs/output.log": {
+   "sha256": "5b77f5d9a92ccd166cd18915f7ddcf9d3b2f2f3064ff59898993740ccdf55039",
+   "size": 19368
+  },
+  "results/summary.txt": {
+   "sha256": "d2f60017eb39fcb92e34032a616562708ee94c6f5a3b7b8e9c671e6640990334",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95d4310acb4816894e44a9a87592595a17e14eb1d96d2a341beac27937ff2a23",
+  "run_id": "2026-12-13_020324Z_pq-sign-runtime_8050619"
+ },
+ "run": {
+  "area": "review-panel",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c8b35af5",
+  "count_unit": "",
+  "date_utc": "2026-12-13T02:04:22Z",
+  "dirty": false,
+  "duration_s": 6032.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "9f1508a8",
+  "id": "2026-12-13_020422Z_review-panel_c8b35af",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-80 review-panel study",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-80 (resume): the 176 calls lost to the OOM kill, incl. all of arm (c) panel + second model",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

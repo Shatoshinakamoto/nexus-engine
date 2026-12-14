@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4eacb9430e2e6df9abf405d034fd0a16331ae6bec84d3a1d3dea6940d30098a9",
+   "size": 1884
+  },
+  "command.txt": {
+   "sha256": "19801f4354271dcd7e55ec2ceda49625ce3794730d264f5cdca2970e1ec9916c",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "00202e62aa18888d5e4e1501147972ac37ac3842e8b549a9fc5968a27f0f887d",
+   "size": 227
+  },
+  "logs/output.log": {
+   "sha256": "4106109540db8c4c7867810097bdff775bac91917ee93154b6bacc300880845b",
+   "size": 392
+  },
+  "results/summary.txt": {
+   "sha256": "1533ef7178695fbe64cb87880bfe1ddca3eda9ff2ed5ccbe69f764ff333d513b",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "148e7d28f47135e138d885571e35da0ca9f266d38859dafc194b3f979ea57b5e",
+  "run_id": "2026-12-12_212159Z_command-risk_7b4eba4"
+ },
+ "run": {
+  "area": "fast-anything-mcp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9d3d124931486abfd5aa5e32c4176841e6d2b71e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:32:25Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_213225Z_fast-anything-mcp_9d3d124",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Integrate fast-anything into NEXUS",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-42 gate: fast-anything MCP from the catalog behind the real gateway; fast_enable held for approval",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

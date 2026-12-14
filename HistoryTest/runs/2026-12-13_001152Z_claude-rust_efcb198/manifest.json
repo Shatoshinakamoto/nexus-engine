@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "156ce789f61181aeee9cf4aa220882905f48a8871afc601de28a7b8fc7c7c8fd",
+   "size": 1436
+  },
+  "command.txt": {
+   "sha256": "50dba01cd4b6eb10ec2f1815bcef22a3c9f875a52f6dbc61ad0f178b7ace4c01",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "18f95c5bfa1d84526f141797b63d781de87f9765a5685cb94678004c5fe16b6a",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "5a24b300d1d7d964d749a534f3292b658471ec885b1e2401ddfa4e30ae9fd21c",
+   "size": 992
+  },
+  "results/summary.txt": {
+   "sha256": "f16a466fd74e31afc6338094bd7ab150fb905744a304fbf26a1a7efb436edf2f",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "80c7f83545ba4936182be75c7cecd1e4d9634c77753d68412bfb1eb649d40bd3",
+  "run_id": "2026-12-13_001020Z_claude-rust_efcb198"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "efcb198dd1429aec067e762ab450779feca3144d",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:11:52Z",
+  "dirty": true,
+  "duration_s": 39.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_001152Z_claude-rust_efcb198",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI verification rows",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

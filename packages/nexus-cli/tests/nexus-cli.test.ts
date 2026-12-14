@@ -313,6 +313,21 @@ describe('CLI HTTP benchmark integration', () => {
       assert.equal(gw.NEXUS_MCP_SERVERS[0].options.command, 'npx');
       const pub = JSON.parse(fs.readFileSync(pubPath, 'utf8'));
       assert.equal(pub.toolkit.id, 'filesystem');
+      assert.equal(gw.NEXUS_MCP_APPROVAL_TOOLS, undefined, 'no approval hold unless the catalog asks for one');
+
+      // NTI-42: the fast-anything preset holds the app-changing and program-running tools for the owner's approval,
+      // keeps every other tool at its catalog level, and never writes an approver token (CWE-798).
+      const faGwPath = path.join(temp, 'gw-fast.json');
+      const addFast = await run(['tools', 'add', '--preset', 'fast-anything', '--out-gateway', faGwPath]);
+      assert.equal(addFast.code, 0, addFast.stderr);
+      const faGw = JSON.parse(fs.readFileSync(faGwPath, 'utf8'));
+      assert.deepEqual(faGw.NEXUS_MCP_SERVERS[0].options, { type: 'stdio', command: 'fast-anything', args: ['mcp'] });
+      assert.deepEqual(faGw.NEXUS_MCP_APPROVAL_TOOLS.split(',').sort(),
+        ['fast-anything:fast_cuda_trace', 'fast-anything:fast_enable', 'fast-anything:fast_scan']);
+      assert.equal(faGw.NEXUS_MCP_TOOL_POLICIES['fast-anything:fast_enable'], 'write');
+      assert.equal(faGw.NEXUS_MCP_TOOL_POLICIES['fast-anything:fast_status'], 'readonly');
+      assert.equal(faGw.NEXUS_MCP_ALLOWED_TOOLS.split(',').length, 12);
+      assert.equal('NEXUS_MCP_APPROVER_TOKEN' in faGw, false);
 
       const addBinary = await run([
         'tools', 'add',

@@ -1,0 +1,126 @@
+{
+  "harness": "scripts/research/nti14_rest_examples.py",
+  "model": "qwen2.5-1.5b-instruct-q4_k_m",
+  "docs_read": "2026-12-12",
+  "shape_checks_passed": 16,
+  "shape_checks_total": 16,
+  "rows": [
+    {
+      "check": "list: models[] with the documented keys",
+      "pass": true,
+      "status": 200,
+      "why": "missing=[]"
+    },
+    {
+      "check": "load: status loaded + instance_id + load_config",
+      "pass": true,
+      "status": 200,
+      "why": "{\"instance_id\": \"qwen2.5-1.5b-instruct-q4_k_m\", \"load_config\": {\"context_length\": 32768}, \"load_time_seconds\": 22.93057842, \"status\": \"loaded\", \"type\": \"llm\"}",
+      "seconds": 22.935
+    },
+    {
+      "check": "quickstart chat: output message + stats",
+      "pass": true,
+      "status": 200,
+      "why": "Morning light breaks,\nGolden rays paint the sky,\nDay's new dawn calls.",
+      "stats": {
+        "input_tokens": 37,
+        "reasoning_output_tokens": 0,
+        "time_to_first_token_seconds": 2.3025967730000003,
+        "tokens_per_second": 3.0949139809241064,
+        "total_output_tokens": 16
+      }
+    },
+    {
+      "check": "quickstart ephemeral_mcp integration refused (by design)",
+      "pass": true,
+      "status": 400,
+      "why": "integrations are not supported here; use NEXUS's own MCP tools"
+    },
+    {
+      "check": "quickstart plugin integration refused (by design)",
+      "pass": true,
+      "status": 400,
+      "why": "integrations are not supported here; use NEXUS's own MCP tools"
+    },
+    {
+      "check": "stateful 1: response_id returned",
+      "pass": true,
+      "status": 200,
+      "why": "resp_3dc87e166ad8aa4b24e387cf61155b5b"
+    },
+    {
+      "check": "stateful 2: new response_id",
+      "pass": true,
+      "status": 200,
+      "why": "resp_1391e0fc1f9baef491a6889254bb5f7a"
+    },
+    {
+      "check": "stateful 2: reply recalls 'blue' (model quality)",
+      "pass": true,
+      "status": 200,
+      "why": "You just mentioned blue."
+    },
+    {
+      "check": "stateful 3: store false -> no response_id",
+      "pass": true,
+      "status": 200,
+      "why": "Sure, here's a joke for you:\n\nWhy was the math book sad?\nBecause it had too many problems."
+    },
+    {
+      "check": "stream: text/event-stream",
+      "pass": true,
+      "status": 200,
+      "why": "text/event-stream"
+    },
+    {
+      "check": "stream: documented event order",
+      "pass": true,
+      "status": 200,
+      "why": "chat.start prompt_processing.start prompt_processing.end message.start message.delta message.end chat.end"
+    },
+    {
+      "check": "stream: data.type equals the event name",
+      "pass": true,
+      "status": 200,
+      "why": ""
+    },
+    {
+      "check": "stream: deltas equal chat.end message, stats filled",
+      "pass": true,
+      "status": 200,
+      "why": "Morning light breaks,\nGolden rays paint the sky,\nDay's new dawn calls.",
+      "stats": {
+        "input_tokens": 37,
+        "reasoning_output_tokens": 0,
+        "time_to_first_token_seconds": 0.777113007,
+        "tokens_per_second": 2.9795082550674703,
+        "total_output_tokens": 16
+      }
+    },
+    {
+      "check": "download: local model -> already_downloaded",
+      "pass": true,
+      "status": 200,
+      "why": "{\"status\":\"already_downloaded\"}"
+    },
+    {
+      "check": "download: remote model -> not_supported (offline-first)",
+      "pass": true,
+      "status": 501,
+      "why": "{\"error\":{\"message\":\"nexus-runtime does not download models (offline-first); put the file in the models folder or use NEXUS Desktop\",\"type\":\"not_supported\"}}"
+    },
+    {
+      "check": "download status: no jobs -> 404",
+      "pass": true,
+      "status": 404,
+      "why": ""
+    },
+    {
+      "check": "unload: instance_id echoed",
+      "pass": true,
+      "status": 200,
+      "why": ""
+    }
+  ]
+}

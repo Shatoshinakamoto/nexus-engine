@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6690b8a426bd5be0ad07ab6fb4ac603a4135af8909dc552aeff14a23ffbc5b4e",
+   "size": 1627
+  },
+  "command.txt": {
+   "sha256": "88d8d7ce2c62969a3ccfff1c3dae124f886afd915b33f05ab9bef89d0c4586db",
+   "size": 255
+  },
+  "environment.md": {
+   "sha256": "c80bd40e36a7ddf39b1836b5bee96c4bdba2f8635f29166248381f6c709eb546",
+   "size": 272
+  },
+  "logs/output.log": {
+   "sha256": "8e61031ab1094a194f024063633be33ae31f01c2ce482f042ff293d5d831fdf9",
+   "size": 11175
+  },
+  "results/summary.txt": {
+   "sha256": "f4cf9ee4a2a283a8b0f241ecd8235fb9bdd2cec44d291a3720796b1fbba3f0ca",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "98ada5aa3ee0d143c1906f75351eb3085c472b9960ada33f76ffe1f6d9cb74f8",
+  "run_id": "2026-12-13_021556Z_claude-ui_13df688"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "13df688ea4f89fe2d696dddd4b831c63175588c0",
+  "count_unit": "packages",
+  "date_utc": "2026-12-13T02:16:15Z",
+  "dirty": false,
+  "duration_s": 95.0,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_021615Z_claude-ui_13df688",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-38 palette file preview: browser smoke test (light + dark)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

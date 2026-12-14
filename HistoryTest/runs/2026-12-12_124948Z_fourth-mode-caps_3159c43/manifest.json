@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "49aa5154f26ef7d5c8b45de3ec48e9a7d7ef0053e3c00644f06b925eb1e44436",
+   "size": 1481
+  },
+  "command.txt": {
+   "sha256": "e84a1877ad2be2f1e66e5023ce90f3f489ad56ce3ef104b13ed79838aea95924",
+   "size": 120
+  },
+  "environment.md": {
+   "sha256": "1f514e2ae86168c3f296085aa3688dee9ce2901995f6441ff3b0cbed208c137f",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b787e337119d4da581bb32940d04df622879eabbd0170c15b1341d7fb01b699f",
+   "size": 5543
+  },
+  "results/summary.txt": {
+   "sha256": "436df22b7e99162b48845b0ed555ef10bc8371d19e94a03ebbcbd8c164affb2b",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "97c12d00d6bf4adca96071f75a19393c21626f41e1d804c0ad01d3fe74115f8f",
+  "run_id": "2026-12-12_124318Z_fourth-mode-caps_e5daa7c"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3159c4337dedf55fba052579f346bc8bb1dcda28",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:49:48Z",
+  "dirty": false,
+  "duration_s": 237.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_124948Z_fourth-mode-caps_3159c43",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 118,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain VI: Noise stream SSM column + GPU cells ignored in cloud",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

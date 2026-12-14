@@ -42,6 +42,50 @@ Copyright (c) 2024-2026 decolua and contributors
   derived from its provider list. The full MIT licence text is in
   third_party/licenses/9router-MIT.txt.
 
+Basalt (https://github.com/jesdga95/basalt), MIT License
+Copyright (c) 2026 Jesús Gulfo
+
+  Designs reimplemented in Rust from Basalt commit 2b9ba7f (no code copied):
+  the indexed suffix drafter and match-length draft policy
+  (include/basalt/spec/suffix_drafter.hpp, draft_policy.hpp) in
+  crates/nexus-runtime/src/spec_suffix.rs, and the epoch-tagged job claims
+  and spin-then-yield wait (include/basalt/kernels/cpu/pool.hpp,
+  include/basalt/core/spin_wait.hpp) in
+  crates/nexus-runtime/src/spin_pool_epoch.rs. Ideas from window_clock.hpp and
+  the batch identity tools are written anew in
+  crates/nexus-runtime/src/step_clock.rs,
+  crates/nexus-runtime/tests/bsl19_batch_identity.rs and
+  scripts/research/bsl19_serve_identity.py. The K8V5 KV page layout on
+  Hadamard-rotated heads (include/basalt/kernels/kv_k8v5.cuh) is written anew
+  in crates/nexus-runtime/src/kv_store.rs and kv_attention.rs (BSL-16). The
+  route tail skip rule (include/basalt/kernels/route_lossy.hpp) is written
+  anew in crates/nexus-runtime/src/route_tail.rs (BSL-13). The chance-binned
+  draft window (src/spec/draft_policy.cpp) is written anew in
+  crates/nexus-runtime/src/spec_chance.rs (BSL-3), and the media checkpoints
+  (docs/architecture/serving.md) in crates/nexus-runtime/src/prefix_media.rs
+  (BSL-17). The full MIT licence text is in third_party/licenses/basalt-MIT.txt.
+
+fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR
+Apache License 2.0, Copyright (c) 2026 EL4CTEO
+
+  third_party/fast-anything/ is an unmodified copy of upstream commit
+  b72f9e1af7571d3150bc01cde26d8c3db23b021e (v1.8.2), except Cargo.lock, where
+  serde_json is raised to 1.0.157 for security advisories (recorded in
+  third_party/fast-anything.UPSTREAM.json). It is used under the MIT License;
+  both licence texts are kept unchanged in that folder and in
+  third_party/licenses/fast-anything-MIT.txt and fast-anything-Apache-2.0.txt.
+  The `nexus fast` command runs it as a separate program.
+
+agency-agents (https://github.com/msitarzewski/agency-agents), MIT License,
+Copyright (c) 2025 AgentLand Contributors
+
+  third_party/agency-agents/ is an unmodified copy of the agent files,
+  divisions.json and LICENSE of upstream commit
+  dca2ec4dfad654e7e0b355786aa79566ecdeb7d1 (pinned with per-file SHA-256 in
+  third_party/agency-agents.UPSTREAM.json). NEXUS reads them as data
+  (nexus-catdb roles import). The full MIT licence text is in
+  third_party/licenses/agency-agents-MIT.txt.
+
 candle-transformers 0.11.1 (https://github.com/huggingface/candle),
 MIT License OR Apache License 2.0, by the candle authors
 

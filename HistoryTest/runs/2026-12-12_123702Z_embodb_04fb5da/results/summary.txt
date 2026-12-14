@@ -1,0 +1,11 @@
+id: 2026-12-12_123702Z_embodb_04fb5da
+verdict: pass
+verdict_reason: Every requested check met its target.
+passed: 28
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 04fb5da8
+machine: pc

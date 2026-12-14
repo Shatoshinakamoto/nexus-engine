@@ -1,0 +1,29 @@
+# Hand grades, NTI-136 gate, commit 20130a93 (graded against `git show 20130a93`). correct|partly|wrong|vague
+# partly/wrong = holds a false claim; vague = nothing false but too general to help.
+overall.1 correct
+overall.2 vague    "updates various files across different directories"
+engine.rs:FILE correct
+engine.rs:linear correct
+engine.rs:logits_from_hidden correct
+engine.rs:linear_batch correct
+engine.rs:forward_batch_head correct
+engine.rs:attn_attend_items correct
+engine.rs:attn_attend correct
+engine.rs:step correct
+engine.rs:begin_step correct
+step_clock.rs:FILE correct
+step_clock.rs:(23 symbols: Part PARTS NAMES MAX_DEPTH NANOS STEPS STEP_NANOS enabled ON Stack STACK add charge Guard open part absorbing step drop Snapshot snapshot reset json) correct x23
+server.rs:FILE correct
+server.rs:handle_api_ps correct  field is null unless NEXUS_STEP_CLOCK=1
+bsl19_serve_identity.py:FILE correct
+bsl19_serve_identity.py:(check_endpoint ask at_once main) correct x4
+NOTICE:FILE wrong     no copyright line changed; it adds attribution text for the new files
+lib.rs:FILE correct
+bsl19_batch_identity.rs:FILE correct
+docs/README.md:FILE vague
+docs/commands/bsl19-serve-identity.md:FILE correct
+environment-variables.md:FILE partly  adds one variable; "updates an existing one" is false (1 line added, none removed)
+step-clock.md:FILE correct
+BASALT-OPTIMIZATIONS-PLAN.md:FILE vague
+MASTER-UNIFIED-ROADMAP.md:FILE partly  adds two links; "updates an existing one" is false
+basalt.UPSTREAM.json:FILE partly  only additions; "updates existing entries" is false

@@ -1,0 +1,1 @@
+NEXUS_REAL_CLI_WORKER=1 NEXUS_REAL_CLI_WORKER_PRESET={codex,qwen-code} NEXUS_REAL_CLI_WORKER_MODEL={1.5B,7B} cargo test -p claude-rust-core --lib cli_worker_real_flow -- --ignored --nocapture

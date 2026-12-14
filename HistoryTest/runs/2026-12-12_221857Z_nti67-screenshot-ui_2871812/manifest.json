@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f6cf0ce3a3a1f5ec2446fe558bc1399b073ce60d0991c9119f7b04bd8abd5a2",
+   "size": 1455
+  },
+  "command.txt": {
+   "sha256": "a8554379e035acce7c9ed1d4b017f9d98a371c5fc26d7cc3e16edb5f9882938d",
+   "size": 310
+  },
+  "environment.md": {
+   "sha256": "6ec1399fee4d82ff5bed6a468fe90edb74c92f25f7773b1008d5e58d9fed7872",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "0dcb9a15b6d497e3b4d3cc7f97b3e82b572967bd17dbf9b8ee31dcd4143d7c08",
+   "size": 376
+  },
+  "results/summary.txt": {
+   "sha256": "3f8bb0a9cea96cb50b52f6617a222572317d39a450f82671cf6d814055aeb68f",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1018b58d310c7a934311ee4d79a425dc8584ed43e6707895139ca3b1f47f70c",
+  "run_id": "2026-12-12_221012Z_browser-agent_f32c041"
+ },
+ "run": {
+  "area": "nti67-screenshot-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2871812a5a5b831d41a229c899309d3246ee9244",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:18:57Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_221857Z_nti67-screenshot-ui_2871812",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI verification rows",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-67 screenshot-to-UI study: Qwen3-VL-2B Q8_0 native vs 5 hand-made pages",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

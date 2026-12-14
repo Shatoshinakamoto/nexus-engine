@@ -1,0 +1,1 @@
+Write a Python function that returns all prime numbers below n using a sieve, then explain its time complexity.

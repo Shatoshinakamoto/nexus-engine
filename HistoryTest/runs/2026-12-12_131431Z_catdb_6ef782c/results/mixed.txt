@@ -1,0 +1,7 @@
+errors in mixed shapes 73 of 300
+38 errors 13 labels e.g. "thread 'server::tests::test_run33_production_limits_http' (11372) panicked at crates\\nexus-runtime\\src\\server.rs:15994:9:\nassertion `left == right` failed"
+8 errors 8 labels e.g. "thread 'grid_vii_rollback_artifact_exists' (11356) panicked at crates\\nexus-store\\tests\\fourth_mode_vii_profiles.rs:1050:13:\nverifier crashed"
+7 errors 4 labels e.g. "thread 'cap427_energy_per_verified_task' (25420) panicked at crates\\nexus-runtime\\tests\\fourth_mode_cap_contracts.rs:4443:47:\ncalled `Result::unwrap()` on an `Err` value:"
+3 errors 2 labels e.g. "thread 'a_learned_app_shared_over_the_swarm_is_imported_by_a_trusting_node' (38280) panicked at crates\\nexus-runtime\\tests\\embodb_swarm_lab.rs:102:36:\ncalled `Result::unw"
+3 errors 2 labels e.g. "thread 'cap308_cost_token_latency_ledger_per_toolcard' (28512) panicked at crates\\nexus-proxy\\tests\\fourth_mode_mcp_nx_caps.rs:1001:33:\ncalled `Result::unwrap()` on an `E"
+Counter({'panic': 189, 'other': 111})

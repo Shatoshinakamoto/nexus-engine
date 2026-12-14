@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "765b5b32a57088503c3b386c8dab9bd5401ffdccba0ca22727a8edd2ed9e1a72",
+   "size": 2017
+  },
+  "command.txt": {
+   "sha256": "701d182e15bbf1dd3e9cf164262f812d384067e4ba5f0d67923baa867955aaf2",
+   "size": 241
+  },
+  "environment.md": {
+   "sha256": "077caa3b5f3add47a1d1d66ed3655a01799df7863a28e60dd8e4f1ad35e9720f",
+   "size": 282
+  },
+  "logs/output.log": {
+   "sha256": "7203fa059e1ab6a305f4d22c70b8f1f41aa7a0c10bd82d36705f339ac878019e",
+   "size": 2553
+  },
+  "results/summary.txt": {
+   "sha256": "a2b7d5f3f01f9f93596d79d6f104f2bff914da4505689af14ea7cd66cd41d0b3",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "64421ebfaa54b91d77643cc9e4bb7c65d201a2197c46088b8c15f81745a5bbb3",
+  "run_id": "2026-12-12_234229Z_command-risk_b65522e"
+ },
+ "run": {
+  "area": "command-risk",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b65522eee4f4963e069338d6ffa79b3dcff42e89",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T23:42:45Z",
+  "dirty": true,
+  "duration_s": 48.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_234245Z_command-risk_b65522e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 527,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI-95 thread)",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-95 clean-tree check: unit, real-git and fuzz tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

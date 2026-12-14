@@ -1,0 +1,62 @@
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 57s
+     Running tests/fourth_mode_xiv_proxy_engine.rs (target/debug/deps/fourth_mode_xiv_proxy_engine-f33ead6375c7671e)
+
+running 5 tests
+test xiv_proxy_engine_deterministic_every_endpoint ... ok
+test xiv_proxy_engine_attribution_every_endpoint ... ok
+test xiv_proxy_engine_backpressure_every_endpoint ... ok
+test xiv_proxy_engine_wire_every_endpoint ... ok
+test xiv_proxy_engine_savepoint_db_endpoints ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 1.13s
+     Running tests/router_builds.rs (target/debug/deps/router_builds-8e1e6449f53e1f92)
+
+running 1 test
+test proxy_router_builds_with_defaults_and_with_every_opt_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 1.32s
+     Running tests/xiv_grid_proxy_routes.rs (target/debug/deps/xiv_grid_proxy_routes-eb0714ae8ad9cb5a)
+
+running 1 test
+test xiv_grid_proxy_routes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 1.77s
+     Running tests/fourth_mode_xiv_proxy_layer.rs (target/debug/deps/fourth_mode_xiv_proxy_layer-cefc920d6ae814b7)
+
+running 22 tests
+test xiv_proxy_api_shape_schema_validation_every_endpoint ... ok
+test xiv_proxy_api_shape_progress_sse_and_ws_every_endpoint ... ok
+test xiv_proxy_layer_audit_chain_every_endpoint ... ok
+test xiv_proxy_api_shape_sdk_compat_every_endpoint ... ok
+test xiv_proxy_layer_binary_frame_every_endpoint ... ok
+test xiv_proxy_layer_as_of_every_endpoint ... ok
+test xiv_proxy_layer_error_envelope_every_endpoint ... ok
+test xiv_proxy_layer_dry_run_every_post_endpoint ... ok
+test xiv_proxy_layer_budget_every_endpoint ... ok
+test xiv_proxy_layer_merkle_etag_every_endpoint ... ok
+test xiv_proxy_layer_idempotency_every_endpoint ... ok
+test xiv_proxy_layer_receipt_every_endpoint ... ok
+test xiv_proxy_layer_policy_hooks_every_endpoint ... ok
+test xiv_proxy_layer_scrub_every_endpoint ... ok
+test xiv_proxy_layer_sla_header_bounds_db_group ... ok
+test xiv_proxy_layer_telemetry_stream_every_endpoint ... ok
+test xiv_proxy_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_proxy_layer_trace_every_endpoint ... ok
+test xiv_proxy_layer_verifier_gate_every_endpoint ... ok
+test xiv_proxy_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_proxy_layer_tenant_isolation_every_endpoint ... ok
+test xiv_proxy_layer_webhook_every_endpoint ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+

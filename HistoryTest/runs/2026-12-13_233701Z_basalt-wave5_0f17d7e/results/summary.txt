@@ -1,0 +1,11 @@
+id: 2026-12-13_233701Z_basalt-wave5_0f17d7e
+verdict: partial
+verdict_reason: exact and no longer slower than plain in the cloud, but the speed gain itself needs a memory-bound machine: PC check BSL-PC-5
+passed: 1442
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0f17d7e1
+machine: cloud

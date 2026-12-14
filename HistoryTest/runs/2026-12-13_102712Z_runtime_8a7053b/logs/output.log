@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-97e7843116db7f02)
+
+running 5 tests
+test direct_load::tests::settings_validate_policy_and_cap ... ok
+test direct_load::tests::slug_is_a_valid_server_name ... ok
+test direct_load::tests::extra_folder_models_carry_a_prefix ... ok
+test direct_load::tests::hf_cache_lists_snapshots_and_refuses_links_out_of_the_cache ... ok
+test direct_load::tests::library_lists_imported_and_downloaded_models ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1386 filtered out; finished in 0.00s
+

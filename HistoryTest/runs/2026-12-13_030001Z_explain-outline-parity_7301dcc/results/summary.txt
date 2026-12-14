@@ -1,0 +1,11 @@
+id: 2026-12-13_030001Z_explain-outline-parity_7301dcc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.5
+commit: 7301dcc0c1f652874b3574023297f04b9ad8a4ec
+machine: cloud

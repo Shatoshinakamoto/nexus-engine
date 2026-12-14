@@ -1,0 +1,11 @@
+id: 2026-12-12_234652Z_apps-nti30_1eeb4ea
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: 1eeb4ea320171e6ff25bb58664b1d65888c0b5c0
+machine: cloud

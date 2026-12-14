@@ -1,0 +1,11 @@
+id: 2026-12-12_134431Z_runtime-mirage_b8e8264
+verdict: pass
+verdict_reason: The build works and the match fraction is above the bar.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b8e8264d7
+machine: pc

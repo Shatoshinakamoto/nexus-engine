@@ -1196,7 +1196,7 @@ async fn domain_xiv_state_and_dataset_routes_over_http() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |path: &str, body: Value, auth: bool| {
         let mut r = client.post(format!("{base}{path}")).json(&body);
         if auth {
@@ -1562,7 +1562,7 @@ async fn cap527_528_529_state_routes_with_workspace_http() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |path: &str, body: Value| {
         let r = client
             .post(format!("{base}{path}"))
@@ -1707,7 +1707,7 @@ async fn cap543_latent_thought_bus_exchange_http() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/v1/nexus/latent/exchange", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let send = |bytes: Vec<u8>, auth: bool, ct: &'static str| {
         let mut r = client.post(&url).header("content-type", ct).body(bytes);
         if auth {
@@ -1823,7 +1823,7 @@ async fn cap545_sla_contract_envelope() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, stub).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let call = |path: &str, body: Value| {
         let r = client.post(format!("{base}{path}")).json(&body);
         async move {
@@ -1989,7 +1989,7 @@ async fn cap537_538_mesh_and_skills_api_over_http() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let call = |m: &str, path: &str, body: Option<Value>, auth: bool| {
         let mut r = if m == "GET" { client.get(format!("{base}{path}")) } else { client.post(format!("{base}{path}")).json(&body.unwrap_or(json!({}))) };
         if auth {
@@ -2381,7 +2381,7 @@ fn cap424_interactive_chat_preempts_background_sweep() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let c = reqwest::Client::new();
+        let c = nexus_tls::http_client();
         let body = c.post(format!("{base}/v1/chat/completions")).send().await.unwrap().text().await.unwrap();
         assert_eq!(body, "chunk0\nchunk1\nchunk2\n");
         assert_eq!(c.post(format!("{base}/v1/nexus/sweep/run")).send().await.unwrap().text().await.unwrap(), "0");
@@ -2424,8 +2424,19 @@ fn cap421_idle_suspension_releases_weight_pages() {
     // Not idle yet: nothing happens.
     note_activity();
     assert!(maybe_suspend([&engine], Duration::from_secs(3600)).is_empty());
-    std::thread::sleep(Duration::from_millis(60));
-    let reports = maybe_suspend([&engine], Duration::from_millis(50));
+    // Other tests in this binary send HTTP requests in parallel, and a request in flight holds suspension off
+    // (2026-12-13 fix), so wait for a quiet gap of up to 5 s instead of assuming one.
+    let suspend_when_quiet = || {
+        let quiet_by = Instant::now() + Duration::from_secs(5);
+        loop {
+            std::thread::sleep(Duration::from_millis(60));
+            let r = maybe_suspend([&engine], Duration::from_millis(50));
+            if !r.is_empty() || Instant::now() >= quiet_by {
+                return r;
+            }
+        }
+    };
+    let reports = suspend_when_quiet();
     assert_eq!(reports.len(), 1);
     let r = reports[0];
     eprintln!("cap421 report {r:?}");
@@ -2437,6 +2448,17 @@ fn cap421_idle_suspension_releases_weight_pages() {
     assert!(ra < rb, "{r:?}");
     // Once per idle period.
     assert!(maybe_suspend([&engine], Duration::from_millis(50)).is_empty());
+
+    // 2026-12-13 PC finding: a request still running (long prefill) must never lose its pages, however long
+    // ago it arrived. While a busy guard is held nothing is released; when it drops the idle clock restarts.
+    {
+        let _running = busy();
+        std::thread::sleep(Duration::from_millis(80));
+        assert!(in_flight() >= 1);
+        assert!(maybe_suspend([&engine], Duration::from_millis(50)).is_empty(), "suspended under a running request");
+    }
+    assert!(idle_for() < Duration::from_millis(50), "the idle period starts when the work ends");
+    assert_eq!(suspend_when_quiet().len(), 1, "suspension never resumed after the running request ended");
 
     // Wake: the next request faults the pages back and answers the same.
     let t = Instant::now();
@@ -2455,7 +2477,11 @@ fn cap421_idle_suspension_releases_weight_pages() {
     assert!(resident_weight_bytes(&engine).unwrap() > ra);
 
     // HTTP: requests reset the idle clock.
-    std::thread::sleep(Duration::from_millis(120));
+    // Wait for a quiet gap (parallel tests in this binary also send requests), then show one request resets it.
+    let quiet_by = Instant::now() + Duration::from_secs(5);
+    while (idle_for() < Duration::from_millis(100) || in_flight() > 0) && Instant::now() < quiet_by {
+        std::thread::sleep(Duration::from_millis(20));
+    }
     assert!(idle_for() >= Duration::from_millis(100));
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     rt.block_on(async {
@@ -2465,7 +2491,7 @@ fn cap421_idle_suspension_releases_weight_pages() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        assert_eq!(reqwest::get(format!("{base}/health")).await.unwrap().text().await.unwrap(), "ok");
+        assert_eq!(nexus_tls::http_get(format!("{base}/health")).await.unwrap().text().await.unwrap(), "ok");
         server.abort();
     });
     assert!(idle_for() < Duration::from_millis(100));
@@ -2543,7 +2569,7 @@ fn cap423_ram_ceiling_scales_slice_plans() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let c = reqwest::Client::new();
+        let c = nexus_tls::http_client();
         let plan = json!({"total_model_b": 600.0, "core_trunk_b": 0.5, "slice_size_b": 8.0, "concurrency_m": 64, "quorum_mode": "parallel_sweep"});
         let r = c.post(format!("{base}/v1/nexus/slices/configure")).json(&plan).send().await.unwrap();
         assert_eq!(r.status().as_u16(), 200);
@@ -2980,7 +3006,7 @@ async fn cap553_repro_pack_route_returns_scrubbed_replayable_capsule() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |body: Value, auth: bool| {
         let mut r = client.post(format!("{base}/v1/nexus/repro/pack")).json(&body);
         if auth {
@@ -3398,7 +3424,7 @@ fn xi_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_id
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let url = format!("{base}/v1/nexus/telemetry/stream");
         assert_eq!(client.get(&url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
         let bad = client.get(&url).query(&[("topics", "Bad Topic")]).bearer_auth("fmv-tel").send().await.unwrap();
@@ -4998,7 +5024,7 @@ async fn xiv_server(tag: &str, with_model: bool) -> (String, std::path::PathBuf,
 }
 
 async fn xiv_call(method: &str, url: String, body: Option<serde_json::Value>, auth: bool) -> (u16, serde_json::Value) {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let mut r = if method == "POST" { c.post(url) } else { c.get(url) };
     if let Some(b) = body {
         r = r.json(&b);
@@ -5454,7 +5480,7 @@ async fn cap531_growth_consolidate_mitosis_canary_hot_swap() {
     let ov = dir.join(".growth").join("plane.nxdelta");
     assert!(!ov.exists());
     // Passing canary, with a concurrent request served while the pass runs.
-    let health = async { reqwest::get(format!("{base}/health")).await.unwrap().status().as_u16() };
+    let health = async { nexus_tls::http_get(format!("{base}/health")).await.unwrap().status().as_u16() };
     let ((s, r), h) = tokio::join!(xiv_call("POST", url.clone(), Some(body.clone()), true), health);
     assert_eq!((s, h), (200, 200), "{r}");
     assert_eq!(r["hot_swapped"], true, "{r}");
@@ -5844,7 +5870,7 @@ async fn cap536_chimera_graft_anchor_aligned() {
 
 /// Posts to the SSE conversion route and returns (status, events as (event, data json)).
 async fn xiv_sse(url: String, body: serde_json::Value, auth: bool) -> (u16, Vec<(String, serde_json::Value)>) {
-    let mut r = reqwest::Client::new().post(url).json(&body);
+    let mut r = nexus_tls::http_client().post(url).json(&body);
     if auth {
         r = r.bearer_auth("fmv-xiv-token");
     }

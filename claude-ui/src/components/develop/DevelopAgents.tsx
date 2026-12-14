@@ -11,6 +11,13 @@
 import { threadTree, contextState, type ThreadNode } from "../../lib/develop";
 import { Badge, Button, Card, EmptyState, Meter, fmtRelative } from "../ui";
 import type { DevPanelProps } from "../../views/Develop";
+import { lazy, Suspense } from "react";
+import { Skeleton } from "../ui";
+
+// NTI-56: the imported agent roster, below the orchestration overview.
+const AgentLibrary = lazy(() => import("./AgentLibrary"));
+// NTI-88: token and cost usage of saved nexus runs.
+const UsagePanel = lazy(() => import("./UsagePanel"));
 
 function Worker({ n, props, depth }: { n: ThreadNode; props: DevPanelProps; depth: number }) {
   const ctx = contextState(n.thread.contextTokens, n.thread.contextLimit);
@@ -49,6 +56,7 @@ export default function DevelopAgents(props: DevPanelProps) {
     done: threads.filter((t) => t.status === "done").length,
   };
   return (
+    <>
     <div className="dev-columns cols-2">
       <Card title="Orchestration" subtitle={`${counts.active} active · ${counts.waiting} waiting · ${counts.done} done`}>
         {roots.length === 0 ? (
@@ -77,5 +85,12 @@ export default function DevelopAgents(props: DevPanelProps) {
         </ul>
       </Card>
     </div>
+    <Suspense fallback={<Skeleton lines={4} />}>
+      <AgentLibrary {...props} />
+    </Suspense>
+    <Suspense fallback={<Skeleton lines={3} />}>
+      <UsagePanel />
+    </Suspense>
+    </>
   );
 }

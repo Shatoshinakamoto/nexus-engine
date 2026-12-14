@@ -1,0 +1,3 @@
+NextChat UI reply before runtime fix 2 (2026-12-12 ~23:20Z), copied from the Playwright script output:
+{"error": {"message": "Invalid input: the OpenAI dialect maps a stated subset (GET /nexus/generation/schema); refused: frequency_penalty: not implemented; silently ignoring it would change output semantics without the caller knowing; presence_penalty: not implemented; silently ignoring it would change output semantics without the caller knowing", "type": "invalid_request_error"}}
+NextChat sends presence_penalty 0 and frequency_penalty 0 (its defaults) with every chat request.

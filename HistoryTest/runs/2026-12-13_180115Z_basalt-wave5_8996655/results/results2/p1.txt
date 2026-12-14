@@ -1,0 +1,11 @@
+Rename the variable total to result in this code and print the whole code again:
+
+def summarize(values):
+    total = 0
+    for v in values:
+        if v > 0:
+            total += v
+        else:
+            total -= v
+    print("sum", total)
+    return total

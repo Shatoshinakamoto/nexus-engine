@@ -58,27 +58,29 @@ pub mod admission;
 pub mod approval;
 pub mod audit;
 pub mod browser;
+pub mod browser_agent;
+// NTI-77: route memory for the browser agent in the EMB-1 screen atlas (replays known steps without a model call).
+pub mod browser_memory;
 pub mod cards;
 pub mod catalog;
 pub mod competence;
 pub mod elicit;
-pub mod frame;
+/// Clean-room, guardrail-bound authorized-engagement orchestrator (plan -> intent ->
+/// gated worker -> findings). Human approval required for every active/offensive step;
+/// NEXUS ships only a dry-run executor. Opt-in; never on the default request path.
+pub mod engagement;
+/// Opt-in per-call approval + destructive refusal for POST /nexus/tools/execute (NEXUS_MCP_NX_EXEC=1), HX-17.
+pub mod exec_gate;
 pub mod failure_gate;
+pub mod frame;
 pub mod gate;
 pub mod governor;
 /// Run-level agent guardrail ("autonomy with brakes"): composes scope/argv/budget/
 /// noise/approval into one deny-by-default policy with a hash-chained audit trail.
 /// Opt-in; constructed by callers, never on the default request path.
 pub mod guardrail;
-/// Clean-room, guardrail-bound authorized-engagement orchestrator (plan -> intent ->
-/// gated worker -> findings). Human approval required for every active/offensive step;
-/// NEXUS ships only a dry-run executor. Opt-in; never on the default request path.
-pub mod engagement;
-/// Opt-in binding of the guardrail to the tool-execute path (ARX-6, NEXUS_GUARDRAIL=1):
-/// per-session usage budgets + a hash-chained audit of tool calls. Off by default.
-pub mod tool_gate;
-/// Opt-in per-call approval + destructive refusal for POST /nexus/tools/execute (NEXUS_MCP_NX_EXEC=1), HX-17.
-pub mod exec_gate;
+#[cfg(windows)]
+pub mod job_windows;
 pub mod macros;
 pub mod pinning;
 pub mod pipe;
@@ -91,11 +93,12 @@ pub mod savepoint;
 pub mod schema_infer;
 pub mod sse;
 pub mod telemetry;
+/// Opt-in binding of the guardrail to the tool-execute path (ARX-6, NEXUS_GUARDRAIL=1):
+/// per-session usage budgets + a hash-chained audit of tool calls. Off by default.
+pub mod tool_gate;
 pub mod units;
 pub mod validator_store;
 pub mod wasi_tool;
-#[cfg(windows)]
-pub mod job_windows;
 
 use sha2::{Digest, Sha256};
 

@@ -1,0 +1,11 @@
+id: 2026-12-12_163959Z_runtime-vision_c592568
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 122
+failed: 1
+skipped: 1
+count_unit: tests
+exit_code: 101
+duration_s: 287.3
+commit: c592568f90b49111046af5ab1a5751016d6ea0b4
+machine: cloud

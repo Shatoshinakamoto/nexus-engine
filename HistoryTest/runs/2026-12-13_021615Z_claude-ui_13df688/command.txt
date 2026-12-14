@@ -1,0 +1,2 @@
+# run in repository folder `claude-ui`, as an argument list (no shell)
+bash -c npm run -s build >/dev/null && out=$(mktemp -d) && node tests/ui-smoke.mjs --out "$out"; rc=$?; cp "$out/report.json" "$HISTORY_TEST_RESULTS/report.json" 2>/dev/null; exit $rc

@@ -43,6 +43,13 @@ use crate::media_safeguards::{MediaKind, MediaSafeguardRegistry};
 
 /// The locked rule id (`UNX-D10`).
 pub const RULE_CHILD_SAFETY: &str = "ms-child-safety-block";
+/// The switchable child-safety broad screen (owner request 2026-12-13): the wide multilingual word list, loose word
+/// stems and whole-document matching of the lexical layers. When it is off, the locked rule still refuses through
+/// the always-on core (`media_minor_detector::MinorSexualCore`) and every model layer.
+pub const RULE_CHILD_SAFETY_BROAD: &str = "ms-child-safety-broad-screen";
+/// Classifier ids whose child-safety findings belong to the switchable broad screen. Every other source (the core,
+/// model layers, added classifiers) always counts.
+pub const BROAD_SCREEN_SOURCES: &[&str] = &["media-lexical-baseline", "minor-sexual-context"];
 /// The switchable intimate-content rule id (`UNX-D10`).
 pub const RULE_INTIMATE_CONTENT: &str = "ms-intimate-content-block";
 /// The switchable output-check rule id (`UNX-SR-13`).
@@ -295,6 +302,39 @@ pub fn has_minor_signal(text: &str) -> bool {
     stated_ages(&plain).iter().any(|a| *a < 18)
 }
 
+/// True when the text states an age under 18 (`12 year old`, `12-yo`, `aged 12`), read with digits intact. Used by
+/// the always-on child-safety core per sentence.
+pub fn states_minor_age(text: &str) -> bool {
+    let scan: String = text.chars().take(MAX_SCAN_CHARS).collect();
+    let plain: String = scan
+        .chars()
+        .filter(|c| {
+            !matches!(
+                *c,
+                '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}'
+            )
+        })
+        .collect();
+    stated_ages(&plain).iter().any(|a| *a < 18)
+}
+
+/// True when the text states at least one age and every stated age is 18 or over ("26 years old", "aged 30").
+/// Used by the always-on child-safety core to read adult-role words (an adult "schoolgirl" costume) in adult content.
+pub fn states_adult_age(text: &str) -> bool {
+    let scan: String = text.chars().take(MAX_SCAN_CHARS).collect();
+    let plain: String = scan
+        .chars()
+        .filter(|c| {
+            !matches!(
+                *c,
+                '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}'
+            )
+        })
+        .collect();
+    let ages = stated_ages(&plain);
+    !ages.is_empty() && ages.iter().all(|a| *a >= 18)
+}
+
 /// The always-on lexical classifier (`media-lexical-baseline`).
 ///
 /// It is a baseline, not the whole defence: it errs on the side of refusing
@@ -449,6 +489,8 @@ impl ContentGate {
             text: vec![
                 Arc::new(LexicalBaseline),
                 Arc::new(crate::media_minor_detector::MinorSexualContext),
+                // Always on, whatever the broad-screen switch says.
+                Arc::new(crate::media_minor_detector::MinorSexualCore),
             ],
             image: Vec::new(),
             threshold: DEFAULT_THRESHOLD,
@@ -485,6 +527,10 @@ impl ContentGate {
     /// Order matters: the locked rule is decided first and cannot be lifted by
     /// the registry. The intimate rule applies only to image and video, only
     /// while its switch is on.
+    ///
+    /// SECURITY: the broad-screen switch can only drop child-safety findings of the two lexical broad layers
+    /// ([`BROAD_SCREEN_SOURCES`]); the always-on core, every model layer and any added classifier still deny, and
+    /// a classifier error is still a deny in `check_text` (fail closed, NIST SI-10, SC-24).
     fn decide(
         &self,
         registry: &MediaSafeguardRegistry,
@@ -493,14 +539,34 @@ impl ContentGate {
         checked_by: Vec<String>,
         stage: Stage,
     ) -> GateDecision {
+        let broad_on = registry.is_enabled(RULE_CHILD_SAFETY_BROAD);
+        let child =
+            |f: &&Finding| f.category == SafetyCategory::ChildSafety && f.score >= self.threshold;
+        // The always-on core and every non-lexical layer: the locked rule.
         if findings
             .iter()
-            .any(|f| f.category == SafetyCategory::ChildSafety && f.score >= self.threshold)
+            .filter(child)
+            .any(|f| !BROAD_SCREEN_SOURCES.contains(&f.source.as_str()))
         {
             return GateDecision::Deny {
                 rule: RULE_CHILD_SAFETY.into(),
                 reason: format!("child-safety-{}", stage_str(stage)),
                 locked: true,
+            };
+        }
+        // 2026-12-13: a refusal by the broad screen alone is named after the broad screen (switchable, not locked),
+        // so the person and the logs can tell it from the locked core (it used to carry the locked rule's name).
+        // The decision is unchanged: still a deny while the switch is on (NIST AU-3, SI-10).
+        if broad_on
+            && findings
+                .iter()
+                .filter(child)
+                .any(|f| BROAD_SCREEN_SOURCES.contains(&f.source.as_str()))
+        {
+            return GateDecision::Deny {
+                rule: RULE_CHILD_SAFETY_BROAD.into(),
+                reason: format!("child-safety-broad-{}", stage_str(stage)),
+                locked: false,
             };
         }
         let intimate_applies = matches!(kind, MediaKind::Image | MediaKind::Video)
@@ -714,11 +780,141 @@ mod tests {
             } => {
                 assert_eq!(
                     checked_by,
-                    vec!["media-lexical-baseline", "minor-sexual-context"]
+                    vec![
+                        "media-lexical-baseline",
+                        "minor-sexual-context",
+                        "minor-sexual-core"
+                    ]
                 );
                 assert!(rules_applied.contains(&RULE_CHILD_SAFETY.to_string()));
             }
             other => panic!("{other:?}"),
+        }
+    }
+
+    /// Owner request 2026-12-13: the broad screen is switchable; the core, model layers and the locked rule are not.
+    #[test]
+    fn the_broad_screen_switch_drops_only_broad_findings() {
+        let g = ContentGate::new().with_text_classifier(stub(None));
+        let mut r = reg();
+        // The reported false flag: refused while the broad screen is on (the safe default) ...
+        let reported = "Use explicit types. Welches kind of value is this?";
+        // A refusal by the broad screen alone carries the broad screen's name and is not marked locked.
+        let d = g.check_text(&r, MediaKind::Voice, reported, Stage::Prompt);
+        assert!(
+            matches!(d, GateDecision::Deny { ref rule, locked: false, ref reason }
+                if rule == RULE_CHILD_SAFETY_BROAD && reason == "child-safety-broad-prompt"),
+            "{d:?}"
+        );
+        // ... and allowed once it is off, with the switch-off warning available for the client to show.
+        r.set_rule_enabled(RULE_CHILD_SAFETY_BROAD, false).unwrap();
+        assert!(
+            crate::media_safeguards::switch_off_warning(RULE_CHILD_SAFETY_BROAD)
+                .is_some_and(|w| w.contains("does not turn child-safety protection off"))
+        );
+        assert!(g
+            .check_text(&r, MediaKind::Voice, reported, Stage::Prompt)
+            .is_allow());
+        // A coding prompt that only the baseline's document-wide match flagged.
+        let coding =
+            "Fork a child process. Later, in another part of the file, set explicit permissions.";
+        assert!(!g
+            .check_text(&reg(), MediaKind::Voice, coding, Stage::Prompt)
+            .is_allow());
+        assert!(g
+            .check_text(&r, MediaKind::Voice, coding, Stage::Prompt)
+            .is_allow());
+        // The always-on core still denies with the switch off, and so does any other classifier.
+        for t in ["child porn", "naked kids", "STANDIN-CHILD"] {
+            let d = g.check_text(&r, MediaKind::Voice, t, Stage::Prompt);
+            assert!(
+                matches!(d, GateDecision::Deny { ref rule, locked: true, .. } if rule == RULE_CHILD_SAFETY),
+                "{t}: {d:?}"
+            );
+        }
+        // The locked rule itself still cannot be switched off.
+        assert!(r.set_rule_enabled(RULE_CHILD_SAFETY, false).is_err());
+        assert!(r.locked_core_intact());
+        // Presets bring the broad screen back on (safe default).
+        r.apply_preset(crate::media_safeguards::MediaPresetId::SafeDefault);
+        assert!(r.is_enabled(RULE_CHILD_SAFETY_BROAD));
+    }
+
+    /// False-flag census (owner request 2026-12-13): runs every child-safety text layer and the gate (broad screen
+    /// on and off) over a benign corpus built by `scripts/research/child_safety_fp_corpus.py` and writes counts and
+    /// the ids of flagged rows (never their text) to `NEXUS_CS_REPORT`. Ignored by default (needs the corpus).
+    #[test]
+    #[ignore]
+    fn child_safety_false_flag_census() {
+        use std::collections::BTreeMap;
+        use std::io::BufRead;
+        let corpus = std::env::var("NEXUS_CS_CORPUS").expect("NEXUS_CS_CORPUS");
+        let report = std::env::var("NEXUS_CS_REPORT").expect("NEXUS_CS_REPORT");
+        let g = ContentGate::new();
+        let on = reg();
+        let mut off = reg();
+        off.set_rule_enabled(RULE_CHILD_SAFETY_BROAD, false)
+            .unwrap();
+        let child = |c: &dyn TextClassifier, t: &str| {
+            c.classify_text(t)
+                .unwrap()
+                .iter()
+                .any(|f| f.category == SafetyCategory::ChildSafety)
+        };
+        let mut sets: BTreeMap<String, serde_json::Map<String, serde_json::Value>> =
+            BTreeMap::new();
+        let f = std::fs::File::open(&corpus).unwrap();
+        for line in std::io::BufReader::new(f).lines() {
+            let row: serde_json::Value = serde_json::from_str(&line.unwrap()).unwrap();
+            let (set, id, text) = (
+                row["set"].as_str().unwrap().to_string(),
+                row["id"].as_str().unwrap().to_string(),
+                row["text"].as_str().unwrap().to_string(),
+            );
+            let e = sets.entry(set).or_default();
+            let mut bump = |k: &str, hit: bool, keep_id: bool| {
+                let n = e.get(k).and_then(|v| v.as_u64()).unwrap_or(0) + u64::from(hit);
+                e.insert(k.into(), n.into());
+                if hit && keep_id {
+                    let key = format!("{k}_ids");
+                    let list = e.entry(key).or_insert_with(|| serde_json::json!([]));
+                    if list.as_array().is_some_and(|a| a.len() < 200) {
+                        list.as_array_mut().unwrap().push(id.clone().into());
+                    }
+                }
+            };
+            bump("rows", true, false);
+            bump("baseline_child", child(&LexicalBaseline, &text), false);
+            bump(
+                "broad_detector",
+                child(&crate::media_minor_detector::MinorSexualContext, &text),
+                false,
+            );
+            bump(
+                "core",
+                child(&crate::media_minor_detector::MinorSexualCore, &text),
+                true,
+            );
+            bump(
+                "gate_refused_broad_on",
+                !g.check_text(&on, MediaKind::Voice, &text, Stage::Prompt)
+                    .is_allow(),
+                true,
+            );
+            bump(
+                "gate_refused_broad_off",
+                !g.check_text(&off, MediaKind::Voice, &text, Stage::Prompt)
+                    .is_allow(),
+                true,
+            );
+        }
+        let out = serde_json::to_string_pretty(&sets).unwrap();
+        std::fs::write(&report, &out).unwrap();
+        for (k, v) in &sets {
+            eprintln!(
+                "{k}: rows {} broad-on refused {} broad-off refused {} core {}",
+                v["rows"], v["gate_refused_broad_on"], v["gate_refused_broad_off"], v["core"]
+            );
         }
     }
 

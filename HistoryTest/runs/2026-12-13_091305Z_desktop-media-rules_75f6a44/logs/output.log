@@ -1,0 +1,5 @@
+    bridge::tests::sensitive_actions_ask_first_and_failures_after_approval_are_recorded
+
+test result: FAILED. 560 passed; 1 failed; 5 ignored; 0 measured; 0 filtered out; finished in 31.67s
+
+error: test failed, to rerun pass `-p claude-rust-core --lib`

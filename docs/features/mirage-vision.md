@@ -18,8 +18,14 @@ NEXUS supports it two ways, chosen per call:
 | `official` | Cactus's own Python package and engine (`pip install cactus-compute`), installed by the operator, called at arm's length. | Not shipped, copied or relicensed by NEXUS; every result carries Cactus's licence and attribution. |
 | `both` | Both, side by side in one JSON answer. If the official engine is missing, the native answer is still returned with the official error code. | As above. |
 
-Not built yet: the mask head, the small text decoder that names objects and writes the scene and relations
-(open item MRG-5), and an HTTP route (the CLI is the API for now).
+Native also draws instance masks (outline or bitmap, since 2026-12-12) and is served over HTTP at
+`POST /v1/nexus/vision/mirage` (section 4).
+
+**Object names, scene text and relations come only from the official engine (MRG-5, closed 2026-12-12).** They are
+written by Mirage's small language decoder. Its prompt, its token format for referring to detected boxes and the JSON
+assembly are not published (Cactus publishes the maths for the encoder, detector, reader and masks, and ships the
+decoder only inside its prebuilt engine). Rebuilding it would mean reverse-engineering their binary, which NEXUS does
+not do. Use `engine: both` when you need names: the native boxes and masks and the official names arrive side by side.
 
 ## 2. How it works
 
@@ -48,6 +54,17 @@ flowchart LR
   ordered as in the released `.cact` file.
 - **Official path**: `python -I -c <fixed script>` reads one JSON request from stdin and calls
   `cactus.Mirage().describe`. NEXUS only reads its JSON answer.
+- **Masks** (published "Instance masks" maths): `U = V ⊙ [up2(D) + W_e S4]`. Two branches, each with two masked
+  residual blocks (RMS norm, SiLU, 3x3 depthwise, 128x128 pointwise), then a 32-wide projection, give 128x128x32
+  shared prototypes `P` (from U) and 64x64x32 coefficients `C` (from D). For an object, `a = C[box-centre cell]` and
+  the probability is `σ(a·P)` inside the box support (cells whose centres fall in the box, plus the centre cell).
+  `largest` / `polygons` trace 0.5 with marching squares, keep exterior outlines only (holes dropped, as upstream)
+  and simplify with Douglas-Peucker (0.5 cell). `bitmap` samples bilinearly at the original size, thresholds,
+  clips to the box and returns column-major RLE `{size: [h, w], counts}` starting with a background run.
+  `merged` (bridged outlines) is not offered, because its bridge rule is not published.
+- **FP16 weights** (MRG-6, 2026-12-12): in deploy precision every tensor that the released `.cact` stores as FP16
+  is rounded to FP16. This made the native answer on a flat grey picture match the official engine's three
+  low-score text boxes.
 - **.nxm**: `nexus-ollama composite-import-folder` packs `config.json` + `mirage.safetensors` into a v2.1 composite.
   `nexus-mirage --model X.nxm` unpacks it to a private temp folder and runs the native engine.
 
@@ -58,6 +75,7 @@ flowchart LR
 | Malicious model file (huge, wrong offsets, wrong shapes) | `mirage.safetensors` capped at 400 MB, regular file only (no symlink), header offsets bounds-checked, every tensor's shape checked against the config before use; `.cact` parser caps size and tensor count and bounds-checks every record | CWE-20, CWE-125, CWE-400, CWE-59 |
 | Malicious picture | decoded by the shared NEXUS image codec (PNG/JPEG only, pixel caps); text strips capped at 10,000 px; at most 64 objects and 32 text lines | CWE-400, CWE-20 |
 | Command injection through the official path | no shell; fixed argv `-I -c SCRIPT`; image path and options sent as JSON on stdin; script text is a constant (unit-tested) | CWE-78, CWE-94 |
+| Third-party usage telemetry from the official package | cactus-compute reports anonymous usage to its vendor's server by default (found on the PC pass 2026-12-12). Every child NEXUS starts gets `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1`, and an inherited `CACTUS_TELEMETRY_URL` is removed (unit-tested). If you use the package outside NEXUS, set `CACTUS_TELEMETRY=0` yourself | NIST SP 800-53 PT-2, SC-7; CWE-359 |
 | Planted Python module next to the picture | Python isolated mode `-I` (no cwd on sys.path, PYTHON* ignored); `NEXUS_MIRAGE_PYTHON` must be an absolute path | CWE-427 |
 | Unbounded official engine | stdout capped at 16 MB, wall-clock timeout (default 300 s, 1..3600) kills the child | CWE-400 |
 | Information leak in errors | fixed error codes; the child's stderr is discarded | CWE-209 |
@@ -92,7 +110,26 @@ Native output (abridged):
   "weights_sha256": "6ba97c5c…16cd", "licence_note": "native NEXUS code; Mirage weights (c) Cactus Compute, Apache-2.0"}}
 ```
 
-Boxes are `[x1, y1, x2, y2]` on a 0..1000 scale of the original picture.
+Boxes are `[x1, y1, x2, y2]` on a 0..1000 scale of the original picture. Add `--masks largest|polygons|bitmap`
+to get a `mask` per object.
+
+**HTTP API** (runtime server, loopback by default):
+
+```bash
+curl -s http://127.0.0.1:11436/v1/nexus/vision/mirage -H 'content-type: application/json' \
+  -d "{\"image\":\"data:image/png;base64,$(base64 -w0 sign.png)\",\"masks\":\"polygons\"}"
+```
+
+| Field | Type | Default | Allowed |
+|---|---|---|---|
+| `image` | string | required | base64 or `data:image/png|jpeg;base64,...` |
+| `model` | string | first `mirage*` folder in `--models-dir` | folder name `[A-Za-z0-9._-]`, no leading dot, ≤ 128 chars |
+| `engine` | string | `native` | `native`; `official` / `both` only with `NEXUS_MIRAGE_OFFICIAL=1` (else 403 `mirage-official-off`) |
+| `conf`, `text_conf` | number | 0.3 | 0..1 |
+| `read_text` | bool | true | |
+| `masks` | string | none | `largest`, `polygons`, `bitmap` |
+
+Unknown fields are refused. The model is loaded once and cached.
 
 ## 5. Dependencies
 
@@ -105,23 +142,33 @@ Boxes are `[x1, y1, x2, y2]` on a 0..1000 scale of the original picture.
 
 ## 6. Limitations & known risks
 
-- Real-photo scores differ slightly from the official engine (it runs its own reduced-precision kernels): on the COCO
-  street picture 7 of 9 detections and the "ARRET" text match. A thin pole box is missed and a tree scores 0.56
-  instead of 0.62. On a flat grey picture the official engine reports 3 tiny noise text boxes that native does not.
-  Follow-up MRG-6: compare layer by layer with the official Python package on the PC.
+- Real-photo scores differ slightly from the official engine, which runs its own reduced-precision kernels.
+  - COCO street picture: 7 of 9 detections and the "ARRET" text match. A thin pole box is missed, and a tree
+    scores 0.56 instead of 0.62.
+  - Masks on that picture: IoU 0.83-0.97 against the official masks where the boxes agree.
+  - Checked and ruled out: JPEG decoding (Chromium and NEXUS decode identical pixels) and client-side resizing (the
+    sandbox only shrinks pictures over 1024 px).
+  - The remaining gap needs the official Python package for a layer-by-layer comparison (PC-MRG-4).
 - Native finds one extra low-score whole-picture box on the synthetic test picture.
-- No mask head and no object names or scene text yet (MRG-5 decoder).
+- No object names, scene text or relations natively (see section 1). `merged` mask format not offered.
 - CPU only. About 0.4 s encode and 0.04 s per text line on the cloud machine.
 - The official engine downloads its own binaries and weights. Pin the package version and review it before use.
-- PC checks for the single PC pass: (PC-MRG-1) `pip install cactus-compute==4.3.1`, then
-  `nexus-mirage describe --engine both` on the three test pictures; (PC-MRG-2) Windows build + timing;
-  (PC-MRG-3) real camera pictures.
+- PC checks for the single PC pass (`docs/qa/single-pc-pass-2026-12.md`, PC-MRG-1..5):
+  - PC-MRG-1: `pip install cactus-compute==4.3.1`, then `nexus-mirage describe --engine both --masks polygons` on
+    the three test pictures.
+  - PC-MRG-2: Windows build and timing.
+  - PC-MRG-3: real camera pictures.
+  - PC-MRG-4: compare the official engine's intermediate outputs, where the package exposes them.
+  - PC-MRG-5: `bits=3` elastic copies on a real MoE model.
 
 ## 7. Troubleshooting
 
 | Message | Meaning / fix |
 |---|---|
 | `unsupported picture format; send a PNG or JPEG` | only PNG and JPEG are decoded |
+| `mirage-official-off` (HTTP 403) | the route's official engine is off; set `NEXUS_MIRAGE_OFFICIAL=1` on the server only if the package is installed and reviewed |
+| `mirage-model-not-found`, `mirage-model-name-invalid` | route: no `mirage*` folder with `config.json` + `mirage.safetensors` under `--models-dir`, or a bad `model` name |
+| `masks-invalid`, `threshold-invalid`, `engine-invalid` | route: value outside the allow-list (table in section 4) |
 | `mirage-official-failed` | official engine not installed or failed. Install `cactus-compute`, or set `NEXUS_MIRAGE_PYTHON` to an absolute interpreter path |
 | `mirage-official-timeout` | raise `--timeout` (first call downloads the engine) |
 | `mirage-config-unsupported`, `mirage-weights-unexpected` | the folder is not the pinned Mirage revision (geometry or tensor shapes differ) |
@@ -134,5 +181,10 @@ Boxes are `[x1, y1, x2, y2]` on a 0..1000 scale of the original picture.
 - Unit tests 11/11: [`2026-12-08_201744Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md)
 - Native vs official engine on 3 pictures (partial: synthetic 6/6, COCO 7/9, grey noise boxes differ), `.nxm` run
   identical, `--engine both` fallback: [`2026-12-08_202237Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_202237Z_runtime-mirage_33249fe/RUN.md)
+- 2026-12-12 masks, FP16 deploy weights and route:
+  - Unit tests: [`2026-12-12_130108Z`](../../HistoryTest/runs/2026-12-12_130108Z_runtime-mirage_079de45/RUN.md).
+  - Native vs official with masks (partial: synthetic 6/6 with mask IoU 0.88-0.99, grey picture 3/3 boxes, COCO
+    gap remains): [`2026-12-12_130531Z`](../../HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md).
+  - HTTP route live check 9/9: [`2026-12-12_130545Z`](../../HistoryTest/runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md).
 - CQ codec vs released `mirage.cact` (99.995% identical codes):
   [`2026-12-08_202255Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_202255Z_runtime-mirage_33249fe/RUN.md)

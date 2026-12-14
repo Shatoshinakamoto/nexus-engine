@@ -117,7 +117,7 @@ becomes a default.
 | Sparse V reads with known omitted mass | NX-19, EXP-M4 | **POSSIBLE** | L2: modest at 1K tokens; needs long-context test |
 | Quadrature / landmark attention | EXP-M2, einsum-core 04 | **POSSIBLE** (approximate) | quality bar first |
 | Hybrid long-context swap (approximate layers) | EXP-E2 | **POSSIBLE** (approximate) | |
-| Entropy-targeted temperature ("Focus") | EXP-M5 | **POSSIBLE** | sampling-quality change, not speed |
+| Entropy-targeted temperature ("Focus") | EXP-M5 | **POSSIBLE** | tested 2026-12-13 as ACC-5 (output-sampling form, `NEXUS_SAMPLER_ENTROPY_CAP`, off by default): -7.5 pts per sample and -11.25 best-of-4 on 80 LCB easy problems, so not recommended ([retest](accuracy-retest-dropped-items.md)) |
 | Verifier-guided offline schedule search | ch.45 | **POSSIBLE** | research tool |
 | Strassen-style matmul identities | ch.45 §5 | **POSSIBLE** (offline) | Arena: a verified identity is not bitwise equivalence |
 | Cross-request dictionary coding of prompts / residual multiplexing | llm-next 03 P1 | **POSSIBLE** | |
@@ -209,7 +209,7 @@ becomes a default.
 | Protected intent section | F6 | **DONE** (partly) | Develop project instructions and coordinator rules are person-only; `work` puts the goal in the fixed prompt head, workers cannot change it |
 | Pairwise drift alarm for co-editing | F8 | **CONCRETE** | not needed in `work` 2026-12-07: the planner gives each file to one item only, so workers never co-edit a file |
 | Storage-aware agent repair fleet | NX-30, P4 | **CONCRETE** | after AR-06 |
-| Adaptive committee sizing | EXP-A5 | **CONCRETE** | policy only; not built 2026-12-07 (no measured case where a larger committee helped a small model) |
+| Adaptive committee sizing | EXP-A5 | **CONCRETE** | built opt-in 2026-12-13 as ACC-1 (`nexus-develop work --candidates N`, adaptive best-of-N on the approved check): Qwen2.5-Coder-1.5B 13.75% → 42.5% on 80 LCB easy problems ([retest](accuracy-retest-dropped-items.md)) |
 | Playbook cards (procedural memory) | F1, EXP-A1, T4 | **POSSIBLE** | collapse guard needed |
 | Flat-context long-horizon loops, artifact-as-disk | F2/F3, EXP-A2 | **POSSIBLE** | |
 | Autonomy ladder L0-L3 gated by verifiers | F4, EXP-A3 | **POSSIBLE** | |

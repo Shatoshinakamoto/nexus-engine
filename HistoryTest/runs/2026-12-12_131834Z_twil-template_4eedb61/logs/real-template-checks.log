@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 0.34s
+     Running tests/twil_dbrt_parity_real.rs (target/release/deps/twil_dbrt_parity_real-3d6f20f445a6a0aa)
+
+running 2 tests
+test other_chatml_prompt_matches_its_template ... rendered tail: "number.<|im_end|>\n<|im_start|>assistant\n"
+rendered tail: "nt N*2.<|im_end|>\n<|im_start|>assistant\n"
+ok
+test twil_chat_prompt_matches_its_template ... rendered tail: "|im_end|>\n<|im_start|>assistant\n<think>\n"
+rendered tail: "|im_end|>\n<|im_start|>assistant\n<think>\n"
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.35s
+

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba35c960ccd894bead0d484bf2a1aa219e0404271e8c7ab0b0680d911df0aea9",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "f9bde46b99d78a7328ffc260aa0b77b7beef0f57fae492416b1802eeae724ea7",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "9a9b939249f3fc1d91e85c8b1383767d51649cec84f9aa01fc233ac3f798e711",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "1c779057797ff6146ef5f0df4a159fa4cd3249f91c753cc929b16244dd24d436",
+   "size": 3435
+  },
+  "results/summary.txt": {
+   "sha256": "7c09139feaf19a315fff50ca9b0ab6dba4b7a40565df98cc5f8ddc456d605f49",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d4a3c7bddb84d2fa8190eb066d9377ab3d33eea3a75f952d795f4c3b62e98f4e",
+  "run_id": "2026-12-12_121256Z_nti-link-check_ddef509"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e3f10efab1b4e25fa13c678cd4579022ae5415b1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:24:46Z",
+  "dirty": false,
+  "duration_s": 128.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_122446Z_fourth-mode-caps_e3f10ef",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "XIV quality 20 Merkle ETag on every grid endpoint (runtime + proxy layer suites)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

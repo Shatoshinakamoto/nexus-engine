@@ -497,6 +497,8 @@ struct Ctx {
     shared: Arc<Shared>,
     history: Mutex<VecDeque<ChatMessageInput>>,
     current: Mutex<Option<Active>>,
+    /// NNS-8: this socket's mux session when `NEXUS_REALTIME_THALAMUS=1` (closed when the socket ends).
+    mux: Option<crate::realtime_thalamus::MuxLink>,
 }
 
 fn error_event(code: &str, message: &str, event_id: Option<&str>) -> Value {
@@ -581,6 +583,10 @@ async fn cancel_active(ctx: &Ctx, detected: Instant, reason: &str) -> bool {
     // Order matters: first stop the writer from sending this response's audio, then tell the engines.
     ctx.shared.active.store(0, Ordering::Release);
     a.cancel.store(true, Ordering::Release);
+    // NNS-8: the barge-in / cancel also raises the socket's mux interrupt flag (before anything is queued).
+    if let Some(m) = ctx.mux.as_ref() {
+        m.interrupt();
+    }
     let _ = a.clock.cancelled_at.set(detected);
     if reason == "turn_detected" {
         ctx.shared.delays.lock().unwrap_or_else(|p| p.into_inner()).barge_ins += 1;
@@ -624,6 +630,7 @@ async fn session(
         shared,
         history: Mutex::new(VecDeque::new()),
         current: Mutex::new(None),
+        mux: crate::realtime_thalamus::MuxLink::open(),
     });
     let mut settings = Settings::default();
     let mut vad = settings.vad.map(StreamingVad::new).and_then(Result::ok);
@@ -635,7 +642,8 @@ async fn session(
     let _ = tx
         .send(Out::Event(json!({"type": "session.created", "session": {
             "model": model_name, "asr_model": ctx.asr_key,
-            "client_events": CLIENT_EVENTS, "settings": settings.to_json()}})))
+            "client_events": CLIENT_EVENTS, "settings": settings.to_json(),
+            "thalamus": ctx.mux.is_some()}})))
         .await;
     loop {
         let msg = match tokio::time::timeout(IDLE_TIMEOUT, source.next()).await {
@@ -704,6 +712,10 @@ async fn session(
                     }
                 };
                 buf.push(&samples);
+                // NNS-8: the chunk also travels through this socket's mux session (metering, back-pressure-safe).
+                if let Some(m) = ctx.mux.as_ref() {
+                    m.audio(&samples);
+                }
                 if let Some(v) = vad.as_mut() {
                     let pad = settings.vad.map(|p| p.prefix_padding_ms).unwrap_or(300) as u64;
                     for e in v.push(&samples) {
@@ -829,6 +841,11 @@ async fn start_response(
     let id = *next_id;
     *next_id += 1;
     let cancel = Arc::new(AtomicBool::new(false));
+    // NNS-8: a new response clears the mux session flag; the response keeps its own `cancel` flag, so an older
+    // response still winding down is never un-cancelled.
+    if let Some(m) = ctx.mux.as_ref() {
+        m.new_response();
+    }
     let clock = Arc::new(ResponseClock {
         id,
         turn_end,

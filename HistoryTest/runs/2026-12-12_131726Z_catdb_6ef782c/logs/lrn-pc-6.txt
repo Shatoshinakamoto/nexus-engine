@@ -1,0 +1,54 @@
+model: gemma-4-E2B-it-Q4_0
+probe 3s: {"choices":[{"finish_reason":"stop","index":0,"message":{"content":"ready","role":"assistant"}}],"created":1797080397,"id":"chatcmpl-nexus-1797080397","model":"gemma-4-E2B-it-Q4_0","nexus_telemetry":{"active_param_ratio":1.0,"confidence":{"low_fraction":0.0,"mean_top1":0.9119088649749756,"min_top1":0.8623771071434021,"steps":2},"experts_evaluated":0,"experts_skipped":0,"kv_cache_bytes":589824,"ssm_state_bytes":0,"tokens_per_sec":0.4834403783133674,"total_ms":2068.5074,"ttft_ms":1993.4661},"object":"chat.completion","usage":{"completion_tokens":1,"prompt_tokens":15,"total_tokens":16}}
+summarize exit 0 in 1000s
+{
+  "failed": 0,
+  "rejected": [
+    [
+      "917df0cb6ba365a48c09b6293ba0042e",
+      "ungrounded"
+    ],
+    [
+      "c85a48e8f4e6e9c4becc9828cb5e1d29",
+      "ungrounded"
+    ],
+    [
+      "46a16237962c4c9ca224c0d42845b095",
+      "ungrounded"
+    ],
+    [
+      "bd07affd79e0315e95de98816bba0f3d",
+      "ungrounded"
+    ],
+    [
+      "24b261a39909b67ac4ff1095a5df021f",
+      "ungrounded"
+    ],
+    [
+      "3fa5836c18c915dfe7868c3b0ddf5c3d",
+      "ungrounded"
+    ],
+    [
+      "c4ee53a7b2b0914cf8be3d9ac8400527",
+      "ungrounded"
+    ],
+    [
+      "f9f4467bfcc238530cc88b1fe9601fac",
+      "ungrounded"
+    ],
+    [
+      "42a85799eac572a10144eee5513984b4",
+      "ungrounded"
+    ],
+    [
+      "af328cc00281cd3a2f8c6a8651713661",
+      "ungrounded"
+    ],
+    [
+      "1b979daa0b85fe8c9f0546fa3c216bbc",
+      "ungrounded"
+    ]
+  ],
+  "remaining": 23,
+  "summarized": 39
+}

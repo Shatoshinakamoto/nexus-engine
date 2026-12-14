@@ -1,0 +1,1 @@
+{"client": "gemini-cli", "endpoint": "router9-runtime-direct", "model": "rt/qwen2.5-coder-1.5b-instruct-q8_0", "cell": "chat", "result": "pass", "exit": 0, "seconds": 266.2, "file_written": false}

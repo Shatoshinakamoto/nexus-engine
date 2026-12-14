@@ -1,0 +1,27 @@
+--- a/src/markdown/mod.rs
++++ b/src/markdown/mod.rs
+@@ -1794,9 +1794,23 @@
+             //    through to geometry detection which sees all items.
+             if !struct_tables.is_empty() {
+                 let st_tables = detect_tables_from_struct_tree(band_items, struct_tables, page);
++                // NEXUS patch (NTI-72): a table that is a small part of a FULLY tagged band is still
++                // trustworthy. The share-of-band gate exists for partial tagging, so it is skipped when at
++                // least 90% of the band's items carry a structure role.
++                let band_fully_tagged = struct_roles.is_some_and(|roles| {
++                    let tagged = band_items
++                        .iter()
++                        .filter(|item| {
++                            item.mcid
++                                .and_then(|mcid| roles.get(&page).and_then(|r| r.get(&mcid)))
++                                .is_some()
++                        })
++                        .count();
++                    !band_items.is_empty() && tagged as f32 >= 0.9 * band_items.len() as f32
++                });
+                 for table in &st_tables {
+                     let coverage = table.item_indices.len() as f32 / band_items.len().max(1) as f32;
+-                    if coverage < 0.5 {
++                    if coverage < 0.5 && !band_fully_tagged {
+                         continue;
+                     }
+                     for &idx in &table.item_indices {

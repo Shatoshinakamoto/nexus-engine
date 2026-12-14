@@ -51,6 +51,8 @@ export interface PublicToolkitEntry {
     side_effect_level?: 'readonly' | 'write' | 'destructive';
     capability_tags?: string;
     description?: string;
+    /** NTI-42: the gateway holds this tool's calls until the owner approves them (NEXUS_MCP_APPROVAL_TOOLS). */
+    requires_approval?: boolean;
   }>;
 }
 
@@ -252,6 +254,14 @@ export async function executeToolsAdd(options: ToolsAddOptions): Promise<void> {
     toolPolicies[`${name}:${t.name}`] = t.side_effect_level || sideEffect;
   }
 
+  // NTI-42: tools the catalog marks `requires_approval` wait for the owner's app before they run. The gateway then
+  // also needs NEXUS_MCP_APPROVER_TOKEN (a separate secret, never written here; NIST AC-5, CWE-798).
+  // SECURITY: a readonly tool can never be listed (the gateway refuses that config), so only write/destructive ones.
+  const approvalTools = toolsMeta
+    .filter((t) => (t as { requires_approval?: boolean }).requires_approval === true)
+    .filter((t) => (t.side_effect_level || sideEffect) !== 'readonly')
+    .map((t) => `${name}:${t.name}`);
+
   const gatewayEnvConfig = {
     NEXUS_MCP_SERVERS: [
       {
@@ -266,6 +276,11 @@ export async function executeToolsAdd(options: ToolsAddOptions): Promise<void> {
     ],
     NEXUS_MCP_ALLOWED_TOOLS: allowedTools.join(','),
     NEXUS_MCP_TOOL_POLICIES: toolPolicies,
+    ...(approvalTools.length > 0
+      ? // SECURITY: no placeholder token is written (a placeholder could be used as a real secret, CWE-798/CWE-1392);
+        // the gateway refuses to start until NEXUS_MCP_APPROVER_TOKEN is set, so the hold fails closed.
+        { NEXUS_MCP_APPROVAL_TOOLS: approvalTools.join(',') }
+      : {}),
   };
 
   if (options.outGateway) {

@@ -4,7 +4,7 @@ Feature page: [`features/nxu-updates.md`](../features/nxu-updates.md). Format: [
 
 ```text
 nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out X.nxu --arch FAMILY --alpha N [options]
-nexus-runtime update verify  X.nxu --base B.safetensors|B.nexus [--arch FAMILY] [--max-rel-norm R] [--max-mib N]
+nexus-runtime update verify  X.nxu --base B.safetensors|B.nexus [--arch FAMILY] [--max-rel-norm R] [--max-mib N] [--require-pq]
 nexus-runtime update inspect X.nxu [--max-mib N]
 nexus-runtime update replay  X.nxu --model M --data D.jsonl [--lr R] [--batch N] [--seed N] [--role ROLE]... [--sweep] [--max-resident-mb MB] [--max-mib N] [--receipt X.nxr]
 nexus-runtime update aggregate --inbox DIR --base B.safetensors --arch FAMILY --out Y.nxu [options]
@@ -18,7 +18,8 @@ profile. Offline only; no network access.
 **Output:** JSON on stdout. On success `{"ok": true, ...}`, exit code 0. On refusal `{"ok": false, "refusal": "<code>"}`,
 exit code 1, and a one-line error on stderr. Reason codes are listed in [`files/nxu-format.md`](../files/nxu-format.md).
 
-**Environment:** `NEXUS_UPDATE_KEY` (signing key file). When unset, the key is `update-signing/ed25519.pk8` in the folder of
+**Environment:** `NEXUS_UPDATE_KEY` (signing key file). Its ML-DSA-65 companion `mldsa65.pk8` (NTI-91) lives in the
+same folder and is created with the same owner-only rules. When unset, the key is `update-signing/ed25519.pk8` in the folder of
 the growth-limits policy file: `%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` (or `~/.config/nexus/`)
 elsewhere, or the folder of `NEXUS_GROWTH_LIMITS` when that is set.
 
@@ -40,7 +41,11 @@ signer verifies its own output against the base before writing and never overwri
 | `--clip-norm` | number | 0 | 0 to 1e6 | Claim only. |
 | `--parent` | hex | none | 64 lowercase hex | Provenance chain. |
 | `--lifetime-days` | integer | 30 | 1 to 30 | Validity window (replay limit, CWE-294). |
-| `--key` | path | see Environment | file path | Created on first use (0600 in a 0700 folder). **Keep it private**: anyone with it can sign as you. |
+| `--key` | path | see Environment | file path | Created on first use, together with `mldsa65.pk8` next to it: owner-only (Unix 0600, folder 0700; Windows a protected DACL for your account only). A key file that others can read or change is refused (`signing-key-file-not-private` / `pq-key-file-not-private`). **Keep both private**: anyone with them can sign as you. |
+| `--classical` | flag | off | | Write format **v1** (Ed25519 only) for peers older than NTI-91. Off = format **v2**, hybrid Ed25519 + ML-DSA-65 (NTI-91). **Security:** v1 has no post-quantum signature; use only for old peers. |
+
+Since 2026-12-12 (NTI-91) every `.nxu` that NEXUS writes (this command, passive training, `update aggregate`,
+`train-lora`, network rounds) is format v2 unless `--classical` is given here.
 
 ## `update verify`
 
@@ -53,6 +58,9 @@ Runs every verifier check. Use this before using an update from anyone.
 | `--arch` | string | none | family id | Also require this family. With a `.nexus` base it must equal the family the file records, or the update is refused `wrong_base`. |
 | `--max-rel-norm` | number | 0.05 | above 0, at most 1 | Cap of the relative change per target. Raising it weakens the poisoning bound. |
 | `--max-mib` | integer | 256 | 1 to 4096 | Largest file read (checked before reading). |
+| `--require-pq` | flag | off | | Refuse files without an ML-DSA-65 signature (format v1) with `pq_required` (NTI-91). Turn on once every signer you accept writes v2. |
+
+The output names the ML-DSA-65 key as `pq_key_id` for v2 files (also in `update inspect`).
 
 ## `update replay`
 

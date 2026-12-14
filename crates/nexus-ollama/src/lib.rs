@@ -27,6 +27,7 @@ pub mod bench_metrics;
 pub mod big_model;
 pub mod drive_health;
 pub mod energy;
+pub mod gpu_telemetry;
 pub mod hot_cache;
 pub mod integrity_watch;
 pub mod paging_guard;
@@ -34,6 +35,7 @@ pub mod auto_throttle;
 pub mod storage_guard;
 pub mod write_guard;
 pub mod resource_monitor;
+pub mod stall_probe;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_sbom;
@@ -49,10 +51,12 @@ pub use composite_v21::{
 pub mod container;
 pub mod crypto_p256_jcs;
 pub mod direct;
+pub mod llamafile;
 pub mod encoder;
 pub mod error;
 pub mod ggml_ternary_bridge;
 pub mod gguf;
+pub mod gemma3n_audio;
 pub mod licence_pool;
 pub mod lmstudio;
 pub mod nexus_format;
@@ -73,9 +77,9 @@ pub mod universal;
 pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
     ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, AudioSpec, SUPPORTED_AUDIO_PROJECTORS, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
-    MlaSpec, MoeRouting, GatedDeltaSpec,
+    MlaSpec, MoeRouting, GatedDeltaSpec, AltUpSpec,
 };
-pub use encoder::{classify_encoder_gguf, encoder_spec_from_gguf, expected_encoder_tensors, EncoderSpec, SUPPORTED_ENCODER_FAMILIES};
+pub use encoder::{classify_encoder_gguf, encoder_spec_from_gguf, expected_encoder_tensors, EncoderSpec, RankHead, RANK_HEAD_ACTIVATIONS, SUPPORTED_ENCODER_FAMILIES};
 pub use compile_nxm_v2::{
     assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
     reject_input_output_alias, verify_nxm_v2_preimage_sha256, FidelityEntry, NxMCompileReport,

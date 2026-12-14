@@ -1,0 +1,2 @@
+{"client": "gemini-cli", "endpoint": "router9-runtime-alias", "model": "gemini-2.5-flash", "cell": "chat", "result": "fail", "exit": 1, "seconds": 8.3, "file_written": false}
+{"client": "gemini-cli", "endpoint": "router9-runtime-direct", "model": "rt/qwen2.5-coder-1.5b-instruct-q8_0", "cell": "chat", "result": "fail", "exit": "timeout", "seconds": 480.1, "file_written": false}

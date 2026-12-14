@@ -1,0 +1,22 @@
+== compare f32 vs int8c
+    0.0,
+    0.0
+  ],
+  "per_problem_identical": true
+}
+  "a_tokens": 1576,
+  "b_tokens": 1576,
+  "a_seconds": 346.766,
+  "b_seconds": 366.313
+}
+== compare f32 vs k8v5
+    0.0,
+    0.0
+  ],
+  "per_problem_identical": true
+}
+  "a_tokens": 1576,
+  "b_tokens": 1585,
+  "a_seconds": 346.766,
+  "b_seconds": 463.743
+}

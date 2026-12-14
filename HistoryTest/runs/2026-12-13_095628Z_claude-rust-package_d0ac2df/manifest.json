@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6d8bb6699e698276753c02558a4676531e65d0a3fe5eef90b9ca9526d34361e2",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "39d4fb72e7e5ce211917772d73b0e547ca64760b5676b048be66578308d294a3",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "87dc3579a63f563dacacb059e47c791dd8232e97678f0f8a970834bcc7c1ab68",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "598256548648188aa2148e199d1bba6a7eba344a35ac02f61234bb9bc86374fb",
+   "size": 2172
+  },
+  "results/summary.txt": {
+   "sha256": "1cc23da24dde4ac2cef6b01b80e0eb43c8534a48e6a451bf6affb2d90d947a1f",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c51d5e823710feb4e7a657041014ce129e5e36136ab40277ca3cebdd7672f747",
+  "run_id": "2026-12-13_095332Z_claude-rust-package_7bcd297"
+ },
+ "run": {
+  "area": "claude-rust-package",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d0ac2dff7439a3e301c3cbc12fce73deb7654efe",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T09:56:28Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_095628Z_claude-rust-package_d0ac2df",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-PC-8",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Installer PATH hooks: static checks + makensis compile",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

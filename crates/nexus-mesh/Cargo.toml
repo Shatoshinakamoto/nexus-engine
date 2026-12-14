@@ -53,12 +53,19 @@ blahaj = "=0.7.0"
 # no new third-party code.
 nexus-airlock.workspace = true
 nexus-store.workspace = true
+# CAP-225 zero-knowledge verifier receipts (src/zkreceipt.rs): Groth16 over BLS12-381 through the
+# workspace crate nexus-zk-audit (exact-pinned zkcrypto libraries, OSV/RustSec checked 2026-12-08,
+# see docs/features/zk-audit-disclosure.md). Optional: only compiled with feature `zk`.
+nexus-zk-audit = { path = "../nexus-zk-audit", optional = true }
 
 [features]
 # CAP-236: seal the mesh master key in the TPM 2.0 (Windows Platform Crypto Provider). Opt-in
 # and Windows only; verified on the owner's PC (FM-PC-13). Without it `key_protection = "tpm"`
 # fails closed with `hardware_key_unavailable`.
 tpm = ["dep:windows-sys"]
+# CAP-225: zero-knowledge proof of verifier execution (src/zkreceipt.rs). Opt-in: pulls in the
+# Groth16 stack; run its tests with --release (proofs are slow in debug builds).
+zk = ["dep:nexus-zk-audit"]
 
 [target.'cfg(windows)'.dependencies]
 # Only compiled with feature `tpm`. 0.61.2 is already in Cargo.lock (tokio / mio / nexus-runtime).

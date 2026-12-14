@@ -1,0 +1,300 @@
+6118af03 2026-12-12 NTI-81: evidence and docs (gate v1 46/50 out of sample, v2 49/50 + 0/2,924 everyday flagged; feature page command-risk.md; plan row NTI-85)
+7b4eba4f 2026-12-12 NTI-81 gate script: report shell-script fragments apart from everyday argument lists
+097fa411 2026-12-12 NTI-81: close the families the v1 gate missed (migrations, s3 sync --delete, rclone, xargs/sudo look-through, wsl), scratch paths by component, push --dry-run
+bb8c06c8 2026-12-12 NTI-81: command risk tiers (Bypass never covers deleting/publishing commands; agent asks every time with a warning)
+64d3676a 2026-12-12 Merge remote-tracking branch 'origin/main'
+691c1c0d 2026-12-12 NTI-13: orchestration kits compared with NEXUS (item 09); new rows NTI-80..84
+3ed513b8 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+9f01d0c4 2026-12-12 HistoryTest: NXDB-34 catdb vs NXDB run; catdb docs: results and read-integrity finding
+365a39e8 2026-12-12 nexus-catdb: NXDB-34 benchmark example (catdb side of the NXDB vs catdb head-to-head)
+c4216de3 2026-12-12 Merge remote-tracking branch 'origin/main'
+5aba76c3 2026-12-12 NTI-73 + NTI-3 evidence and docs: 3-model token gate met; compression gate not met
+da37df9a 2026-12-12 NTI-73 gate script: key pack results by the given folder path (two 'research' folders collided)
+c8b35af5 2026-12-12 NTI-73: exact per-model token counts for nexus pack; NTI-3 study script and write-up
+fbc319ed 2026-12-12 Merge remote-tracking branch 'origin/main'
+851d8b28 2026-12-12 embodb: steer skill replay to step-by-step execution (ENW-10 finding: pasting whole skills into small-model prompts lowers success)
+106c2087 2026-12-12 Merge remote-tracking branch 'origin/main'
+de015342 2026-12-12 PRC-21b done: docs, roadmap tick and test runs for native Gemma 3n text + audio
+6c84d483 2026-12-12 Merge remote-tracking branch 'origin/main'
+6e933eef 2026-12-12 NTI-1: evidence (77/77 unit+integration, 74 regression, recall gate PASS)
+90c4c5ab 2026-12-12 NTI-1: HTML and JSON to Markdown natively; hidden page text left out
+da86b3b1 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+472dae01 2026-12-12 NXDB-32 evidence: prefix-disk tests pass on the merge with origin/main (3 unit + 3 integration)
+0a8f5949 2026-12-12 test(bsl): archive Basalt upstream tool run, link it from changelog and security log
+68f3f378 2026-12-12 docs(bsl): Basalt speed optimizations plan, upstream pin and check tool
+1a6f9e29 2026-12-12 PRC-21b: native Gemma 3n audio tower (USM Conformer) + SentencePiece merges for Gemma GGUFs
+91c9c76a 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+e8144744 2026-12-12 NXDB-32 evidence: unit + integration tests (6/6) and restart benchmark (0.5B, 7B) archived
+fed9d9ee 2026-12-12 Merge remote-tracking branch 'origin/main'
+a8a4640a 2026-12-12 pack v2 docs + evidence
+74354a9d 2026-12-12 embodb pack v2 (nexus-embodb-pack-v2): signed app version fingerprints (ENW-11), recipes segment without values (EMB-45), sounds/vocal segments with signed sharing consent (ENW-14/EMB-47); v1 still read; cross-language vector testdata/pack-v2-vector.json; CLI pack-export --app-fp/--recipes/--sounds/--vocal
+ab5e2d81 2026-12-12 Merge remote-tracking branch 'origin/main'
+f610a8b5 2026-12-12 PRC-20: HistoryTest run 190223Z (fetch_models lock tests pass after the licence-note fix)
+8113d61b 2026-12-12 PRC-20: docs (CHANGELOG, SECURITY-LOG, feature page evidence, PRC-20 ticked + PRC-20b PC), HistoryTest runs 183729Z/184150Z/184210Z/184306Z/185229Z/185934Z; fetch_models: keep licence-override note when the card names the same licence (Gemma lock notes); live_sdxl_route temp dir on the models volume
+bcf21414 2026-12-12 NXDB-32: prompt-prefix KV kept on disk across restarts (opt-in NEXUS_PREFIX_DISK_DIR); NXDB-9c docs
+58b810c8 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+ec09602a 2026-12-12 DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check
+c0313ca8 2026-12-12 Merge remote-tracking branch 'origin/main'
+e274111c 2026-12-12 NTI-79: docs and evidence for the LM Studio SDK WebSocket subset
+4885b550 2026-12-12 PRC-20: sdxl_ref.py compare fails the run on a parity miss
+60eea7d2 2026-12-12 PRC-20: SDXL parity runner script (tiny / stages / full)
+68695794 2026-12-12 Merge remote-tracking branch 'origin/main'
+63da68db 2026-12-12 PRC-20: native SDXL (NEXUS-owned U-Net with text_time add-embedding, both CLIP encoders, Euler, streaming loader, low-memory mode, opt-in route NEXUS_SDXL=1)
+d18d327e 2026-12-12 NTI-79: opt-in LM Studio SDK WebSocket subset on the native runtime
+331c7756 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+b6e48d90 2026-12-12 EMB-40..47 status synced from the P2P-AI embodied network plan
+dc737d65 2026-12-12 Merge remote-tracking branch 'origin/main'
+a5d6a992 2026-12-12 PRC-21b: HistoryTest run 180611Z (Gemma 3n text graph vs float64 HF)
+a0b01250 2026-12-12 Archive PC zip 2026-12-12d (6 runs, SHA-256 2a94e045...); tick CAP-236 TPM sealing (FM-V 16,528)
+a2064205 2026-12-12 PRC-21b: native Gemma 3n text graph (AltUp, Laurel, Gaussian top-k, PLE, KV sharing)
+9e8359bb 2026-12-12 Merge remote-tracking branch 'origin/main'
+d8fe0529 2026-12-12 PRC-18b Ministral 3: docs, PRC row (leftover PRC-18d PC), HistoryTest runs 175042Z/175120Z
+7cfac756 2026-12-12 PRC-18b: native Ministral 3 (mistral3 YaRN factor + attention temperature, Mistral 3 chat format, Pixtral tower with 2x2 patch merger)
+1a53aac0 2026-12-12 Merge remote-tracking branch 'origin/main'
+f01dffa8 2026-12-12 NTI-14: test evidence (e2e 4/4, unit 16/16, streaming regressions 95/95, documented-example gate 16/16 with Qwen2.5-1.5B); NTI-79 SDK protocol study
+9992786f 2026-12-12 NTI-14: opt-in LM Studio-compatible REST API on the native runtime
+12764eee 2026-12-12 PRC-18/21 ticked with leftovers PRC-18b/18c/21b/21c; PRC-20 SDXL scoping note
+ea920797 2026-12-12 Merge remote-tracking branch 'origin/main'
+1f0225a9 2026-12-12 PRC-18 Pixtral: docs, PRC row, HistoryTest runs 171427Z/171729Z (171414Z invalid)
+67724af9 2026-12-12 PRC-18: native Pixtral vision (axial 2-D RoPE tower, Llava projector, [IMG_BREAK] rows, Pixtral chat format)
+d52062d1 2026-12-12 Merge remote-tracking branch 'origin/main'
+7010f9a7 2026-12-12 NTI-10: test evidence (browser tests 11/11, unit 8/8, gate smoke with 1.5B 0/3)
+eb3fdc74 2026-12-12 NTI-10: native browser agent on the CAP-306 broker + nexus-browse
+a5183c97 2026-12-12 Merge remote-tracking branch 'origin/main'
+db003e8e 2026-12-12 PRC-18 Qwen3-VL: docs, runs, roadmap
+c592568f 2026-12-12 PRC-18 Qwen3-VL native vision (qwen3vl_merger, DeepStack, interleaved M-RoPE)
+81e64532 2026-12-12 NXDB-9c: native Qwen3Guard guard-model detector (guard_model.rs, nexus-runtime guard)
+6938454b 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+70e13093 2026-12-12 Tick XIV rows 1837 and 1857; document the rows that stay open
+a6a2bf33 2026-12-12 Merge remote-tracking branch 'origin/main'
+3b86db30 2026-12-12 PRC-21 Qwen2-Audio: docs, runs, roadmap ticks
+59d29cce 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+db6ff1de 2026-12-12 HistoryTest: XIV rows 1837/1857 run
+96cc4520 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+bc6d7511 2026-12-12 HistoryTest: claude-ui run for the editable Develop boards (G-17)
+f1ff7a60 2026-12-12 Develop tab: opt-in editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
+dc493b0f 2026-12-12 Streamed-endpoint quality test: place the convert source in each tenant folder (row 1837 scopes conversions)
+ce44c82a 2026-12-12 HistoryTest: failed run 155549Z (streamed tenant test needed per-tenant sources; kept as fail)
+437b3ed1 2026-12-12 PRC-21 Qwen2-Audio native audio tower (qwen2a projector, padding mask, ChatML audio turns)
+12cc638e 2026-12-12 Merge remote-tracking branch 'origin/main'
+07ae200d 2026-12-12 NTI-12: evidence (catdb 73/73, sync tool 9/9, routing study partial: 64% top-1, gate not met)
+6451bb0d 2026-12-12 NTI-12: routing study runner (lexical + embedding pickers on the 50-task set)
+4df7426c 2026-12-12 NTI-12: agent roster imported as data (nexus-catdb roles) + pinned agency-agents copy
+6934ea5f 2026-12-12 XIV profile rows 1837 (per-tenant convert/harvest/graft) and 1857 (slicer epistemic)
+69c418df 2026-12-12 Merge origin/main; own entries + evidence re-applied
+8f93f386 2026-12-12 Tick 12 engine-column ids on endpoints 3/39 (FM-V 16,517 / 16,860)
+59b7d9d3 2026-12-12 HistoryTest: XIV engine columns on slices/pin + linearize-ssm run
+73f48b8a 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+313fb58a 2026-12-12 Tick rollback profile rows CAP-1817..1824 (FM-V 16,513 / 16,860, XIV 2,045)
+37b87e36 2026-12-12 Merge remote-tracking branch 'origin/main'
+95bb39d7 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+2fe27b07 2026-12-12 HistoryTest index after rebase
+b3ae1ba9 2026-12-12 HistoryTest: note on Windows type-check for slices/pin run; index
+beca4f75 2026-12-12 HistoryTest: slices/pin Windows-path run
+528a1963 2026-12-12 slices/pin on Windows: VirtualLock with one bounded working-set raise, QueryWorkingSetEx residency
+2778dc67 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+67f3e491 2026-12-12 PRC-18/PRC-21 scoping notes for remaining vision and audio families
+7ab4c35b 2026-12-12 claude-ui test: nav count 21 after the ARTEX Agent security tab (ARX-10)
+7d0df45d 2026-12-12 HistoryTest: XIV rollback rows run (19/19)
+72220a6d 2026-12-12 Engine columns 6/8/14/16/17/19 on slices/pin (idx 3) and convert/linearize-ssm (idx 39)
+74e0b66f 2026-12-12 Merge origin/main into main (docs logs kept both sides; HistoryTest index regenerated)
+764ad4c9 2026-12-12 HistoryTest: runtime, claude-ui and claude-rust parity runs for the P2P-AI Network Split, Files and Account pages
+d56beff0 2026-12-12 Merge remote-tracking branch 'origin/main'
+c9f761a9 2026-12-12 PRC-13/PRC-18 docs, runs, roadmap ticks (Gemma 3 pan-and-scan, Qwen2.5-VL)
+a29bc401 2026-12-12 PRC-13 Gemma 3 pan-and-scan (opt-in) and PRC-18 Qwen2.5-VL vision tower
+92c2713e 2026-12-12 Re-apply endpoints 3/39 + streamed-qualities evidence after rebase; FM-V 16,505
+7833d317 2026-12-12 NEXUS Desktop P2P-AI Network: Account page over /v1/nexus/p2p/control/account* routes (15 of 15 pages)
+4ae03efb 2026-12-12 XIV rollback rows: restore writes pre-serialized state bytes (<1 ms), latent bus in the runtime savepoint, CAP-1817..1824 tests
+0533a123 2026-12-12 Domain XIV endpoints 3/39 + streamed qualities: evidence run, +62 ids, FM-V 16,049
+a0a716a4 2026-12-12 Docs: slices/pin, linearize-ssm, SSE store-and-forward
+5fe4ffa4 2026-12-12 Domain XIV grid endpoints 3 (slices/pin) and 39 (convert/linearize-ssm)
+f0e4d558 2026-12-12 Domain XIV: store-and-forward for SSE answers; streamed endpoints 11/36/70 qualities test
+b7fb5970 2026-12-12 NEXUS Desktop P2P-AI Network: Files page over a read-only /v1/nexus/p2p/control/files route
+2bee4ffc 2026-12-12 Merge remote-tracking branch 'origin/main'
+3b58b043 2026-12-12 NEXUS Desktop P2P-AI Network: Split page over a read-only /v1/nexus/p2p/control/split route
+b77a24f2 2026-12-12 NTI-71 evidence: 122/122 crate + route tests, CLI smoke 6/6 with the real helper
+a8d93e7f 2026-12-12 NTI-71: office/PDF files into catdb (teach + site learning) via the isolated helper
+3e06be69 2026-12-12 Tick 4 more proxy column-8 ids (FM-V 16,443 / 16,860)
+e9018029 2026-12-12 HistoryTest: XIV proxy savepoints incl. MCP grid state run
+e56dc7e0 2026-12-12 Proxy savepoints also cover MCP grid pins + pipe artifacts (column 8 on all 12 proxy endpoints)
+4009c89a 2026-12-12 Merge origin/main (XIV batch 18); proxy engine entries + evidence re-applied
+93a2018f 2026-12-12 Domain XIV batch 18: evidence, totals 16,383
+7b344885 2026-12-12 HistoryTest: XIV profile rows batch 18 run
+25858a05 2026-12-12 Domain XIV profile rows 1849/1850: carve width follows the proprioception factor; slicer + sweep group backpressure test
+634e743f 2026-12-12 Merge origin/main (shared docs from main, proxy engine entries + evidence re-applied, FM-V 16,437)
+d0bdb9c6 2026-12-12 Tick 56 Domain XIV proxy engine-column ids (FM-V 16,429 / 16,860), changelog + security log
+9e1c35a1 2026-12-12 Proxy engine test: space-separated CAP ids on doc lines (evidence script format)
+bc56d4c5 2026-12-12 HistoryTest: XIV engine columns on nexus-proxy run
+2768a670 2026-12-12 Domain XIV batch 17: evidence, totals 16,381
+b22e1cee 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+05138f66 2026-12-12 HistoryTest: XIV profile rows batch 17 run
+5842af1d 2026-12-12 Domain XIV profile rows: canary per API group (1841/1843/1844/1846/1848); savepoint reports measured restore_us; rollback rows measured, left open
+41fe451e 2026-12-12 Domain XIV engine columns 6/8/14/16/17 on nexus-proxy (SQLite-NX + store savepoint host, journal route)
+9e75f44c 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+92b8c5b9 2026-12-12 HistoryTest: claude-ui suite run for the P2P-AI Network workspace; link evidence in docs
+231337a5 2026-12-12 NEXUS Desktop: P2P-AI Network workspace with role switch and 15 pages (E6/E7, X3/X5 decided 2026-12-12)
+fe88623d 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+2895ea95 2026-12-12 Domain XIV batch 16: evidence, totals 15,990
+4530a209 2026-12-12 Merge remote-tracking branch 'origin/main'
+e37e48ec 2026-12-12 nexus-runtime unit tests: pass None for the new epistemic extractor in direct handler calls
+01a86f7d 2026-12-12 Merge remote-tracking branch 'origin/main'
+84795a82 2026-12-12 NTI-5 evidence: crate tests 382/382, pack gate vs Repomix on nexus-engine and nexus-runtime, roadmap check
+3e498469 2026-12-12 Tick 386 Domain XIV engine-quality ids (FM-V 16,136 / 16,860), changelog + security log
+0ca47902 2026-12-12 HistoryTest: XIV engine qualities runtime run
+71acef2c 2026-12-12 Domain XIV engine quality columns 6/8/14/16/17/19 on the runtime grid (opt-in)
+2ca08289 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+f80d76a5 2026-12-12 HistoryTest: XIV batch 16 run
+8dc80f2c 2026-12-12 NTI-5: nexus pack (one project folder into one model-ready file, secrets kept out)
+edb3c646 2026-12-12 Domain XIV batch 16: x-nexus-epistemic uncertainty propagation for sweep, state and growth groups (rows 1858-1860)
+9d5a1ddc 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+5bc16f2b 2026-12-12 HistoryTest + changelog: NXDB-27 decision primitives measurement
+3d006f9b 2026-12-12 NXDB-27: nexus-runtime decide (choice / score / yes-no from one prefill)
+f2dff87e 2026-12-12 Re-apply columns 1/13/23 evidence after rebase; totals 15,987
+f6fe8b9a 2026-12-12 Domain XIV columns 1, 13, 23: evidence run, +234 ids, FM-V 15,984; docs
+fbe604f1 2026-12-12 Fix merge: close tenant-scoped sweeps test
+d42ed4be 2026-12-12 Domain XIV columns 1, 13, 23: per-route JSON-Schema validation + OpenAPI 3.1, SSE progress + multiplexed WebSocket, OpenAI/Ollama/MCP compatibility (opt-in)
+54863af1 2026-12-12 docs: link cargo-config page from master roadmap
+d64ed221 2026-12-12 Merge origin/main (shared indexes regenerated, logs unioned)
+213694fc 2026-12-12 PRC-45b: docs, schema, PRC-45b ticked, PRC-45c (PC) added, runs archived
+e4bd239c 2026-12-12 Merge remote-tracking branch 'origin/main'
+e7ea5af7 2026-12-12 PRC-22 docs, runs and roadmap ticks (other MoE families + Gemma layers in the LoRA trainer)
+eac25655 2026-12-12 Domain XIV batch 15: evidence, totals 15,753
+522b63f0 2026-12-12 PRC-22 (NRT-9): native LoRA training for MoE families and Gemma 2/3 layers; qwen2moe routing fix
+c94cf4bc 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+862895c6 2026-12-12 HistoryTest: XIV batch 15 run
+cf8279c1 2026-12-12 PRC-45b: measured c(W) and Fibonacci batch-width search (batch_width.rs), stored in measured fit cards, nexus-fit --batch-width / --measure-widths, engine seed_width_costs
+bdc614a0 2026-12-12 Domain XIV batch 15: x-nexus-sla-contract header (bounded memory + worst-case latency for GET, streams, proxy), rows 1810/1812/1815
+9154894c 2026-12-12 Merge origin/main
+ed798613 2026-12-12 HistoryTest: sitelearn PC-finding fix run 135551Z
+9c0e9b50 2026-12-12 nexus-sitelearn: GitHub folder links from embedded JSON, GitHub scope allow-list, owner-only data files on Windows (PC findings SL-PC-2)
+78b00315 2026-12-12 Merge origin/main
+745cb495 2026-12-12 elastic: CQ3 copies from Q4_K/Q5_K/Q6_K experts; .cargo RUST_MIN_STACK for Windows rustc
+5325895f 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+7525d592 2026-12-12 NTI-68 evidence: HistoryTest run, changelog, security log
+6a92883e 2026-12-12 NTI-68: a refusal is final for the run (StickyApprover in the nexus agent)
+d7635687 2026-12-12 HistoryTest: proxy router-build run 134917Z
+62b1a104 2026-12-12 nexus-proxy: drop duplicate layer routes (start-up panic), add router-build test; PC doc RUST_MIN_STACK note
+563b4e03 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+89d7810d 2026-12-12 Merge remote-tracking branch 'origin/main'
+86837931 2026-12-12 Mirage official adapter: turn off cactus-compute usage telemetry in child processes
+29d49003 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+4dd5fc6d 2026-12-12 NTI-45 evidence and docs: HistoryTest runs (tests, 4,400-file fuzz, recall vs MarkItDown, OSV), changelog, security log
+d6eaa07b 2026-12-12 Domain XIV batch 14: evidence, totals 15,750
+58a43607 2026-12-12 Merge origin/main with batch 14
+a8e84bb1 2026-12-12 HistoryTest: XIV batch 14 run
+1db9f362 2026-12-12 Merge remote-tracking branch 'origin/main'
+01412b5b 2026-12-12 Merge remote-tracking branch 'origin/main'
+7f2411c5 2026-12-12 Merge origin/main (shared indexes regenerated, logs unioned)
+b67496e1 2026-12-12 Fix main build: drop duplicated history_always field init in xiv_layer.rs (left by a merge)
+634dfe20 2026-12-12 PRC-12b: docs, env var, plan rows, runs archived
+c4396878 2026-12-12 NTI-45: office/PDF/e-book to Markdown in an isolated nexus-docconv helper (anydoc)
+9bd34ddc 2026-12-12 PRC-12b: load the stored GGUF member of a llamafile in place (no execution); opt-in runtime listing NEXUS_DIRECT_LLAMAFILE
+75069194 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+6dca6efa 2026-12-12 Domain XIV batch 14: tenant-scoped sweep ids (row 1834)
+c72dac95 2026-12-12 HistoryTest: TwIL-8B reasons with thinking on after TWL-4b (BUILD-6a)
+dfdd4988 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+b939212b 2026-12-12 CAP-470 tests print the GPU job's own time (info.millis), not the debug CPU reference; fix duplicate history_always field from a bad merge in xiv_layer.rs (main did not compile)
+b8e8264d 2026-12-12 HistoryTest: wasmi opt-level 3 cloud rerun (171/0); invalidate build-broken run; note E0062 fix
+0b41c423 2026-12-12 Restore wasmi* dev opt-level 3 after Windows PC pass of the wasmi 2.0.6 fix
+f3aed2ed 2026-12-12 Merge remote-tracking branch 'origin/main'
+6166eb12 2026-12-12 PRC-14: rerank docs, evidence runs, tick PRC-14 (PRC-14b left: nomic-bert-moe)
+02b3969a 2026-12-12 CAP-236: integration test for the real TPM flow (Windows + tpm only), FM-PC-13b
+c460921d 2026-12-12 HistoryTest: archive PC zip 2026-12-12c (sha256 728ffc4e): XII GPU texture, t4, wasmi 2.0.6, CAP-236 TPM, catdb; tick evidence (FM-V 15,749)
+259afd0e 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+f43b0c78 2026-12-12 catdb: unit assertion for numbered temp folders; evidence for the PC-check fixes (60 passed)
+f1513465 2026-12-12 PRC-14: native cross-encoder rerank (BERT, Jina v2 ALiBi, ModernBERT) for /v1/rerank
+561ffa62 2026-12-12 Merge origin/main (shared indexes regenerated, logs unioned)
+ef64d42b 2026-12-12 RTM-4: docs, PRC-42 ticked, runs archived
+3b0ff79b 2026-12-12 RTM-4: embed a fit model card in .nxm SEG 0 (compile-nxm --fit-card), read/verify it, fit facts use it
+87137bd8 2026-12-12 catdb: digit runs generic inside path file names (temp/build folders); lessons swarm lab looks up a same-named folder
+6239385f 2026-12-12 Merge remote-tracking branch 'origin/main'
+6b2ba249 2026-12-12 Merge remote-tracking branch 'origin/main'
+13a2d504 2026-12-12 Domain XIV batch 13: evidence, totals 15,741
+908a4497 2026-12-12 Evidence + logs for TWL-4b (chat template fidelity)
+af5a950b 2026-12-12 Merge origin/main with batch 13 (both sides' layer tests kept)
+98111404 2026-12-12 HistoryTest: XIV batch 13 run
+fc6e9b69 2026-12-12 Domain XIV batch 13: streamed answers get NXB1 chunk frames and a signed trailer receipt (rows 1786, 1789, 1802, 1805)
+3e79fb09 2026-12-12 Regenerate master roadmap census
+cfb9bac7 2026-12-12 HistoryTest: CAP-236 ECDH wrap cloud run
+3877632f 2026-12-12 CAP-236: TPM master-key sealing via ECDH P-384/P-256 + HKDF-SHA-384 + AES-256-GCM (RSA-3072 refused by owner's TPM); FM-PC-13 rerun steps
+3718926b 2026-12-12 Evidence: XIV quality 25 (+ merged layer suites) run 132008Z
+e13c9ffe 2026-12-12 Restore XIV quality 25 tests and feature section lost in a merge with the XIV profile-row batch
+81daaa27 2026-12-12 catdb LRN-PC-2 follow-up: shapes keep test/symbol and file names; similar hints one-slot only and off by default (mcp --similar-hints)
+78b3f580 2026-12-12 Merge origin/main (Domain XII thread)
+2642e190 2026-12-12 Domain XII DMA-BUF: cloud run 131510Z, docs, security log, Linux-server check FM-PC-XII-7
+4eedb61f 2026-12-12 TWL-4b: ChatML prompts follow the model's own template (thinking prefix, empty system turn)
+224fdbb8 2026-12-12 Merge remote-tracking branch 'origin/main'
+ac6903f3 2026-12-12 Mirage: native masks, HTTP route, FP16 deploy weights; CQ3 cold-expert copies (MRG-R1)
+32472cd8 2026-12-12 proxy LRN-PC-4 follow-up: re-read the lesson at block time so a fix recorded after the session's failure shows on the retry
+89b9459f 2026-12-12 Evidence: XIV quality 25 + owner PC GPU cells (run 131235Z 67/67); archive PC zip 2026-12-12b (sha256 369f0fb7)
+2afb4a8e 2026-12-12 Fourth mode XIV quality 25: background preemption and cancel-by-id in the quality layer (runtime + proxy)
+a5048f08 2026-12-12 Domain XII: Linux DMA-BUF fd import into Vulkan (ash, opt-in, bounded), DMA-BUF test variants claim the 210 DMA-BUF ids; fix WGSL reserved word 'patch' (PC run 131236Z) and validate all texture WGSL with naga in the cloud
+185f5892 2026-12-12 Merge origin/main (shared indexes regenerated, logs unioned)
+d932abcc 2026-12-12 HistoryTest: RTM-2 runs (fit facts synthetic, real SmolLM2, fit route)
+adea6b03 2026-12-12 RTM-2: /v1/nexus/fit uses safetensors and .nexus header facts; docs, PRC-39 ticked, PRC-39b (.nxm)
+b738a828 2026-12-12 Merge origin/main (indexes and census regenerated, logs unioned)
+9e07b1f4 2026-12-12 Swarm ring on split routes (NEXUS_SWARM_RING), docs, PRC-33/35/37 ticked, evidence run 2026-12-12_130839Z_swarm_ca1a408
+31341e85 2026-12-12 RTM-2: header-only fit facts for safetensors checkpoints and compiled .nexus files
+ca1a4083 2026-12-12 SWM-16/17/19: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers (PRC-33, PRC-35, PRC-37)
+8158ecd5 2026-12-12 Regenerate roadmap census after merge
+4281b274 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+e3508b1a 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+b304548f 2026-12-12 Domain XIV batch 12: evidence, totals 15,152
+2dcd6447 2026-12-12 NTI second pass item 07: debate lessons, seven angles, database tie-ins; rows NTI-68/69
+de9730b3 2026-12-12 Merge origin/main (quality 12, wasmi 2.0.6) with batch 12
+2a4e3328 2026-12-12 HistoryTest: XIV batch 12 run
+6c3edaf0 2026-12-12 Domain XIV batch 12: layer telemetry to the live dashboard buses (profile rows 1825-1832)
+a07b6304 2026-12-12 Docs + HistoryTest runs for the wasmi 2.0.6 Windows debug crash fix
+e905bf80 2026-12-12 Fix MCP-NX WASM crash in Windows debug builds: wasmi 2.0.6, wasmi* dev opt-level 1, debug-aware CAP-1358 bound
+8211bfee 2026-12-12 NTI second pass item 06: video list full-app features + licence check of all repos; rows NTI-63..67
+d8734925 2026-12-12 Merge remote-tracking branch 'origin/main'
+81aaa478 2026-12-12 NTI second pass items 04-05: headline tools second look, agency-agents in full; rows NTI-55..62; merge duplicate rows
+44538e4f 2026-12-12 FM-V counts recompute
+bc504bb7 2026-12-12 Fourth mode XIV quality 12 evidence
+68b5f1cd 2026-12-12 Fourth mode XIV quality 12: as_of_utc point-in-time reads of recorded answers (runtime + proxy)
+a2e5fbeb 2026-12-12 census: regenerate after merge
+bda0364d 2026-12-12 Merge remote-tracking branch 'origin/main'
+f5d4c116 2026-12-12 NTI second pass item 03: math results from primary sources; rows NTI-51..54
+001c0d2c 2026-12-12 HistoryTest index after merge
+b49078cb 2026-12-12 HistoryTest: run 125648Z (DeviceTier refactor regression)
+a771b73a 2026-12-12 Fourth mode PC checks: DeviceTier L1 trait + GpuTier (VRAM), real-adapter CAP-021, real round-trip CAP-022 tests; FM-PC-33 exact commands
+aa5a2a97 2026-12-12 census: regenerate after merge
+10095935 2026-12-12 Merge remote-tracking branch 'origin/main'
+08b825b5 2026-12-12 NTI second pass item 00: inventory of every ask and link; anydoc found for NTI-1/2; rows NTI-45..50
+25312447 2026-12-12 Merge origin/main (Domain XII thread)
+e7126fa9 2026-12-12 Domain XII: DMA-BUF-titled rows (210 ids) moved to Related-not-verified per lead's ruling; only 32 column-16 cells tick after the PC run
+07c47a30 2026-12-12 Fourth mode Domain VI: tick Noise column 3 (8 ids, FM-V 15,069; Domain VI 1,052 / 1,117)
+402e8be6 2026-12-12 HistoryTest: Domain VI run 2026-12-12_124948Z_fourth-mode-caps_3159c43
+a3b64262 2026-12-12 Domain VI: column-16 GPU cells (ignored, PC), stream SSM check for the Noise transport (column 3)
+1e959a31 2026-12-12 HistoryTest: archive PC pass runs 2026-12-12a (GPU column, proxy wasmi debug crash study, embodb Windows) from project zip sha256 1deb8d7a
+0bc479c9 2026-12-12 Merge origin/main (Domain XII thread)
+916a3e97 2026-12-12 HistoryTest: Domain XII GPU cells cloud run 124957Z (87 ok, 23 GPU ignored)
+81ade9e7 2026-12-12 Merge remote-tracking branch 'origin/main'
+1e5ce7bc 2026-12-12 NTI-40: nexus fast + task on stdin (NEXUS model as fast-anything's agent); fork serde_json 1.0.157 lock patch; docs
+6ef782c8 2026-12-12 Merge remote-tracking branch 'origin/main'
+fce701df 2026-12-12 docs: blank lines between changelog/security-log entries after union merges
+9cd3dbf9 2026-12-12 Merge origin/main (quality 21) with batch 11; totals 15,061
+7cc7d7d5 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+e705af88 2026-12-12 docs + evidence: LRN-7 live runs on the native runtime (Qwen2.5-Coder-1.5B 8/12, Qwen2.5-0.5B 11/12 stored), studies note
+82499d4f 2026-12-12 FM-V counts: recompute total and Domain XIV from the encyclopedia (15,045 / 16,860)
+553053e4 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+ea334b54 2026-12-12 PRC-25b: live realtime voice test checks the NNS-8 mux flag (RT-010b)
+d06cf3fa 2026-12-12 Fourth mode XIV quality 21 evidence: +75 CAP ids
+e2aea0bf 2026-12-12 Fourth mode XIV quality 21: signed webhooks + local sentinel event log in the quality layer (runtime + proxy)
+19aea8fe 2026-12-12 Domain XII column-16 GPU co-execution cells (CAP-12877+25n, 40 ids) on the shared check_gpu_coexec; ignored in cloud, FM-PC-XII-5
+6f93b20d 2026-12-12 Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+42be8442 2026-12-12 Merge origin/main (shared indexes regenerated, logs unioned)
+ed8aa0be 2026-12-12 Merge origin/main into Domain XII GPU work
+7dbc7074 2026-12-12 RTM-6 docs: serving-runtime page, PRC-45 split, changelog, test run
+dd132efb 2026-12-12 Domain XII GPU texture-to-tensor: cloud run 123841Z (89 ok, 18 GPU ignored), changelog, security log, docs index
+bc2acaec 2026-12-12 RTM-6: publish width 1 cost too; integration test (shared costs, unchanged greedy output)
+fb721f52 2026-12-12 Merge remote-tracking branch 'origin/main'
+5c7a5f09 2026-12-12 catdb LRN-7: also refuse copies cut short by the token limit (first 100 chars verbatim in the source)
+c1b6c432 2026-12-12 Evidence + logs: LiveCodeBench smoke run, TwIL-8B .dbrt parity and native run; sandbox warning
+f0eb57ec 2026-12-12 Merge origin/main (quality 10) with batch 11; totals 14,953
+d9f95e49 2026-12-12 Fourth mode Domain VI: tick CAP-225 + 32 column-1 deep ids (FM-V 14,709); docs and PC checks
+1c77f53d 2026-12-12 Domain XIV batch 11: evidence, totals 14,878
+b2983350 2026-12-12 HistoryTest: XIV batch 11 post-merge run
+12840bb7 2026-12-12 HistoryTest: Domain VI evidence run 2026-12-12_123749Z
+49622a55 2026-12-12 Domain VI: byte novelty meter on four mesh deep engines (col 1 ternary LUT), CAP-225 zero-knowledge verifier receipts (feature zk)
+76b18142 2026-12-12 Merge origin/main (lead's quality 20/22 with batch 11 profile rows)

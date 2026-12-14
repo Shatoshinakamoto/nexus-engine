@@ -172,21 +172,29 @@ fn mcp_lookup_returns_ranked_fixes_or_similar_hints() {
         .unwrap();
     db.lesson_record_fix(&f.signature, "use the cpu wheel index", "agent", T0 + 2)
         .unwrap();
-    let o = McpOptions::default(); // read-only
-    let call = |db: &mut CatDb, err: &str| {
+    let call = |db: &mut CatDb, o: &McpOptions, err: &str| {
         let msg = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": {"name": "lesson_lookup", "arguments": {"tool": "pip:install", "error": err}}});
-        let r = handle(db, &o, &msg).unwrap();
+        let r = handle(db, o, &msg).unwrap();
         let t = r["result"]["content"][0]["text"]
             .as_str()
             .unwrap()
             .to_string();
         serde_json::from_str::<serde_json::Value>(&t).unwrap()
     };
-    let hit = call(&mut db, "no matching distribution found for torch");
+    let off = McpOptions::default(); // read-only, hints off
+    let hit = call(&mut db, &off, "no matching distribution found for torch");
     assert_eq!(hit["known"], true);
     assert_eq!(hit["fixes"].as_array().unwrap().len(), 2);
-    let miss = call(&mut db, "no matching distribution found for numpy");
+    // Hints are off by default (LRN-PC-2 measured precision 0.06 on real errors).
+    let miss = call(&mut db, &off, "no matching distribution found for numpy");
+    assert_eq!(miss["known"], false);
+    assert!(miss.get("similar").is_none(), "{miss}");
+    let on = McpOptions {
+        similar_hints: true,
+        ..Default::default()
+    };
+    let miss = call(&mut db, &on, "no matching distribution found for numpy");
     assert_eq!(miss["known"], false);
     assert_eq!(miss["similar"][0]["how"], "one_slot");
     assert_eq!(

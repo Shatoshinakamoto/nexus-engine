@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90cc02bbf16cc5c1473b53bbcbcd4e53e6ab75b899883a52a537f375975a9407",
+   "size": 1759
+  },
+  "command.txt": {
+   "sha256": "b6e3e57cdbb3f0c33a844ee6e6a04706104fc515bf9fd293e40dcbbb79ba6ec0",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "7d4ffcc3bab5aeea7eb9cae2f64b52d76c4f5048db2b3d986c47dc8c4942862d",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "81ff7335aaca887404ac18e7c1412b92ed3f1851c40f0f9a70ef623736082259",
+   "size": 1581
+  },
+  "results/summary.txt": {
+   "sha256": "bc69df6ea237a087a1b18605eca645f20a79e371cbbeb7f9c93f4df29a7c4f56",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd8674dd236de7cfe11fbb0c46f8586d2d7368ad65793b7988a2d67921652f9b",
+  "run_id": "2026-12-12_215730Z_skills-import_1dd1e7a"
+ },
+ "run": {
+  "area": "roster-followups",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1dd1e7a6a756ca88563cd277f88385200b806c66",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:57:57Z",
+  "dirty": false,
+  "duration_s": 38.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215757Z_roster-followups_1dd1e7a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish agent roster follow-ups",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-57/49/55/56/26 unit, gate and UI tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

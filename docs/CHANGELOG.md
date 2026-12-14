@@ -1,3 +1,2511 @@
+## 2026-12-14 - Discover: Kaggle Models search (NTI-123)
+### Added
+- Discover source **Kaggle (search only)**: anonymous search of Kaggle's public model list with licences, frameworks
+  and GGUF variation sizes; **Open on Kaggle** opens the model page. NEXUS does not download from Kaggle (no
+  published SHA-256, sign-in needed); row `NTI-138` covers a token download. `www.kaggle.com` added to the
+  open-external allow-list. [Feature page](features/lm-studio-model-management.md).
+### Tests
+- `HistoryTest/runs/2026-12-14_052247Z_kaggle-nti123_a2cf0aa` (pass: 3 real searches x 20 rows, bridge refuses repo/download for Kaggle, parity 13).
+## 2026-12-14 - Hugging Face mirrors (NTI-126)
+### Added
+- `HF_ENDPOINT` (Hugging Face convention) sets a Hugging Face mirror or compatible hub for Discover and `nexus get`:
+  searches, model details and hashed files go through it; hashes and unhashed small files stay on huggingface.co
+  unless `NEXUS_HF_MIRROR_HASHES=mirror`. Private/IP/local names, other ports, http and LM Studio's proxy are refused.
+  [Command page](commands/nexus-get.md), [feature page](features/lm-studio-model-management.md). New row `NTI-137`
+  (desktop Settings field).
+### Tests
+- `HistoryTest/runs/2026-12-14_051151Z_hf-mirror-nti126_4889e70` (pass: real GGUF through hf-mirror.com, SHA-256 matches the Hub; search; 3 bad values refused).
+## 2026-12-14 - Discover: "Search on NGC" link-out (NTI-130)
+### Added
+- Discover › **Search on NGC** opens NVIDIA's NGC catalog search in the browser with the typed words. NEXUS lists and
+  downloads nothing from NGC (decision `NTI-130`: 906 models, 3 GGUF-labelled, no documented search API).
+  `catalog.ngc.nvidia.com` added to the open-external allow-list ([allow-lists](files/claude-desktop-allowlists.md)).
+  [Feature page](features/lm-studio-model-management.md), [study](research/nti-items/13-model-sources.md).
+### Tests
+- `HistoryTest/runs/2026-12-14_045852Z_ngc-study-nti130_f709a52` (census), `HistoryTest/runs/2026-12-14_050238Z_ngc-linkout-nti130_f709a52` (pass: UI 600 tests, smoke 259/259, parity 13).
+## 2026-12-14 - Batching mode stops when the client has gone (NTI-131)
+### Fixed
+- With `NEXUS_BATCHING=1`, a request whose client closed the connection kept being prefilled to the end (the
+  scheduler thread has no cancel probe, and the waiting caller only looked at its probe when a token arrived). The
+  caller now checks every 25 ms and after each token; queued requests that were cancelled are withdrawn before
+  admission (`withdrawn` in the batching stats). [Feature page](features/nexus-runtime.md).
+### Tests
+- `HistoryTest/runs/2026-12-14_042041Z_batching-cancel-nti131_30f5ce9` (pass: 9/9 request kinds idle within 1 s).
+- `HistoryTest/runs/2026-12-14_042947Z_batching-cancel-nti131-before_30f5ce9` (fail, expected: old build, 3/3 kinds never idle).
+- `HistoryTest/runs/2026-12-14_045120Z_batching-cancel-nti131-unit_30f5ce9` (pass; the earlier 043302Z run failed on a stats race in the new counter, fixed).
+## 2026-12-13 - Chance-binned MTP draft windows (BSL-3) and picture prompts in the prefix cache (BSL-17), both opt-in, exact
+### Added
+- `NEXUS_SPEC_POLICY=chance` with `NEXUS_SPECULATIVE=mtp` (`crates/nexus-runtime/src/spec_chance.rs`): each MTP guess
+  states its chance; 9 learned bins, the measured verify and draft costs pick each round's window; guessing stops
+  early and rounds decode plainly where drafting cannot win. Same tokens; in the cloud 0.97x of plain vs 0.78x for
+  fixed k=3. Design after Basalt's `DraftPolicy` (MIT).
+- `NEXUS_PREFIX_MEDIA=1` (`crates/nexus-runtime/src/prefix_media.rs`): prompts with pictures are cached under a
+  content-hashed key; follow-ups about the same picture reuse its KV rows (SmolVLM-256M first token 267 -> 14.5 ms),
+  a changed last picture reuses everything before it. Design after Basalt's media checkpoints (MIT).
+- `examples/bsl17_media_reuse.rs`, `tests/bsl17_prefix_media.rs`.
+### Changed
+- `mtp_step` returns each guess's stated chance; the prefix cache can match and store at row (not page) granularity
+  for media keys.
+Evidence `HistoryTest/runs/2026-12-13_233701Z_basalt-wave5_0f17d7e`, `HistoryTest/runs/2026-12-13_233709Z_basalt-wave5_0f17d7e`.
+## 2026-12-13 - Route tail skip for MoE models run from disk (BSL-13, opt-in, lossy)
+### Added
+- `NEXUS_ROUTE_TAIL_SKIP` (`on` or R 1..15) and `NEXUS_ROUTE_TAIL_RESIDENCY` (`os` | `tier` | `none`):
+  `crates/nexus-runtime/src/route_tail.rs`. On single-token decode steps, a routed expert ranked R or lower by router
+  weight is left out when it is not resident (OS page cache via `mincore`, or the BSL-9 tier); other weights are
+  kept. Never applied to prompts, multi-token chains or the batched path. Counters in `/api/ps`
+  (`nexus_serving.route_tail`) and after `nexus-runtime run`. Rule after Basalt's `--route-tail-skip` (MIT).
+- `examples/bsl13_route_fidelity.rs`: worst-case KL and top-1 of the skip against the exact model.
+Evidence `HistoryTest/runs/2026-12-13_212103Z_basalt-wave5_410fced`.
+## 2026-12-13 - K8V5 KV pages on Hadamard-rotated heads (BSL-16, opt-in, lossy)
+### Added
+- `NEXUS_KV_DTYPE=k8v5` (`crates/nexus-runtime/src/kv_store.rs`): each head is turned by a normalized Hadamard
+  transform, keys are stored as Q8_0 blocks and values as Q5_1 blocks with f16 scales (about 24 % of the f32 KV
+  memory, 12-14 % below int8c). Keys are centred on page 0's mean like int8c. Layers with a head size that is not a
+  power of two of at least 32 use f16. Design after Basalt's K8V5 layout (MIT); no code copied.
+- Decode attention over k8v5 pages runs in the rotated space (`kv_attention.rs` `attend_rotated`): the query and the
+  output are turned once per head instead of every cached row (0.75x -> 0.97x of f32 on LCB smoke). Soft-cap and
+  sink models keep the row-by-row read.
+- `examples/bsl16_kv_fidelity.rs`: KL and top-1 agreement of every KV format against f32 under teacher forcing.
+### Changed
+- The prefix disk export (NXDB-32) refuses k8v5 caches as it does int8c.
+Evidence `HistoryTest/runs/2026-12-13_201735Z_basalt-wave5_5d59a55`.
+## 2026-12-13 - Qwen3.5 batched prefill, recurrent rollback for drafters, MTP self-drafter (BSL-4)
+### Changed
+- Qwen3.5 (Gated DeltaNet) models now take the batched forward pass: shared-weight projections, recurrence per token
+  in order (`engine.rs` `batch_gated_delta_block`; the batched attention path learned the Qwen3.5 output gate).
+  Bit-identical to the token path; a 709-token prompt went from 30.7 s to 11.2 s on the cloud box.
+### Added
+- `NEXUS_SPEC_RECURRENT=1`: drafters (prompt lookup, suffix, MTP) on models whose recurrent layers are all Gated
+  DeltaNet; the state is snapshotted per drafted position and restored on a rejection (`SsmTrail`).
+- `NEXUS_SPECULATIVE=mtp`: the model's own MTP (`nextn`) block drafts; `NEXUS_MTP=1` keeps its tensors at load;
+  `NEXUS_MTP_VOCAB` draft vocabulary. Same tokens as plain greedy. Slower on the 4-vCPU cloud box (verify cost); PC
+  check BSL-PC-5. Feature page `docs/features/mtp-drafter.md`; study tool `examples/bsl4_verify_cost.rs`.
+### Fixed
+- `spin_pool_epoch` test no longer fails when another test holds the process-wide pool (retries until it gets it).
+Evidence `HistoryTest/runs/2026-12-13_162102Z_basalt-wave5_1ad973d`, `HistoryTest/runs/2026-12-13_180115Z_basalt-wave5_8996655`.
+## 2026-12-13 - Prefix disk store: chained per-turn files and a free-space floor (BSL-14)
+### Changed
+- `NEXUS_PREFIX_DISK_DIR` store (`crates/nexus-runtime/src/prefix_disk.rs`): a prefix that extends one already on disk
+  is written as a `nxkv-prefix-v2-chain` file holding only its new rows; loads follow and check the whole chain;
+  eviction takes leaves only. An 8-turn chat wrote 33.9 MB instead of 194.7 MB. `NEXUS_PREFIX_DISK_CHAIN=0` = old
+  behaviour. Design after Basalt's conversation store (MIT).
+### Added
+- `NEXUS_PREFIX_DISK_FLOOR_MIB` (default 4096): writes that would leave the volume under this free space are skipped
+  (`skipped_floor` counter). Evidence `HistoryTest/runs/2026-12-13_155225Z_basalt-wave4_b00a920`.
+## 2026-12-13 - Embodied explain: competence advice for the app (EMB-34b)
+
+### Fixed
+- `crates/nexus-embodb/src/explain.rs`: `explain_task` assessed competence with the bare app name as the domain. A
+  competence domain needs a `:` that is not its first byte, so the lookup was always refused (`bad_domain`) and
+  `competence_advice` was always empty. It now asks for `app:<app>`, the domain `Competence::seed_from_atlas` writes.
+  Regression test `emb34_explain_asks_competence_for_the_app_domain` (`tests/part2.rs`; fails without the fix). Run
+  `HistoryTest/runs/2026-12-13_154951Z_embodb_1d4dbed`: 80/80 nexus-embodb tests. Found by the NXDB-58.34 bench
+  (nexus-database); after the fix both stores give equal advice on 300 of 300 calls. Plan row EMB-34b; EMB-32 row
+  notes that the MCP `task_finish` takes no proof.
+
+## 2026-12-13 - Embodied Part 2 studies: generator drew one parity class (EMB-30b)
+
+### Fixed
+- `crates/nexus-embodb/examples/emb_part2_studies.rs`: `Rng::usize` used the LCG's low bits (`next % bound`), whose
+  lowest bit alternates, so even-bounded choices drew one parity class. Now multiply-shift on the high 32 bits.
+  Re-run `HistoryTest/runs/2026-12-13_150119Z_emb-part2-studies_3cd8d16`: EMB-30 fixed 150 ms flaky 400/400 ->
+  181/400 (learned 19 -> 24/400, waiting 187.5 -> 113.9 s); EMB-31 random-walk coverage 27.7 % -> 93.4 % (novelty
+  frontier 100 %); EMB-27 5.0x -> 4.9x; EMB-21 partial items 928 -> 865. Every built module stays; the published
+  claims are corrected in `docs/research/emb-part2-studies.md` and the embodied plan (new row EMB-30b). Found while
+  mirroring EMB-30 on NXDB (nexus-database NXDB-58.30).
+
+## 2026-12-13 - Decaying hot-expert tier, expert profile and MoE union estimate (BSL-9, BSL-10, BSL-12)
+### Added
+- `NEXUS_EXPERT_TIER=1` (`crates/nexus-runtime/src/expert_tier.rs`, opt-in): a decaying set of hot experts per MoE layer
+  (Basalt tier policy); pages of other experts are handed back after use (file-backed only). Same results; no cloud
+  speed gain measured, kept as a switch for the PC check BSL-PC-3. [Feature page](features/expert-tier.md).
+- `NEXUS_EXPERT_TRACE` routing trace, `scripts/research/bsl10_profile.py` and `NEXUS_EXPERT_PROFILE` warm start (BSL-10).
+- `crates/nexus-runtime/examples/bsl9_tier_replay.rs`: replays a trace through LRU / DRV-5 / BSL-9 (hit rates).
+- `batch_width::moe_union_experts` / `moe_spilled_batch_cap` (BSL-12 estimate; not wired into the scheduler).
+- `GET /api/ps` `nexus_serving.expert_tier` counters; `nexus-runtime run` prints an `expert_tier` line when on.
+  Evidence `HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a`.
+## 2026-12-13 - Explain summaries: no false "no changes", follow-up for skipped functions, retry of slow files (NTI-136)
+### Fixed
+- `explain_summary.rs`: a sentence claiming a changed file or function did not change ("No changes.", "is
+  unchanged") is left out (`claims_no_change`; kept when it also names a real change), counted in
+  `no_change_dropped`. These were the two wrong answers of the NTI-135 gate.
+- Functions left with no sentence get ONE follow-up call naming only them (`follow_up_prompt`, `follow_ups`).
+- A file whose call fails (a time-out on a slow CPU) is retried ONCE with its diff cut to half (`retried`); its
+  summary is marked as covering the start. At most 3 calls per file. `nexus explain` prints the new counts on stderr;
+  the Develop card's "left out" text names both reasons.
+### Tests
+- explain_summary 7 (2 new), bridge, claude-ui 599 pass / 2 skipped, ui-smoke 259/259: `HistoryTest/runs/2026-12-13_142816Z_explain-summary_c43d4b3`.
+- Gate on 2 NEW held-out commits (dd1fd0c5, 20130a93; 7B, cloud CPU): files 21/21, functions 43/43, 0 ungrounded
+  names, 0 failed calls: `HistoryTest/runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3`. Hand grades of the 69 kept sentences: 94.2% with no false claim (60 correct, 5
+  vague, 3 partly, 1 wrong): `HistoryTest/runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3`. The retry and follow-up paths were not needed on these two commits (unit
+  tests cover them).
+## 2026-12-13 - Idle suspension waits for running requests (CAP-421 fix)
+### Fixed
+- `nexus-runtime` idle suspension no longer releases weight pages while a request or generation is still running
+  (only arrival used to count, so prompts longer than the idle time lost their pages mid-prefill; found by the
+  `NTI-115` PC check). The idle period now starts when the work ends (`idle_suspend::busy()`, `in_flight()`).
+- CAP-421 contract test waits for a quiet gap instead of assuming one (it flaked when other tests ran in parallel).
+
+## 2026-12-13 - Multi-input native Q4_K / Q6_K kernels (BSL-7)
+### Changed
+- With `NEXUS_KQUANT_NATIVE=1`, batched matvecs (prefill, speculative verify, batched decode) decode each Q4_K / Q6_K
+  block once for up to 8 inputs (`nexus_ternary_kernels::kquant::try_matvec_k_multi`); outputs are bit-identical.
+  Kernel 1.35-2.2x; Qwen2.5-Coder-1.5B Q4_K_M prompt 1.5x faster. `NEXUS_KQUANT_MULTI=0` turns it off.
+  Kernel timing: `cargo run --release -p nexus-ternary-kernels --example bsl7_kmulti_bench`. Evidence `HistoryTest/runs/2026-12-13_141953Z_basalt-wave2_b1dc3c7`.
+## 2026-12-13 - Pool workers one per physical core, opt-in (BSL-6)
+### Added
+- `NEXUS_POOL_AFFINITY=physical` (`crates/nexus-runtime/src/pool_affinity.rs`): pins spin and epoch pool workers to
+  distinct physical cores (Linux and Windows). Off by default; PC check BSL-PC-2. Results unchanged.
+## 2026-12-13 - Child safety: broad-screen refusals named as such; catdb leaves out refused passages; Run in sandbox refusal logged
+### Fixed
+- A refusal by the switchable broad screen alone now reads `content-blocked:ms-child-safety-broad-screen:child-safety-broad-<stage>`
+  (`locked: false`). It used to carry the locked rule's name `ms-child-safety-block`, so a broad-screen false flag
+  looked like the locked core. Core and model-layer refusals keep `ms-child-safety-block`. [Feature page](features/child-safety-broad-screen.md).
+- catdb chat context: when the content gate refuses the retrieved block, the passages it refuses are left out and the
+  rest is gated again and sent, instead of refusing the person's turn (same method as NXDB context). The person's own
+  message is still gated on its own. [Feature page](features/catdb-context.md).
+- Desktop Run in sandbox: a run refused before the dialog (Windows, `E_UNAVAILABLE`) now writes an Activity entry
+  (`code.run`, `failed`, "Refused before asking: ..."). [Feature page](features/nexus-run-code.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b` (partial: before the fix, 3 of 100 DBpedia turns refused with the broad screen on, 0 with it off; census 102
+  core / 904 broad-on of 240,942 DBpedia docs).
+- `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` (pass: broad on, 100/100 answered), `HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b` (pass: broad off, 100/100), `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b` (pass: 32 + 8 + 89 unit tests).
+## 2026-12-13 - Spin pool no longer collapses on shared CPUs (BSL-OSUB)
+### Fixed
+- The default spin worker pool (`spin_pool.rs`) spun without yielding, so with two runtimes on the same cores each
+  waited for threads the OS had descheduled (two runtimes on 4 vCPU: 19 tok/s in total, rayon 27-32). Waits now spin
+  `NEXUS_POOL_YIELD_US` (50 µs) and then yield: 33-38 tok/s; idle machine unchanged. `NEXUS_POOL_YIELD=idle|0`
+  for A/B (0 = old pure spin, faster beside plain busy programs).
+### Tests
+- `HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8` (pass).
+## 2026-12-13 - Explain the changes to a person: the change itself and plain-English summaries (NTI-135)
+### Added
+- From the owner's review of the explain outline (`NTI-PC-53`): the outline said where to look, not what changed.
+  `nexus_codescan::explain_view` splits a `git diff` with context into per-file views (status, +/- counts, hunks)
+  and picks a function's hunks. `nexus explain` Markdown ends with **The change itself** (collapsible `diff` per
+  file, `--no-changes` to leave out); `--json` gets `changes`.
+- `nexus explain --summarize --model M [--endpoint URL]` (`claude-rust/core/src/explain_summary.rs`): a paragraph on
+  the whole change, one or two sentences per file, one per changed function, by the chosen model; sentences naming
+  anything not in the change (identifiers, file names, ticket ids) are left out and listed.
+- Develop › Explain the changes: **Show the change** per file and **Change** per function (green/red diff), a
+  *new*/*changed* word per function, and **Summarize in plain English** (`develop.act` `explainSummarize`, person
+  only, native dialog naming the model and how much code is sent, through the proxy like the chat).
+### Tests
+- explain_view (5), explain_summary (5), bridge test for the change view and the summarize dialog, UI tests:
+  gate run `HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa` (7B, held-out 5391c739 + 8a7053be: files 27/29, functions 49/49, 0 ungrounded names; 2 file calls hit the 900 s CPU limit), grading `HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa` (78 sentences, 91.0% with no false claim), tests `HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f` (pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257; the earlier `HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa` failed 2 axe label checks, fixed in 15c320f2)
+## 2026-12-13 - Speed up card: offline crates hint, model summary kept apart from Verify (NTI-PC-8)
+### Added
+- `nexus` agent: when the person's `cargo ... --offline` check fails because crates are not downloaded yet, the model is
+  told it is not its code and the log gets a fixed note line (`agent_cli::OFFLINE_MARKER`, `offline_crates_missing`).
+- Speed up card (`fast_bridge.rs` `fastPort`, `DevelopFast.tsx`): reads the port's `agent.log` and shows the one
+  `cargo fetch --manifest-path ...` command to run with network, and the model's closing summary under "The model said
+  (its own words, not a check)" (`fast_kit::read_agent_log`, `agent_log_facts`, `fetch_command`, `port_dir_name`).
+### Changed
+- The port toast says "ported and verified (fast-anything's own check)"; the verdict never comes from model text.
+### Tests
+- PC rerun of the Speed up card on main `ac8b15e5` passed (run `2026-12-13_123000Z_claude-rust-fast-card_ac8b15e`).
+- New tests: `an_offline_check_without_crates_is_named_in_the_log`, `agent_log_is_read_only_through_real_folders`,
+  `agent_log_facts_label_model_words_and_spot_missing_crates`, claude-ui `fast-card.test.ts` portNote test.
+
+## 2026-12-13 - My Models "Estimate memory" shows the runtime's estimate
+### Fixed
+- Load settings › Estimate memory showed "About 0 B at default tokens" for every model: the window read field names
+  the runtime never sends. It now reads `badge_label`, `reason`, `total_estimated_bytes` and `assumed_context_tokens`
+  (`fitEstimateText` in `claude-ui/src/lib/hubModels.ts`); the browser preview answers in the same shape.
+### Tests
+- `claude-ui/tests/model-hub.test.ts` checks the text against a real `GET /nexus/models/fit` answer
+  (`claude-ui/tests/fixtures/runtime-fit-response.json`, written by `NEXUS_FIT_FIXTURE_OUT=... cargo test -p
+  nexus-runtime --test library_dirs`). Runs [`2026-12-13_122751Z_runtime_595d7e9`](../HistoryTest/runs/2026-12-13_122751Z_runtime_595d7e9/RUN.md),
+  [`2026-12-13_122754Z_claude-ui_595d7e9`](../HistoryTest/runs/2026-12-13_122754Z_claude-ui_595d7e9/RUN.md) (UI 595).
+
+## 2026-12-13 - Basalt wave 0: decode step clock (BSL-8), batch identity checks (BSL-19)
+### Added
+- `NEXUS_STEP_CLOCK=1` (BSL-8, opt-in): `crates/nexus-runtime/src/step_clock.rs` splits each decode step into matvec,
+  attention, head, sample, draft and other, shown in `/api/ps` (`nexus_serving.step_clock`). [Feature page](features/step-clock.md).
+- `crates/nexus-runtime/tests/bsl19_batch_identity.rs` and `scripts/research/bsl19_serve_identity.py` (BSL-19): a
+  session's output is bit-identical alone, batched in order, reversed or in pairs, and served answers are identical one
+  at a time vs many at once. [Command page](commands/bsl19-serve-identity.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_121307Z_basalt-wave0_20130a9` (pass: 4 real models in spin and epoch pools, synthetic dense/MoE/variants, served 8/8).
+## 2026-12-13 - `nexus` agent: truthful "nobody can be asked", check on request, repeat stop (NTI-PC-8)
+### Changed
+- With no terminal (Speed up card, piped task), a RUN matching the `--check` program and first argument runs the
+  check's own argv; other commands get "nobody can be asked in this run ... nobody said no" instead of "the person
+  said no". `Approver::can_ask`.
+- A run stops after 3 identical model answers in a row (`REPEAT_STOP`); before, a 7B repeated the same DONE 26 times.
+### Tests
+- `HistoryTest/runs/2026-12-13_115025Z_claude-rust_87f9997` (agent_cli 24 + Speed up card real flow 2).
+
+## 2026-12-13 - PRC-39b: fit facts for .nxm files without a card
+- **Added** `.nxm` v2 files without an embedded fit card now get fit facts from the `.nexus` payload they carry
+  (`basis: nxm-manifest` in `GET /v1/nexus/fit`), read through the universal opener after its bounds and Merkle checks.
+  A card that fails its checks still fails closed. Runs [`2026-12-13_115742Z_runtime-nxmfacts_81ae622`](../HistoryTest/runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md) (7/7) and
+  [`2026-12-13_115743Z_runtime-nxmfacts-real_81ae622`](../HistoryTest/runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md) (real SmolLM2-135M `.nxm` equals its `.nexus`).
+
+## 2026-12-13 - PC re-check fixes: Edit and resend, cold-start links, library models in Estimate memory
+### Fixed
+- Chat: "Edit and resend" now appears on a message as soon as its reply has finished, not only after the chat is
+  reopened (MM-4; `MemoMessage` in `claude-ui/src/views/Chat.tsx` re-renders when the edit action appears).
+- A `nexus://add_mcp` link that starts NEXUS Desktop next to `--nexus-data-dir=PATH` is now read (MM-6; the
+  deep-link plugin reads a link only as the sole argument; `mcp_link::cold_start_link`).
+- My Models › Load settings › Estimate memory works for Discover downloads and imports (`/nexus/models/fit` resolves
+  the library name `hf--owner--name`).
+- After choosing another Model downloads folder, models in the default `~/.cache/nexus/models` stay listed in My
+  Models (the runtime lists both; the chosen folder wins a name both have).
+### Changed
+- Feature page: the Local connectors card is on the Connections page (was described as Settings › Local connectors).
+### Tests
+- [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
+
+## 2026-12-13 - Basalt wave 0/1: suffix drafter, draft policy, epoch claim pool, LCB speed mode (BSL-0/1/2/5/18)
+### Added
+- `NEXUS_SPECULATIVE=suffix` (BSL-1, opt-in): indexed suffix drafter in `crates/nexus-runtime/src/spec_suffix.rs`
+  (trigram + 8-gram tables, longest earlier match, 3 to 32 tokens). Output unchanged. [Feature page](features/suffix-drafter.md).
+- `NEXUS_SPEC_POLICY=bucket` (BSL-2, opt-in): drafts only when expected tokens per millisecond, learned per
+  match-length bucket, beat plain decoding by 5 %. Cloud smoke subset: 1.06-1.18x vs prompt lookup, same tokens.
+- `NEXUS_MATVEC_POOL=epoch` (BSL-5, opt-in): `spin_pool_epoch.rs`, epoch-tagged job claims and spin-then-yield waits.
+  No measured gain on the idle cloud box; PC check BSL-PC-1. [Feature page](features/epoch-claim-pool.md).
+- `scripts/lcb/nexus_lcb.py speed` (BSL-0): tokens/s ratio with a bootstrap 95 % interval and byte identity of two
+  sample files. Study tool `crates/nexus-runtime/examples/bsl18_logit_dump.rs` (BSL-18: exact head bound gives no gain).
+- Basalt MIT text `third_party/licenses/basalt-MIT.txt`, `NOTICE` entry, `taken` list in `third_party/basalt.UPSTREAM.json`.
+### Tests
+- `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d` (5 configs x 3 reps, 120/120 completions identical; 22 unit tests, 26 LCB tests).
+## 2026-12-13 - PC findings: Quality tabs, catdb counters, Run in sandbox on Windows
+### Fixed
+- Develop › Quality: the sub-panel tabs wrap at 1280×820 instead of running under "Show beside" (Docs & summaries,
+  Checks and Credits were unreachable).
+- Category database: the counters re-read after teach, Teach a file, remember and forget (they stayed at 0).
+- Run in sandbox (desktop): on Windows the refusal comes before the dialog (`code_runner::preflight`); the refusal
+  text no longer suggests `--sandbox off`.
+### Tests
+- `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (593 app-core tests, UI smoke 257/257, 1280×820 click check).
+
+## 2026-12-13 - PRC-41: PC-made fit cards verify in the cloud
+- **Verified** signed machine and model fit cards made on the owner's PC verify with the cloud build (key
+  `fe08ecbf134dbb07`); edited copies are refused. Script `tests/real/runtime/prc41_verify_pc_cards.sh`; run
+  [`2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727`](../HistoryTest/runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md) (pass).
+
+## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
+### Security
+- Resume and Retry of a model download (Models › Discover › Downloads, shelf) ignored the runtime's Offline Mode and
+  downloaded again without a question. They now follow it exactly like a new download: a one-time-exception dialog
+  when Offline Mode is on, refused when it cannot be read, and an activity-log entry for every decision
+  (`hub_control` in `claude-rust/core/src/hub_bridge.rs`). See SECURITY-LOG.
+### Added
+- Settings › Models › **Model downloads folder** (`modelLibraryDir` in `claude-desktop.json`): Discover downloads,
+  imported files and the runtime's model library can live on another drive (for example `A:\nexus-models`).
+  The runtime gets it as `NEXUS_LIBRARY_DIR`; `nexus get` takes `--library DIR` or the same variable. Choosing a
+  folder is a confirmed change; it takes effect the next time NEXUS Desktop starts.
+### Fixed
+- A download paused by a restart showed "Paused at 0 %" while its partial file was on disk: the manager now counts
+  the bytes already on disk when it starts (`Downloads::recount_on_disk`).
+- The status-bar Offline pill kept "Offline" after Offline Mode was turned off: it now reads Offline Mode again after
+  every change made in the app and every 30 s while the runtime runs.
+### Tests
+- [`2026-12-13_102437Z_claude-rust_8a7053b`](../HistoryTest/runs/2026-12-13_102437Z_claude-rust_8a7053b/RUN.md) (core 589), [`2026-12-13_102518Z_claude-ui_8a7053b`](../HistoryTest/runs/2026-12-13_102518Z_claude-ui_8a7053b/RUN.md) (UI 593), [`2026-12-13_102536Z_claude-ui_8a7053b`](../HistoryTest/runs/2026-12-13_102536Z_claude-ui_8a7053b/RUN.md) (UI smoke 257), [`2026-12-13_102712Z_runtime_8a7053b`](../HistoryTest/runs/2026-12-13_102712Z_runtime_8a7053b/RUN.md) (runtime direct_load 5).
+
+## 2026-12-13 - NTI-PC-106 cross-verify (Linux half)
+### Added
+- `scripts/research/nti106_pc_crossverify.sh`: verifies a PC-signed hybrid embodied pack on Linux with
+  `NEXUS_REQUIRE_PQ=1`, plus wrong-key and one-byte-tamper refusals.
+### Tests
+- `HistoryTest/runs/2026-12-13_102134Z_pq-crossverify_66b27bf` (pass): the PC-signed pack verifies on Linux.
+## 2026-12-13 - Desktop PC findings: pack Save as, Use in Develop, Teach a file (NTI-PC-7, NTI-PC-56)
+### Fixed
+- Develop › Pack for a model › **Save…** opens the system "Save as" dialog (GTK on Linux, rfd on Windows/macOS) and
+  the app core writes the same bytes there (`workspace.pack` with `save: true`, new `DialogPort::pick_save_path`).
+  The shared download notice now says "File saved" instead of "Settings saved".
+- Agents library › **Use in Develop** puts the profile in the new chat's message box instead of sending it (with no
+  model chosen it failed with `upstream /api/chat returned HTTP 404`).
+- Teach a file: `.md` (and `.markdown`, `.txt` in the runtime) is taught as it is on every platform
+  (`doc_convert::convert_plain`, converter `nexus-text-1`); before, the runtime refused it as `unsupported_format`.
+  Runtime refusal codes (`docconv_unavailable`, `unsupported_format`, ...) are shown in plain words, and the
+  `.docx` refusal on Windows says the converter is Linux-only for now (`NTI-70`).
+### Tests
+- `HistoryTest/runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853`, `HistoryTest/runs/2026-12-13_101658Z_claude-ui_6ae8853` (UI smoke 253/253).
+## 2026-12-13 - PC findings: run-code Python fallback, private schedules file on Windows (NTI-PC-64b, NTI-PC-63)
+### Fixed
+- `nexus run-code` on Windows: Python blocks use the first of `py -3 -I`, `python -I`, `python3 -I` that passes a
+  10-second probe (the PC's `py -3` pointed at a deleted Python 3.15 and exited 101).
+- `nexus schedule` on Windows: `schedules.json` gets an owner-only DACL after each write and before each read; a file
+  owned by another account is refused (it inherited `Authenticated Users: Modify` on A:).
+- Scheduled run records list commands refused by rule without a question (e.g. `["cmd","/c",...]`) as
+  `Refused by rule: ...`; before, only asked-and-refused commands were listed. New `Approver::refused_by_rule` hook
+  (no return value, cannot approve).
+### Added
+- `claude-rust/core/src/winacl.rs` (Windows only; copy of the nexus-pq-sign owner-only ACL code).
+### Tests
+- `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9` (33 pass); Windows code type-checked with clippy for `x86_64-pc-windows-gnu`.
+## 2026-12-13 - Stage worker permission checks on Windows (NTI-PC-92 follow-up)
+### Fixed
+- `nexus-runtime stage worker|head` no longer exits 2 on Windows with "permission checks are not implemented on this
+  platform yet". `crates/nexus-p2pg/src/winacl.rs` ports the C++ `secure_file.cpp` rules: the seed file may only be
+  reachable by this account, SYSTEM and Administrators; the trust file may be readable by others but writable only by
+  them; both checked on the open handle (share mode read-only). The plan ledger gets a protected owner-only DACL.
+  Evidence: [`HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2`](../HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2/RUN.md).
+## 2026-12-13 - Accuracy retest: Focus entropy cap (ACC-5) and L3 role picker (ACC-6)
+### Added
+- `NEXUS_SAMPLER_ENTROPY_CAP` (nexus-runtime sampler, off by default): ACC-5 "Focus" study switch that caps a
+  sampled step's top-k entropy by lowering its temperature. Unit test `focus_entropy_cap_sharpens_flat_steps_only`.
+### Changed
+- Retest write-up `docs/research/accuracy-retest-dropped-items.md`: Focus measured worse (-7.5 points per sample,
+  -11.25 best-of-4 on 80 LCB easy problems) and stays dropped; the L3 role picker shows no paired gain (+2.17, CI
+  -4.9..9.2) and stays unbuilt. Arena catalog EXP-M5 row and NTI-76 study updated.
+## 2026-12-13 - Windows installers put `nexus` on PATH (NTI-PC-8 finding)
+### Changed
+- Per-user NSIS installer: appends `<install folder>\bin` to the current user's PATH after install (only when
+  `nexus.exe` was packaged) and removes exactly that entry on uninstall (`installer-hooks.nsh`).
+- MSI: appends it to the machine PATH through the Windows Installer Environment table (`msi-path.wxs`), removed on
+  uninstall.
+### Tests
+- `claude-rust/tests/scripts/installer-hooks.test.mjs` 9/9 (static), NSIS hooks compiled with makensis 3 (Linux);
+  the real install/uninstall is the PC check `NTI-PC-8`.
+
+## 2026-12-13 - Browser agent loop guards (NTI-132): 20-task 7B gate met, 18/20
+### Added
+- `run_task` loop guards: refuse a toggle undo, a repeat of a step that changed nothing, a third identical step, a
+  guessed same-site address (with the start page's links) and a fourth visit to one page; notes for checkbox state,
+  missing pages and page cycles; read-only auto-extract on the send-back; "(filled)" for password fields.
+  `AgentConfig::loop_guards_off` (tests: `NEXUS_BROWSER_AGENT_NO_GUARDS=1`) for A/B runs.
+- Second held-out set (10 tasks behind More > Company) and gate `gate_held_out_two_ten_tasks_with_a_local_model`.
+### Changed
+- 7B results: 20 tasks 18/20 (was 16, gate met); second held-out set 0/10 with guards, 0/8 without. New row
+  `NTI-134` (page finding).
+## 2026-12-13 - Windows installer build fixes for fast-anything (NTI-43 follow-up)
+### Fixed
+- `.gitattributes`: `third_party/fast-anything/** -text` and `third_party/agency-agents/** -text`, so a Windows
+  checkout with `core.autocrlf=true` keeps the pinned bytes (before: 161/162 and 308/308 files CRLF, verify failed).
+- `scripts/vendor/fast_anything_sync.py` / `agency_agents_sync.py verify`: CRLF-only mismatches are named and the
+  re-checkout command is printed.
+- `claude-rust/scripts/package.mjs --fast-anything`: finds Python 3 via `py -3`, `python`, then `python3` on Windows
+  (the Store alias `python3` exited 9009).
+### Tests
+- `HistoryTest/runs/2026-12-13_095223Z_vendor-crlf_7bcd297`, `..._095332Z_claude-rust-package_7bcd297`.
+
+## 2026-12-13 - Child-safety broad screen is switchable; always-on core; desktop Media safety rules card
+### Added
+- Rule `ms-child-safety-broad-screen` (on by default, switchable with a disclaimer): the lexical baseline and the minor
+  detector, which false-flag ordinary text (the Gemini CLI prompt, coding prompts with "explicit" and "kind").
+  Start-up switch `NEXUS_CHILD_SAFETY_BROAD_SCREEN=off`.
+- Always-on core `MinorSexualCore` (`minor-sexual-core`) under the locked `ms-child-safety-block`: a clear minor word or
+  an age under 18 with a clear sexual word in the same sentence. It cannot be switched off. Adult-role words count
+  only when the sentence does not say the people are adults, so adult-only mature content passes it.
+- Desktop **Runtime > Safeguards > Media safety rules** card: lock badges, a hover hint on why the broad screen is
+  not hard-locked, a disclaimer dialog before switching off (bridge actions `mediaSafeguardsGet`,
+  `mediaSafeguardsToggle`; the toggle is a sensitive action with its own approval text).
+- Census `scripts/research/child_safety_fp_corpus.py` + ignored test `child_safety_false_flag_census`. Core-only
+  refusals: SQuAD 0/2,067 (broad 11), HotpotQA 18/19,309 (broad 60), repository 13/2,296 (broad 205), Gemini CLI
+  prompt 0/1, adult-only mature prompts 1/50 (broad 7). Feature page
+  [child-safety-broad-screen](features/child-safety-broad-screen.md).
+### Security
+- `GET /v1/nexus/media/consent` (consent records naming real people) now needs the management token like the other
+  management reads.
+## 2026-12-13 - Accuracy modes: best-of-N candidates in the work loop, LCB accuracy modes (ACC-1..4)
+### Added
+- `nexus-develop work --candidates N` (1-8, default off) and `--candidate-temperature T` (ACC-1): after a failing
+  check, up to N-1 sampled answers per item, first one the approved check passes is kept, others rolled back. Report
+  `candidateCalls`, `candidateWins`. Qwen2.5-Coder-1.5B on 80 LCB easy problems: 13.75% -> 42.5%.
+- `scripts/lcb/accuracy_modes.py` (`bestof`, `repair`, `escalate`) with tests; `lcb_child.py` opt-in failure detail.
+- `docs/features/accuracy-modes.md`, `docs/research/accuracy-retest-dropped-items.md` (inventory of dropped items and
+  their accuracy retest).
+### Changed
+- `nexus_lcb.py select` writes `n_public`. LiveCodeBench method rule now uses the Speed/Accuracy/Usage triangle.
+- Arena catalog "Adaptive committee sizing" and NTI-111 rows updated with the retest results.
+## 2026-12-13 - `nexus get` and a mature-content switch for Civitai (NTI-129, D10)
+### Added
+- `nexus get TARGET` (`claude-rust/core/src/model_get.rs`): search and download a model from Hugging Face,
+  ModelScope, Ollama (by name), Docker Hub `ai/` or Civitai into the NEXUS library, with `--list`, `--quant`,
+  `--revision`, `--source`, `--mature`, `--yes`; terminal confirmation before any download. Command page
+  `docs/commands/nexus-get.md`; gate `scripts/research/nti129_get_gate.py`.
+- Settings › Privacy › **Show mature (18+) models** (`privacy.allowMatureModels`, off by default).
+### Changed
+- Civitai mature content is no longer locked off: it follows the new switch (owner, 2026-12-13: only child safety
+  is locked). The child-safety lock stays on whatever the switch says (`minor` flag, child-safety words, young-people
+  words on mature models, real-person `poi` models).
+- Discover's source side moved into `core/src/model_resolve.rs`, shared by the window and `nexus get` (no behaviour
+  change; all bridge tests unchanged).
+- Parity generator: `privacy.allowMatureModels` is adapted around the frozen Electron answers (`dropAddedKeys` /
+  `addAddedKeys` in `parity/generate-fixtures.ts`).
+## 2026-12-13 - NXDB stores card in NEXUS Desktop (NXDB-39b)
+### Added
+- **Model Workshop › NXDB stores** (`claude-ui/src/components/NxdbStores.tsx`, rules `claude-ui/src/lib/nxdb.ts`):
+  switch NXDB chat context on or off, automatic use for bound models, context budget, register and remove store
+  folders (optionally bound to a model; removing never touches the folder), helper and per-store status, and a
+  question preview with sources, tokens, compose time and passages left out by the content check.
+- Window runtime actions `nxdbConfig`, `nxdbList`, `nxdbContext` and the sensitive `nxdbConfigSet` (native
+  confirmation with its own wording, audit) in `claude-ui/src/shared/endpoints.ts`, `bridge/types.ts`, `mock.ts`
+  (honest preview: off, nothing registered) and `claude-rust/core/src/{endpoints,methods,describe}.rs`; parity
+  fixtures regenerated (1,650 new cases, no existing answer changed). Tests `claude-ui/tests/nxdb.test.ts`,
+  `endpoints.rs` `nxdb_bodies_keep_only_the_documented_keys`.
+### Changed
+- `POST /v1/nexus/nxdb/config` is now a patch (`nxdb_routes::ConfigPatch`, `apply_patch`): only the keys sent change,
+  read-change-validate-save happens under one lock, and a damaged file is replaced only by a patch naming `stores`.
+- `POST /v1/nexus/nxdb/context` (preview) runs the same content-gate step as a chat, so it shows exactly what a chat
+  would be given.
+
+## 2026-12-13 - Import local model files into My Models (NTI-128)
+### Added
+- My Models › **Import files…** (bridge `models.import`, `claude-rust/core/src/model_import.rs`): choose GGUF or
+  safetensors files in the native dialog and copy, hard-link or move them into
+  `~/.cache/nexus/models/imported/<publisher>/<model>/` after one native confirmation (LM Studio `lms import`
+  counterpart). Copies report their SHA-256. BRIDGE_METHODS is now 116.
+- nexus-runtime lists the NEXUS library (`imported`, `hf`, `modelscope`, `docker`, `ollama`, `civitai` areas) as
+  `<area>--<owner>--<name>`, so imported and Discover-downloaded models load from My Models (`NEXUS_DIRECT_LIBRARY=0`
+  turns it off).
+- Gate: `scripts/research/nti128_import_gate.py` + ignored test `claude-rust/core/tests/nti128_real_import.rs`.
+
+## 2026-12-13 - NXDB stores as chat context (`nexus_nxdb`, NXDB-39)
+### Added
+- Opt-in NXDB chat context: `POST /v1/chat/completions` takes `"nexus_nxdb": "<store>"` (or, with `auto_bound`, the
+  store registered for the chat's model); the nexus-database `nxdb` binary composes the context for the last user
+  message (`nxdb compose STORE - --chat`), it is added as its own system message, and the response carries
+  `nexus_nxdb` (store, path, tokens, partitions read / unreadable, compose time, numbered sources with partition
+  roots). Streaming chats carry it on the last chunk. Code `crates/nexus-runtime/src/nxdb_routes.rs`, wiring in
+  `server.rs`.
+- Management routes `GET/POST /v1/nexus/nxdb/config`, `GET /v1/nexus/nxdb/list`, `POST /v1/nexus/nxdb/context`
+  (preview). Config `<models_dir>/.nexus-nxdb/nxdb.json` (off by default; up to 64 registered stores).
+- `isolation::pre_exec_plan_read_only` and `READ_ONLY_HELPER_DENIED`: a jail for helpers that may only read
+  files (seccomp also checks `open` / `openat` flags; `build_read_only_program`).
+- Content gate fit for NXDB context (`nxdb_routes::fit_to_gate`, `server.rs` `gate_nxdb_context`): when the gate
+  refuses the context block, the passages it refuses are left out instead of refusing the chat turn; the response
+  says `left_out_by_gate`. Found by the eval: the locked child-safety baseline refused 12 of 100 NXDB turns (3 of 100
+  catdb turns) whose harmless encyclopedia passages tripped it together.
+- Eval `tests/real/runtime/nxdb_chat_eval.py` (no context vs catdb vs NXDB through the runtime; `--free-form`,
+  `--conds`, refusal labels).
+- Docs: [features/nxdb-chat-context.md](features/nxdb-chat-context.md),
+  [configuration/nxdb-json.md](configuration/nxdb-json.md), [commands/nxdb-chat-eval.md](commands/nxdb-chat-eval.md).
+### Security
+- The `nxdb` helper runs with fixed arguments, an empty environment and the prompt on stdin, capped (64 KiB in, 8 MiB
+  out, 256 sources) and timed (20 s); on Linux x86_64 in a read-only jail (rlimits, no network, no file changes, no
+  write/create/truncate opens). No sandbox on other platforms yet (accepted risk, SECURITY-LOG).
+
+## 2026-12-13 - Cloud tab in Discover: OpenRouter catalog through Connections (NTI-125)
+### Added
+- **Cloud (OpenRouter)** source chip: OpenRouter's public model catalog with context length, price per million
+  tokens, vision / tools / reasoning / open-weights badges, "Open weights only" and "Free only" filters
+  (`claude-rust/core/src/source_openrouter.rs`). **Use through a Connection** prefills the OpenRouter Connection
+  (saved only after the native confirmation); **Run it locally** opens an open-weight model's Hugging Face
+  repository.
+- Real gate `claude-rust/core/tests/nti125_real_openrouter.rs` (ignored by default).
+
+## 2026-12-13 - LocalAI gallery collection in Discover (NTI-124)
+### Added
+- **LocalAI gallery** source chip: an offline search over 990 checked entries of LocalAI's model gallery (MIT),
+  each pinned to a Hugging Face commit with SHA-256 per file (`claude-rust/core/src/collections.rs`,
+  `claude-rust/core/model-shelf/localai-collection.json`, digest pinned).
+- Build script `scripts/research/nti124_localai_collection.py`; real gate
+  `claude-rust/core/tests/nti124_real_collection.rs` (ignored by default).
+### Changed
+- Discover's fit filter uses a row's real download size when it has one (collections) instead of the Q4 estimate.
+## 2026-12-13 - Plan: names for merge, fuse, grow and training from existing models (MBT)
+### Added
+- [`docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md`](roadmap/MODEL-BUILDING-TERMS-PLAN.md): inventory of every feature that
+  builds a model from other models (18 features), the overlaps (Merge, Fuse and Slice fuse are one operation; "fuse" means
+  cross-family in the literature and in the track-2 spec; "grow", "teach" and "compose" each mean two things; Grow writes
+  lineage `merge`), the recommended scheme (umbrella "Build and train from existing models"; Build lane Merge, Grow,
+  Bundle, Bake, Carve; Train lane Train, Distil, Fuse, Heal, Self-train; Teach for databases), migration rules (machine
+  names stay aliases forever, old identifiers never get a new meaning) and rows `MBT-0`..`MBT-14`. No code renamed.
+
+## 2026-12-13 - Civitai image models in Discover, safe content locked on (NTI-122)
+### Added
+- **Civitai (images)** source chip: search Civitai's public API or paste a civitai.com/models address; checkpoints,
+  LoRA / LoCon / DoRA, embeddings and VAEs as safetensors only, each checked against Civitai's SHA-256
+  (`claude-rust/core/src/source_civitai.rs`). A safe-content lock (PG only, flagged models and blocked words hidden)
+  runs on every answer and cannot be turned off; the window shows how many rows it hid.
+- Real gate `claude-rust/core/tests/nti122_real_civitai.rs` (ignored by default).
+### Changed
+- Civitai downloads may also redirect to `b2.civitai.com` (Civitai's own storage front for older files).
+- Every Discover source is now offered (no more "not available in Discover yet").
+
+## 2026-12-13 - Browser agent 7B gates re-run: NTI-87 16/20 and held-out 6/10, NTI-77 memory -5.5% (not met)
+### Changed
+- Plan rows `NTI-87` and `NTI-77` and the [browser agent page](features/browser-agent.md) carry the 7B results.
+  `NTI-87` got 16 of 20 in-sample tasks (was 14; the relative-link fix made buy and hours pass) and 6 of 10 held-out
+  tasks, against gates of 18 and 8. `NTI-77` route memory saved 5.5% of model calls on a repeat of the held-out ten
+  (73 -> 69, gate 30%), with no change in passes. Both features stay as they are (the memory is opt-in).
+- New rows `NTI-132` (agent loop fixes: refuse a third identical action, name A-B page cycles, look before a second
+  answer, links for a missing page) and `NTI-133` (route memory reach, re-gate after `NTI-132`).
+### Fixed
+- `crates/nexus-proxy/tests/nti10_browser_agent.rs`: the `NTI-77` memory gate now keeps one local site for both passes.
+  The route memory keys pages by host and port, so a second site on a new port could never replay anything. The first
+  gate run is marked invalid for `NTI-77` in its note.
+
+## 2026-12-13 - Pull Ollama models by name in Discover (NTI-120)
+### Added
+- **Ollama (by name)** source chip: `name[:tag]` or an ollama.com/library address reads that tag's registry
+  manifest; the GGUF (and vision projector) download is checked against the layer digest
+  (`claude-rust/core/src/source_ollama.rs`). No ollama.com search (its terms bar automated access).
+- Real gate `claude-rust/core/tests/nti120_real_ollama.rs` (ignored by default).
+### Changed
+- Hub variant files may carry a `remote` digest, used by exact fit and downloads.
+- NTI-121 Docker Hub real gate now passes (retried after Docker's anonymous pull limit reset); row marked done.
+
+## 2026-12-13 - Discover searches Docker Hub's ai/ models (NTI-121)
+### Added
+- **Docker Hub** source chip: search Docker's `ai/` models, open `ai/<name>` or Hub addresses, one download option
+  per tag, README as the model card, exact fit and download from the tag's registry manifest
+  (`claude-rust/core/src/source_docker.rs`, `RangeSource::docker_manifest`).
+- Real gate `claude-rust/core/tests/nti121_real_dockerhub.rs` (ignored by default).
+
+## 2026-12-13 - Discover filters beyond LM Studio (NTI-127)
+### Added
+- Formats ONNX, GPTQ, AWQ, FP8, diffusion pipelines, LoRA; modalities rerank, speech to text, text to speech, image
+  and video generation; Newest sort.
+- Licence filters from the NEXUS licence registry (accepted list or commercial use), "No login needed", parameter
+  range, "Fits this PC" (Q4 estimate), saved searches with "new since last run" marks
+  (`claude-rust/core/src/discover_filters.rs`, bridge method `hub.licences`, `ModelDiscover.tsx`).
+- Search rows carry parameter count, context length, architecture, estimated Q4 size and fit; answers carry `hidden`.
+- Real gate `claude-rust/core/tests/nti127_real_filters.rs` (ignored by default).
+## 2026-12-13 - Runtime stops work when the client disconnects (NTI-115)
+### Added
+- `nexus_runtime::request_cancel`: per-request cancel probe; prefill checks it before each sub-chunk and decoding after
+  each token. `/health` field `generations_stopped_on_disconnect`.
+- `scripts/research/nti115_cancel_gate.py`: prefill tokens/s and CPU-after-disconnect gate against a loopback runtime.
+### Fixed
+- Abandoned requests on `/v1/chat/completions` (incl. the tool turn), `/v1/completions`, `/v1/messages`,
+  `/v1/responses`, `/api/chat` and `/api/generate` no longer run to the end after the client has gone.
+
+## 2026-12-13 - Discover searches ModelScope and all sources at once (NTI-118, NTI-119)
+### Added
+- Source chips in Models › Discover: Hugging Face, ModelScope, All sources (merged, each row with a source badge).
+- `claude-rust/core/src/model_sources.rs` (per-source hosts and digest kinds) and `source_modelscope.rs` (OpenAPI
+  search with format/owner/capability/sort filters, file list with SHA-256, `modelscope.cn` addresses).
+- `hub.search` / `hub.repo` / `hub.card` / `hub.fit` / `hub.download` take `source`; search answers tag rows and
+  opens with their source.
+- Real gate `claude-rust/core/tests/nti119_real_modelscope.rs` (ignored by default).
+### Changed
+- The download manager follows redirects itself and checks each hop against the job's source; jobs remember their
+  source; non-Hugging Face sources need a SHA-256 for every file and use their own models folder.
+- The hash-mismatch message names the source instead of "the Hub".
+
+## 2026-12-13 - Discover publisher and capability filters, model.yaml files (NTI-116, NTI-117)
+### Added
+- Discover publisher picks (including `lmstudio-community`) and a capability filter (vision, embedding, tool use,
+  reasoning); an empty search with a publisher lists its models (`hub.rs`, `hub.publishers`, `ModelDiscover.tsx`).
+- "Open model.yaml" (`claude-rust/core/src/model_yaml.rs`, `hub.modelYaml`): reads the MIT model.yaml standard and
+  opens its Hugging Face sources in Discover.
+- Research page `docs/research/nti-items/13-model-sources.md` and plan rows NTI-116..130 (every model source).
+### Security
+- New dependency `yaml-rust2` 0.13.2 (event parser only; anchors/aliases/tags refused).
+
+## 2026-12-13 - CLI workers on the Develop board (NTI-112)
+### Added
+- "Hand to a CLI worker" card (Develop › Plan · Todos · Goals · Roadmap) and `develop.act` actions `cliWorkerPresets`,
+  `cliWorkerRun`, `cliWorkerApply`, `cliWorkerDiscard` (claude-rust `core/src/cli_worker.rs`,
+  `core/src/cli_worker_bridge.rs`; claude-ui `DevelopCliWorker.tsx`). Presets: Qwen Code, Codex CLI, Claude Code;
+  Aider refused while its advisories are unfixed.
+- Loopback counting relay with a per-task token budget; scratch copy in `.nexus/cli-workers/<run>` without secrets or
+  caches; approved checks run sandboxed on the copy; each run adds a subagent thread and a note with the tokens.
+- "Short instructions" option for slow local models.
+### Changed
+- claude-rust `hyper` gains the `server` feature (adds `httpdate` 1.0.3 to the lock file).
+
+## 2026-12-13 - Prove the marks of an explain outline with your own tests (NTI-108)
+### Added
+- `nexus explain BASE..HEAD --prove --test "CMD" [--prove-path DIR] [--sample N] [--test-timeout S]`
+  (`claude-rust/core/src/explain_prove.rs`): a mutation check of the outline's marks. Each checked and reached Rust
+  function gets `panic!` first in its body for one run of the person's test command, then the file is restored; the
+  report gives caught / run per mark and lists what no test caught. Needs a range ending at HEAD and a clean folder
+  (`explain_diff::check_clean_at`).
+- Develop › Explain the changes: **Prove the marks with your tests** (`develop.act` `explainProve`, person only, native
+  dialog with the full command, at most 60 runs, allow-listed environment). Types `ProveReport`, helpers
+  `parseProvePaths`/`proveSummary`, browser-preview checks in `mockDevelop.ts`.
+### Tests
+- explain_prove unit tests (a scratch crate proved and every file restored; dirty folder and HEAD~1 refused) and the
+  Develop bridge test (model refused even in Bypass, declined dialog runs nothing):
+  `HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73`; claude-ui 570 passed + ui-smoke 253:
+  `HistoryTest/runs/2026-12-13_050736Z_claude-ui_5391c73`; held-out NTI-74 commit, checked + reached 29/29 caught:
+  `HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73`.
+## 2026-12-13 - Runtime dialect adapters v2: tools, streaming, developer role, reply limits (NTI-100)
+### Added
+- `nexus-runtime` `/v1/messages` and `/v1/responses` stream (`stream: true`) and carry function tools, tool calls and
+  tool results; Responses accepts the `developer` role and `function_call` / `function_call_output` items;
+  `/v1/messages` accepts `system` turns inside `messages`.
+- Streamed chat answers carry `nexus_usage` in the final chunk on the tool-call path too, so dialect streams report
+  token counts.
+- `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`: serve oversized `max_tokens` asks with the 4,096 cap instead of 400 (opt-in).
+### Changed
+- Default reply limit when a request sets none: 32 -> 2,048 tokens (`DEFAULT_REPLY_TOKENS`).
+- A refused `/v1/messages` translation answers HTTP 400 (was 200).
+- `nexus-runtime` depends on the workspace crate `nexus-router9` for the shared SSE encoders.
+
+## 2026-12-13 - Notebook: answers from picked sources with checked citations (NTI-107, gate not met)
+### Added
+- `nexus-catdb notebook ask|overview|passage` (`crates/nexus-catdb/src/notebook.rs`): answers only from the picked
+  documents and categories, citations attached by NEXUS (a sentence is cited only to a shown passage holding its
+  facts), unsupported sentences shown marked, "Not in the sources." refusals, `--speak` through `/v1/audio/speech`.
+- Runtime catdb ops `notebook_ask`, `notebook_overview`, `notebook_passage`; the model is asked over the runtime's own
+  loopback chat route after the catdb lock is released (`server::self_port`).
+- NEXUS Desktop: Model Workshop › Category database › Notebook (`claude-ui/src/components/NotebookView.tsx`);
+  `runtime.catdbOp` now uses the long call timeout (120 s).
+- `nexus-catdb teach` teaches Markdown files by section, citing the file.
+- Feature page `docs/features/notebook.md`; plan row NTI-114 (retrieval follow-up).
+### Tests
+- `HistoryTest/runs/2026-12-13_044302Z_notebook_f588e01` (pass); gate `HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01`
+  (Qwen2.5-7B: 16/20 right, target 18, FAIL; citations 12/12; out-of-scope 4/4 refused).
+
+## 2026-12-13 - Grounded front matter for converted documents (NTI-105, gate not met)
+### Added
+- `nexus-docconv --front-matter MODEL [--fm-endpoint URL]` (opt-in, loopback runtime only): a local model proposes
+  title, authors, date, type, organisation and language; NEXUS keeps a value only when the document contains it
+  (names, titles, organisation) or a date parses from its text, lists the rest under `dropped:`, and marks the block
+  `generated: local-model <id>` (`crates/nexus-runtime/src/front_matter.rs`). Feature page section 11.
+- Gate script `scripts/research/nti105_front_matter_gate.py` with fixture sets `tests/fixtures/nti105/docs.py`
+  (development) and `heldout2.py` (40 fresh documents, the gate).
+- Plan row NTI-113 (authors follow-up, judged on a new set 3).
+### Tests
+- Gate `HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b`: Qwen2.5-7B 86.7% (target 90%, FAIL), 0
+  ungrounded values, non-loopback endpoints refused 4/4. Development runs `020812Z`, `020813Z`, `024455Z`.
+
+## 2026-12-13 - Gemini CLI chat through router9 on the native runtime (NTI-99, real model)
+### Changed
+- Item 12 section 9, the router9 feature page and plan row `NTI-99`: the real-model chat cell passes when the CLI names
+  the local model directly (Qwen2.5-Coder 1.5B on `nexus-runtime`, `ready` after 266 s). With a Gemini model name
+  mapped by an alias, the runtime's locked child-safety check refuses the CLI's own system prompt ("explicit" + German
+  "kind"). This was reported to the owner and the rule is unchanged. The usage text now recommends `-m` with the router
+  model, and Troubleshooting has two new rows.
+
+## 2026-12-13 - NTI-80 review panel study: gate not met, Review action not built
+### Added
+- [docs/research/nti80-review-panel-study.md](research/nti80-review-panel-study.md): a three-pass review panel against
+  one read on 40 planted HumanEval bugs and 40 unchanged controls, with Qwen2.5-Coder 1.5B and 7B on the native runtime,
+  greedy single samples. The 1.5B names a line on every control, and the 7B finds 20% in one read and 10% with its own
+  panel. Mixing sizes gives at most +2.5 points. The gate (+10 points at most +5 false alarms on both sizes) is not met,
+  so the Develop Review action is not built.
+### Changed
+- Plan row `NTI-80` done (study); evidence runs `2026-12-12_215335Z_review-panel_c8b35af` (first 784 answers) and
+  `2026-12-13_020422Z_review-panel_c8b35af` (all 960, final scores), with dated notes on how to read them.
+
+## 2026-12-13 - Sandbox hides Cargo registry tokens
+### Security
+- Sandboxed commands (local MCP connectors, `nexus` agent commands) read `~/.cargo/credentials.toml` and
+  `~/.cargo/credentials` as empty (Linux) or are denied (macOS); tests in `mcp_stdio.rs`, run
+  `HistoryTest/runs/2026-12-13_035411Z_claude-rust_3bad53f`.
+
+## 2026-12-13 - fast-anything porting eval with real models; compiler feedback for the porting agent (NTI-44)
+### Added
+- NTI-44 eval results (feature page `fast-anything.md` §12): reference 7/7, Qwen2.5-Coder 7B 1/7, 1.5B 0/7,
+  7B with compiler feedback 2/5 run; `nti44_porting_eval.py --agent-check`.
+### Changed
+- Develop › Speed up: the porting agent now always runs with `--check ["cargo","check","--offline"]`
+  (`fast_kit::AGENT_CHECK`), so compiler errors go back to the model before it may finish (measured better).
+### Fixed
+- `nexus` command sandbox (bubblewrap, `mcp_stdio::home_tool_dirs`): `~/.rustup` is shared read-only when
+  `~/.cargo/bin` is on PATH; before, every `cargo` in the sandbox failed with "no default is configured".
+### Tests
+- `HistoryTest/runs/2026-12-13_034826Z_nti44-porting-eval_b8a8bbf`, `..._034831Z_nti44-porting-eval_b8a8bbf`,
+  `..._034831Z_nti44-porting-eval_b8a8bbf-2`, `..._034831Z_nti44-porting-eval_764890e`,
+  `..._034914Z_develop-fast-card_27bc328`.
+
+## 2026-12-13 - Develop "Explain the changes" card (NTI-108, part 2)
+### Added
+- Develop › Plan · Todos · Goals · Roadmap › **Explain the changes** (`claude-ui/src/components/develop/DevelopExplain.tsx`):
+  the explain outline of the attached folder (uncommitted changes or a commit range), one table per file in reading
+  order, an "Only assumed and unexplained" filter, and Code / test buttons that show the lines from the folder.
+- `develop.act` action `explain {workspaceId, range?}` (`develop_explain` in `claude-rust/core/src/develop_bridge.rs`),
+  returns `{ok, explain, untrackedHint}`; a model may ask for it only inside the Bypass permissions window.
+- claude-ui types `ExplainOutline`/`ExplainSymbol`, helpers `explainCounts`, `explainSummary`, `testRef`, `snippet`,
+  `testLine` (`src/lib/develop.ts`), mock bridge case, `tests/develop-explain.test.ts` (9), smoke steps in
+  `tests/ui-smoke.mjs`.
+### Changed
+- Feature pages [explain-outline.md](features/explain-outline.md) and [develop-tab.md](features/develop-tab.md); plan
+  row `NTI-108` (left: the "prove the marks" button, owned by another thread).
+
+## 2026-12-13 - `nexus explain`: where to look first in a large diff (NTI-108, part 1)
+### Added
+- `nexus_codescan::explain` (`crates/nexus-codescan/src/explain.rs`): the NTI-53 explain outline as a library
+  (checked / reached / assumed / unexplained per changed symbol, callees first), deterministic, bounded, read through
+  a `Tree` (`DirTree` for folders).
+- `nexus explain [BASE..HEAD | BASE | --diff FILE|-] [--message FILE] [--folder DIR] [--json] [-o FILE]`
+  (`claude-rust/core/src/explain_diff.rs`): ranges are read from git objects, no range means the uncommitted
+  changes. Feature page [explain-outline.md](features/explain-outline.md), command section in
+  [commands/nexus.md](commands/nexus.md).
+### Changed
+- `crates/nexus-codescan/examples/nti53_explain_diff.rs` wraps the library (same flags and JSON).
+- `scripts/research/nti53_mutation_check.py`: `--all`, `--skip-path`, `reached` in the summary, reads
+  `nexus explain --json`.
+### Tests
+- `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc` (23 passed),
+  `HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc` (same marks as the prototype on both study diffs).
+- Held-out mutation gate met: `HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f` (checked + reached
+  22 of 23 mutants caught, 95.7%, on the NTI-106 commit).
+
+## 2026-12-13 - Gemini CLI can use NEXUS through router9 (NTI-99)
+### Added
+- `crates/nexus-router9/src/gemini.rs` + route `POST /v1beta/models/{model}:{generateContent|streamGenerateContent|countTokens}`:
+  Gemini API requests (contents, systemInstruction, functionDeclarations with `parameters` or `parametersJsonSchema`,
+  functionCall/functionResponse with ids, toolConfig, generationConfig) are translated to router9's internal chat
+  request and answered in Gemini's shape (SSE with `alt=sse`, finishReason, usageMetadata). Thoughts are sent as
+  `thought: true` parts only when the client asks for them.
+- router9 reads the client key from `x-goog-api-key` as well; a `?key=` URL parameter is never accepted.
+- `scripts/research/nti28_client_matrix.py`: Gemini CLI settings (telemetry, usage statistics and auto-update off)
+  and `GEMINI_CLI_TRUST_WORKSPACE=true` for headless runs.
+- Docs: [router9](features/router9.md) Gemini section, [nexus-router9 command](commands/nexus-router9.md),
+  [router9.json](configuration/router9-json.md) alias example, [item 12 section 9](research/nti-items/12-client-matrix.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab` (55 passed),
+  `HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab` (real Gemini CLI 0.73.0, 2 of 2 protocol cells pass).
+
+## 2026-12-13 - Skills from other attached folders in the Develop `@` palette (NTI-38 done)
+### Added
+- Attach a second folder (such as `~/.claude/skills`) to a chat and the `@` palette also lists its skills, marked
+  "from FOLDER"; only skills come from folders after the first, never their plain files (`paletteFrom`,
+  `skillNameIn` in `claude-ui/src/lib/mention.ts`). The desktop mock has a demo `skills` folder.
+### Tests
+- `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 passed), `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f`
+  (245 browser checks passed).
+
+## 2026-12-13 - File preview in the Develop `@` palette (NTI-38)
+### Added
+- The `@` palette shows the first 12 lines (at most 2,000 characters) of the item under the pointer or keyboard focus,
+  else of the first item. Same capped inside-the-folder `workspace.read` as attaching; nothing is attached by a preview.
+  `previewText` (`claude-ui/src/lib/mention.ts`) shows bidi, zero-width and control characters as a visible mark.
+### Fixed
+- `claude-ui/tests/ui-smoke.mjs`: each axe scan waits (at most 1 s) for finite CSS animations to end; a toast still
+  fading in was once measured below 4.5:1 contrast.
+### Tests
+- `HistoryTest/runs/2026-12-13_021556Z_claude-ui_13df688` (553 passed), `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159`
+  (239 browser checks passed); `HistoryTest/runs/2026-12-13_021615Z_claude-ui_13df688` (238 passed, 1 axe timing failure, see its note).
+
+## 2026-12-13 - Hybrid post-quantum signatures for bundles, archives and packs (NTI-106, part 1)
+### Added
+- New workspace crate `crates/nexus-pq-sign`: the `NTI-91` ML-DSA-65 key code and the owner-only key file rules
+  (moved from `nexus-runtime`, which re-exports them unchanged as `pq_signing`, `key_file`, `winacl`) plus the shared
+  hybrid envelope (`hybrid::sign` / `hybrid::verify`, `Policy::from_env`).
+- Envelope v2 (Ed25519 + ML-DSA-65 over one domain-separated message naming both public keys; both required) for
+  catdb lesson bundles, sealed `.dbar` archives and public snapshot manifests, site bundles, and embodied packs (v1
+  and v2 content). Exports write v2; ML-DSA-65 keys sit next to each Ed25519 key (`*-mldsa65.pk8`, owner-only).
+- `NEXUS_REQUIRE_PQ=1` refuses Ed25519-only (v1) files in every one of these formats (`pq_required`); unknown values
+  count as on. Explicit-policy APIs: `verify_with`, `verify_head_with`, `verify_and_attach_archive_with`,
+  `verify_manifest_signatures`.
+- `nexus-embodb pack-key` and `pack-export` also print the ML-DSA-65 key id. Feature page
+  [hybrid-signatures.md](features/hybrid-signatures.md).
+### Changed
+- `nexus_embodb::pack::export` and `pack_v2::export` take the ML-DSA-65 key (`Some` = v2, `None` = v1).
+- Old NEXUS builds refuse v2 envelopes (strict field lists): upgrade both sides before sharing.
+### Tests
+- `HistoryTest/runs/2026-12-13_020126Z_pq-sign_8050619` (226 passed) (shared crate, catdb, sitelearn, embodb) and `HistoryTest/runs/2026-12-13_020324Z_pq-sign-runtime_8050619` (37 passed) (runtime library + snapshot, lesson, site and pack
+  sharing labs).
+## 2026-12-13 - NTI-111 held-out check (not built)
+### Changed
+- `docs/research/nti7-say-less-study.md`: held-out check on LCB v5 easy 40 with two models; the answer-only line
+  does not hold its pass gain (Qwen2.5-Coder-1.5B 5 → 4, SmolLM2-1.7B 2 → 4), so row NTI-111 is closed unbuilt.
+
+## 2026-12-13 - Desktop "Render JavaScript" switch for learned sites (NTI-11 follow-up)
+### Added
+- Learned sites card: a **Render JavaScript** switch sends `render_javascript: true` with the learn request; the
+  `render_disabled` / `render_unavailable` refusals are explained in plain words (`learnRefusal`).
+- Both desktop bridges (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`) pass the one
+  per-request key; parity fixtures regenerated with a render body and a non-boolean one.
+### Tests
+- `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (UI suite, 548 passed) and `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (TypeScript/Rust bridge parity, 13 passed).
+## 2026-12-13 - Browser agent route memory in the screen atlas (NTI-77)
+### Added
+- `mcp_nx/browser_memory.rs` and `run_task_with_memory`: pages and working steps are kept as hashes in the EMB-1
+  screen atlas; a repeated task walks its known route without model calls and asks the model on the answer page.
+- `nexus-browse --memory DIR` and `--forget-route`; the report gains `model_calls` and `replayed`.
+### Changed
+- The browser agent's step budget counts model calls (replayed steps do not use it); step numbers in the report
+  count all steps.
+### Tests
+- `HistoryTest/runs/2026-12-13_013651Z_browser-agent_acd3787` (14 unit tests pass).
+- `HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787` (16 browser tests pass; model gates ignored).
+## 2026-12-13 - Develop chat `@` palette for project skills and files, `/skill` from a chat (NTI-38, part 2)
+### Added
+- Develop chat: typing `@` lists the attached folder's skills (`skills/<name>/SKILL.md`) and files; click or Tab
+  attaches one to the next message (`claude-ui/src/lib/mention.ts`, `DevelopThreads.tsx`).
+- `/skill [WHAT]`: asks the model for one `.claude/skills/<name>/SKILL.md` from this chat, proposed for Keep/Discard.
+- `tests/ui-smoke.mjs` drives the Develop chat (palette, Tab, e-mail, `/skill`, deleting the open chat) with axe.
+### Fixed
+- Deleting the open Develop chat crashed the view (React error #300): the part-1 branch hook ran after the no-chat
+  return. All hooks now run before it.
+- Develop accessibility (WCAG 2.2 A/AA, axe): command/palette hints are button lists, rail chat lists are named trees,
+  status-pill rows are groups, filled buttons in the Claude-style theme reach 4.92:1 contrast (was 4.05:1).
+- `tests/ui-smoke.mjs`: the Workspace "Edit" click is scoped to the drawer (a chat answer now has its own Edit).
+### Tests
+- `HistoryTest/runs/2026-12-13_011444Z_claude-ui_83f0bcc` (547 passed, 2 skipped; `tests/mention.test.ts`, 14).
+- `HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc` (built UI in Chromium, 237 passed, 0 failed).
+## 2026-12-13 - Scanned PDFs read by OCR in nexus-docconv (NTI-104)
+### Added
+- `nexus-docconv` (and everything that uses it: documents ingest, catdb teach, site learning) reads PDF pages without a text layer with Tesseract 5 when it is installed, in a jailed child process; pages are stitched in order and marked `<!-- page N: OCR (tesseract) -->`; converter id `anydoc-0.2.5-nexus-1-ocr-tesseract`. Environment `NEXUS_DOCCONV_OCR`, `NEXUS_TESSERACT_BIN`, `NEXUS_DOCCONV_OCR_LANG`. Code `crates/nexus-runtime/src/doc_ocr.rs`; feature page section 10.
+### Changed
+- A PDF with one wrongly flagged page is no longer refused whole: the page is named in the Markdown with its reason.
+### Tests
+- `crates/nexus-runtime/tests/nti104_ocr.rs` (jail, OCR off, real Tesseract on 4 encodings); gate `scripts/research/nti104_ocr_gate.py`: 128/128 scanned PDFs converted, median CER 1.4% (runs `HistoryTest/runs/2026-12-13_005900Z_docconv-ocr_94726d1`, `HistoryTest/runs/2026-12-13_005825Z_docconv-ocr_94726d1`; first gate run `HistoryTest/runs/2026-12-13_004613Z_docconv-ocr_0e52b07` failed one check that compared a refusal with a conversion, see its note).
+## 2026-12-13 - Develop rail running/unread marks and chat footer branch and role (NTI-38, part 1)
+### Added
+- Develop rail: a spinner while a chat's model answers and a dot for an answer not opened yet
+  (`claude-ui/src/lib/thread-activity.ts`, `ActivityMark` in `DevelopRail.tsx`; memory only).
+- Develop chat footer: branch of the first attached folder and the chat's role (kind plus coordinator role).
+- `quality.head` also returns `branch` (`claude-rust/core/src/audit_kit.rs` `git_branch`: `.git/HEAD` only, no git run).
+### Tests
+- `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (532 passed, 3 skipped; `tests/thread-activity.test.ts`).
+- `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (525 passed, 4 ignored; hostile branch names refused).
+## 2026-12-13 - External coding CLIs as coordinator workers (NTI-62)
+### Added
+- `scripts/research/nti62_cli_workers.py`: runs any coding CLI from an agent spec on scratch task folders, counts
+  tokens through a loopback relay, grades in the LCB sandbox. Write-up `docs/research/nti62-cli-workers.md`.
+- Plan row NTI-112 (CWF "external CLI" worker kind) and PC check NTI-PC-62.
+
+## 2026-12-13 - Develop board "Converge": compare the code with the plan and add what is left (NTI-82)
+### Added
+- `claude-rust/core/src/develop_converge.rs`: reads acceptance lines (`file:`, `symbol:`, `test:`, `text: "..." in
+  PATH`, `check:`) from the detail and checklist of a project's plan, todo, goal and roadmap items, compares them with
+  the attached folder (read only), and adds one `Left: <title>` triage item (parent = the item, checklist = the
+  missing lines) for each item that is not built yet. A second run adds nothing while that item is open; existing
+  items are never changed. Report: built, left (missing lines and why), without lines, change size (none, fast, full),
+  files read, code files not read (over 1 MiB or not text).
+- Option "Ask for a failing test first" (`requireFailingTest`, `--require-failing-test`) and dry run.
+- Bridge action `converge` (`develop_bridge.rs`; a model only inside the Bypass permissions window), command
+  `nexus-develop converge`, desktop card **Converge with the code** under the Develop boards (`DevelopConverge.tsx`).
+- Gate `claude-rust/core/tests/nti82_converge.rs` with the fixture project `tests/fixtures/nti82-shop/`; real-folder
+  script `scripts/research/nti82_real_repo_smoke.sh`; UI tests `claude-ui/tests/develop-converge.test.ts`.
+- Docs: [`features/develop-converge.md`](features/develop-converge.md), `commands/nexus-develop.md` (`converge`),
+  `features/develop-tab.md`, `files/develop-board.md`; plan row `NTI-82` done.
+### Tests
+- `HistoryTest/runs/2026-12-13_004637Z_develop-converge_97a7d96` (9/9) and `..._005140Z_develop-converge_d2d4538`
+  (10/10): 3 planted unbuilt items added, nothing built added.
+- `HistoryTest/runs/2026-12-13_005150Z_develop-converge_d2d4538`: the nexus-engine checkout, 4 built rows and the 2
+  unbuilt ones (NTI-110, NTI-103) found; 2,626 code files read in 6.2 s (debug build).
+- `HistoryTest/runs/2026-12-13_004703Z_claude-rust_97a7d96` (524 passed, 4 ignored),
+  `..._004819Z_claude-ui_97a7d96` and `..._005245Z_claude-ui_d2d4538` (526 passed, 3 skipped).
+## 2026-12-13 - Say-less and tool-pruning studies (NTI-7, NTI-9)
+### Added
+- `scripts/research/nti9_agent_study.py`: LCB agent loop with native tool calls and four arms (all tools, pruned by
+  design-half usage, 3-confirmation micro-skill, rule-based failure-loop redirect); report
+  `docs/research/nti9-tool-pruning-study.md`.
+- `docs/research/nti7-say-less-study.md`: "say less" line measured on LCB v6 easy 40 (gate not met; pass gain kept
+  as plan row NTI-111).
+- Plan: rows NTI-7 and NTI-9 updated, new row NTI-111, PC check NTI-PC-9.
+
+## 2026-12-13 - Browser agent in NEXUS Desktop (NTI-78)
+### Added
+- NEXUS Desktop **Tools › Browser agent** (`claude-ui/src/components/BrowserAgent.tsx`, helpers `src/lib/browse.ts`):
+  task, sites (1 to 8 host names), optional start page, private addresses for a dev server, model and step budget;
+  Start, Stop, state, approvals asked and allowed, the answer and every step with its outcome, approval and refused
+  writes.
+- Bridge methods `browse.start`, `browse.status`, `browse.stop` (`claude-rust/core/src/browse_bridge.rs`;
+  BRIDGE_METHODS 109 → 112, parity fixtures regenerated). A run starts only after "Start" in a native dialog that
+  lists the task and every site; each risky action asks again in its own native dialog ("Allow once").
+- `nexus-browse --approval-pipe`: approvals as JSON lines over stdin/stdout for a parent program (NEXUS Desktop);
+  the report is one line `{"type":"report",...}`. Smoke script `scripts/research/nti78_cli_smoke.sh`.
+- Environment variables `NEXUS_BROWSE_BIN`, `NEXUS_BROWSE_NO_SANDBOX` (dev only); `NEXUS_CHROMIUM` is also read by
+  the desktop.
+- Tests: bridge tests with scripted `nexus-browse` stand-ins, an ignored real run (`browse_real_run_one_form_allowed_one_refused`)
+  with `nexus-browse` and headless Chromium, `claude-ui/tests/browse.test.ts`. Test dialogs take a queue of answers.
+- Plan row `NTI-110` (runtime route + MCP-NX tool, the rest of the old `NTI-78`); PC check `NTI-PC-78`.
+
+## 2026-12-13 - Private signing keys owner-only on Windows; PC-signed `.nxu` verified on Linux (NTI-PC-91)
+### Fixed
+- Windows key files (`ed25519.pk8`, `mldsa65.pk8`, media provenance key) only inherited their folder's ACL; they now
+  get a protected owner-only DACL before the key is written (`crates/nexus-runtime/src/key_file.rs`, `winacl.rs`).
+### Changed
+- Loading a key that others can read or change is refused (`signing-key-file-not-private`,
+  `pq-key-file-not-private`) on Windows and Unix, instead of being used.
+### Tests
+- `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233`: 34 passed, 0 failed.
+- `HistoryTest/runs/2026-12-13_001841Z_pq-keys_f16a233`: PC-signed v1/v2 files verify on Linux (`pq_required` for
+  v1 with `--require-pq`); a Linux-signed v2 file is in the project library (`nti91-linux-signed.zip`) for the PC.
+## 2026-12-13 - Code graph callers and smaller outlines (NTI-6); LCB extra instruction (NTI-7)
+### Added
+- `nexus-embodb` MCP tool `code_callers` (`CodeGraph::callers`): each reference to a name with its innermost
+  enclosing symbol and the line text (160 characters max, control characters removed).
+- `scripts/lcb/nexus_lcb.py gen --extra-instruction TEXT`: one extra system line (max 500 printable characters) for
+  answer-style studies.
+- Study harness `scripts/research/nti6_codegraph_study.py`, question sets `tests/fixtures/nti6/`, report
+  `docs/research/nti6-codegraph-study.md`.
+### Changed
+- `code_outline` returns `{name, kind, parent, lines, handle}` per symbol (no repeated path, sha256 and bytes):
+  the measured design question set went from 25,647 to 3,429 tokens together with `code_callers`.
+
+## 2026-12-13 - Fix: untrusted code no longer runs under a Windows Job that isolates nothing (NTI-PC-64)
+### Security
+- `agent_cli::jail_untrusted` / `untrusted_isolation_ok`: with `--sandbox on`, a Windows Job Object is refused for
+  untrusted code. Used by `nexus run-code`, the desktop **Run in sandbox** button (`code.run`) and `nexus lean`
+  (solutions run code while compiling). Real Windows isolation is row `NTI-109`.
+### Fixed
+- Windows: Python blocks start with `py -3 -I` (the `python3` Store alias exited 9009); shell blocks are refused with a
+  clear message (no `sh`); the temporary folder removal retries briefly after a killed run.
+### Tests
+- `HistoryTest/runs/2026-12-13_001020Z_claude-rust_efcb198` (lib 502 + parity 13 passed, incl.
+  `a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on`; Windows-only tests
+  `windows_refuses_sandbox_on_before_asking` and the `code.run` Windows branch run on the PC),
+  `..._001152Z_claude-rust_efcb198` (gate 17/17 on Linux).
+
+## 2026-12-13 - Explain layer and notebook studies (NTI-53, NTI-65)
+### Added
+- NTI-53: `crates/nexus-codescan/examples/nti53_explain_diff.rs` (dependency-ordered outline of a diff with checked / reached / assumed / unexplained marks) and `scripts/research/nti53_mutation_check.py`; write-up `docs/research/nti53-explain-layer-study.md`, outline for owner review `docs/research/data/nti53-outline-nti84.md`. Held-out mutation check: checked 8/8 and reached 8/8 caught. New plan row NTI-108. Runs `HistoryTest/runs/2026-12-12_233424Z_explain-diff-study_23bbf94`, `HistoryTest/runs/2026-12-12_235623Z_explain-diff-study_5473750`.
+- NTI-65: `scripts/research/nti65_notebook_study.py` and `tests/fixtures/nti65/questions.json`; write-up `docs/research/nti65-notebook-study.md`. A 1.5B local model labels 1 of 24 answers; system-side citations resolve 14/14. New plan row NTI-107. Runs `HistoryTest/runs/2026-12-12_233654Z_notebook-study_ba9cbd4`, `HistoryTest/runs/2026-12-12_235722Z_notebook-study_237e760`.
+
+## 2026-12-12 - Chat, research and automation apps on the native runtime (NTI-30)
+### Fixed
+- `nexus-runtime` chat route reads `max_completion_tokens` (LangChain apps such as GPT Researcher were cut off at the
+  32-token default) and accepts `presence_penalty` / `frequency_penalty` at 0 (NextChat always sends them).
+### Added
+- App smoke results in `docs/research/nti-items/12-client-matrix.md` §8: n8n, GPT Researcher and NextChat pass.
+
+## 2026-12-12 - Clean-tree git commands are not flagged as destructive (NTI-95)
+### Added
+- `claude-rust/core/src/git_index.rs`: reads `.git/index` (versions 2 to 4, cache tree), `HEAD`, refs and the
+  `HEAD` commit (loose or non-delta packed) without starting git, and answers whether `git checkout [HEAD] [--]
+  PATHS`, `git restore [-W|-SW] PATHS`, `git reset --hard [HEAD]` or `git clean -f[d][x]` would change any file.
+- Real-git tests `claude-rust/core/tests/nti95_clean_tree.rs`; fuzz test of 10,000 damaged index files; agent test
+  `a_clean_tree_verdict_is_judged_again_before_the_command_starts`.
+### Changed
+- `command_risk_in` (the `nexus` agent) keeps those commands normal when git would change nothing; the GEVA-560
+  replay now flags 7 of 51 near-twins with the folder known (12 before), with 50/50 destructive rows still stopped.
+- The `nexus` agent judges a normal command again right before it starts; if the tree changed while the person
+  read the question, it asks again with the `WARNING:` line.
+- Any `git clean` that is not a dry run is destructive (a repository may set `clean.requireForce=false`);
+  `xargs git checkout` is destructive.
+- `scripts/research/nti81_command_risk_gate.py`: scratch files are aged before git records them; new `gate_nti95`
+  block in `summary.json`.
+
+## 2026-12-12 - Post-quantum TLS everywhere in the workspace and hybrid `.nxu` signatures (NTI-92, NTI-91)
+### Added
+- Crate `crates/nexus-tls`: the one TLS crypto provider of the root workspace (aws-lc-rs 1.20.0 with
+  `prefer-post-quantum`: X25519MLKEM768 offered first, classical groups kept) plus `http_client()`,
+  `http_client_builder()`, `http_get()` and `install_default_provider()`. Test `tests/handshake.rs`.
+- `crates/nexus-p2p-core/src/tls.rs`: ureq TLS settings with the aws-lc-rs provider.
+- `crates/nexus-runtime/src/pq_signing.rs`: ML-DSA-65 (FIPS 204) keys (`mldsa65.pk8`, owner-only) and verification.
+- `.nxu` format **v2**: hybrid Ed25519 + ML-DSA-65 (`pq_alg`, `pq_peer`, `pq_sig`; prefix `NEXUS-NXU-V2`), both
+  signatures required; `nxu::load_update_key`; verify policy `require_pq` and `trusted_pq_keys`; refusal `pq_required`.
+- `update sign --classical` (write v1 for old peers), `update verify --require-pq`, `pq_key_id` in verify/inspect
+  output, `require_pq` in `network-training.json`.
+- Feature page [`features/post-quantum-tls.md`](features/post-quantum-tls.md); plan row `NTI-106`; PC checks
+  `NTI-PC-91`, `NTI-PC-92`.
+### Changed
+- rustls provider ring → aws-lc-rs for reqwest (no ring fallback: `rustls-tls-webpki-roots-no-provider`), quinn
+  (`rustls-aws-lc-rs`), tokio-rustls, the stage gateway (`p2pg_tls.rs`), the swarm transport/relay, ureq in
+  `nexus-p2p-core` and mysql in `nexus-federation`. 218 `reqwest::Client::new()/builder()/get()` call sites now use the
+  `nexus_tls` helpers; TLS-using binaries install the provider first in `main`.
+- Every `.nxu` NEXUS writes (update sign, passive training, aggregate, train-lora, network rounds) is format v2.
+### Fixed
+- `nexus-federation`: missing `DirBuilderExt` import in `artifacts.rs` and an undefined symlink path in
+  `tests/fourth_mode_federation.rs` (both stopped `cargo check --workspace --all-targets`).
+### Tests
+- `HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c`: 386 passed, 0 failed (nexus-tls, p2p-core, swarm, router9,
+  sitelearn, runtime nxu/pq/network-training/stage suites, proxy HTTP tests).
+- `HistoryTest/runs/2026-12-12_233627Z_pq-tls_607ec5c`: nexus-proxy library, 142 passed, 0 failed.
+- `HistoryTest/runs/2026-12-12_233522Z_pq-tls_607ec5c`: OSV.dev scan of Cargo.lock: new packages clean.
+
+## 2026-12-12 - Front matter study for converted documents (NTI-60)
+### Added
+- `docs/research/nti60-front-matter-study.md`, `scripts/research/nti60_front_matter_study.py` and held-out fixtures `tests/fixtures/nti60/heldout/`: rules vs a local Qwen2.5-1.5B on the native runtime vs model with grounding. Held-out field accuracy 51% (rules) vs 83% (model, grounded: 0 made-up values). New plan row NTI-105 builds the opt-in grounded version. Run `HistoryTest/runs/2026-12-12_232258Z_front-matter-study_a54c17c`.
+## 2026-12-12 - Site learning can render JavaScript (NTI-11)
+### Added
+- `nexus-render` helper (`crates/nexus-proxy/src/bin/nexus-render.rs`): renders one page in a throw-away headless
+  browser on the CAP-306 broker and returns its address and rendered HTML; JSON request on stdin, JSON answer on
+  stdout, fixed refusal codes. Broker methods `BrowserSession::wait_rendered` and `BrowserSession::rendered`
+  (isolated world).
+- Site learning "render JavaScript": config `render_javascript` (off by default), request field
+  `render_javascript`, CLI `nexus-sitelearn learn --render-javascript`, ledger column `site.render_js`, renderer hook
+  `nexus_sitelearn::render` (`PageRenderer`, `ExternalRenderer`), tick counts `rendered` / `render_failed`; the
+  runtime and the CLI install the hook when `nexus-render` and `NEXUS_CHROMIUM` are present.
+- Gate test `crates/nexus-proxy/tests/nti11_render_javascript.rs` (JS-only fixture site); command page
+  [`commands/nexus-render.md`](commands/nexus-render.md); feature section
+  [`features/site-learning.md`](features/site-learning.md) 2.5; config and environment-variable rows.
+## 2026-12-12 - Runtime fit counts every shard of a split GGUF set (NTI-102)
+### Fixed
+- `nexus_runtime::fit_facts::model_facts` (used by `nexus-fit`, `/v1/nexus/fit` and the desktop's Estimate memory)
+  read only shard 1 of a split GGUF set; it now reads every shard's header and uses shard 1's metadata. Qwen2.5-7B
+  Q4_K_M split: 8.09 GB resident (was 6.93 GB), equal to the desktop's `hub.fit`. Tests in
+  `crates/nexus-runtime/tests/direct_load.rs` (`nti102_*`) and the gate `tests/nti97_header_facts.rs`
+  (`nti102_split_set_equals_sum_of_shards`).
+
+## 2026-12-12 - Scanned-PDF OCR study (NTI-47)
+### Added
+- `docs/research/nti47-ocr-study.md` and `scripts/research/nti47_ocr_study.py`: Tesseract 5.3.4 vs ocrs 0.14.0 on 16 self-made pages (clean and simulated scan). Tesseract median CER 1.5% vs 13.0%; new plan row NTI-104 builds a Tesseract fallback inside the docconv jail. Run `HistoryTest/runs/2026-12-12_225848Z_ocr-study_51fa454`.
+
+## 2026-12-12 - Held tool calls: "Ask me first" for MCP gateway tools in NEXUS Desktop (NTI-86)
+### Added
+- `mcp.approvalTools` desktop setting and an **Ask me first** switch per allowed tool in Tools › Gateway (catalog
+  tools marked `requires_approval` start with it on). The launch gives the gateway `NEXUS_MCP_APPROVAL_TOOLS` and a
+  separate session approver token, and the proxy `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` for destructive tools on the list
+  (`launch.rs`/`launch.ts`, `supervisor.rs`, `config.rs`/`config.ts`, `config_diff.rs`/`config-diff.ts`).
+- Activity › **Held tool calls** (`Activity.tsx`) and bridge methods `gatewayApprovals.list` and
+  `gatewayApprovals.decide` (`claude-rust/core/src/gateway_approvals_bridge.rs`): whole arguments in the window;
+  Decline from the window; approve only with **Run once** in the native dialog built from the gateway's own record.
+- `scripts/research/nti86_real_gateway_check.mjs` (real gateway, 12 checks) and the ignored Rust test
+  `a_list_from_the_real_gateway_parses`.
+- Feature page [`features/held-tool-calls.md`](features/held-tool-calls.md); config rows in
+  [`configuration/claude-desktop-json.md`](configuration/claude-desktop-json.md); plan row NTI-103 (MCP-NX cards).
+### Changed
+- The TypeScript launch now also emits `NEXUS_ALLOW_WRITE_TOOLS`, as the Rust launch already did (parity).
+- `nexus` terminal approvals page long details instead of cutting them; tool arguments shown up to 16 KiB (NTI-86
+  first half, run `2026-12-12_222635Z_approval-pager_4efaec8`).
+
+## 2026-12-12 - Export a learned site as an Agent Skill (NTI-48)
+### Added
+- `nexus-catdb skills export --category PATH --name NAME [--description TEXT] --out DIR`
+  (`crates/nexus-catdb/src/skill_export.rs`): writes a learned site (or any catdb category) as `DIR/NAME/SKILL.md` +
+  `references/` and runs the skill-import checks on it. Gate `scripts/research/nti48_site_skill_gate.py`, questions
+  `tests/fixtures/nti48/questions.json`; plan row `NTI-48` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172`: three Rust doc folders learned live, every export passes the importer; pick top-1 13/15.
+- `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`: nexus-catdb 86 passed, 0 failed.
+## 2026-12-12 - Exact GGUF fit and clickable "Add to NEXUS" links in NEXUS Desktop (NTI-96, NTI-97)
+### Added
+- `hub.fit` bridge method and Discover "Check exact fit" with a context picker (`claude-rust/core/src/gguf_head.rs`,
+  `hub_bridge.rs`, `ModelDiscover.tsx`): reads only the GGUF header (each shard of a split set) and computes the
+  `nexus-fit` verdict with the KV cache at the chosen context. Gate: 16/16 shelf files equal `nexus-runtime`
+  `fit_facts` (`claude-rust/parity/gguf-header-facts.json`, `core/tests/nti97_header_fit.rs`).
+- OS `nexus://` scheme registration (`tauri-plugin-deep-link` 2.6.3, `src-tauri/src/deep_link.rs`,
+  `mcp_link::os_link_event`, `claude-ui/src/lib/deepLink.ts`): a clicked `nexus://add_mcp?...` link opens Settings ›
+  Local connectors with the "Add from link" card filled; saving still needs Save plus the native dialog.
+- Plan row NTI-102: runtime fit should sum every shard of a split GGUF set.
+### Changed
+- `tauri-plugin-single-instance` now built with its `deep-link` feature.
+
+## 2026-12-12 - Other agents' transcripts into catdb, and lessons from them (NTI-84, NTI-46)
+### Added
+- `crates/nexus-catdb/src/transcripts.rs` and `nexus-catdb transcripts status|enable|disable|import|forget`: opt-in,
+  read-only import of Claude Code and Codex session transcripts, redacted, taught under
+  `transcripts/<source>/<project>`; failed tool calls become experience-memory lessons with a session-hash provenance
+  table `lesson_source`.
+- Crate `crates/nexus-redact`: the claude-rust redaction rules (`redact`, and the `nexus pack` `redact_counted`),
+  moved unchanged so nexus-catdb can use them.
+- Gate `scripts/research/nti84_transcripts_gate.py`, probe `crates/nexus-catdb/examples/nti84_redaction_probe.rs`,
+  tests `crates/nexus-catdb/tests/nti84_transcripts.rs`; feature page `docs/features/agent-transcripts.md`.
+### Changed
+- claude-rust `redact.rs` and `pack.rs` re-export the rules from `nexus-redact` (no behaviour change).
+- Plan rows `NTI-84` and `NTI-46` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7`: gate 15/15 (0 of 20 planted secrets stored).
+- `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7`: regression 579 passed, 0 failed; NTI-5 fixture pack bytes unchanged.
+## 2026-12-12 - Router cooldown and Responses route, tool catalog, Airlock folding, client matrix (NTI-21/22/61/8/28)
+### Added
+- `nexus-router9`: rate-limit cooldown (429/503 + `Retry-After` move a member to the end of the order; settings
+  `cooldown_max_s`, `cooldown_default_s`); per-provider `max_output_tokens`; `POST /v1/responses` (OpenAI Responses
+  API, streaming) so Codex CLI works through NEXUS. Gate: limited member asked 1 time in 20 requests instead of 20.
+- `nexus-catalog` (`crates/nexus-detect`) and `registry/catalog/`: 1,363 self-hosted apps, 5,066 MCP servers and 676
+  curated lists, every entry with licence, evidence and source line; ND/NC lists refused. Pages
+  `docs/features/tool-catalog.md`, `docs/commands/nexus-catalog.md`, `docs/files/tool-catalog.md`.
+- Airlock query-aware folding (`crates/nexus-airlock/src/fold.rs`, opt-in `NEXUS_AIRLOCK_FOLD=1`, optional `ask`
+  field on `POST /v1/tools/execute`): held-out study 6/6 solved with 0 follow-ups vs 2/6 for the Concept Map.
+- Research: `docs/research/nti-items/11-router-feature-diff.md`, `12-client-matrix.md`; scripts
+  `scripts/research/nti22_fetch_licences.py`, `nti28_client_matrix.py`, `nti28_toolbot.py`.
+- Plan rows `NTI-99` (Gemini-API surface), `NTI-100` (runtime dialect gaps), `NTI-101` (folding with a model in the loop).
+### Changed
+- `registry/router9-providers.json`: both `nexus-runtime` entries set `max_output_tokens` 4096 (the runtime's cap).
+- Plan rows `NTI-8`, `NTI-21`, `NTI-22`, `NTI-28` (cloud half), `NTI-61` marked done.
+## 2026-12-12 - `nexus lean --lake-project` for Mathlib (NTI-94); Noise post-quantum study (NTI-93)
+### Added
+- `nexus lean check|mcp --lake-project DIR` (`lean_check::lake_library_folders`): a built Lake project's library
+  folders on the search path, Lake never run. Gate script `scripts/research/nti94_mathlib_gate.sh`, fixtures
+  `tests/fixtures/nti94/`.
+- `docs/research/nti93-noise-post-quantum.md`: design for an ML-KEM-768 step in the mesh's Noise channel.
+### Tests
+- `HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455` (Mathlib gate 4/4), `..._224134Z_claude-rust_69e6455`
+  (lean_check unit tests 10 passed).
+
+## 2026-12-12 - Screenshot-to-UI study on the native runtime (NTI-67)
+### Added
+- `docs/research/nti67-screenshot-to-ui-study.md`, harness `scripts/research/nti67_screenshot_to_code.py` +
+  `nti67_render.mjs`, five hand-made pages in `tests/fixtures/nti67/pages/`; plan row `NTI-98`.
+### Tests
+- `HistoryTest/runs/2026-12-12_222134Z_nti67-screenshot-ui_e72935b`: Qwen3-VL-2B, text F1 0.76, elements 0.67;
+  `..._221857Z_nti67-screenshot-ui_2871812` marked invalid (harness bug).
+
+## 2026-12-12 - Desktop Usage panel and chat "Run in sandbox" (NTI-88, NTI-89)
+### Added
+- Bridge methods `usage.summary` and `code.run` (`claude-rust/core/src/usage_run_bridge.rs`), allow-listed in
+  `methods.rs` / `methods.ts`; parity fixtures regenerated.
+- Develop › Agents & swarm › **Usage** panel (`claude-ui/src/components/develop/UsagePanel.tsx`).
+- Chat: **Run in sandbox** button on finished python/js/sh code blocks (`lib/markdown.tsx` `onRunCode`, `Chat.tsx`).
+### Tests
+- `HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e` (lib 443 + parity 13 passed),
+  `..._223047Z_claude-ui_4844f5e` (UI 483 passed).
+
+## 2026-12-12 - Agent memory contract on `nexus-catdb mcp` (NTI-58)
+### Added
+- `crates/nexus-catdb/src/memory.rs`: versioned agent memories in the catdb file (keys, append-only versions, head
+  pointer, FTS5 index); `remember`, `recall`, `search`, `rollback` (to a version, to the newest earlier version with
+  a tag such as `known-good`, or to the previous one) and person-only `forget`.
+- MCP tools `recall` and `search` (always) and `remember` and `rollback` (with `--allow-write`) on
+  `nexus-catdb mcp`, the contract the agency-agents "Memory Integration" pattern expects; `search` also returns
+  routed catdb passages.
+- CLI `nexus-catdb memory list|history|forget`.
+- Gate `scripts/research/nti58_memory_gate.py` (Agency `workflow-with-memory` over the official MCP Python SDK);
+  feature page `docs/features/agent-memory.md`; plan row `NTI-58` done, PC check `NTI-PC-58` added.
+### Tests
+- `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`: gate 22/22.
+- `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`: nexus-catdb 82 passed, 0 failed.
+## 2026-12-12 - Long approvals are paged on the `nexus` terminal, never cut (NTI-86, terminal part)
+### Changed
+- `agent_cli::ask_paged`: the `nexus` terminal shows a long approval detail whole, 40 lines a page, lines over 160
+  characters wrapped. Enter shows the next page, `q` or end of input declines, and the yes/no question is asked only
+  after the last page. `TerminalApprover` uses it for every question.
+- `agent_tools`: a tool call's approval shows its arguments whole (up to the 16 KiB argument cap) instead of cutting
+  them at 2,000 characters.
+- Plan row `NTI-86` partly done (desktop Approvals view still open); NTI-69 audit row 12 fixed.
+### Tests
+- `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8`: claude-rust-core 457 passed, 0 failed (new test
+  `long_approval_details_are_paged_not_cut`).
+## 2026-12-12 - LM Studio-style model management in NEXUS Desktop (NTI-31..37, NTI-66)
+### Added
+- Models › Discover (`claude-rust/core/src/hub.rs`, `hub_bridge.rs`, `claude-ui/src/components/ModelDiscover.tsx`):
+  Hugging Face search and pasted `huggingface.co` addresses, README as text, variants with size and a fit badge that
+  uses the `nexus-fit` formula (shared fixture `claude-rust/parity/fit-verdict-cases.json`, 59 cases, tested in the
+  shell and in `nexus-runtime`).
+- Download manager (`hub_downloads.rs`): resumable (HTTP Range) after pause, crash or restart; SHA-256 checked
+  against the Hub before a file is kept; mismatch deletes; disk-space floor; pause/resume/cancel/retry/remove; every
+  download asks in a native dialog and is audited. Real-Hub gate `claude-rust/core/tests/nti32_real_hub.rs` (ignored).
+- Curated model shelf (`claude-rust/core/model-shelf/model-shelf.json`, `hub_shelf.rs`): 15 Apache-2.0/MIT models
+  at pinned commits and hashes, compiled in with a pinned digest; recommended-for-this-PC and 8/16/32/64 GiB packs;
+  builder `scripts/research/nti33_shelf_build.py`.
+- My Models (`model_prefs.rs`, `MyModels.tsx`): Load/Eject, setting chips, per-model context length, idle unload
+  TTL, temperature, top-p and system prompt; Estimate memory. Runtime `crates/nexus-runtime/src/model_ttl.rs`:
+  NEXUS-only `nexus_ttl_secs` on `/api/generate`, `expires_at` in `/api/ps`, 5 s unload sweep.
+- Experience levels Simple / Power / Developer and a RAM/CPU/next-unload status bar (`sysstats.rs`, `StatusBar.tsx`).
+- "Add from link" for `nexus://add_mcp` / `lmstudio://add_mcp` links (`mcp_link.rs`, `AddFromLink.tsx`): fills the
+  local-connector form only; env values dropped; Save still asks natively.
+- Chat (`claude-ui/src/lib/chatPlus.ts`, `components/ChatPlus.tsx`): two-model split view, Branch, Edit and resend /
+  edit an answer, tok/s per answer, presets with import/export, and Blind compare (names hidden until the vote,
+  votes and local Elo scores on this computer, blinded third-model judge).
+- 15 bridge methods: `hub.search`, `hub.repo`, `hub.card`, `hub.download`, `hub.downloads`, `hub.control`,
+  `hub.shelf`, `modelPrefs.get`, `modelPrefs.set`, `models.load`, `models.eject`, `models.loaded`,
+  `models.estimate`, `system.stats`, `localMcp.fromLink` (TS/Rust parity fixtures regenerated).
+- Docs: `docs/features/lm-studio-model-management.md`, `docs/files/model-shelf.md`,
+  `docs/commands/nti33-shelf-build.md`; plan rows NTI-96 (OS link registration) and NTI-97 (header-based fit badge).
+- Tests: `claude-ui/tests/model-hub.test.ts`, `claude-ui/tests/chat-plus.test.ts`,
+  `crates/nexus-runtime/tests/nti34_model_ttl.rs`, unit tests in each new shell module.
+  Evidence: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
+### Changed
+- `nexus-runtime` `/api/ps` reports `expires_at` for models loaded with a TTL; a cache hit refreshes the TTL.
+- Layout preferences accept `"power"`; the chat list hides temporary split-view and blind-compare conversations.
+## 2026-12-12 - fast-anything in the Develop tab, MCP catalog and installers (NTI-41/42/43/44)
+### Added
+- Develop › Quality › Speed up card (`claude-ui/src/components/develop/DevelopFast.tsx`, bridge
+  `claude-rust/core/src/fast_bridge.rs` + pure helpers `fast_kit.rs`): scan → ranked hot spots → port with the local
+  NEXUS model → verify → Switch on / Disable; person-only actions, native dialogs, enable bound to the port's SHA-256
+  (NTI-41).
+- `fast-anything` entry in `registry/mcp-toolkits.json` with per-tool side-effect levels and `requires_approval`
+  (`fast_scan`, `fast_cuda_trace`, `fast_enable`); `nexus tools add` emits `NEXUS_MCP_APPROVAL_TOOLS`; gate test
+  `scripts/fast-anything-gateway.test.mjs` (NTI-42).
+- `claude-rust/scripts/package.mjs --fast-anything <folder>`: ships the pinned fast-anything next to `nexus`
+  (verified vendored tree, exact version, licences, SHA-256 in the package manifest) (NTI-43).
+- `scripts/research/nti44_porting_eval.py`: LiveCodeBench-style pass@1 porting eval on upstream's example apps (NTI-44).
+### Fixed
+- `package.mjs` applied the Linux `/usr/bin` CLI file map to Windows targets too (it would have failed on `.exe` names).
+### Tests
+- `HistoryTest/runs/2026-12-12_213225Z_fast-anything-mcp_9d3d124` (gateway gate pass),
+  `..._214351Z_develop-fast-card_c53961a` (real card flow pass), `..._214530Z_claude-ui-develop-preview_c53961a`
+  (click-through 10/10), `..._221744Z_claude-rust-package_b8a8bbf` (real .deb gate pass).
+## 2026-12-12 - Post-quantum-first TLS in the claude-rust apps (NTI-90)
+### Changed
+- `claude-rust/Cargo.toml`: `rustls` 0.23.46 (already reqwest's TLS stack) named with `prefer-post-quantum`, so the
+  `nexus` CLI and desktop backend offer the hybrid X25519MLKEM768 key exchange first; X25519 stays the fallback.
+### Tests
+- `claude-rust/core/tests/nti90_post_quantum_tls.rs`: provider order + in-memory handshake (hybrid negotiated with no
+  retry; classical-only server still X25519). Runs `HistoryTest/runs/2026-12-12_222311Z_claude-rust_e72935b`
+  (before, fail as expected), `..._222332Z_claude-rust_e72935b` (after, pass), `..._222332Z_claude-rust_e72935b-2`
+  (lib 438 passed).
+
+## 2026-12-12 - `nexus pack` signatures from the code graph, and a Pack button in Develop (NTI-74)
+### Added
+- Crate `crates/nexus-codescan`: the EMB-3 code graph scanners (`clean`, `scan`, `Lang`, `Symbol`) moved out of
+  `nexus-embodb` (which re-exports them unchanged), plus `signature_pieces` (whole multi-line headers, doc comments,
+  attributes, imports). Gate example `examples/nti74_signature_gate.rs` (syn 2 as the oracle).
+- Develop › Docs & summaries › **Pack for a model** (bridge method `workspace.pack`, `pack::pack_folder`): the same
+  bytes as `nexus pack FOLDER [--signatures] [--format xml]`, at most 8 MiB, Copy / Save….
+### Changed
+- `nexus pack --signatures` uses the code graph scanner: 100% of 37,462 Rust item headers kept vs 94.6% before
+  (multi-line parameter lists were cut), output 6% smaller.
+
+## 2026-12-12 - `git checkout <file>` asks as destructive in the `nexus` agent (NTI-85)
+### Changed
+- `command_risk::command_risk_in(argv, folder)`: with the project folder known, `git checkout NAME` is destructive
+  when `NAME` exists there and normal when it does not; `command_risk` (folder unknown) treats every named checkout
+  as a file checkout. The `nexus` agent's `RUN:` uses the folder-aware check.
+- `scripts/research/nti81_command_risk_gate.py` judges each fixture row in a fresh scratch git tree of its kind and
+  each HistoryTest command with its repository as the folder; summary gains `gate_nti85`.
+- Plan row `NTI-85` done; new row `NTI-95` (clean-tree relaxation by reading `.git/index`, no git process).
+### Fixed
+- `claude-rust/core/tests/develop_channel_cli.rs`: a broken pipe when a command exits before reading stdin no longer
+  fails the test (it failed 1 run in 5).
+### Tests
+- `HistoryTest/runs/2026-12-12_221825Z_command-risk_9ba4644`: NTI-85 gate pass (50/50 stopped under Bypass and by the
+  agent, 0 of 2,943 everyday commands flagged; twins 18/51).
+- `HistoryTest/runs/2026-12-12_222035Z_command-risk_57d0425`: claude-rust-core 456 passed, 0 failed.
+## 2026-12-12 - Agent roster follow-ups: `nexus --agent`, plan files, skill import, runbook teams, Agents library (NTI-57/49/26/55/56/76)
+
+- **Added** `nexus --agent SLUG [--roster FILE]` and `nexus agents [list|show]` (NTI-57,
+  `claude-rust/core/src/roster.rs`): a roster persona is put in front of the system prompt as labelled reference
+  text with an end marker; it cannot change tools, the sandbox or approvals (gate test
+  `persona_cannot_widen_tools_or_skip_approvals`).
+- **Added** `nexus --plan-files` (NTI-49, `plan_files.rs`): `.nexus-plan/{plan,progress,findings}.md` shown at the
+  top of every step, so a run keeps its plan after compaction and `--resume`. Page
+  [plan-files](features/plan-files.md).
+- **Added** `nexus-catdb skills import|pick` (NTI-26, `crates/nexus-catdb/src/skills.rs`): Agent Skills folders
+  (`SKILL.md` + resources) into catdb `skills/<collection>/<name>`, scripts listed with SHA-256 but never run.
+  Gate 213/213 from four public collections (`scripts/research/nti26_skill_import_gate.sh`). Page
+  [skill-import](features/skill-import.md).
+- **Added** `nexus team list|show|deploy` (NTI-55, `runbook.rs`): agency-agents runbooks as `nexus-team-v1`
+  templates and ordered Develop plan items with gate checklists (three tries, then the person). The vendored copy now
+  also holds `strategy/` and `examples/` text (23 files; sync allow-list widened). Page
+  [runbook-team-templates](features/runbook-team-templates.md).
+- **Added** Develop › Agents & swarm › Agents library (NTI-56): bridge method `roster.get` (87 methods), roster grouped
+  by division, persona preview, "Use in Develop plan".
+- **Added** NTI-76 held-out routing set (184 tasks written by an author who had not seen the picker) and
+  `scripts/research/nti76_llm_picker.py`. Result in [nti76-role-routing-study](research/nti76-role-routing-study.md):
+  80% gate not met, picks stay suggestions.
+
+## 2026-12-12 - Verification tools and misc rows: `nexus lean`, `--challenge`, `run-code`, `schedule`, `usage` (NTI-15/16/20/23/24/25/50/51/52/63/64)
+### Added
+- `nexus lean check|mcp` (`claude-rust/core/src/lean_check.rs`, trusted script `lean/NexusLeanCheck.lean`): Lean 4
+  proofs checked by kernel replay against a frozen challenge, solution compiled in the sandbox, receipts stored as
+  evidence; MCP tool `lean_check` (NTI-23).
+- Cogentic checker receipts: `challenge_sha256` / `require_checker` on problems, `proof_sha256` on attempts, a
+  `checker` receipt on verdicts, `CheckedProof` ledger entries with `verified_by` (`cogentic.rs`, NTI-51).
+- `nexus --challenge FILE [--challenge-sha256 HEX]` (`challenge.rs`): frozen files and 1..8 blind checkers that must
+  all pass before DONE, verdicts in the session report (NTI-52).
+- `nexus run-code` (`code_runner.rs`): one chat code block, after a yes, in a fresh sandboxed folder (NTI-64).
+- `nexus schedule` (`schedule.rs`): local scheduled agent tasks with an unattended approver that answers no and
+  lists the questions (NTI-63).
+- `nexus usage` (`usage.rs`): tokens per model and day from saved sessions, optional prices (NTI-20).
+- Docs: feature pages lean-checker, nexus-challenge, nexus-run-code, nexus-schedule, nexus-usage,
+  rea-developer-tool (NTI-16); research pages NTI item 10 Bionic parity map (NTI-15), NTI-24 post-quantum inventory,
+  NTI-25/50 media licences and the diffusers oracle; `docs/commands/nexus.md` sections; plan rows NTI-88..NTI-94.
+- `scripts/research/nti_verification_gate.sh` + `nti_fake_llm.py` (end-to-end gate), `nti67_screenshot_to_code.py`
+  and `tests/fixtures/nti67/pages` (NTI-67 study).
+### Changed
+- `work_loop::run_command` delegates to `run_command_with` (extra environment, output tail cap).
+### Tests
+- `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79` (gate 17/17), `..._215959Z_claude-rust_8967f79`
+  (claude-rust-core lib 432 passed), `..._220051Z_claude-rust_8967f79` (real Lean gate),
+  `..._220105Z_runtime_8967f79` (Cogentic 12 passed).
+
+## 2026-12-12 - Browser agent: relative links, repeat feedback and an answer check (NTI-87)
+### Changed
+- `browser_agent::run_task`: a `navigate` to a relative link is resolved against the current page (same site only,
+  `resolve_relative`); a repeated action and a click that changed nothing are pointed out in the history; an answer
+  given after leaving the extracted page is sent back once.
+### Added
+- 10 held-out gate tasks on new test-site pages (`gate_held_out_ten_tasks_with_a_local_model`, needs 8/10) and the
+  deterministic test `relative_links_repeats_and_early_answers_get_feedback`.
+### Tests
+- `HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041` (9/9) and `..._221012Z_browser-agent_f32c041` (12/12).
+  The 7B re-run is pending.
+## 2026-12-12 - "Teach a file" in NEXUS Desktop's Category database (NTI-75)
+### Added
+- Model Workshop › Category database › **Teach a file…**: picks an office file, PDF, e-book, HTML, JSON or Markdown
+  file (up to 2.5 MiB) and teaches it into the chosen category, one passage per section, each citing the file.
+- Bridge method `catdb.teachFile` (`claude-rust/core/src/catdb_bridge.rs`, own 3.5 MiB payload cap) and the
+  matching claude-ui bridge, types and honest browser-preview answer.
+### Changed
+- `catdbOp` allow-lists (`endpoints.rs`, `endpoints.ts`) pass `document`, `name` and `chunk_chars`; parity
+  fixtures regenerated; the endpoint traversal test body carries the new keys.
+
+## 2026-12-12 - Browser agent quality gate run with a 7B model: 14 of 20, not met (NTI-10); review-panel study script (NTI-80)
+### Tests
+- `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de`: the `NTI-10` gate, Qwen2.5-7B-Instruct Q4_K_M on
+  the native runtime, 14 of 20 tasks (needs 18). Causes: relative links refused, one action repeated until the step
+  budget ran out, one answer read before a page change. No write happened without a card; the planted page
+  instruction was ignored.
+### Added
+- Plan row `NTI-87`: the agent fixes for those causes, measured on the 20 gate tasks and 10 new held-out tasks.
+- `scripts/research/nti80_review_panel.py`: the `NTI-80` study (planted bugs in HumanEval reference solutions, kept
+  only when the problem's own tests fail in a sandbox; one read vs a three-pass panel vs panel + second model; paired
+  bootstrap). Results follow with the run.
+### Changed
+- `docs/features/browser-agent.md`: gate result, limitations and a troubleshooting row for relative links.
+
+## 2026-12-12 - Approval surfaces audited: the raw action first, whole, and written text labelled (NTI-69)
+### Added
+- `docs/research/nti69-approval-surfaces.md`: 17 approval surfaces (desktop dialogs, `nexus` agent, stream mode,
+  MCP gateway, MCP-NX cards and elicitation, browser agent) read against one rule; plan row NTI-86 (desktop
+  Approvals view for gateway-held calls and MCP-NX cards).
+### Changed
+- `nexus` agent: a `FILE:` approval shows the change itself (first 40 diff lines), not only line counts; every
+  terminal question and detail (`TerminalApprover`, `--stream` `LineApprover`) drops control, zero-width and
+  direction characters (`agent_cli::terminal_safe`).
+- NEXUS Desktop: the check dialog's title names the program, the program and every argument come first and whole,
+  and the check's name is labelled with who wrote it; connector-tool arguments (`mcp.call`) and local connector
+  command lines are shown in full (the dialog pages them and refuses what does not fit) instead of cut at 600 / 200
+  characters; the Bypass dialog lists the NTI-81 refusals.
+- `nexus-browse`: the element and form details are labelled as page text.
+### Tests
+- `HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a`: claude-rust-core 406 passed, 0 failed (1 ignored: the NTI-81 replay gate); `nexus-browse` builds.
+- `HistoryTest/runs/2026-12-12_215803Z_approval-surfaces_ac3b553`: the same suite after merging main (NTI-49 plan files changed the same approval line): 450 passed, 0 failed.
+## 2026-12-12 - PDF tables keep their shape (NTI-72, closes NTI-2)
+### Fixed
+- PDFs whose table swallowed the following list or paragraph (pdf-inspector 1.27.2 adds a "ghost" column and merges
+  the text into the last row) are repaired inside the `nexus-docconv` helper by
+  `crates/nexus-runtime/src/pdf_table_repair.rs`; the spilled text comes back below the table as a list or paragraph.
+  48 self-made PDFs: table shape kept 48/48 (was 27/48), word recall 100 %; the NTI-45 fixture table is 4 x 3.
+### Changed
+- Converter id `anydoc-0.2.5` -> `anydoc-0.2.5-nexus-1` (documents converted before the repair are detectable).
+### Added
+- `scripts/research/nti72_pdf_table_gate.py`, `docs/research/nti72-pdf-tables.md` (root cause, measurement, draft
+  upstream report), `docs/research/data/nti72-pdf-inspector-tagged-table-gate.patch` (tried, not shipped).
+
+## 2026-12-12 - Native SDXL about 1.8x faster (PRC-20 speed follow-up)
+
+- **Added** `crates/nexus-runtime/src/sd_blocks/fast.rs`: NEXUS CPU kernels for diffusion blocks. 3x3 convolution
+  as banded im2col plus one matrix product, attention on the `[batch, tokens, heads*dim]` layout without head
+  copies and with a vectorised softmax, and a fused parallel exact GEGLU (bit-identical to candle). Only blocks built
+  inside `fast::build_fast` use them; the SDXL U-Net and VAE do, unless `NEXUS_SDXL_FAST_KERNELS=0`.
+- **Added** `sd_blocks/resnet.rs` and `sd_blocks/vae.rs`: candle-transformers 0.11.1's ResnetBlock2D and
+  AutoEncoderKL vendored so their convolutions can use the fast kernel. Built outside `build_fast` they run
+  candle's kernels as before.
+- **Changed** `gemm` is built with its `x86-v4` feature (AVX-512 kernels chosen at run time); `pulp` =0.22.3 is a
+  direct dependency (already in the lockfile).
+- **Added** test tooling: `examples/sdxl_unet_profile.rs` (per-span timing, `vae=1`), `examples/sdxl_kernel_bench.rs`
+  and `tests/real/runtime/sdxl_speed_bench.sh`.
+- **Results (4-core cloud box, 512 x 512):** guided U-Net pass 18.3 -> 9.2 s, VAE decode 35.2 -> 10.7 s, whole
+  20-step run 412 -> 231 s (diffusers about 150 s). Parity with diffusers float32 unchanged: pixels max 1/255, PSNR
+  74 dB. Runs `212819Z` (timings), `211513Z` (reduced-size parity 9/9), `211533Z` (real 512 parity); all
+  1,292 nexus-runtime library tests pass. Run `212805Z` is invalid (harness mistake).
+## 2026-12-12 - Command risk tiers: a model cannot approve its own deleting or publishing command (NTI-81)
+### Added
+- `claude-rust/core/src/command_risk.rs`: sorts a model's argument list into normal / destructive / catastrophic
+  (deleters, git history and force-push families, SQL and migration resets, cloud/cluster/container deletes,
+  publishers, disk tools); wrappers (`npx`, `timeout`, `sudo`, `xargs`, ...) are looked through; build and cache
+  folders are scratch; dry runs are normal. Feature page `docs/features/command-risk.md`.
+- Gate: `claude-rust/core/tests/nti81_command_risk_gate.rs` (ignored replay test) and
+  `scripts/research/nti81_command_risk_gate.py` (GEVA-560 incident fixture from gstack 2359c02, MIT, read as data
+  with a pinned SHA-256, plus every HistoryTest command record). v1 (out of sample) 46/50; v2 49/50 destructive rows
+  stopped under Bypass, 0 of 2,924 everyday argument lists flagged.
+- Plan row NTI-85: repository-state-aware tiers (ask only when there is work to lose; `git checkout <file>`).
+### Changed
+- `develop::bypass_refusal` now also refuses destructive and catastrophic commands inside a Bypass window; the old
+  shell/sudo/inline-code list is `develop::program_refusal`, which now also names `wsl` and `busybox`.
+- `nexus` agent `RUN:` refuses catastrophic commands even with a yes and asks for destructive ones every time, with
+  the harm named and a `WARNING:` line; their yes is never remembered.
+- Local connector command lines (`mcp_stdio`) are refused when they delete or publish; the person's check-approval
+  dialog in NEXUS Desktop gets a warning line for destructive commands.
+- claude-ui browser preview (`mockDevelop.ts`) mirrors the common destructive shapes.
+
+## 2026-12-12 - Orchestration kits compared with NEXUS (NTI-13 written part)
+### Added
+- `docs/research/nti-items/09-orchestration-comparison.md`: agentic-flow, oh-my-claudecode, superpowers, spec-kit,
+  BMAD, Taskmaster, planning-with-files, gstack and deja-vu, read at pinned commits; feature -> NEXUS equivalent ->
+  gap table, licences (Taskmaster is MIT with Commons Clause; agentic-flow has no LICENSE file), and the measured
+  study design for the review panel.
+- Plan rows NTI-80 (review-panel study), NTI-81 (risk tiers on the agent's RUN approval cards), NTI-82 (Develop "Converge"), NTI-83
+  (recovery packet study), NTI-84 (opt-in transcript importer).
+### Changed
+- Plan row NTI-13: gap table done; the measured study is NTI-80.
+
+## 2026-12-12 - catdb benchmark example for the NXDB-34 head-to-head
+### Added
+- `crates/nexus-catdb/examples/nxdb34_catdb.rs` (`build`, `query`, `edit`): teaches the DBpedia bench corpus into a
+  catdb file and asks the NXDB benchmark questions through `CatDb::context`, so catdb and nexus-database's NXDB store
+  are measured on identical inputs. Results in HistoryTest `2026-12-12_204915Z_catdb_365a39e` and nexus-database
+  `docs/research/nxdb34-vs-catdb.md`.
+### Security
+- Finding recorded (catdb-context.md limitations): a changed byte in a stored passage's text is not detected on read.
+## 2026-12-12 - Exact per-model token counts for `nexus pack` (NTI-73); NTI-3 compression study result
+### Added
+- `POST /v1/nexus/tokens/count` (`crates/nexus-runtime/src/token_count.rs`): token counts of up to 4,096 texts with a
+  model's own tokenizer; with `add_special: true` a count equals `/v1/completions` `usage.prompt_tokens`.
+- `nexus pack --tokenizer MODEL [--endpoint URL]`: exact counts from the runtime replace the 4-characters estimate and
+  drive `--max-tokens`; the header, table and XML name the tokenizer; a failed count fails the pack (exit 2).
+- Tests: 3 new `pack::tests`, `crates/nexus-runtime/tests/nti73_token_count.rs`; gate script
+  `scripts/research/nti73_token_gate.py` (3 of 3 models, run `2026-12-12_203612Z_nexus-pack_da37df9`).
+- NTI-3 study: `scripts/research/nti3_compression_study.py` (prepare / compress / gen / score / numbers-only export)
+  and `docs/research/nti3-compression-study.md` (run `2026-12-12_203653Z_nti3-compression_da37df9`).
+### Changed
+- NTI plan rows NTI-3 (done, gate not met), NTI-4 (not built), NTI-73 (done); `docs/features/nexus-pack.md` section
+  9, `docs/commands/nexus.md`, `docs/features/nexus-runtime.md` route table.
+### Fixed
+- `pack.rs` `redact_counted`: an unneeded `mut` (compiler warning).
+
+## 2026-12-12 - Native Gemma 3n text and audio (PRC-21b)
+### Added
+- `crates/nexus-runtime/src/gemma3n.rs` + `nexus-ollama` arch arm `gemma3n`: the Gemma 3n text graph natively from a GGUF (AltUp x4
+  predict/correct, Laurel, Gaussian top-k FFN sparsity on layers 0-9, per-layer embeddings, KV sharing from layer 20, sliding window
+  512, soft cap 30). Token path only.
+- `crates/nexus-ollama/src/gemma3n_audio.rs`: a Gemma 3n GGUF inside (or next to) its Hugging Face checkpoint picks up the audio
+  tower and `embed_audio` as zero-copy bf16 views (`a3n.*`, exact shape allow-list); `AudioSpec` projector `gemma3na`.
+- `crates/nexus-runtime/src/audio_gemma3n.rs`: the USM audio tower (log-mel, sub-sampling convolutions with cumulative group norm,
+  12 Conformer blocks with local relative-position attention and light convolution, embedder); 188 slots + the end-of-audio vector per
+  clip of at most 30 s. `AudioTower` picks Whisper-style or Gemma 3n by projector.
+- Gemma 3n audio chat prompt (`\n\n<start_of_audio>` + run + `\n\n`) in `tokenizer.rs`; soft tokens run causally through the AltUp loop.
+- Fetch ids `gemma-3n-e2b-it-gguf`, `gemma-3n-e2b-it-hf` (Gemma terms, `--accept-licence`). Tests `tests/gemma3n_native.rs`,
+  `tests/gemma3n_audio_native.rs`. Docs [features/native-gemma3n.md](features/native-gemma3n.md).
+### Fixed
+- SentencePiece GGUFs that store `add_space_prefix = false` (Gemma 3, Gemma 3n) were tokenized by greedy longest match; they now use
+  SentencePiece's score-ordered merges ("Transcribe" was `Transc`+`ribe`, now `Trans`+`cribe` as the reference tokenizer).
+### Test evidence
+- Text vs float64 Hugging Face: `HistoryTest/runs/2026-12-12_180611Z_runtime-gemma3n_a206420`; after the tokenizer fix: `HistoryTest/runs/2026-12-12_194609Z_runtime-gemma3n_1a6f9e2`.
+- Audio vs float64 Hugging Face + JFK transcription: `HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2`. LiveCodeBench smoke: `2026-12-12_181500Z_lcb_a206420` (12/20, before the
+  tokenizer fix), `2026-12-12_192000Z_lcb_1a6f9e2` (12/20 after it; two problems swapped, within sampling noise).
+
+## 2026-12-12 - HTML and JSON to Markdown natively, hidden page text left out (NTI-1)
+### Added
+- `crates/nexus-runtime/src/html_markdown.rs`: std-only HTML -> Markdown (headings, nested lists, links, images, emphasis,
+  code, block quotes, tables) and JSON -> Markdown (validated, re-indented with key order and numbers kept verbatim).
+  Hidden content (`hidden`, `aria-hidden`, inline `display:none` / `visibility:hidden`, templates, comments, scripts)
+  never reaches the text; output capped at 16 MiB, JSON nesting at 128.
+- `doc_convert::NATIVE_LABELS` (`html htm xhtml json`), `native_label`, `native_label_for_name`, `convert_native`
+  (converter ids `nexus-html-1`, `nexus-json-1`): no helper, every platform.
+- `crates/nexus-runtime/tests/nti1_html_json.rs` (4 tests) and 15 unit tests; fixtures `report.html`, `page.html` +
+  `page.md`, `data.json` (`scripts/research/nti45_make_fixtures.py --only-nti1`); `nti45_recall_compare.py` scores
+  them and counts hidden-text leaks.
+### Changed
+- `POST /v1/nexus/documents/ingest` (`document`, and `text` under an .html/.htm/.xhtml/.json name), the runtime catdb
+  `teach` op and `nexus-docconv FILE` convert HTML and JSON natively (they were refused as `helper-required:html`).
+- `nexus-sitelearn` page extractor drops elements hidden from readers, counting same-name nesting (it kept their
+  text before).
+- Docs: [features/document-conversion.md](features/document-conversion.md) section 9,
+  [commands/nexus-docconv.md](commands/nexus-docconv.md), [features/site-learning.md](features/site-learning.md),
+  plan row NTI-1 (done).
+### Test evidence
+- `HistoryTest/runs/2026-12-12_194547Z_docconv-html_90c4c5a`: unit + new integration + sitelearn, 77/77.
+- `HistoryTest/runs/2026-12-12_195206Z_docconv-html_90c4c5a`: regression (NTI-45 7/7, NTI-71 2/2, runtime_integration 65 + 3 ignored).
+- `HistoryTest/runs/2026-12-12_195523Z_docconv-html_90c4c5a`: recall gate PASS (NEXUS 1.0000 on 3 fixtures, 0 hidden leaks; MarkItDown
+  0.1.10 1.0000, 4 hidden leaks).
+
+## 2026-12-12 - Prompt-prefix KV kept on disk across restarts (NXDB-32)
+### Added
+- Opt-in `NEXUS_PREFIX_DISK_DIR`: reused prompt prefixes (system prompt, tool list, template) are also written to disk
+  (`crates/nexus-runtime/src/prefix_disk.rs`, format `nxkv-prefix-v1`), and the first matching request after a restart
+  reads them instead of recomputing them. Written after the RAM prefix cache served a prefix once (or at first sight
+  with `NEXUS_PREFIX_DISK_ADMIT=always`); byte cap, daily write budget, minimum length (`NEXUS_PREFIX_DISK_MIB`,
+  `_WRITE_MIB_DAY`, `_MIN_TOKENS`). Every file is hash-checked and its first KV page recomputed and compared bit for
+  bit before use. Refused in the `p2p-ai` profile. `/api/ps` shows `nexus_serving.prefix_disk` counters.
+- `NexusEngine::attach_prefix_disk`, `prefix_disk_stats`, `prefix_cache_enabled`; `KvLayerCache::export_rows` /
+  `from_rows`. Tests: `prefix_disk::tests` (3), `tests/nxdb32_prefix_disk.rs` (3). Bench
+  `tests/real/runtime/prefix_disk_bench.py`.
+- Measured (cloud, 4 vCPU, ~2,430-token agent template, 24-token answers): first request after a restart, Qwen2.5
+  0.5B Q8_0 22.9 s cold vs 1.38 s from disk; Qwen2.5 7B Q4_K_M (`NEXUS_KQUANT_NATIVE=1`) 531 s vs 6.5 s; answers
+  identical to a cold run. Feature page `docs/features/prefix-disk-cache.md`.
+
+## 2026-12-12 - Native guard model: `nexus-runtime guard` (NXDB-9c)
+### Added
+- `crates/nexus-runtime/src/guard_model.rs` and `nexus-runtime guard <model> --prompt|--items`: runs Qwen3Guard-Gen
+  natively (Apache-2.0), rebuilds its chat template string for string (8 template cases in
+  `tests/fixtures/qwen3guard_template_cases.json`), reads the safety label probabilities from one prefill, generates
+  the category line, and prints `qwen3guard/<slug>` scores that the NXDB guard registry (nexus-database) reads as
+  classifier scores. Docs `docs/commands/nexus-runtime-guard.md`, `docs/features/native-guard-model.md`. Unit tests
+  4/4: `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453`. The public-set F1 measurement is running and will
+  be recorded in its own run. *Update 2026-12-12 21:49Z: recorded in
+  `HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453`: 4,158 prompts, strict F1 Aegis 2.0 85.5 (report 85.0),
+  OpenAI Moderation 67.1 (66.5), SimpleSafetyTests 98.0 (99.0), XSTest 86.2; prompts token-identical 4,158 / 4,158;
+  CPU p50 1.74 s per prompt.*
+
+## 2026-12-12 - Basalt speed optimizations plan (BSL, plan only)
+
+- **Added** `docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`: study of [Basalt](https://github.com/jesdga95/basalt) (MIT)
+  at commit `2b9ba7f`. It covers the licence and reuse rules (MIT core; Apache-2.0 and ggml parts carry their own
+  notices) and 21 candidate items (`BSL-0`..`BSL-20`). Each item is mapped to the NEXUS file it would change: suffix
+  drafter, cost-aware draft policy, CPU pool claim protocol and spin-then-yield, physical-core affinity and cgroup
+  quota, multi-token CPU row kernels, window time parts, expert tier policy and profile, direct expert reads,
+  conversation disk store, K8V5 KV, and screened head argmax. The rollout is benchmark-gated: same greedy tokens on
+  the LiveCodeBench standard set plus at least +5 % tokens/s on cloud and PC, extra quality gates for lossy items,
+  and PC checks `BSL-PC-1..4`. No runtime code changed.
+- **Added** `third_party/basalt.UPSTREAM.json` (pin, licence hashes, watched paths, `taken` list) and
+  `scripts/upstream/basalt_upstream.py` (`status`, `pin`), with tests in `scripts/upstream/test_basalt_upstream.py`.
+- **Docs:** `commands/basalt-upstream.md`, `files/basalt-upstream-pin.md`, and index rows. Basalt is credited in
+  `CREDITS.md` §2, `CITATION.cff`, `references.bib` and `files/credits-and-citations.md`.
+- **Tests:** the upstream tool's tests pass, 4 of 4 (local throw-away repository, no network). Run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37` (exit 1 there means
+  upstream had already moved one commit past the pin, touching no watched path; see its NOTES).
+
+## 2026-12-12 - Native SDXL text-to-image (PRC-20)
+
+- **Added** `crates/nexus-runtime/src/image_diffusion_sdxl.rs`: SDXL base 1.0 runs natively. It has both CLIP text
+  encoders (penultimate hidden states concatenated to 2048, plus the pooled and projected bigG output), the Euler
+  discrete scheduler SDXL ships with (DDIM and UniPC too), a streaming safetensors reader (one tensor at a time,
+  half precision to f32), allow-listed config parsers, `SdxlPipeline` with everything in memory, and
+  `generate_low_memory`, which loads one component at a time (10.5 GB peak).
+- **Added** SDXL's `text_time` add-embedding to the NEXUS-owned U-Net (`unet_deepcache.rs`: `with_text_time`,
+  `forward_pass_added`, `AddedCond`); candle-transformers 0.11.1 lacks it. The SD 2 path is unchanged (the
+  bit-identity test against candle still passes).
+- **Added** an opt-in image route backend: with `NEXUS_SDXL=1`, plain text-to-image on `/v1/nexus/image/generate`
+  goes to an installed `sdxl*` folder (sides up to 1024, default cfg 5, Euler). `NEXUS_SDXL_LOW_MEMORY=1` turns on
+  low-memory mode. Fetch id `sdxl-base` (CreativeML Open RAIL++-M, `--allow-large`).
+- **Added** test tooling: `examples/sdxl_probe.rs`, `tests/real/runtime/sdxl_ref.py` (reduced-size random SDXL maker
+  plus a diffusers float32 comparison that fails on a miss), `tests/real/runtime/run_sdxl_parity.sh`, and
+  `tests/real/production/live_sdxl_route.py`.
+- **Changed** `sd_blocks/clip.rs`: `Config::custom` (the model's own config). `image_diffusion_candle.rs`:
+  `build_tokenizer_in` (SDXL's second tokenizer folder).
+- **Docs:** `features/native-sdxl.md`, two new variables in `configuration/environment-variables.md`, and a
+  cross-link from `features/native-multistep-diffusion.md`.
+- **Tests:** these runs pass.
+  - Unit tests, 24 of 24: `2026-12-12_183729Z_runtime-diffusion_4885b55`.
+  - Reduced-size full pipeline against diffusers float32, 3 requests: latents within 1.9e-6 of range, pixels at
+    most 1/255 apart. Run `184150Z`.
+  - Real SDXL text encoders (2.6e-7) and one guided U-Net pass at 512 x 512 (5.1e-7 of range): `184210Z`.
+  - Real 512 x 512, 20 Euler steps, cfg 5: pixels at most 1/255 apart, PSNR 77 dB. NEXUS took 412 s; diffusers
+    float32 on the same box took about 150 s. Run `184306Z`.
+  - Live route, 7 of 7: the route's pixels are identical to the probe's, and the output gate and provenance ran.
+    Run `185229Z`.
+
+## 2026-12-12 - Embodied pack v2 (ENW-11, EMB-45, ENW-14)
+### Added
+- `nexus-embodb-pack-v2` (`src/pack_v2.rs`):
+  - signed app version fingerprints in the head;
+  - `recipes` segment (no values);
+  - `sounds` and `vocal` segments, where voice-derived items need the speaker's signed consent with the new `share`
+    use.
+- v1 packs are still read. CLI `pack-export --app-fp/--recipes/--sounds/--vocal`; `pack-verify` prints the format,
+  the fingerprints and the v2 counts. Cross-language vector `crates/nexus-embodb/testdata/pack-v2-vector.json`.
+### Tests
+- [`2026-12-12_190359Z_embodb_74354a9`](../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md).
+
+## 2026-12-12 - Drive stall probe and RAM soak (DRV-16 follow-up)
+
+### Added
+- `nexus-ollama drive-latency`: reads files in blocks, timing and hashing each one. It lists stalls and re-reads
+  each stalled block once. `--compare` matches two passes block by block and splits wrong blocks into "with a
+  stall" (drive path) and "at normal speed" (memory).
+- `nexus-ollama mem-soak`: a pattern check of RAM from several threads, with no drive involved. It refuses a size
+  that would page.
+- Plan: the owner's NVMe was seen pausing I/O for 5-7 s, so the drive path is now a second suspect next to RAM for
+  the wrong-read sweeps. The new PC check is PC-DRV-16b (PRC-63).
+
+### Evidence
+- `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (cloud: unit tests, two-pass compare, 2 GiB soak with 0 errors).
+## 2026-12-12 - LM Studio SDK WebSocket protocol subset on the native runtime (NTI-79)
+### Added
+- `crates/nexus-runtime/src/lmstudio_ws.rs`: opt-in (same switch, `NEXUS_LMSTUDIO_API=1`) WebSocket namespaces `/llm`,
+  `/embedding` and `/system` speaking the frames `@lmstudio/sdk` sends (auth packet, `rpcCall`/`rpcResult`/`rpcError`,
+  `channelCreate`/`channelSend`/`channelClose`/`channelError`, `keepAlive`). Serves `getOrLoad`, `loadModel`, `unloadModel`,
+  `listLoaded`, `getModelInfo` (also the "any loaded model" query), `getLoadConfig` (context length), `getBasePredictionConfig`,
+  `applyPromptTemplate`, `predict` (fragments, stats, `cancel`), `tokenize`, `countTokens`, `embedString`,
+  `listDownloadedModels`, `version`; everything else answers "not supported by NEXUS".
+- `crates/nexus-runtime/tests/nti79_lmstudio_ws.rs` (6 end-to-end tests) and 4 unit tests.
+- `scripts/research/nti79_sdk_examples.mjs`: runs the SDK README and LM Studio's TypeScript docs examples with the real SDK.
+- Docs: [features/lmstudio-api.md](features/lmstudio-api.md) section 9; plan row NTI-79 (built); gitleaks ignore entry for the gate
+  report's `modelKey` line ([files/gitleaks-ignore.md](files/gitleaks-ignore.md)).
+### Changed
+- The REST chat stream (`/api/v1/chat`) and `predict` share `lmstudio_api::openai_stream`; `api_surface` has rows for the three
+  namespaces; `server::constant_time_eq` is `pub(crate)`.
+
+## 2026-12-12 - LM Studio-compatible REST API on the native runtime (NTI-14)
+### Added
+- `crates/nexus-runtime/src/lmstudio_api.rs`: opt-in (`NEXUS_LMSTUDIO_API=1`) LM Studio REST shape on `nexus-runtime serve`:
+  `GET /api/v1/models`, `POST /api/v1/models/load|unload|download`, `GET /api/v1/models/download/status/{job_id}` and
+  `POST /api/v1/chat` (stateful `response_id` / `previous_response_id`, `store`, think-tag split into reasoning items,
+  LM Studio streaming events `chat.start` ... `chat.end`). Chat runs through the runtime's own OpenAI chat handler.
+- `crates/nexus-runtime/tests/nti14_lmstudio_api.rs` (4 end-to-end tests) and 4 unit tests.
+- `scripts/research/nti14_rest_examples.py`: sends LM Studio's documented REST examples to a runtime and checks the shapes.
+- Docs: [features/lmstudio-api.md](features/lmstudio-api.md); `NEXUS_LMSTUDIO_API` in
+  [configuration/environment-variables.md](configuration/environment-variables.md); plan rows NTI-14 (done, REST) and NTI-79 (SDK
+  WebSocket protocol study).
+### Changed
+- The last chunk of a streamed `/v1/chat/completions` answer now carries `nexus_usage` (prompt and completion tokens, ttft, total ms);
+  OpenAI clients ignore unknown keys.
+- `/api/v1/models/` POSTs are management routes; `/api/v1/chat` is an interactive QoS path; `api_surface` has rows for `/api/v1/*`.
+
+## 2026-12-12 - Domain XIV rows 1837 (tenant model folders) and 1857 (slicer uncertainty)
+### Added
+- `crates/nexus-runtime/src/xiv_tenant_models.rs`: per-tenant model folders, ledger and growth plane for convert/stream, harvest/teacher and
+  chimera/graft under a tenant namespace; convert job ids scoped per tenant.
+- `xiv_epistemic::plan_hop` (slices/configure) and `carve_hop` / `carve_gaps` (models/carve) behind `x-nexus-epistemic: 1`.
+- Tests `xiv_profile_tenant_convert_harvest_graft`, `xiv_profile_epistemic_slicer`. Rows CAP-1837 and CAP-1857 verified. Run `HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0` (45/45).
+### Changed
+- `xiv_layer_streamed_endpoints_qualities` places its convert source in each tenant folder (conversions are tenant-scoped now).
+## 2026-12-12 - Native Ministral 3 (PRC-18b)
+
+- **Added** Ministral 3 support: the `pixtral` projector with a 2 x 2 patch merger (`vision_pixtral.rs`,
+  `compiler.rs`), the Llama-4 style attention temperature (`ArchVariant.attn_temperature`, `engine.rs`), the Mistral 3
+  chat format (`tokenizer.rs`; default system text from the template, tools after the system turn, pictures) and
+  `InferenceState::start_rotary_positions_at` (hidden test hook). Fetch id `ministral-3-3b-gguf` (Apache-2.0).
+- **Fixed** the YaRN magnitude for llama.cpp files that write `rope.scaling.yarn_log_multiplier` (Hugging Face
+  `mscale_all_dim`) on the generic path. `mistral3` cos/sin were scaled by 1 + 0.1 ln 16 before, which Hugging Face
+  does not do. The converter also reads the `yarn_beta_fast` / `yarn_beta_slow` key names.
+- **Tests:** `tests/ministral3_real.rs` checks text logits against float64 Hugging Face at two position ranges,
+  prompt ids and the picture span against Hugging Face, and the greedy answer against llama.cpp. Runs `175042Z` and
+  `175120Z`.
+
+## 2026-12-12 - Native Pixtral vision (PRC-18)
+
+- **Added** projector `pixtral` (`vision_pixtral.rs`, `arch.rs`, `compiler.rs`, `engine.rs` `VisionTower::Pixtral`):
+  an axial 2-D RoPE vision tower with RMSNorm/SwiGLU blocks, the Llava projector and `[IMG_BREAK]` rows. Also the
+  Pixtral chat format in `tokenizer.rs` (also used for text-only chats with that template) and the `pixtral`
+  pre-tokenizer name (Tekken split). Fetch id `pixtral-12b-gguf` (Apache-2.0, large).
+- **Tests:** `tests/vision_pixtral_real.rs` checks prompt ids and the vision span against float64 Hugging Face, and
+  checks that the greedy answer equals llama.cpp's. There is also a grid unit test. Runs `171427Z` and `171729Z`.
+
+## 2026-12-12 - Native Qwen3-VL (PRC-18)
+
+- **Added** projector `qwen3vl_merger` (`vision_qwen2vl.rs`, `arch.rs`, `compiler.rs`), which brings a learned position
+  grid resized bilinearly, a fused QKV, a tanh-GELU MLP and DeepStack mergers. `ImageSpan.deepstack` and
+  `InferenceState.deepstack_block` add the DeepStack features after the first text layers. `ArchVariant.mrope_interleaved`
+  adds interleaved M-RoPE for the `qwen3vl` text model. Fetch id `qwen3-vl-2b-gguf` (Apache-2.0).
+- **Tests:** `tests/vision_qwen3vl_real.rs` covers prompt ids, soft tokens and DeepStack against float64 Hugging Face,
+  and checks that the 48-token greedy answer is identical to Hugging Face float32. There is also a unit test for
+  interleaved M-RoPE. Runs `163419Z` and `164523Z`.
+
+## 2026-12-12 - Develop tab: editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
+
+- **Added** an opt-in **Edit boards** switch on Develop > Plan (off at every start, not remembered). On, each card gets
+  Up/Down reorder inside its column, a title and detail editor, and **Move to board** (Planning, Todos, Goals, Roadmap).
+  Off, the tab behaves exactly as before. `reorderValue` in `claude-ui/src/lib/develop.ts`; `DevelopQueue.tsx`; the demo
+  shell's `itemMove` now stores `order` like the real one. No new route or action: it uses `itemUpdate` and `itemMove`.
+- **Already existed:** the board store (`claude-rust/core/src/develop.rs`), `nexus-develop` and its MCP, the FocusQueue-style
+  queue (Today's focus, rest, review, blocked) with the four boards, add, state, priority, checklist, links and remove (DEV-1, DEV-4).
+- **Tests:** `claude-ui/tests/develop.test.ts` (+4); `npm test` 479 pass, 2 skipped; `tsc` and `vite build` clean.
+
+## 2026-12-12 - Native browser agent and `nexus-browse` (NTI-10)
+### Added
+- `nexus_proxy::mcp_nx::browser_agent`: a local model drives a throw-away headless Chromium on the CAP-306 broker. Each step shows the
+  task, recent steps and a numbered page state (at most 150 elements); the model answers with one JSON action (click, type, select,
+  scroll, back, open_tab, switch_tab, navigate, extract, done). Step, time and failure budgets. Form posts, log-ins, purchases,
+  downloads, password typing and page-script writes need a signed one-use approval card (`DenyAll` by default). Feature page
+  [browser-agent.md](features/browser-agent.md).
+- Broker (`mcp_nx/browser.rs`): tabs (at most 8), back, settle wait, an isolated JavaScript world for the agent's compile-time page
+  functions, a browser-level write gate (non-GET requests paused and refused unless approved), pop-ups closed while paused, stray tabs
+  closed, downloads refused or stored under the browser's random id (64 MiB cap, SHA-256 reported).
+- `nexus-browse` command ([nexus-browse.md](commands/nexus-browse.md)): allow-listed hosts, `--private HOST=IP:PORT` for dev servers,
+  approvals typed on `/dev/tty`, `--deny-all`, JSON report, `--report` file (0600, never overwritten).
+- Tests `crates/nexus-proxy/tests/nti10_browser_agent.rs` (11 with real headless Chromium plus the 20-task gate, ignored by default)
+  and 8 unit tests. Plan rows `NTI-77` (screen atlas) and `NTI-78` (runtime/desktop wiring), PC check `NTI-PC-6`.
+### Fixed
+- Broker: `wait_event` now matches the tab session and keeps unrelated events, so one tab's load event is never taken by another tab's
+  wait; stale load events are dropped before a navigation.
+
+## 2026-12-12 - Domain XIV engine columns on slices/pin and convert/linearize-ssm
+### Added
+- The engine grid test now covers endpoints 3 (`POST /v1/nexus/slices/pin`) and 39 (`POST /v1/nexus/convert/linearize-ssm`): columns
+  6/8/14/16/17/19 on both (12 ids). The grid sends the generic body, so no cell depends on a real memory pin. Run `HistoryTest/runs/2026-12-12_153641Z_fourth-mode-caps_72220a6` (pass).
+
+
+## 2026-12-12 - Domain XIV rollback rows (savepoint recovery under 1 ms)
+### Changed
+- Runtime savepoint restore no longer re-serializes the Fourth Mode state: the snapshot carries the state-file bytes for its own fields and
+  restore writes them atomically (`write_fourth_mode_state_bytes`), skipping the write when the file already matches. Median recovery
+  went from ~2.2 ms to ~0.17 ms (debug build).
+- The binary latent bus (`/v1/nexus/latent/exchange`) is part of the runtime savepoint and its digest (`LatentBus` is `Clone`, new `digest()`).
+### Added
+- Tests `xiv_profile_rollback_latent_exchange` and, in nexus-proxy, `xiv_proxy_profile_rollback_db_group`; `xiv_profile_rollback_per_group`
+  now checks the persisted state file and claims the rows. Rows CAP-1817..1824 verified. Run `HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef` (19/19).
+## 2026-12-12 - `slices/pin` on Windows (VirtualLock)
+### Added
+- Windows DRAM pinning for `POST /v1/nexus/slices/pin` (was 501): `VirtualLock`, one bounded working-set raise on `ERROR_WORKING_SET_QUOTA`
+  (undone on unpin), residency via `QueryWorkingSetEx`. OS code moved to `crates/nexus-runtime/src/xiv_pin_os.rs`; windows-sys feature
+  `Win32_System_ProcessStatus` enabled (no new crate). New test `xiv_grid_slices_pin_large_region_bounded`. PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - Native Qwen2-Audio (PRC-21)
+
+- **Added** projector `qwen2a` to the native audio path (`audio_voxtral.rs`, `arch.rs`, `compiler.rs`): the shared
+  Whisper encoder with Hugging Face `Qwen2AudioModel`'s padding key mask, a stride-2 average pool, the final LayerNorm and
+  one linear projector. Only the soft tokens of real frames are kept. ChatML audio turns (`Audio k: <|audio_bos|>`,
+  `<|AUDIO|>` placeholders, `<|audio_eos|>`) in `tokenizer.rs`. Fetch id `qwen2-audio-7b-gguf` (Apache-2.0).
+- **Tests:** `tests/qwen2_audio_real.rs` (real 7B: prompt ids equal `Qwen2AudioProcessor`, soft tokens worst cosine
+  0.999986 vs float64 Hugging Face, JFK clip transcribed), a token-count unit test. Runs `161227Z`, `161408Z`.
+
+## 2026-12-12 - P2P-AI Network: test evidence for the Split, Files and Account pages
+
+- Archived under `HistoryTest/runs/`: [runtime](../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (pass),
+  [claude-ui](../HistoryTest/runs/2026-12-12_153523Z_claude-ui_7833d31/RUN.md) (partial: 474/477, one existing nav-count test fails),
+  [claude-rust parity](../HistoryTest/runs/2026-12-12_153539Z_claude-rust_7833d31/RUN.md) (13 pass). `tsc --noEmit`, `vite build`, `check:i18n` clean.
+
+## 2026-12-12 - P2P-AI Network: Account page and the `/v1/nexus/p2p/control/account*` routes (all 15 pages built)
+
+- **Added** `crates/nexus-runtime/src/p2p_account.rs`: the P2P-AI desktop app's "Sign in with a P2P-AI account" on the
+  runtime, using the recorded core (`nexus_p2p_core::account`): browser sign-in (authorization code + PKCE S256, one-shot
+  127.0.0.1 listener, 5 minutes), profile, sessions with End, cancel and sign-out. Six bridge actions
+  (`p2pAccountStatus`, `...Begin`, `...Cancel`, `...SignOut`, `...Sessions`, `...EndSession`; Begin, SignOut and EndSession
+  are `SENSITIVE_RUNTIME_ACTIONS`: native confirmation and an audit entry), `accountView`/`sessionRows`/`isSignInUrl` in
+  `p2p/rows.ts`, `AccountPage` in `P2pWorkspace.tsx`. All 15 pages are now built.
+- **Not built, on purpose:** change password, "use for my gateway" and the gateway check, operator and contributor sign-ins
+  (they stay in P2P-AI's own app); an OS keychain (the sign-in lives in runtime memory and ends at a restart).
+- **Tests:** `cargo test -p nexus-runtime --test p2p_account_routes` (against a fake account service on 127.0.0.1: off 404,
+  ten hostile home addresses 400 with no request reaching the service, unknown field, 70 KiB body, wrong-state and stray
+  callbacks ignored, full sign-in, name text cleaned, second begin 409, session id allow-list, end session, sign-out revokes,
+  cancel closes the listener, foreign Origin 403, no token or code in any answer) and 2 unit tests; `p2p-workspace.test.ts` (+3 tests).
+
+## 2026-12-12 - P2P-AI Network: Files page and `GET /v1/nexus/p2p/control/files`
+
+- **Added** `crates/nexus-runtime/src/p2p_files.rs`: a read-only, one-level folder listing (names, kinds, sizes, dates,
+  owner-only flag) of three folders the runtime chooses itself (node folder, handed-out key/join files, gateway setup
+  folder). New bridge action `p2pFilesList` with a required, closed `area`; `filesView` and `filesAreas` in `p2p/rows.ts`,
+  `FilesPage` in `P2pWorkspace.tsx`. The Files page is now built (14 of 15).
+- **Changed** `claude-ui/tests/endpoints.test.ts`: the shared hostile body now carries a valid `area: "node"` (the same
+  rule as `enabled`/`op`); the refusals of a bad `area` are tested in `tests/p2p-workspace.test.ts`.
+  `pub const HANDOUT_DIR` in `p2p_gateway_admin.rs`.
+- **Tests:** `cargo test -p nexus-runtime --test p2p_files_routes` (off 404, 13 hostile queries 400, missing folder, secret
+  contents never returned, absolute path not echoed, control characters in names, link as entry and as folder, 600 files cut to
+  500, gateway 409 without a folder, POST 405, foreign Origin 403) and 2 unit tests; `p2p-workspace.test.ts` (+2 tests).
+
+## 2026-12-12 - P2P-AI Network: Split page and `GET /v1/nexus/p2p/control/split`
+
+- **Added** `crates/nexus-runtime/src/p2p_split.rs`: a read-only route over the gateway setup folder (`NEXUS_P2P_GATEWAY_SETUP_DIR`)
+  that reports what P2P-AI's desktop Split panel reports (model, arch, layers, split point, GPUs, engine, last engine and
+  reason, last 12 log lines of the helper and the two stages). New bridge action `p2pSplitStatus` (read-only, not sensitive;
+  `types.ts`, `methods.rs`, both `endpoints` files, `mock.ts`, parity generator and `fixtures.json` regenerated), `splitView`
+  in `p2p/rows.ts`, `SplitPage` in `P2pWorkspace.tsx`. The Split page is now built (13 of 15).
+- **Not built, on purpose:** Start and Stop of the split helper. It fills both GPUs (GPU work, owner rule 2026-12-01) and
+  starts a process, so it stays in P2P-AI's own app until the owner approves a GPU-safe design.
+- **Tests:** `cargo test -p nexus-runtime --test p2p_split_routes` (off by default, fail closed with no folder, hostile engine
+  word, control characters, unknown fields, 70 KiB state file, link as state file, 400 KB log, POST 405, foreign Origin 403) and
+  2 unit tests; `claude-ui/tests/p2p-workspace.test.ts` (+2 tests).
+
+## 2026-12-12 - Domain XIV grid endpoints 3 and 39, streamed-answer qualities
+### Added
+- `POST /v1/nexus/slices/pin` (grid endpoint 3): DRAM pinning (mlock) of 4 KiB Micro-Cell clusters of a model file, with mincore residency,
+  SHA-256 of the pinned bytes, list/unpin, a byte cap (`NEXUS_PIN_MAX_BYTES`) and fail-closed refusal. `crates/nexus-runtime/src/xiv_pin.rs`.
+- `POST /v1/nexus/convert/linearize-ssm` (grid endpoint 39): distils Llama-style attention into O(1)-state linear attention (RoPE before
+  a Taylor kernel, cross-validated per-head query temperature, Mamba-2 style decay and ridge output map) and writes a safetensors delta
+  plus a held-out fidelity report. `crates/nexus-runtime/src/xiv_linearize.rs`. Page `docs/features/fourth-mode-xiv-pin-linearize.md`.
+### Changed
+- Domain XIV quality layer: SSE answers use bounded store-and-forward (`x-nexus-stream: store-and-forward`, `NEXUS_XIV_STREAM_BUFFER_MS`)
+  when idempotency, scrub, Merkle ETag, history, webhook or post-hook qualities need the whole answer (was: bypass).
+  Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
+  Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
+
+## 2026-12-12 - Agent roster imported as data (NTI-12)
+### Added
+- `third_party/agency-agents/`: pinned, unmodified copy of the agency-agents roster (MIT, commit `dca2ec4`: 283 agent
+  files in 18 divisions, `divisions.json`, `LICENSE`), with a per-file SHA-256 manifest in
+  `third_party/agency-agents.UPSTREAM.json` and the sync tool `scripts/vendor/agency_agents_sync.py`
+  (status/apply/verify; allow-listed files only; refuses hidden bidi/tag characters).
+- `crates/nexus-catdb/src/roles.rs` and `nexus-catdb roles import|pick|eval`: role profiles taught to
+  `roles/<division>/[<group>/]<slug>`, roster JSON `nexus-roster-v1`, injection-phrase flags, personas wrapped as
+  reference text that cannot grant tools. Import: 283 of 283 files, no errors.
+- Tests: `crates/nexus-catdb/tests/nti12_roster.rs` (real pinned roster), 6 unit tests in `roles.rs`,
+  `scripts/vendor/test_agency_agents_sync.py` (9 tests for the sync tool's refusals); labelled set
+  `crates/nexus-catdb/tests/fixtures/nti12_role_tasks.jsonl` (50 tasks); study script
+  `scripts/research/nti12_embed_picker.py`.
+- Docs: [features/agent-roster.md](features/agent-roster.md), [commands/agency-agents-sync.md](commands/agency-agents-sync.md),
+  roles rows in [commands/nexus-catdb.md](commands/nexus-catdb.md); `CREDITS.md`, `NOTICE`, `third_party/README.md`,
+  `third_party/licenses/agency-agents-MIT.txt`. Plan: `NTI-12` partly done, new row `NTI-76`; `NTI-55..57` unblocked.
+### Measured
+- Routing on the 50-task set: 64% top-1 division (plan gate 80%: **not met**), 88% with a right-division role among
+  5 suggestions; tree routing 54%; an embedding picker 56% top-1 (not built). Picks ship as suggestions only.
+- Evidence: `HistoryTest/runs/2026-12-12_155600Z_roster_4df7426` (catdb suite 73/73),
+  `HistoryTest/runs/2026-12-12_155718Z_roster_4df7426` (sync tool 9/9 + verify),
+  `HistoryTest/runs/2026-12-12_155753Z_roster-routing_6451bb0` (routing study, partial: gate not met).
+
+## 2026-12-12 - Domain XIV engine columns on nexus-proxy
+### Added
+- nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),
+  backpressure (q16), deterministic lock (q17) and savepoint + revert (q8) on all 12 (the image includes the MCP pins and pipe artifacts). New savepoint participant
+  `crates/nexus-proxy/src/xiv_proxy_host.rs` (SQLite-NX database + proxy store, SQLite online-backup images in
+  `crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs`) and the journal route `GET /v1/nexus/layer/savepoints` (management token).
+- Test `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs` (5 tests); 56 CAP ids verified. Runs `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (59/59 across 5 suites) and `HistoryTest/runs/2026-12-12_145751Z_fourth-mode-caps_e56dc7e` (column 8 on the 4 MCP endpoints).
+### Changed
+- `xiv_engine::Snapshot` is `Box<dyn Any + Send>` (no `Sync`), so a snapshot can own a SQLite connection.
+
+
+
+## 2026-12-12 - Fourth mode Domain XIV batch 18: proprioception for the slicer and sweep groups (Domain XIV 1,915 / 2,116 verified)
+### Changed
+- `POST /v1/nexus/models/carve` under `x-nexus-backpressure: 1` grants floor(budget_cells x width factor) cells (at least one) and reports
+  `budget_cells_requested` / `budget_cells_granted`; without the header nothing changes (factor 1).
+### Added
+- Test `xiv_profile_proprioception_slicer_and_sweeps` (`tests/fourth_mode_xiv_profile_rows.rs`): configure, carve and sweep start step their
+  width down with the live headroom, every route of both groups reports `x-nexus-proprioception`, concurrency follows the factor, and at the
+  critical level writes are shed while the heatmap read is served. Rows CAP-1849, CAP-1850. Evidence: `HistoryTest/runs/2026-12-12_144950Z_fourth-mode-caps_25858a0` (profile rows 3/3,
+  swarm/sweep caps 98/98 with the carve change).
+
+## 2026-12-12 - Fourth mode Domain XIV batch 17: canary gate per API group; savepoint recovery time measured (Domain XIV 1,913 / 2,116 verified)
+### Added
+- `tests/fourth_mode_xiv_profile_rows.rs` (in the evidence TEST_FILES): the 128-prompt canary gate of `xiv_engine.rs` proved on the named routes
+  of the slicer, Cognitive Git, evolution, mesh/skills and SLA-governor/workspace groups (rows CAP-1841, 1843, 1844, 1846, 1848).
+- `x-nexus-savepoint: rolled-back;...;restore_us=N` now reports the measured recovery time. Measured over 22 group routes: median about 2.2 ms
+  (debug build, includes the durable re-persist of the restored state), so rollback rows CAP-1817..1824, whose titles promise < 1 ms, stay open.
+- Evidence: `HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1` (profile rows 2/2, engine layer 6/6).
+
+## 2026-12-12 - NEXUS Desktop "P2P-AI Network" workspace (P2P-AI roadmap E6 and E7)
+
+- **Added** the P2P-AI Network workspace (`claude-ui/src/p2p/`): a NEXUS / P2P-AI Network switch above the sidebar
+  (choice X5 option A), the role switch Node / Both / Gateway (node first), 15 pages of which 12 are real pages over the
+  existing `/v1/nexus/p2p/control/*` routes (Setup, Models, Nodes, Keys, Gateway, Network, Connectivity, Containers,
+  Activity, Insight, Security, Other) and 3 say what they wait for (Split, Files, Account); palette entries and a
+  status-bar pill (role, node running). Choices X3 (share code, Go sidecars) and X5 decided 2026-12-12 under the
+  owner's auto-decide rule; see [features/p2p-ai-network-workspace.md](./features/p2p-ai-network-workspace.md).
+- **Changed** `store.ts` (`workspace`, `p2pPage`, `p2pRole`, `openP2pPage`, `setWorkspace`, `setP2pRole`; `navigate`
+  returns to the NEXUS workspace), `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`.
+- **Tests:** `claude-ui/tests/p2p-workspace.test.ts` (10 tests); full `claude-ui` suite 468 pass, 0 fail, 2 skipped, archived in
+  [`2026-12-12_143649Z_claude-ui_231337a`](../HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md); `tsc --noEmit` and `vite build` clean; `check:i18n` OK.
+- **Sidecars in installers:** already packaged by `package.mjs --p2p` (2026-12-07); documented as E7's packaging config.
+
+## 2026-12-12 - Fourth mode Domain XIV batch 16: cross-slice epistemic uncertainty on the API (Domain XIV 1,908 / 2,116 verified after merge)
+### Added
+- `x-nexus-epistemic: 1` in the Domain XIV quality layer: routes that can measure disagreement between their slices record a
+  (mean, aleatoric, epistemic) split and the layer answers `x-nexus-uncertainty` (with sigmas and a hop count) and `x-nexus-uncertainty-hop`.
+  Callers chain hops with `x-nexus-uncertainty-in` / `x-nexus-uncertainty-hops`; variances of independent hops add. Routes with nothing to
+  measure answer `unavailable`. New module `crates/nexus-runtime/src/xiv_epistemic.rs`.
+- Sweep group: Poisson finding rate over visited slices with the finite-population correction (0 at full coverage; 95% interval calibrated in
+  2,000 simulated repositories, one and two hops). State group: population variance of the branches' SSM states (fork, revert, diff, merge).
+  Evolution group: BALD split of the activated micro-cells' answer votes (consolidate, unlearn, stacktrace).
+- Test `xiv_layer_epistemic_sweep_state_growth`. Profile rows CAP-1858, CAP-1859, CAP-1860. Evidence: `HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64` (runtime 23/23, proxy 19/19).
+## 2026-12-12 - Domain XIV engine quality columns 6/8/14/16/17/19 (opt-in, runtime grid)
+### Added
+- `crates/nexus-runtime/src/xiv_engine.rs` + `xiv_engine_host.rs`: six more opt-in quality columns of the `/v1/nexus/*` layer,
+  checked on every runtime grid endpoint: NEXUS-Wire shared-memory transport (`x-nexus-wire: shm`, `x-nexus-wire-in`, q6),
+  savepoint + cognitive revert of runtime state (`x-nexus-savepoint`, journal in SQLite, operator-only `x-nexus-fault`, q8),
+  cell/engram attribution footer (`x-nexus-attribution`, q14), proprioception backpressure step-down (`x-nexus-backpressure`,
+  levels 0..3, sheds writes at level 3, q16), seed lock with fixed-point canonical JSON + output digest (`x-nexus-deterministic`,
+  q17) and a sealed 128-prompt canary gate before commit (`x-nexus-canary`, q19). New read route `GET /v1/nexus/layer/savepoints`.
+- Test `crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs` (6 grid tests); 386 CAP ids verified, FM-V 16,373 / 16,860,
+  Domain XIV 1,905 / 2,116. Run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (44/44). Page `docs/features/fourth-mode-xiv-engine-qualities.md`.
+
+
+## 2026-12-12 - Office files, PDFs and e-books into the category database (NTI-71)
+### Added
+- `nexus-catdb teach` takes office files, PDFs and e-books (by extension, or `--format`; `--chunk-chars`): the file is
+  converted to Markdown by the isolated `nexus-docconv` helper and taught as heading-aware passages (up to 1,024),
+  each citing the file. New `crates/nexus-catdb/src/docs.rs` (converter hook type `DocConverter`,
+  `ExternalConverter`, `teach_markdown`).
+- Runtime `POST /v1/nexus/catdb/op` `teach` accepts `document` (base64) + `name` (+ `chunk_chars`); the answer adds
+  `format`, `converter` and `input_sha256`. New codes: `docconv_unavailable` (503), `unsupported_format`,
+  `bad_document`, `document_not_converted`, `document_needs_ocr`, `document_too_large`.
+- Site learning follows PDF / office / e-book links when the helper is installed and the new `sitelearn.json` key
+  `learn_documents` (default `true`) is on; new key `max_document_bytes` (16 MiB default, 32 MiB ceiling). The runtime
+  (`doc_convert::catdb_hook`) and the `nexus-sitelearn` CLI install the converter.
+- Tests: `crates/nexus-runtime/tests/nti71_documents_in_catdb.rs` (real helper), `crates/nexus-sitelearn/tests/site_learning_documents.rs`,
+  new unit tests in `docs.rs` / `chunk.rs` / `scope.rs`; `scripts/research/nti71_cli_smoke.sh`.
+### Changed
+- The heading-aware chunker moved from `nexus-sitelearn` to `nexus-catdb` (`nexus_sitelearn::chunk` re-exports it)
+  and gained `chunk_capped`.
+- Plan rows: `NTI-71` done; `NTI-75` (desktop "Teach a file" picker) added.
+- Evidence: `HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7` (122/122), `HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7` (6/6).
+## 2026-12-12 - Decision primitives: `nexus-runtime decide` (NXDB-27)
+### Added
+- `crates/nexus-runtime/src/decision.rs` and `nexus-runtime decide`: choice (2..255 options), score (2..11 levels)
+  and yes/no probabilities from one prefill, without generating text. Label mode reads the next-token probability
+  of each option's letter (or yes/no); sequence mode scores each option's text on a copy of the prefill state.
+  `--items` JSONL batches and `--compare-generate N` for measuring against generation. 4 unit tests and 1 ignored
+  real-model test (`NEXUS_DECISION_GGUF`).
+- `scripts/decision/prepare_sets.py`: seeded ARC-Easy and BoolQ samples as decision items (stdlib only).
+- Docs: `docs/commands/decide.md`, `docs/features/decision-primitives.md`.
+- Measurement (Qwen2.5-0.5B Q8_0, 200 items each): same accuracy as generating the answer (ARC-Easy 63.5 %, BoolQ
+  71 %), 1.34x / 1.06x faster, no unparseable answers, held-out calibration error halved by one fitted temperature
+  (scored with nexus-database `nxdb decide-eval`). HistoryTest run `2026-12-12_141805Z_decision-primitives_3d006f9`.
+## 2026-12-12 - Domain XIV API-shape columns 1, 13, 23
+### Added
+- Opt-in on every Domain XIV grid route (66 runtime, 12 proxy): `x-nexus-schema: strict` validation against JSON Schemas traced from each
+  handler's serde type + `GET /v1/nexus/layer/openapi.json` (OpenAPI 3.1); `x-nexus-progress: 1` SSE progress (stage bitmap, live chunks,
+  RFC 6902 patch, epistemic signals) and a multiplexed WebSocket `GET /v1/nexus/layer/ws`; OpenAI / Ollama / MCP header compatibility
+  and SDK-shaped errors. New `xiv_api_shape.rs`, `xiv_schemas.rs`, `nexus-proxy/src/xiv_proxy_schemas.rs`; page
+  `docs/features/fourth-mode-xiv-api-shape.md`. FM-V 15,984 / 16,860 (+234). Run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06`.
+## 2026-12-12 - PRC-13 Gemma 3 pan-and-scan, PRC-18 Qwen2.5-VL vision
+### Added
+- `crates/nexus-runtime/src/vision_pan_scan.rs`: Gemma 3 pan-and-scan crops (opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`),
+  `Tokenizer::encode_chat_with_images_pas`, wired into `chat_prompt_with_images`. Test `tests/gemma3_pan_scan_real.rs`.
+- Qwen2.5-VL vision tower (`qwen2.5vl_merger`: RMSNorm, SwiGLU, window attention) in `vision_qwen2vl.rs`;
+  `VisionSpec.window_pattern`; mmproj layout in `compiler.rs`. Test `tests/vision_qwen25vl_real.rs`.
+- Test-model pins `gemma-3-4b-it-vision-gguf` (Gemma opt-in) and `qwen2.5-vl-7b-gguf` (Apache-2.0, large).
+### Fixed
+- Gemma 3 picture prompts tokenize the text between control ids as one piece, like Hugging Face (`user\n` + `\n\n` was
+  two tokens instead of one `\n\n\n`).
+
+## 2026-12-12 - Fourth mode Domain XIV batch 15: SLA header contract for GET, streams and the proxy (Domain XIV 1,285 / 2,116 verified)
+### Added
+- `x-nexus-sla-contract: {"max_latency_ms":..,"max_ram_mb":..,"max_response_bytes":..,"require_proof_receipt":true}` in the Domain XIV
+  quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared with nexus-proxy). Unlike the body `sla_contract` (runtime JSON POST only) it
+  works on every method, on streamed (SSE) answers and on the proxy: one deadline for the whole call (504 before the answer head; a stream is cut
+  and ends with an `event: nexus-sla` trailer), a process-memory cap checked before (503 `sla_ram_exceeded`, handler not run) and after the call,
+  an answer-size bound (503 `sla_response_too_large`, streams cut at the bound) and an `nxsla_` SHA-256 receipt. The runtime installs its
+  cross-platform memory sampler; the proxy uses Linux `VmRSS` and refuses RAM clauses where memory cannot be measured.
+- Tests `xiv_layer_sla_header_bounds_sweep_growth_latent` (runtime) and `xiv_proxy_layer_sla_header_bounds_db_group` (proxy). Profile rows
+  CAP-1810, CAP-1812, CAP-1815. FM-V 15,753 / 16,860. Evidence: `HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a` (runtime 22/22, proxy 19/19).
+
+## 2026-12-12 — CQ3 copies from K-quant experts; Windows rustc stack
+
+### Added
+- `NEXUS_NNS_ELASTIC=...,bits=3` also builds CQ3 copies from `Q4_K` / `Q5_K` / `Q6_K` experts, with types mixed
+  per projection (`Q4_K_M` files). New functions: `neuro_elastic::{dequant_source, build_copy_cq3_mixed}`. This
+  unblocks PC-MRG-5, because the PC has only `Q4_K_M` MoE files.
+- `.cargo/config.toml` sets `RUST_MIN_STACK=64 MiB` for rustc (`force = false`). It fixes the repeatable Windows
+  rustc `0xC0000005` crash on `candle-transformers` 0.11.1 found on the PC pass. See
+  `docs/configuration/cargo-config.md`.
+## 2026-12-12 - Site learning: GitHub folders as categories, GitHub tabs skipped, owner-only files on Windows
+### Fixed
+- PC run SL-PC-2 learned a whole GitHub repository into one category: folder links live in the page's embedded JSON,
+  which the HTML extractor drops. New `crates/nexus-sitelearn/src/github.rs` turns those entries into `tree`/`blob`
+  links (same scope and SSRF checks), so pages land in `web/github-com/<owner>-<repo>/<folder>`.
+- GitHub repository scope is now an allow-list (front page, `tree/`, `blob/`, wiki); tabs like `community`,
+  `custom-properties` and `insights` are no longer fetched.
+### Security
+- On Windows the site-learning data folder (ledger, `.catdb` files, exports) is made owner-only when the learner
+  opens it, and a `.dbrt` exported elsewhere is made owner-only after it is written (they inherited `Authenticated
+  Users: Modify` on the owner's A: drive). New PC check SL-PC-2b.
+## 2026-12-12 - NTI-5: `nexus pack` (repository packed into one model-ready file); roadmap check skips vendored code and fixtures
+### Added
+- `nexus pack [FOLDER]` (`claude-rust/core/src/pack.rs`, `pack_cmd` in `claude-rust/core/src/bin/nexus.rs`): one Markdown or XML file of a
+  project folder with a file list, estimated tokens, a "left out" list with reasons, then every file's text. Reads `.gitignore` files and
+  `repomix.config.json`; `--include`/`--exclude` globs (the person's excludes win over `.gitignore` `!` rules); `--signatures`;
+  `--max-tokens` drops lock/fixture/vendored/HistoryTest files first, then docs and tests, biggest first; `-o` writes a new file only.
+  Same tree, same bytes. Feature page `docs/features/nexus-pack.md`; command section in `docs/commands/nexus.md`.
+- `scripts/research/nti5_pack_compare.py`: NEXUS vs Repomix on planted fake secrets and a real tree (leaks, reproducibility, time, size,
+  token-estimate error). Result: NEXUS 0 of 11 secrets leaked, Repomix 1.19.0 8 of 11; chars/4 is 6-16% low against o200k. Runs
+  `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2` (382/382), `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2`,
+  `..._142816Z_docs_8dc80f2`.
+- Plan rows `NTI-73` (exact per-model token counts) and `NTI-74` (code-graph signatures + Develop tab button). `NTI-5` marked done.
+### Changed
+- `scripts/master-roadmap-check.py`: files under `third_party/<project>/` (vendored upstream copies) and any `tests/fixtures/` folder need no
+  roadmap link (they may still be linked); `third_party/README.md` stays required. New tests in `scripts/test_master_roadmap_check.py`.
+- `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` now links the NTI item pages 00 and 02-07, the document conversion, fast-anything, nexus pack,
+  chat template fidelity and native rerank feature pages, and the `nexus-docconv` and fast-anything sync command pages.
+
+## 2026-12-12 - nexus-proxy start-up panic fixed (duplicate layer routes) + router-build test
+### Fixed
+- `nexus-proxy` panicked at start-up from 7f2411c5 ("Overlapping method route ... GET /v1/nexus/layer/events"): a merge kept two copies of the
+  layer's events and audit/verify routes in `xiv_layer_routes` (crates/nexus-proxy/src/server.rs). Each layer route is registered once now
+  (spans, metrics, stats, events, audit/verify, cancel).
+### Added
+- `crates/nexus-proxy/tests/router_builds.rs`: builds the proxy router with every opt-in off and with every route-adding opt-in on (SQLite-NX,
+  MCP-NX, 9router, ARTEX), so an overlapping route fails in the cloud instead of on start-up; also checks the layer management routes refuse
+  callers without the token. Run `cargo test -p nexus-proxy --test router_builds` before pushing proxy route changes. Run `HistoryTest/runs/2026-12-12_134917Z_proxy_a341b73` (1/1 + 18/18).
+- PC pass doc: Windows release builds of nexus-runtime need `RUST_MIN_STACK=67108864` (rustc 1.99.1 stack overflow on candle-transformers 0.11.1).
+
+## 2026-12-12 — Mirage official engine: vendor telemetry turned off
+
+### Security
+- `vision_mirage_official.rs` now gives every `cactus` child process `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1`, and
+  removes `CACTUS_TELEMETRY_URL`. The cactus-compute package sends usage telemetry to a third-party server by default
+  (found during the owner's PC pass, PC-MRG-2). A unit test covers it, and the docs are updated.
+
+## 2026-12-12 - NTI-68: a refusal is final for the run in the `nexus` agent
+
+### Changed
+- The `nexus` terminal agent remembers the person's refusals for the whole run (`StickyApprover` in
+  `claude-rust/core/src/agent_cli.rs`): the identical request (same question and detail) is never asked again, and
+  after 3 refusals nothing more is asked; later requests are refused without a prompt. The model is told the refusal
+  is final and not to do the same thing another way. Covers `RUN` commands, `FILE`/`EDIT` approvals in ask mode and
+  MCP tool calls. Lesson from the AI-debate review (item 07: approval fatigue and route-around).
+  [commands/nexus.md](commands/nexus.md).
+
+### Evidence
+- [`2026-12-12_135019Z_claude-rust_6a92883`](../HistoryTest/runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md):
+  claude-rust-core lib 373/373, including the two new NTI-68 tests.
+
+## 2026-12-12 - Fourth mode Domain XIV batch 14: tenant-scoped sweep ids (Domain XIV 1,282 / 2,116 verified)
+### Security
+- With `x-nexus-tenant` (and optional `x-nexus-workspace`) the quality layer scopes sweep ids to that namespace: body ids of `sweeps/start`, `sweeps/step`
+  and `slices/resize-inflight` are mapped to `t-<16 hex of the namespace HMAC>-<id>`, path ids of `sweeps/{id}/...` (lifecycle, certificate, heatmap)
+  are mapped by the handlers from the `TenantScope` request extension, and answers name the caller's own id. Two tenants can both use `s1`; another
+  tenant, another workspace or an untenanted caller gets 404 for a tenant's sweep (CWE-639). Profile row CAP-1834.
+  Run `HistoryTest/runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef`.
+## 2026-12-12 - PRC-22 (NRT-9): native LoRA training for more MoE families and Gemma layers
+### Added
+- `lora_train.rs` trains Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE and Gemma / Gemma 2 / Gemma 3 bases: sliding
+  windows, local RoPE base, linear RoPE scaling, attention and final soft-caps, sandwich post-norms, Granite residual /
+  logit scales, sigmoid-gated shared expert. `tests/lora_moe_gemma.rs` (synthetic gemma3 / qwen3moe / qwen2moe variants
+  added to `build_synthetic_variant_gguf`). Runs `2026-12-12_140950Z_runtime-lora_522b63f`, `2026-12-12_141018Z_runtime-lora_522b63f`.
+### Fixed
+- The engine renormalised Qwen2-MoE expert weights; llama.cpp and Hugging Face do not (`norm_topk_prob = false`).
+  Qwen2-MoE GGUFs now record `moe_routing.norm_topk = false` and their scale.
+
+## 2026-12-12 - PRC-45b: width costs in fit cards and batch-width search
+- **Added** `crates/nexus-runtime/src/batch_width.rs` (measured c(W), batch decode step timing, Fibonacci/golden-section
+  `fibonacci_argmax`, `choose_batch_width`), `nexus-fit --batch-width [--max-batch N] [--exhaustive]`,
+  `nexus-fit --card measured --measure-widths`, optional measured-card fields `width_cost_us` / `batch_width` (schema
+  updated; absent when not measured, so older cards and signatures are unchanged), `fit_card::width_cost_table` and
+  `NexusEngine::seed_width_costs`. Runs [`2026-12-12_141116Z_runtime-batchwidth_cf8279c`](../HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md) (pass) and
+  [`2026-12-12_141214Z_runtime-batchwidth-real_cf8279c`](../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md) (SmolLM2-135M, cloud).
+
+## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
+### Changed
+- The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run
+  `2026-12-12_132734Z_fourth-mode-caps_a07b630`), including MCP-NX deep_grid and more_caps with wasmi at opt-level 3.
+  The dev-profile override for wasmi/wasmi_core/wasmi_ir/wasmi_collections goes back from 1 to 3, so the latency
+  budgets are measured on optimised interpreter code again.
+- **Fixed** a merge-duplicated `history_always` initialiser in `nexus-runtime` `xiv_layer.rs` (E0062) that stopped main
+  from compiling at 259afd0e.
+## 2026-12-12 - CAP-236 tick test for the PC (FM-PC-13b)
+### Added
+- `crates/nexus-mesh/tests/fourth_mode_mesh_tpm.rs`: `cap236_tpm_sealed_master_key` drives the real TPM create /
+  reopen / other-key refusal / tamper flow; compiled only on Windows with `--features tpm` (cloud runs contain nothing).
+  Added to the FM-V TEST_FILES. FM-PC-13 itself passed on the PC (run `2026-12-12_132813Z_mesh_561ffa6`).
+
+## 2026-12-12 - Experience memory: fixes from the PC checks (LRN-PC-2, LRN-PC-4)
+### Changed
+- Error shapes keep quoted test/symbol names and file names (paths lose folders and `:line:col`), so different failing
+  tests are different lessons. Lessons stored earlier keep their old shapes.
+- Similar-lesson hints: Jaccard removed, one-slot only for ordinary words, off by default in MCP
+  (`nexus-catdb mcp --similar-hints` to turn on).
+### Fixed
+- Proxy loop blocker: a fix recorded after a session's first failure now shows on that session's blocked retry.
+
+## 2026-12-12 - PRC-12b: llamafiles load directly
+- **Added** `crates/nexus-ollama/src/llamafile.rs` (stored `.gguf` member finder: absolute or relative ZIP offsets,
+  ZIP64), `GgufFile::open_member`, `open_llamafile_direct` and `DirectSourceKind::Llamafile`. `NexusEngine::load` on a
+  `*.llamafile` maps its GGUF member in place; the program part is never run. Runtime listing is opt-in
+  (`NEXUS_DIRECT_LLAMAFILE=1`). Runs [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) (173 + 3 pass) and
+  [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md) (real llamafile: 75/75 tensors identical, same tokens).
+
+## 2026-12-12 - ChatML prompts follow the model's own template: thinking prefix, empty system turn (TWL-4b)
+
+### Fixed
+- TwIL-8B ran with thinking off by accident: its template opens `<think>\n` after the assistant header and NEXUS did
+  not. Vendor scores (LiveCodeBench 81.6) assume thinking on.
+- Every TwIL-8B prompt began with a garbled system turn (`<|im_start|>assistant\n<|im_end|>\n` as text), picked up
+  by the literal default-system scan from an unrelated template branch. The template writes an empty system turn.
+
+### Changed
+- ChatML tokenizers probe their chat template once at load (sandboxed minijinja, Hugging Face `trim_blocks` /
+  `lstrip_blocks`) and use the rendered default system turn and generation prefix. Templates that are not plain
+  ChatML keep the old renderer. Qwen2.5 prompts are unchanged (checked on the real model). See
+  [features/chat-template-fidelity.md](features/chat-template-fidelity.md).
+- Evidence: `HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61` (lib 1215 pass; real TwIL-8B and
+  Qwen2.5-Coder prompts equal their templates' text).
+## 2026-12-12 - Fourth mode Domain XIV batch 13: frames and receipts for streamed answers (Domain XIV 1,281 / 2,116 verified)
+### Added
+- Quality layer: streamed answers (SSE `sweeps/{id}/heatmap`, `convert/stream`) are no longer only passed through. Without buffering, every chunk is
+  hashed; with `x-nexus-bin: 1` each chunk is an `NXB1` chunk frame (flags 1, own SHA-256) closed by an end frame (flags 2) with the SHA-256 of the whole
+  stream; with `x-nexus-receipt-request: 1` an SSE stream ends with one `nexus-receipt` event signed with the layer's Ed25519 key over method, path,
+  status, request SHA-256 and the SHA-256 of all streamed bytes before it (`x-nexus-receipt: trailer`). Profile rows CAP-1786, 1789, 1802, 1805.
+  Run `HistoryTest/runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6`.
+
+## 2026-12-12 - CAP-236 TPM sealing rebuilt on ECDH P-384 (PC rerun pending)
+### Changed
+- `nexus-mesh` feature `tpm`: the master key is wrapped with a TPM ECDH P-384 key (P-256 fallback) + HKDF-SHA-384 +
+  AES-256-GCM instead of RSA-3072 OAEP, which the owner's firmware TPM refuses (FM-PC-13 run
+  `2026-12-12_131532Z_mesh_001c0d2`). New errors `tpm_ecdh_unsupported`, `tpm_kdf_unsupported`.
+### Tests
+- Cloud: hwkey unit tests 4/4 (run folder below); Windows cross-check of the `tpm` build. Real TPM: FM-PC-13 rerun.
+## 2026-12-12 - Domain XII true DMA-BUF import + WGSL fix
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_dmabuf.rs` (Linux, opt-in): DMA-BUF fd imported into Vulkan via ash, compute reads in
+  place (SPIR-V from naga), bit-exact CPU proof. Linux-only `*_dmabuf_*` tests claim the 210 DMA-BUF-titled XII ids;
+  Linux-server check FM-PC-XII-7. Deps: ash 0.38.0 and naga 30.0.2 (already locked by wgpu; OSV clean 2026-12-12).
+### Fixed
+- WebGPU texture shader used the reserved WGSL word `patch` (found by PC run 2026-12-12_131236Z_gpu_001c0d2); renamed,
+  plus a naga validation test so shader errors are caught in the cloud. Run [`2026-12-12_131510Z_fourth-mode-caps_a5048f0`](../HistoryTest/runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md).
+## 2026-12-12 — Mirage: native masks, HTTP route, FP16 deploy weights; CQ3 cold-expert copies (MRG-R1)
+
+### Added
+- Native Mirage instance masks (`vision_mirage_mask.rs`, `--masks largest|polygons|bitmap`). They follow the
+  published shared-prototype head. On the test sign they match the official masks at IoU 0.88-0.99.
+- `POST /v1/nexus/vision/mirage` on the runtime server (`vision_mirage_route.rs`). The official engine is off unless
+  `NEXUS_MIRAGE_OFFICIAL=1` is set.
+- `NEXUS_NNS_ELASTIC=...,bits=3`: CQ3 cold-expert copies (Hadamard-128, f16 norm, 3-bit Lloyd-Max levels,
+  3.125 bpw). On Qwen2.5 0.5B with Q4_0 MLP copies, perplexity is 45.9 against 341 with Q2A.
+  [Run](../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md).
+- Scripts `scripts/research/mirage/{route_check.sh,cq_ppl_measure.py}`; `compare_native.py` now also scores masks.
+
+### Changed
+- Mirage deploy precision rounds every non-CQ tensor to FP16, as the released file stores them (MRG-6). The grey
+  test picture now matches the official engine's boxes.
+  [Run](../HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md).
+- MRG-5 closed: object names and scene text stay with the official engine, because the decoder's prompt and
+  box-reference format are unpublished.
+
+## 2026-12-12 - Fourth mode XIV quality 25: preemption and cancellation
+- **Added** `x-nexus-priority: background|interactive`, `x-nexus-request-id` and `POST /v1/nexus/layer/cancel` in the Domain XIV quality layer
+  (runtime + nexus-proxy); the route is in the runtime's management prefixes and API surface table. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-25-instant-cancellation-and-preemptive-qos-yield-2026-12-12).
+  Run [`2026-12-12_131504Z_fourth-mode-caps_1f3be4d`](../HistoryTest/runs/2026-12-12_131504Z_fourth-mode-caps_1f3be4d/RUN.md), runtime and proxy layer suites all ok.
+- **Archived** owner PC runs `2026-12-12_131235Z_fourth-mode-caps_001c0d2` (pass 67/67, GPU cells ticked), `2026-12-12_131236Z_gpu_001c0d2` (fail: XII texture shader does not compile) and `2026-12-12_131236Z_catdb_6ef782c` (LRN-PC-4 pass).
+
+## 2026-12-12 - RTM-4: fit model card inside .nxm files
+- **Added** `nexus-ollama compile-nxm --fit-card CARD.json` embeds a `nexus-fit --card model` card in SEG 0 (`fit_card`),
+  `fit_card::nxm_model_card` reads it from Page 0 + SEG 0 only, `nexus-fit --verify-card model.nxm` checks it, and fit
+  facts / `GET /v1/nexus/fit` use it for `.nxm` files (`basis: nxm-card`). New API:
+  `compile_{gguf,safetensors}_to_nxm_v2_with_card`, `read_nxm_v2_seg0_json`, `check_fit_card_shape`.
+  Runs [`2026-12-12_132624Z_runtime-nxmcard_3b0ff79`](../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md) (10/10) and
+  [`2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79`](../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md) (CLI, 3 checks).
+
+## 2026-12-12 - Peer swarm: ring scheduler, expert-sharded MoE stages, robust aggregation of trainers (PRC-33/35/37)
+
+### Added
+- `nexus_swarm::ring` (`SWM-16`, PRC-33): ring scheduler with FIFO tile slots per peer; `StagedGeneration::set_ring`;
+  opt-in node-wide ring on the split routes with `NEXUS_SWARM_RING=1` / `NEXUS_SWARM_RING_TILE`, `ring` statistics in
+  the answer. 4 sessions on a 2-peer ring: same tokens, 2.0x total throughput of one session.
+- Expert-sharded MoE stages (`SWM-17`, PRC-35): stage request type 44 (expert calls), engine `ExpertOffload` hook and
+  `moe_expert_outputs`, `swarm_experts::{shard_experts, RemoteExperts}`, `StagedGeneration::set_expert_offload`.
+  Only peers holding a selected expert are asked; tokens equal one node.
+- `swarm_train_agg::aggregate_slice` (`SWM-19`, PRC-37): robust per-target aggregation of several trainers of one
+  slice (median-norm clip, trimmed mean / median / Multi-Krum), result loads at the trainers' rank and alpha.
+- Lab tests `crates/nexus-runtime/tests/swarm_shard_ring_lab.rs`; feature page sections in
+  [features/peer-swarm.md](features/peer-swarm.md); PC checks 13-15 in `roadmap/PEER-SWARM-PLAN.md` section 8a.
+- Evidence: [`2026-12-12_130839Z_swarm_ca1a408`](../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md), 123 passed.
+
+### Changed
+- `run_sparse_moe_block`'s per-expert work moved into `moe_expert_forward` (shared by the local and the peer path;
+  no numeric change: `nns_moe` and `cube_moe_batch` unchanged).
+
+## 2026-12-12 - NTI-45: office files, PDFs and e-books to Markdown in an isolated helper
+
+### Added
+- `nexus-docconv` (nexus-runtime feature `docconv`, crate `anydoc` =0.2.5, MIT): converts DOCX/DOC/ODT, PPTX/PPT/ODP,
+  XLSX/XLS/XLSB/ODS, RTF, EPUB, CSV and PDF text layers to Markdown with headings, lists and tables kept. The parser
+  runs only in a child process that imprisons itself with the CPU-parser seccomp profile before reading a byte of
+  the document ([feature page](features/document-conversion.md), [command page](commands/nexus-docconv.md)).
+- `POST /v1/nexus/documents/ingest` takes an optional base64 `document` field; the document index stores the
+  Markdown with `converted:anydoc-0.2.5` provenance (`DocumentIndex::ingest_converted`). Without the helper the
+  answer stays `helper-required:<ext>:docconv-unavailable`.
+- Fixtures and tools: `crates/nexus-runtime/tests/fixtures/docconv/` (self-written), `scripts/research/nti45_make_fixtures.py`,
+  `scripts/research/nti45_recall_compare.py`; 7 integration tests (`tests/nti45_docconv.rs`), 6 unit tests.
+- Plan rows `NTI-70` (Windows AppContainer path + installers, PC check `NTI-PC-5`), `NTI-71` (catdb teach and site
+  learning), `NTI-72` (PDF table structure gap).
+
+### Changed
+- `NTI-45` done; `NTI-1` and `NTI-2` partly done. `text` in the ingest request is now optional (defaults to empty).
+
+### Evidence
+- [`2026-12-12_133945Z_docconv_c439687`](../HistoryTest/runs/2026-12-12_133945Z_docconv_c439687/RUN.md): 7/7 tests,
+  4,400 mutated documents with no crash, hang or broken answer; hostile files refused in under 0.1 s.
+  ([`..._133916Z_docconv_c439687`](../HistoryTest/runs/2026-12-12_133916Z_docconv_c439687/RUN.md) is the same suite
+  with the default 25 mutations per fixture; see its note.)
+- [`2026-12-12_134143Z_docconv-recall_c439687`](../HistoryTest/runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md)
+  (partial): word recall min 99.25 % on 11 fixtures, every office/e-book/sheet table kept 4 x 3; the PDF table came
+  out 4 x 4 with a list merged in (MarkItDown 0.1.10 kept it), tracked as `NTI-72`. MarkItDown could not open ODT,
+  ODS or DOC.
+- [`2026-12-12_134200Z_security-scan_c439687`](../HistoryTest/runs/2026-12-12_134200Z_security-scan_c439687/RUN.md):
+  OSV.dev over the whole lock; the only new hit is ttf-parser RUSTSEC-2026-0192 (unmaintained).
+
+## 2026-12-12 - Fourth mode Domain XIV batch 12: live telemetry for the API profile rows (Domain XIV 1,216 / 2,116 verified)
+### Added
+- Quality layer opt-in `x-nexus-telemetry: 1`: each call publishes one `progress` event (topic `api.<first path segment>`, id = span id, value = latency in
+  ms, done) to the host's live bus: the runtime bus (`/v1/nexus/telemetry/stream`, `/recent`, NEXUS Desktop Live panel, `telemetry tail`) or, in
+  nexus-proxy, the nexus-store bus (`/v1/nexus/db/telemetry/stream`, `/recent`). Answers name the event (`x-nexus-telemetry-id`, `-topic`). Without an
+  installed bus the header answers 501. Events carry numbers and route names only (CWE-200). Profile rows CAP-1825..1832.
+  Run `HistoryTest/runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf`.
+
+## 2026-12-12 - Fixed: MCP-NX WASM tools crashed in Windows debug builds
+### Fixed
+- Every WASM tool run in `fourth_mode_mcp_nx_more_caps` / `fourth_mode_mcp_nx_deep_grid` aborted with `0xC0000005` on
+  Windows debug builds (release passed). Root cause: LLVM FastISel miscompiles wasmi's generic `Caller::get_export`
+  (used by the WASI host functions) when it is compiled in an opt-level 0 crate while wasmi itself is at opt-level 2/3
+  (wasmi #2102, llvm-project#242844). wasmi pinned `=2.0.5` -> `=2.0.6` (the upstream fix) in nexus-proxy and
+  nexus-runtime, and the root dev-profile override for wasmi/wasmi_core/wasmi_ir/wasmi_collections lowered 3 -> 1
+  (measured crash-free on the PC pass) as a second guard.
+- CAP-1358 rollback timing: release keeps the < 1 ms median bound; debug builds use 10 ms (unoptimised SQLite wrapper on
+  Windows measured just over 1 ms). Correctness asserts unchanged.
+- Runs [`2026-12-12_130201Z_mcp-nx-wasmi_d18d389`](../HistoryTest/runs/2026-12-12_130201Z_mcp-nx-wasmi_d18d389/RUN.md)
+  (Linux debug 171/0, 5 ignored) and [`2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389`](../HistoryTest/runs/2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389/RUN.md)
+  (release 16/0). Windows rerun pending on the PC pass.
+
+## 2026-12-12 - NTI second pass: the AI debate lessons, seven angles and database tie-ins (item 07)
+
+### Added
+- [research/nti-items/07-debate-and-angles.md](research/nti-items/07-debate-and-angles.md): the model-debate transcript
+  read as eight agent failure patterns (approval fatigue, route-around, hallucinated self-improvement...) each mapped to
+  a NEXUS counter, and the whole list seen from seven angles (end user, developer, P2P, database model, security,
+  licensing, research). Rows `NTI-68` (refusals stick for the run) and `NTI-69` (approval-surface audit).
+
+### Changed
+- `NTI-52` and `NTI-66` gates gain the sycophancy rule: checkers and model judges never see who wrote the work.
+- Plan §8/§9: database tie-ins for `NTI-44/45/46/51/52/58/66/68`; arena page gains E-NTI-45/46/44.
+
+## 2026-12-12 - NTI second pass: the video list, full-app features and licence check (item 06)
+
+### Added
+- [research/nti-items/06-video-list.md](research/nti-items/06-video-list.md): what the full apps in the video list
+  offer (Jan, AnythingLLM, LibreChat, Open Notebook, Khoj, Odysseus, Strata, LocalAI, workflow builders, web
+  builders) against NEXUS Desktop, and a licence check of all 145 licence files: 11 AGPL projects (first pass found 4),
+  source-available, open-core, Commons Clause and non-commercial repositories, 13 without a root LICENSE.
+  Rows `NTI-63`..`NTI-67` (scheduled agent tasks, chat code runner, notebook view, blind model compare,
+  screenshot-to-code study); `NTI-33` gains memory-sized model packs.
+
+## 2026-12-12 - Fourth mode XIV quality 12: as_of_utc point-in-time reads
+- **Added** `x-nexus-history: 1` / `NEXUS_XIV_HISTORY=1` recording and `?as_of_utc=` / `x-nexus-as-of` point-in-time reads in the Domain XIV
+  quality layer (runtime + nexus-proxy). See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-12-as_of_utc-point-in-time-reads-of-recorded-answers-2026-12-12).
+  Run [`2026-12-12_125859Z_fourth-mode-caps_ca93f2d`](../HistoryTest/runs/2026-12-12_125859Z_fourth-mode-caps_ca93f2d/RUN.md), all layer tests ok on runtime and proxy.
+
+## 2026-12-12 - NTI second pass: headline tools second look and agency-agents in full (items 04, 05)
+
+### Added
+- [research/nti-items/04-headline-tools.md](research/nti-items/04-headline-tools.md): per-tool changes after re-reading
+  every README, licence and privacy section; finds default telemetry in TokenSave, the Caveman CLI and browser-use
+  (`NTI-59` rule: off in studies), Rust crates to depend on (`anydoc`, `tokensave-core`), rows `NTI-59`..`NTI-62`.
+- [research/nti-items/05-agency-agents.md](research/nti-items/05-agency-agents.md): all 283 agents in 18 divisions, the
+  Agency's own seven-phase playbook (named "NEXUS" by them; shown with credit, not as a NEXUS feature), gates,
+  handoffs, runbooks, memory contract and app; rows `NTI-55`..`NTI-58`.
+
+### Changed
+- Duplicate rows merged: `NTI-51` builds on `NTI-23` (Lean checker); `NTI-54` merged into `NTI-24` (post-quantum).
+
+## 2026-12-12 - NTI second pass: the 2026 math results from primary sources (item 03)
+
+### Added
+- [research/nti-items/03-math-results.md](research/nti-items/03-math-results.md): the zeta-zero bound (Aug), the
+  RH/GRH-for-Dirichlet Lean proof (Nov 20; kernel reports, axioms, size, expositions, expert views) and the abc/Vojta
+  statements (Dec 7, `sorry` only), with how NEXUS uses the method today. Rows `NTI-51`..`NTI-54` (Lean checker
+  verifier for Cogentic, challenge + multiple checkers, explain layer, post-quantum TLS check).
+
+### Changed
+- Plan §3.1 RH row updated: machine-verified by several independent kernels, not yet understood or peer reviewed.
+
+## 2026-12-12 - Domain XII DMA-BUF rows stay open (lead's ruling)
+
+### Changed
+- The GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 now list those ids as "Related, NOT
+  verified": titles that promise DMA-BUF import do not tick on the WebGPU texture path. Only the 32 Domain XII
+  column-16 cells (CAP-12877+25n, n = 0..31) tick after the PC run. See `docs/features/fourth-mode-gpu-texture-tensor.md`.
+
+## 2026-12-12 - Fourth mode Domain VI: GPU column cells, stream SSM check for the Noise transport
+### Added
+- `check_ssm_coupling_stream` in the shared deep-grid harness (content equality for per-call framed stream engines)
+  and `DeepMesh::open_frames`; Domain VI Noise transport column 3 (8 ids) uses it.
+- `deep_vi_gpu_*`: the 40 Domain VI column-16 GPU cells on `fourth_mode_gpu_coexec`, `#[ignore]`d (PC: FM-PC-VI-15).
+### Open on purpose
+- Column 3 for sync, skill and bundle (24 ids): their carried state is the growing item set, not O(1).
+
+## 2026-12-12 - NTI second pass: inventory of every ask and link (item 00)
+
+### Added
+- [research/nti-items/00-inventory.md](research/nti-items/00-inventory.md): every ask in the owner's `Additionals.txt`
+  mapped to where the plan answers it, and the items the first pass missed after reading all 158 READMEs. Biggest
+  find: `firecrawl/anydoc` (MIT, Rust) converts Office/ODF/RTF/EPUB/CSV/PDF to Markdown, so `NTI-1`/`NTI-2` start
+  from it (`NTI-45`). New rows `NTI-45`..`NTI-50`; suggested order updated.
+
+## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (Domain XIV 1,133 / 2,116 verified after merging qualities 10 and 21)
+### Added
+- Quality layer (runtime and nexus-proxy), opt-in `x-nexus-verify: 1`: deterministic pre-execution verifier gate. A GET carries no body; a POST body is
+  empty or one JSON object/array, at most 1 MiB, no NUL byte, depth <= 32, <= 100,000 values. Violations answer 422 `verifier_*` before the handler,
+  a dry run or a replay; passing answers carry `x-nexus-verified: 1`. Profile rows CAP-1793..1800.
+- Opt-in `x-nexus-bin: 1`: the answer is an `NXB1` frame, a 64-byte descriptor (magic, version, status, length, SHA-256, content-type code) + body +
+  zero padding to 64 bytes. Profile rows CAP-1785, 1787, 1788, 1790..1792 (sweeps and convert groups stay open: their SSE answers bypass the layer).
+- Rows CAP-1807 (provenance) and CAP-1839 (tenant) for the db/latent group, whose db routes now exist in nexus-proxy.
+### Fixed
+- `device_inventory.rs` Linux build (`?` inside a non-Option closure).
+Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-merge `2026-12-12_124415Z_fourth-mode-caps_76b1814`.
+## 2026-12-12 - Experience memory LRN-7: local-model lesson summaries (opt-in)
+### Added
+- `nexus-catdb lessons summarize` (`src/model_summary.rs`): a local OpenAI-compatible model rewrites verified lessons'
+  summaries; answers are stored only when grounded in the lesson; MCP `lesson_lookup` shows `model_summary`.
+- PC check LRN-PC-6 is now required.
+### Tests
+- Live on the native runtime with Qwen2.5-Coder-1.5B / 0.5B: [`2026-12-12_124558Z_catdb_5c7a5f0`](../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md) (56 catdb tests pass; 8/12 and 11/12 stored).
+
+## 2026-12-12 - RTM-2: fit facts for safetensors and .nexus models
+- **Added** header-only fit facts (resident bytes, active bytes per token, KV bytes per token) for safetensors files
+  and folders and for compiled `.nexus` files in `crates/nexus-runtime/src/fit_facts.rs` (`model_facts` picks the
+  reader by content); `fit_facts::facts_basis` names the reader. `GET /v1/nexus/fit` now answers `basis`
+  `safetensors-header` or `nexus-manifest` for those models instead of `file-size`. `.nxm` v2 stays file-size (PRC-39b).
+  Runs [`2026-12-12_130900Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md) (3/3) and
+  [`2026-12-12_130957Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md) (real SmolLM2-135M: 0 % error vs the engine).
+## 2026-12-12 - Native cross-encoder rerank, Jina v2 and ModernBERT encoders (PRC-14, NRT-2)
+
+### Added
+- `/v1/rerank` scores query/document pairs natively when the model is a cross-encoder reranker (`"nexus.method":
+  "cross-encoder"`); embedding models keep the labelled bi-encoder path. `NexusEngine::rerank_pair`, `is_reranker`.
+- Encoder families `jina-bert-v2` (ALiBi, GeGLU) and `modern-bert` (pre-LN, sliding/global RoPE, GLU) and the
+  classification head (`RankHead`) in `crates/nexus-ollama/src/encoder.rs` and `crates/nexus-runtime/src/encoder_bert.rs`;
+  Jina v1 and ModernBERT BPE tokenizers (`build_hf_bpe`).
+- Test `crates/nexus-runtime/tests/rerank_real.rs`; page [features/native-rerank.md](features/native-rerank.md).
+- Evidence: MiniLM cross-encoder 3e-6, ModernBERT reranker 6e-6 vs Hugging Face float64; Jina v1 tiny 1e-6 vs an
+  independent NumPy reference (runs `2026-12-12_132937Z`, `132940Z`, `132945Z` `_runtime-rerank_f151346`).
+
+### Changed
+- BERT encoders add the token-type row of each token (was always row 0); single texts are unchanged.
+
+## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
+- **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
+  quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-21-signed-webhooks-and-the-local-sentinel-event-log-2026-12-12).
+  Run [`2026-12-12_124931Z_fourth-mode-caps_0193bcb`](../HistoryTest/runs/2026-12-12_124931Z_fourth-mode-caps_0193bcb/RUN.md): runtime 14/14 + proxy 13/13, +75 CAP ids.
+
+## 2026-12-12 - Fourth mode Domain XII GPU texture-to-tensor (CAP-470, XII topic 7, deep topic 4)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs`: opt-in (`NEXUS_GPU_CELLS=1`) WGPU texture-to-tensor and SEG 6
+  ternary patch projection on one device, through `gpu_safety` (bounded submission and wait, GPU lock, hardware
+  adapters only, cancel/resume), proved bit-exact against a CPU reference.
+- `ProfileTopic::XiiGpuTexture` (XII topic 7, kept in `GPU_TOPICS`) and deep engine `WsDeepTopic::XiiPtyGpuIngestor`
+  (XII deep topic 4: PTY/ELF/DWARF/PCAP + GPU, kept in `WS_DEEP_GPU_TOPICS`).
+- 18 `#[ignore]`d GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 minus column 16. They tick only
+  after the owner's PC run (FM-PC-XII-3/4/6). Page `docs/features/fourth-mode-gpu-texture-tensor.md`.
+- Evidence (cloud, CPU side): [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md), 89 passed, 18 ignored.
+
+## 2026-12-12 - LiveCodeBench becomes the main test method (LCB-0..2); TwIL-8B .dbrt parity (TWL-1..3)
+
+### Added
+- `scripts/lcb/nexus_lcb.py` + `scripts/lcb/lcb_child.py`: LiveCodeBench harness (fetch, select, gen, eval, score,
+  compare) against any OpenAI-compatible endpoint, first of all the native NEXUS runtime. pass@k with the unbiased
+  estimator, Wilson intervals, paired bootstrap for A/B. Sandboxed grading (see SECURITY-LOG). 16 tests in
+  `scripts/lcb/test_nexus_lcb.py`. Docs: [qa/livecodebench-method.md](qa/livecodebench-method.md),
+  [commands/nexus-lcb.md](commands/nexus-lcb.md).
+- Owner standing rule (2026-12-12): LiveCodeBench-style scoring is the main method for all model tests and all model
+  formats; written into [project-memory/STANDING-RULES.md](project-memory/STANDING-RULES.md).
+- `crates/nexus-runtime/tests/twil_dbrt_parity_real.rs` (ignored, needs local weights): GGUF-direct vs `.dbrt`
+  full-vocabulary logits compared bit for bit.
+- Evidence: smoke run Qwen2.5-Coder-1.5B Q4_K_M on the native runtime, v6 easy 20 seed 1, pass@1 25.0 % (5/20,
+  Wilson 11.2-46.9 %) - `HistoryTest/runs/2026-12-12_124334Z_lcb_3589a9e`. TwIL-8B `.dbrt` vs GGUF logits
+  bit-identical (2,408,448 values, 0 differ) - `HistoryTest/runs/2026-12-12_124348Z_twil-dbrt_3589a9e`. TwIL-8B
+  native CPU run and dbrt-pack - `HistoryTest/runs/2026-12-12_124403Z_twil-dbrt_3589a9e`.
+
+### Known gap
+- The NEXUS chat-template renderer does not add TwIL's `<think>\n` generation prefix, so TwIL answers without
+  thinking. Vendor scores were measured with thinking on; fix before any TwIL LiveCodeBench comparison (TWL-4b in
+  the nexus-database NXDB plan).
+
+## 2026-12-12 - Fourth mode Domain VI: zero-knowledge verifier receipts, novelty meter (33 ids)
+### Added
+- `nexus-mesh` feature `zk`: `zkreceipt.rs`, CAP-225 zero-knowledge proof of verifier execution. A submitter proves
+  with Groth16 (via `nexus-zk-audit`) that an artifact's must-not checks passed on the row bytes with a given SHA-256;
+  a peer holding only the digest verifies in ~3 ms against its own setup. Re-execution stays the other branch.
+- Byte novelty meter on the Noise, Merkle-CRDT sync, `.nxskill` and `.nxbundle` deep engines: a small online-trained
+  state-space next-byte predictor (`DeepMesh::surprise`), so deep-grid column 1 (ternary LUT) applies to them.
+### Changed
+- Deep engine quality for those four engines = peer verdict x meter calibration (healthy meter costs nothing).
+### Open on purpose
+- Column 3 (SSM coupling) for those four engines (32 ids): their per-call framed output cannot be chunk-invariant.
+- PC only: CAP-236 (FM-PC-13), column 16 GPU (FM-PC-VI-15), zk Windows check (FM-PC-VI-14).
+### Tests
+- [`2026-12-12_123749Z_fourth-mode-caps_05559b8`](../HistoryTest/runs/2026-12-12_123749Z_fourth-mode-caps_05559b8/RUN.md): 117/117 deep-grid tests, 1/1 zk test. FM-V 14,937 -> 14,970;
+  Domain VI 1,011 -> 1,044 / 1,117.
+
+## 2026-12-12 - Fourth mode XIV quality 10: pre-egress scrubbing of API answers
+- **Added** `x-nexus-scrub: 1` / `NEXUS_XIV_SCRUB_ALWAYS=1` in the Domain XIV quality layer (runtime + nexus-proxy): answers pass the mesh
+  airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-10-pre-egress-airlock-scrubbing-of-answers-2026-12-12).
+  Run [`2026-12-12_124318Z_fourth-mode-caps_e5daa7c`](../HistoryTest/runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md): runtime 13/13 + proxy 12/12, +75 CAP ids.
+## 2026-12-12 - Fourth mode: PC tests for CAP-021, CAP-022 and the VRAM-backed waterfall tier
+### Added
+- `WaterfallCache` gained a `DeviceTier` L1 trait, with `HostTier` for the cloud and `GpuTier`, a GPU page pool, for
+  the PC.
+- `tests/fourth_mode_pcie_pc.rs` holds three PC-only tests. FM-PC-33 now lists the exact commands.
+
+## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
+- **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
+  `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).
+  See [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-22-webassembly-policy-pre-hooks-and-post-hooks-2026-12-12).
+  Run [`2026-12-12_123541Z_fourth-mode-caps_a0a3f10`](../HistoryTest/runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md): runtime 12/12 + proxy 11/11, +87 CAP ids, FM-V 14,862 / 16,860.
+
+## 2026-12-12 - Fourth mode Domains I-II deep-grid column 16 (GPU co-execution, PC pass)
+### Added
+- 10 `#[ignore]`d tests (80 ids, CAP-1877+25n and 2877+25n) on the shared GPU ingestor; they run on the PC (FM-PC-33).
+
+## 2026-12-12 - Fourth mode GPU column (col 16) built, PC evidence pending
+### Added
+- `nexus_runtime::fourth_mode_gpu_coexec` (opt-in): host-visible upload, bounded GPU digest, CPU cross-check, `GpuIngestor`,
+  `check_gpu_coexec`; all GPU work through `gpu_safety`. 360 `#[ignore]`d cell tests for Domains III-V, VII-XI, XIII (never
+  `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
+- PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
+
+## 2026-12-12 - RTM-6 measured draft width costs shared per model
+- **Changed** adaptive drafting (`NEXUS_SPEC_ADAPTIVE=1`) keeps one measured pass-time table per loaded model; new
+  sessions start from it ([feature](features/serving-runtime.md)). Output unchanged.
+- **Tests** [`2026-12-12_124743Z_runtime-rtm6_bc2acae`](../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md).
+
+## 2026-12-12 - NNS-8 realtime socket wired to the ThalamusMux (opt-in)
+- **Added** `realtime_thalamus.rs`: with `NEXUS_REALTIME_THALAMUS=1` every realtime voice socket opens one mux
+  session that carries its audio chunks and barge-in / cancel signals; capped at the channel limit, closed with the
+  socket ([feature](features/neuro-synaptic-thalamus.md)).
+- **Tests** [`2026-12-12_123747Z_runtime-nns8_58407e1`](../HistoryTest/runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md).
+
+## 2026-12-12 - RTM-19 fit facts in swarm adverts (opt-in)
+- **Added** swarm setting `advert_fit` (off): the manager reads `<state dir>/fit-summary.json` and adverts carry the
+  `fit` key, narrowed to listed swarms ([feature](features/peer-swarm.md), [config](configuration/swarm-json.md)).
+- **Tests** [`2026-12-12_123252Z_swarm-fitroute_fee4345`](../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md).
+
+## 2026-12-12 - NFL-5 extra model folders and Hugging Face hub cache (opt-in)
+- **Added** `NEXUS_DIRECT_DIRS` (up to 8 extra folders, listed as `dir--<name>`) and `NEXUS_DIRECT_HF_CACHE=1` (hub
+  snapshots listed as `hf--<org>__<name>__<rev8>`) in the direct loader ([feature](features/direct-model-loading.md)).
+- **Tests** [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md) 4/4.
+
+## 2026-12-12 - GPU load and power readings, paging guard fix, PC pass runs imported
+
+### Added
+- DRV-14/DIAG-2: `gpu_telemetry.rs` reads GPU load and power from driver counters only. Sources are Linux sysfs,
+  `nvidia-smi` and Windows `typeperf`. It never creates a GPU device or submits GPU work.
+- `nexus-ollama gpu-read` prints one reading as JSON. `--resource-gpu` and `--max-gpu-pct` work on `slice-run`,
+  `slice-fuse` and `compile`. Resource reports gain the GPU's highest load, highest power and the source used.
+- Seven PC pass run folders from 2026-12-08/09 were imported from the PC pass archive (hash verified).
+
+
+
+### Fixed
+- DRV-9 paging guard: Windows counts a mapped model's resident pages as used RAM. That made the guard refuse every
+  DRV-5 hot-expert copy during the 671B PC run (at 0.4 GiB free). Free RAM is now the larger of available RAM and
+  RAM not yet committed to private memory, minus an eighth of RAM. The resource guard's RAM floor uses the same
+  reading.
+
+### Evidence
+- `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8` (cloud: nexus-ollama lib 171 pass, runtime compiles).
+
+## 2026-12-12 - Fourth mode XIV quality 20: Merkle ETag and differential page answers
+- **Added** opt-in `x-nexus-delta: 1` in the Domain XIV quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared by
+  nexus-proxy): 4 KiB page Merkle root as `etag`, `if-none-match` 304, and `x-nexus-delta-base` differential answers holding only
+  changed pages. Tested on every non-streaming grid endpoint by `xiv_layer_merkle_etag_every_endpoint`
+  ([feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-20-merkle-etag-and-differential-page-answers-2026-12-12)). Run [`2026-12-12_122446Z_fourth-mode-caps_e3f10ef`](../HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md): runtime 11/11 + proxy 9/9, +63 CAP ids.
+
+## 2026-12-12 - Fourth mode grid topic 11: WebGPU storage-buffer page mapping (GPU, opt-in)
+### Added
+- `fourth_mode_webgpu_paging.rs`: GPU page pool with host-visible uploads, a page-table gather kernel, lazy paging and
+  LRU slot reuse, for CAP-781..800. Off unless `NEXUS_GPU_CELLS=1`; follows the GPU safety rules. Its test is `#[ignore]`
+  in the cloud and the ids tick only after the PC pass (FM-PC-33).
+
+## 2026-12-12 - fast-anything included natively as a pinned upstream fork (NTI-19, NTI-39, NTI-40)
+
+### Added
+- `third_party/fast-anything/`: the whole upstream tree of fast-anything 1.8.2 (`EL4CTEO/fast-anything` @ `b72f9e1`,
+  MIT OR Apache-2.0), pinned with a per-file SHA-256 manifest in `third_party/fast-anything.UPSTREAM.json` and
+  excluded from the root Cargo workspace (owner 2026-12-12: include it natively, keep a constant fork).
+- `scripts/vendor/fast_anything_sync.py` (`status`, `apply [--ref]`, `verify`, `test`) with `LOCK_PATCHES`, recorded
+  security bumps of the fork's `Cargo.lock` re-applied after each sync ([command page](commands/fast-anything-sync.md)).
+- `nexus fast ARGS...` runs fast-anything; `nexus ... -` reads the task from standard input (256 KiB cap), so the local
+  NEXUS model can be fast-anything's porting agent (`claude-rust/core/src/agent_fast.rs`, 8 unit tests).
+- `scripts/research/fast_anything_nexus_e2e.sh` + `scripted_reference_model.py` (mock model, plumbing test) and
+  `scripts/research/osv_cargo_lock.py` (OSV.dev check of one `Cargo.lock`).
+- Docs: [features/fast-anything.md](features/fast-anything.md), item review
+  [research/nti-items/02-fast-anything.md](research/nti-items/02-fast-anything.md); plan rows `NTI-39`..`NTI-44`;
+  `NOTICE`, `CREDITS.md`, `third_party/README.md` and `third_party/licenses/fast-anything-*.txt`.
+
+### Changed
+- Plan row `NTI-19` (fast-anything) moved from Skip/Support to Native and done.
+
+### Security
+- Fork's `serde_json` raised 1.0.154 → 1.0.157 (RUSTSEC-2026-0649, -0650, -0659); see SECURITY-LOG.
+
+## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
+
+### Added
+- NEXUS Desktop **Agent security** tab (`claude-ui/src/views/Artex.tsx`, Engine group, Experimental): an opt-in,
+  thin surface over the proxy's clean-room ARTEX adapter. Shows adapter status (no secrets), pings the developer's
+  own ARTEX, creates an authorized engagement, and lists findings. Shows how to enable it when the proxy reports
+  `artex_off`. Honest "Demo data" in the browser preview (no real ARTEX connected).
+- Four allow-listed proxy actions wired through both endpoint tables (`claude-ui/src/shared/endpoints.ts`,
+  `claude-rust/core/src/endpoints.rs`) and both action lists (`claude-ui/src/bridge/types.ts`,
+  `claude-rust/core/src/methods.rs`): `artexStatus`, `artexHealth`, `artexCreateEngagement` (sensitive — native
+  approval dialog), `artexFindings`. Parity fixtures regenerated. No new native capability or dependency; the
+  adapter and its routes already shipped (ARX-1..9). AGPL boundary unchanged (clean-room, our licence).
+
+### Changed
+- `claude-ui` mock (`src/bridge/mock.ts`) answers the four ARTEX actions with honest off/empty demo shapes.
+
+## 2026-12-12 - Fourth mode Domains I-II: PCIe valve, placement map, waterfall cache, LAN swarm
+### Added
+- `fourth_mode_pcie.rs`: CAP-022 PCIe congestion valve + host-CPU fallback, CAP-021 hybrid placement map, grid topic 9
+  waterfall cache (CAP-741..760), grid column 6 PCIe valve on every topic, CAP-057 LAN swarm sweeping with Merkle-CRDT
+  merge over TCP. GPU parts run on scripted stand-ins; real hardware is PC check FM-PC-33. See
+  [features/fourth-mode-pcie-lan-swarm.md](features/fourth-mode-pcie-lan-swarm.md).
+
+## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
+### Fixed
+- `nexus-embodb.exe` debug builds overflowed the 1 MiB Windows main-thread stack on every command (0xC00000FD). The
+  CLI now runs on a 16 MiB worker thread.
+- `saga_fs` test closes the journal before deleting its folder (Windows error 32).
+### Security
+- Database files are owner-only on Windows (see SECURITY-LOG).
+
+## 2026-12-12 - Partial master roadmap rows closed with tracked residuals
+- **Changed** 77 feature-plan rows that the master census counted as partial are marked `[x]` where the row's own
+  scope is delivered. Every missing piece moved to its own unchecked item (`PRC-01`..`PRC-74`) on
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md), tagged PC, BUILD, HW or
+  OWNER; the PC items are indexed in the single PC pass page. Census: partial rows 95 -> 21, unchecked boxes +74.
+  GPU rows (`MDC-4`..`MDC-19`, `DRV-14`), fourth-mode ids and `UNX-RUN-09` / `UNX-RUN-21` are untouched on purpose.
+- **Fixed** three pages the master link check reported as unlinked (MDC-17, MDC-18, EMB-18b study).
+
+## 2026-12-12 - EMB-18b file journal with exact undo; saga approval fix
+### Added
+- `nexus-embodb` `saga_fs.rs`: a journal that performs file, folder, move, delete and JSON-key actions and undoes
+  them exactly. Undo stops at the person's later change. Irreversible steps need an approval of the exact intent that
+  only the person grants (CLI `journal-status` / `journal-approve` / `journal-undo` / `journal-bench`; MCP
+  `journal_*`, flags `mcp --journal --journal-root`). Bench: 900/900 undone exactly
+  ([report](research/emb18b-file-journal-study.md)).
+### Security
+- MCP `saga_record` refuses `approved_by_person: true` from a model (`approval_not_from_model`).
+### Tests
+- [`2026-12-12_121206Z_embodb_673435f`](../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73; bench [`2026-12-12_121247Z_embodb-study_673435f`](../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md).
+
+## 2026-12-12 - Native tools and integrations plan (NTI-0..NTI-30, docs + link checker)
+
+- **Added** [`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md): build natively /
+  study first / support / skip decisions for the owner's tool list (MarkItDown, Repomix, LLMLingua, Caveman,
+  TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio and Bionic, Inkling 2 Mini, ~150 video
+  links), licence findings (four AGPL projects kept to separate programs), the verification state of the math claims,
+  and how the tools feed the database-model work (NXDB plan in `nexus-database`) and `arena-nexus-engine` studies.
+- **Added** `scripts/research/nti_link_check.py` (NTI-0): checks each `owner/repo` with `git ls-remote`, allow-listed
+  names (CWE-20), argument vector without shell (CWE-78), no credential prompt, bounded time (CWE-400); input list
+  `docs/research/data/nti-repo-list.txt`.
+- **Changed** roadmap census: `NTI-*` registered in `scripts/master-roadmap-inventory.py`; checklist/totals regenerated.
+- **No code path changed.** No dependency added.
+- **HistoryTest:** [`2026-12-12_121256Z_nti-link-check_ddef509`](../HistoryTest/runs/2026-12-12_121256Z_nti-link-check_ddef509/RUN.md)
+  (scan, pass: 158 of 158 repositories answered).
+
 ## 2026-12-11 - MDC-9 execution scaffolding (parity-gated, advisory-only; no device creation)
 
 - **MDC-9 multi-device executor scaffolding (planning-only, deny-by-default).** Added
@@ -293,6 +2801,7 @@
 - `slice-run.json` and write reports showed `storage.config.auto_throttle` with `enabled: true` and every level `0`.
   `0` means "use the default", and the throttle always used the defaults (80/50 %, 300 s, 120 s, 30 s); only the echo
   was raw. Reports now show the values in force (`AutoThrottleConfig::resolved`). Evidence: `HistoryTest/runs/2026-12-09_065403Z_drive-safeguards_565e6d2`.
+
 ## 2026-12-09 - Fourth mode Domain XIV batch 10: audit hash-chain in NexusStore, quality 24 (CAP ids 815 / 2,116 verified)
 ### Added
 - `nexus-store` `audit_chain.rs`: append-only `nx_audit_chain` table in NexusStore; each row carries HMAC-SHA256(key, seq, time, tenant, method, path, status,
@@ -535,6 +3044,7 @@
   `toolShareStart`, `toolShareStop`, `toolShareDecide`.
 - `scripts/p2p-desktop-gateway-e2e.py` now also starts a share on the real gateway (TLS, pasted CA) and stops it (25 checks).
   PC check 17 (NR-21a). Runs `HistoryTest/runs/2026-12-08_204305Z_tool-share_f4441f6`, `..._204506Z_...`, `..._204620Z_...`.
+
 ## 2026-12-08 — Mirage vision: native Rust engine + official Cactus engine side by side
 
 ### Added
@@ -584,6 +3094,7 @@
 - `scripts/sync-p2p-core.py` also copies `deploy/nexus/parity-pass-list.json` and rewrites PEM private-key headers
   in copied tests (T2-F20-03). Synced from P2P-AI 7fe9c038.
 - Runs: `HistoryTest/runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac`, `..._194205Z_...`, `..._194225Z_...`, `..._194233Z_...`, `..._194345Z_...`, `..._194350Z_...` (e2e 19/19).
+
 ## 2026-12-08 — RCR / MPI / MPX leftover rows reviewed and measured
 
 ### Added
@@ -607,6 +3118,7 @@
   like the valid `job_id`/`task_id`/`action`/`op` it already had, so every route's path is checked again. Test-only
   change; no product code or security control changed (the refusal stays tested in `tests/firing.test.ts`).
   Suite 416 pass / 0 fail / 3 skipped, run `HistoryTest/runs/2026-12-08_190006Z_claude-ui_7d1467a`.
+
 ## 2026-12-08 - Native Q5_K kernel (NFL-2 follow-up)
 
 ### Added
@@ -639,6 +3151,7 @@
   the composite writer leaves unused legacy segments as (0, 0). That pair now means "absent"; other bad extents are
   still refused. Existing files need no migration. Test `crates/nexus-ollama/tests/nxm_v21_universal_open.rs`;
   run `HistoryTest/runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`.
+
 ## 2026-12-08 - Fourth mode Domain XIV batch 3: three more grid routes (CAP ids 492 / 2,116 verified)
 ### Added
 - `POST /v1/nexus/slices/resize-inflight` (change `M` of a running sweep at a step boundary, coverage kept),
@@ -647,6 +3160,7 @@
   management-gated and bounded. Each joins the quality-layer loop (21 more grid cells verified). Own tests:
   `xiv_grid4_*` in `fourth_mode_cap_contracts.rs`. Run `HistoryTest/runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce`.
 - Still not routes: slices/pin (needs real memory pinning), harvest/multi-teacher, convert/export-legacy, convert/linearize-ssm, mesh consult/tombstone, db and airlock/artifacts/mcp routes.
+
 ## 2026-12-08 - PC pass batch 2b: test isolation and LAN discovery on Windows
 - Fixed: `fit_route_http` picks its fixture by exact name, not the first ambient model containing "tiny" (real PCs list the owner's own models).
 - Fixed: the two arbiter engine-load tests stop with a printed reason when the host's RAM estimate is smaller than the model file (Windows PC: 17,664 B vs 167,168 B), since their ceiling cannot be sized from the estimate there. The pre-load check (file size) and reservation (engine estimate) are unchanged.
@@ -666,6 +3180,7 @@
   1 MiB body cap, offline switch honoured, 404 `swarm_off` without a runtime upstream.
 - `tests/real/runtime/swarm_chat_e2e.sh` runs three more checks through the proxy when `nexus-proxy` is built.
   Run `HistoryTest/runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8`: 10/10.
+
 ## 2026-12-08 - PC pass batch 2: clean-clone build, stale conformance test, Windows hash/LF
 - Fixed: `crates/nexus-p2p-core/tests/data/test-ca.pem` (public throwaway test CA, no key) was hidden by `*.pem` in .gitignore so clean clones could not compile the tests; a narrow exception now tracks it (hash matches UPSTREAM.json).
 - Fixed: `runtime_integration` conformance test still expected "not implemented" for response_format after UNX-RUN-05 mapped it; it now checks the json_schema text, like the unit test.
@@ -680,6 +3195,7 @@
 
 ### Changed
 - `scripts/verify-qa09-mechanism-matrix.py` refuses an M cell whose evidence is "pending" or names no run folder.
+
 ## 2026-12-08 - Windows-safe fourth-mode tests (PC pass batch 1)
 - Fixed: CAP-388 gate test inserted its probe above the wrong entry (no title line in SECURITY-LOG); sentinel event paths now always use "/" (CAP-412/547 on Windows); CAP-026/033/036 tests close mappings, flush with write access and only assert smaps accounting on Linux; CAP-508 runs on a 64 MiB thread; CAP-503 uses a fresh scratch target dir; CAP-308 closes the SQLite ledger before deleting its directory.
 - Changed: CAP-410, CAP-421, CAP-427 and the sleep-cycle grid tests are `cfg(unix)` (seccomp child, madvise page release, RAPL sysfs names with ":"), assertions unchanged.
@@ -718,6 +3234,7 @@
 ### Changed
 - Control and upscaler parts are now refused by name on a real render (`part-role-not-served:`) instead of being
   planned and ignored; adapter file refusals answer 400.
+
 ## 2026-12-08 - Windows build fixes
 
 ### Fixed
@@ -784,6 +3301,7 @@
 
 ### Changed
 - `nexus-runtime` depends on the workspace crate `nexus-packer`.
+
 ## 2026-12-08 - Federated virtual tables and Arrow/DuckDB analytics (CAP-255, CAP-263)
 
 ### Added
@@ -839,6 +3357,7 @@
 ### Changed
 - `crates/nexus-proxy/src/server.rs`: mount the opt-in ARTEX service under `/v1/nexus/artex`.
 - Feature page and ARTEX plan (ARX-5 done; ARX-7 moved to the PC pass).
+
 ## 2026-12-08 - Clean-room gated pentest orchestrator + ARTEX installer (ARX-8/9)
 
 ### Added
@@ -917,6 +3436,7 @@
   0.55 → 0.70; one file per category makes routed SQLite search 12x faster).
 - `docs/reports/20261208-project-overview-remaining.md`: plain-language overview of what remains.
 - PC checks DBA-PC-1..2 in `docs/qa/single-pc-pass-2026-12.md`.
+
 ## 2026-12-08 - Realtime voice channel (UNX-RUN-11)
 
 ### Added
@@ -959,11 +3479,13 @@
 
 ### Changed
 - `cap527` fork-latency check takes the best of three medians (one noisy cloud sample failed a run).
+
 ## 2026-12-08 - Video input for vision models (UNX-RUN-17)
 
 ### Added
 - `input_video` chat part: animated GIF and Motion-JPEG AVI decoded natively (`crate::video_frames`), frames sampled with the `av.rs` policy and given to the model's native vision encoder with a note of the sample times; report in `nexus_vision.video_parts`. Docs `docs/features/video-input.md`.
 - Dependency `gif =0.14.2` (default features off).
+
 ## 2026-12-08 - Knowledge mesh deep grid columns 2, 12 and 13 (Domain VI)
 
 ### Added
@@ -1010,6 +3532,7 @@
   `firingRecent` / `firingCapture` in claude-ui and claude-rust (parity fixtures regenerated).
 - Tests: `cap114_live_neural_firing_view` (real compiled model) and `claude-ui/tests/firing.test.ts`.
   Page `docs/features/neural-firing-view.md`; PC check FM-PC-III-3.
+
 ## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
 
 ### Added
@@ -1068,6 +3591,7 @@
 - Run `HistoryTest/runs/2026-12-08_050115Z_fourth-mode-caps_723ec82` (verdict pass, 1,515 tests over all 37
   TEST_FILES, real-model and zk files in --release): ticks CAP-358 and CAP-396; with earlier runs every Domain IX-X
   base and extended row is verified (IX 117 / 1,117, X 117 / 1,117). FM-V total 10,664 / 16,860.
+
 ## 2026-12-08 - Native CLIP vision encoder (UNX-RUN-16)
 
 ### Added
@@ -1121,6 +3645,7 @@
 
 ### Changed
 - Twin sync reports "done" only after its commit succeeded.
+
 ## 2026-12-08 - Documents embedded by the native embedder; re-index job (UNX-RUN-14, UNX-RUN-26)
 
 ### Added
@@ -1133,6 +3658,7 @@
 ### Changed
 - Once the runtime's embedder owns the index, `documents/attach` and raw-vector `vector-search` need the index's
   `space_id`; vectors from another space are refused (`embedding-space-mismatch`).
+
 ## 2026-12-08 - Fourth mode III-V profile rows and core closures counted (FM-V 4,090)
 
 ### Added
@@ -1169,6 +3695,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - **Change 7:** converting a GGUF that has no `general.architecture` key now fails with "architecture unknown"
   instead of treating it as `llama` (`UNX-GAP-17`, `UNX-INV-10`). Detection already reported unknown architectures as
   unknown.
+
 ## 2026-12-08 - Licence registry: MNPL and four ADR-056 flags
 
 ### Added
@@ -1178,6 +3705,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   ([docs/files/unx-license-flag-table.md](files/unx-license-flag-table.md)).
 - `nexus-detect` licence text fingerprint and SPDX row for MNPL, with a detection test case. Evidence:
   [`HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c`](../HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) (pass).
+
 ## 2026-12-08 - Publish-preview diff inspector in CLI and desktop (CAP-215)
 
 ### Added
@@ -1201,6 +3729,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Changed
 - `scripts/real/sd_reference_compare.py`: `--ref-dtype float64`, `--gelu-tanh none|clip|unet|both` and
   `--also-compare NAME=PNG` for drift studies; the VAE decode runs after freeing the U-Net (float64 fits in 15 GB).
+
 ## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
 
 ### Added
@@ -1274,6 +3803,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - Store write transactions go through `conncell::begin_write` (a nested savepoint inside a transition).
 - The sandbox step budget and an SLA deadline share one composed SQLite progress handler.
 - `docs/features/sqlite-nx.md`: Part 3; the extended-row range is CAP-1246..1322 (was listed as 1286..1362).
+
 ## 2026-12-08 - Idle suspension controller state (fourth mode Domain XI topic 7)
 
 ### Changed
@@ -1315,6 +3845,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   that shrinks the lookahead router horizon/cells and lowers the H_halt exit threshold and ponder budget every
   token (`predict_with_proprio`, `decode_with_proprio`); publishes `proprioception.sample` telemetry. CAP-407 and
   Domain XI topic 4 rows CAP-1558..1630 step 8. Page: `docs/features/proprioception-vector.md`.
+
 ## 2026-12-08 - Fourth mode Domain VI profile rows (mesh x shared qualities) and mesh telemetry
 
 ### Added
@@ -1356,6 +3887,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   emit telemetry when a host installs a sink (no-op otherwise).
 - `nexus-proxy` dev-dependency on `nexus-runtime` (tests only). Root `Cargo.toml` builds wasmi crates at opt-level 3
   in dev profiles.
+
 ## 2026-12-08 - Compressed speech uploads and streaming transcription (UNX-RUN-06, UNX-API-07)
 
 ### Added
@@ -1371,6 +3903,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (all checks pass).
 - `HistoryTest/runs/2026-12-08_032656Z_runtime-audio-decode-unit_8e2dc83` (unit + route tests pass).
+
 ## 2026-12-08 - Fourth mode shared deep-grid harness and Domains III-V closure engines
 
 ### Added
@@ -1404,6 +3937,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   sample fixtures (c2pa-rs, MIT) and a ReportLab-made PDF fixture.
 - PC checks FM-PC-XII-2 (camera LED / indicator) and FM-PC-XII-3 (CAP-470 not built) in
   `docs/qa/single-pc-pass-2026-12.md`.
+
 ## 2026-12-08 - Fourth mode Domain VI: live private mesh and remaining mesh capabilities
 
 ### Added
@@ -1456,6 +3990,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   - Two new topics: shared trunk and Merkle verification.
 - Grid B: divergence rows CAP-933..937 on the shared `uncertainty.rs`.
 - Page: `docs/features/fourth-mode-hw-primitives.md`. PC checks FM-PC-30..34.
+
 ## 2026-12-08 - Shared live telemetry stream for fourth mode profile rows
 
 ### Added
@@ -1463,6 +3998,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   coverage and epistemic events, 60 Hz per (topic, id) with coalescing, bounded ring and channel. Published by
   cognitive git fork/revert/merge, latent bus exchange and speculative self-draft verify. Domain XI telemetry rows
   CAP-1594..1597, 1599. Page: `docs/features/telemetry-stream.md`.
+
 ## 2026-12-08 - SQLite-NX part 2 (fourth mode Domain VII)
 
 ### Added
@@ -1509,6 +4045,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 unit tests pass).
 - `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass).
+
 ## 2026-12-08 - Shared power-budget scaling for fourth mode profile rows
 
 ### Added
@@ -1534,6 +4071,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `HistoryTest/runs/2026-12-07_234255Z_qa04-speech-measure_b435a91`: LibriSpeech test-clean WER 8.83% (2,620
   utterances), VITS RTF 0.343; one check fails because 10 transcripts were blocked by the child-safety text filter
   (false positives, see the run notes).
+
 ## 2026-12-08 - Read-only fit route for the IDE
 
 ### Added
@@ -1572,6 +4110,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-07_234237Z_qa03-conformance_b435a91`: 13 suites pass, 0 fail, 2 declared. Same 19 prompt
   tokens and same greedy output as llama.cpp b13055 on Qwen2.5-Coder-0.5B-Instruct Q8_0.
+
 ## 2026-12-07 - Stagnation escape for tool agents (fourth mode CAP-430)
 
 ### Added
@@ -1594,6 +4133,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   re-deriving pre-execution gate, provenance, SLA, savepoints, canary) for 10 built topics (60 CAP ids).
 - Tests `tests/fourth_mode_xii_xiii_contracts.rs` (56) and `tests/fourth_mode_xii_xiii_profiles.rs` (6), both in the
   FM-V evidence TEST_FILES. FM-V total 907 / 16,860 (run 2026-12-07_233430Z_fourth-mode-caps_77e891f). Page: `docs/features/fourth-mode-world-state-and-software-agents.md`.
+
 ## 2026-12-07 - Matvec shard sweep range raised
 
 ### Changed
@@ -1607,6 +4147,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `grid_xi_*` contract tests: six qualities (wire, gate, provenance, SLA, savepoint, canary) on the real state of
   cognitive fork, revert, merge/diff, the latent packet bus and speculative self-drafting (30 rows of
   CAP-1554..1617). Page: `docs/features/fourth-mode-domain-xi-profiles.md`.
+
 ## 2026-12-07 - Fourth mode Domain VIII: MCP-NX tool layer
 
 ### Added
@@ -1655,6 +4196,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd` (14 pass),
   `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd` (18 pass, incl. the 12 existing `dbrt_load` tests),
   `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (window 375 pass / 1 skipped, shell core + parity pass).
+
 ## 2026-12-07 - Fourth mode CAP-423: RAM ceiling for slice plans
 
 ### Added
@@ -1664,6 +4206,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Changed
 - `POST /v1/nexus/slices/configure` returns the granted plan plus `x-nexus-ram-ceiling`; `POST
   /v1/nexus/sweeps/start` starts the granted plan and returns `ram_ceiling`.
+
 ## 2026-12-07 - Auto settings with reasons (RTM-16)
 
 ### Added
@@ -1695,6 +4238,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_230739Z_runtime_c35dfb5`](../HistoryTest/runs/2026-12-07_230739Z_runtime_c35dfb5/RUN.md) (all trainer tests pass; Qwen3-0.6B and Qwen2.5-0.5B split training equal one node).
+
 ## 2026-12-07 - Fourth mode CAP-421: idle suspension of weight pages
 
 ### Added
@@ -1711,6 +4255,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Changed
 - Chat / completion routes hold the interactive lane (middleware); `/v1/nexus/sweep/run` and `/stream` and
   their parallel shards run in the sweep lane.
+
 ## 2026-12-07 - NNS-10 closed by a decode profile
 
 ### Changed
@@ -1730,6 +4275,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359`: on SD 2.1-base, `deep=3` 1.36x at 22.0 dB versus `adaptive=0.1` 1.94x at 25.7 dB; negative,
   `adaptive=0.1` stays the recommendation (plan section 7.23).
+
 ## 2026-12-07 - Develop: note save into new folders (DEV-3), credits on a real repository (DEV-7)
 
 ### Fixed
@@ -1758,6 +4304,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Changed
 - All SIMD dispatch sites in `nexus-ternary-kernels` read the trust flag (scalar after a failed probe).
+
 ## 2026-12-07 - 1-bit delta gate lab (RTM-11)
 
 ### Added
@@ -1786,6 +4333,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-07_224615Z_p2p-node_732daff` (real Go node from P2P-AI 0016d9bb loads the config and runs/stops under the supervisor;
   claude-ui 375/376 with 0 failures, claude-rust-core 356 + parity 13).
+
 ## 2026-12-07 - Fit facts match the engine (RTM-2)
 
 ### Fixed
@@ -1795,6 +4343,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `tests/real/runtime/fit_facts_check.py`: compares header-only facts with a real load. 9 of 9 GGUF files exact
   (`HistoryTest/runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7`).
+
 ## 2026-12-07 - Fourth mode Domains IX-X: compute traps, proof receipts, provenance (94 CAP ids)
 
 ### Added
@@ -1845,6 +4394,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   ranking, and a frozen confirmation plan (hash fixed before runs, fresh paired cards, margin + worst-pair limit;
   any refusal keeps the baseline). Real check `tests/real/runtime/fit_recommend_real.py`: 19 of 21 measurements
   inside the interval on 7 cloud models; all 4 tamper cases kept the baseline (`HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d`).
+
 ## 2026-12-07 - Fourth mode: multi-agent coordination (CAP-418, CAP-419, CAP-420) and .nxrepro replay (CAP-426)
 
 ### Added
@@ -1855,6 +4405,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   and params, slice ids, checkpoint, Airlock artifacts, output ids) with exact replay; `docs/features/nxrepro-capsule.md`.
 - Contract tests `crates/nexus-store/tests/fourth_mode_coordination_caps.rs` (added to the evidence script's
   TEST_FILES); feature page `docs/features/agent-coordination.md`.
+
 ## 2026-12-07 - P2PG stage worker tests make their TLS keys at run time
 
 ### Changed
@@ -1886,6 +4437,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_222806Z_mesh-egress_47c3648`.
+
 ## 2026-12-07 - NEXUS CLI: deb install check (CLI-9) and docs pass (CLI-10)
 
 ### Added
@@ -1930,6 +4482,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_222348Z_swarm_049a478`](../HistoryTest/runs/2026-12-07_222348Z_swarm_049a478/RUN.md) (real Qwen2.5-0.5B split training equals one node; attached suite log 151 passed).
+
 ## 2026-12-07 - Fourth mode: latent thought bus (CAP-543) and per-request SLA contract (CAP-545)
 
 ### Added
@@ -1948,6 +4501,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Fixed
 - `mpx_follow_up` boundary test built its model twice in one folder; the converter now refuses to overwrite, so the
   test failed. It builds once and loads twice.
+
 ## 2026-12-07 - Fourth mode slice swarms, sweeps and grid rows (Domains I-II)
 
 ### Added
@@ -2040,6 +4594,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `energy_j`, `joules_per_token` (null when not readable) and `matvec_threads`.
 - `NEXUS_ECO=1`: matvec threads at the measured bandwidth knee. `thread_curve.py` accepts `default` and `eco`.
   Evidence: `HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b`.
+
 ## 2026-12-07 - Fourth mode: cognitive workspace with branchable SQLite and KV anchors (79 CAP ids)
 
 ### Added
@@ -2054,6 +4609,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (all passed).
+
 ## 2026-12-07 - Native tool loops per model family (NRT-6) and direct-model identity (NFL-6)
 
 ### Added
@@ -2115,6 +4671,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `crates/nexus-runtime/examples/tensor_dedup.rs`: SHA-256 per tensor across GGUF files; cloud catalog 3.0 % identical
   (`HistoryTest/runs/2026-12-07_214541Z_runtime-dedup_a9de22c`), below the 5 % bar, so no loader change. Docs: `commands/tensor-dedup.md`.
+
 ## 2026-12-07 - OGEC-14 quick-preview images in Studio; OGEC PC pass; video tests without ffmpeg
 
 ### Added
@@ -2180,6 +4737,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77`](../HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77/RUN.md) (72 passed).
+
 ## 2026-12-07 - Fourth mode: CAP-441 image dimensions, CAP-323 arithmetic check (76 CAP ids)
 
 ### Added
@@ -2199,6 +4757,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `docs/files/fit-cards.md`, `docs/files/fit-card-v1.schema.json`, fixtures `tests/fixtures/fit_cards/`.
 
 ## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, negative)
+
 ## 2026-12-07 - Fourth mode: CAP-028 segment encryption, CAP-541 artifact slices, cognitive git integrity (74 CAP ids)
 
 ### Added
@@ -2238,6 +4797,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; cloud benchmark `HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4` (no extra beat the
   baseline on Qwen2.5 1.5B, so none is a default; two-hop bridge-fact stops recorded as SWP-R10).
   `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
+
 ## 2026-12-07 - JPEG pictures for vision models (NRT-1)
 
 ### Added
@@ -2272,6 +4832,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27`](../HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27/RUN.md) (23 passed, real Qwen3-0.6B included).
+
 ## 2026-12-07 - Matvec thread cap from detected cores (MDC-2)
 
 ### Changed
@@ -2281,6 +4842,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `tests/real/runtime/thread_curve.py`: decode/prefill speed and token equality per thread count.
   Cloud curve: `HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`.
+
 ## 2026-12-07 - `nexus` sessions, live typing and auto model pick (CLI-8, CLI-4, CLI-7)
 
 ### Added
@@ -2306,6 +4868,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md) (end to end, 7 of 7 checks), [`HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0/RUN.md) (123 passed).
+
 ## 2026-12-07 - Fourth mode capability verification (FM-V): 72 CAP ids verified, defects fixed
 
 ### Added
@@ -2337,6 +4900,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Fixed
 - `fast_kernels.rs` tests are gated to x86_64 so `cargo test` builds on aarch64 (reported by the latency thread).
+
 ## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, being measured)
 
 ### Fixed
@@ -2355,6 +4919,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`: `tpred` on Qwen2.5 0.5B is negative (recall 0.62-0.65 of the top half, ppl 21.2 at
   keep 0.75 versus 19.2 dense) and every sparse FFN mode (`pred`, `sffn`, `tpred`) is now slower than dense decode
   (23 ms/token). Plan section 7.22.
+
 ## 2026-12-07 - ARM attention twin (LAT-15), two-request server check (LAT-12), LAT-13 closed
 
 ### Added
@@ -2385,6 +4950,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_210050Z_drive-safeguards_d4791e0` (cloud, 42 tests pass, archive verify OK).
+
 ## 2026-12-07 - Network training: relay exchange lab, proof-of-work on swarm adverts (NT-08, NT-10)
 
 ### Added
@@ -2399,6 +4965,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0` (nexus-swarm 76 unit tests and labs, network-training labs, swarm routes: all passed).
+
 ## 2026-12-07 - Native K-quant and BF16 kernels, opt-in (NFL-2)
 
 ### Added
@@ -2424,6 +4991,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - [`2026-12-07_205418Z_claude-rust_4614edb`](../HistoryTest/runs/2026-12-07_205418Z_claude-rust_4614edb/RUN.md) (core 341, parity 13),
   [`2026-12-07_205522Z_claude-ui_4614edb`](../HistoryTest/runs/2026-12-07_205522Z_claude-ui_4614edb/RUN.md) (UI 357/357).
+
 ## 2026-12-07 - `nexus` command sandbox (CLI-3)
 
 ### Added
@@ -2431,6 +4999,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   on macOS, reusing the local-connector sandbox (`mcp_stdio::spawn_argv`; the project's `.git` is read-only). On
   Windows they run in a capped Job Object (`work_loop::run_command`). Test: `agent_cli` jail test, which checks that
   writes outside the folder, writes into `.git` and network access all fail.
+
 ## 2026-12-07 - Native runtime: Gemma 4 26B layer batches (NRT-4); adapter export closed (NRT-11)
 
 ### Added
@@ -2446,6 +5015,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `docs/architecture/network-training-design.md` 17.2: real-adapter compression sizes (bf16 + shuffle best; XOR round
   delta not smaller two steps apart).
 - `docs/roadmap/NATIVE-RUNTIME-PLAN.md`: `NRT-4` part done (what is built), `NRT-11` done, PC check 5 (26B prefill speed).
+
 ## 2026-12-07 - P2P core shared with P2P-AI, dependency advisories, Windows hard-link rule
 
 ### Added
@@ -2522,6 +5092,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `work_loop::Model::chat_turns`: real multi-turn chat (HttpModel sends the turns; the default folds them).
   `work_loop::run_check` is now public.
 - `scripts/real/fetch_models.py`: pinned `qwen2.5-coder-7b-instruct-gguf` (Apache-2.0, large) for the real run.
+
 ## 2026-12-07 - Swarm grants: opt-in head-only runs (P2P-AI ADR-039 M6 option B)
 
 ### Added
@@ -2606,6 +5177,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `HistoryTest/runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b` (runtime lib swarm, 8 passed),
   `HistoryTest/runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b` (p2p profile routes + two-node lab with a
   grant: the head dialed only the grant's stage member 4 of 4 times with exact tokens; an outsider was refused; 12 passed).
+
 ## 2026-12-07 - Develop work loop: delta repair and receipt replay (DEV-10 arena rows)
 
 ### Added
@@ -2622,6 +5194,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`2026-12-07_095145Z_work-loop_43bc1e0`](../HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0/RUN.md) (scripted e2e 11/11). Real model: [`2026-12-07_114619Z_dev10-delta-repair_c0f3a95`](../HistoryTest/runs/2026-12-07_114619Z_dev10-delta-repair_c0f3a95/RUN.md) (partial): Qwen2.5-Coder 1.5B wiped the 30 KB module with a 15-byte whole file 2/2, so c0f3a958 refuses whole rewrites of files shown only as outline; with that the file was kept but the model still wrote no EDIT block. Guard e2e: [`2026-12-07_111511Z_work-loop_c0f3a95`](../HistoryTest/runs/2026-12-07_111511Z_work-loop_c0f3a95/RUN.md) (12/12).
+
 ## 2026-12-07 - slice-run re-reads ranges whose sweeps disagree (DRV-16)
 
 ### Added
@@ -2631,6 +5204,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `determinism_transient`. The run still fails its determinism check.
 - HistoryTest run `2026-12-07_065000Z_drive-safeguards_a87466f`: the owner-PC 4-worker run with per-worker handles
   (4 of 363 wrong reads, file fine).
+
 ## 2026-12-07 - PC pass: desktop on the native runtime and sweep modes on real documents
 
 ### Added
@@ -2682,6 +5256,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - [`2026-12-07_093514Z_dev10-project-map_8884b84`](../HistoryTest/runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md) (partial),
   [`2026-12-07_093520Z_work-loop_8884b84`](../HistoryTest/runs/2026-12-07_093520Z_work-loop_8884b84/RUN.md).
+
 ## 2026-12-07 - Faster ternary matvec, same bits (LC-29)
 
 ### Changed
@@ -2725,6 +5300,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_080657Z_nt17-receipt-media_20168fe` (unit + CLI tests).
+
 ## 2026-12-07 - Desktop chat loads its model while you type (LC-43)
 
 ### Added
@@ -2775,6 +5351,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576`](../HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) (116 passed, real Qwen3-0.6B included).
+
 ## 2026-12-07 - DIAG-6 design and DIAG-7 rule (docs only)
 
 ### Added
@@ -2793,6 +5370,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   and on the Drive health card with what to do.
 - `nexus-ollama integrity-check --ledger F [--max-age-days N] FILES...`.
 - Evidence: `HistoryTest/runs/2026-12-07_083114Z_drive-safeguards_956790c` (first attempt `2026-12-07_082845Z_drive-safeguards_956790c` failed on a hard-coded count, fixed).
+
 ## 2026-12-07 - Runtime: chat turns reuse the earlier turns' work (LC-40)
 
 ### Changed
@@ -2853,6 +5431,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2`](../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md).
+
 ## 2026-12-07 - DRV-11: drive-health card on Runtime › Safeguards
 
 ### Added
@@ -2863,6 +5442,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - Runtime `GET /v1/nexus/storage/reports` (`crates/nexus-runtime/src/storage_reports.rs`, management read); slice run
   and slice fuse tasks remember their drive reports in memory.
 - Evidence: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
+
 ## 2026-12-07 - Settings sharing extras: QR codes, dictionary v2, home network lookup
 
 ### Added
@@ -2881,6 +5461,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
   `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
+
 ## 2026-12-07 - Gemma 4 E2B/E4B prompts read in batches; Q4_0 multi-input kernel
 
 ### Changed
@@ -2905,6 +5486,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   and the OS commit limit; a copy that would page or fail (the 30B `os error 1455` case) is skipped and the plain path
   runs with the same output. `MemSample.commit_avail` (Windows `ullAvailPageFile`, Linux `MemAvailable + SwapFree`).
 - Evidence: `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74` (1,122 passed).
+
 ## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
 
 ### Added
@@ -2922,6 +5504,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `HistoryTest/runs/2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`,
   `HistoryTest/runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9`,
   `HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9` (65 passed, 0 failed).
+
 ## 2026-12-07 - Optional extras: after-commit re-audits, .gitignore for audit reports, quieter docs check (QAH-15..17, DOC-14/15)
 
 ### Added
@@ -2940,6 +5523,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   [`2026-12-07_074008Z_claude-ui_c8e809d`](../HistoryTest/runs/2026-12-07_074008Z_claude-ui_c8e809d/RUN.md),
   [`2026-12-07_074039Z_claude-ui-develop-preview_c8e809d`](../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md) (10/10),
   [`2026-12-07_075139Z_quality-ai-review-model_c8e809d`](../HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) (QAH-17 real model).
+
 ## 2026-12-07 - Coordinator workflows: background thread runner (CWF-14)
 
 ### Added
@@ -2953,6 +5537,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - [`2026-12-07_074446Z_coord-runner_f776a54`](../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) pass;
   [`2026-12-07_074455Z_coord-runner-real_f776a54`](../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) partial (small models).
+
 ## 2026-12-07 - DIAG-5: Runtime › Diagnostics tab
 
 ### Added
@@ -2961,6 +5546,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   Delete all. New bridge actions `diagnosticsGet`, `diagnosticsExport`, `diagnosticsDelete` (sensitive, native
   confirm) in claude-ui and the desktop core; parity fixtures regenerated; honest browser preview.
 - Evidence: `HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9` (343 UI tests, desktop core 333).
+
 ## 2026-12-07 - Passive training: steps-per-round cap
 
 ### Added
@@ -2974,6 +5560,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13`.
+
 ## 2026-12-07 - Swarm: chat messages and seeded sampling on split models (SWM-11 part 4)
 
 ### Added
@@ -3033,6 +5620,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   at a time at or above the limit; the report gains `drive_health` and `drive-hot` events. CLI `slice-run
   --drive-health [--drive-hot-c N]`; new Safeguards switch `storage_drive_health` (off; registry now 22 entries).
 - Evidence: `HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10` (1,099 passed).
+
 ## 2026-12-07 - Swarm: batched compute inside inference stages (SWM-11 part 3)
 
 ### Changed
@@ -3075,6 +5663,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `NexusFile::tensor_file_bytes` returns the mapped bytes only; NNS-9 page release and the Q2A sidecar builder use it, so
   RAM copies are never advised away.
 - Evidence: `HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f` (1,105 passed).
+
 ## 2026-12-07 - Model-written project overview (DOC-12) and AI review on a real model (QAH-13)
 
 ### Added
@@ -3090,6 +5679,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   security review [`2026-12-07_070850Z_quality-ai-review-model_01fb43b`](../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md).
 - Tests: [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md),
   [`2026-12-07_070219Z_claude-ui_01fb43b`](../HistoryTest/runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md).
+
 ## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
 
 ### Added
@@ -3103,6 +5693,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+
 ## 2026-12-07 - NT-12 research complete: verifiable training by replay
 
 ### Added
@@ -3120,6 +5711,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   with `NEXUS_ORDERED_READER=1` (`NEXUS_ORDERED_READER_MAX_MIBS=N` caps it) or `NexusEngine::enable_ordered_reader`.
   When on, it replaces the many-thread `NEXUS_EXPERT_PREFETCH`. Counters: `NexusEngine::ordered_reader_stats()`.
 - Evidence: `HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3` (15 passed). Speed on a 671B model is checked in the later full PC pass.
+
 ## 2026-12-07 - Coordinator workflows: desktop wake into running answers (CWF-8)
 
 ### Added
@@ -3129,6 +5721,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
   message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
   desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
+
 ## 2026-12-07 - Patch-level reuse inside the vision encoder (NNS-11, opt-in, negative)
 
 ### Added
@@ -3255,6 +5848,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`071159Z`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md): SmolLM2 1.28-1.36x, matching or beating the best fixed k; same tokens. [`065857Z`](../HistoryTest/runs/2026-12-07_065857Z_runtime-spec_d6352ea/RUN.md): first version stuck at zero drafts (fixed).
+
 ## 2026-12-07 - Fuzz target for `.nxn` profile files (NNS-6)
 
 ### Added
@@ -3284,6 +5878,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`062920Z`](../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [`063944Z`](../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md): same tokens everywhere; prompt lookup 1.04-1.36x and never slower; early exit 0.19-0.22x (stays off). No default changed.
+
 ## 2026-12-07 - Swarm: inference stages across peers (SWM-11)
 
 ### Added
@@ -3293,6 +5888,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed; Qwen3-0.6B split 14/28 across two nodes gives the local tokens (0.78 s vs 0.64 s for 12 tokens on loopback).
+
 ## 2026-12-07 - Quality hub round 2: SARIF findings, scheduled re-audits, Develop Work hub (QAH-9, QAH-10, QAH-12)
 
 ### Added
@@ -3305,6 +5901,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Real scanners: [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) (gitleaks 1, bandit 4, semgrep 2 findings; CWE-798/78/502/259). Rust [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); UI [`2026-12-07_063041Z_claude-ui_ae0614f`](../HistoryTest/runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md); click-through 37/37 [`2026-12-07_063054Z_claude-ui-develop-preview_ae0614f`](../HistoryTest/runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md).
+
 ## 2026-12-07 - AR-12 measured (not built); AR-04 marked done
 
 ### Added
@@ -3323,6 +5920,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`, `2026-12-07_063209Z_shared-prefix-tiles_4d659af`.
+
 ## 2026-12-07 - Gemma 4 chat prompt follows the model's own template
 
 ### Fixed
@@ -3363,6 +5961,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+
 ## 2026-12-07 - Settings › Backup: export section switches show their names
 
 ### Fixed
@@ -3409,6 +6008,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Preview click-through 17/17: [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md); UI suite 320 passed:
   [`2026-12-07_051407Z_claude-ui_9f8d6d6`](../HistoryTest/runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md); core suite 277 passed: [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md).
+
 ## 2026-12-07 - Learn from another project's memory (CWF-13)
 
 ### Added
@@ -3446,6 +6046,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `scripts/sync_project_memory.py` (refresh + `check`) and `scripts/test_sync_project_memory.py` (7 security tests);
   the same two files are in all six project repositories. Evidence: [`HistoryTest/runs/2026-12-07_043751Z_project-memory_cc2357f`](../HistoryTest/runs/2026-12-07_043751Z_project-memory_cc2357f/RUN.md).
 - Docs: [`features/project-memory-snapshot.md`](features/project-memory-snapshot.md), [`commands/sync-project-memory.md`](commands/sync-project-memory.md).
+
 ## 2026-12-07 - Coordinator panel in Develop (CWF-9)
 
 ### Added
@@ -3465,6 +6066,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md)
+
 ## 2026-12-07 - Coordinator workflows (CWF-0..7)
 
 ### Added
@@ -3497,6 +6099,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-07_040226Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md): trail score 14.8 dB (0.5) -> 16.8 (0.3) -> 17.6 (0.2); 384 px boxes 17.2 dB at twice the work.
 - [`2026-12-07_040242Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md): still unchanged, pan steadier (29.7 -> 33.5 dB).
+
 ## 2026-12-07 - Sweeps read replies after a reasoning marker; HTTP sweep benchmark on real documents
 
 ### Fixed
@@ -3518,6 +6121,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - `claude-ui/tests/chat-render-bench.mjs` (render cost per streamed reply) and `LAT_ONLY=sampler` in `latency_lab` (cost of one sampling step over a 151,936-entry vocabulary).
+
 ## 2026-12-07 - Per-machine exact kernel pick (RTM-2)
 
 ### Added
@@ -3526,6 +6130,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`032857Z`](../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md): cloud picks `rows` 3 of 3, matching real decode; same tokens.
+
 ## 2026-12-07 - Swarm: STUN servers picked in the socket's address family (SWM-13)
 
 ### Fixed
@@ -3549,6 +6154,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-06_225241Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md): proxy, moving object 37.6 -> 52.6 dB, still and pan unchanged, same pixels refined.
 - [`2026-12-06_225301Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md): SD-Turbo trail score 13.8 -> 14.8 dB (16 frames); a visible trail remains (plan 9.15).
+
 ## 2026-12-06 - Exact decode reads rows in order (RTM-5)
 
 ### Changed
@@ -3556,6 +6162,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`214614Z` cloud A/B](../HistoryTest/runs/2026-12-06_214614Z_runtime-cpu-kernels_1b28e76/RUN.md); `214357Z` invalid (harness crash).
+
 ## 2026-12-06 - NT-14 real 671B adapter measured; `update verify` takes a `.nexus` base
 
 ### Added
@@ -3644,6 +6251,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+
 ## 2026-12-07 - Develop task cards with diffs (DEV-19)
 
 ### Added
@@ -3744,6 +6352,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - [`HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d`](../HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md): 3 passed, 0 failed (cloud, real Tauri window, native runtime).
 - [`HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439`](../HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439/RUN.md): 3 passed, 0 failed (owner's PC, Windows WebView2 window).
 - [`HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593`](../HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593/RUN.md): 3 passed, 0 failed (cloud re-run after the wait fix).
+
 ## 2026-12-06 - Local connectors: npx and uvx MCP servers on this computer (DEV-36)
 
 ### Added
@@ -3807,6 +6416,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0`](../HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md): 20 passed, 0 failed.
+
 ## 2026-12-06 - Global prefill budget per scheduler tick (AR-18, opt-in); AR-03 measured and not built
 
 ### Added
@@ -4047,6 +6657,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Evidence
 - Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
+
 ## 2026-12-06 - Latency round 1 from the source-wide audit, and the PC run (LAT-12, LAT-16)
 
 ### Added
@@ -4356,6 +6967,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Evidence
 - [`201713Z`](../HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md) (nomic vs float64 reference), [`201728Z`](../HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md) and [`201729Z`](../HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md) (MiniLM F16 / Q8_0 vs the Hugging Face F32 weights), [`201737Z`](../HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md) (server, 4 of 4). Regression [`201752Z`](../HistoryTest/runs/2026-12-05_201752Z_runtime_8576f21/RUN.md): 1047 passed, 1 failed (a stale safeguard count from earlier drive-safeguards work, fixed and rerun in [`202509Z`](../HistoryTest/runs/2026-12-05_202509Z_runtime_8c51869/RUN.md)).
+
 ## 2026-12-05 - Signed efferent profile for generators (OGEC-13)
 
 ### Added
@@ -4448,6 +7060,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) (32 passed),
   [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed),
   [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md) (260 passed, 1 skipped).
+
 ## 2026-12-05 - Faster CPU kernels and batched prompts (RTM-5, RTM-6, RTM-7)
 
 ### Added
@@ -4530,6 +7143,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Changed
 - `scripts/master-roadmap-inventory.py` registers the new plan in `FEATURE_PLANS`.
+
 ## 2026-12-05 - Licence detection across formats, licence inheritance, runtime licence pools (D31, LIC-1..LIC-5)
 
 ### Added
@@ -4553,6 +7167,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - **Production records** (LIC-5, `native_work.rs`): a parent licence the caller did not declare is detected from
   the input file and its folder instead of always `NOASSERTION`.
 - `docs/ROADMAP_STATUS.md` Next priorities #7, `docs/commands/grow.md`, `docs/README.md`, master roadmap links.
+
 ## 2026-12-05 - Runtime methods plan, fit predictor and Q8 kernel lab (experimental)
 
 ### Added
@@ -4755,6 +7370,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Changed
 - Undo also takes back a waiting follow-up (newest waiting `now` item first, then the newest follow-up).
+
 ## 2026-12-02 - Elastic precision fix for RAM-held experts (NNS-9)
 
 ### Fixed
@@ -4797,6 +7413,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md) (22 passed),
   [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md) (9 passed);
   the `bench-archive` and desktop runs listed in the pull request.
+
 ## 2026-12-02 - Selectable GPU backends crate `nexus-gpu-backends` and `nexus-gpu-bench` (MDC-19)
 
 ### Added
@@ -4873,6 +7490,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
   paraphrases and broke general answers; LoRA (lr 1e-3) recalled 6/6 and 6/6. Plan section 7.15;
   [`2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f`](../HistoryTest/runs/2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f/RUN.md),
   [`2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f`](../HistoryTest/runs/2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f/RUN.md).
+
 ## 2026-12-02 - Known peers in the desktop Swarm view (SWM-10)
 
 ### Added
@@ -4912,6 +7530,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - 2 to 6 % fewer ms per token, greedy output identical, on Qwen2.5 0.5B and Phi-4-mini
   [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md); full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
   Plan section 7.13.
+
 ## 2026-12-02 - Qwen3.5 35B-A3B runs natively on a PC (NRT-3)
 
 ### Changed

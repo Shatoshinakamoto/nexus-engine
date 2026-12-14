@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "115d57ed88140a378bd99738b4c45e0ec1c63b5d408e95ef92bd061afcdb558d",
+   "size": 1894
+  },
+  "command.txt": {
+   "sha256": "d9b261b79c2666b66b3be06cb41e356ff7fbf070c2c6c974e135ab81949543b0",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "f6cde812bd805a951fb29d7916e62138d45b4b7a163b084c7daa7571a43ddb79",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "706ad0af6a6c71bc3ddddcd0e17dc8040aa9d724ce9fd0151fb6baa9f260c845",
+   "size": 4320
+  },
+  "results/summary.txt": {
+   "sha256": "2712cced35daaf96f2340722619b434d703f22485102308f5064ae86b21284b2",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "daa2cc0026886fb62df223dde33351f423d3a1626548e2268d7332f89882de13",
+  "run_id": "2026-12-13_021820Z_claude-ui_d319159"
+ },
+ "run": {
+  "area": "router9-gemini",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "277c4ab05cf44622da075d017f5b2ec23cccae6b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T02:32:25Z",
+  "dirty": false,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_023225Z_router9-gemini_277c4ab",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 55,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-99 Gemini API surface: router9 unit and HTTP tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

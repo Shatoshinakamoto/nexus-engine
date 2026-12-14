@@ -5,6 +5,8 @@
  *          tree (filtered to the section picked in the mode bar, e.g. only brainstorm and research chats under
  *          Brainstorm & Research), Recents, and Archived. It stays the same on every Develop section, so the person
  *          always sees the chats under each project.
+ *          NTI-38 (Bionic-style project view): each chat row shows a spinner while its model answers and a dot when
+ *          an answer arrived that the person has not opened yet (lib/thread-activity; memory only, never saved).
  * Inputs: the board (from the shell), the current project, section and thread. Outputs: navigation callbacks and
  *         star changes through `act` (`projectUpdate` / `threadUpdate` with `starred`).
  * Security: every value renders as React text (CWE-79). The search box is plain substring matching (no regular
@@ -15,11 +17,13 @@
  *          https://claude.com/docs/cowork/guide/projects. Ideas only; no code copied.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { DevBoard, DevThread, ThreadKind } from "../../bridge/develop-types";
 import { railThreads, recentThreads, threadTree, type DevSection, type ThreadNode } from "../../lib/develop";
+import { useApp } from "../../lib/store";
+import { markLabel, threadMarks, type ThreadMark } from "../../lib/thread-activity";
 import { Icon, type IconName } from "../Icon";
-import { Button, Input } from "../ui";
+import { Button, Input, Spinner } from "../ui";
 
 export const KIND_ICON: Record<ThreadKind, IconName> = {
   chat: "chat",
@@ -58,23 +62,55 @@ export interface DevelopRailProps {
   star: (what: "project" | "thread", id: string, starred: boolean) => void;
 }
 
-/** One row of the thread tree; subthreads are indented under their parent like Claude's threads. */
-function TreeRows({ nodes, selected, onOpen, depth }: { nodes: ThreadNode[]; selected: string | null; onOpen: (id: string) => void; depth: number }) {
+/** NTI-38: the spinner (answering) or dot (new answer) after a chat's title; nothing when neither. */
+export function ActivityMark({ mark }: { mark: ThreadMark | undefined }) {
+  if (mark?.running)
+    return (
+      <span className="dev-mark running" role="img" aria-label="Answering" title="Answering">
+        <Spinner size={12} />
+      </span>
+    );
+  if (mark?.unread) return <span className="dev-mark unread" role="img" aria-label="New answer" title="New answer" />;
+  return null;
+}
+
+/**
+ * One row of the thread tree; subthreads are indented under their parent like Claude's threads.
+ * ARIA (WCAG 4.1.2): the top list is a named `tree`; a list under a chat (its subthreads) is a `group` inside that
+ * `treeitem`. `depth` only sets the indent, so a project's chats can start indented and still be a valid tree.
+ */
+function TreeRows({
+  nodes,
+  selected,
+  onOpen,
+  depth,
+  marks,
+  label,
+}: {
+  nodes: ThreadNode[];
+  selected: string | null;
+  onOpen: (id: string) => void;
+  depth: number;
+  marks: Map<string, ThreadMark>;
+  /** Name of the tree; set on the top list only (subthread lists leave it out and become groups). */
+  label?: string;
+}) {
   return (
-    <ul className="dev-tree" role={depth === 0 ? "tree" : "group"}>
+    <ul className="dev-tree" role={label ? "tree" : "group"} aria-label={label}>
       {nodes.map((n) => (
         <li key={n.thread.id} role="treeitem" aria-selected={selected === n.thread.id} aria-expanded={n.children.length ? true : undefined}>
           <button
             type="button"
             className={`dev-tree-row${selected === n.thread.id ? " active" : ""}${n.thread.status === "done" ? " done" : ""}`}
             style={{ paddingLeft: 10 + depth * 14 }}
-            title={`${KIND_LABEL[n.thread.kind]}: ${n.thread.title}`}
+            title={[`${KIND_LABEL[n.thread.kind]}: ${n.thread.title}`, markLabel(marks.get(n.thread.id))].filter(Boolean).join(" · ")}
             onClick={() => onOpen(n.thread.id)}
           >
             <Icon name={KIND_ICON[n.thread.kind]} size={14} label={KIND_LABEL[n.thread.kind]} />
             <span className="dev-tree-title">{n.thread.title}</span>
+            <ActivityMark mark={marks.get(n.thread.id)} />
           </button>
-          {n.children.length ? <TreeRows nodes={n.children} selected={selected} onOpen={onOpen} depth={depth + 1} /> : null}
+          {n.children.length ? <TreeRows nodes={n.children} selected={selected} onOpen={onOpen} depth={depth + 1} marks={marks} /> : null}
         </li>
       ))}
     </ul>
@@ -91,13 +127,22 @@ export default function DevelopRail({ board, projectId, section, selectedThread,
   const recents = useMemo(() => recentThreads(board), [board]);
   const archivedCount = board.threads.filter((t) => t.status === "archived").length + board.projects.filter((p) => p.archived).length;
   const q = query.trim().toLowerCase();
+  // NTI-38: running / unread marks from the chat store; "seen" lives in memory for this window only.
+  const conversations = useApp((s) => s.conversations);
+  const seen = useRef(new Map<string, string | null>());
+  const marks = useMemo(() => {
+    const r = threadMarks(board.threads, conversations, seen.current, selectedThread);
+    seen.current = r.seen;
+    return r.marks;
+  }, [board.threads, conversations, selectedThread]);
 
   const treeFor = (pid: string) => threadTree(railThreads(board, pid, section, query, archived));
   const row = (t: DevThread) => (
     <li key={t.id}>
-      <button type="button" className={`dev-tree-row${selectedThread === t.id ? " active" : ""}`} onClick={() => openThread(t.id)} title={t.title}>
+      <button type="button" className={`dev-tree-row${selectedThread === t.id ? " active" : ""}`} onClick={() => openThread(t.id)} title={[t.title, markLabel(marks.get(t.id))].filter(Boolean).join(" · ")}>
         <Icon name={KIND_ICON[t.kind]} size={14} label={KIND_LABEL[t.kind]} />
         <span className="dev-tree-title">{t.title}</span>
+        <ActivityMark mark={marks.get(t.id)} />
       </button>
     </li>
   );
@@ -171,7 +216,7 @@ export default function DevelopRail({ board, projectId, section, selectedThread,
                 </div>
                 {open || archived ? (
                   nodes.length ? (
-                    <TreeRows nodes={nodes} selected={selectedThread} onOpen={openThread} depth={1} />
+                    <TreeRows nodes={nodes} selected={selectedThread} onOpen={openThread} depth={1} marks={marks} label={`Chats in ${p.name}`} />
                   ) : (
                     <p className="muted small dev-rail-empty">{q ? "No chats match." : "No chats here yet."}</p>
                   )

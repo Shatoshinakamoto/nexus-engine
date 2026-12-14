@@ -1,9 +1,13 @@
-# Compressed KV pages: FP16 and int8 with centered keys (opt-in, `RTM-8` / `AR-21`)
+# Compressed KV pages: FP16, int8 with centered keys, and K8V5 (opt-in, `RTM-8` / `AR-21` / `BSL-16`)
 
 Attribution: from the Arena (arena.ai) `arena-nexus-engine` research (NX-08 smaller KV, NX-18 centered residuals /
 softmax gauge), measured first in the arena ideas lab ([catalogue](../research/arena-ideas-catalog.md) L5). Code:
 `crates/nexus-runtime/src/kv_store.rs`. Delete that file and the `store`/`centre` fields in `KvLayerCache` to
 remove it.
+
+The `k8v5` format (BSL-16, 2026-12-13) follows Basalt (Jesús Gulfo, MIT, `include/basalt/kernels/kv_k8v5.cuh`,
+commit 2b9ba7f): Hadamard-rotated heads, keys as ggml Q8_0 and values as ggml Q5_1. The NEXUS code was written from
+that design; no Basalt code was copied (see `third_party/basalt.UPSTREAM.json`, `NOTICE`).
 
 ## 1. Overview
 
@@ -16,6 +20,7 @@ a 32K context of a 7B model is gigabytes. Two opt-in page formats shrink it:
 | `f32` (default) | 4 bytes | 100% | exact |
 | `f16` | 2 bytes | 50% | identical on 12 of 12 prompts |
 | `int8c` | 1 byte + one 4-byte scale per token and head | about 28% | identical on all 4 long prompts, drifts on some short ones |
+| `k8v5` | keys 8.5 bits, values 6 bits (f16 scales per 32 values) | about 24% | lossy; see the BSL-16 measurements below |
 
 ## 2. How it works
 
@@ -58,6 +63,29 @@ flowchart LR
   before a step appends. The kernels then see only the live pages with the length shifted by the freed tokens; the
   attended keys, values and arithmetic are the same, so results are bit-identical. Global layers, MLA caches and
   KV-shared readers are unchanged. Works with every page format (`f32`, `f16`, `int8c`).
+- **K8V5 (BSL-16).** Each head's row (keys minus the int8c centre, values as they are) is turned by a normalized
+  Walsh-Hadamard transform. The transform is orthogonal and its own inverse, so it only spreads an outlier channel
+  over the whole head before quantizing. Keys are then stored as Q8_0 blocks (32 int8 codes, one f16 scale
+  `amax / 127`: 34 bytes per 32 values). Values are stored as Q5_1 blocks (32 five-bit codes, f16 step
+  `(max - min) / 31` and f16 minimum: 24 bytes per 32 values). Reading decodes a head, applies the same transform
+  again and adds the centre back. Page 0 stays exact `f32` as in int8c.
+  - **Why keys are centred too.** Basalt rotates raw keys. On Qwen2.5 (which has a key bias) that was worse than
+    int8c: the rotation spreads the bias channel over every channel, so every quantization step gets coarse
+    (Qwen2.5-0.5B: mean KL 0.011 uncentred vs 0.0016 centred).
+  - **Which layers.** The rotation needs a power-of-two head size of at least 32. Other layers (for example head
+    size 48 or 16) get `f16` pages; MLA latents stay `f32`.
+  - **Overflow.** A row whose block scale or minimum does not fit f16, or that has a non-finite value, widens that
+    page to `f32` (earlier rows decoded once) instead of storing infinities.
+  - **Not exported.** Like int8c, a k8v5 cache is not written to the prefix disk store (NXDB-32), because
+    re-quantizing decoded rows would not rebuild the same pages.
+  - **Fast read (rotated space).** Undoing the rotation for every cached row cost 150-260 ns per head and made
+    decoding 0.75x of `f32` on LCB. The decode kernel now works in the rotated space instead: it reads each row as
+    `k_r = H (k - c)` / `v_r = H v` (K8V5 rows need no transform at all; page 0 and widened pages are turned when
+    read), turns the query once (`H q`), runs the unchanged `f32` kernel and turns each output head back once.
+    This is exact maths because `q . k = (H q) . k_r + q . c` and the `q . c` term is the same for every key of one
+    query (softmax ignores it), and `sum p v = H sum p v_r`. It differs from the row-by-row read only by float
+    rounding, so it is used only without soft-cap and attention sinks (those see the shift); with them, the
+    row-by-row read runs and stays bit-identical to rebuilt pages.
 - **Not changed.** MLA latent caches (DeepSeek-style) always stay `f32`.
 
 ## 3. How it is secure
@@ -70,6 +98,7 @@ format is never written to disk or parsed from outside.
 | Default stays exact `f32`; compression only by explicit opt-in | silent answer changes | NIST CM-6, CISA Secure by Design (secure defaults) |
 | f16 pages widen to `f32` instead of overflowing to infinity | NaN/inf propagation, wrong answers | CWE-681, CWE-190 |
 | Non-finite inputs give a zero scale and zero codes; a non-finite centre is not used | NaN poisoning, panics | CWE-20, CWE-754 |
+| k8v5: a block that f16 cannot hold widens the page to `f32`; encoding goes to scratch first, so a refused row never leaves half-written codes; pages are checked for the head layout the rotation was made for before attention reads them | wrong answers from overflowed scales or a mismatched layout | CWE-681, CWE-682, CWE-125 |
 | All indexing is slice-bounds-checked; the only `unsafe` is the F16C conversion, run after CPU detection on equal-length slices with bounded 8-wide loads | out-of-bounds reads or writes, illegal instructions | CWE-125, CWE-787, CWE-758 |
 | AR-07: a step that needs a freed token (rewind deeper than the 64-token margin, or a global read of a freed cache) is refused with an error; appends below the freed pages are refused; freed caches are never offered to the prefix cache or linger store | attending over missing history, wrong answers after rewind | CWE-125, NIST SI-10 |
 | Unknown `NEXUS_KV_DTYPE` falls back to `f32` with a fixed warning that does not echo the value | log injection | CWE-117 |
@@ -80,6 +109,7 @@ format is never written to disk or parsed from outside.
 ```bash
 NEXUS_KV_DTYPE=f16   nexus-runtime run model.nexus --prompt "..." --json   # kv_cache_bytes halves
 NEXUS_KV_DTYPE=int8c nexus-runtime serve ...                               # every new session uses int8c
+NEXUS_KV_DTYPE=k8v5  nexus-runtime serve ...                               # BSL-16, smallest, lossy
 ```
 
 Sliding-window models (AR-07, opt-in, combine with any page format):
@@ -97,6 +127,30 @@ From Rust: `engine.set_kv_store(nexus_runtime::kv_store::KvStore::F16)`. This af
 - `f16` is the safe choice when memory is tight.
 - `int8c` suits long contexts where memory decides whether the request fits at all.
 - Keep `f32` when bit-exact reproducibility matters.
+
+### K8V5 measurements (BSL-16, cloud 4 vCPU, 2026-12-13)
+
+Fidelity (`examples/bsl16_kv_fidelity.rs`): 1,024-token prefix, then 128 teacher-forced steps, next-token
+distribution compared with `f32` (mean / p99 KL in nats, top-1 agreement). Final build:
+
+| Model, text | int8c memory, KL mean / p99, top-1 | k8v5 memory, KL mean / p99, top-1 |
+|---|---|---|
+| Qwen2.5-0.5B Q8_0, code | 27.6%, 0.0031 / 0.027, 94.5% | 23.7%, 0.0015 / 0.0093, 97.7% |
+| Qwen2.5-0.5B Q8_0, prose | 27.6%, 0.0032 / 0.025, 98.4% | 23.7%, 0.0012 / 0.0070, 100% |
+| Qwen2.5-Coder-1.5B Q8_0, code | 26.8%, 0.00013 / 0.00086, 100% | 23.7%, 0.00039 / 0.0021, 99.2% |
+
+LiveCodeBench v6 smoke set (20 easy problems), Qwen2.5-Coder-1.5B Q8_0, temperature 0, 768 tokens, native serve:
+
+| Format | pass@1 | Same completions as `f32` | Speed vs `f32` (tokens per second, 95% CI) |
+|---|---|---|---|
+| `int8c` | 30.0% (same 6 problems) | 20 / 20 | 1.01x (0.99-1.04) |
+| `k8v5` | 30.0% (same 6 problems) | 17 / 20 | 0.97x (0.92-1.02) |
+| `k8v5`, row-by-row read (first build) | 30.0% | 19 / 20 | 0.75x (0.72-0.79) |
+
+So on this box k8v5 keeps the score, holds 12-14% less than int8c, beats int8c on fidelity for Qwen2.5-0.5B (head
+size 64) and trails it slightly on Coder-1.5B (head size 128). Without the key centre, Qwen2.5-0.5B code was KL
+0.011 / p99 0.145 (worse than int8c), which is why keys are centred. The long-context question (4K+, where KV size
+and read speed matter most) is PC check BSL-PC-6.
 
 ## 5. Dependencies
 
@@ -120,6 +174,10 @@ are exact, so the values equal `f16_to_f32`.
   prefix cache. That is why it is opt-in.
 - **int8c drifts on short prompts.** Only page 0 is exact, and its 16-token mean is a rough centre at the start.
   Greedy tokens matched on 3 of 8 short-prompt runs and on 4 of 4 long-prompt runs.
+- **k8v5 is lossy and opt-in only (BSL-16).** It changed 3 of 20 LCB completions (score unchanged) and trails int8c
+  on fidelity for head size 128. Its one-token decode read (rotated space) and the paths that rebuild whole pages
+  (for example batched steps) round differently, so a k8v5 run is not bit-reproducible between those paths.
+  Never a default; judge it per model with `examples/bsl16_kv_fidelity.rs` and LCB `compare`.
 - **Quality is not fully tested.** The token checks are greedy agreement with `f32`, not a task-quality benchmark.
   Run a task check before making `int8c` a default anywhere.
 - **Accounting.** `kv_cache_bytes` / `memory_bytes` now report stored bytes for compressed formats, including the
@@ -129,7 +187,8 @@ are exact, so the values equal `f16_to_f32`.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `NEXUS_KV_DTYPE not one of f32|f16|int8c; using f32` | typo in the value | use one of the three names |
+| `NEXUS_KV_DTYPE not one of f32|f16|int8c|k8v5; using f32` | typo in the value | use one of the four names |
+| k8v5 reports the same bytes as f16 | every layer's head size is not a power of two of at least 32 | expected fallback; use `int8c` for those models |
 | int8c answers differ for short prompts | centre from 16 tokens only | use `f16`, or accept the drift |
 | compressed KV about 5-12% slower than `f32` on long prompts | rows are decoded during prompt processing | expected cost of 50% / 28% memory; use `f32` if speed matters more |
 | f16 slower than int8c on a CPU without F16C | scalar half decode | use `int8c` |
@@ -137,6 +196,10 @@ are exact, so the values equal `f16_to_f32`.
 | prefix cache never hits with reclaim on | freed caches are not shared on purpose | expected; reclaim trades prefix reuse for memory |
 
 ## 8. Test evidence
+- BSL-16 (k8v5): unit tests `kv_store::tests` (`fast_hadamard_matches_reference_bits`, `hadamard_is_its_own_inverse`,
+  `k8v5_layout_sizes_and_error_bound`, `k8v5_unsupported_heads_fall_back_and_bad_rows_widen`) and `kv_attention::tests`
+  (`k8v5_bit_identical_to_rebuilt_pages`, `k8v5_centred_with_f32_first_page_matches_rebuilt_pages`); fidelity and
+  LCB runs: [HistoryTest/runs/2026-12-13_201735Z_basalt-wave5_5d59a55](../../HistoryTest/runs/2026-12-13_201735Z_basalt-wave5_5d59a55/RUN.md).
 - AR-07: `crates/nexus-runtime/tests/swa_reclaim.rs` (270 positions of logits bit-identical on synthetic Gemma 2,
   bytes shrink, deep rewind and global read refused) and the regression suites with reclaim on:
   [2026-12-06_212659Z_ar07-swa-reclaim_c845322](../../HistoryTest/runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322/RUN.md).

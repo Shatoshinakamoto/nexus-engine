@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e8c953a191cd27694694842d6e156985a41f46bf80501dd8e684d1ae2ec5e876",
+   "size": 2428
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c1816741af43b9a58f9c65cf8ddf91008e7d3122e958f9e0064e4ca82fb30e4e",
+   "size": 131
+  },
+  "results/res/restart_chain.json": {
+   "sha256": "94ad66ecdc0056fe46578b9d1868c30114386311765fb152512660db01511862",
+   "size": 87
+  },
+  "results/res/restart_whole.json": {
+   "sha256": "cfe8fa9157427cbf201d9591506b35f8d2a21ab70609e598891fa447c3b28366",
+   "size": 86
+  },
+  "results/res/restarts.md": {
+   "sha256": "d342c275ef277e9eec2f66cab056dfe076f8fe61d159d499f98ad2a78f5efdec",
+   "size": 225
+  },
+  "results/res/size_chain.txt": {
+   "sha256": "9585c7e60a2e7da99e400b5f500b7c6fd5cfcadfe632b9e8bc338b86197de4c2",
+   "size": 9
+  },
+  "results/res/size_whole.txt": {
+   "sha256": "765071956e4e23c633bcb23296f988990ce01940e468848783440d89c57849ac",
+   "size": 10
+  },
+  "results/res/turns_chain.jsonl": {
+   "sha256": "49b408811c5254aa4bd58c0d7f188359acc369ac6c88139c0d3fd5ef516e554e",
+   "size": 1080
+  },
+  "results/res/turns_whole.jsonl": {
+   "sha256": "e38cc1f4edbb3a16e298314b03bf38a4403a7428eccf2f5724a2b5c1a187e711",
+   "size": 1086
+  },
+  "results/summary.txt": {
+   "sha256": "f7667ec225583753a8f1e0dd9cc090e1dbfa143cf37730c6f4e4b311e29d5cbb",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cfc17bec3878dce6e2cda25a295fb7ed8f4eb2af04d9366159e702b89e27691a",
+  "run_id": "2026-12-13_145732Z_basalt-wave3_81a0c1a"
+ },
+ "run": {
+  "area": "basalt-wave4",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T15:52:25Z",
+  "commit": "b00a920a",
+  "count_unit": "",
+  "date_utc": "2026-12-13T15:52:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_155225Z_basalt-wave4_b00a920",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-14: chained prefix files + free-space floor, 8-turn chat A/B and restart",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4c84d5c6c06cdc4b1d8c399bbfa76d012058fedae901d919b1d786108dac7a9e",
+   "size": 1729
+  },
+  "command.txt": {
+   "sha256": "7f4c4d6cbadd8d105437aa402aa849b0faefedf6b7e510c6c96e4174f83f48e2",
+   "size": 380
+  },
+  "environment.md": {
+   "sha256": "cbff432a1d4d98acad4f327733472df17f66e80fb8073786cce6816cccf83dec",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "5b065755ac77f5288e72e12d07a46c28ad23f1dbf9f4347991fcd1afd0dfc0d0",
+   "size": 192
+  },
+  "results/summary.txt": {
+   "sha256": "a1c7917a51c096d5c7a9d77e0cb9934e1ea2c4dd49c548972ae07c959a1f155f",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a883a84dafbc396dc2cf3a9401b8a365c78a4868e8ba38429915323e8bee027",
+  "run_id": "2026-12-13_091710Z_desktop-media-rules_75f6a44"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T09:17:10Z",
+  "dirty": true,
+  "duration_s": 187.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_091710Z_browser-agent_75f6a44",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-132 deterministic tests incl. guards-off A/B switch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

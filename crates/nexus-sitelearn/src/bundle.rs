@@ -12,13 +12,19 @@
 //! was signed. `body` holds scope, seed link, category, crawl time, refresh window, and the pages
 //! (link, final link, title, fetch time, content hash, chunk texts).
 //!
+//! Envelope v2 (NTI-106, hybrid post-quantum): the same object plus `pq_alg` (`ml-dsa-65`),
+//! `pq_public_key` and `pq_signature`; both signatures then cover
+//! `nexus_pq_sign::hybrid::message("nexus-site-bundle", ...)` (both public keys + the body bytes)
+//! and both must verify. Exports are v2; v1 bundles still verify unless `NEXUS_REQUIRE_PQ=1`.
+//!
 //! Inputs: a bundle file from a peer (untrusted until verified, and its text stays untrusted data
 //! after that); the local config (trusted keys). Outputs: ledger rows + catdb passages.
 //!
 //! Security controls:
 //! - Authenticity / integrity: Ed25519 (`ring`, RFC 8032) over the body bytes; the public key must
 //!   be in `trusted_bundle_keys` or be this node's own key (deny by default, NIST SI-7, CWE-345,
-//!   CWE-347).
+//!   CWE-347). v2 adds ML-DSA-65 (FIPS 204, `nexus-pq-sign`) over the same domain-separated
+//!   bytes: both required; the ML-DSA-65 key is `<catdb dir>/sitelearn-signing-mldsa65.pk8`.
 //! - The signature proves who published, not that the text is true: every page link must be in
 //!   the declared scope and pass `check_url` (no internal hosts), text is scrubbed again for
 //!   secrets (CWE-312), and it is stored as reference data like any crawled page (OWASP LLM01).
@@ -28,14 +34,17 @@
 //! - The signing key is PKCS#8 in `<catdb dir>/sitelearn-signing.key`, created 0600, never
 //!   exported or logged (CWE-522, NIST SC-12).
 //!
-//! Dependencies: ring (workspace pin, Ed25519), serde_json, hex, nexus-catdb.
+//! Dependencies: ring (workspace pin, Ed25519), serde_json, hex, nexus-catdb, nexus-pq-sign (ML-DSA-65
+//! via aws-lc-rs =1.20.0 and the shared hybrid envelope, NTI-106).
 
 use std::path::{Path, PathBuf};
 
 use nexus_catdb::research::normalize_url;
 use nexus_catdb::CatDb;
+use nexus_pq_sign::hybrid::{self, Policy, Presented, Refusal};
+use nexus_pq_sign::PqSigningKey;
 use ring::rand::SystemRandom;
-use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
+use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde::{Deserialize, Serialize};
 
 use crate::config::SiteLearnConfig;
@@ -50,6 +59,10 @@ pub const FORMAT: &str = "nexus-site-bundle-v1";
 pub const MAX_BUNDLE_BYTES: u64 = 64 * 1024 * 1024;
 /// Signing key file name in the catdb folder.
 pub const KEY_FILE: &str = "sitelearn-signing.key";
+/// ML-DSA-65 key file name in the catdb folder, beside [`KEY_FILE`] (NTI-106).
+pub const PQ_KEY_FILE: &str = "sitelearn-signing-mldsa65.pk8";
+/// Hybrid signature domain label of site bundles (inside the signed message; NTI-106).
+pub const SIG_DOMAIN: &str = "nexus-site-bundle";
 /// Allowed clock skew for "not in the future" checks.
 const SKEW_MS: i64 = 5 * 60 * 1000;
 
@@ -61,8 +74,17 @@ pub struct SignedBundle {
     pub body: String,
     /// Ed25519 public key, 64 hex characters.
     pub public_key: String,
-    /// Ed25519 signature over `body`, 128 hex characters.
+    /// Ed25519 signature: over `body` (v1) or over the hybrid message (v2), 128 hex characters.
     pub signature: String,
+    /// v2 only: `ml-dsa-65`. All three pq fields are present together or not at all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_alg: Option<String>,
+    /// v2 only: ML-DSA-65 public key, 3,904 lowercase hex characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_public_key: Option<String>,
+    /// v2 only: ML-DSA-65 signature over the hybrid message, 6,618 lowercase hex characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature: Option<String>,
 }
 
 /// What a bundle carries.
@@ -166,6 +188,24 @@ pub fn public_key_hex(dir: &Path) -> Result<String, SiteLearnError> {
     Ok(hex::encode(load_or_create_key(dir)?.public_key().as_ref()))
 }
 
+/// Loads this node's ML-DSA-65 key ([`PQ_KEY_FILE`] in `dir`), creating it on first use (NTI-106).
+///
+/// Errors: `bad_key` when malformed or readable/replaceable by another account (refused, never
+/// replaced), `io` when it cannot be created.
+///
+/// # Security
+/// Owner-only file created before any key byte is written, never overwritten
+/// (`nexus_pq_sign::key_file`; CWE-732, CWE-367, NIST SC-12).
+pub fn load_or_create_pq_key(dir: &Path) -> Result<PqSigningKey, SiteLearnError> {
+    PqSigningKey::load_or_create_at(&dir.join(PQ_KEY_FILE)).map_err(|e| {
+        if e.contains("write") || e.contains("folder") || e.contains("permissions") {
+            SiteLearnError("io")
+        } else {
+            SiteLearnError("bad_key")
+        }
+    })
+}
+
 /// Builds and signs a bundle for one learned site.
 ///
 /// Errors: `not_found`, `not_learned` (site never finished a crawl), `catdb`, `io`, `bad_key`.
@@ -218,36 +258,63 @@ pub fn export(
     };
     let body = serde_json::to_string(&body).map_err(|_| SiteLearnError("store"))?;
     let key = load_or_create_key(catdb_dir)?;
-    let sig = key.sign(body.as_bytes());
+    // NTI-106: always hybrid (v2): Ed25519 + ML-DSA-65 over the same domain-separated bytes.
+    let pq = load_or_create_pq_key(catdb_dir)?;
+    let s = hybrid::sign(SIG_DOMAIN, &key, Some(&pq), body.as_bytes())
+        .map_err(|_| SiteLearnError("bad_key"))?;
     Ok(SignedBundle {
         body,
-        public_key: hex::encode(key.public_key().as_ref()),
-        signature: hex::encode(sig.as_ref()),
+        public_key: s.public_key,
+        signature: s.signature,
+        pq_alg: s.pq_alg,
+        pq_public_key: s.pq_public_key,
+        pq_signature: s.pq_signature,
     })
 }
 
 /// Verifies a bundle's signature and publisher; returns the parsed body and the publisher key.
+/// The post-quantum policy comes from `NEXUS_REQUIRE_PQ` (see [`verify_with`]).
 ///
-/// Errors: `bad_bundle` (malformed, wrong format, bad signature), `untrusted_publisher`.
+/// Errors: `bad_bundle` (malformed, wrong format, bad signature), `untrusted_publisher`,
+/// `pq_required`.
 pub fn verify(
     b: &SignedBundle,
     trusted: &[String],
     own_key: Option<&str>,
 ) -> Result<BundleBody, SiteLearnError> {
+    verify_with(b, trusted, own_key, Policy::from_env())
+}
+
+/// [`verify`] with an explicit post-quantum policy (NTI-106): v2 needs both signatures; v1 is
+/// refused with `pq_required` when `policy.require_pq`.
+pub fn verify_with(
+    b: &SignedBundle,
+    trusted: &[String],
+    own_key: Option<&str>,
+    policy: Policy,
+) -> Result<BundleBody, SiteLearnError> {
     let bad = SiteLearnError("bad_bundle");
-    if b.body.len() as u64 > MAX_BUNDLE_BYTES
-        || b.public_key.len() != 64
-        || b.signature.len() != 128
-    {
+    if b.body.len() as u64 > MAX_BUNDLE_BYTES {
         return Err(bad);
     }
-    let pk = hex::decode(&b.public_key).map_err(|_| bad)?;
-    let sig = hex::decode(&b.signature).map_err(|_| bad)?;
-    // SECURITY: signature first, over the exact body bytes (CWE-347).
-    UnparsedPublicKey::new(&ED25519, &pk)
-        .verify(b.body.as_bytes(), &sig)
-        .map_err(|_| bad)?;
-    let pk_hex = b.public_key.to_ascii_lowercase();
+    // SECURITY: signatures first (both in v2), over the exact body bytes (CWE-347).
+    let checked = hybrid::verify(
+        SIG_DOMAIN,
+        Presented {
+            public_key: &b.public_key,
+            signature: &b.signature,
+            pq_alg: b.pq_alg.as_deref(),
+            pq_public_key: b.pq_public_key.as_deref(),
+            pq_signature: b.pq_signature.as_deref(),
+        },
+        b.body.as_bytes(),
+        policy,
+    )
+    .map_err(|r| match r {
+        Refusal::PqRequired => SiteLearnError("pq_required"),
+        Refusal::Malformed | Refusal::BadSignature => bad,
+    })?;
+    let pk_hex = checked.public_key;
     // SECURITY: deny by default: only keys the owner listed, or our own (NIST SI-7, CWE-345).
     if !trusted.iter().any(|k| k.eq_ignore_ascii_case(&pk_hex)) && own_key != Some(pk_hex.as_str())
     {
@@ -289,7 +356,9 @@ pub fn import(
     }
     for p in &body.pages {
         let u = check_url(&p.url, cfg).map_err(|_| bad)?;
-        if !scope.contains(&u)
+        // NTI-71: a peer may have learned documents (PDF/DOCX links); in a bundle they are text already, so
+        // document links are in scope here even without a converter (nothing is parsed on import).
+        if !scope.contains_with(&u, true)
             || p.fetched_at > now + SKEW_MS
             || p.chunks.is_empty()
             || p.chunks.len() > crate::chunk::MAX_CHUNKS
@@ -342,6 +411,8 @@ pub fn import(
                 auto_refresh: cfg.auto_refresh,
                 max_pages: cfg.max_pages_per_site,
                 max_depth: cfg.max_depth,
+                // An imported bundle is learned text already; nothing is rendered for it.
+                render_js: false,
             };
             ledger.insert_site(&new, &nexus_catdb::research::url_key(&seed_norm), now)?
         }
@@ -442,6 +513,9 @@ mod tests {
             body: body.clone(),
             public_key: pk.clone(),
             signature: sig.clone(),
+            pq_alg: None,
+            pq_public_key: None,
+            pq_signature: None,
         };
         assert_eq!(verify(&b, &[], None).unwrap_err().0, "untrusted_publisher");
         // Signature checks pass with a trusted key; the body itself is then incomplete.
@@ -471,5 +545,94 @@ mod tests {
                 & 0o777;
             assert_eq!(mode, 0o600);
         }
+    }
+
+    #[test]
+    fn hybrid_bundles_need_both_signatures_and_v1_can_be_refused() {
+        // NTI-106: v2 = Ed25519 + ML-DSA-65 over the domain-separated message.
+        let dir = std::env::temp_dir().join(format!("sl-pq-{}-{}", std::process::id(), now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let key = load_or_create_key(&dir).unwrap();
+        let pq = load_or_create_pq_key(&dir).unwrap();
+        let body = r#"{"format":"nexus-site-bundle-v1"}"#.to_string();
+        let s = hybrid::sign(SIG_DOMAIN, &key, Some(&pq), body.as_bytes()).unwrap();
+        let pk = s.public_key.clone();
+        let v2 = SignedBundle {
+            body: body.clone(),
+            public_key: s.public_key,
+            signature: s.signature,
+            pq_alg: s.pq_alg,
+            pq_public_key: s.pq_public_key,
+            pq_signature: s.pq_signature,
+        };
+        let trusted = std::slice::from_ref(&pk);
+        let on = Policy { require_pq: true };
+        // Both signatures good: the signature step passes (the test body itself is incomplete).
+        assert_eq!(
+            verify_with(&v2, trusted, None, on).unwrap_err().0,
+            "bad_bundle"
+        );
+        let json = serde_json::to_string(&v2).unwrap();
+        assert!(json.contains("\"pq_alg\":\"ml-dsa-65\""));
+        let back: SignedBundle = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, v2);
+        // The refusal above comes from the incomplete body: the signature step itself passes.
+        fn p(b: &SignedBundle) -> Presented<'_> {
+            Presented {
+                public_key: &b.public_key,
+                signature: &b.signature,
+                pq_alg: b.pq_alg.as_deref(),
+                pq_public_key: b.pq_public_key.as_deref(),
+                pq_signature: b.pq_signature.as_deref(),
+            }
+        }
+        assert!(hybrid::verify(SIG_DOMAIN, p(&v2), v2.body.as_bytes(), on).is_ok());
+        // A lesson-bundle domain signature is not a site-bundle signature (cross-format replay).
+        assert!(hybrid::verify("nexus-lesson-bundle", p(&v2), v2.body.as_bytes(), on).is_err());
+        // Stripping the pq fields does not leave a valid v1 bundle.
+        let stripped = SignedBundle {
+            pq_alg: None,
+            pq_public_key: None,
+            pq_signature: None,
+            ..v2.clone()
+        };
+        assert!(hybrid::verify(
+            SIG_DOMAIN,
+            p(&stripped),
+            v2.body.as_bytes(),
+            Policy::default()
+        )
+        .is_err());
+        // A v1 bundle is refused only when the person requires post-quantum signatures.
+        let v1 = SignedBundle {
+            signature: hex::encode(key.sign(body.as_bytes()).as_ref()),
+            ..stripped
+        };
+        assert_eq!(
+            verify_with(&v1, trusted, None, on).unwrap_err().0,
+            "pq_required"
+        );
+        assert_eq!(
+            verify_with(&v1, trusted, None, Policy::default())
+                .unwrap_err()
+                .0,
+            "bad_bundle"
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(dir.join(PQ_KEY_FILE))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+        // The same ML-DSA-65 key is reused (stable identity).
+        assert_eq!(
+            load_or_create_pq_key(&dir).unwrap().public_key_hex(),
+            v2.pq_public_key.unwrap()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

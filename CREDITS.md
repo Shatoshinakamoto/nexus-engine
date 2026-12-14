@@ -98,6 +98,27 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 | **bubblewrap** (containers project) | LGPL-2.0-or-later | Sandbox for local connectors on Linux, used from the system when installed; not bundled | <https://github.com/containers/bubblewrap> |
 | **9router** (decolua) | MIT | Which providers Browse providers features first (its API-key provider list) | <https://github.com/decolua/9router> |
 
+### Repomix (idea for `nexus pack`, 2026-12-12)
+
+`nexus pack` (`claude-rust/core/src/pack.rs`, plan row `NTI-5`) follows the idea of
+[Repomix](https://github.com/yamadashy/repomix) by Kazuki Yamada and contributors (MIT): one AI-friendly file of a
+repository with a file list, token counts, `.gitignore` handling, a `repomix.config.json` and a "compress" mode.
+NEXUS reads the same config keys. Only the idea and the config key names were taken; no Repomix code was read into
+or copied into NEXUS. Repomix 1.19.0 was run once, outside the product, as a comparison tool
+(`scripts/research/nti5_pack_compare.py`).
+
+### Basalt (study and planned port, 2026-12-12)
+
+The `BSL` speed plan ([`docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`](docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md)) studies
+[Basalt](https://github.com/jesdga95/basalt), a local LLM inference engine by Jesús Gulfo and contributors (MIT,
+checked at commit `2b9ba7f` on 2026-12-12), and the projects it builds on: [Strata](https://github.com/Niko1221/Strata)
+(MIT), which Basalt forks, and the Apache-2.0 kernels it adapts from Infernix, NInfer and ingine-batch. Ideas planned for
+NEXUS include its suffix-lookup drafter, cost-aware draft policy, CPU expert pool, expert tier policy, direct expert
+reads, conversation store and screened head argmax. On 2026-12-13 three designs were reimplemented in Rust (no code
+copied): the suffix drafter and draft policy (`crates/nexus-runtime/src/spec_suffix.rs`, BSL-1/2) and the epoch-tagged
+job claims with spin-then-yield waits (`crates/nexus-runtime/src/spin_pool_epoch.rs`, BSL-5). Basalt's MIT text is in
+`third_party/licenses/basalt-MIT.txt`, with a `NOTICE` entry and an `Attribution:` header line in each file. Upstream pin and what was taken: [`third_party/basalt.UPSTREAM.json`](third_party/basalt.UPSTREAM.json).
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |
@@ -156,6 +177,41 @@ npm ls --all --json
 
 Missed someone? Open an issue or a pull request against this file. Credits are
 added, never removed, except to correct a mistake.
+
+### anydoc and pdf-inspector (document conversion dependency, 2026-12-12)
+
+[anydoc](https://github.com/firecrawl/anydoc) and [pdf-inspector](https://github.com/firecrawl/pdf-inspector) by
+Firecrawl (both MIT) convert office files, e-books and PDF text layers to Markdown inside NEXUS's isolated
+`nexus-docconv` helper (`NTI-45`, [`docs/features/document-conversion.md`](docs/features/document-conversion.md)).
+They are crates.io dependencies (exact pin `anydoc =0.2.5`, feature `docconv`), not copied code. pdf-inspector uses
+[lopdf](https://github.com/J-F-Liu/lopdf) (MIT) for PDF objects. Microsoft's
+[MarkItDown](https://github.com/microsoft/markitdown) (MIT) was the idea and the comparison baseline; none of its
+code is used.
+
+### fast-anything (vendored upstream fork, 2026-12-12)
+
+[fast-anything](https://github.com/EL4CTEO/fast-anything) by EL4CTEO (MIT OR Apache-2.0) is included as a pinned,
+unmodified fork in `third_party/fast-anything/` (only its `Cargo.lock` carries a recorded security bump). NEXUS adds
+`nexus fast` and lets the local NEXUS model act as its porting agent; see
+[`docs/features/fast-anything.md`](docs/features/fast-anything.md). Licence texts:
+[`third_party/licenses/fast-anything-MIT.txt`](third_party/licenses/fast-anything-MIT.txt),
+[`third_party/licenses/fast-anything-Apache-2.0.txt`](third_party/licenses/fast-anything-Apache-2.0.txt).
+
+### agency-agents (pinned agent roster, imported as data, 2026-12-12)
+
+[agency-agents](https://github.com/msitarzewski/agency-agents) by AgentLand Contributors (MIT) is included as a
+pinned copy of its agent files (`third_party/agency-agents/`: the division folders, `divisions.json` and `LICENSE`,
+unmodified, commit `dca2ec4`), plus its playbook text (`strategy/` runbooks, phase playbooks, handoff templates and
+activation prompts, `examples/`), read by the runbook team templates (`nexus team`, NTI-55). NEXUS imports the files as text into role categories (`nexus-catdb roles`); none of
+upstream's code is copied or run. See [`docs/features/agent-roster.md`](docs/features/agent-roster.md). Licence text:
+[`third_party/licenses/agency-agents-MIT.txt`](third_party/licenses/agency-agents-MIT.txt).
+
+### planning-with-files and Agent Skills (ideas and formats, 2026-12-12)
+
+`nexus --plan-files` (NTI-49) follows the planning-with-files pattern (keep a plan, progress and findings file on disk
+so an agent picks up after a context reset); idea only, no code used. `nexus-catdb skills import` (NTI-26) reads the
+Agent Skills `SKILL.md` format (Anthropic, open format); skill collections are read where the person keeps them and
+are not vendored.
 
 ### ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)
 

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0deac634e9a0b78c5d182c90a65d8733a8eaa79f0a3d67558d225618dbabe80",
+   "size": 2691
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e921a091499545544b2e6c5b4cb589d00bca69b4582bd280f3662e71cb250752",
+   "size": 131
+  },
+  "results/results/base.clock.json": {
+   "sha256": "c7e0a39ca2c1055f38688e66bf17da48cb6aac61796242441361f4337ca2414a",
+   "size": 360
+  },
+  "results/results/bsl19.log": {
+   "sha256": "f5331eb0bfcc432bec6f6768bca2d50e890e415f2c3a93c3931c303764fc6a5a",
+   "size": 1023
+  },
+  "results/results/bsl19_serve.json": {
+   "sha256": "e88afd86394906a305a713ed3f564af036d19ac7c1bd482c9336336ce8c51bc0",
+   "size": 225
+  },
+  "results/results/suffixpol.clock.json": {
+   "sha256": "e17baff343e8b01f42820ed807b83785dc483a89d5c164df9d2bfad048e62d3c",
+   "size": 364
+  },
+  "results/summary.txt": {
+   "sha256": "64130c85647cde35680fa77f08ab960f2e0c03e516e870d8290c79d6f24197f0",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61c7502ff82d4822d67652e9be4d605e63c2144645526f70062bc6c0fdec60bb",
+  "run_id": "2026-12-13_113736Z_basalt-wave1_d7ea98d"
+ },
+ "run": {
+  "area": "basalt-wave0",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T12:13:07Z",
+  "commit": "20130a93",
+  "count_unit": "",
+  "date_utc": "2026-12-13T12:13:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_121307Z_basalt-wave0_20130a9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: Plan Basalt speed optimizations",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

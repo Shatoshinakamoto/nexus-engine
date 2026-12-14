@@ -1,0 +1,11 @@
+pinned  2b9ba7fdab2bb7a40b72f200caa8006355ed7b76
+upstream 26f09fdefa6f6016d38b96929921d4400ea64b5a (2026-12-13T10:41:51+00:00), 33 commits ahead of the pin
+
+BSL-4: 1 commit(s) touched its watched paths
+  c4e93c14 2026-12-13 qwen4exp: the block drafter's batch passes run the block a full round's window needs
+
+BSL-14: 1 commit(s) touched its watched paths
+  c8e2578b 2026-12-12 serve: skip futile RAM cache shedding in capture_admit_shedding
+
+BSL-15: 1 commit(s) touched its watched paths
+  c8e2578b 2026-12-12 serve: skip futile RAM cache shedding in capture_admit_shedding

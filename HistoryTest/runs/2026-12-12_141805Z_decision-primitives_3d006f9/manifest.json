@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9c88fbe0da39cb4458ffa1e454854385682b538581773fdfb12850b3f44b4a31",
+   "size": 3610
+  },
+  "command.txt": {
+   "sha256": "20837cf8b0b57e19a5a2ac1202112383c9923ab7a287e25c487b11a879ef82c0",
+   "size": 200
+  },
+  "environment.md": {
+   "sha256": "88e9d53767a91f56259ddc63640501f86d8e58008baa43cead86dca8b01905c5",
+   "size": 138
+  },
+  "logs/logs/arc-easy.stderr.log": {
+   "sha256": "1ab31bf94e02362276b67f286463b6559cd3bb4e587142f9fa46ca50e8c19d4d",
+   "size": 157
+  },
+  "logs/logs/boolq.stderr.log": {
+   "sha256": "879b990dab5d0af0cdcf9a006a7d02e3f2bbc32155d3d6bde397e58ceeeec50f",
+   "size": 157
+  },
+  "logs/logs/unit-tests.log": {
+   "sha256": "8a4720d426bde9f9da3281aed9f18e01dc4f970ed282ef54bc25db49fcd2d277",
+   "size": 619
+  },
+  "projects/input/sources.json": {
+   "sha256": "69875122485a2edfb0d7d42efce655e35463aa332ecc19679a2fb0111d47ab59",
+   "size": 716
+  },
+  "results/res/arc-easy.decide.jsonl": {
+   "sha256": "ac312d85cf63671c80f59daae3ae68e94d10b413e40735ee9af72461ebb603ad",
+   "size": 126745
+  },
+  "results/res/arc-easy.eval.json": {
+   "sha256": "e716f675334ad2bf503461540beadeac5ec1dee50ed5052f876409ab51b04d06",
+   "size": 1126
+  },
+  "results/res/boolq.decide.jsonl": {
+   "sha256": "390861094775259934a8c6da3fd0919aefbff1bafd18a4a6c859e1ce8e8b01a5",
+   "size": 90772
+  },
+  "results/res/boolq.eval.json": {
+   "sha256": "5ec1e888260cd585f48f574e34e8224e5e76b398a3499ea370e2bccb8410ff32",
+   "size": 1120
+  },
+  "results/summary.txt": {
+   "sha256": "61a42c871484326ca76ef88afd454c3ecb10a7928adb7e2c783d4c979e5ee186",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d8c7eb10d3b058789fc8b7dbfd9f7eb65b1d0f4adca7af3372e866bf7a20f684",
+  "run_id": "2026-12-12_133759Z_twil-thinking_6239385"
+ },
+ "run": {
+  "area": "decision-primitives",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T14:18:05Z",
+  "commit": "3d006f9b",
+  "count_unit": "",
+  "date_utc": "2026-12-12T14:18:05Z",
+  "dirty": false,
+  "duration_s": 1500.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_141805Z_decision-primitives_3d006f9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design the new database LLM architecture (NXDB-27)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-27 decision primitives: accuracy, calibration and speed vs generation (Qwen2.5-0.5B, ARC-Easy + BoolQ)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

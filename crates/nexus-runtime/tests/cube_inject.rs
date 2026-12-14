@@ -492,3 +492,77 @@ fn batched_request_cancels_from_another_thread() {
     // The sibling submitted alongside was not touched.
     assert_eq!(sibling.wait(|_, _| true).unwrap().token_ids, want);
 }
+
+/// NTI-131: with continuous batching, a request whose client has gone (the waiting thread's `request_cancel` probe
+/// says so) ends even while no token reaches its caller: queued behind a full running set it leaves the queue
+/// (`withdrawn`, finish reason "cancelled", nothing generated) and never takes a slot; running, it stops at its
+/// next step boundary. A request whose client is still there is not touched.
+#[test]
+fn batched_request_stops_when_its_client_is_gone() {
+    let scratch = Scratch::new("gone");
+    let src = scratch.path().join("dense.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let path = scratch.path().join("dense.nexus");
+    compile_gguf(&src, &path, &opts()).unwrap();
+    let engine = std::sync::Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+    engine
+        .enable_batching(BatchingConfig {
+            enabled: true,
+            max_running: 1,
+            ..BatchingConfig::default()
+        })
+        .unwrap();
+    // A long request holds the only running slot.
+    let blocker = engine.submit_batched(vec![4, 9, 3], &params(4000)).unwrap();
+    let stop_blocker = blocker.canceller();
+    // Its reader is slow, so the scheduler paces it (LAT-23) and it keeps the slot while the probe is looked at.
+    let blocker_thread = std::thread::spawn(move || {
+        blocker
+            .wait(|_, _| {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                true
+            })
+            .unwrap()
+    });
+    // Queued behind it; its client has gone (the probe is set on the thread that waits, as the server does).
+    let queued = engine.submit_batched(vec![5, 1, 9], &params(8)).unwrap();
+    let r = {
+        let _gone = nexus_runtime::request_cancel::CancelGuard::set(|| true);
+        // The caller's own callback never says stop: only the probe can end it.
+        queued.wait(|_, _| true).unwrap()
+    };
+    assert_eq!(r.finish_reason, "cancelled");
+    assert_eq!(r.generated_tokens, 0);
+    let withdrawn = engine
+        .batching_stats()
+        .unwrap()
+        .withdrawn
+        .load(Ordering::Relaxed);
+    // The blocker, whose client is still there, kept running and ends only on its own cancel (or its own end of
+    // text: the synthetic model may stop early, and then the queued request was admitted and stopped at its first
+    // step boundary instead of being withdrawn; both ways it generated nothing).
+    stop_blocker.cancel();
+    let b = blocker_thread.join().unwrap();
+    assert!(b.generated_tokens > 0);
+    if b.finish_reason == "cancelled" {
+        assert_eq!(withdrawn, 1);
+    }
+    // A running request whose client goes ends at its next step boundary, far short of its budget.
+    let running = engine.submit_batched(vec![4, 9, 3], &params(4000)).unwrap();
+    let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let probe_flag = std::sync::Arc::clone(&flag);
+    let _gone =
+        nexus_runtime::request_cancel::CancelGuard::set(move || probe_flag.load(Ordering::Relaxed));
+    let mut seen = 0usize;
+    let r = running
+        .wait(|_, _| {
+            seen += 1;
+            if seen == 2 {
+                flag.store(true, Ordering::Relaxed);
+            }
+            true
+        })
+        .unwrap();
+    assert_eq!(r.finish_reason, "cancelled");
+    assert!(r.generated_tokens < 4000, "{}", r.generated_tokens);
+}

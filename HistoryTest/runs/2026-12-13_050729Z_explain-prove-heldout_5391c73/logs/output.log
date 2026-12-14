@@ -1,0 +1,9 @@
+nexus explain: proving the marks: your test command runs once per mutant, this takes a while
+nexus explain: 50 changed symbols: 13 checked, 30 reached, 4 assumed, 3 unexplained
+crates rc=0
+nexus explain: proving the marks: your test command runs once per mutant, this takes a while
+nexus explain: 50 changed symbols: 13 checked, 30 reached, 4 assumed, 3 unexplained
+desktop rc=0
+clone clean
+crates [{'mark': 'checked', 'run': 4, 'caught': 4}, {'mark': 'reached', 'run': 21, 'caught': 21}, {'mark': 'assumed', 'run': 2, 'caught': 2}, {'mark': 'unexplained', 'run': 0, 'caught': 0}] 100.0
+desktop [{'mark': 'checked', 'run': 3, 'caught': 3}, {'mark': 'reached', 'run': 1, 'caught': 1}, {'mark': 'assumed', 'run': 0, 'caught': 0}, {'mark': 'unexplained', 'run': 0, 'caught': 0}] 100.0

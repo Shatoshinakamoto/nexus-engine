@@ -1,0 +1,1 @@
+python3 scripts/research/nti107_notebook_gate.py --catdb target/release/nexus-catdb --docconv target/release/nexus-docconv --model qwen2.5-7b-instruct-q4_k_m --endpoint http://127.0.0.1:PORT --work DIR --out OUT.json

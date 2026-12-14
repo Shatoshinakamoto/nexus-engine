@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "42735312e82b5bf2a21a1291a70b69cec5ae6452124de4af86473e8f25864617",
+   "size": 2060
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bab7f630981259c819371695683634d2fad8513e21f7b1d52eb664c2c7242fb2",
+   "size": 125
+  },
+  "logs/root-lock.txt": {
+   "sha256": "fb9ed2b4b17705c443d0d9b5c32d5632e7cee82f26aadfacf3da0b52d79436dd",
+   "size": 336
+  },
+  "results/new-packages.txt": {
+   "sha256": "88d182417534d522e86163bd7512f91c0e0a94d5dd5edc40eed7f000ad4db0c7",
+   "size": 203
+  },
+  "results/summary.txt": {
+   "sha256": "6084aa467a6986604dc9343b60929b050c61b913e9e5501d8536f5bd86df3b96",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8d88a3adb8713ce270e0c1888251425d06fd3e88b7927fd16f925db5cd689139",
+  "run_id": "2026-12-12_233514Z_pq-tls_607ec5c"
+ },
+ "run": {
+  "area": "pq-tls",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T23:35:22Z",
+  "commit": "607ec5c6",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:35:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_233522Z_pq-tls_607ec5c",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Add post-quantum signatures to NEXUS (NTI-91, NTI-92)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OSV.dev check of the root Cargo.lock after NTI-92 (aws-lc-rs added)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

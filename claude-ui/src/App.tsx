@@ -16,10 +16,12 @@ import { CommandPalette } from "./layout/CommandPalette";
 import { NAV } from "./layout/nav";
 import { Shell } from "./layout/Shell";
 import { HomeView } from "./views/Home";
+import { P2pWorkspace } from "./p2p/P2pWorkspace";
 import { HubStrip } from "./layout/HubStrip";
 import { Skeleton } from "./components/ui";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import type { ThemePref } from "./bridge/types";
+import { isAddMcpLink } from "./lib/deepLink";
 
 // Views other than Home load on first use, so the window paints quickly and help pages (bundled docs) and the
 // runtime fixtures are only parsed when needed.
@@ -35,6 +37,8 @@ const RouterView = lazy(() => import("./views/Router").then((m) => ({ default: m
 const Router9View = lazy(() => import("./views/Router9").then((m) => ({ default: m.Router9View })));
 const SwarmView = lazy(() => import("./views/Swarm").then((m) => ({ default: m.SwarmView })));
 const FourthModeView = lazy(() => import("./views/FourthMode").then((m) => ({ default: m.FourthModeView })));
+// ARTEX agent-security panel (ARX-10, 2026-12-12); remove this line and the `artex` VIEWS entry to drop the feature.
+const ArtexView = lazy(() => import("./views/Artex").then((m) => ({ default: m.ArtexView })));
 const ResearchView = lazy(() => import("./views/Research").then((m) => ({ default: m.ResearchView })));
 const StudioView = lazy(() => import("./views/Studio").then((m) => ({ default: m.StudioView })));
 const ConnectionsView = lazy(() => import("./views/Connections").then((m) => ({ default: m.ConnectionsView })));
@@ -68,6 +72,7 @@ const VIEWS: Record<ViewId, ComponentType> = {
   studio: StudioView,
   develop: DevelopView,
   ide: IdeView,
+  artex: ArtexView,
 };
 
 function useTheme() {
@@ -93,6 +98,7 @@ function useTheme() {
 export function App() {
   const bridge = useBridge();
   const view = useApp((s) => s.view);
+  const workspace = useApp((s) => s.workspace);
   const setupDone = useApp((s) => s.config?.setupDone);
   const setupOpen = useApp((s) => s.setupOpen);
   useTheme();
@@ -126,6 +132,14 @@ export function App() {
         case "navigate":
           // SECURITY: only known view ids are accepted from the shell (allow-list).
           if (NAV.some((n) => n.id === e.view)) navigate(e.view as ViewId);
+          break;
+        case "link":
+          // NTI-96: a clicked "Add to NEXUS" link opens the review card in Connections; nothing is saved here
+          // (the card reads it through localMcp.fromLink and Save still asks natively, NTI-37).
+          if (isAddMcpLink(e.kind, e.link)) {
+            setState({ pendingLink: e.link });
+            navigate("connections");
+          }
           break;
       }
     });
@@ -184,12 +198,19 @@ export function App() {
     <>
       <Shell onNewChat={onNewChat}>
         {/* SECURITY: a crashing view shows a short message instead of a blank window (CWE-209, availability). */}
-        <ErrorBoundary key={view}>
-          {/* App-wide hubs (plan QAH-8): related views show one strip of sub-panel tabs. */}
-          <HubStrip view={view} />
-          <Suspense fallback={<Skeleton lines={6} />}>
-            <View />
-          </Suspense>
+        <ErrorBoundary key={workspace === "p2p" ? "p2p" : view}>
+          {workspace === "p2p" ? (
+            // X5 option A: the P2P-AI Network workspace (its own menu, 15 pages) replaces the NEXUS view.
+            <P2pWorkspace />
+          ) : (
+            <>
+              {/* App-wide hubs (plan QAH-8): related views show one strip of sub-panel tabs. */}
+              <HubStrip view={view} />
+              <Suspense fallback={<Skeleton lines={6} />}>
+                <View />
+              </Suspense>
+            </>
+          )}
         </ErrorBoundary>
       </Shell>
       <CommandPalette onNewChat={onNewChat} onTheme={onTheme} />

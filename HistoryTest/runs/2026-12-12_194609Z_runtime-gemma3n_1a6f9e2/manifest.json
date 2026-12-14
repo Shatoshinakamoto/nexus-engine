@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eb48e45522e8e87124b1dae18dcbf87ec310d7c2ba74e7eeeb1f7d5bd670254b",
+   "size": 1779
+  },
+  "command.txt": {
+   "sha256": "5158a86a5a974400318544f2f6ce2129092e1b8de43b42202211477997975a28",
+   "size": 339
+  },
+  "environment.md": {
+   "sha256": "e29df87fb4e71b73a0beda093abfda499dd2ed764e6b02a1d46222b70037f398",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "1a6995e9379137d11560c71421a89f0e2e4ad25a396664dbad5d449d643da14b",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "124d0ce93c17e42b900e3bcf434e23f21f6aa39577d0f99806a112dc19185790",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "39dfce0fe118a5374253261cbf05f3c11a875e711e2e1dd4f726daa3ffd1f9a7",
+  "run_id": "2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2"
+ },
+ "run": {
+  "area": "runtime-gemma3n",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1a6f9e293b4d059412c88dcc9cc8810a1d9baa2d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T19:46:09Z",
+  "dirty": true,
+  "duration_s": 348.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_194609Z_runtime-gemma3n_1a6f9e2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-21b Gemma 3n audio thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-21b Gemma 3n text graph re-check after the SentencePiece tokenizer fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,134 @@
+{
+ "errors": 300,
+ "lessons": 124,
+ "labels": 101,
+ "exact_merged": 176,
+ "exact_shape_mixing_labels": 11,
+ "current": {
+  "hints": 373,
+  "precision": 0.064,
+  "pair_recall": 0.273,
+  "queries_with_a_match": 32,
+  "query_recall": 0.562
+ },
+ "one_slot_only": {
+  "hints": 100,
+  "precision": 0.2,
+  "pair_recall": 0.227,
+  "queries_with_a_match": 32,
+  "query_recall": 0.438
+ },
+ "jaccard_05": {
+  "hints": 273,
+  "precision": 0.015,
+  "pair_recall": 0.045,
+  "queries_with_a_match": 32,
+  "query_recall": 0.125
+ },
+ "jaccard_06": {
+  "hints": 64,
+  "precision": 0.062,
+  "pair_recall": 0.045,
+  "queries_with_a_match": 32,
+  "query_recall": 0.125
+ },
+ "jaccard_07": {
+  "hints": 24,
+  "precision": 0.0,
+  "pair_recall": 0.0,
+  "queries_with_a_match": 32,
+  "query_recall": 0.0
+ },
+ "wrong": [
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "env:no-sandbox"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "test:hebbian_fast_weights_versus_lora"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "test:models::tests::formats_and_roots"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "test:real_moe_model_gate_table"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "test:an_engine_in_use_is_never_a_victim_and_unload_releases"
+  },
+  {
+   "how": "jaccard",
+   "sim": 0.77,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "test:serving_batching::tight_kv_budget_preempts_and_still_matches_serial"
+  },
+  {
+   "how": "jaccard",
+   "sim": 0.56,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "test:cap427_energy_per_verified_task"
+  },
+  {
+   "how": "jaccard",
+   "sim": 0.56,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "env:file-in-use"
+  },
+  {
+   "how": "jaccard",
+   "sim": 0.56,
+   "a": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm",
+   "b": "env:permission"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:hebbian_fast_weights_versus_lora",
+   "b": "test:two_nodes_exchange_verify_merge_and_share_over_the_swarm"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:hebbian_fast_weights_versus_lora",
+   "b": "env:no-sandbox"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:hebbian_fast_weights_versus_lora",
+   "b": "test:models::tests::formats_and_roots"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:hebbian_fast_weights_versus_lora",
+   "b": "test:real_moe_model_gate_table"
+  },
+  {
+   "how": "one_slot",
+   "sim": 0.92,
+   "a": "test:hebbian_fast_weights_versus_lora",
+   "b": "test:an_engine_in_use_is_never_a_victim_and_unload_releases"
+  },
+  {
+   "how": "jaccard",
+   "sim": 0.77,
+   "a": "test:hebbian_fast_weights_versus_lora",
+   "b": "test:serving_batching::tight_kv_budget_preempts_and_still_matches_serial"
+  }
+ ]
+}

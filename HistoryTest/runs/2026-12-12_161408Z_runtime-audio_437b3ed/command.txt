@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib -- audio tokenizer vision && cargo test --release -p nexus-ollama --lib

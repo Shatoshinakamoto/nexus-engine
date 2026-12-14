@@ -1,0 +1,22 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running unittests src/lib.rs (target/debug/deps/nexus_swarm-556b3d70b235f16f)
+
+running 4 tests
+test fit_route::tests::bad_fit_is_refused_when_building_and_reading ... ok
+test fit_route::tests::summary_file_loads_and_narrows_to_listed_swarms ... ok
+test fit_route::tests::fit_round_trips_through_a_signed_advert ... ok
+test fit_route::tests::heavy_goes_fastest_light_goes_cheapest_unknown_last ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running tests/manager_lab.rs (target/debug/deps/manager_lab-16be588856816160)
+
+running 4 tests
+test a_manager_without_peers_says_so ... ok
+test advert_carries_fit_facts_only_when_switched_on ... ok
+test rendezvous_introduces_managers_and_the_disk_cap_holds ... ok
+test three_managers_share_over_the_lan_and_leave ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.74s
+

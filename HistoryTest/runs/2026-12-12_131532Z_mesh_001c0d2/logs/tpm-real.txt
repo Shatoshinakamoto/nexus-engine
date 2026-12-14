@@ -1,0 +1,34 @@
+first open:
+error: tpm_rsa3072_unsupported
+exit 1
+files: identity.pk8, nexus-mesh.toml
+Get-Item: A:\nexus-tests\pcpass-e79c9bb\tpm.ps1:18
+Line |
+  18 |  … in ', '); "sealed blob bytes: $((Get-Item "$d\master.key.tpm").Length …
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'A:\nexus-tests\pcpass-e79c9bb\tpm-node\master.key.tpm' because it does not exist.
+
+sealed blob bytes: 0; clear master.key present: False
+Get-FileHash: A:\nexus-tests\pcpass-e79c9bb\tpm.ps1:18
+Line |
+  18 |  … t-Path "$d\master.key")"; $h1=(Get-FileHash "$d\master.key.tpm").Hash
+     |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'A:\nexus-tests\pcpass-e79c9bb\tpm-node\master.key.tpm' because it does not exist.
+
+second open:
+error: tpm_rsa3072_unsupported
+exit 1
+Get-FileHash: A:\nexus-tests\pcpass-e79c9bb\tpm.ps1:19
+Line |
+  19 |  …  "blob unchanged: $($h1 -eq (Get-FileHash "$d\master.key.tpm").Hash)"
+     |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'A:\nexus-tests\pcpass-e79c9bb\tpm-node\master.key.tpm' because it does not exist.
+
+blob unchanged: True
+test key left behind: False
+MethodInvocationException: A:\nexus-tests\pcpass-e79c9bb\tpm.ps1:20
+Line |
+  20 |   $k=[System.Security.Cryptography.CngKey]::Open($name,$prov); "TPM ke …
+     |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Exception calling "Open" with "2" argument(s): "Keyset does not exist"
+

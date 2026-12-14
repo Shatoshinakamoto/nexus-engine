@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "34b61ad76a102ec5a78615139d898df7802253e5e13fc1339a5cc4560ae72747",
+   "size": 1923
+  },
+  "command.txt": {
+   "sha256": "41155feb30638dab874ab87b457dd20c1db0f7ba9371434721aaeb5c480a7f55",
+   "size": 195
+  },
+  "environment.md": {
+   "sha256": "69592827faef6255efb93afda885bc9aa2a91199bf8ad66ff2d8f882921da61b",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "8426c60f75758dd793cf7c1df6b53ccefd944a1b23d0fa2edd6d1d4856c446ec",
+   "size": 4490
+  },
+  "results/summary.txt": {
+   "sha256": "b9013294d81f329edb67a8a190d851f9fdf0cf7cac6db70047894d6486dcc171",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42ffcdf7a0ba3ef47ca59c283003ddd5361c89dfac86450db9da29c273be5499",
+  "run_id": "2026-12-12_133904Z_runtime-llamafile-real_9bd34dd"
+ },
+ "run": {
+  "area": "runtime-lora",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "522b63f0372223ab7f76cd29c0fe5416544e2e37",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T14:09:50Z",
+  "dirty": false,
+  "duration_s": 20.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_140950Z_runtime-lora_522b63f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c for i in 1 2 3 4 5 6 7 8; do cargo test --release -q -p nexus-runtime --test cube_inject 2>&1 | grep "test result"; done; cargo test --release -q -p nexus-runtime --lib -- batch serving 2>&1 | grep "test result: ok. [1-9]"

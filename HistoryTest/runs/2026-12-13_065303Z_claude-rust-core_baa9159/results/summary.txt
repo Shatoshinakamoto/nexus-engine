@@ -1,0 +1,11 @@
+id: 2026-12-13_065303Z_claude-rust-core_baa9159
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 558
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 38.8
+commit: baa91599
+machine: cloud

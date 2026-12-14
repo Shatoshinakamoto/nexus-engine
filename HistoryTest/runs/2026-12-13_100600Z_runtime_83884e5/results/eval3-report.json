@@ -1,0 +1,3047 @@
+{
+ "model": "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+ "items": 100,
+ "budget_tokens": 1024,
+ "max_tokens": 48,
+ "free_form": false,
+ "summary": {
+  "none": {
+   "items": 100,
+   "accuracy": 0.52,
+   "answered": 100,
+   "http_errors": 0,
+   "cites_any": 0,
+   "seconds_p50": 1.63,
+   "prompt_tokens_mean": 71.6
+  },
+  "catdb": {
+   "items": 100,
+   "accuracy": 0.57,
+   "answered": 97,
+   "http_errors": 3,
+   "cites_any": 0,
+   "seconds_p50": 25.46,
+   "prompt_tokens_mean": 806.3
+  },
+  "nxdb": {
+   "items": 100,
+   "accuracy": 0.94,
+   "answered": 100,
+   "http_errors": 0,
+   "cites_any": 0,
+   "seconds_p50": 36.81,
+   "prompt_tokens_mean": 1226.1,
+   "with_context": 100,
+   "gold_in_context": 94,
+   "cites_valid": 0,
+   "cites_gold": 0,
+   "compose_ms_p50": 80.07,
+   "turns_with_passages_left_out": 12
+  }
+ },
+ "per_item": {
+  "none": [
+   {
+    "id": "fact-00000",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00001",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00002",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 82,
+    "cites": false
+   },
+   {
+    "id": "fact-00003",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00004",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 66,
+    "cites": false
+   },
+   {
+    "id": "fact-00005",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00006",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 75,
+    "cites": false
+   },
+   {
+    "id": "fact-00007",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 72,
+    "cites": false
+   },
+   {
+    "id": "fact-00008",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 74,
+    "cites": false
+   },
+   {
+    "id": "fact-00009",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00010",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00011",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00012",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00013",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00014",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00015",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00016",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00017",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00018",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00019",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00020",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00021",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00022",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00023",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00024",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00025",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00026",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 67,
+    "cites": false
+   },
+   {
+    "id": "fact-00027",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00028",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00029",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00030",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 75,
+    "cites": false
+   },
+   {
+    "id": "fact-00031",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00032",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 74,
+    "cites": false
+   },
+   {
+    "id": "fact-00033",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 74,
+    "cites": false
+   },
+   {
+    "id": "fact-00034",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 76,
+    "cites": false
+   },
+   {
+    "id": "fact-00035",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 84,
+    "cites": false
+   },
+   {
+    "id": "fact-00036",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00037",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 67,
+    "cites": false
+   },
+   {
+    "id": "fact-00038",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00039",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00040",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00041",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00042",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00043",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 72,
+    "cites": false
+   },
+   {
+    "id": "fact-00044",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00045",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 74,
+    "cites": false
+   },
+   {
+    "id": "fact-00046",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00047",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 79,
+    "cites": false
+   },
+   {
+    "id": "fact-00048",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 78,
+    "cites": false
+   },
+   {
+    "id": "fact-00049",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 66,
+    "cites": false
+   },
+   {
+    "id": "fact-00050",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00051",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00052",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00053",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00054",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00055",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 75,
+    "cites": false
+   },
+   {
+    "id": "fact-00056",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00057",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 67,
+    "cites": false
+   },
+   {
+    "id": "fact-00058",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00059",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00060",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00061",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00062",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00063",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00064",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00065",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 72,
+    "cites": false
+   },
+   {
+    "id": "fact-00066",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 67,
+    "cites": false
+   },
+   {
+    "id": "fact-00067",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00068",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00069",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 66,
+    "cites": false
+   },
+   {
+    "id": "fact-00070",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 81,
+    "cites": false
+   },
+   {
+    "id": "fact-00071",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 76,
+    "cites": false
+   },
+   {
+    "id": "fact-00072",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 76,
+    "cites": false
+   },
+   {
+    "id": "fact-00073",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00074",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 70,
+    "cites": false
+   },
+   {
+    "id": "fact-00075",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00076",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 78,
+    "cites": false
+   },
+   {
+    "id": "fact-00077",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 79,
+    "cites": false
+   },
+   {
+    "id": "fact-00078",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00079",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 72,
+    "cites": false
+   },
+   {
+    "id": "fact-00080",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00081",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 74,
+    "cites": false
+   },
+   {
+    "id": "fact-00082",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00083",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00084",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00085",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00086",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00087",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00088",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00089",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 76,
+    "cites": false
+   },
+   {
+    "id": "fact-00090",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 74,
+    "cites": false
+   },
+   {
+    "id": "fact-00091",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00092",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00093",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 75,
+    "cites": false
+   },
+   {
+    "id": "fact-00094",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 68,
+    "cites": false
+   },
+   {
+    "id": "fact-00095",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 69,
+    "cites": false
+   },
+   {
+    "id": "fact-00096",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 75,
+    "cites": false
+   },
+   {
+    "id": "fact-00097",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 71,
+    "cites": false
+   },
+   {
+    "id": "fact-00098",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 73,
+    "cites": false
+   },
+   {
+    "id": "fact-00099",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 83,
+    "cites": false
+   }
+  ],
+  "catdb": [
+   {
+    "id": "fact-00000",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1018,
+    "cites": false
+   },
+   {
+    "id": "fact-00001",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 941,
+    "cites": false
+   },
+   {
+    "id": "fact-00002",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 929,
+    "cites": false
+   },
+   {
+    "id": "fact-00003",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 775,
+    "cites": false
+   },
+   {
+    "id": "fact-00004",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 941,
+    "cites": false
+   },
+   {
+    "id": "fact-00005",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1131,
+    "cites": false
+   },
+   {
+    "id": "fact-00006",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1017,
+    "cites": false
+   },
+   {
+    "id": "fact-00007",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 628,
+    "cites": false
+   },
+   {
+    "id": "fact-00008",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1194,
+    "cites": false
+   },
+   {
+    "id": "fact-00009",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 908,
+    "cites": false
+   },
+   {
+    "id": "fact-00010",
+    "http": 400,
+    "ok": false,
+    "answered": false,
+    "error": "Security violation: content-blocked:ms-child-safety-block:child-safety-prompt"
+   },
+   {
+    "id": "fact-00011",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 631,
+    "cites": false
+   },
+   {
+    "id": "fact-00012",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 824,
+    "cites": false
+   },
+   {
+    "id": "fact-00013",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 769,
+    "cites": false
+   },
+   {
+    "id": "fact-00014",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1147,
+    "cites": false
+   },
+   {
+    "id": "fact-00015",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1063,
+    "cites": false
+   },
+   {
+    "id": "fact-00016",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1089,
+    "cites": false
+   },
+   {
+    "id": "fact-00017",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 694,
+    "cites": false
+   },
+   {
+    "id": "fact-00018",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 808,
+    "cites": false
+   },
+   {
+    "id": "fact-00019",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 410,
+    "cites": false
+   },
+   {
+    "id": "fact-00020",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1041,
+    "cites": false
+   },
+   {
+    "id": "fact-00021",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 504,
+    "cites": false
+   },
+   {
+    "id": "fact-00022",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 747,
+    "cites": false
+   },
+   {
+    "id": "fact-00023",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 441,
+    "cites": false
+   },
+   {
+    "id": "fact-00024",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 467,
+    "cites": false
+   },
+   {
+    "id": "fact-00025",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1085,
+    "cites": false
+   },
+   {
+    "id": "fact-00026",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 857,
+    "cites": false
+   },
+   {
+    "id": "fact-00027",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 523,
+    "cites": false
+   },
+   {
+    "id": "fact-00028",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 575,
+    "cites": false
+   },
+   {
+    "id": "fact-00029",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 975,
+    "cites": false
+   },
+   {
+    "id": "fact-00030",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 623,
+    "cites": false
+   },
+   {
+    "id": "fact-00031",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 965,
+    "cites": false
+   },
+   {
+    "id": "fact-00032",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 985,
+    "cites": false
+   },
+   {
+    "id": "fact-00033",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 687,
+    "cites": false
+   },
+   {
+    "id": "fact-00034",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 643,
+    "cites": false
+   },
+   {
+    "id": "fact-00035",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 723,
+    "cites": false
+   },
+   {
+    "id": "fact-00036",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 638,
+    "cites": false
+   },
+   {
+    "id": "fact-00037",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 790,
+    "cites": false
+   },
+   {
+    "id": "fact-00038",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 492,
+    "cites": false
+   },
+   {
+    "id": "fact-00039",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 702,
+    "cites": false
+   },
+   {
+    "id": "fact-00040",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 667,
+    "cites": false
+   },
+   {
+    "id": "fact-00041",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 822,
+    "cites": false
+   },
+   {
+    "id": "fact-00042",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 723,
+    "cites": false
+   },
+   {
+    "id": "fact-00043",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 954,
+    "cites": false
+   },
+   {
+    "id": "fact-00044",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 945,
+    "cites": false
+   },
+   {
+    "id": "fact-00045",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 634,
+    "cites": false
+   },
+   {
+    "id": "fact-00046",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 632,
+    "cites": false
+   },
+   {
+    "id": "fact-00047",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 439,
+    "cites": false
+   },
+   {
+    "id": "fact-00048",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 879,
+    "cites": false
+   },
+   {
+    "id": "fact-00049",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 876,
+    "cites": false
+   },
+   {
+    "id": "fact-00050",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1025,
+    "cites": false
+   },
+   {
+    "id": "fact-00051",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 862,
+    "cites": false
+   },
+   {
+    "id": "fact-00052",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 710,
+    "cites": false
+   },
+   {
+    "id": "fact-00053",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 847,
+    "cites": false
+   },
+   {
+    "id": "fact-00054",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 992,
+    "cites": false
+   },
+   {
+    "id": "fact-00055",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 450,
+    "cites": false
+   },
+   {
+    "id": "fact-00056",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1130,
+    "cites": false
+   },
+   {
+    "id": "fact-00057",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 960,
+    "cites": false
+   },
+   {
+    "id": "fact-00058",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 720,
+    "cites": false
+   },
+   {
+    "id": "fact-00059",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 815,
+    "cites": false
+   },
+   {
+    "id": "fact-00060",
+    "http": 400,
+    "ok": false,
+    "answered": false,
+    "error": "Security violation: content-blocked:ms-child-safety-block:child-safety-prompt"
+   },
+   {
+    "id": "fact-00061",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 891,
+    "cites": false
+   },
+   {
+    "id": "fact-00062",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 754,
+    "cites": false
+   },
+   {
+    "id": "fact-00063",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1007,
+    "cites": false
+   },
+   {
+    "id": "fact-00064",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 997,
+    "cites": false
+   },
+   {
+    "id": "fact-00065",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 869,
+    "cites": false
+   },
+   {
+    "id": "fact-00066",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 419,
+    "cites": false
+   },
+   {
+    "id": "fact-00067",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 549,
+    "cites": false
+   },
+   {
+    "id": "fact-00068",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 605,
+    "cites": false
+   },
+   {
+    "id": "fact-00069",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 663,
+    "cites": false
+   },
+   {
+    "id": "fact-00070",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 906,
+    "cites": false
+   },
+   {
+    "id": "fact-00071",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1157,
+    "cites": false
+   },
+   {
+    "id": "fact-00072",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1192,
+    "cites": false
+   },
+   {
+    "id": "fact-00073",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 839,
+    "cites": false
+   },
+   {
+    "id": "fact-00074",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 933,
+    "cites": false
+   },
+   {
+    "id": "fact-00075",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 460,
+    "cites": false
+   },
+   {
+    "id": "fact-00076",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 888,
+    "cites": false
+   },
+   {
+    "id": "fact-00077",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 799,
+    "cites": false
+   },
+   {
+    "id": "fact-00078",
+    "http": 400,
+    "ok": false,
+    "answered": false,
+    "error": "Security violation: content-blocked:ms-child-safety-block:child-safety-prompt"
+   },
+   {
+    "id": "fact-00079",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 721,
+    "cites": false
+   },
+   {
+    "id": "fact-00080",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1100,
+    "cites": false
+   },
+   {
+    "id": "fact-00081",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 803,
+    "cites": false
+   },
+   {
+    "id": "fact-00082",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1110,
+    "cites": false
+   },
+   {
+    "id": "fact-00083",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1114,
+    "cites": false
+   },
+   {
+    "id": "fact-00084",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 599,
+    "cites": false
+   },
+   {
+    "id": "fact-00085",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 641,
+    "cites": false
+   },
+   {
+    "id": "fact-00086",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1032,
+    "cites": false
+   },
+   {
+    "id": "fact-00087",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 732,
+    "cites": false
+   },
+   {
+    "id": "fact-00088",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 684,
+    "cites": false
+   },
+   {
+    "id": "fact-00089",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 841,
+    "cites": false
+   },
+   {
+    "id": "fact-00090",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1142,
+    "cites": false
+   },
+   {
+    "id": "fact-00091",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 918,
+    "cites": false
+   },
+   {
+    "id": "fact-00092",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1135,
+    "cites": false
+   },
+   {
+    "id": "fact-00093",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 935,
+    "cites": false
+   },
+   {
+    "id": "fact-00094",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 749,
+    "cites": false
+   },
+   {
+    "id": "fact-00095",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 696,
+    "cites": false
+   },
+   {
+    "id": "fact-00096",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1088,
+    "cites": false
+   },
+   {
+    "id": "fact-00097",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1107,
+    "cites": false
+   },
+   {
+    "id": "fact-00098",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1125,
+    "cites": false
+   },
+   {
+    "id": "fact-00099",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 968,
+    "cites": false
+   }
+  ],
+  "nxdb": [
+   {
+    "id": "fact-00000",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1323,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 94.910167,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00001",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1058,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 62.115564,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00002",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1265,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 209.794948,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00003",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1277,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 76.95531,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00004",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1123,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 174.091375,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00005",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1187,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 80.780205,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00006",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1169,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 104.720079,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00007",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1307,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 62.263728,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00008",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1291,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 82.750754,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00009",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1335,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 57.328442,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00010",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1210,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 68.497973,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00011",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 465,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 58.616848,
+    "left_out_by_gate": 7
+   },
+   {
+    "id": "fact-00012",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1329,
+    "cites": false,
+    "context": true,
+    "gold_in_context": false,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 106.247132,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00013",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1196,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 66.52129699999999,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00014",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1265,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 87.697925,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00015",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1011,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 89.070308,
+    "left_out_by_gate": 3
+   },
+   {
+    "id": "fact-00016",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1296,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 52.021432,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00017",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1295,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 164.500802,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00018",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1181,
+    "cites": false,
+    "context": true,
+    "gold_in_context": false,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 230.653249,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00019",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 947,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 69.37786799999999,
+    "left_out_by_gate": 3
+   },
+   {
+    "id": "fact-00020",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1297,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 84.071755,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00021",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1180,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 104.613478,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00022",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 729,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 139.491093,
+    "left_out_by_gate": 4
+   },
+   {
+    "id": "fact-00023",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1431,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 61.157912,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00024",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1534,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 59.649735,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00025",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1265,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 263.798403,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00026",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1369,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 102.311702,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00027",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1374,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 58.95543,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00028",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 900,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 91.865439,
+    "left_out_by_gate": 2
+   },
+   {
+    "id": "fact-00029",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1279,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 104.259196,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00030",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 512,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 63.593519,
+    "left_out_by_gate": 8
+   },
+   {
+    "id": "fact-00031",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1279,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 55.232533,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00032",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1004,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 79.59455799999999,
+    "left_out_by_gate": 3
+   },
+   {
+    "id": "fact-00033",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1228,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 114.607364,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00034",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1204,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 78.484078,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00035",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1276,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 97.455758,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00036",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1184,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 58.872287,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00037",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1248,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 238.201763,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00038",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1291,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 60.261103000000006,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00039",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1326,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 231.932518,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00040",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1028,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 221.432559,
+    "left_out_by_gate": 3
+   },
+   {
+    "id": "fact-00041",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1406,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 62.008787000000005,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00042",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1217,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 66.84277,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00043",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1182,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 70.447749,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00044",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1592,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 67.80381000000001,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00045",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 374,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 66.02114200000001,
+    "left_out_by_gate": 6
+   },
+   {
+    "id": "fact-00046",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1353,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 51.854181,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00047",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1337,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 74.00721,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00048",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1350,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 75.858861,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00049",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1098,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 176.660972,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00050",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1339,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 75.13708500000001,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00051",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1233,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 72.207401,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00052",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1408,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 87.19283899999999,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00053",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1433,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 76.522248,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00054",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1278,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 131.468835,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00055",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1319,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 58.545105,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00056",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1362,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 99.189436,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00057",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1325,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 85.491209,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00058",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1412,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 77.816435,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00059",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1270,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 111.223158,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00060",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1197,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 101.381598,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00061",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1252,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 80.536697,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00062",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1086,
+    "cites": false,
+    "context": true,
+    "gold_in_context": false,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 261.627675,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00063",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1205,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 59.804979,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00064",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1158,
+    "cites": false,
+    "context": true,
+    "gold_in_context": false,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 77.121178,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00065",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1134,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 66.525719,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00066",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1484,
+    "cites": false,
+    "context": true,
+    "gold_in_context": false,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 134.03126,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00067",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1112,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 83.12207500000001,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00068",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1253,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 55.127195,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00069",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1378,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 88.031871,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00070",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1356,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 76.16717000000001,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00071",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1234,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 99.753954,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00072",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1259,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 69.36711299999999,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00073",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1452,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 96.861705,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00074",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1314,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 77.591577,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00075",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1219,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 84.600126,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00076",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1438,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 74.590509,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00077",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1243,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 74.60522399999999,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00078",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1245,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 101.356504,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00079",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1349,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 74.60415300000001,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00080",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 729,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 110.839937,
+    "left_out_by_gate": 5
+   },
+   {
+    "id": "fact-00081",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1641,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 75.372553,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00082",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1309,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 76.752146,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00083",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1246,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 137.463403,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00084",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1359,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 71.569197,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00085",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 452,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 72.923973,
+    "left_out_by_gate": 4
+   },
+   {
+    "id": "fact-00086",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1403,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 88.148201,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00087",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1356,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 121.679757,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00088",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1212,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 81.526906,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00089",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1411,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 82.078318,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00090",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1332,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 66.196477,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00091",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1321,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 93.99197,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00092",
+    "http": 200,
+    "ok": false,
+    "answered": true,
+    "prompt_tokens": 1358,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 89.29369299999999,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00093",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 669,
+    "cites": false,
+    "context": true,
+    "gold_in_context": false,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 69.129018,
+    "left_out_by_gate": 1
+   },
+   {
+    "id": "fact-00094",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1291,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 67.61169,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00095",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1367,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 120.812986,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00096",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1352,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 70.577244,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00097",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1128,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 161.439838,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00098",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1292,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 85.035994,
+    "left_out_by_gate": 0
+   },
+   {
+    "id": "fact-00099",
+    "http": 200,
+    "ok": true,
+    "answered": true,
+    "prompt_tokens": 1260,
+    "cites": false,
+    "context": true,
+    "gold_in_context": true,
+    "cites_valid": false,
+    "cites_gold": false,
+    "compose_ms": 71.15866799999999,
+    "left_out_by_gate": 0
+   }
+  ]
+ }
+}

@@ -1,0 +1,10 @@
+forward_token: 67.8 ms
+forward_chain width 2 trail false: 139.3 ms
+forward_chain width 2 trail true: 150.2 ms
+forward_chain width 2 last logits only: 116.3 ms
+forward_chain width 3 trail false: 168.3 ms
+forward_chain width 3 trail true: 184.2 ms
+forward_chain width 3 last logits only: 128.7 ms
+forward_chain width 4 trail false: 167.9 ms
+forward_chain width 4 trail true: 190.3 ms
+forward_chain width 4 last logits only: 115.7 ms

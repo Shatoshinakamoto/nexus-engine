@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; for s in 18 7 42; do d=$(mktemp -d); target/debug/nexus-embodb journal-bench --scratch "$d" --actions 300 --seed $s; rm -rf "$d"; done

@@ -1,0 +1,876 @@
+{
+ "model": "qwen2.5-1.5b-instruct-q4_k_m",
+ "summary": {
+  "cite": {
+   "questions": 24,
+   "in_scope_correct": 14,
+   "in_scope": 20,
+   "out_of_scope_refused": 4,
+   "out_of_scope": 4,
+   "citations": 1,
+   "citations_resolved": 1,
+   "gold_source_cited": 1,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "answers_without_citation": 18
+  },
+  "verified": {
+   "questions": 24,
+   "in_scope_correct": 0,
+   "in_scope": 20,
+   "out_of_scope_refused": 4,
+   "out_of_scope": 4,
+   "citations": 1,
+   "citations_resolved": 1,
+   "gold_source_cited": 1,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "answers_without_citation": 0
+  },
+  "retrieval_gold_in_top4": 20,
+  "mean_seconds": 33.9
+ },
+ "rows": [
+  {
+   "q": "What is the largest text the remember tool accepts?",
+   "shown": [
+    "agent-memory.md#12",
+    "agent-memory.md#3",
+    "agent-memory.md#5",
+    "agent-memory.md#4"
+   ],
+   "seconds": 6.7,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The largest text the remember tool accepts is 32 KiB.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which server flag must be set before remember and rollback are offered?",
+   "shown": [
+    "agent-memory.md#2",
+    "agent-memory.md#3",
+    "agent-memory.md#5",
+    "agent-memory.md#1"
+   ],
+   "seconds": 45.9,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "To offer the `remember` and `rollback` tools, the server must be set with the flag `--allow-write`.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "What happens when the memory store reaches 50,000 versions?",
+   "shown": [
+    "agent-memory.md#5",
+    "agent-memory.md#12",
+    "agent-memory.md#2",
+    "agent-memory.md#1"
+   ],
+   "seconds": 34.6,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "When the memory store reaches 50,000 versions, it refuses (`memory_full`) instead of evicting a version a rollback may need.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which error is returned when both to_version and to_tag are given to rollback?",
+   "shown": [
+    "agent-memory.md#12",
+    "agent-memory.md#4",
+    "agent-memory.md#3",
+    "agent-memory.md#5"
+   ],
+   "seconds": 38.1,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The error returned when both to_version and to_tag are given to rollback is \"one_target_only\".",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "What is the default number of results for recall?",
+   "shown": [
+    "agent-memory.md#4",
+    "agent-memory.md#5",
+    "agent-memory.md#3",
+    "agent-memory.md#8"
+   ],
+   "seconds": 32.6,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The default number of results for recall is 10.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Where does NEXUS look for Codex sessions?",
+   "shown": [
+    "agent-transcripts.md#8",
+    "agent-transcripts.md#3",
+    "agent-transcripts.md#2",
+    "agent-transcripts.md#13"
+   ],
+   "seconds": 39.8,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "NEXUS looks for Codex sessions in `$CODEX_HOME/sessions` or `~/.codex/sessions`, `**/rollout-*.jsonl`.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Are transcript sources on or off by default?",
+   "shown": [
+    "agent-transcripts.md#5",
+    "agent-transcripts.md#7",
+    "nexus-pack.md#11",
+    "agent-transcripts.md#13"
+   ],
+   "seconds": 24.9,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "Yes, transcript sources are on by default.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "What is the size cap per transcript file?",
+   "shown": [
+    "nexus-pack.md#15",
+    "agent-transcripts.md#12",
+    "agent-transcripts.md#4",
+    "agent-transcripts.md#5"
+   ],
+   "seconds": 32.1,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The size cap per transcript file is 64 MiB.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "How many files can one transcript import read at most?",
+   "shown": [
+    "agent-transcripts.md#5",
+    "agent-transcripts.md#4",
+    "agent-transcripts.md#3",
+    "nexus-pack.md#4"
+   ],
+   "seconds": 30.5,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "One transcript import can read up to 5,000 files per import.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which agents' transcripts can be imported?",
+   "shown": [
+    "agent-transcripts.md#6",
+    "agent-transcripts.md#1",
+    "agent-transcripts.md#9",
+    "agent-memory.md#9"
+   ],
+   "seconds": 25.5,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "Agents' transcripts can be imported through the `nexus-catdb --db $DB mcp` command.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which crate does nexus-docconv use to convert documents?",
+   "shown": [
+    "document-conversion.md#7",
+    "document-conversion.md#18",
+    "document-conversion.md#2",
+    "document-conversion.md#15"
+   ],
+   "seconds": 46.4,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The crate used by nexus-docconv to convert documents is `anydoc`.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "What is the input size cap of the document conversion helper?",
+   "shown": [
+    "document-conversion.md#1",
+    "document-conversion.md#15",
+    "document-conversion.md#2",
+    "nexus-pack.md#15"
+   ],
+   "seconds": 37.7,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "Not in the sources.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "What filter does the conversion helper install before parsing?",
+   "shown": [
+    "document-conversion.md#5",
+    "document-conversion.md#9",
+    "document-conversion.md#2",
+    "document-conversion.md#1"
+   ],
+   "seconds": 47.3,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The conversion helper installs a seccomp filter before parsing.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "What happens to an answer from a helper that could still open files?",
+   "shown": [
+    "document-conversion.md#5",
+    "document-conversion.md#9",
+    "document-conversion.md#3",
+    "document-conversion.md#18"
+   ],
+   "seconds": 27.7,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The helper refuses an answer from a helper that could still open files.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "What converter id is recorded in the document notes?",
+   "shown": [
+    "document-conversion.md#3",
+    "document-conversion.md#18",
+    "document-conversion.md#15",
+    "agent-transcripts.md#6"
+   ],
+   "seconds": 40.7,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The converter id recorded in the document notes is \"nexus-html-1\".",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which tool gave the idea for nexus pack?",
+   "shown": [
+    "nexus-pack.md#1",
+    "agent-transcripts.md#2",
+    "document-conversion.md#15",
+    "agent-transcripts.md#13"
+   ],
+   "seconds": 40.6,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The idea for `nexus pack` came from Repomix (MIT).",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which nexus pack flag shrinks code files to their declarations?",
+   "shown": [
+    "nexus-pack.md#2",
+    "nexus-pack.md#12",
+    "nexus-pack.md#20",
+    "document-conversion.md#20"
+   ],
+   "seconds": 37.6,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The flag that shrinks code files to their declarations is `--signatures`.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which nexus pack flag gives exact token counts for one model?",
+   "shown": [
+    "nexus-pack.md#2",
+    "nexus-pack.md#18",
+    "nexus-pack.md#19",
+    "nexus-pack.md#1"
+   ],
+   "seconds": 31.8,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "The nexus pack flag that gives exact token counts for one model is `--tokenizer MODEL`.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which configuration file from another tool does nexus pack read?",
+   "shown": [
+    "agent-transcripts.md#2",
+    "nexus-pack.md#12",
+    "nexus-pack.md#14",
+    "document-conversion.md#20"
+   ],
+   "seconds": 40.8,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "Nexus pack reads `repomix.config.json` from another tool.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": false,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": false,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Does nexus pack read files whose names look secret?",
+   "shown": [
+    "nexus-pack.md#2",
+    "nexus-pack.md#6",
+    "agent-transcripts.md#5",
+    "nexus-pack.md#14"
+   ],
+   "seconds": 40.8,
+   "retrieved_gold": true,
+   "cite": {
+    "answer": "Yes, Nexus Pack reads files whose names look secret. [S1]",
+    "citations": 1,
+    "resolved": 1,
+    "refused": false,
+    "correct": false,
+    "gold_cited": true,
+    "cited_sentences": 1,
+    "supported_sentences": 1,
+    "resolved_to": [
+     "nexus-pack.md#2"
+    ]
+   },
+   "verified": {
+    "answer": "Yes, Nexus Pack reads files whose names look secret. [S1]",
+    "kept": 1,
+    "dropped": 0,
+    "citations": 1,
+    "resolved": 1,
+    "refused": false,
+    "correct": false,
+    "gold_cited": true,
+    "cited_sentences": 1,
+    "supported_sentences": 1,
+    "resolved_to": [
+     "nexus-pack.md#2"
+    ]
+   }
+  },
+  {
+   "q": "What GPU does nexus pack need?",
+   "shown": [
+    "nexus-pack.md#20",
+    "document-conversion.md#18",
+    "nexus-pack.md#12",
+    "nexus-pack.md#1"
+   ],
+   "seconds": 31.7,
+   "retrieved_gold": false,
+   "cite": {
+    "answer": "Not in the sources.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "How much does the Agency memory service cost per month?",
+   "shown": [
+    "agent-memory.md#13",
+    "agent-memory.md#1",
+    "agent-memory.md#9",
+    "agent-memory.md#2"
+   ],
+   "seconds": 25.6,
+   "retrieved_gold": false,
+   "cite": {
+    "answer": "Not in the sources.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Who is the chief executive of Firecrawl?",
+   "shown": [
+    "document-conversion.md#2"
+   ],
+   "seconds": 10.0,
+   "retrieved_gold": false,
+   "cite": {
+    "answer": "Not in the sources.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  },
+  {
+   "q": "Which Windows registry key stores the transcript switch?",
+   "shown": [
+    "agent-transcripts.md#5",
+    "document-conversion.md#14",
+    "document-conversion.md#9",
+    "nexus-pack.md#12"
+   ],
+   "seconds": 44.2,
+   "retrieved_gold": false,
+   "cite": {
+    "answer": "Not in the sources.",
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   },
+   "verified": {
+    "answer": "Not in the sources.",
+    "kept": 0,
+    "dropped": 1,
+    "citations": 0,
+    "resolved": 0,
+    "refused": true,
+    "correct": true,
+    "gold_cited": false,
+    "cited_sentences": 0,
+    "supported_sentences": 0,
+    "resolved_to": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b4e858b8d96ae3defa9284e7d243e861e0c28f4fa9a364f98e99fd9f9444876",
+   "size": 1846
+  },
+  "command.txt": {
+   "sha256": "93c7d1986ccd280adee686d0425ee912aef92cfe62bd5df68937d08fa4fe66ee",
+   "size": 256
+  },
+  "environment.md": {
+   "sha256": "0be9a4a2cdb3ca2d8e9e3573201d9156b542ffe8173efec4bdd5d55092306f5d",
+   "size": 219
+  },
+  "logs/output.log": {
+   "sha256": "9513b6f042be849e171506fc032284a266b15801392d0e696065825797920aa0",
+   "size": 336
+  },
+  "results/summary.txt": {
+   "sha256": "f3c452c8301a1d58a1f3e5e6d7e32f162241ba229a5b5502288f05da35c3d13f",
+   "size": 311
+  }
+ },
+ "previous": {
+  "manifest_sha256": "766365e47b60ffd218e3f9b2190c71c4d207306a67ef7a860ec3c448166827c6",
+  "run_id": "2026-12-14_042041Z_batching-cancel-nti131_30f5ce9"
+ },
+ "run": {
+  "area": "batching-cancel-nti131-before",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "30f5ce92af8bf00dfd5e65a087bcdb1e7a89627a",
+  "count_unit": "",
+  "date_utc": "2026-12-14T04:29:47Z",
+  "dirty": true,
+  "duration_s": 169.5,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-14_042947Z_batching-cancel-nti131-before_30f5ce9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-131 baseline: batching mode before the fix (main 30f5ce9 serving.rs)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

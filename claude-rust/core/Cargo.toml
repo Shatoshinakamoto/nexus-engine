@@ -24,8 +24,11 @@ path = "src/lib.rs"
 
 [dependencies]
 serde.workspace = true
+nexus-codescan.workspace = true
+nexus-redact.workspace = true
 serde_json.workspace = true
 regex.workspace = true
+yaml-rust2.workspace = true
 sha2.workspace = true
 aes-gcm.workspace = true
 pbkdf2.workspace = true
@@ -37,6 +40,8 @@ getrandom.workspace = true
 url.workspace = true
 tokio.workspace = true
 reqwest.workspace = true
+# NTI-90: post-quantum-first TLS key exchange for reqwest (see the workspace Cargo.toml).
+rustls.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
 http-body-util.workspace = true

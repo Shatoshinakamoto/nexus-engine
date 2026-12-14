@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "779fd17d403c0f060b4af13324a6300c8e52ce641b5b2ff18c4b4a72bbce7321",
+   "size": 1537
+  },
+  "command.txt": {
+   "sha256": "00fa61680c7134c8d5a43d8d698026fc50854b6169cd2ce7816452c751750c95",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "ab2efc4734ac3e1613391046d984a2b00f23b45f511b1c11d2f5a17b3c6afebe",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "c9969b78f0421193d3e184ff5b0418714f81274bf08188af0e70e10ce0d39022",
+   "size": 406
+  },
+  "results/summary.txt": {
+   "sha256": "73f554458bfecc4656c2b92f863079d2d3f578c00d92da2e2ae495f27fc5aebc",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "161fa22ea9457c92eb6f1ec782eb11b7d76928c74ef852d876ce93f13f68b3b3",
+  "run_id": "2026-12-14_045120Z_batching-cancel-nti131-unit_30f5ce9"
+ },
+ "run": {
+  "area": "ngc-study-nti130",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f709a52c54aac6237e56dfd1867b4181978b71aa",
+  "count_unit": "",
+  "date_utc": "2026-12-14T04:58:52Z",
+  "dirty": false,
+  "duration_s": 12.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-14_045852Z_ngc-study-nti130_f709a52",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-130: NGC catalog census (formats NEXUS could run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

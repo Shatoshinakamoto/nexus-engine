@@ -10,6 +10,7 @@ Source: `claude-rust/core/src/bin/nexus-develop.rs`. Build: `cargo build -p clau
 
 ```text
 nexus-develop [--nexus-data-dir=PATH] show [--project ID] [--json]
+nexus-develop [--nexus-data-dir=PATH] converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
 nexus-develop [--nexus-data-dir=PATH] act ACTION 'JSON' | -
 nexus-develop [--nexus-data-dir=PATH] mcp [--thread=ID]
 nexus-develop [--nexus-data-dir=PATH] mcp --channel=NAME
@@ -58,6 +59,8 @@ the board lives in your own data folder.
 | `work --map-chars N` | 0-32768 | 0 (off) | DEV-10, projects larger than the model's context: a "project map" of up to N characters (function/class signatures of the other source files with their first doc line, the most relevant files and lines first) goes to the planner and to each worker, so a worker can use code it does not see in full. Recommended 4000-8000. | Bounded walk (4,000 files, depth 8, 512 KiB per file), no links followed (CWE-59, CWE-400); file text is shown as data. |
 | `work --warm` | flag | off | `CWF-15`: on `nexus-runtime`, each worker keeps its KV after an answer (`nexus_linger_secs` 300) and resumes it on its next round (`nexus_resume`), so the shared prompt prefix is not prefilled again; prints `warm: N prompt tokens resumed` to stderr. Answers are the same as without it (the runtime reuses only identical prefixes). Use only with `nexus-runtime`: other OpenAI-compatible servers may refuse the extra fields. Measured -34% seconds per model call on Qwen2.5-Coder 1.5B. | Linger ids are single-use 128-bit ids issued to this client only; only a 32-hex id is kept and sent back (CWE-20). |
 | `work --whole-files` | flag | off | DEV-10 comparison switch: show every item file whole and accept only whole-file `FILE:` answers, as before delta repair. Without it, a file longer than 12 KiB is shown as an outline (its top-level `def`/`class`/`fn` lines with line numbers) plus the blocks that mention the item's words, and the worker changes it with `EDIT: <path>` blocks (`<<<<<<< SEARCH` exact lines `=======` new lines `>>>>>>> REPLACE`, at most 16 per answer); a SEARCH that matches zero or several times is refused and the reason goes back to the worker next round. | EDIT paths pass the same checks as `FILE:` writes (safe relative path, item's own files only, check files protected, no links followed, 2 MiB cap; CWE-22, CWE-59). |
+| `work --candidates N` | 1-8 | 1 (off) | ACC-1, accuracy over speed: when a round's check fails, ask up to N-1 more **sampled** answers per worker item (seed per round/item/try), apply each, run the approved check, keep the first that passes and roll the files back otherwise. Report adds `candidateCalls`, `candidateWins`. Measured on 80 LCB easy problems with Qwen2.5-Coder-1.5B: 13.75% → 42.5% pass, about 2.75x time and 3.8x tokens ([feature page](../features/accuracy-modes.md)). | Bounded (8). Each candidate runs only the approved check, same file rules as `FILE:`/`EDIT:` answers; files are snapshotted and restored byte for byte, so a failed candidate leaves nothing behind (CWE-20, CWE-22). |
+| `work --candidate-temperature T` | 0-2 | 0.8 | Sampling temperature for the extra candidates (the first answer keeps 0.2). | Clamped and sent with 3 decimals. |
 | `runner` | `--project ID --threads ID[,ID..] --endpoint URL --model NAME` | – | Background thread runner (`CWF-14`, `crate::coord_runner`): keeps 1-16 coordinator threads alive without a window. It watches the coordinator file and, only when one of its threads has unread mail, runs that thread's next turn on the model (coordination context + trust-labelled new messages). The model acts through ```` ```nexus-coord ```` JSON blocks: `reply {to, text, status?}`, `send`, `statusSet`, `queueJoin`, `queueLeave`, `release`, `renew`, `decisionAsk`, `ruleSuggest`, `memoryWrite`, `relay`. Text outside blocks goes to the coordinator as a note. Threads without a role get a worker role. Prints `{"turns", "modelCalls"}` at the end. | Each block is applied as `Who::Model{thread}`: no speaking for other threads, no person-only actions (rules, directives, resources, settings, decision answers), store send limits apply. Allow-list first (CWE-20); 8 blocks per answer, 6 turns per thread per minute (CWE-400). Runs no commands. Endpoint and key rules as for `work`. |
 | `runner --max-turns N` | whole number | 0 (forever) | Stop after N turns in total. | – |
 | `runner --once` | flag | off | One pass over the threads' unread mail, then exit (for scripts and cron-free tests). | – |
@@ -148,6 +151,38 @@ nexus-develop audit links --kind=latency
 nexus-develop audit gitignore --root="$PWD" && nexus-develop audit gitignore --root="$PWD" --write
 ```
 
+## `converge`: compare the code with the plan (NTI-82)
+
+Added 2026-12-13 (plan [`NTI-82`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), feature page
+[Converge](../features/develop-converge.md)). Compares the folder with the acceptance lines (`file:`, `symbol:`,
+`test:`, `text:`, `check:`) of the project's plan, todo, goal and roadmap items and, unless `--dry-run`, adds one
+`Left: <title>` triage item for each item that is not built yet. Runs **as the person**.
+
+| Item | Argument | Default | What it does | Security notes |
+|---|---|---|---|---|
+| `--project ID` | `pj_` + 16 hex (required) | – | The board project whose items are checked. | Id format checked before the board is read; exit 2 otherwise. |
+| `--folder DIR` | existing folder (required) | – | The project's code. Resolved once (`canonicalize`) and must be a directory. | Read only: no command, build or test runs (CWE-78); links not followed, secret files skipped, reads stay inside (CWE-59, CWE-22); 100,000 names, 1 MiB per file, 48 MiB in total (CWE-400). |
+| `--dry-run` | flag | off | Report only; the board is not written (same revision after). | – |
+| `--require-failing-test` | flag | off | For a left item with no `test:` line, the new item's first checklist line asks for a failing test first. | – |
+| `--json` | flag | text | Prints `{ok, converge: report, rev}` (fields in the feature page). Text output: one summary line, a note when code files were not read or the folder was cut, then each left item with its missing lines and why. | The report holds item titles and file paths from the board and folder; read before sharing. |
+
+Exit codes: `0` ok, `1` unknown project or board error, `2` usage (unknown flag, bad project id, `--folder` not an
+existing folder). Environment: none read. Converge never changes or closes an existing item; a second run does not add
+an item again while the first "Left:" item is open.
+
+```bash
+# What is left, without changing the board
+nexus-develop converge --project pj_0123456789abcdef --folder "$HOME/src/shop" --dry-run
+# Add the Left items; ask for a failing test first where an item names no test
+nexus-develop converge --project pj_0123456789abcdef --folder "$HOME/src/shop" --require-failing-test
+# Machine-readable report, e.g. for a script that counts left items
+nexus-develop converge --project pj_0123456789abcdef --folder "$PWD" --dry-run --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["converge"]["left"]))'
+```
+
+In the desktop window the same report comes from Develop › Plan · Todos · Goals · Roadmap › **Converge with the
+code** (bridge action `converge`); a model may ask for it only inside the project's Bypass permissions window. Not
+offered over `mcp`.
+
 ## Actions
 
 `projectCreate`, `projectUpdate`, `projectRemove`, `threadCreate`, `threadUpdate`, `threadRemove`, `noteAdd`,
@@ -226,6 +261,9 @@ nexus-runtime serve --models-dir ~/models --port 11500 &
 # 3. run the loop: coordinator + 2 workers, up to 3 check rounds
 nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
   --goal "Write calc.py and strutil.py so check.py passes." --endpoint http://127.0.0.1:11500 --model coder15
+# accuracy over speed (ACC-1): up to 4 answers per failing item, first one the check passes wins
+nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
+  --goal "Fix the failing tests." --endpoint http://127.0.0.1:11500 --model coder15 --candidates 4
 ```
 
 ### Background thread runner (`runner`, CWF-14)

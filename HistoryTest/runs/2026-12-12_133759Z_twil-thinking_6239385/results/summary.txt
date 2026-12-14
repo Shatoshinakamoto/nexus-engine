@@ -1,0 +1,11 @@
+id: 2026-12-12_133759Z_twil-thinking_6239385
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 67.0
+commit: 6239385f
+machine: cloud

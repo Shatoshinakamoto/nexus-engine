@@ -1,0 +1,6 @@
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+format  kv_bytes   vs_f32  mean_kl     p99_kl      top1
+f32     28311552   1.000   0           0           1.000
+f16     14155776   0.500   0.000002    0.000016    0.992
+int8c   7809024    0.276   0.003135    0.026620    0.945
+k8v5    6718464    0.237   0.001611    0.013434    0.977

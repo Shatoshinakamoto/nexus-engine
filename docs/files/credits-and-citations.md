@@ -26,6 +26,7 @@ checked against the upstream source the same day.
 | OpenAI Codex | Sandbox design and agent workflow; P2P-AI vendors its Windows sandbox | `LICENSE` (Apache-2.0) and `NOTICE` in `openai/codex` |
 | OpenCode | Agent workflow and permission model | `LICENSE` (MIT) in `anomalyco/opencode` |
 | ggml / llama.cpp | Dequantizers, ternary quantizers and type tables reimplemented: MIT notice required | `LICENSE` in `ggml-org/llama.cpp`, copied unchanged |
+| Basalt (jesdga95/basalt), with Strata, Infernix, NInfer, ingine-batch | Studied for the `BSL` speed plan (added 2026-12-12 at the owner's request); 2026-12-13 designs of BSL-1/2/5 reimplemented in Rust (no code copied), MIT text in `third_party/licenses/basalt-MIT.txt`, `NOTICE` entry | `LICENSE` and `THIRD_PARTY_LICENSES` at commit `2b9ba7f` (hashes in `third_party/basalt.UPSTREAM.json`) |
 | whisper.cpp, OpenAI Whisper, Ollama, LM Studio, safetensors, Candle, Tokenizers, PyTorch, ONNX, Piper, BitNet, MCP, Tauri, Electron, C2PA | Formats, runtimes and dependencies NEXUS works with | Upstream `LICENSE` files; crates.io licence fields |
 
 ## How to add, change or remove an entry

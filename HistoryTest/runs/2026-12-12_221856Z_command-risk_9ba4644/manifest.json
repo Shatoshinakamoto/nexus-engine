@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f904313419e6d5af26e1cc0b0b9e8b29228f564d16539bbb03c1bd9a5a4e69a5",
+   "size": 1638
+  },
+  "command.txt": {
+   "sha256": "7045331007fe29e2243b581c27a3058191da8c259e6a2d33610f7b7997825b03",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "2b78eb73fa0d69ee797aa76f6f15497fb77e1b09aedcb302471c48ffb7b46309",
+   "size": 273
+  },
+  "logs/output.log": {
+   "sha256": "d708aaae4b6a47eba94916f410602e5cab93f870558023d02350ac4bfe242a56",
+   "size": 1617
+  },
+  "results/summary.txt": {
+   "sha256": "466f4e5d6239cf03a0f495e136e30da1a493538444d97bb49a5f84fe858e3f18",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b06acef5765e19cb19518e7e4aebdeb3cfb94fa9cdc4a21e2a3960ec38dec9e",
+  "run_id": "2026-12-12_221825Z_command-risk_9ba4644"
+ },
+ "run": {
+  "area": "command-risk",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9ba464464e9a4824beb004ac91318a5526a417d5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:18:56Z",
+  "dirty": false,
+  "duration_s": 61.6,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_221856Z_command-risk_9ba4644",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 440,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-85 folder-aware risk tiers",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-85: claude-rust-core tests (folder-aware checkout tier, agent asks for a file checkout with a warning)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

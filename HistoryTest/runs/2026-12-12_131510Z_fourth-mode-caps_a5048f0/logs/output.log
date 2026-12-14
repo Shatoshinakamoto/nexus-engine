@@ -1,0 +1,157 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 29s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-fef68a7ff6112abe)
+
+running 6 tests
+test fourth_mode_dmabuf::tests::refuses_without_opt_in_and_over_caps ... ok
+test fourth_mode_dmabuf::tests::selfcheck_export_import_project_bit_exact ... ok
+test fourth_mode_dmabuf::tests::shader_compiles_to_spirv_with_bounds_checks ... ok
+test fourth_mode_gpu_texture::tests::cpu_reference_is_exact_and_validates ... ok
+test fourth_mode_gpu_texture::tests::gpu_refuses_without_opt_in_or_when_cancelled ... ok
+test fourth_mode_gpu_texture::tests::shader_validates_without_a_gpu ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1217 filtered out; finished in 0.37s
+
+    Finished `test` profile [unoptimized] target(s) in 1.06s
+     Running tests/fourth_mode_xii_xiii_profiles.rs (target/debug/deps/fourth_mode_xii_xiii_profiles-098511452aab7615)
+
+running 32 tests
+test xii_cap470_dmabuf_texture_to_tensor ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_cap470_gpu_texture_to_tensor ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q0_dmabuf_binary_frames ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q0_gpu_binary_frames ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q1_dmabuf_pre_execution_gate ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q1_gpu_pre_execution_gate ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q2_dmabuf_provenance ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q2_gpu_provenance ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q3_dmabuf_bounded_sla ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q3_gpu_bounded_sla ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q4_dmabuf_savepoints ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q4_gpu_savepoints ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q5_dmabuf_telemetry ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q5_gpu_telemetry ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q6_dmabuf_tenant_isolation ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q6_gpu_tenant_isolation ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q7_dmabuf_canary ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q7_gpu_canary ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q8_dmabuf_power_budget ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q8_gpu_power_budget ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_xiii_ext_q0_binary_frames ... ok
+test xii_ext_dwarf_matches_gcc_and_llvm_dwarfdump ... ok
+test xii_xiii_ext_new_topic_outputs ... ok
+test xii_xiii_ext_q2_provenance_binding ... ok
+test xii_xiii_ext_q4_savepoint_rollback_recovery ... ok
+test xii_xiii_ext_q6_tenant_isolation ... ok
+test xii_xiii_ext_q3_bounded_sla ... ok
+test xii_xiii_ext_q1_pre_execution_gate ... ok
+test xii_xiii_ext_q9_divergence ... ok
+test xii_xiii_ext_q5_telemetry_stream ... ok
+test xii_xiii_ext_q7_canary_fallback ... ok
+test xii_xiii_ext_q8_power_budget ... ok
+
+test result: ok. 12 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 5.35s
+
+    Finished `test` profile [unoptimized] target(s) in 0.51s
+     Running tests/fourth_mode_xii_xiii_deep.rs (target/debug/deps/fourth_mode_xii_xiii_deep-0b4ca96a17aa8468)
+
+running 97 tests
+test xii_deep_t0_airlock_copy3 ... ok
+test xii_deep_t0_airlock_copy4 ... ok
+test xii_deep_t0_airlock_copy1 ... ok
+test xii_deep_t0_airlock_copy2 ... ok
+test xii_deep_t0_airlock_copy6 ... ok
+test xii_deep_t0_airlock_copy5 ... ok
+test xii_deep_t0_airlock_copy8 ... ok
+test xii_deep_t0_airlock_copy7 ... ok
+test xii_deep_t1_roi_copy2 ... ok
+test xii_deep_t1_roi_copy1 ... ok
+test xii_deep_t1_roi_copy3 ... ok
+test xii_deep_t1_roi_copy4 ... ok
+test xii_deep_t1_roi_copy5 ... ok
+test xii_deep_t2_gap_delta_copy1 ... ok
+test xii_deep_t1_roi_copy6 ... ok
+test xii_deep_t2_gap_delta_copy2 ... ok
+test xii_deep_t1_roi_copy7 ... ok
+test xii_deep_t2_gap_delta_copy3 ... ok
+test xii_deep_t1_roi_copy8 ... ok
+test xii_deep_t2_gap_delta_copy4 ... ok
+test xii_deep_t2_gap_delta_copy5 ... ok
+test xii_deep_t3_a11y_copy1 ... ok
+test xii_deep_t2_gap_delta_copy6 ... ok
+test xii_deep_t3_a11y_copy2 ... ok
+test xii_deep_t3_a11y_copy3 ... ok
+test xii_deep_t3_a11y_copy4 ... ok
+test xii_deep_t2_gap_delta_copy7 ... ok
+test xii_deep_t3_a11y_copy5 ... ok
+test xii_deep_t2_gap_delta_copy8 ... ok
+test xii_deep_t3_a11y_copy6 ... ok
+test xii_deep_t4_pty_dmabuf_copy1 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy2 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy3 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy4 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy5 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy6 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy7 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy8 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_gpu_copy1 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy2 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy3 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy4 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy5 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy6 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy7 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy8 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_gpu_col16_t0_airlock ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t1_roi ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t2_gap_delta ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t3_a11y ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t4_pty_dmabuf ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_gpu_col16_t4_pty_gpu ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_xiii_deep_framing_and_state_refusals ... ok
+test xiii_deep_avx2_kernel_matches_scalar ... ok
+test xii_xiii_deep_extra_columns_refuse_bad_evidence ... ok
+test xii_deep_t3_a11y_copy7 ... ok
+test xii_deep_t3_a11y_copy8 ... ok
+test xiii_deep_t0_fuzz_copy1 ... ok
+test xiii_deep_t0_fuzz_copy2 ... ok
+test xiii_deep_t0_fuzz_copy3 ... ok
+test xiii_deep_t0_fuzz_copy4 ... ok
+test xiii_deep_t0_fuzz_copy5 ... ok
+test xiii_deep_t0_fuzz_copy6 ... ok
+test xiii_deep_t0_fuzz_copy7 ... ok
+test xiii_deep_t1_differential_copy1 ... ok
+test xiii_deep_t0_fuzz_copy8 ... ok
+test xiii_deep_t1_differential_copy2 ... ok
+test xiii_deep_t1_differential_copy3 ... ok
+test xiii_deep_t1_differential_copy5 ... ok
+test xiii_deep_t1_differential_copy4 ... ok
+test xiii_deep_t1_differential_copy6 ... ok
+test xiii_deep_t1_differential_copy7 ... ok
+test xiii_deep_t1_differential_copy8 ... ok
+test xiii_deep_t2_taint_lock_copy1 ... ok
+test xiii_deep_t2_taint_lock_copy2 ... ok
+test xiii_deep_t2_taint_lock_copy4 ... ok
+test xiii_deep_t2_taint_lock_copy3 ... ok
+test xiii_deep_t2_taint_lock_copy5 ... ok
+test xiii_deep_t2_taint_lock_copy7 ... ok
+test xiii_deep_t2_taint_lock_copy6 ... ok
+test xiii_deep_t2_taint_lock_copy8 ... ok
+test xiii_deep_t3_alloc_atomic_copy1 ... ok
+test xiii_deep_t3_alloc_atomic_copy3 ... ok
+test xiii_deep_t3_alloc_atomic_copy2 ... ok
+test xiii_deep_t3_alloc_atomic_copy4 ... ok
+test xiii_deep_t3_alloc_atomic_copy5 ... ok
+test xiii_deep_t3_alloc_atomic_copy7 ... ok
+test xiii_deep_t3_alloc_atomic_copy6 ... ok
+test xiii_deep_t3_alloc_atomic_copy8 ... ok
+test xiii_deep_t4_comment_resweep_copy2 ... ok
+test xiii_deep_t4_comment_resweep_copy4 ... ok
+test xiii_deep_t4_comment_resweep_copy1 ... ok
+test xiii_deep_t4_comment_resweep_copy3 ... ok
+test xiii_deep_t4_comment_resweep_copy6 ... ok
+test xiii_deep_t4_comment_resweep_copy8 ... ok
+test xiii_deep_t4_comment_resweep_copy5 ... ok
+test xiii_deep_t4_comment_resweep_copy7 ... ok
+
+test result: ok. 75 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 13.36s
+

@@ -1853,10 +1853,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_095023Z_fourth-mode-caps_0bd1dfa,2026-12-08T09:50:23Z,fourth-mode-caps,0bd1dfa,,cloud container,pass,7,0,0,Domain XIV batch 2b: layer tests with streaming exclusions and profile rows
 2026-12-08_095052Z_unx-run09-lora-live_2d35387,2026-12-08T09:50:52Z,unx-run09-lora-live,2d35387,,cloud container,pass,6,0,0,RUN-09 LoRA adapters on the image route + measured CLIP quality score
 2026-12-08_100121Z_proxy_49fe7b4,2026-12-08T10:01:21Z,proxy,49fe7b4,claude/artex-e2e-1796724065,cloud container,pass,5,0,0,ARTEX arm's-length adapter e2e socket test (ARX-7)
+2026-12-08_100600Z_fourth-mode_8883a36,2026-12-08T10:06:00Z,fourth-mode,8883a36,,user PC (Windows),partial,975,16,2,Single PC pass batch 1: fourth mode CPU tests on Windows
 2026-12-08_101356Z_unx-run09-lora-reference_2d35387,2026-12-08T10:13:56Z,unx-run09-lora-reference,2d35387,,cloud container,pass,1,0,0,RUN-09 LoRA reference re-run on patched diffusers 0.38.0
 2026-12-08_102952Z_unx-qa11-recipe-repeat_dfab7d1,2026-12-08T10:29:52Z,unx-qa11-recipe-repeat,dfab7d1,,cloud container,pass,3,0,0,QA-11 recipe reproducibility through the production jobs on SmolLM2-135M
+2026-12-08_103000Z_runtime_8883a36,2026-12-08T10:30:00Z,runtime,8883a36,,user PC (Windows),partial,3997,30,15,"Single PC pass batch 2: swarm, P2P, latency and full runtime release tests on Windows"
 2026-12-08_103500Z_unx-det03-fixtures_03f9700,2026-12-08T10:35:00Z,unx-det03-fixtures,03f9700,,cloud container,pass,200,0,0,DET-03 real-file fixtures for vocoder + audio codec; nexus-detect tests and verifiers
 2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45,2026-12-08T10:35:49Z,unx-qa09-mechanism-studies,f3d4b45,,cloud container,pass,7,1,0,QA-09 studies for the eight M cells of the mechanism matrix
+2026-12-08_104500Z_gpu_8883a36,2026-12-08T10:45:00Z,gpu,8883a36,,user PC (Windows),pass,1,0,,FM-PC-XI-4: CAP-436 GPU Q8 probe on RX 7900 XT (Vulkan)
+2026-12-08_105201Z_runtime-nns-elastic-671b_8883a36,2026-12-08T10:52:01Z,runtime-nns-elastic-671b,8883a36,,user PC (Windows),pass,5,0,,"NNS 7.20: 671B .nexus sidecar, verify, elastic off / budget 8 / cold start"
 2026-12-08_105703Z_fourth-mode-caps_89b36ce,2026-12-08T10:57:03Z,fourth-mode-caps,89b36ce,,cloud container,pass,7,0,0,Domain XIV batch 3 layer grid
 2026-12-08_110000Z_nxm-v21-reader_fa2ceb9,2026-12-08T11:00:00Z,nxm-v21-reader,fa2ceb9,,cloud container,pass,190,1,0,.nxm v2 reader: v2.1 composites with absent legacy segments open again (PC-pass report)
 2026-12-08_110502Z_nxllm-n5-studies_1fe26f0,2026-12-08T11:05:02Z,nxllm-n5-studies,1fe26f0,,cloud container,pass,5,0,0,NXLLM N5: dense->MoE clustering and attention->SSM distillation on SmolLM2-135M (+5% ppl budget)
@@ -1864,6 +1868,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2,2026-12-08T11:45:00Z,nxllm-n4-graph-swarm,38c4ad2,,cloud container,pass,22,0,0,NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split
 2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f,2026-12-08T12:25:09Z,nxllm-n9-measured-tune,1fbf62f,,cloud container,partial,4,1,0,NXLLM N9 measured tune trials on Qwen3-0.6B (run 1: tie-break unstable)
 2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24,2026-12-08T12:33:41Z,nxllm-n9-measured-tune,76c9f24,,cloud container,pass,5,0,0,"NXLLM N9 exit gate: measured tune trials on Qwen3-0.6B (run 2, deterministic tie rule)"
+2026-12-08_190000Z_drive-safeguards_8883a36,2026-12-08T19:00:00Z,drive-safeguards,8883a36,,user PC (Windows),fail,0,2,,"PC-DRV-16 + DRV-10 re-hash: 671B slice-run 3 sweeps, 4 workers"
 2026-12-08_190006Z_claude-ui_7d1467a,2026-12-08T19:00:06Z,claude-ui,7d1467a,,cloud container,pass,416,0,3,claude-ui full suite after endpoints traversal test fix
 2026-12-08_191041Z_kernels-kquant_3af4e13,2026-12-08T19:10:41Z,kernels-kquant,3af4e13,,cloud container,pass,5,0,0,kernels-kquant
 2026-12-08_191045Z_runtime-kquant-native_3af4e13,2026-12-08T19:10:45Z,runtime-kquant-native,3af4e13,,cloud container,pass,2,0,0,runtime-kquant-native
@@ -1927,6 +1932,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_065053Z_fourth-mode-caps_b70368a,2026-12-09T06:50:53Z,fourth-mode-caps,b70368a,,cloud container,pass,19,0,0,fourth-mode-caps
 2026-12-09_065258Z_catdb-sitelearn_766514c,2026-12-09T06:52:58Z,catdb-sitelearn,766514c,,user PC (Windows),pass,83,0,,"Bundle signing key permissions on Windows PC (catdb, sitelearn)"
 2026-12-09_065403Z_drive-safeguards_565e6d2,2026-12-09T06:54:03Z,drive-safeguards,565e6d2,,cloud container,pass,36,0,0,DRV-13 report shows the throttle values in force (not raw 0 = default)
+2026-12-09_065500Z_runtime_565e6d2,2026-12-09T06:55:00Z,runtime,565e6d2,,user PC (Windows),partial,1696,3,10,"Single PC pass: Windows-fix reruns + SL-PC-1, EMB-PC-0, PC-MRG-2 on main 565e6d28"
+2026-12-09_071355Z_drive-safeguards_565e6d2,2026-12-09T07:13:55Z,drive-safeguards,565e6d2,,user PC (Windows),fail,1,2,0,PC-DRV-5 hot expert copies and PC-DRV-6 ordered reader on the 671B .nexus
 2026-12-09_071648Z_pc-pass-fixes_ec74876,2026-12-09T07:16:48Z,pc-pass-fixes,ec74876,,cloud container,pass,1,0,0,pc-pass-fixes
 2026-12-09_071955Z_embodb-study_cc7a909,2026-12-09T07:19:55Z,embodb-study,cc7a909,,cloud container,pass,24,0,,"EMB-9 blackboard + EMB-12 cliche study (Qwen2.5-Coder 1.5B, native runtime)"
 2026-12-09_072148Z_embodb_4dd63b6,2026-12-09T07:21:48Z,embodb,4dd63b6,,cloud container,pass,53,0,0,"Code graph Windows fixes from EMB-PC-3 (line endings, backslash paths)"
@@ -1961,3 +1968,495 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-11_101439Z_runtime_5005d38,2026-12-11T10:14:39Z,runtime,5005d38,,cloud container,pass,27,0,0,runtime
 2026-12-11_104435Z_runtime_ec3811b,2026-12-11T10:44:35Z,runtime,ec3811b,,cloud container,pass,28,0,0,runtime
 2026-12-11_211643Z_runtime_6457b11,2026-12-11T21:16:43Z,runtime,6457b11,,cloud container,pass,30,0,0,runtime
+2026-12-12_121206Z_embodb_673435f,2026-12-12T12:12:06Z,embodb,673435f,,cloud container,pass,73,0,0,nexus-embodb full suite after EMB-18b file journal + saga_record approval fix
+2026-12-12_121247Z_embodb-study_673435f,2026-12-12T12:12:47Z,embodb-study,673435f,,cloud container,pass,,,,"EMB-18b journal bench: 300 scripted organise/edit/settings actions x 3 seeds, undo, conflict run"
+2026-12-12_121256Z_nti-link-check_ddef509,2026-12-12T12:12:56Z,nti-link-check,ddef509,,cloud container,pass,,,,NTI-0: all GitHub repos in the owner's tool list exist
+2026-12-12_121411Z_catdb_b9fe105,2026-12-12T12:14:11Z,catdb,b9fe105,,cloud container,fail,50,0,0,"LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab"
+2026-12-12_121802Z_catdb_ceede49,2026-12-12T12:18:02Z,catdb,ceede49,,cloud container,pass,52,0,0,"LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab"
+2026-12-12_121808Z_embodb_d964cf8,2026-12-12T12:18:08Z,embodb,d964cf8,,user PC (Windows),partial,12,2,0,EMB-PC-11 vault and file journal on Windows
+2026-12-12_121907Z_desktop-artex_77f42fc,2026-12-12T12:19:07Z,desktop-artex,77f42fc,,cloud container,pass,13,0,0,ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions
+2026-12-12_122446Z_fourth-mode-caps_e3f10ef,2026-12-12T12:24:46Z,fourth-mode-caps,e3f10ef,,cloud container,pass,20,0,0,XIV quality 20 Merkle ETag on every grid endpoint (runtime + proxy layer suites)
+2026-12-12_122644Z_drive-safeguards_b5926e8,2026-12-12T12:26:44Z,drive-safeguards,b5926e8,,cloud container,pass,171,0,0,"DRV-14 GPU source, DIAG-2 GPU power, DRV-9 reclaimable RAM fix"
+2026-12-12_122645Z_fourth-mode-caps_0893dd8,2026-12-12T12:26:45Z,fourth-mode-caps,0893dd8,,cloud container,pass,101,0,0,"Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm"
+2026-12-12_122645Z_fourth-mode-caps_8ba8583,2026-12-12T12:26:45Z,fourth-mode-caps,8ba8583,,cloud container,pass,23,0,0,fourth-mode-caps
+2026-12-12_122815Z_fast-anything-vendor_102b0e5,2026-12-12T12:28:15Z,fast-anything-vendor,102b0e5,,cloud container,fail,301,3,0,NTI-39: vendored fast-anything builds and its own tests run
+2026-12-12_122932Z_runtime-nfl5_94dcd67,2026-12-12T12:29:32Z,runtime-nfl5,94dcd67,,cloud container,pass,4,0,0,NFL-5 extra folders and HF hub cache listing
+2026-12-12_123205Z_fast-anything-vendor_74b5306,2026-12-12T12:32:05Z,fast-anything-vendor,74b5306,,cloud container,fail,302,2,0,fast-anything 1.8.2 pinned fork: verify manifest + upstream build and tests (corrected tree)
+2026-12-12_123252Z_swarm-fitroute_fee4345,2026-12-12T12:32:52Z,swarm-fitroute,fee4345,,cloud container,pass,8,0,0,RTM-19 manager sends fit facts behind advert_fit
+2026-12-12_123434Z_fourth-mode-gpu-col_250df00,2026-12-12T12:34:34Z,fourth-mode-gpu-col,250df00,,cloud container,pass,2,0,45,GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud
+2026-12-12_123541Z_fourth-mode-caps_a0a3f10,2026-12-12T12:35:41Z,fourth-mode-caps,a0a3f10,,cloud container,pass,23,0,0,XIV quality 22 policy hooks + proxy quality 20 on every grid endpoint
+2026-12-12_123628Z_catdb_65971a6,2026-12-12T12:36:28Z,catdb,65971a6,,cloud container,fail,,,,LRN-7 live smoke: real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS runtime
+2026-12-12_123641Z_catdb_65971a6,2026-12-12T12:36:41Z,catdb,65971a6,,cloud container,pass,,,,LRN-7 live smoke (re-run): real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS
+2026-12-12_123702Z_embodb_04fb5da,2026-12-12T12:37:02Z,embodb,04fb5da,,user PC (Windows),pass,28,0,0,EMB-PC-11 rerun on Windows after fix 051bd481
+2026-12-12_123747Z_runtime-nns8_58407e1,2026-12-12T12:37:47Z,runtime-nns8,58407e1,,cloud container,pass,11,0,0,NNS-8 realtime socket mux wiring
+2026-12-12_123749Z_fourth-mode-caps_05559b8,2026-12-12T12:37:49Z,fourth-mode-caps,05559b8,,cloud container,pass,118,0,0,Domain VI: novelty-meter ternary column + CAP-225 zk receipts
+2026-12-12_123841Z_fourth-mode-caps_6ef8e56,2026-12-12T12:38:41Z,fourth-mode-caps,6ef8e56,,cloud container,pass,89,0,18,Domain XII GPU texture-to-tensor: CPU side + XII/XIII profile and deep suites (GPU tests ignored in cloud)
+2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306,2026-12-12T12:39:46Z,fast-anything-nexus-e2e,74b5306,,cloud container,pass,,,,"nexus fast + nexus as fast-anything's agent (task on stdin), MOCK scripted model: plumbing only"
+2026-12-12_123947Z_fourth-mode-caps_4de8d81,2026-12-12T12:39:47Z,fourth-mode-caps,4de8d81,,cloud container,pass,342,0,11,Domains I-II GPU rows in the cloud: topic 11 + deep column 16 (GPU tests ignored)
+2026-12-12_124107Z_catdb_ac40f1c,2026-12-12T12:41:07Z,catdb,ac40f1c,,cloud container,pass,56,0,0,LRN-7 after the copy check: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the nati
+2026-12-12_124126Z_security-scan_74b5306,2026-12-12T12:41:26Z,security-scan,74b5306,,cloud container,pass,,,,advisory + KEV + secret scan of all lockfiles incl. vendored fast-anything Cargo.lock
+2026-12-12_124207Z_security-scan_74b5306,2026-12-12T12:42:07Z,security-scan,74b5306,,cloud container,fail,,,,OSV.dev check of the vendored fast-anything Cargo.lock (52 crates)
+2026-12-12_124318Z_fourth-mode-caps_e5daa7c,2026-12-12T12:43:18Z,fourth-mode-caps,e5daa7c,,cloud container,pass,25,0,0,XIV quality 10 answer scrubbing on every grid endpoint (runtime + proxy)
+2026-12-12_124334Z_lcb_3589a9e,2026-12-12T12:43:34Z,lcb,3589a9e,,cloud container,pass,5,15,,"LiveCodeBench smoke (v6 easy 20, seed 1): Qwen2.5-Coder-1.5B Q4_K_M on native NEXUS runtime"
+2026-12-12_124342Z_fast-anything-vendor_74b5306,2026-12-12T12:43:42Z,fast-anything-vendor,74b5306,,cloud container,fail,302,2,0,"fast-anything fork with serde_json 1.0.157 lock patch: verify, upstream tests, OSV, nexus e2e (mock model)"
+2026-12-12_124348Z_twil-dbrt_3589a9e,2026-12-12T12:43:48Z,twil-dbrt,3589a9e,,cloud container,pass,1,0,,TwIL-8B: GGUF-direct vs .dbrt full-vocabulary logits are bit-identical (24 positions)
+2026-12-12_124403Z_twil-dbrt_3589a9e,2026-12-12T12:44:03Z,twil-dbrt,3589a9e,,cloud container,pass,2,0,,"TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt"
+2026-12-12_124415Z_fourth-mode-caps_76b1814,2026-12-12T12:44:15Z,fourth-mode-caps,76b1814,,cloud container,pass,27,0,0,fourth-mode-caps
+2026-12-12_124558Z_catdb_5c7a5f0,2026-12-12T12:45:58Z,catdb,5c7a5f0,,cloud container,pass,56,0,0,LRN-7 final: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the native NEXUS runtim
+2026-12-12_124743Z_runtime-rtm6_bc2acae,2026-12-12T12:47:43Z,runtime-rtm6,bc2acae,,cloud container,pass,7,0,0,RTM-6 shared width costs across sessions
+2026-12-12_124913Z_claude-rust_74b5306,2026-12-12T12:49:13Z,claude-rust,74b5306,,cloud container,pass,371,0,0,"claude-rust-core lib tests + clippy after adding agent_fast (nexus fast, stdin task)"
+2026-12-12_124931Z_fourth-mode-caps_0193bcb,2026-12-12T12:49:31Z,fourth-mode-caps,0193bcb,,cloud container,pass,27,0,0,XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)
+2026-12-12_124948Z_fourth-mode-caps_3159c43,2026-12-12T12:49:48Z,fourth-mode-caps,3159c43,,cloud container,pass,118,0,5,Domain VI: Noise stream SSM column + GPU cells ignored in cloud
+2026-12-12_124957Z_fourth-mode-caps_19aea8f,2026-12-12T12:49:57Z,fourth-mode-caps,19aea8f,,cloud container,pass,87,0,23,Domain XII column-16 cells + GPU texture tests compile; cloud shows them ignored
+2026-12-12_125136Z_gpu_4173e44,2026-12-12T12:51:36Z,gpu,4173e44,,user PC (Windows),partial,45,1,0,FM-PC-GPU-1..3 and FM-PC-33 grid_781 on the RX 7900 XT
+2026-12-12_125137Z_proxy_4173e44,2026-12-12T12:51:37Z,proxy,4173e44,,user PC (Windows),pass,122,0,0,MCP-NX deep grid with wasmi at dev opt-level 1
+2026-12-12_125138Z_proxy_fbf1ea7,2026-12-12T12:51:38Z,proxy,fbf1ea7,,user PC (Windows),partial,59,2,3,Runtime integration rerun and MCP-NX debug crash isolation
+2026-12-12_125648Z_fourth-mode-caps_49644bd,2026-12-12T12:56:48Z,fourth-mode-caps,49644bd,,cloud container,pass,102,0,4,"Domains I-II: DeviceTier refactor + PC-only tests (cloud: CPU tests pass, GPU tests ignored)"
+2026-12-12_125859Z_fourth-mode-caps_ca93f2d,2026-12-12T12:58:59Z,fourth-mode-caps,ca93f2d,,cloud container,pass,33,0,0,XIV quality 12 as_of_utc reads on every grid endpoint (runtime + proxy)
+2026-12-12_130108Z_runtime-mirage_079de45,2026-12-12T13:01:08Z,runtime-mirage,079de45,,cloud container,pass,29,0,0,Mirage masks/route + CQ3 cold-expert copies: unit tests
+2026-12-12_130201Z_mcp-nx-wasmi_d18d389,2026-12-12T13:02:01Z,mcp-nx-wasmi,d18d389,,cloud container,pass,171,0,5,MCP-NX WASM tests after wasmi 2.0.6 + dev opt-level 1 (Linux debug)
+2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389,2026-12-12T13:02:37Z,mcp-nx-wasmi-release,d18d389,,cloud container,pass,16,0,0,MCP-NX more_caps in release after wasmi 2.0.6 (CAP-1358 1 ms bound unchanged)
+2026-12-12_130410Z_fourth-mode-caps_6c3edaf,2026-12-12T13:04:10Z,fourth-mode-caps,6c3edaf,,cloud container,pass,33,0,0,fourth-mode-caps
+2026-12-12_130531Z_runtime-mirage_079de45,2026-12-12T13:05:31Z,runtime-mirage,079de45,,cloud container,partial,,,,Mirage native vs official engine with masks (FP16 deploy weights)
+2026-12-12_130545Z_runtime-mirage_079de45,2026-12-12T13:05:45Z,runtime-mirage,079de45,,cloud container,pass,,,,POST /v1/nexus/vision/mirage live check on a loopback runtime server
+2026-12-12_130559Z_runtime-elastic_079de45,2026-12-12T13:05:59Z,runtime-elastic,079de45,,cloud container,pass,,,,"MRG-R1: CQ3 vs Q2A cold-expert copies, perplexity on Qwen2.5 0.5B"
+2026-12-12_130839Z_swarm_ca1a408,2026-12-12T13:08:39Z,swarm,ca1a408,,cloud container,pass,123,0,0,"PRC-33/35/37: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers"
+2026-12-12_130900Z_runtime-fitfacts_31341e8,2026-12-12T13:09:00Z,runtime-fitfacts,31341e8,,cloud container,pass,5,0,0,RTM-2 fit facts for safetensors and .nexus (synthetic)
+2026-12-12_130957Z_runtime-fitfacts_31341e8,2026-12-12T13:09:57Z,runtime-fitfacts,31341e8,,cloud container,pass,,,,RTM-2 header facts vs engine on real SmolLM2-135M (BF16 safetensors + q8_0 .nexus)
+2026-12-12_131235Z_fourth-mode-caps_001c0d2,2026-12-12T13:12:35Z,fourth-mode-caps,001c0d2,,user PC (Windows),pass,67,0,0,"Fourth-mode GPU cells on the RX 7900 XT, passing filters"
+2026-12-12_131236Z_catdb_6ef782c,2026-12-12T13:12:36Z,catdb,6ef782c,,user PC (Windows),pass,4,0,0,LRN-PC-4 proxy loop blocker learns
+2026-12-12_131236Z_gpu_001c0d2,2026-12-12T13:12:36Z,gpu,001c0d2,,user PC (Windows),fail,0,1,0,FM-PC-XII-3 to 6 texture tests: shader does not compile; pass with a local rename
+2026-12-12_131322Z_runtime-fitroute_adea6b0,2026-12-12T13:13:22Z,runtime-fitroute,adea6b0,,cloud container,pass,4,0,0,RTM-2 fit route basis labels
+2026-12-12_131431Z_catdb_6ef782c,2026-12-12T13:14:31Z,catdb,6ef782c,,user PC (Windows),fail,0,1,0,LRN-PC-2 similar lessons on 300 real errors
+2026-12-12_131504Z_fourth-mode-caps_1f3be4d,2026-12-12T13:15:04Z,fourth-mode-caps,1f3be4d,,cloud container,pass,35,0,0,XIV quality 25 preemption/cancel on every POST grid endpoint (runtime + proxy)
+2026-12-12_131510Z_fourth-mode-caps_a5048f0,2026-12-12T13:15:10Z,fourth-mode-caps,a5048f0,,cloud container,pass,93,0,42,"Domain XII DMA-BUF import + shader fix: llvmpipe self-check, naga WGSL validation, XII/XIII suites (GPU tests ignored)"
+2026-12-12_131532Z_fourth-mode-caps_001c0d2,2026-12-12T13:15:32Z,fourth-mode-caps,001c0d2,,user PC (Windows),pass,1,0,0,FM-PC-VI-14 zk proof of verifier execution on Windows
+2026-12-12_131532Z_mesh_001c0d2,2026-12-12T13:15:32Z,mesh,001c0d2,,user PC (Windows),fail,1,1,0,FM-PC-13 TPM key sealing fails on this PC
+2026-12-12_131726Z_catdb_6ef782c,2026-12-12T13:17:26Z,catdb,6ef782c,,user PC (Windows),pass,1,0,0,LRN-PC-6 local model rewrites lesson summaries (readability not judged)
+2026-12-12_131834Z_twil-template_4eedb61,2026-12-12T13:18:34Z,twil-template,4eedb61,,cloud container,pass,1217,0,7,"TWL-4b: native ChatML prompt equals the model's own template text (TwIL-8B, Qwen2.5-Coder) + runtime lib suite"
+2026-12-12_131945Z_catdb_81daaa2,2026-12-12T13:19:45Z,catdb,81daaa2,,cloud container,fail,59,1,0,"Fixes from PC checks LRN-PC-2 (shapes keep test/file names, hints off) and LRN-PC-4 (fresh fix on blocked retry)"
+2026-12-12_132008Z_fourth-mode-caps_d4eda14,2026-12-12T13:20:08Z,fourth-mode-caps,d4eda14,,cloud container,pass,37,0,0,XIV layer suites after merging quality 25 with profile-row telemetry (runtime + proxy)
+2026-12-12_132036Z_mesh_3260b89,2026-12-12T13:20:36Z,mesh,3260b89,,cloud container,pass,4,0,0,CAP-236 ECDH TPM wrap: cloud unit tests + Windows cross-check
+2026-12-12_132127Z_fourth-mode-caps_fc6e9b6,2026-12-12T13:21:27Z,fourth-mode-caps,fc6e9b6,,cloud container,pass,36,0,0,fourth-mode-caps
+2026-12-12_132440Z_catdb_87137bd,2026-12-12T13:24:40Z,catdb,87137bd,,cloud container,pass,60,0,0,Fixes from PC checks LRN-PC-2 and LRN-PC-4 (re-run after path digit rule)
+2026-12-12_132624Z_runtime-nxmcard_3b0ff79,2026-12-12T13:26:24Z,runtime-nxmcard,3b0ff79,,cloud container,pass,10,0,0,RTM-4 .nxm embedded model card
+2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79,2026-12-12T13:26:34Z,runtime-nxmcard-cli,3b0ff79,,cloud container,pass,,,,RTM-4 .nxm card CLI end to end
+2026-12-12_132733Z_fourth-mode-caps_78b3f58,2026-12-12T13:27:33Z,fourth-mode-caps,78b3f58,,user PC (Windows),pass,23,0,0,FM-PC-XII-3 to 6 official rerun on the RX 7900 XT
+2026-12-12_132733Z_fourth-mode-caps_78b3f58-2,2026-12-12T13:27:33Z,fourth-mode-caps,78b3f58,,user PC (Windows),pass,1,0,0,FM-PC-GPU-2 topic 4: gateway GPU cell after the wasmi update
+2026-12-12_132734Z_fourth-mode-caps_a07b630,2026-12-12T13:27:34Z,fourth-mode-caps,a07b630,,user PC (Windows),pass,285,0,7,wasmi 2.0.6 on Windows: the debug crash is gone
+2026-12-12_132813Z_mesh_561ffa6,2026-12-12T13:28:13Z,mesh,561ffa6,,user PC (Windows),pass,8,0,0,FM-PC-13 TPM key sealing with the real TPM
+2026-12-12_132937Z_runtime-rerank_f151346,2026-12-12T13:29:37Z,runtime-rerank,f151346,,cloud container,pass,1,0,0,ms-marco-MiniLM-L6-v2 (bert) cross-encoder on the native encoder vs float64 reference
+2026-12-12_132940Z_runtime-rerank_f151346,2026-12-12T13:29:40Z,runtime-rerank,f151346,,cloud container,pass,1,0,0,gte-reranker-modernbert-base (modern-bert) cross-encoder on the native encoder vs float64 reference
+2026-12-12_132945Z_runtime-rerank_f151346,2026-12-12T13:29:45Z,runtime-rerank,f151346,,cloud container,pass,1,0,0,"jina-reranker-v1-tiny-en (jina-bert-v2, gpustack F16 GGUF without pooler) cross-encoder on the native encoder vs float64"
+2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0,2026-12-12T13:30:26Z,mcp-nx-wasmi-opt3,259afd0,,cloud container,invalid,,,,"INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f"
+2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42,2026-12-12T13:34:25Z,mcp-nx-wasmi-opt3,0b41c42,,cloud container,pass,171,0,5,"MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix"
+2026-12-12_133525Z_fourth-mode-caps_b8e8264,2026-12-12T13:35:25Z,fourth-mode-caps,b8e8264,,user PC (Windows),pass,1,0,0,FM-PC-13b CAP-236 integration test with the real TPM
+2026-12-12_133759Z_twil-thinking_6239385,2026-12-12T13:37:59Z,twil-thinking,6239385,,cloud container,pass,1,0,,TwIL-8B answers with its reasoning after the TWL-4b template fix
+2026-12-12_133818Z_fourth-mode-caps_6dca6ef,2026-12-12T13:38:18Z,fourth-mode-caps,6dca6ef,,cloud container,pass,39,0,0,fourth-mode-caps
+2026-12-12_133902Z_runtime-llamafile_9bd34dd,2026-12-12T13:39:02Z,runtime-llamafile,9bd34dd,,cloud container,pass,176,0,0,PRC-12b llamafile direct load (synthetic + unit)
+2026-12-12_133904Z_runtime-llamafile-real_9bd34dd,2026-12-12T13:39:04Z,runtime-llamafile-real,9bd34dd,,cloud container,pass,1,0,0,PRC-12b real llamafile vs its GGUF
+2026-12-12_133916Z_docconv_c439687,2026-12-12T13:39:16Z,docconv,c439687,,cloud container,pass,7,0,0,"NTI-45 isolated document converter: integration tests, hostile files, 400-per-fixture mutation fuzz"
+2026-12-12_133945Z_docconv_c439687,2026-12-12T13:39:45Z,docconv,c439687,,cloud container,pass,7,0,0,"NTI-45 isolated document converter: full suite with NTI45_FUZZ_ITERS=400 (4,400 mutated documents)"
+2026-12-12_134055Z_docconv-recall_c439687,2026-12-12T13:40:55Z,docconv-recall,c439687,,cloud container,partial,,,,NTI-1/NTI-2 recall gate: nexus-docconv vs MarkItDown 0.1.10 on 11 self-written fixtures
+2026-12-12_134143Z_docconv-recall_c439687,2026-12-12T13:41:43Z,docconv-recall,c439687,,cloud container,partial,,,,NTI-1/NTI-2 recall gate re-run with converted outputs archived (nexus-docconv vs MarkItDown 0.1.10)
+2026-12-12_134200Z_security-scan_c439687,2026-12-12T13:42:00Z,security-scan,c439687,,cloud container,pass,,,,OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)
+2026-12-12_134342Z_catdb_7f2411c,2026-12-12T13:43:42Z,catdb,7f2411c,,user PC (Windows),pass,1,0,0,LRN-PC-2 rerun: error shapes no longer mix problems
+2026-12-12_134351Z_proxy_7f2411c,2026-12-12T13:43:51Z,proxy,7f2411c,,user PC (Windows),fail,0,1,0,LRN-PC-4 rerun blocked: nexus-proxy panics at start-up
+2026-12-12_134352Z_sitelearn_6ef782c,2026-12-12T13:43:52Z,sitelearn,6ef782c,,user PC (Windows),pass,8,0,1,SL-PC-2 and SL-PC-4: live GitHub repository and own-network refusal
+2026-12-12_134408Z_runtime-mirage_7506919,2026-12-12T13:44:08Z,runtime-mirage,7506919,,cloud container,pass,4,0,0,Mirage official adapter: vendor telemetry off in child processes
+2026-12-12_134431Z_runtime-mirage_b8e8264,2026-12-12T13:44:31Z,runtime-mirage,b8e8264,,user PC (Windows),pass,4,0,0,"PC-MRG-2 Windows build, weight check and timing"
+2026-12-12_134436Z_runtime-mirage_b8e8264,2026-12-12T13:44:36Z,runtime-mirage,b8e8264,,user PC (Windows),partial,9,0,1,PC-MRG-6 Mirage HTTP route on Windows (native part)
+2026-12-12_134917Z_proxy_a341b73,2026-12-12T13:49:17Z,proxy,a341b73,,cloud container,pass,19,0,0,nexus-proxy router builds (duplicate layer route fix)
+2026-12-12_135018Z_fourth-mode-caps_c0ca68d,2026-12-12T13:50:18Z,fourth-mode-caps,c0ca68d,,cloud container,pass,44,0,0,Domain XIV engine quality columns 6/8/14/16/17/19 (runtime grid) + layer regression
+2026-12-12_135019Z_claude-rust_6a92883,2026-12-12T13:50:19Z,claude-rust,6a92883,,cloud container,pass,373,0,0,NTI-68 refusals stick for the run: claude-rust-core lib suite
+2026-12-12_135455Z_runtime-elastic_89d7810,2026-12-12T13:54:55Z,runtime-elastic,89d7810,,cloud container,pass,9,0,1,CQ3 elastic copies from K-quant experts: unit tests
+2026-12-12_135551Z_sitelearn_5f8904a,2026-12-12T13:55:51Z,sitelearn,5f8904a,,cloud container,pass,43,0,0,Site learning PC-finding fixes
+2026-12-12_135912Z_fourth-mode-caps_bdc614a,2026-12-12T13:59:12Z,fourth-mode-caps,bdc614a,,cloud container,pass,41,0,0,fourth-mode-caps
+2026-12-12_140231Z_fourth-mode-caps_0dd3138,2026-12-12T14:02:31Z,fourth-mode-caps,0dd3138,,cloud container,fail,,,,"Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route"
+2026-12-12_140615Z_fourth-mode-caps_4930d06,2026-12-12T14:06:15Z,fourth-mode-caps,4930d06,,cloud container,pass,46,0,0,"Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route"
+2026-12-12_140950Z_runtime-lora_522b63f,2026-12-12T14:09:50Z,runtime-lora,522b63f,,cloud container,pass,22,0,0,PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions
+2026-12-12_141018Z_runtime-lora_522b63f,2026-12-12T14:10:18Z,runtime-lora,522b63f,,cloud container,pass,1,0,0,"PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window"
+2026-12-12_141116Z_runtime-batchwidth_cf8279c,2026-12-12T14:11:16Z,runtime-batchwidth,cf8279c,,cloud container,pass,12,0,0,PRC-45b batch width + width costs (tests)
+2026-12-12_141214Z_runtime-batchwidth-real_cf8279c,2026-12-12T14:12:14Z,runtime-batchwidth-real,cf8279c,,cloud container,pass,,,,PRC-45b batch width on SmolLM2-135M Q8 (cloud 4 vCPU)
+2026-12-12_141805Z_decision-primitives_3d006f9,2026-12-12T14:18:05Z,decision-primitives,3d006f9,,cloud container,pass,7,0,,"NXDB-27 decision primitives: accuracy, calibration and speed vs generation (Qwen2.5-0.5B, ARC-Easy + BoolQ)"
+2026-12-12_141934Z_fourth-mode-caps_edb3c64,2026-12-12T14:19:34Z,fourth-mode-caps,edb3c64,,cloud container,pass,42,0,0,fourth-mode-caps
+2026-12-12_142429Z_claude-rust_8dc80f2,2026-12-12T14:24:29Z,claude-rust,8dc80f2,,cloud container,pass,382,0,0,NTI-5 nexus pack: claude-rust-core lib tests (pack::tests 9 + whole lib)
+2026-12-12_142515Z_nexus-pack_8dc80f2,2026-12-12T14:25:15Z,nexus-pack,8dc80f2,,cloud container,pass,,,,NTI-5 gate: nexus pack vs Repomix 1.19.0 on planted fake secrets and on the whole nexus-engine tree
+2026-12-12_142801Z_nexus-pack_8dc80f2,2026-12-12T14:28:01Z,nexus-pack,8dc80f2,,cloud container,pass,,,,NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime
+2026-12-12_142816Z_docs_8dc80f2,2026-12-12T14:28:16Z,docs,8dc80f2,,cloud container,pass,5,0,0,Master roadmap check after linking the NTI pages; vendored code and fixtures optional
+2026-12-12_143649Z_claude-ui_231337a,2026-12-12T14:36:49Z,claude-ui,231337a,,cloud container,pass,468,0,2,P2P-AI Network workspace: claude-ui test suite
+2026-12-12_144122Z_fourth-mode-caps_41fe451,2026-12-12T14:41:22Z,fourth-mode-caps,41fe451,,cloud container,pass,59,0,0,XIV engine columns on nexus-proxy
+2026-12-12_144139Z_fourth-mode-caps_5842af1,2026-12-12T14:41:39Z,fourth-mode-caps,5842af1,,cloud container,pass,8,0,0,fourth-mode-caps
+2026-12-12_144950Z_fourth-mode-caps_25858a0,2026-12-12T14:49:50Z,fourth-mode-caps,25858a0,,cloud container,pass,101,0,1,fourth-mode-caps
+2026-12-12_145751Z_fourth-mode-caps_e56dc7e,2026-12-12T14:57:51Z,fourth-mode-caps,e56dc7e,,cloud container,pass,29,0,0,XIV proxy savepoints incl. MCP grid state
+2026-12-12_150127Z_catdb-docs_a8d93e7,2026-12-12T15:01:27Z,catdb-docs,a8d93e7,,cloud container,pass,122,0,0,"NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper"
+2026-12-12_150527Z_catdb-docs-cli_a8d93e7,2026-12-12T15:05:27Z,catdb-docs-cli,a8d93e7,,cloud container,pass,6,0,0,"NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)"
+2026-12-12_150743Z_fourth-mode-caps_ea6744a,2026-12-12T15:07:43Z,fourth-mode-caps,ea6744a,,cloud container,pass,32,0,0,fourth-mode-caps
+2026-12-12_152258Z_fourth-mode-caps_4ae03ef,2026-12-12T15:22:58Z,fourth-mode-caps,4ae03ef,,cloud container,pass,19,0,0,fourth-mode-caps
+2026-12-12_153506Z_runtime-vision_a29bc40,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-13: Gemma 3 pan-and-scan on real Gemma 3 4B (prompt ids vs HF Gemma3Processor, wide pictures)"
+2026-12-12_153506Z_runtime-vision_a29bc40-2,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-18: Qwen2.5-VL 7B native vision tower vs float64 Hugging Face, plus grounded answers"
+2026-12-12_153511Z_runtime-vision_a29bc40,2026-12-12T15:35:11Z,runtime-vision,a29bc40,,cloud container,pass,258,0,0,"PRC-13/18 regressions: nexus-ollama lib, runtime tokenizer/vision/mid_prompt unit tests, vision_native"
+2026-12-12_153514Z_runtime_7833d31,2026-12-12T15:35:14Z,runtime,7833d31,,cloud container,pass,26,0,1,"P2P-AI Network Split, Files and Account control routes (nexus-runtime p2p tests)"
+2026-12-12_153523Z_claude-ui_7833d31,2026-12-12T15:35:23Z,claude-ui,7833d31,,cloud container,partial,474,1,2,"claude-ui suite with the Split, Files and Account pages"
+2026-12-12_153539Z_claude-rust_7833d31,2026-12-12T15:35:39Z,claude-rust,7833d31,,cloud container,pass,13,0,0,claude-rust parity test with the new bridge actions
+2026-12-12_153542Z_xiv-slices-pin_883b7d5,2026-12-12T15:35:42Z,xiv-slices-pin,883b7d5,,cloud container,pass,2,0,0,xiv-slices-pin
+2026-12-12_153641Z_fourth-mode-caps_72220a6,2026-12-12T15:36:41Z,fourth-mode-caps,72220a6,,cloud container,pass,36,0,0,XIV engine columns on slices/pin + linearize-ssm
+2026-12-12_155549Z_fourth-mode-caps_6934ea5,2026-12-12T15:55:49Z,fourth-mode-caps,6934ea5,,cloud container,fail,35,1,0,fourth-mode-caps
+2026-12-12_155600Z_roster_4df7426,2026-12-12T15:56:00Z,roster,4df7426,,cloud container,pass,73,0,0,NTI-12: agent roster import (283/283) and role picker on the pinned agency-agents copy; full nexus-catdb suite
+2026-12-12_155718Z_roster_4df7426,2026-12-12T15:57:18Z,roster,4df7426,,cloud container,pass,9,0,0,NTI-12: agency_agents_sync.py refusal tests and manifest verify of the pinned roster
+2026-12-12_155753Z_roster-routing_6451bb0,2026-12-12T15:57:53Z,roster-routing,6451bb0,,cloud container,partial,,,,NTI-12 routing study: lexical tree/search and embedding role pickers on the 50-task labelled set (80% gate not met)
+2026-12-12_160553Z_fourth-mode-caps_dc493b0,2026-12-12T16:05:53Z,fourth-mode-caps,dc493b0,,cloud container,pass,45,0,0,fourth-mode-caps
+2026-12-12_160825Z_claude-ui_f1ff7a6,2026-12-12T16:08:25Z,claude-ui,f1ff7a6,,cloud container,pass,479,0,2,Develop editable boards (G-17): npm test
+2026-12-12_161227Z_runtime-audio_437b3ed,2026-12-12T16:12:27Z,runtime-audio,437b3ed,,cloud container,pass,1,0,0,PRC-21 Qwen2-Audio 7B native audio vs float64 Hugging Face reference + real chat
+2026-12-12_161408Z_runtime-audio_437b3ed,2026-12-12T16:14:08Z,runtime-audio,437b3ed,,cloud container,pass,274,0,1,PRC-21 regressions: runtime audio/tokenizer/vision unit tests + nexus-ollama lib
+2026-12-12_163419Z_runtime-vision_c592568,2026-12-12T16:34:19Z,runtime-vision,c592568,,cloud container,pass,1,0,0,"PRC-18 Qwen3-VL 2B native vision vs Hugging Face (float64 tower, float32 end to end)"
+2026-12-12_163959Z_runtime-vision_c592568,2026-12-12T16:39:59Z,runtime-vision,c592568,,cloud container,fail,122,1,1,"PRC-18 Qwen3-VL regressions: runtime lib (vision, tokenizer, mrope, engine), vision_native, mpi_inject_image, lora_nativ"
+2026-12-12_164458Z_runtime-vision_c592568,2026-12-12T16:44:58Z,runtime-vision,c592568,,cloud container,fail,9,1,0,PRC-18 Qwen3-VL regressions rerun with the cloud disk floor lowered
+2026-12-12_164523Z_runtime-vision_c592568,2026-12-12T16:45:23Z,runtime-vision,c592568,,cloud container,pass,182,0,0,"PRC-18 Qwen3-VL regressions: vision_native, mpi_inject_image, nexus-ollama lib (without the disk-floor-bound lora_native"
+2026-12-12_165506Z_browser-agent_eb3fdc7,2026-12-12T16:55:06Z,browser-agent,eb3fdc7,,cloud container,fail,15,1,0,NTI-10 browser agent + nexus-browse with real headless Chromium; CAP-306 broker regression
+2026-12-12_165529Z_browser-agent_eb3fdc7,2026-12-12T16:55:29Z,browser-agent,eb3fdc7,,cloud container,pass,11,0,1,NTI-10 browser agent + nexus-browse with real headless Chromium
+2026-12-12_165536Z_browser-agent_eb3fdc7,2026-12-12T16:55:36Z,browser-agent,eb3fdc7,,cloud container,pass,8,0,0,"NTI-10 browser agent unit tests (parser, risk rules, approvals, text caps)"
+2026-12-12_165550Z_browser-agent_eb3fdc7,2026-12-12T16:55:50Z,browser-agent,eb3fdc7,,cloud container,fail,15,1,0,CAP-306 broker and other MCP-NX caps after the NTI-10 broker changes
+2026-12-12_170308Z_browser-agent-gate_eb3fdc7,2026-12-12T17:03:08Z,browser-agent-gate,eb3fdc7,,cloud container,partial,0,3,,NTI-10 gate smoke: 3 of the 20 tasks with Qwen2.5-1.5B-Instruct Q4_K_M (not the gate model)
+2026-12-12_171414Z_runtime-vision_67724af,2026-12-12T17:14:14Z,runtime-vision,67724af,,cloud container,invalid,0,1,0,"INVALID (Harness path error: cargo runs the test in crates/nexus-runtime, so the repository-relative model paths did not resolve (NotFound before any model code ran). Re-run with crate-relative paths"
+2026-12-12_171427Z_runtime-vision_67724af,2026-12-12T17:14:27Z,runtime-vision,67724af,,cloud container,pass,1,0,0,Pixtral 12B native vision: HF ids + float64 span + llama.cpp greedy answer
+2026-12-12_171729Z_runtime_67724af,2026-12-12T17:17:29Z,runtime,67724af,,cloud container,pass,286,0,1,"Pixtral change: runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_image, nexus-ollama lib"
+2026-12-12_173512Z_lmstudio-api_9992786,2026-12-12T17:35:12Z,lmstudio-api,9992786,,cloud container,pass,4,0,0,NTI-14 LM Studio-compatible API: end-to-end tests on a synthetic model
+2026-12-12_173519Z_lmstudio-api_9992786,2026-12-12T17:35:19Z,lmstudio-api,9992786,,cloud container,pass,16,0,0,"NTI-14 unit tests + touched route lists (qos, api_surface, management predicate)"
+2026-12-12_173528Z_lmstudio-api_9992786,2026-12-12T17:35:28Z,lmstudio-api,9992786,,cloud container,pass,95,0,3,NTI-14 regression: existing streamed chat suites after the nexus_usage stamp
+2026-12-12_173719Z_guard-model_81e6453,2026-12-12T17:37:19Z,guard-model,81e6453,,cloud container,pass,4,0,0,"NXDB-9c guard_model unit tests (Qwen3Guard template, category parse, caps, digest)"
+2026-12-12_174140Z_lmstudio-api_9992786,2026-12-12T17:41:40Z,lmstudio-api,9992786,,cloud container,pass,,,,NTI-14 gate: LM Studio's documented REST examples against nexus-runtime with Qwen2.5-1.5B-Instruct Q4_K_M
+2026-12-12_175042Z_runtime-vision_7cfac75,2026-12-12T17:50:42Z,runtime-vision,7cfac75,,cloud container,pass,1,0,0,"Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer"
+2026-12-12_175120Z_runtime_7cfac75,2026-12-12T17:51:20Z,runtime,7cfac75,,cloud container,pass,287,0,1,"Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_"
+2026-12-12_180611Z_runtime-gemma3n_a206420,2026-12-12T18:06:11Z,runtime-gemma3n,a206420,,cloud container,pass,1,0,0,PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers
+2026-12-12_181500Z_lcb_a206420,2026-12-12T18:15:00Z,lcb,a206420,,cloud container,pass,12,8,,"LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime (before the Gemma tokenizer fix)"
+2026-12-12_182822Z_lmstudio-api_d18d327,2026-12-12T18:28:22Z,lmstudio-api,d18d327,,cloud container,pass,16,0,0,NTI-79 unit tests: LM Studio SDK WebSocket subset + NTI-14 REST layer + API surface table
+2026-12-12_182835Z_lmstudio-api_d18d327,2026-12-12T18:28:35Z,lmstudio-api,d18d327,,cloud container,pass,75,0,3,"NTI-79 WebSocket end-to-end tests + NTI-14 REST rerun + runtime_integration regression (synthetic model, loopback)"
+2026-12-12_183729Z_runtime-diffusion_4885b55,2026-12-12T18:37:29Z,runtime-diffusion,4885b55,main,cloud container,pass,24,0,1,"PRC-20 SDXL unit tests (sdxl, deep-cache U-Net, SD 2, image route)"
+2026-12-12_183929Z_lmstudio-sdk_d18d327,2026-12-12T18:39:29Z,lmstudio-sdk,d18d327,,cloud container,pass,,,,NTI-79 gate: the real @lmstudio/sdk 2.1.0 runs LM Studio's documented TypeScript examples against the native runtime
+2026-12-12_184150Z_runtime-diffusion_4885b55,2026-12-12T18:41:50Z,runtime-diffusion,4885b55,main,cloud container,pass,,,,PRC-20 SDXL reduced-size full-pipeline parity vs diffusers float32
+2026-12-12_184210Z_runtime-diffusion_4885b55,2026-12-12T18:42:10Z,runtime-diffusion,4885b55,main,cloud container,pass,,,,PRC-20 real SDXL base: text encoders + one U-Net pass vs diffusers float32 (512)
+2026-12-12_184306Z_runtime-diffusion_4885b55,2026-12-12T18:43:06Z,runtime-diffusion,4885b55,main,cloud container,pass,,,,"PRC-20 real SDXL base 512 x 512, 20 Euler steps, guidance 5 vs diffusers float32"
+2026-12-12_184533Z_drive-safeguards_331c775,2026-12-12T18:45:33Z,drive-safeguards,331c775,,cloud container,pass,179,0,0,DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check
+2026-12-12_185229Z_runtime-diffusion_4885b55,2026-12-12T18:52:29Z,runtime-diffusion,4885b55,main,cloud container,pass,,,,PRC-20 live route: native SDXL through /v1/nexus/image/generate with the safety gate
+2026-12-12_185307Z_runtime_bcf2141,2026-12-12T18:53:07Z,runtime,bcf2141,,cloud container,pass,6,0,0,NXDB-32 prefix KV on disk: unit + integration tests
+2026-12-12_185451Z_runtime_bcf2141,2026-12-12T18:54:51Z,runtime,bcf2141,,cloud container,pass,2,0,,"NXDB-32 restart benchmark: prompt-prefix KV from disk vs cold, Qwen2.5 0.5B and 7B"
+2026-12-12_185934Z_runtime-diffusion_4885b55,2026-12-12T18:59:34Z,runtime-diffusion,4885b55,main,cloud container,fail,8,1,0,PRC-20 fetch_models lock tests after adding sdxl-base
+2026-12-12_190223Z_runtime-diffusion_8113d61,2026-12-12T19:02:23Z,runtime-diffusion,8113d61,main,cloud container,pass,9,0,0,PRC-20 fetch_models lock tests after the licence-note fix
+2026-12-12_190359Z_embodb_74354a9,2026-12-12T19:03:59Z,embodb,74354a9,,cloud container,pass,77,0,0,nexus-embodb full suite after pack v2
+2026-12-12_191304Z_runtime_91c9c76,2026-12-12T19:13:04Z,runtime,91c9c76,,cloud container,pass,6,0,0,NXDB-32 prefix-disk tests after merging origin/main
+2026-12-12_192000Z_lcb_1a6f9e2,2026-12-12T19:20:00Z,lcb,1a6f9e2,,cloud container,pass,12,8,,"LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime after the SentencePiece tokenizer fi"
+2026-12-12_192519Z_basalt-upstream_68f3f37,2026-12-12T19:25:19Z,basalt-upstream,68f3f37,,cloud container,fail,4,0,0,Basalt upstream tool unit tests + live status
+2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2,2026-12-12T19:26:28Z,runtime-gemma3n-audio,1a6f9e2,,cloud container,pass,1,0,0,PRC-21b Gemma 3n E2B audio tower native vs float64 Hugging Face + JFK transcription
+2026-12-12_194547Z_docconv-html_90c4c5a,2026-12-12T19:45:47Z,docconv-html,90c4c5a,,cloud container,pass,77,0,0,NTI-1 native HTML/JSON converter: unit tests + new integration tests + site-learning extractor
+2026-12-12_194609Z_runtime-gemma3n_1a6f9e2,2026-12-12T19:46:09Z,runtime-gemma3n,1a6f9e2,,cloud container,pass,1,0,0,PRC-21b Gemma 3n text graph re-check after the SentencePiece tokenizer fix
+2026-12-12_195206Z_docconv-html_90c4c5a,2026-12-12T19:52:06Z,docconv-html,90c4c5a,,cloud container,pass,74,0,3,"NTI-1 regression: NTI-45 helper tests, NTI-71 catdb/site-learning documents, runtime integration suite"
+2026-12-12_195523Z_docconv-html_90c4c5a,2026-12-12T19:55:23Z,docconv-html,90c4c5a,,cloud container,pass,,,,"NTI-1 recall gate: NEXUS native HTML/JSON vs MarkItDown 0.1.10 on self-written fixtures, with hidden-text leak count"
+2026-12-12_202921Z_nexus-pack_c8b35af,2026-12-12T20:29:21Z,nexus-pack,c8b35af,,cloud container,pass,34,0,0,NTI-73 unit and HTTP tests: pack exact counts + /v1/nexus/tokens/count
+2026-12-12_203534Z_nexus-pack_c8b35af,2026-12-12T20:35:34Z,nexus-pack,c8b35af,,cloud container,pass,,,,NTI-73 gate: exact counts match the runtime's prompt token count on 3 models
+2026-12-12_203612Z_nexus-pack_da37df9,2026-12-12T20:36:12Z,nexus-pack,da37df9,,cloud container,pass,,,,NTI-73 gate (re-run with fixed folder keys): exact counts match the runtime's prompt token count on 3 models
+2026-12-12_203653Z_nti3-compression_da37df9,2026-12-12T20:36:53Z,nti3-compression,da37df9,,cloud container,fail,,,,NTI-3 study score: LLMLingua-2 context compression at 2x and 4x vs full context (gate not met)
+2026-12-12_204503Z_runtime-diffusion_1b1b77f,2026-12-12T20:45:03Z,runtime-diffusion,1b1b77f,,cloud container,pass,,,,PRC-20 speed: tiny SDXL full-pipeline parity with fast kernels
+2026-12-12_204532Z_runtime-diffusion_1b1b77f,2026-12-12T20:45:32Z,runtime-diffusion,1b1b77f,,cloud container,pass,,,,PRC-20 speed: real SDXL 512 full parity + timing with fast kernels
+2026-12-12_204915Z_catdb_365a39e,2026-12-12T20:49:15Z,catdb,365a39e,,cloud container,pass,,,,"NXDB-34: catdb vs NXDB on 240,942 DBpedia documents (build, recall, latency, edits, tamper)"
+2026-12-12_211513Z_runtime-diffusion_d71c241,2026-12-12T21:15:13Z,runtime-diffusion,d71c241,,cloud container,pass,,,,"PRC-20 speed: tiny SDXL full-pipeline parity, U-Net + VAE fast kernels"
+2026-12-12_211533Z_runtime-diffusion_d71c241,2026-12-12T21:15:33Z,runtime-diffusion,d71c241,,cloud container,pass,,,,"PRC-20 speed: real SDXL 512 full parity + timing, U-Net + VAE fast kernels"
+2026-12-12_211625Z_command-risk_bb8c06c,2026-12-12T21:16:25Z,command-risk,bb8c06c,,cloud container,fail,,,,"NTI-81 gate v1 (baseline, before tuning): GEVA-560 incidents + HistoryTest commands through NEXUS command checks"
+2026-12-12_212044Z_command-risk_7b4eba4,2026-12-12T21:20:44Z,command-risk,7b4eba4,,cloud container,pass,,,,NTI-81 gate v2 (after tuning on v1 misses): GEVA-560 incidents + HistoryTest commands through NEXUS command checks
+2026-12-12_212159Z_command-risk_7b4eba4,2026-12-12T21:21:59Z,command-risk,7b4eba4,,cloud container,pass,38,0,0,NTI-81 unit tests: claude-rust-core (whole crate) + claude-ui develop tests
+2026-12-12_212805Z_runtime-diffusion_d71c241,2026-12-12T21:28:05Z,runtime-diffusion,d71c241,,cloud container,invalid,,,,"INVALID (Harness mistake: SDXL_DIR and BASELINE_BIN were passed only as --env documentation lines, not set in the process environment, so the script stopped before timing anything. Rerun follows.): PR"
+2026-12-12_212819Z_runtime-diffusion_d71c241,2026-12-12T21:28:19Z,runtime-diffusion,d71c241,,cloud container,pass,,,,PRC-20 speed: SDXL U-Net pass + VAE decode timings before/after fast kernels
+2026-12-12_213225Z_fast-anything-mcp_9d3d124,2026-12-12T21:32:25Z,fast-anything-mcp,9d3d124,,cloud container,pass,1,0,0,NTI-42 gate: fast-anything MCP from the catalog behind the real gateway; fast_enable held for approval
+2026-12-12_213232Z_nexus-cli_9d3d124,2026-12-12T21:32:32Z,nexus-cli,9d3d124,,cloud container,partial,8,1,0,nexus-cli suite after NTI-42 preset approval tools (1 pre-existing benchmark failure)
+2026-12-12_214351Z_develop-fast-card_c53961a,2026-12-12T21:43:51Z,develop-fast-card,c53961a,,cloud container,pass,2,0,0,"NTI-41 real flow: Speed up card scan, port (MOCK model writes upstream reference port), verify, enable, disable through"
+2026-12-12_214426Z_claude-ui_c53961a,2026-12-12T21:44:26Z,claude-ui,c53961a,,cloud container,pass,482,0,2,claude-ui suite after NTI-41 Speed up card
+2026-12-12_214443Z_claude-rust_c53961a,2026-12-12T21:44:43Z,claude-rust,c53961a,,cloud container,pass,399,0,1,claude-rust-core lib tests after NTI-41 (fast_kit + bridge fast card)
+2026-12-12_214530Z_claude-ui-develop-preview_c53961a,2026-12-12T21:45:30Z,claude-ui-develop-preview,c53961a,,cloud container,pass,,,,NTI-41 click-through: Develop › Quality › Speed up in the browser preview (demo bridge)
+2026-12-12_214936Z_guard-model_81e6453,2026-12-12T21:49:36Z,guard-model,81e6453,,cloud container,pass,4,0,,"NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)"
+2026-12-12_215335Z_review-panel_c8b35af,2026-12-12T21:53:35Z,review-panel,c8b35af,,cloud container,pass,,,,"NTI-80: review panel vs one read on 40 planted bugs + 40 controls (Qwen2.5-Coder 1.5B and 7B, native runtime)"
+2026-12-12_215425Z_browser-agent-gate_c4216de,2026-12-12T21:54:25Z,browser-agent-gate,c4216de,,cloud container,fail,14,6,,"NTI-10 quality gate: 20 local browser tasks with Qwen2.5-7B-Instruct on the native runtime (14/20, gate needs 18)"
+2026-12-12_215507Z_approval-surfaces_9f1508a,2026-12-12T21:55:07Z,approval-surfaces,9f1508a,,cloud container,pass,406,0,1,"NTI-69: claude-rust-core tests after the approval-surface fixes (terminal escapes dropped, write diffs, full commands in"
+2026-12-12_215530Z_docconv_db12455,2026-12-12T21:55:30Z,docconv,db12455,,cloud container,pass,,,,"NTI-72 PDF table repair gate (48 self-made PDFs, stock vs repair)"
+2026-12-12_215552Z_docconv_db12455,2026-12-12T21:55:52Z,docconv,db12455,,cloud container,pass,16,0,0,NTI-72 repair unit tests + NTI-45/NTI-71 docconv integration tests
+2026-12-12_215601Z_docconv-recall_db12455,2026-12-12T21:56:01Z,docconv-recall,db12455,,cloud container,pass,,,,NTI-45 recall compare re-run after NTI-72 (PDF table shape)
+2026-12-12_215612Z_security-scan_db12455,2026-12-12T21:56:12Z,security-scan,db12455,,cloud container,fail,,,,"NTI-2 close-out: OSV check of the whole Cargo.lock (PDF crates pdf-inspector 1.27.2, lopdf 0.45.0, ttf-parser 0.25.1)"
+2026-12-12_215730Z_skills-import_1dd1e7a,2026-12-12T21:57:30Z,skills-import,1dd1e7a,,cloud container,pass,,,,NTI-26 skill import gate: 4 real collections at pinned commits
+2026-12-12_215757Z_roster-followups_1dd1e7a,2026-12-12T21:57:57Z,roster-followups,1dd1e7a,,cloud container,pass,10,0,0,"NTI-57/49/55/56/26 unit, gate and UI tests"
+2026-12-12_215803Z_approval-surfaces_ac3b553,2026-12-12T21:58:03Z,approval-surfaces,ac3b553,,cloud container,pass,450,0,2,NTI-69 after merging main: claude-rust-core tests (write approval diff + plan-file auto-approval from NTI-49 combined)
+2026-12-12_215910Z_router9-nti21_186ebd1,2026-12-12T21:59:10Z,router9-nti21,186ebd1,,cloud container,pass,37,0,0,NTI-21 router9 rate-limit cooldown gate (+ NTI-28 output cap unit test)
+2026-12-12_215939Z_catalog-nti22_186ebd1,2026-12-12T21:59:39Z,catalog-nti22,186ebd1,,cloud container,pass,7,0,0,NTI-22/NTI-61 tool/MCP/app catalog import: licence + source on every entry
+2026-12-12_215942Z_claude-rust_8967f79,2026-12-12T21:59:42Z,claude-rust,8967f79,,cloud container,pass,17,0,,"NTI-23/51/52/63/64/20 end-to-end gate (real nexus binary, Lean 4.22.0, bubblewrap)"
+2026-12-12_215959Z_claude-rust_8967f79,2026-12-12T21:59:59Z,claude-rust,8967f79,,cloud container,pass,432,0,1,"claude-rust-core lib tests incl. lean_check, challenge, code_runner, schedule, usage"
+2026-12-12_220051Z_claude-rust_8967f79,2026-12-12T22:00:51Z,claude-rust,8967f79,,cloud container,pass,1,0,0,"NTI-23 real Lean gate (good proof, sorry, axiom, weaker statement, evil instance, native_decide, olean overwrite)"
+2026-12-12_220105Z_runtime_8967f79,2026-12-12T22:01:05Z,runtime,8967f79,,cloud container,pass,12,0,0,"NTI-51 Cogentic kernel tests (checker receipts, ledger CheckedProof)"
+2026-12-12_220506Z_claude-rust_ece2f5a,2026-12-12T22:05:06Z,claude-rust,ece2f5a,,cloud container,invalid,482,0,0,"INVALID (Ran on an uncommitted tree (NTI-75 changes not yet committed), so the commit id ece2f5a does not match the code tested; re-run after the commit.): NTI-75 Teach a file: claude-rust core lib +"
+2026-12-12_220659Z_claude-rust_084f47e,2026-12-12T22:06:59Z,claude-rust,084f47e,,cloud container,pass,482,0,0,"NTI-75 Teach a file: claude-rust core lib + parity tests, claude-ui tests + typecheck"
+2026-12-12_220956Z_browser-agent_f32c041,2026-12-12T22:09:56Z,browser-agent,f32c041,,cloud container,pass,9,0,0,"NTI-87: nexus-proxy --lib browser_agent after the relative-link, repeat and early-answer fixes"
+2026-12-12_221012Z_browser-agent_f32c041,2026-12-12T22:10:12Z,browser-agent,f32c041,,cloud container,pass,12,0,2,"NTI-87: nexus-proxy --test nti10_browser_agent after the relative-link, repeat and early-answer fixes"
+2026-12-12_221744Z_claude-rust-package_b8a8bbf,2026-12-12T22:17:44Z,claude-rust-package,b8a8bbf,,cloud container,pass,4,0,,NTI-43 real deb: fast-anything ships next to nexus; nexus fast --version from PATH after install
+2026-12-12_221749Z_nti76-routing_1dd1e7a,2026-12-12T22:17:49Z,nti76-routing,1dd1e7a,,cloud container,fail,0,5,,"NTI-76 role routing on the 184-task held-out set (L1-L3, Phi-4-mini M1/M2)"
+2026-12-12_221825Z_command-risk_9ba4644,2026-12-12T22:18:25Z,command-risk,9ba4644,,cloud container,pass,,,,"NTI-85 gate: GEVA-560 replay in scratch clean/dirty/main trees + HistoryTest everyday commands, with the project folder"
+2026-12-12_221856Z_command-risk_9ba4644,2026-12-12T22:18:56Z,command-risk,9ba4644,,cloud container,fail,440,1,1,"NTI-85: claude-rust-core tests (folder-aware checkout tier, agent asks for a file checkout with a warning)"
+2026-12-12_221857Z_nti67-screenshot-ui_2871812,2026-12-12T22:18:57Z,nti67-screenshot-ui,2871812,,cloud container,invalid,,,,"INVALID (harness bug: the Python script imported the Python Playwright package, which the cloud image does not have (Playwright is installed for Node only); no page was rendered or scored. Re-run with"
+2026-12-12_221906Z_pack_1129b9a,2026-12-12T22:19:06Z,pack,1129b9a,,cloud container,pass,,,,NTI-74 signature recall vs a Rust parser (syn 2) on nexus-engine: old line heuristic vs code-graph scanner
+2026-12-12_221921Z_pack_1129b9a,2026-12-12T22:19:21Z,pack,1129b9a,,cloud container,pass,482,0,0,"NTI-74 tests: nexus-codescan, nexus-embodb (code graph after the move), claude-rust core lib + parity + window-vs-CLI pa"
+2026-12-12_222033Z_nti32-real-hub_f54a37f,2026-12-12T22:20:33Z,nti32-real-hub,f54a37f,,cloud container,pass,2,0,0,"NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused"
+2026-12-12_222035Z_command-risk_57d0425,2026-12-12T22:20:35Z,command-risk,57d0425,,cloud container,pass,456,0,2,NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper
+2026-12-12_222052Z_claude-rust-core_f54a37f,2026-12-12T22:20:52Z,claude-rust-core,f54a37f,,cloud container,pass,474,0,4,claude-rust-core unit + parity tests after NTI-31..37/66
+2026-12-12_222134Z_nti67-screenshot-ui_e72935b,2026-12-12T22:21:34Z,nti67-screenshot-ui,e72935b,,cloud container,pass,,,,NTI-67 screenshot-to-UI study: Qwen3-VL-2B Q8_0 native vs 5 hand-made pages
+2026-12-12_222135Z_nexus-runtime-ttl_f54a37f,2026-12-12T22:21:35Z,nexus-runtime-ttl,f54a37f,,cloud container,pass,5,0,0,nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)
+2026-12-12_222136Z_claude-ui_f54a37f,2026-12-12T22:21:36Z,claude-ui,f54a37f,,cloud container,pass,501,0,3,claude-ui full test suite after NTI-31..37/66
+2026-12-12_222216Z_claude-rust_6c6047f,2026-12-12T22:22:16Z,claude-rust,6c6047f,,cloud container,pass,17,0,1,fast card tests after merging origin/main
+2026-12-12_222311Z_claude-rust_e72935b,2026-12-12T22:23:11Z,claude-rust,e72935b,,cloud container,fail,0,2,0,NTI-90 BEFORE: rustls without prefer-post-quantum (expected to fail: X25519 negotiated)
+2026-12-12_222332Z_claude-rust_e72935b,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,2,0,0,"NTI-90 AFTER: prefer-post-quantum on; hybrid X25519MLKEM768 negotiated, X25519 fallback"
+2026-12-12_222332Z_claude-rust_e72935b-2,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,438,0,1,claude-rust-core lib after NTI-90 TLS feature change
+2026-12-12_222635Z_approval-pager_4efaec8,2026-12-12T22:26:35Z,approval-pager,4efaec8,,cloud container,pass,457,0,2,NTI-86 terminal pager: claude-rust-core suite
+2026-12-12_222942Z_claude-rust_4844f5e,2026-12-12T22:29:42Z,claude-rust,4844f5e,,cloud container,pass,456,0,1,"NTI-88/89 bridge: usage.summary + code.run (native dialog, real bubblewrap run), claude-rust-core lib + parity"
+2026-12-12_223014Z_airlock-nti8_5c19dcb,2026-12-12T22:30:14Z,airlock-nti8,5c19dcb,,cloud container,pass,1,0,0,"NTI-8 query-aware folding vs concept map (19 cases, 6 held out)"
+2026-12-12_223030Z_client-matrix-nti28_5c19dcb,2026-12-12T22:30:30Z,client-matrix-nti28,5c19dcb,,cloud container,partial,,,,"NTI-28 coding-agent client matrix vs nexus-runtime and router9 (cloud, Qwen2.5-Coder-1.5B)"
+2026-12-12_223047Z_claude-ui_4844f5e,2026-12-12T22:30:47Z,claude-ui,4844f5e,,cloud container,pass,483,0,3,"NTI-88/89 UI: Usage panel, chat Run button, bridge allow-list"
+2026-12-12_223207Z_agent-memory_8439687,2026-12-12T22:32:07Z,agent-memory,8439687,,cloud container,pass,,,,NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)
+2026-12-12_223214Z_agent-memory_8439687,2026-12-12T22:32:14Z,agent-memory,8439687,,cloud container,pass,82,0,0,"NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)"
+2026-12-12_224115Z_claude-rust_69e6455,2026-12-12T22:41:15Z,claude-rust,69e6455,,cloud container,pass,,,,"NTI-94 Mathlib gate: nexus lean check --lake-project (Mathlib v4.22.0 cache, Lean 4.22.0, bubblewrap)"
+2026-12-12_224134Z_claude-rust_69e6455,2026-12-12T22:41:34Z,claude-rust,69e6455,,cloud container,pass,10,0,1,NTI-94 lean_check unit tests incl. lake_project_folders_are_found_without_running_lake
+2026-12-12_224455Z_agent-transcripts_fa5f6c7,2026-12-12T22:44:55Z,agent-transcripts,fa5f6c7,,cloud container,pass,,,,NTI-84/NTI-46 gate: Claude Code + Codex transcripts into catdb with 20 planted secrets; lessons recalled in a later run
+2026-12-12_224511Z_agent-transcripts_fa5f6c7,2026-12-12T22:45:11Z,agent-transcripts,fa5f6c7,,cloud container,pass,579,0,2,"NTI-84 regression: nexus-redact, nexus-catdb, claude-rust-core lib + pack window + parity, NTI-5 pack secret comparison"
+2026-12-12_224712Z_approval-desktop_d61e82d,2026-12-12T22:47:12Z,approval-desktop,d61e82d,,cloud container,pass,499,0,5,NTI-86 desktop: claude-rust-core suite incl. Rust/TypeScript parity
+2026-12-12_224834Z_approval-desktop_d61e82d,2026-12-12T22:48:34Z,approval-desktop,d61e82d,,cloud container,fail,510,1,3,NTI-86 desktop: claude-ui unit tests
+2026-12-12_224922Z_approval-desktop_ed2174a,2026-12-12T22:49:22Z,approval-desktop,ed2174a,,cloud container,pass,19,0,0,NTI-86 desktop: re-run of the one failed UI test file after its fix
+2026-12-12_224930Z_approval-desktop_ed2174a,2026-12-12T22:49:30Z,approval-desktop,ed2174a,,cloud container,pass,,,,"NTI-86 desktop: claude-ui type check, i18n check, parity fixtures up to date"
+2026-12-12_225008Z_nti97-header-fit_3dadf63,2026-12-12T22:50:08Z,nti97-header-fit,3dadf63,,cloud container,pass,1,0,0,"NTI-97 gate: desktop GGUF header facts vs nexus-runtime fit_facts, 16 shelf files (real Hub)"
+2026-12-12_225014Z_claude-rust-core_3dadf63,2026-12-12T22:50:14Z,claude-rust-core,3dadf63,,cloud container,pass,504,0,6,claude-rust-core tests after NTI-96/97
+2026-12-12_225054Z_claude-rust-tauri_3dadf63,2026-12-12T22:50:54Z,claude-rust-tauri,3dadf63,,cloud container,pass,15,0,0,NTI-96: src-tauri build + unit tests with tauri-plugin-deep-link
+2026-12-12_225118Z_claude-ui_3dadf63,2026-12-12T22:51:18Z,claude-ui,3dadf63,,cloud container,pass,509,0,2,claude-ui tests after NTI-96/97
+2026-12-12_225333Z_site-skill_61b0172,2026-12-12T22:53:33Z,site-skill,61b0172,,cloud container,pass,,,,"NTI-48 gate: three Rust documentation folders learned live, exported as Agent Skills, checked by the skill importer"
+2026-12-12_225339Z_approval-desktop_d059cf3,2026-12-12T22:53:39Z,approval-desktop,d059cf3,,cloud container,pass,,,,NTI-86 held-call reader against the real MCP gateway
+2026-12-12_225513Z_site-skill_61b0172,2026-12-12T22:55:13Z,site-skill,61b0172,,cloud container,pass,86,0,0,"NTI-48: nexus-catdb tests incl. skill_export (importer accepts an export, flags stay out of SKILL.md, no overwrite)"
+2026-12-12_225608Z_approval-desktop_b1281ff,2026-12-12T22:56:08Z,approval-desktop,b1281ff,,cloud container,pass,508,0,7,NTI-86 desktop after merging main: claude-rust-core full suite
+2026-12-12_225709Z_approval-desktop_b1281ff,2026-12-12T22:57:09Z,approval-desktop,b1281ff,,cloud container,pass,514,0,3,"NTI-86 desktop after merging main: claude-ui suite, typecheck, i18n"
+2026-12-12_225848Z_ocr-study_51fa454,2026-12-12T22:58:48Z,ocr-study,51fa454,,cloud container,pass,,,,"NTI-47 study: OCR CER, tesseract 5.3.4 vs ocrs 0.14.0 (Rust), 8 repo docs x 2 pages, clean 300 dpi and scan-like 200 dpi"
+2026-12-12_231114Z_nti102-split-fit_8f51951,2026-12-12T23:11:14Z,nti102-split-fit,8f51951,,cloud container,invalid,,,,INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102 gate: runtime fit of real Qwen2.5-7B split set equal
+2026-12-12_231353Z_render-javascript_75d4ebb,2026-12-12T23:13:53Z,render-javascript,75d4ebb,,cloud container,pass,53,0,0,NTI-11 gate: a JavaScript-only site learned with render JavaScript
+2026-12-12_231454Z_nexus-runtime-fit_8f51951,2026-12-12T23:14:54Z,nexus-runtime-fit,8f51951,,cloud container,invalid,,,,INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102: direct_load split tests (incl. nti102_*)
+2026-12-12_231502Z_nexus-runtime-fit_8f51951,2026-12-12T23:15:02Z,nexus-runtime-fit,8f51951,,cloud container,invalid,,,,INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102: runtime lib fit unit tests
+2026-12-12_231658Z_nti102-split-fit_8f51951,2026-12-12T23:16:58Z,nti102-split-fit,8f51951,,cloud container,pass,1,0,0,NTI-102 gate: runtime fit of real Qwen2.5-7B split set equals sum of shards (header prefixes as sparse files)
+2026-12-12_231713Z_nexus-runtime-fit_8f51951,2026-12-12T23:17:13Z,nexus-runtime-fit,8f51951,,cloud container,pass,17,0,0,NTI-102: direct_load split tests (incl. nti102_*)
+2026-12-12_231714Z_nexus-runtime-fit_8f51951,2026-12-12T23:17:14Z,nexus-runtime-fit,8f51951,,cloud container,pass,23,0,0,NTI-102: runtime lib fit unit tests
+2026-12-12_232258Z_front-matter-study_a54c17c,2026-12-12T23:22:58Z,front-matter-study,a54c17c,,cloud container,pass,,,,NTI-60 front matter: rules vs local Qwen2.5-1.5B vs model+grounding
+2026-12-12_233424Z_explain-diff-study_23bbf94,2026-12-12T23:34:24Z,explain-diff-study,23bbf94,,cloud container,pass,,,,NTI-53 explain outline: mutation check of checked/assumed/unexplained marks (NTI-84 diff fa5f6c72)
+2026-12-12_233514Z_pq-tls_607ec5c,2026-12-12T23:35:14Z,pq-tls,607ec5c,,cloud container,pass,386,0,,NTI-91/92 targeted suites on the aws-lc-rs provider and .nxu v2
+2026-12-12_233522Z_pq-tls_607ec5c,2026-12-12T23:35:22Z,pq-tls,607ec5c,,cloud container,pass,,,,OSV.dev check of the root Cargo.lock after NTI-92 (aws-lc-rs added)
+2026-12-12_233627Z_pq-tls_607ec5c,2026-12-12T23:36:27Z,pq-tls,607ec5c,,cloud container,pass,142,0,,NTI-92: nexus-proxy library tests on nexus_tls clients
+2026-12-12_233654Z_notebook-study_ba9cbd4,2026-12-12T23:36:54Z,notebook-study,ba9cbd4,,cloud container,pass,,,,NTI-65 notebook: cited answers from picked sources on a local model (cite vs verified)
+2026-12-12_234229Z_command-risk_b65522e,2026-12-12T23:42:29Z,command-risk,b65522e,,cloud container,pass,,,,NTI-95 clean-tree check: GEVA-560 replay in scratch trees
+2026-12-12_234245Z_command-risk_b65522e,2026-12-12T23:42:45Z,command-risk,b65522e,,cloud container,pass,527,0,7,"NTI-95 clean-tree check: unit, real-git and fuzz tests"
+2026-12-12_234652Z_apps-nti30_1eeb4ea,2026-12-12T23:46:52Z,apps-nti30,1eeb4ea,,cloud container,pass,,,,"NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B"
+2026-12-12_235623Z_explain-diff-study_5473750,2026-12-12T23:56:23Z,explain-diff-study,5473750,,cloud container,pass,,,,NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e
+2026-12-12_235722Z_notebook-study_237e760,2026-12-12T23:57:22Z,notebook-study,237e760,,cloud container,pass,14,0,0,NTI-65 notebook: system-side citation attribution on the recorded model answers
+2026-12-13_000643Z_pq-tls_a993542,2026-12-13T00:06:43Z,pq-tls,a993542,,user PC (Windows),pass,2,0,0,NTI-PC-24: TLS group the nexus CLI negotiates with real CDNs
+2026-12-13_000710Z_run-code_a993542,2026-12-13T00:07:10Z,run-code,a993542,,user PC (Windows),fail,5,4,0,NTI-PC-64: nexus run-code escape tests on Windows
+2026-12-13_000711Z_update-signing_a993542,2026-12-13T00:07:11Z,update-signing,a993542,,user PC (Windows),partial,6,1,1,NTI-PC-91: hybrid .nxu signing on Windows
+2026-12-13_001007Z_codegraph-nti6_8188d3d,2026-12-13T00:10:07Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 code-graph study: grep/read vs EMB-3 (before/after callers) vs TokenSave 7.19.1 vs Serena 2.1.0
+2026-12-13_001020Z_claude-rust_efcb198,2026-12-13T00:10:20Z,claude-rust,efcb198,,cloud container,pass,515,0,3,"NTI-PC-64 fix: Windows Job refused for untrusted code (run-code, desktop Run, Lean); claude-rust-core lib + parity"
+2026-12-13_001117Z_codegraph-nti6_8188d3d,2026-12-13T00:11:17Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 final-run raw answers (design + held-out jsonl)
+2026-12-13_001135Z_embodb_8188d3d,2026-12-13T00:11:35Z,embodb,8188d3d,,cloud container,pass,17,0,0,NTI-6: nexus-embodb tests after code_callers + compact code_outline; LCB harness tests
+2026-12-13_001152Z_claude-rust_efcb198,2026-12-13T00:11:52Z,claude-rust,efcb198,,cloud container,pass,,,,NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)
+2026-12-13_001651Z_lcb-nti7_581dc49,2026-12-13T00:16:51Z,lcb-nti7,581dc49,,cloud container,fail,10,30,,"NTI-7 say-less study: LCB v6 easy 40, Qwen2.5-Coder-1.5B Q4_K_M native, normal vs terse instruction"
+2026-12-13_001825Z_pq-keys_f16a233,2026-12-13T00:18:25Z,pq-keys,f16a233,,cloud container,pass,34,0,0,"NTI-PC-91 fix: private key files (create owner-only, refuse wider ACL/mode)"
+2026-12-13_001841Z_pq-keys_f16a233,2026-12-13T00:18:41Z,pq-keys,f16a233,,cloud container,pass,,,,NTI-PC-91 Linux half: PC-signed v1/v2 .nxu verified on Linux; Linux-signed v2 made for the PC
+2026-12-13_002833Z_browser-agent-desktop_58891b4,2026-12-13T00:28:33Z,browser-agent-desktop,58891b4,,cloud container,pass,6,0,1,NTI-78 desktop bridge: browse.start/status/stop with a scripted nexus-browse
+2026-12-13_002911Z_browser-agent-desktop_58891b4,2026-12-13T00:29:11Z,browser-agent-desktop,58891b4,,cloud container,pass,1,0,0,NTI-78 real run: nexus-browse --approval-pipe + headless Chromium through the desktop bridge
+2026-12-13_002924Z_claude-rust_58891b4,2026-12-13T00:29:24Z,claude-rust,58891b4,,cloud container,pass,520,0,4,claude-rust-core lib + parity after NTI-78 (bridge methods 109 -> 112)
+2026-12-13_003029Z_claude-ui_58891b4,2026-12-13T00:30:29Z,claude-ui,58891b4,,cloud container,pass,518,0,3,"claude-ui typecheck, i18n and full test suite after the Browser agent panel (NTI-78)"
+2026-12-13_003115Z_browser-agent-desktop_58891b4,2026-12-13T00:31:15Z,browser-agent-desktop,58891b4,,cloud container,pass,,,,NTI-78 nexus-browse --approval-pipe flag surface (no browser)
+2026-12-13_003750Z_agent-nti9_581dc49,2026-12-13T00:37:50Z,agent-nti9,581dc49,,cloud container,partial,,,,"NTI-9 agent study: tool pruning, 3-confirmation micro-skill, failure-loop redirect; Qwen2.5-Coder-1.5B native, LCB v6 ea"
+2026-12-13_004613Z_docconv-ocr_0e52b07,2026-12-13T00:46:13Z,docconv-ocr,0e52b07,,cloud container,fail,,,,"NTI-104 gate: scanned-PDF OCR fallback (CER, mixed doc, text PDFs unchanged)"
+2026-12-13_004637Z_develop-converge_97a7d96,2026-12-13T00:46:37Z,develop-converge,97a7d96,,cloud container,pass,9,0,0,NTI-82 gate: converge adds the 3 planted unbuilt items and nothing built
+2026-12-13_004703Z_claude-rust_97a7d96,2026-12-13T00:47:03Z,claude-rust,97a7d96,,cloud container,pass,524,0,4,"claude-rust-core lib + parity after NTI-82 (converge action, bridge and CLI)"
+2026-12-13_004819Z_claude-ui_97a7d96,2026-12-13T00:48:19Z,claude-ui,97a7d96,,cloud container,pass,526,0,3,"claude-ui typecheck, i18n and tests after NTI-82 (Converge card)"
+2026-12-13_005140Z_develop-converge_d2d4538,2026-12-13T00:51:40Z,develop-converge,d2d4538,,cloud container,pass,10,0,0,"NTI-82 gate after the not-read count: 3 planted unbuilt items added, nothing built"
+2026-12-13_005150Z_develop-converge_d2d4538,2026-12-13T00:51:50Z,develop-converge,d2d4538,,cloud container,pass,,,,"NTI-82 real folder: converge on the nexus-engine checkout (4 built rows, 2 unbuilt)"
+2026-12-13_005245Z_claude-ui_d2d4538,2026-12-13T00:52:45Z,claude-ui,d2d4538,,cloud container,pass,526,0,3,"claude-ui typecheck, i18n and tests after the NTI-82 not-read badge"
+2026-12-13_005825Z_docconv-ocr_94726d1,2026-12-13T00:58:25Z,docconv-ocr,94726d1,,cloud container,pass,10,0,0,"NTI-104 tests: nti104_ocr (jail, OCR off, real tesseract) + nti45 docconv regression + doc_ocr/isolation unit tests"
+2026-12-13_005900Z_docconv-ocr_94726d1,2026-12-13T00:59:00Z,docconv-ocr,94726d1,,cloud container,pass,,,,NTI-104 gate (re-run with corrected check c)
+2026-12-13_005953Z_claude-ui_431ded7,2026-12-13T00:59:53Z,claude-ui,431ded7,,cloud container,pass,532,0,3,"claude-ui typecheck, i18n and tests after NTI-38 rail marks and footer chips"
+2026-12-13_010019Z_claude-rust_431ded7,2026-12-13T01:00:19Z,claude-rust,431ded7,,cloud container,pass,525,0,4,claude-rust-core lib + parity after NTI-38 branch reader
+2026-12-13_010046Z_cli-worker-nti62_45d0607,2026-12-13T01:00:46Z,cli-worker-nti62,45d0607,,cloud container,pass,1,9,,"NTI-62: Aider 0.86.2 as a coordinator worker on 10 LCB v6 easy problems, Qwen2.5-Coder-1.5B native, default vs --no-auto"
+2026-12-13_010550Z_docconv-ocr_94726d1,2026-12-13T01:05:50Z,docconv-ocr,94726d1,,cloud container,fail,,,,NTI-104 unit tests: doc_ocr and isolation modules
+2026-12-13_010721Z_docconv-ocr_94726d1,2026-12-13T01:07:21Z,docconv-ocr,94726d1,,cloud container,pass,21,0,0,"NTI-104 unit tests: doc_ocr, isolation, doc_convert modules (after test-initializer fix)"
+2026-12-13_011444Z_claude-ui_83f0bcc,2026-12-13T01:14:44Z,claude-ui,83f0bcc,,cloud container,pass,547,0,2,"NTI-38 part 2: claude-ui typecheck, i18n and unit suite"
+2026-12-13_011510Z_claude-ui_83f0bcc,2026-12-13T01:15:10Z,claude-ui,83f0bcc,,cloud container,pass,,,,NTI-38 part 2: built UI smoke in Chromium incl. Develop @ palette and chat delete
+2026-12-13_013651Z_browser-agent_acd3787,2026-12-13T01:36:51Z,browser-agent,acd3787,,cloud container,pass,14,0,0,NTI-77 route memory: unit tests in browser_memory.rs and browser_agent.rs
+2026-12-13_013659Z_browser-agent_acd3787,2026-12-13T01:36:59Z,browser-agent,acd3787,,cloud container,pass,16,0,3,NTI-77 route memory: browser tests with real headless Chromium
+2026-12-13_014047Z_claude-ui_921722a,2026-12-13T01:40:47Z,claude-ui,921722a,,cloud container,pass,548,0,2,"NTI-11 follow-up: claude-ui typecheck, i18n and unit suite with the Render JavaScript switch"
+2026-12-13_014113Z_claude-rust_921722a,2026-12-13T01:41:13Z,claude-rust,921722a,,cloud container,pass,13,0,0,NTI-11 follow-up: TypeScript/Rust bridge parity with the render_javascript learn key
+2026-12-13_015748Z_lcb-nti111_89522d2,2026-12-13T01:57:48Z,lcb-nti111,89522d2,,cloud container,fail,8,72,,"NTI-111 held-out check: say-less line on LCB v5 easy 40 (seed 2), Qwen2.5-Coder-1.5B and SmolLM2-1.7B, native runtime"
+2026-12-13_020126Z_pq-sign_8050619,2026-12-13T02:01:26Z,pq-sign,8050619,,cloud container,pass,226,0,0,"NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)"
+2026-12-13_020324Z_pq-sign-runtime_8050619,2026-12-13T02:03:24Z,pq-sign-runtime,8050619,,cloud container,pass,37,0,0,"NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor"
+2026-12-13_020422Z_review-panel_c8b35af,2026-12-13T02:04:22Z,review-panel,c8b35af,,cloud container,pass,,,,"NTI-80 (resume): the 176 calls lost to the OOM kill, incl. all of arm (c) panel + second model"
+2026-12-13_020549Z_pq-sign-osv_8050619,2026-12-13T02:05:49Z,pq-sign-osv,8050619,,cloud container,fail,,,,NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign
+2026-12-13_020812Z_front-matter_02a7265,2026-12-13T02:08:12Z,front-matter,02a7265,,cloud container,fail,,,,"NTI-105 front-matter gate, set 1 (42 docs), model 7b"
+2026-12-13_020813Z_front-matter_02a7265,2026-12-13T02:08:13Z,front-matter,02a7265,,cloud container,fail,,,,"NTI-105 front-matter gate, set 1 (42 docs), model 1p5b"
+2026-12-13_021556Z_claude-ui_13df688,2026-12-13T02:15:56Z,claude-ui,13df688,,cloud container,pass,553,0,2,NTI-38 palette file preview: claude-ui unit suite
+2026-12-13_021615Z_claude-ui_13df688,2026-12-13T02:16:15Z,claude-ui,13df688,,cloud container,fail,0,1,0,NTI-38 palette file preview: browser smoke test (light + dark)
+2026-12-13_021820Z_claude-ui_d319159,2026-12-13T02:18:20Z,claude-ui,d319159,,cloud container,pass,,,,NTI-38 palette file preview: browser smoke test re-run after the axe animation wait
+2026-12-13_023225Z_router9-gemini_277c4ab,2026-12-13T02:32:25Z,router9-gemini,277c4ab,,cloud container,pass,55,0,0,NTI-99 Gemini API surface: router9 unit and HTTP tests
+2026-12-13_023242Z_client-matrix-nti99_277c4ab,2026-12-13T02:32:42Z,client-matrix-nti99,277c4ab,,cloud container,pass,,,,NTI-99 protocol cells: Gemini CLI 0.73.0 through router9's Gemini surface
+2026-12-13_023832Z_claude-ui_3a7079f,2026-12-13T02:38:32Z,claude-ui,3a7079f,,cloud container,pass,556,0,2,NTI-38 other apps' skills: claude-ui unit suite
+2026-12-13_023851Z_claude-ui_3a7079f,2026-12-13T02:38:51Z,claude-ui,3a7079f,,cloud container,pass,,,,NTI-38 other apps' skills: browser smoke test (light + dark)
+2026-12-13_024400Z_front-matter_d274c8b,2026-12-13T02:44:00Z,front-matter,d274c8b,,cloud container,fail,0,1,,"NTI-105 final gate: grounded front matter, Qwen2.5-7B, fresh 40-document set 2"
+2026-12-13_024455Z_front-matter_d274c8b,2026-12-13T02:44:55Z,front-matter,d274c8b,,cloud container,pass,,,,"NTI-105 prompt v2 on the development set (set 1, 42 docs), Qwen2.5-7B"
+2026-12-13_025649Z_explain-outline_7301dcc,2026-12-13T02:56:49Z,explain-outline,7301dcc,,cloud container,pass,23,0,0,NTI-108 explain outline: nexus-codescan explain module + claude-rust explain_diff (nexus explain) unit tests
+2026-12-13_030001Z_explain-outline-parity_7301dcc,2026-12-13T03:00:01Z,explain-outline-parity,7301dcc,,cloud container,pass,,,,NTI-108 parity: prototype vs library vs nexus explain (git objects) on the NTI-53 study diffs
+2026-12-13_030625Z_explain-outline-mutation_bba883f,2026-12-13T03:06:25Z,explain-outline-mutation,bba883f,,cloud container,pass,,,,NTI-108 held-out mutation gate: nexus explain marks vs panic mutants on the NTI-106 commit (nexus-pq-sign)
+2026-12-13_032300Z_notebook_f588e01,2026-12-13T03:23:00Z,notebook,f588e01,,cloud container,fail,2,1,,"NTI-107 gate: notebook on the NTI-65 question set, Qwen2.5-7B"
+2026-12-13_032440Z_explain-card_777f279,2026-12-13T03:24:40Z,explain-card,777f279,,cloud container,pass,19,0,0,NTI-108 part 2: develop.act explain bridge tests
+2026-12-13_032527Z_claude-ui_777f279,2026-12-13T03:25:27Z,claude-ui,777f279,,cloud container,pass,565,0,2,NTI-108 part 2: claude-ui unit tests with the Explain the changes card
+2026-12-13_032602Z_claude-ui_777f279,2026-12-13T03:26:02Z,claude-ui,777f279,,cloud container,pass,,,,NTI-108 part 2: UI smoke with the Explain the changes card
+2026-12-13_034541Z_client-matrix-nti99_9a2f6a5,2026-12-13T03:45:41Z,client-matrix-nti99,9a2f6a5,,cloud container,fail,,,,NTI-99 chat cells: Gemini CLI 0.73.0 through router9 to the native runtime (real Qwen2.5-Coder 1.5B)
+2026-12-13_034826Z_nti44-porting-eval_b8a8bbf,2026-12-13T03:48:26Z,nti44-porting-eval,b8a8bbf,,cloud container,pass,7,,6,NTI-44 reference ceiling (MOCK agent pastes upstream ports)
+2026-12-13_034831Z_nti44-porting-eval_764890e,2026-12-13T03:48:31Z,nti44-porting-eval,764890e,,cloud container,partial,2,3,2,NTI-44 7B + compiler feedback (agent --check cargo check --offline)
+2026-12-13_034831Z_nti44-porting-eval_b8a8bbf,2026-12-13T03:48:31Z,nti44-porting-eval,b8a8bbf,,cloud container,fail,1,6,,NTI-44 Qwen2.5-Coder 7B Q4_K_M as porting agent (pass@1)
+2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2,2026-12-13T03:48:31Z,nti44-porting-eval,b8a8bbf,,cloud container,fail,0,7,,NTI-44 Qwen2.5-Coder 1.5B Q8_0 as porting agent (pass@1)
+2026-12-13_034914Z_develop-fast-card_27bc328,2026-12-13T03:49:14Z,develop-fast-card,27bc328,,cloud container,pass,2,0,0,Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)
+2026-12-13_035411Z_claude-rust_3bad53f,2026-12-13T03:54:11Z,claude-rust,3bad53f,,cloud container,pass,13,0,0,Sandbox hides cargo credentials (mcp_stdio)
+2026-12-13_040459Z_client-matrix-nti99_9a2f6a5,2026-12-13T04:04:59Z,client-matrix-nti99,9a2f6a5,,cloud container,pass,,,,"NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout"
+2026-12-13_041453Z_browser-agent-gate_7a213c9,2026-12-13T04:14:53Z,browser-agent-gate,7a213c9,,cloud container,fail,0,1,0,"NTI-87: NTI-10 20-task browser gate re-run after the fixes, Qwen2.5-7B-Instruct on the native runtime"
+2026-12-13_044302Z_notebook_f588e01,2026-12-13T04:43:02Z,notebook,f588e01,,cloud container,pass,4,0,0,"NTI-107 notebook: unit, route, endpoint and UI tests"
+2026-12-13_045458Z_dialects-nti100_f1ca5b5,2026-12-13T04:54:58Z,dialects-nti100,f1ca5b5,,cloud container,pass,3,0,,"NTI-100 gate: Claude Code, Codex, Qwen Code chat cells direct to nexus-runtime"
+2026-12-13_045459Z_runtime_f1ca5b5,2026-12-13T04:54:59Z,runtime,f1ca5b5,,cloud container,pass,1359,0,9,NTI-100 nexus-runtime lib + dialect integration tests
+2026-12-13_050719Z_explain-prove_5391c73,2026-12-13T05:07:19Z,explain-prove,5391c73,,cloud container,pass,17,0,0,NTI-108 prove the marks: claude-rust unit and bridge tests
+2026-12-13_050729Z_explain-prove-heldout_5391c73,2026-12-13T05:07:29Z,explain-prove-heldout,5391c73,,cloud container,pass,,,,NTI-108 ported --prove on the held-out NTI-74 commit
+2026-12-13_050736Z_claude-ui_5391c73,2026-12-13T05:07:36Z,claude-ui,5391c73,,cloud container,pass,570,0,2,"NTI-108 Prove the marks button: claude-ui tsc, tests, browser smoke"
+2026-12-13_051206Z_browser-agent-gate_7a213c9,2026-12-13T05:12:06Z,browser-agent-gate,7a213c9,,cloud container,fail,,,,"NTI-77 route memory gate with the NTI-87 held-out ten tasks: two passes, one memory, Qwen2.5-7B-Instruct on the native r"
+2026-12-13_053620Z_cli-worker-nti112_add432e,2026-12-13T05:36:20Z,cli-worker-nti112,add432e,,cloud container,pass,3,1,,NTI-112 gate: CLI workers run end to end through the Develop board actions with tokens recorded
+2026-12-13_053621Z_claude-rust_add432e,2026-12-13T05:36:21Z,claude-rust,add432e,,cloud container,pass,1100,0,,NTI-112 claude-rust core lib + claude-ui tests
+2026-12-13_055249Z_browser-agent_444373c,2026-12-13T05:52:49Z,browser-agent,444373c,,cloud container,pass,16,0,3,"nti10_browser_agent.rs after the memory-gate site fix (deterministic tests, real Chromium)"
+2026-12-13_055307Z_browser-agent-gate_444373c,2026-12-13T05:53:07Z,browser-agent-gate,444373c,,cloud container,fail,0,1,0,"NTI-77 route memory gate, second run (one site for both passes): held-out ten tasks twice, Qwen2.5-7B-Instruct on the na"
+2026-12-13_061056Z_nti116-real-filters_75d1e98,2026-12-13T06:10:56Z,nti116-real-filters,75d1e98,,cloud container,pass,1,0,0,NTI-116 gate: publisher + capability filters on the real Hugging Face API
+2026-12-13_061059Z_claude-rust-core_75d1e98,2026-12-13T06:10:59Z,claude-rust-core,75d1e98,,cloud container,pass,543,0,5,claude-rust-core lib after NTI-116/117 (incl. model.yaml hostile inputs)
+2026-12-13_061138Z_claude-ui_75d1e98,2026-12-13T06:11:38Z,claude-ui,75d1e98,,cloud container,pass,573,0,2,claude-ui tests after NTI-116/117
+2026-12-13_062909Z_nti119-real-modelscope_6964edd,2026-12-13T06:29:09Z,nti119-real-modelscope,6964edd,,cloud container,pass,1,0,0,"NTI-118/119 real ModelScope gate: search, file list, verified 49 MB GGUF download, wrong digest refused"
+2026-12-13_062919Z_nti32-real-hub_6964edd,2026-12-13T06:29:19Z,nti32-real-hub,6964edd,,cloud container,pass,2,0,0,Hugging Face resume/mismatch gate after the multi-source download refactor
+2026-12-13_062931Z_claude-rust-core_6964edd,2026-12-13T06:29:31Z,claude-rust-core,6964edd,,cloud container,pass,549,0,5,claude-rust core lib tests after NTI-118/119
+2026-12-13_063007Z_claude-ui_6964edd,2026-12-13T06:30:07Z,claude-ui,6964edd,,cloud container,pass,575,0,2,claude-ui tests after NTI-118/119
+2026-12-13_063016Z_cancel-nti115_d93a0c8,2026-12-13T06:30:16Z,cancel-nti115,d93a0c8,,cloud container,pass,18,0,,NTI-115 stop on disconnect + prefill speed gate
+2026-12-13_063039Z_runtime_ec7a510,2026-12-13T06:30:39Z,runtime,ec7a510,,cloud container,pass,1360,0,9,nexus-runtime lib tests after NTI-115 (merged main)
+2026-12-13_064314Z_nti127-real-filters_440bf90,2026-12-13T06:43:14Z,nti127-real-filters,440bf90,,cloud container,pass,1,0,0,NTI-127 real gate: every Discover filter narrows real Hugging Face and ModelScope results
+2026-12-13_064325Z_claude-rust-core_440bf90,2026-12-13T06:43:25Z,claude-rust-core,440bf90,,cloud container,pass,554,0,5,claude-rust core lib tests after NTI-127
+2026-12-13_064403Z_claude-ui_440bf90,2026-12-13T06:44:03Z,claude-ui,440bf90,,cloud container,pass,576,0,2,claude-ui tests after NTI-127
+2026-12-13_065256Z_nti121-real-dockerhub_baa9159,2026-12-13T06:52:56Z,nti121-real-dockerhub,baa9159,,cloud container,fail,0,1,0,"NTI-121 real Docker Hub gate: search and tags pass, registry manifest refused (HTTP 429 anonymous pull limit)"
+2026-12-13_065303Z_claude-rust-core_baa9159,2026-12-13T06:53:03Z,claude-rust-core,baa9159,,cloud container,pass,558,0,5,claude-rust core lib tests after NTI-121
+2026-12-13_065342Z_claude-ui_baa9159,2026-12-13T06:53:42Z,claude-ui,baa9159,,cloud container,pass,577,0,2,claude-ui tests after NTI-121
+2026-12-13_065459Z_update-signing_a9075ed,2026-12-13T06:54:59Z,update-signing,a9075ed,,user PC (Windows),pass,9,0,0,NTI-PC-91b: owner-only signing keys on Windows
+2026-12-13_065513Z_run-code_a9075ed,2026-12-13T06:55:13Z,run-code,a9075ed,,user PC (Windows),partial,7,1,1,NTI-PC-64b: run-code refuses without isolation on Windows
+2026-12-13_065514Z_pq-sign-pc_a9075ed,2026-12-13T06:55:14Z,pq-sign-pc,a9075ed,,user PC (Windows),pass,13,0,0,NTI-PC-106: hybrid signatures for packs and lesson bundles
+2026-12-13_070003Z_nti120-real-ollama_b89fb1f,2026-12-13T07:00:03Z,nti120-real-ollama,b89fb1f,,cloud container,pass,1,0,0,NTI-120 real Ollama registry pull by name (all-minilm:22m)
+2026-12-13_070012Z_claude-rust-core_b89fb1f,2026-12-13T07:00:12Z,claude-rust-core,b89fb1f,,cloud container,pass,561,0,5,claude-rust-core lib tests after NTI-120
+2026-12-13_070051Z_claude-ui_b89fb1f,2026-12-13T07:00:51Z,claude-ui,b89fb1f,,cloud container,pass,578,0,2,claude-ui tests after NTI-120
+2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f,2026-12-13T07:01:46Z,nti121-real-dockerhub,b89fb1f,,cloud container,pass,1,0,0,NTI-121 real Docker Hub gate retry after pull limit reset
+2026-12-13_071110Z_nti122-real-civitai_1656613,2026-12-13T07:11:10Z,nti122-real-civitai,1656613,,cloud container,pass,1,0,0,"NTI-122 real Civitai gate: safe-content lock on real searches, LoRA download with SHA-256"
+2026-12-13_071120Z_claude-rust-core_1656613,2026-12-13T07:11:20Z,claude-rust-core,1656613,,cloud container,pass,567,0,5,claude-rust-core lib tests after NTI-122
+2026-12-13_071158Z_claude-ui_1656613,2026-12-13T07:11:58Z,claude-ui,1656613,,cloud container,pass,579,0,2,claude-ui tests after NTI-122
+2026-12-13_071717Z_browser-agent_75f6a44,2026-12-13T07:17:17Z,browser-agent,75f6a44,,cloud container,pass,20,2,4,NTI-132 browser-agent loop guards: deterministic tests with real headless Chromium
+2026-12-13_071759Z_browser-agent_75f6a44,2026-12-13T07:17:59Z,browser-agent,75f6a44,,cloud container,pass,22,0,4,NTI-132 browser-agent loop guards: deterministic tests with real headless Chromium (re-run after test fixes)
+2026-12-13_071854Z_browser-agent-gate_75f6a44,2026-12-13T07:18:54Z,browser-agent-gate,75f6a44,,cloud container,fail,0,1,0,"NTI-132 7B gate: second held-out set (10 new tasks), need 8/10"
+2026-12-13_072841Z_nti124-real-collection_5910365,2026-12-13T07:28:41Z,nti124-real-collection,5910365,,cloud container,pass,1,0,0,NTI-124 LocalAI collection vs the real Hugging Face Hub
+2026-12-13_072859Z_claude-rust-core_5910365,2026-12-13T07:28:59Z,claude-rust-core,5910365,,cloud container,pass,571,0,5,claude-rust-core lib tests after NTI-124
+2026-12-13_072939Z_claude-ui_5910365,2026-12-13T07:29:39Z,claude-ui,5910365,,cloud container,pass,580,0,2,claude-ui tests after NTI-124
+2026-12-13_073715Z_nti125-real-openrouter_7ed4a41,2026-12-13T07:37:15Z,nti125-real-openrouter,7ed4a41,,cloud container,pass,1,0,0,"NTI-125 real OpenRouter catalog: rows, filters, open-weight links"
+2026-12-13_073722Z_claude-rust-core_7ed4a41,2026-12-13T07:37:22Z,claude-rust-core,7ed4a41,,cloud container,pass,574,0,5,claude-rust-core lib tests after NTI-125
+2026-12-13_073806Z_claude-ui_7ed4a41,2026-12-13T07:38:06Z,claude-ui,7ed4a41,,cloud container,pass,581,0,2,claude-ui tests after NTI-125
+2026-12-13_075824Z_browser-agent-gate_75f6a44,2026-12-13T07:58:24Z,browser-agent-gate,75f6a44,,cloud container,pass,1,0,0,"NTI-132 7B gate: the 20 NTI-10 gate tasks, need 18/20"
+2026-12-13_081345Z_nti128-import-gate_4350db9,2026-12-13T08:13:45Z,nti128-import-gate,4350db9,,cloud container,pass,,,,NTI-128 real GGUF import (copy/link/move) then nexus-runtime lists and generates
+2026-12-13_081359Z_claude-rust-core_4350db9,2026-12-13T08:13:59Z,claude-rust-core,4350db9,,cloud container,pass,578,0,5,claude-rust core lib tests after NTI-128
+2026-12-13_081419Z_runtime_5aa33f0,2026-12-13T08:14:19Z,runtime,5aa33f0,,cloud container,pass,20,0,0,"NXDB-39 nexus_nxdb chat context, read-only helper jail and content-gate fit: nexus-runtime unit tests"
+2026-12-13_081522Z_nexus-runtime-direct-load_4350db9,2026-12-13T08:15:22Z,nexus-runtime-direct-load,4350db9,,cloud container,pass,5,0,0,nexus-runtime direct_load unit tests incl. NTI-128 library listing
+2026-12-13_082116Z_claude-ui_4350db9,2026-12-13T08:21:16Z,claude-ui,4350db9,,cloud container,pass,582,0,2,claude-ui tests after NTI-128
+2026-12-13_083404Z_runtime_12c509d,2026-12-13T08:34:04Z,runtime,12c509d,,cloud container,pass,21,0,0,"NXDB-39b: nxdb config patch + preview gate step, nexus-runtime unit tests"
+2026-12-13_083406Z_claude-ui_12c509d,2026-12-13T08:34:06Z,claude-ui,12c509d,,cloud container,pass,585,0,3,"NXDB-39b: NXDB stores card, window rules and endpoint builders: claude-ui unit tests + typecheck"
+2026-12-13_083436Z_claude-rust_12c509d,2026-12-13T08:34:36Z,claude-rust,12c509d,,cloud container,pass,588,0,5,NXDB-39b: nxdb window actions in claude-rust-core: lib tests + TypeScript parity
+2026-12-13_084218Z_nti129-get-gate_96eaf92,2026-12-13T08:42:18Z,nti129-get-gate,96eaf92,,cloud container,pass,,,,"nexus get: real HF + Ollama downloads with digest checks, refusals"
+2026-12-13_084226Z_nti122-real-civitai_96eaf92,2026-12-13T08:42:26Z,nti122-real-civitai,96eaf92,,cloud container,pass,1,0,0,"Civitai real gate incl. D10 mature switch (off: 0/50 adult rows; on: adult rows kept, child-safety lock holds)"
+2026-12-13_084234Z_claude-rust-core_96eaf92,2026-12-13T08:42:34Z,claude-rust-core,96eaf92,,cloud container,pass,584,0,5,claude-rust core lib after NTI-129 + D10 switch
+2026-12-13_084322Z_claude-rust-parity_96eaf92,2026-12-13T08:43:22Z,claude-rust-parity,96eaf92,,cloud container,pass,13,0,0,parity fixtures after privacy.allowMatureModels
+2026-12-13_084324Z_claude-ui_96eaf92,2026-12-13T08:43:24Z,claude-ui,96eaf92,,cloud container,pass,582,0,2,claude-ui after D10 switch
+2026-12-13_085028Z_lcb-accuracy_ce82c54,2026-12-13T08:50:28Z,lcb-accuracy,ce82c54,,cloud container,pass,1,0,,"ACC-1..4: accuracy retest of dropped answer modes on LiveCodeBench (80 easy, Qwen2.5-Coder 1.5B/0.5B, native runtime)"
+2026-12-13_085036Z_work-loop_ce82c54,2026-12-13T08:50:36Z,work-loop,ce82c54,,cloud container,pass,23,0,,ACC-1 work loop --candidates: unit tests + scripted e2e
+2026-12-13_085458Z_docker-hub-models_1182c07,2026-12-13T08:54:58Z,docker-hub-models,1182c07,,user PC (Windows),pass,1,0,0,NTI-PC-MM-8: real Docker Hub model download on Windows
+2026-12-13_085640Z_child-safety-census_75f6a44,2026-12-13T08:56:40Z,child-safety-census,75f6a44,,cloud container,pass,1,0,0,"Child-safety false-flag census: broad screen on vs off, always-on core"
+2026-12-13_090618Z_child-safety-census_75f6a44,2026-12-13T09:06:18Z,child-safety-census,75f6a44,,cloud container,pass,1,0,0,"Child-safety false-flag census, run 2: core reads adult-role words in adult content"
+2026-12-13_091305Z_desktop-media-rules_75f6a44,2026-12-13T09:13:05Z,desktop-media-rules,75f6a44,,cloud container,fail,560,1,5,"Desktop media safety rules card: claude-rust core lib + parity, claude-ui unit tests"
+2026-12-13_091459Z_desktop-media-rules_75f6a44,2026-12-13T09:14:59Z,desktop-media-rules,75f6a44,,cloud container,pass,14,0,0,"Desktop media safety rules card, re-run after test body fix"
+2026-12-13_091710Z_browser-agent_75f6a44,2026-12-13T09:17:10Z,browser-agent,75f6a44,,cloud container,pass,22,0,4,NTI-132 deterministic tests incl. guards-off A/B switch
+2026-12-13_091710Z_desktop-media-rules_75f6a44,2026-12-13T09:17:10Z,desktop-media-rules,75f6a44,,cloud container,pass,1,0,0,Approval wording test for mediaSafeguardsToggle
+2026-12-13_092246Z_desktop-media-rules_099c5fa,2026-12-13T09:22:46Z,desktop-media-rules,099c5fa,,cloud container,pass,14,0,0,"Desktop media rules after merging main: claude-rust lib + parity, claude-ui tests"
+2026-12-13_094857Z_pq-tls_a9075ed,2026-12-13T09:48:57Z,pq-tls,a9075ed,,user PC (Windows),partial,4,1,0,NTI-PC-92: post-quantum TLS in the runtime on Windows
+2026-12-13_095203Z_schedule_a9075ed,2026-12-13T09:52:03Z,schedule,a9075ed,,user PC (Windows),pass,8,0,0,NTI-PC-63: nexus schedule run-due from Windows Task Scheduler
+2026-12-13_095223Z_vendor-crlf_7bcd297,2026-12-13T09:52:23Z,vendor-crlf,7bcd297,,cloud container,pass,,,,Vendored trees survive a core.autocrlf=true checkout (.gitattributes -text)
+2026-12-13_095332Z_claude-rust-package_7bcd297,2026-12-13T09:53:32Z,claude-rust-package,7bcd297,,cloud container,pass,5,0,0,cli-programs tests incl. Windows Python lookup order
+2026-12-13_095418Z_claude-rust-package_a9075ed,2026-12-13T09:54:18Z,claude-rust-package,a9075ed,,user PC (Windows),partial,6,1,1,"NTI-PC-8: NSIS install with the CLI and fast-anything, first half"
+2026-12-13_095518Z_browser-agent-gate_75f6a44,2026-12-13T09:55:18Z,browser-agent-gate,75f6a44,,cloud container,partial,0,8,,NTI-132 A/B: held-out set 2 with the loop guards OFF (stopped after 8 of 10 tasks)
+2026-12-13_095628Z_claude-rust-package_d0ac2df,2026-12-13T09:56:28Z,claude-rust-package,d0ac2df,,cloud container,pass,9,0,0,Installer PATH hooks: static checks + makensis compile
+2026-12-13_095821Z_lcb-focus_2226c75,2026-12-13T09:58:21Z,lcb-focus,2226c75,,cloud container,fail,,,,ACC-5 Focus entropy cap (NEXUS_SAMPLER_ENTROPY_CAP=1.0) on 80 LCB easy problems
+2026-12-13_095822Z_roles-acc6_2226c75,2026-12-13T09:58:22Z,roles-acc6,2226c75,,cloud container,fail,,,,ACC-6 paired rescore: L3 role picker vs shipped picker on the NTI-76 held-out set
+2026-12-13_095914Z_p2pg-windows-acl_17300e2,2026-12-13T09:59:14Z,p2pg-windows-acl,17300e2,,cloud container,pass,29,0,0,nexus-p2pg Windows owner/DACL checks for stage seed/trust files and ledger (NTI-PC-92 follow-up)
+2026-12-13_100205Z_claude-rust_f9ffbf9,2026-12-13T10:02:05Z,claude-rust,f9ffbf9,,cloud container,pass,33,0,0,NTI-PC-64b Python fallback + NTI-PC-63 schedules ACL and refused-command record
+2026-12-13_100600Z_runtime_83884e5,2026-12-13T10:06:00Z,runtime,83884e5,,cloud container,pass,94,6,,NXDB-39 chat eval through nexus-runtime: NXDB 94 vs catdb 57 vs none 52 of 100 (1.5B model)
+2026-12-13_101658Z_claude-ui_6ae8853,2026-12-13T10:16:58Z,claude-ui,6ae8853,,cloud container,pass,9,0,0,"NTI-PC-7 desktop fixes: pack Save as, Use in Develop inserts only"
+2026-12-13_101846Z_desktop-pc-fixes_6ae8853,2026-12-13T10:18:46Z,desktop-pc-fixes,6ae8853,,cloud container,pass,608,0,5,"NTI-PC-7 fixes: pack Save as (workspace.pack save), plain teach refusals, Markdown teach in the runtime"
+2026-12-13_102134Z_pq-crossverify_66b27bf,2026-12-13T10:21:34Z,pq-crossverify,66b27bf,,cloud container,pass,,,,NTI-PC-106 Linux half: PC-signed hybrid embodied pack verifies on Linux
+2026-12-13_102437Z_claude-rust_8a7053b,2026-12-13T10:24:37Z,claude-rust,8a7053b,,cloud container,pass,589,0,5,"core lib after PC download findings (offline resume/retry, recount, library folder)"
+2026-12-13_102518Z_claude-ui_8a7053b,2026-12-13T10:25:18Z,claude-ui,8a7053b,,cloud container,pass,593,0,2,claude-ui unit tests after PC download findings (modelLibraryDir config)
+2026-12-13_102536Z_claude-ui_8a7053b,2026-12-13T10:25:36Z,claude-ui,8a7053b,,cloud container,pass,,,,UI smoke incl. live Offline pill after switching Offline Mode
+2026-12-13_102712Z_runtime_8a7053b,2026-12-13T10:27:12Z,runtime,8a7053b,,cloud container,pass,5,0,0,nexus-runtime direct_load after NEXUS_LIBRARY_DIR
+2026-12-13_112946Z_claude-rust-package_50531c4,2026-12-13T11:29:46Z,claude-rust-package,50531c4,,user PC (Windows),partial,1,,1,NTI-PC-8 Windows NSIS install: nexus on PATH (relayed result)
+2026-12-13_112955Z_pq-tls-pc_50531c4,2026-12-13T11:29:55Z,pq-tls-pc,50531c4,,user PC (Windows),pass,19,0,,"NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS"
+2026-12-13_113124Z_explain-summary-gate_52014fa,2026-12-13T11:31:24Z,explain-summary-gate,52014fa,,cloud container,pass,,,,NTI-135 plain-English summaries: held-out gate (7B local model)
+2026-12-13_113657Z_pc-findings-3_50531c4,2026-12-13T11:36:57Z,pc-findings-3,50531c4,,cloud container,pass,5,0,0,"PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog"
+2026-12-13_113736Z_basalt-wave1_d7ea98d,2026-12-13T11:37:36Z,basalt-wave1,d7ea98d,,cloud container,pass,3,0,,Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset
+2026-12-13_114157Z_claude-ui_dd1fd0c,2026-12-13T11:41:57Z,claude-ui,dd1fd0c,,cloud container,pass,,,,UI smoke incl. Edit and resend on a just-sent message (MM-4)
+2026-12-13_114335Z_claude-rust_dd1fd0c,2026-12-13T11:43:35Z,claude-rust,dd1fd0c,,cloud container,pass,594,0,5,core lib incl. cold_start_link (MM-6)
+2026-12-13_114335Z_runtime_dd1fd0c,2026-12-13T11:43:35Z,runtime,dd1fd0c,,cloud container,pass,1,0,0,"library folders + fit route for library models (PC findings a, b)"
+2026-12-13_114416Z_claude-ui_dd1fd0c,2026-12-13T11:44:16Z,claude-ui,dd1fd0c,,cloud container,pass,593,0,2,claude-ui unit tests after MM-4 fix
+2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727,2026-12-13T11:46:24Z,runtime-fitcard-pc-verify,196f727,,cloud container,pass,,,,PRC-41 PC-made fit cards verify in the cloud
+2026-12-13_115025Z_claude-rust_87f9997,2026-12-13T11:50:25Z,claude-rust,87f9997,,cloud container,pass,26,0,0,agent_cli no-terminal check + repeat stop; Speed up card real flow
+2026-12-13_115742Z_runtime-nxmfacts_81ae622,2026-12-13T11:57:42Z,runtime-nxmfacts,81ae622,,cloud container,pass,7,0,0,PRC-39b .nxm fit facts from the embedded manifest (tests)
+2026-12-13_115743Z_runtime-nxmfacts-real_81ae622,2026-12-13T11:57:43Z,runtime-nxmfacts-real,81ae622,,cloud container,pass,,,,PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts
+2026-12-13_121307Z_basalt-wave0_20130a9,2026-12-13T12:13:07Z,basalt-wave0,20130a9,,cloud container,pass,7,0,,Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock
+2026-12-13_122751Z_runtime_595d7e9,2026-12-13T12:27:51Z,runtime,595d7e9,,cloud container,pass,1,0,0,"real fit answer for a library model, written as the UI fixture"
+2026-12-13_122754Z_claude-ui_595d7e9,2026-12-13T12:27:54Z,claude-ui,595d7e9,,cloud container,pass,595,0,2,claude-ui unit tests incl. Estimate memory text from the real fit answer
+2026-12-13_123000Z_claude-rust-fast-card_ac8b15e,2026-12-13T12:30:00Z,claude-rust-fast-card,ac8b15e,,user PC (Windows),pass,4,0,,"NTI-PC-8 Speed up rerun on Windows: 7B port, cargo check, Verify 4/4 (relayed result)"
+2026-12-13_124004Z_claude-rust_4e58b41,2026-12-13T12:40:04Z,claude-rust,4e58b41,,cloud container,pass,44,0,1,agent_cli + fast card tests after the offline hint and model-summary label
+2026-12-13_124012Z_claude-ui_4e58b41,2026-12-13T12:40:12Z,claude-ui,4e58b41,,cloud container,pass,596,0,2,claude-ui tests after the Speed up card labels
+2026-12-13_125210Z_explain-summary-grades_52014fa,2026-12-13T12:52:10Z,explain-summary-grades,52014fa,,cloud container,pass,,,,NTI-135 held-out summaries graded sentence by sentence
+2026-12-13_125218Z_explain-summary_52014fa,2026-12-13T12:52:18Z,explain-summary,52014fa,,cloud container,fail,596,0,2,"NTI-135 change view + summaries: unit, bridge and UI tests"
+2026-12-13_125601Z_explain-summary_15c320f,2026-12-13T12:56:01Z,explain-summary,15c320f,,cloud container,pass,596,0,2,"NTI-135 change view + summaries: unit, bridge and UI tests (after the axe fix)"
+2026-12-13_132022Z_cs-dbpedia-turns_3f5767b,2026-12-13T13:20:22Z,cs-dbpedia-turns,3f5767b,,cloud container,pass,,,,"DBpedia catdb chat turns, broad screen ON, after catdb fit-to-gate"
+2026-12-13_132639Z_cs-dbpedia-turns_3f5767b,2026-12-13T13:26:39Z,cs-dbpedia-turns,3f5767b,,cloud container,pass,,,,"DBpedia catdb chat turns, broad screen OFF, after catdb fit-to-gate"
+2026-12-13_132703Z_runtime-pool-osub_ba50ab8,2026-12-13T13:27:03Z,runtime-pool-osub,ba50ab8,,cloud container,pass,2,0,,"BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix"
+2026-12-13_133257Z_cs-dbpedia-census_3f5767b,2026-12-13T13:32:57Z,cs-dbpedia-census,3f5767b,,cloud container,partial,,,,DBpedia child-safety census + 100 turns on main before the catdb fix
+2026-12-13_133309Z_cs-gate-and-run-log_3f5767b,2026-12-13T13:33:09Z,cs-gate-and-run-log,3f5767b,,cloud container,pass,40,0,1,"Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged"
+2026-12-13_141953Z_basalt-wave2_b1dc3c7,2026-12-13T14:19:53Z,basalt-wave2,b1dc3c7,,cloud container,pass,4,0,,"Basalt wave 2: BSL-7 multi-input native K-quant kernels, BSL-6 worker pinning"
+2026-12-13_142029Z_idle-suspend-fix_4c0b9a8,2026-12-13T14:20:29Z,idle-suspend-fix,4c0b9a8,,cloud container,pass,1523,0,,CAP-421 idle suspension waits for in-flight requests
+2026-12-13_142816Z_explain-summary_c43d4b3,2026-12-13T14:28:16Z,explain-summary,c43d4b3,,cloud container,pass,599,0,2,"NTI-136 tests: explain summaries, bridge, claude-ui, ui-smoke"
+2026-12-13_143027Z_explain-summary-gate_c43d4b3,2026-12-13T14:30:27Z,explain-summary-gate,c43d4b3,,cloud container,pass,,,,NTI-136 gate: 7B summaries of 2 NEW held-out commits
+2026-12-13_143027Z_explain-summary-grades_c43d4b3,2026-12-13T14:30:27Z,explain-summary-grades,c43d4b3,,cloud container,pass,,,,NTI-136 hand grades of the 69 kept sentences
+2026-12-13_145732Z_basalt-wave3_81a0c1a,2026-12-13T14:57:32Z,basalt-wave3,81a0c1a,,cloud container,partial,8,0,,"BSL-9/10/12: expert tier trace replay, memory-capped A/B, exactness, unit tests"
+2026-12-13_150119Z_emb-part2-studies_3cd8d16,2026-12-13T15:01:19Z,emb-part2-studies,3cd8d16,,cloud container,pass,,,,EMB-30b: part-2 studies re-run with the RNG choice fix (high bits)
+2026-12-13_154951Z_embodb_1d4dbed,2026-12-13T15:49:51Z,embodb,1d4dbed,,cloud container,pass,80,0,0,EMB-34b: embodb explain asks competence for app:<app> (all nexus-embodb tests)
+2026-12-13_155225Z_basalt-wave4_b00a920,2026-12-13T15:52:25Z,basalt-wave4,b00a920,,cloud container,pass,10,0,,"BSL-14: chained prefix files + free-space floor, 8-turn chat A/B and restart"
+2026-12-13_162102Z_basalt-wave5_1ad973d,2026-12-13T16:21:02Z,basalt-wave5,1ad973d,,cloud container,pass,4,0,,"BSL-4 step 1: batched Qwen3.5 Gated DeltaNet prefill, identity + speed"
+2026-12-13_180115Z_basalt-wave5_8996655,2026-12-13T18:01:15Z,basalt-wave5,8996655,,cloud container,partial,1424,0,,"BSL-4 2a/2b: Qwen3.5 recurrent rollback + MTP drafter, identity + speed"
+2026-12-13_201735Z_basalt-wave5_5d59a55,2026-12-13T20:17:35Z,basalt-wave5,5d59a55,,cloud container,pass,1420,0,,"BSL-16 K8V5 KV pages: fidelity vs f32/f16/int8c and LCB smoke 20 (Qwen2.5-0.5B, Qwen2.5-Coder-1.5B)"
+2026-12-13_212103Z_basalt-wave5_410fced,2026-12-13T21:21:03Z,basalt-wave5,410fced,,cloud container,partial,1422,0,,"BSL-13 route tail skip: worst-case LCB + KL, memory-capped speed (Granite 4.0 H Tiny MoE)"
+2026-12-13_233701Z_basalt-wave5_0f17d7e,2026-12-13T23:37:01Z,basalt-wave5,0f17d7e,,cloud container,partial,1442,0,,BSL-3 chance-binned MTP draft windows: same tokens + speed vs fixed MTP and plain
+2026-12-13_233709Z_basalt-wave5_0f17d7e,2026-12-13T23:37:09Z,basalt-wave5,0f17d7e,,cloud container,pass,1442,0,,BSL-17 picture prompts in the prefix cache: bit-identical reuse + SmolVLM-256M first-token timing
+2026-12-14_042041Z_batching-cancel-nti131_30f5ce9,2026-12-14T04:20:41Z,batching-cancel-nti131,30f5ce9,,cloud container,pass,,,,NTI-131: stop-on-disconnect with continuous batching
+2026-12-14_042947Z_batching-cancel-nti131-before_30f5ce9,2026-12-14T04:29:47Z,batching-cancel-nti131-before,30f5ce9,,cloud container,fail,,,,NTI-131 baseline: batching mode before the fix (main 30f5ce9 serving.rs)
+2026-12-14_043302Z_batching-cancel-nti131-unit_30f5ce9,2026-12-14T04:33:02Z,batching-cancel-nti131-unit,30f5ce9,,cloud container,fail,37,3,0,NTI-131 unit and integration tests
+2026-12-14_045120Z_batching-cancel-nti131-unit_30f5ce9,2026-12-14T04:51:20Z,batching-cancel-nti131-unit,30f5ce9,,cloud container,pass,82,0,1,NTI-131 unit and integration tests (re-run after the counter fix)
+2026-12-14_045852Z_ngc-study-nti130_f709a52,2026-12-14T04:58:52Z,ngc-study-nti130,f709a52,,cloud container,pass,,,,NTI-130: NGC catalog census (formats NEXUS could run)
+2026-12-14_050238Z_ngc-linkout-nti130_f709a52,2026-12-14T05:02:38Z,ngc-linkout-nti130,f709a52,,cloud container,pass,600,0,0,"NTI-130 link-out: allow-list, Discover button, UI tests"
+2026-12-14_051151Z_hf-mirror-nti126_4889e70,2026-12-14T05:11:51Z,hf-mirror-nti126,4889e70,,cloud container,pass,,,,NTI-126: nexus get and search through a Hugging Face mirror
+2026-12-14_052247Z_kaggle-nti123_a2cf0aa,2026-12-14T05:22:47Z,kaggle-nti123,a2cf0aa,,cloud container,pass,33,0,1,"NTI-123 Kaggle Models search (real, anonymous) + bridge/UI tests"

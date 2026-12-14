@@ -56,6 +56,12 @@ pub struct Provider {
     /// Disabled providers are skipped by routing.
     #[serde(default = "yes")]
     pub enabled: bool,
+    /// `NTI-28`: largest output-token count this provider accepts per request. Clients such as Claude Code (32000)
+    /// and Qwen Code (32768) ask for more than the NEXUS runtime's hard cap (4096, which refuses rather than trims);
+    /// the router trims `max_tokens` / `num_predict` to this value instead of letting every request fail. `None` =
+    /// pass the client's value through.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_output_tokens: Option<u64>,
 }
 
 fn yes() -> bool {
@@ -269,6 +275,11 @@ pub struct Settings {
     pub warm_first_everywhere: bool,
     /// Turn an answer that is only a JSON tool call written as text into a real tool call (small local models).
     pub rescue_text_tool_calls: bool,
+    /// `NTI-21`: a member that answers HTTP 429 or 503 is moved to the end of the order for its `Retry-After`
+    /// seconds (or `cooldown_default_s` when it sends none), at most this many seconds. 0 turns cooldowns off.
+    pub cooldown_max_s: u64,
+    /// `NTI-21`: cooldown when a rate-limited answer has no usable `Retry-After` header, seconds.
+    pub cooldown_default_s: u64,
 }
 
 impl Default for Settings {
@@ -285,6 +296,8 @@ impl Default for Settings {
             local_round_robin_warm_only: true,
             warm_first_everywhere: false,
             rescue_text_tool_calls: true,
+            cooldown_max_s: 300,
+            cooldown_default_s: 30,
         }
     }
 }
@@ -316,6 +329,7 @@ fn default_providers() -> Vec<Provider> {
         base_url: "http://127.0.0.1:11434".into(),
         key_env: None,
         enabled: true,
+        max_output_tokens: None,
     }]
 }
 
@@ -493,6 +507,9 @@ impl Config {
         s.first_token_timeout_s = c(s.first_token_timeout_s);
         s.stall_timeout_s = c(s.stall_timeout_s);
         s.heartbeat_s = s.heartbeat_s.clamp(1, 60);
+        // NTI-21: a cooldown never exceeds one hour, whatever the file says (a typo must not bench a provider for days).
+        s.cooldown_max_s = s.cooldown_max_s.min(3600);
+        s.cooldown_default_s = s.cooldown_default_s.clamp(1, 3600);
         s
     }
 

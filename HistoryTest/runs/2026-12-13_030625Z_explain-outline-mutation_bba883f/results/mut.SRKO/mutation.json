@@ -1,0 +1,396 @@
+{
+ "summary": {
+  "checked": {
+   "mutants": 16,
+   "caught": 15,
+   "caught_by_named": 13
+  },
+  "reached": {
+   "mutants": 7,
+   "caught": 7,
+   "caught_by_named": 0
+  },
+  "assumed": {
+   "mutants": 1,
+   "caught": 0,
+   "caught_by_named": 0
+  },
+  "unexplained": {
+   "mutants": 0,
+   "caught": 0,
+   "caught_by_named": 0
+  }
+ },
+ "rows": [
+  {
+   "handle": "crates/nexus-pq-sign/src/key_file.rs:lock_new_dir",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-pq-sign/src/key_file.rs:tests::new_files_are_private_and_wider_modes_are_refused"
+   ],
+   "lines": 17,
+   "seconds": 0.7,
+   "result": "caught",
+   "failed_tests": [
+    "key_file::tests::new_files_are_private_and_wider_modes_are_refused",
+    "mldsa::tests::key_file_created_once_and_reloaded"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/key_file.rs:create_private",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-pq-sign/src/key_file.rs:tests::new_files_are_private_and_wider_modes_are_refused"
+   ],
+   "lines": 28,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "key_file::tests::new_files_are_private_and_wider_modes_are_refused",
+    "mldsa::tests::key_file_created_once_and_reloaded"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/key_file.rs:check_private",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-pq-sign/src/key_file.rs:tests::new_files_are_private_and_wider_modes_are_refused"
+   ],
+   "lines": 23,
+   "seconds": 0.7,
+   "result": "caught",
+   "failed_tests": [
+    "key_file::tests::new_files_are_private_and_wider_modes_are_refused",
+    "mldsa::tests::key_file_created_once_and_reloaded"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/hybrid.rs:Policy::from_env",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::env_switch_fails_closed"
+   ],
+   "lines": 8,
+   "seconds": 0.7,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::env_switch_fails_closed"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/hybrid.rs:Refusal::code",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/dbrt_export.rs",
+    "crates/nexus-embodb/tests/ledger.rs"
+   ],
+   "lines": 7,
+   "seconds": 0.8,
+   "result": "survived",
+   "failed_tests": [],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/hybrid.rs:message",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused"
+   ],
+   "lines": 21,
+   "seconds": 0.7,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/hybrid.rs:sign",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/feedback_bundles.rs:imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed",
+    "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+    "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify"
+   ],
+   "lines": 32,
+   "seconds": 0.7,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v1_still_verifies_unless_pq_is_required",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/hybrid.rs:verify",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required",
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused",
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::v1_still_verifies_unless_pq_is_required"
+   ],
+   "lines": 57,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v1_still_verifies_unless_pq_is_required",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:key_path_beside",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-pq-sign/src/mldsa.rs:tests::beside_path"
+   ],
+   "lines": 6,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "mldsa::tests::beside_path"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+    "crates/nexus-embodb/tests/pack_v2.rs:v2_content_packs_can_be_hybrid_signed",
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "lines": 5,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required",
+    "mldsa::tests::sign_verify_and_tamper",
+    "mldsa::tests::sizes_match_fips_204"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-pq-sign/src/mldsa.rs:tests::key_file_created_once_and_reloaded"
+   ],
+   "lines": 44,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "mldsa::tests::key_file_created_once_and_reloaded"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/feedback_bundles.rs:imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed",
+    "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+    "crates/nexus-embodb/tests/pack.rs:peer_uses_pack_without_exploring"
+   ],
+   "lines": 3,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required",
+    "mldsa::tests::key_file_created_once_and_reloaded",
+    "mldsa::tests::sign_verify_and_tamper",
+    "mldsa::tests::sizes_match_fips_204"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::key_id",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify",
+    "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify",
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "lines": 3,
+   "seconds": 0.7,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:lesson_bundles_are_hybrid_and_old_bundles_still_verify",
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::key_substitution_and_stripping_are_refused",
+    "crates/nexus-pq-sign/src/mldsa.rs:tests::sizes_match_fips_204"
+   ],
+   "lines": 11,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required",
+    "mldsa::tests::sign_verify_and_tamper",
+    "mldsa::tests::sizes_match_fips_204"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:key_id",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti106_hybrid_signatures.rs:sealed_archives_are_hybrid_and_old_archives_still_verify",
+    "crates/nexus-embodb/tests/pack.rs:hybrid_packs_need_both_signatures_and_old_packs_still_verify",
+    "crates/nexus-pq-sign/src/hybrid.rs:tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "lines": 3,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:verify_hex",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-pq-sign/src/mldsa.rs:tests::sign_verify_and_tamper"
+   ],
+   "lines": 11,
+   "seconds": 0.9,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::v2_round_trip_and_both_signatures_required",
+    "mldsa::tests::sign_verify_and_tamper"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/hybrid.rs:is_lower_hex",
+   "mark": "reached",
+   "tests": [],
+   "lines": 5,
+   "seconds": 0.9,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/hybrid.rs:domain_ok",
+   "mark": "reached",
+   "tests": [],
+   "lines": 7,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v1_still_verifies_unless_pq_is_required",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:is_lower_hex",
+   "mark": "reached",
+   "tests": [],
+   "lines": 5,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required",
+    "mldsa::tests::sign_verify_and_tamper"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey::fmt",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 5,
+   "seconds": 0.8,
+   "result": "survived",
+   "failed_tests": [],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:is_public_key_hex",
+   "mark": "reached",
+   "tests": [],
+   "lines": 3,
+   "seconds": 0.7,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::malformed_shapes_never_reach_the_libraries",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required",
+    "mldsa::tests::sign_verify_and_tamper"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:key_id_hex",
+   "mark": "reached",
+   "tests": [],
+   "lines": 5,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::v2_round_trip_and_both_signatures_required"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:is_signature_hex",
+   "mark": "reached",
+   "tests": [],
+   "lines": 3,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "hybrid::tests::key_substitution_and_stripping_are_refused",
+    "hybrid::tests::v2_round_trip_and_both_signatures_required",
+    "mldsa::tests::sign_verify_and_tamper"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-pq-sign/src/mldsa.rs:PqSigningKey:[REDACTED:secret]",
+   "mark": "reached",
+   "tests": [],
+   "lines": 13,
+   "seconds": 0.8,
+   "result": "caught",
+   "failed_tests": [
+    "mldsa::tests::key_file_created_once_and_reloaded"
+   ],
+   "caught_by_named": false
+  }
+ ]
+}

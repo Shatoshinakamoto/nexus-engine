@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "87161ad3cf9bdae11530039ad3382d218c6b7db0a79c09cfde953f9b2757e624",
+   "size": 2647
+  },
+  "command.txt": {
+   "sha256": "953dea18656e47d71e31f8eca654441c4aeb41567ea77a9d2288a42000561cb1",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "9849c05cfcae704bb886cfad3d546b69004b79954a01d477d571602ed34e6996",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "dd488965e4bec2fa06a60c4033851797652a1399f498a190fb3ca3525891d21e",
+   "size": 1117
+  },
+  "results/summary.txt": {
+   "sha256": "81c83ab9b2d72ab1b841f3f192d048a19fbfbdb7c2ad0472559b98101b6c8118",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cfc17bec3878dce6e2cda25a295fb7ed8f4eb2af04d9366159e702b89e27691a",
+  "run_id": "2026-12-13_145732Z_basalt-wave3_81a0c1a"
+ },
+ "run": {
+  "area": "emb-part2-studies",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3cd8d168b489808dff12182815d12e6426991e0a",
+  "count_unit": "",
+  "date_utc": "2026-12-13T15:01:19Z",
+  "dirty": false,
+  "duration_s": 17.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_150119Z_emb-part2-studies_3cd8d16",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Build NXDB and embodied AI databases (EMB-30b)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-30b: part-2 studies re-run with the RNG choice fix (high bits)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

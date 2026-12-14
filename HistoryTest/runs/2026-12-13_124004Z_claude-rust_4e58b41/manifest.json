@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bb8a28769c2ecb2df98952a9cfab22da35b8369ebf2d2cb90c0f68a5934d0a92",
+   "size": 1368
+  },
+  "command.txt": {
+   "sha256": "74136dc380746c22fadfbfa0b34da19a8cd26e5ebdbb6914c33591f032f29946",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "fcf50979b3a00847c3f5e9152a10c16c0f0e78c6a3c43d48273ce9822f563048",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "c42a5fcb8fd2d4e05f1a6301437c96290e904f981c5fc01de19498c747374a7c",
+   "size": 162
+  },
+  "results/summary.txt": {
+   "sha256": "586f492bb301a4ac59d32406583e446bff56dc9fc4f14675fa831b8e144aee4f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c6b581a3778ee8c569bc77302e4697a44d98ff1a02232bffcf7bebef8c69ddaf",
+  "run_id": "2026-12-13_123000Z_claude-rust-fast-card_ac8b15e"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4e58b4165747f94e8cf2a878b24f4218e5a984a2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T12:40:04Z",
+  "dirty": false,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_124004Z_claude-rust_4e58b41",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 44,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-PC-8",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "agent_cli + fast card tests after the offline hint and model-summary label",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

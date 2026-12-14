@@ -163,15 +163,17 @@ impl<'a> ToolBox<'a> {
         if args_text.len() > MAX_ARGS_BYTES {
             return Err(format!("tool arguments are larger than {MAX_ARGS_BYTES} bytes"));
         }
-        // SECURITY: every tool call needs the person's yes (NIST AC-3); the detail shows exactly what is sent.
+        // SECURITY: every tool call needs the person's yes (NIST AC-3); the detail shows exactly what is sent, whole
+        // (NTI-86: the terminal pages it; at most MAX_ARGS_BYTES, checked above), control characters dropped.
         let detail = format!(
             "Tool: {} ({})\nArguments: {}",
             card.id,
             card.side_effect,
-            clean(&args_text, 2000)
+            clean(&args_text, MAX_ARGS_BYTES)
         );
         if !approver.ask("Call this tool?", &detail) {
-            return Err("the person said no".into());
+            // NTI-68: the text says the refusal is final (and why, when an earlier answer decided it).
+            return Err(crate::agent_cli::no_text(approver));
         }
         self.calls += 1;
         let mut out = self.gateway.call(id, args, None)?;

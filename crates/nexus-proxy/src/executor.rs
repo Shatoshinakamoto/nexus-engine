@@ -25,6 +25,48 @@ use crate::cache::{
 use crate::failure_memory::FailureMemory;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant, Verifier};
 
+/// `NTI-8`: token budget of a folded tool output (the study's winning setting: 18/19 asks answerable without a
+/// follow-up query, 28% fewer tokens than Concept Map + follow-ups).
+pub const AIRLOCK_FOLD_BUDGET_TOKENS: usize = 250;
+
+/// `NTI-8`: query-aware folding is opt-in (`NEXUS_AIRLOCK_FOLD=1`); the Concept Map stays the default.
+fn airlock_fold_enabled() -> bool {
+    std::env::var("NEXUS_AIRLOCK_FOLD").map(|v| v == "1").unwrap_or(false)
+}
+
+/// `NTI-8`: the text the fold ranks lines by: the agent's ask, else the call's string arguments.
+/// SECURITY: bounded to 2,000 characters (CWE-400); it is only searched for, never executed or echoed raw.
+fn fold_ask(ask: Option<&str>, args: &Value) -> String {
+    let mut s = match ask {
+        Some(a) if !a.trim().is_empty() => a.to_string(),
+        _ => {
+            let mut parts = Vec::new();
+            collect_strings(args, &mut parts, 0);
+            parts.join(" ")
+        }
+    };
+    if s.len() > 2000 {
+        let mut end = 2000;
+        while !s.is_char_boundary(end) {
+            end -= 1;
+        }
+        s.truncate(end);
+    }
+    s
+}
+
+fn collect_strings(v: &Value, out: &mut Vec<String>, depth: usize) {
+    if depth > 4 || out.len() >= 32 {
+        return;
+    }
+    match v {
+        Value::String(s) => out.push(s.chars().take(256).collect()),
+        Value::Array(a) => a.iter().for_each(|x| collect_strings(x, out, depth + 1)),
+        Value::Object(o) => o.values().for_each(|x| collect_strings(x, out, depth + 1)),
+        _ => {}
+    }
+}
+
 /// Request payload for `POST /nexus/tools/execute`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ToolExecuteRequest {
@@ -46,6 +88,11 @@ pub struct ToolExecuteRequest {
     /// for approval (backend idea 11). Ignored by local tools.
     #[serde(default)]
     pub approval_id: Option<String>,
+    /// `NTI-8`: the agent's ask this tool call serves (optional, at most 2,000 characters used). With
+    /// `NEXUS_AIRLOCK_FOLD=1`, a large output is folded for this ask (kept lines verbatim) instead of being replaced
+    /// by the Concept Map; without an ask the string values of `args` stand in for it.
+    #[serde(default)]
+    pub ask: Option<String>,
 }
 
 /// Response payload from `POST /nexus/tools/execute`.
@@ -106,7 +153,15 @@ pub fn execute_tool_pipeline_tuned(
     tuning: &crate::ProxyRuntimeTuning,
 ) -> ToolExecuteResponse {
     if !crate::stagnation::enabled() {
-        return execute_tool_pipeline_core(req, store, airlock, cache, failure_memory, verifier, tuning);
+        return execute_tool_pipeline_core(
+            req,
+            store,
+            airlock,
+            cache,
+            failure_memory,
+            verifier,
+            tuning,
+        );
     }
     let session_id = req
         .session_id
@@ -118,7 +173,10 @@ pub fn execute_tool_pipeline_tuned(
     if let Some(msg) = crate::stagnation::before_call(&session_id, &tool_name, &args_hash) {
         let now_ms = now_epoch_ms();
         return ToolExecuteResponse {
-            tool_call_id: req.tool_call_id.clone().unwrap_or_else(|| format!("call_{now_ms}")),
+            tool_call_id: req
+                .tool_call_id
+                .clone()
+                .unwrap_or_else(|| format!("call_{now_ms}")),
             success: false,
             summary: msg.clone(),
             extracted_facts: vec![],
@@ -462,7 +520,24 @@ fn execute_tool_pipeline_core(
                 artifact_id,
                 concept_map,
                 ..
-            } => (concept_map, Some(artifact_id)),
+            } => {
+                // NTI-8 (opt-in, measured 2026-12-12): fold the output for the ask instead of the Concept Map.
+                // The raw output is archived either way, so artifact.query still reaches every line.
+                if airlock_fold_enabled() {
+                    let ask = fold_ask(req.ask.as_deref(), &req.args);
+                    (
+                        nexus_airlock::fold::fold_for_query(
+                            &raw_output_text,
+                            &ask,
+                            AIRLOCK_FOLD_BUDGET_TOKENS,
+                            &artifact_id,
+                        ),
+                        Some(artifact_id),
+                    )
+                } else {
+                    (concept_map, Some(artifact_id))
+                }
+            }
         }
     };
 
@@ -1037,6 +1112,7 @@ mod tuning_honored_tests {
                 mock_output: None,
                 simulate_failure: None,
                 approval_id: None,
+                ask: None,
             },
             &store,
             &airlock,
@@ -1064,6 +1140,7 @@ mod tuning_honored_tests {
                 mock_output: None,
                 simulate_failure: None,
                 approval_id: None,
+                ask: None,
             },
             &store,
             &airlock,
@@ -1092,6 +1169,7 @@ mod tuning_honored_tests {
                 mock_output: None,
                 simulate_failure: None,
                 approval_id: None,
+                ask: None,
             },
             &store,
             &airlock,
@@ -1118,6 +1196,7 @@ mod tuning_honored_tests {
             mock_output: None,
             simulate_failure: Some(true),
             approval_id: None,
+            ask: None,
         };
         let _ = execute_tool_pipeline_tuned(
             fail_req.clone(),
@@ -1172,6 +1251,7 @@ mod tuning_honored_tests {
                 mock_output: Some(medium_out),
                 simulate_failure: None,
                 approval_id: None,
+                ask: None,
             },
             &store,
             &airlock,
@@ -1215,7 +1295,54 @@ mod failure_lessons_tests {
             mock_output: None,
             simulate_failure: Some(fail),
             approval_id: None,
+            ask: None,
         }
+    }
+
+    /// LRN-PC-4 follow-up: a fix recorded AFTER this session's failure shows on the next blocked call (the lesson is
+    /// re-read at block time, not only cached at failure time).
+    #[test]
+    fn fix_recorded_after_the_failure_shows_on_the_blocked_retry() {
+        let dir = std::env::temp_dir().join(format!("proxy-lessons-late-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db_path = dir.join("lessons.catdb");
+        let store = Arc::new(NexusStore::open_in_memory().unwrap());
+        let airlock = Arc::new(Airlock::with_threshold(250));
+        let cache = Arc::new(ToolCache::default());
+        let fm = Arc::new(FailureMemory::with_lessons_db(&db_path).unwrap());
+        let verifier = Arc::new(Verifier);
+        let tuning = ProxyRuntimeTuning::default();
+        let run =
+            |r| execute_tool_pipeline_tuned(r, &store, &airlock, &cache, &fm, &verifier, &tuning);
+
+        assert!(!run(req("2 *", true)).success);
+        let sig = fm
+            .list_failures(Some("lrn-sess"))
+            .pop()
+            .unwrap()
+            .lesson_signature
+            .unwrap();
+        // Blocked retry before any fix exists: plain refusal.
+        let msg = run(req("2 *", false)).error.unwrap();
+        assert!(!msg.contains("Known fix"), "{msg}");
+        // A person records the fix while the session is still going.
+        let mut db = nexus_catdb::CatDb::open(&db_path).unwrap();
+        db.lesson_record_fix(&sig, "finish the product: write 2 * 3", "person", 1)
+            .unwrap();
+        let msg = run(req("2 *", false)).error.unwrap();
+        assert!(
+            msg.starts_with("Blocked by failure memory") && msg.contains("finish the product"),
+            "{msg}"
+        );
+        assert_eq!(
+            fm.list_failures(Some("lrn-sess"))
+                .pop()
+                .unwrap()
+                .known_fix
+                .as_deref(),
+            Some("finish the product: write 2 * 3")
+        );
     }
 
     #[test]
@@ -1230,20 +1357,28 @@ mod failure_lessons_tests {
         let fm = Arc::new(FailureMemory::with_lessons_db(&db_path).unwrap());
         let verifier = Arc::new(Verifier);
         let tuning = ProxyRuntimeTuning::default();
-        let run = |r| execute_tool_pipeline_tuned(r, &store, &airlock, &cache, &fm, &verifier, &tuning);
+        let run =
+            |r| execute_tool_pipeline_tuned(r, &store, &airlock, &cache, &fm, &verifier, &tuning);
 
         assert!(!run(req("1 +", true)).success);
         let rec = fm.list_failures(Some("lrn-sess")).pop().unwrap();
-        let sig = rec.lesson_signature.clone().expect("failure learned as a lesson");
+        let sig = rec
+            .lesson_signature
+            .clone()
+            .expect("failure learned as a lesson");
         // A person records the fix (CLI / MCP do the same on the same file).
         let mut db = nexus_catdb::CatDb::open(&db_path).unwrap();
-        db.lesson_record_fix(&sig, "close the expression: write 1 + 1", "person", 1).unwrap();
+        db.lesson_record_fix(&sig, "close the expression: write 1 + 1", "person", 1)
+            .unwrap();
         // The same broken call again: learned again (count 2) and now carries the fix.
         assert!(!run(req("1 + 2 +", true)).success);
         let blocked = run(req("1 + 2 +", false));
         assert!(!blocked.success);
         let msg = blocked.error.unwrap();
-        assert!(msg.starts_with("Blocked by failure memory") && msg.contains("close the expression"), "{msg}");
+        assert!(
+            msg.starts_with("Blocked by failure memory") && msg.contains("close the expression"),
+            "{msg}"
+        );
         // A success of the same tool in the session verifies the lesson and clears its raw errors.
         assert!(run(req("1 + 1", false)).success);
         let l = db.lesson_get(&sig).unwrap().unwrap();
@@ -1251,6 +1386,30 @@ mod failure_lessons_tests {
         // Without lessons, the refusal text is unchanged.
         let plain = FailureMemory::new();
         assert!(!plain.lessons_enabled());
-        assert_eq!(plain.blocked_message("s", "t", "h"), "Blocked by failure memory: repeated broken call detected");
+        assert_eq!(
+            plain.blocked_message("s", "t", "h"),
+            "Blocked by failure memory: repeated broken call detected"
+        );
+    }
+}
+
+#[cfg(test)]
+mod nti8_fold_tests {
+    use super::{fold_ask, AIRLOCK_FOLD_BUDGET_TOKENS};
+    use serde_json::json;
+
+    #[test]
+    fn ask_wins_then_args_stand_in_and_length_is_capped() {
+        assert_eq!(fold_ask(Some("why did x fail"), &json!({"path": "a.rs"})), "why did x fail");
+        assert_eq!(fold_ask(None, &json!({"pattern": "fn main", "opts": {"path": "src"}})).len(), "fn main src".len());
+        assert_eq!(fold_ask(Some(&"é".repeat(3000)), &json!({})).len(), 2000);
+    }
+
+    #[test]
+    fn folded_view_keeps_the_answer_line_byte_exact() {
+        let raw = (0..400).map(|i| if i == 200 { "thread 'slots' panicked at events.rs:365:9".to_string() } else { format!("line {i} ok") }).collect::<Vec<_>>().join("\n");
+        let v = nexus_airlock::fold::fold_for_query(&raw, &fold_ask(Some("why does slots fail"), &json!({})), AIRLOCK_FOLD_BUDGET_TOKENS, "id1");
+        assert!(v.contains("thread 'slots' panicked at events.rs:365:9"));
+        assert!(v.starts_with("[AIRLOCK fold artifact_id=id1"));
     }
 }

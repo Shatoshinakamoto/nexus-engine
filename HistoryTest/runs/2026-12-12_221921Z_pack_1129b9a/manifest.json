@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a75386ccd3435fc893846f41033371dd19c6e994df7693f830014960b59dee14",
+   "size": 1829
+  },
+  "command.txt": {
+   "sha256": "3e00efc03a7b5cac672e4737965f903572dfb8f4070153cdf52008679303c3bd",
+   "size": 469
+  },
+  "environment.md": {
+   "sha256": "7843d55bd667257fd0400cc108d7b17df89d4adbb05a679d60ebb699f6897498",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "6666d55601d53253b4887e56569425f6dd912d21a1e8717e64eb76e4df77e4cf",
+   "size": 1906
+  },
+  "results/summary.txt": {
+   "sha256": "258b4c84918ba7a732506d9d2697c879e67ba6de2d4c48fe8a0ce58c3afc2b0f",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ae63929bf767f6fad2274073a26c544308c673773cf3eac7257fd20eb0373acd",
+  "run_id": "2026-12-12_221906Z_pack_1129b9a"
+ },
+ "run": {
+  "area": "pack",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1129b9a7f402111a757b21490c9e89e73f5300d5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:19:21Z",
+  "dirty": false,
+  "duration_s": 167.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_221921Z_pack_1129b9a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 482,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-74 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-74 tests: nexus-codescan, nexus-embodb (code graph after the move), claude-rust core lib + parity + window-vs-CLI pa",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

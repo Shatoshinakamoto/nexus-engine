@@ -1,0 +1,11 @@
+id: 2026-12-12_170308Z_browser-agent-gate_eb3fdc7
+verdict: partial
+verdict_reason: Smoke of the harness with a model below the gate's size; harness works end to end, the model does not solve the tasks.
+passed: 0
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: eb3fdc7416460e83acafc59493b68cc75993876d
+machine: cloud

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d536beb941ab22043d8fcc72442f2c8a77503c94b3f7ea7ab4446598bb056445",
+   "size": 1651
+  },
+  "command.txt": {
+   "sha256": "dadee6fc289693d554b29730ee0be2d943d037f839032a1064092ffdadfc2d8e",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "7aeb082dc644a5744ab3cf84112efe497b89cca96c691a2c3ae6a5232a4f01fa",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "523dd1ca088bb48015e41f1885cc1455745785482af3dec3df410593ae1857ac",
+   "size": 107636
+  },
+  "results/summary.txt": {
+   "sha256": "79c52c8a69fd5fec95a334927026eeb17f3377cd76c6bea24fc4af83f734827f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2815679c3753188c238533166935b1431df53fe97e8417b057a4e6226b0d70cd",
+  "run_id": "2026-12-13_002924Z_claude-rust_58891b4"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "58891b4e1fee3fdfe618b08a7fd30fcab280bcbd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:30:29Z",
+  "dirty": true,
+  "duration_s": 20.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_003029Z_claude-ui_58891b4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 518,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-78",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui typecheck, i18n and full test suite after the Browser agent panel (NTI-78)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

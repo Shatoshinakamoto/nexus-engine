@@ -303,8 +303,10 @@ fn imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed() {
     // A secret inside a (validly signed) peer fix is scrubbed on our side.
     let body: serde_json::Value = serde_json::from_str(&bundle.body).unwrap();
     let mut body = body;
-    body["lessons"][0]["fix"] =
-        serde_json::json!(concat!("export TOKEN=ghp_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 then retry"));
+    body["lessons"][0]["fix"] = serde_json::json!(concat!(
+        "export TOKEN=ghp_",
+        "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 then retry"
+    ));
     bundle.body = body.to_string();
     // Re-sign as A (A's own key file) so only the scrubber stands between the secret and the store.
     let resigned = {
@@ -314,6 +316,10 @@ fn imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed() {
             body: bundle.body.clone(),
             public_key: key.clone(),
             signature: sig.as_ref().iter().map(|b| format!("{b:02x}")).collect(),
+            // A v1 (Ed25519-only) bundle: old bundles still verify (NTI-106).
+            pq_alg: None,
+            pq_public_key: None,
+            pq_signature: None,
         }
     };
     b.lessons_import_bundle(&resigned, &[key], Some(&db_), T0 + 5, &lim)

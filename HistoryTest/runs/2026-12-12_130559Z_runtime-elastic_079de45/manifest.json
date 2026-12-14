@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "60e9e1dd3bbd5ce55ce33d1a03eb5cba50848873f3f7e12bfca2e67f22c591e1",
+   "size": 2399
+  },
+  "artifacts/pplev/evaltext.txt": {
+   "sha256": "3a37328d5079cf3662f341fe11434a252d3bf450868059335397df7b569699e2",
+   "size": 37358
+  },
+  "command.txt": {
+   "sha256": "02cea9e9f9cb9f0a5589f95eec89ce5b4e620ccd8d20c2518311b850ec6ed7d7",
+   "size": 271
+  },
+  "environment.md": {
+   "sha256": "53eba29e092d2d06153cb3f0bf7d9116cae7eb5095a8857a317e5f9ccac23712",
+   "size": 361
+  },
+  "logs/output.log": {
+   "sha256": "db29633b97a32c41c95c0f70c5bd224f023294660787410c7fbc2b4fc2f57f27",
+   "size": 1379
+  },
+  "results/summary.txt": {
+   "sha256": "60d40bbc189976f8b844062ed8818d75a683a122793dccd8fde03bd31a644a2c",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9f93778f42885391d6c2ee3c50cbd0cda27a0991fbe47143463ea73bb633e93c",
+  "run_id": "2026-12-12_130545Z_runtime-mirage_079de45"
+ },
+ "run": {
+  "area": "runtime-elastic",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "079de451f9980d1575ce08335c207b2bf32ab689",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:05:59Z",
+  "dirty": true,
+  "duration_s": 215.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130559Z_runtime-elastic_079de45",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/pplev/evaltext.txt": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MRG-R1: CQ3 vs Q2A cold-expert copies, perplexity on Qwen2.5 0.5B",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

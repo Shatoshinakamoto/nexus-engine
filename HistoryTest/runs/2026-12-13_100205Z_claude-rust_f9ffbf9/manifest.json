@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "33f3607286935b543abd7573dfe782a8f9e939c4dc82f060fc57e32445a7e2f1",
+   "size": 1700
+  },
+  "command.txt": {
+   "sha256": "337adcd8d8912f8a096244ab326690900e27ee7afed423e2fbb36c9b3e969216",
+   "size": 249
+  },
+  "environment.md": {
+   "sha256": "47d87fe7a5ae966a288fa4721cc69cdd19580be0136705a29d5e404133275593",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "80e8a140f9e9bb3aee69940d404559ecf3828ee5093da0ae613797d0e8473046",
+   "size": 2913
+  },
+  "results/summary.txt": {
+   "sha256": "83b839c954673375449cd5070af2234acbab1373e4ad3ac63cadb54b7d329336",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6479a52dfc8451ea611d5357430875fbd36ac8eeffea99a354c46f5a3574f4a8",
+  "run_id": "2026-12-13_095518Z_browser-agent-gate_75f6a44"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f9ffbf9237b59ae4befae88790df5ccb29673dbd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T10:02:05Z",
+  "dirty": true,
+  "duration_s": 30.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_100205Z_claude-rust_f9ffbf9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-64b Python fallback + NTI-PC-63 schedules ACL and refused-command record",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

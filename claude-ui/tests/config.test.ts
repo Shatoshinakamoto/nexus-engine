@@ -12,7 +12,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BINARY_PATTERN, MAX_CONFIG_BYTES, RESERVED_FLAGS, TUNING_FIELDS, defaultConfig, parseConfigJson, validateConfig } from "../src/shared/config.ts";
+import { BINARY_PATTERN, MAX_CONFIG_BYTES, checkModelLibraryDir, RESERVED_FLAGS, TUNING_FIELDS, defaultConfig, parseConfigJson, validateConfig } from "../src/shared/config.ts";
 
 /** Validates `input` and returns the error text, failing the test if it was accepted. */
 function rejects(input: unknown): string {
@@ -39,6 +39,7 @@ test("defaults keep risky features off and the gateway on the app's own Node", (
   assert.equal(d.services.gateway.enabled, false);
   assert.equal(d.services.gateway.binary, "node");
   assert.equal(d.privacy.allowUpdateChecks, false);
+  assert.equal(d.privacy.allowMatureModels, false, "mature models are off until the person turns them on (D10)");
   assert.deepEqual(d.mcp, { servers: [], allowedTools: [], toolPolicies: {} });
   for (const port of [d.services.proxy.port, d.services.runtime.port, d.services.gateway.port, d.services.ollama.port]) {
     assert.ok(port >= 1024, "unprivileged ports only");
@@ -168,4 +169,20 @@ test("parseConfigJson caps size before parsing and reports bad JSON plainly", ()
   const r = parseConfigJson('{"__proto__": {"polluted": true}, "constructor": {"prototype": {"x": 1}}}');
   assert.equal(r.ok, true);
   assert.equal(({} as Record<string, unknown>).polluted, undefined);
+});
+
+test("modelLibraryDir: an absolute folder or left out (PC finding 2026-12-13)", () => {
+  const ok = validateConfig({ modelLibraryDir: "A:\\nexus-models" });
+  assert.ok(ok.ok);
+  if (ok.ok) {
+    assert.equal(ok.config.modelLibraryDir, "A:\\nexus-models");
+    assert.equal(Object.keys(ok.config).at(-1), "modelLibraryDir", "written after tuning, as the Rust shell does");
+  }
+  const empty = validateConfig({ modelLibraryDir: "" });
+  assert.ok(empty.ok && !("modelLibraryDir" in empty.config), "empty means the default and is left out");
+  assert.ok(!("modelLibraryDir" in defaultConfig()));
+  for (const bad of ["models", "/a/../b", "~/x", "/a\u202eb", 5, "/".repeat(1025)]) {
+    assert.equal(validateConfig({ modelLibraryDir: bad }).ok, false, String(bad));
+  }
+  assert.deepEqual(checkModelLibraryDir("/mnt/a"), { ok: true, path: "/mnt/a" });
 });

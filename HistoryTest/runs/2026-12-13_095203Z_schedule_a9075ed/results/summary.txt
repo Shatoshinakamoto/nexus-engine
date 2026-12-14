@@ -1,0 +1,11 @@
+id: 2026-12-13_095203Z_schedule_a9075ed
+verdict: pass
+verdict_reason: Every check passed; the file permission gap is noted as a finding.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a9075edb2fbb02ae6b2a05533242229d57474e8f
+machine: pc

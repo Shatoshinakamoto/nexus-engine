@@ -201,7 +201,69 @@ export type DevelopAction =
   | "creditScan"
   | "creditCompare"
   | "importWorkflows"
-  | "bypassSet";
+  // NTI-82: compare the attached folder with the project's acceptance lines (claude-rust core/src/develop_converge.rs).
+  | "converge"
+  // NTI-108: the explain outline of the attached folder's changes (claude-rust core/src/explain_diff.rs).
+  | "explain"
+  // NTI-108: prove the marks: the person's test command once per changed function (core/src/explain_prove.rs).
+  | "explainProve"
+  // NTI-135: plain-English summaries of the change by a model the person picks (core/src/explain_summary.rs).
+  | "explainSummarize"
+  | "bypassSet"
+  // NTI-41: the "Speed up this project" card (claude-rust core/src/fast_bridge.rs); the model may only read status.
+  | "fastStatus"
+  | "fastScan"
+  | "fastPort"
+  | "fastVerify"
+  | "fastEnable"
+  | "fastDisable"
+  // NTI-112: hand an item to an external coding CLI (claude-rust core/src/cli_worker_bridge.rs); the model may
+  // only read the presets.
+  | "cliWorkerPresets"
+  | "cliWorkerRun"
+  | "cliWorkerApply"
+  | "cliWorkerDiscard";
+
+/** One ranked function from a fast-anything scan (fast_kit::scan_view). */
+export interface FastHotspot {
+  id: string;
+  file: string | null;
+  line: number | null;
+  /** Share of the run's time spent in the function and what it calls, 0-1. */
+  share: number | null;
+  selfShare: number | null;
+  calls: number | null;
+  /** fast-anything thinks it is worth porting (portable, not covered by another). */
+  worth: boolean;
+  whyNot: string | null;
+}
+
+/** One port from fast-anything's status (fast_kit::status_view). */
+export interface FastPort {
+  id: string;
+  lang: string | null;
+  recorded: number | null;
+  enabled: boolean;
+  verified: boolean;
+  built: boolean;
+  total: number | null;
+  /** Per-call speed-up measured during verify (original time / Rust time). */
+  speedup: number | null;
+}
+
+/** fastStatus value. */
+export interface FastStatus {
+  scanned: boolean;
+  lang?: string | null;
+  command: string[];
+  ports: FastPort[];
+}
+
+/** fastScan value. */
+export interface FastScan {
+  hotspots: FastHotspot[];
+  wallSeconds: number | null;
+}
 
 export type DevelopFail = { ok: false; error: string; code?: string; declined?: boolean };
 /** One local file that shares winnowing fingerprints with an upstream file (DEV-12, credit_match.rs). */
@@ -221,4 +283,208 @@ export interface CreditCompareResult {
   truncated: boolean;
   matches: CreditMatch[];
 }
-export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult } | DevelopFail;
+/** One acceptance line converge could not show in the folder, and why (fixed texts from the shell). */
+export interface ConvergeMissing {
+  line: string;
+  why: string;
+}
+
+/** A plan item whose acceptance lines do not all hold; `added` is the new "Left: ..." item, `alreadyListed` an open one. */
+export interface ConvergeLeft {
+  id: string;
+  title: string;
+  state: ItemState | null;
+  missing: ConvergeMissing[];
+  added: string | null;
+  alreadyListed: string | null;
+}
+
+/** A plan item whose acceptance lines all hold; `openLeft` names a "Left: ..." item from an earlier run still open. */
+export interface ConvergeBuilt {
+  id: string;
+  title: string;
+  state: ItemState;
+  lines: number;
+  openLeft: string | null;
+}
+
+/** The report of `converge` (NTI-82, develop_converge::converge). */
+export interface ConvergeReport {
+  projectId: string;
+  checked: number;
+  built: ConvergeBuilt[];
+  left: ConvergeLeft[];
+  unchecked: { id: string; title: string; state: ItemState }[];
+  added: number;
+  /** The change size: none, fast (at most 2 items and 3 files) or full. */
+  lane: "none" | "fast" | "full";
+  size: { items: number; files: number };
+  filesRead: number;
+  /** Code files not read (over 1 MiB, or not text): a "no definition found" may come from one of them. */
+  codeNotRead: number;
+  truncated: boolean;
+  dryRun: boolean;
+}
+
+/** How well a changed symbol is covered (NTI-108, nexus_codescan::explain::Mark). */
+export type ExplainMark = "checked" | "reached" | "assumed" | "unexplained";
+
+/** One changed code symbol of an explain outline (field names as the shell sends them). */
+export interface ExplainSymbol {
+  /** `path:Parent::name` (with `#n` for duplicates). */
+  handle: string;
+  path: string;
+  name: string;
+  kind: string;
+  /** 1-based first and last line at the new side. */
+  start: number;
+  end: number;
+  /** Changed lines inside the symbol. */
+  lines: number;
+  mark: ExplainMark;
+  /** Tests that name it: `path:name` for a changed test, or a test file path. */
+  tests: string[];
+  /** Handles of the other changed symbols it uses. */
+  uses: string[];
+  explained: boolean;
+}
+
+/** A changed file without marked symbols (docs, deleted, other languages, refused paths, cut by the limits). */
+export interface ExplainOtherFile {
+  path: string;
+  kind: string;
+  lines: number;
+}
+
+/** The explain outline (NTI-108): symbols in reading order (callees first), file order, other files. */
+export interface ExplainOutline {
+  symbols: ExplainSymbol[];
+  order: string[];
+  other_files: ExplainOtherFile[];
+  tests_changed: number;
+  /** Files or symbols the shell's limits left out (0 when the whole change was marked). */
+  cut: number;
+}
+
+/** One file's change as a person reads it in git (NTI-135, nexus_codescan::explain_view::FileDiff). */
+export interface ExplainFileDiff {
+  path: string;
+  status: "added" | "deleted" | "changed" | "binary";
+  added: number;
+  removed: number;
+  /** The hunks with 3 lines of context (`@@` headers and +/-/space lines); empty when cut or binary. */
+  text: string;
+  cut: boolean;
+}
+
+/** The change itself, per file in diff order. */
+export interface ExplainChanges {
+  files: ExplainFileDiff[];
+  files_cut: number;
+}
+
+/** Plain-English summaries of a change (NTI-135, core/src/explain_summary.rs Summary). */
+export interface ExplainSummary {
+  /** Who wrote the text, e.g. "model qwen2.5:7b". */
+  generated: string;
+  overall: string;
+  files: { path: string; text: string; symbols: { handle: string; text: string }[]; cut: boolean }[];
+  /** [path, why] for files with no summary. */
+  not_summarized: [string, string][];
+  /** Sentences left out because they named something the change does not contain, or claimed a changed part did not change (NTI-136). */
+  dropped: number;
+  /** The first 20 of those sentences, so the reader sees what was left out. */
+  dropped_text: string[];
+  calls: number;
+  failed_calls: number;
+  /** NTI-136: of `dropped`, sentences that claimed a changed file or function did not change. */
+  no_change_dropped?: number;
+  /** NTI-136: files summarised after one retry with half the diff (a slow model timed out). */
+  retried?: number;
+  /** NTI-136: follow-up calls for functions the first answer left without a sentence. */
+  follow_ups?: number;
+}
+
+/** One mutant of a "prove the marks" run (NTI-108, core/src/explain_prove.rs Mutant). */
+export interface ProveMutant {
+  /** The outline symbol (`path:Name`). */
+  handle: string;
+  mark: ExplainMark;
+  /** caught, survived, no-build (the mutant did not compile), timeout, no-body (no function body found). */
+  result: "caught" | "survived" | "no-build" | "timeout" | "no-body";
+  seconds: number;
+}
+
+/** Per-mark counts: mutants that ran to a verdict and those the tests caught. */
+export interface ProveMarkCount {
+  mark: ExplainMark;
+  run: number;
+  caught: number;
+}
+
+/** The report of one "prove the marks" run. */
+export interface ProveReport {
+  mutants: ProveMutant[];
+  by_mark: ProveMarkCount[];
+  /** checked + reached caught / run, in percent; null when none ran. */
+  checked_and_reached_caught_pct: number | null;
+}
+
+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean; prove?: ProveReport; changes?: ExplainChanges; summary?: ExplainSummary } | DevelopFail;
+
+/** NTI-112: one external CLI worker preset (cliWorkerPresets). */
+export interface CliWorkerPreset {
+  id: "qwen-code" | "codex" | "claude-code";
+  name: string;
+  program: string;
+  wire: string;
+  licence: string;
+  terms: string;
+  advisory: string;
+  installed: boolean;
+}
+
+/** cliWorkerPresets value. */
+export interface CliWorkerPresets {
+  presets: CliWorkerPreset[];
+  refused: { tool: string; why: string }[];
+  defaults: { budget: number; minutes: number };
+  limits: { minBudget: number; maxBudget: number; maxMinutes: number };
+  sandbox: string;
+  runtimeUp: boolean;
+}
+
+/** Token counts the relay read from the runtime's answers for one run. */
+export interface CliWorkerUsage {
+  requests: number;
+  metered: number;
+  unmetered: number;
+  failed: number;
+  prompt: number;
+  completion: number;
+  total: number;
+  budget: number;
+  budgetReached: boolean;
+  refused: number;
+  blocked: number;
+}
+
+/** cliWorkerRun value. */
+export interface CliWorkerRun {
+  runId: string;
+  preset: string;
+  model: string;
+  exitCode: number | null;
+  timedOut: boolean;
+  seconds: number;
+  usage: CliWorkerUsage;
+  changes: { path: string; kind: "added" | "modified" | "deleted"; sha256: string; bytes: number }[];
+  changesDigest: string;
+  changeError: string | null;
+  checks: { name: string; ran: boolean; passed?: boolean; exitCode?: number | null; timedOut?: boolean; tail?: string; why?: string }[];
+  outputTail: string;
+  threadId: string;
+  noteId: string;
+  sandbox: string;
+  copied: { files: number; bytes: number; skippedSecret: number; skippedBig: number; skippedLinks: number };
+}

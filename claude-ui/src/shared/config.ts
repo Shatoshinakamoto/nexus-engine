@@ -43,7 +43,7 @@ export function defaultConfig(): DesktopConfig {
     appearance: { theme: "system", density: "comfortable", reduceMotion: false },
     chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
     // Both internet switches start off: the private choice is the default (plan section 5.5, CISA Secure by Design).
-    privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
+    privacy: { allowCatalogSearch: false, allowUpdateChecks: false, allowMatureModels: false },
     shortcuts: { quickAsk: null },
     mcp: { servers: [], allowedTools: [], toolPolicies: {} },
     tuning: {},
@@ -151,12 +151,40 @@ function engineStatePath(v: unknown): string | null {
 }
 
 /**
+ * The folder for model downloads, imports and the runtime's library (PC finding 2026-12-13: downloads can go to
+ * another drive), or null for `~/.cache/nexus/models`. An empty value means null. Left out of the saved settings
+ * when null, so earlier settings keep their exact form.
+ * SECURITY: an absolute folder path without `..` segments and without control, bidirectional or zero-width
+ * characters (CWE-22, CWE-73, CWE-451). Choosing one is confirmed in the native settings dialog (NIST CM-5).
+ */
+function modelLibraryDir(v: unknown): string | null {
+  if (v === undefined || v === null || v === "") return null;
+  if (typeof v !== "string" || v.length > 1024) fail("modelLibraryDir", "must be text up to 1024 characters");
+  for (const ch of v) if (isHiddenOrControl(ch.codePointAt(0) ?? 0)) fail("modelLibraryDir", "must not contain control or invisible characters");
+  if (!/^(?:\/|[A-Za-z]:[\\/])/.test(v) || /(^|[\\/])\.\.([\\/]|$)/.test(v)) fail("modelLibraryDir", "must be an absolute folder path");
+  return v;
+}
+
+/**
  * Checks an engine state path without throwing: for Studio's `dbPath` and the Settings field.
  * @returns the cleaned value (null for empty), or the reason it is refused.
  */
 export function checkEngineStatePath(v: unknown): { ok: true; path: string | null } | { ok: false; error: string } {
   try {
     return { ok: true, path: engineStatePath(v) };
+  } catch (error) {
+    if (error instanceof ConfigError) return { ok: false, error: error.message };
+    throw error;
+  }
+}
+
+/**
+ * Checks a model library folder without throwing: for the Settings field.
+ * @returns the cleaned value (null for empty), or the reason it is refused.
+ */
+export function checkModelLibraryDir(v: unknown): { ok: true; path: string | null } | { ok: false; error: string } {
+  try {
+    return { ok: true, path: modelLibraryDir(v) };
   } catch (error) {
     if (error instanceof ConfigError) return { ok: false, error: error.message };
     throw error;
@@ -265,7 +293,16 @@ function mcp(v: unknown): DesktopConfig["mcp"] {
     // SECURITY: every allowed tool needs an explicit risk level; missing ones default to the strictest (fail closed).
     toolPolicies[tool] = oneOf<ToolRisk>(rawPolicies[tool], `mcp.toolPolicies.${tool}`, "destructive", ["readonly", "write", "destructive"]);
   }
-  return { servers, allowedTools, toolPolicies };
+  // NTI-86: tools the person approves call by call in NEXUS Desktop. Names that are no longer allowed are dropped,
+  // not refused, so removing a server or tool never makes the saved settings invalid (a dropped name could not run
+  // anyway). Kept in allowedTools order, so equal settings always serialise the same way; an empty list is left out
+  // (settings saved before NTI-86 keep their exact form and digest).
+  const rawApproval = v.approvalTools === undefined ? [] : v.approvalTools;
+  if (!Array.isArray(rawApproval) || rawApproval.length > 512) fail("mcp.approvalTools", "must be a list of at most 512 tools");
+  const wanted = new Set(rawApproval.map((t, i) => str(t, `mcp.approvalTools[${i}]`, "", 193)));
+  // SECURITY: exact names only (no case folding or patterns), so one entry can never cover another tool (CWE-20).
+  const approvalTools = allowedTools.filter((t) => wanted.has(t));
+  return approvalTools.length > 0 ? { servers, allowedTools, toolPolicies, approvalTools } : { servers, allowedTools, toolPolicies };
 }
 
 /** One live proxy tuning key: how the Settings view renders it and the range the proxy enforces. */
@@ -386,11 +423,15 @@ export function validateConfig(input: unknown): ValidateResult {
       privacy: {
         allowCatalogSearch: bool(p.allowCatalogSearch, "privacy.allowCatalogSearch", d.privacy.allowCatalogSearch),
         allowUpdateChecks: bool(p.allowUpdateChecks, "privacy.allowUpdateChecks", d.privacy.allowUpdateChecks),
+        // D10 (restated 2026-12-13): mature (18+) models in Discover are a switchable default, off until turned on.
+        allowMatureModels: bool(p.allowMatureModels, "privacy.allowMatureModels", d.privacy.allowMatureModels),
       },
       shortcuts: { quickAsk },
       mcp: mcp(input.mcp),
       tuning: tuning(input.tuning),
     };
+    const libraryDir = modelLibraryDir(input.modelLibraryDir);
+    if (libraryDir !== null) config.modelLibraryDir = libraryDir;
     return { ok: true, config };
   } catch (error) {
     if (error instanceof ConfigError) return { ok: false, error: error.message };

@@ -67,6 +67,9 @@ than over-allocating.
 | `--auto-throttle` | switch | off | DRV-13: throttle long constant reads (slice-run) or writes (slice-fuse) to 80 % of the learned top speed, stepping toward 50 % while full-speed bursts show the drive tiring; the report gains a `throttle` object with a timeline. See [features/drive-safeguards.md](../features/drive-safeguards.md) |
 | `--throttle-high-pct`, `--throttle-low-pct` | integer 10..=95, low <= high | 80, 50 | DRV-13 level range, percent of the learned top speed; out-of-range values are refused |
 | `--drive-health` | switch | off | DRV-8: read the model drive's temperature every 30 s (Windows temperature property and NVMe health log, Linux hwmon) and pause 10 s at a time while it is at or above the limit (at most 120 pauses). The report gains `storage.drive_health` (limit, readings, highest, pauses, the first full reading). Never asks for administrator rights; refused readings show `not_permitted` |
+| `--resource-guard`, `--min-free-ram-pct` | switch, integer 1..=50 | off, 10 | DRV-14: pause briefly while free (or reclaimable) RAM stays under the floor or the CPU stays over 95 % busy |
+| `--resource-gpu` | switch | off | DRV-14/DIAG-2 (2026-12-12): also read GPU load and power every 5 s on a helper thread for the report (`resource.max_gpu_busy`, `max_gpu_power_w`, `gpu_source`, timeline `gpu_busy` / `gpu_power_w`). Driver counters only: no GPU device is created and no GPU work is submitted |
+| `--max-gpu-pct` | integer 50..=100 | report only | DRV-14: with `--resource-guard --resource-gpu`, also pause while the busiest GPU stays over this percent for 3 fresh readings (about 15 s); needs `--resource-gpu` |
 | `--drive-hot-c` | integer 30..=100 | drive's warning level - 5, else 70 | DRV-8 temperature limit in °C; out of range is refused |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
@@ -133,6 +136,57 @@ DRV-8: prints, as JSON, the temperature, the drive's warning temperature and (NV
 no read or write access (metadata queries only); on Linux only the hwmon sysfs file is read. It reads no file data,
 writes nothing and sends nothing anywhere. No serial numbers or model names are printed. Exit code 0 (a missing reading
 is not an error). Example: `nexus-ollama drive-health A:\nexus-tests` before a long 671B run.
+
+## `gpu-read`
+
+```text
+nexus-ollama gpu-read
+```
+
+DRV-14/DIAG-2 (2026-12-12): prints one reading of GPU load and power as JSON: `busy` (busiest GPU, 0..1), `power_w`
+(sum over GPUs that report it), `source` and `gpus`. Unknown values are `null`; exit code 0 either way. Sources: Linux
+DRM sysfs (`gpu_busy_percent`, hwmon `power1_average`), `nvidia-smi` from its install path, and on Windows `typeperf`
+on the "GPU Engine" 3D counters (the numbers Task Manager shows; Windows has no vendor-neutral power counter, so
+`power_w` is `null` there unless `nvidia-smi` answers). Reads driver counters only: no GPU device or context is
+created and nothing is submitted, so it cannot stall the display (GPU safety rules). Tools run by absolute path with
+fixed arguments, no shell, a 5 s deadline and 64 KiB output cap; host names in tool output are discarded. Normal user.
+
+## `drive-latency`
+
+```text
+nexus-ollama drive-latency [--block-mib N] [--stall-ms MS] [--max-gib N] [--compare PREV.json] [--out FILE] FILES...
+```
+
+DRV-16 follow-up (2026-12-12): reads FILES front to back in blocks with positional reads, timing and hashing (SHA-256)
+every block. Read-only; a normal user. Use files larger than RAM or not read recently, so blocks come from the drive and
+not the OS cache.
+
+| Flag | Type | Default | Meaning |
+|---|---|---|---|
+| `--block-mib` | 1..=64 | 8 | block size |
+| `--stall-ms` | 10..=60000 | 1000 | a read taking at least this long is a stall; each stalled block is re-read once at once and compared (`reread_matches`) |
+| `--max-gib` | 0..=1048576 | 0 (all) | stop after this many GiB; never more than 262,144 blocks |
+| `--compare` | path | none | an earlier `--out` report (at most 256 MiB): blocks are matched by file name, offset and length; wrong blocks are split into `with_stall` and `without_stall` and a plain `reading` is given |
+| `--out` | path | none | the full report (`nexus-drive-latency/1`: every block's time and digest) to a new file (refused if it exists) |
+
+stdout: a summary (histogram `<1`, `<10`, `<100`, `<1000`, `<5000`, `>=5000` ms; p50, p99, max; up to 50 stalls; the
+comparison). Files are named by file name only, never by path (CWE-200). Exit code 1 on a read error or any wrong
+block in the comparison, else 0. Example: `nexus-ollama drive-latency --out A:\nexus-tests\p1.json A:\models\*.gguf`,
+then the same with `--compare A:\nexus-tests\p1.json`.
+
+## `mem-soak`
+
+```text
+nexus-ollama mem-soak [--gib N] [--workers N] [--minutes N] [--out FILE]
+```
+
+DRV-16 follow-up: each worker fills its own buffer with a seeded pattern and checks it word by word, then repeats with
+a new seed, until the time is up. No drive is involved, so errors point at RAM, the memory controller or the CPU.
+`--gib` 1..=1024 (default 8, split across workers), `--workers` 1..=64 (default 4), `--minutes` 1..=1440 (default 10),
+`--out` a new file. Refused when the buffers would not fit in free RAM with 2 GiB headroom (the DRV-9 reading), so it
+never tests the page file. Report `nexus-mem-soak/1`: bytes checked, passes, `errors_total`, up to 256 errors with
+worker, pass, offset and the differing bits (`bits` 1 = a single-bit flip). Exit code 1 on any error. A user-mode check
+of the memory this process gets; it does not replace MemTest86 or TestMem5. Evidence: `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775`.
 
 ## `integrity-check`
 

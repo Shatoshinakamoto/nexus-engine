@@ -1,0 +1,11 @@
+id: 2026-12-13_125210Z_explain-summary-grades_52014fa
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: 52014fa36d66a7ce2967d3f58af02d207f7a0e19
+machine: cloud

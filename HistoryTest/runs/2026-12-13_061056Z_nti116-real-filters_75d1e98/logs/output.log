@@ -1,0 +1,16 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/nti116_real_filters.rs (target/debug/deps/nti116_real_filters-e63b9e65f9ca5ed4)
+
+running 1 test
+https://huggingface.co/api/models?author=lmstudio-community&filter=gguf&sort=downloads&direction=-1&limit=20&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags
+  -> 20 rows, first Some(String("lmstudio-community/Qwen4-35B-A3B-GGUF"))
+https://huggingface.co/api/models?author=lmstudio-community&filter=gguf&pipeline_tag=image-text-to-text&sort=downloads&direction=-1&limit=20&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags
+  -> 20 rows, first Some(String("lmstudio-community/gemma-3-4b-it-GGUF"))
+https://huggingface.co/api/models?search=embed&filter=gguf&pipeline_tag=feature-extraction&sort=downloads&direction=-1&limit=10&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags
+  -> 10 rows, first Some(String("mixedbread-ai/mxbai-embed-large-v1"))
+https://huggingface.co/api/models?search=qwen&filter=gguf&filter=tool-use&sort=downloads&direction=-1&limit=10&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags
+  -> 10 rows, first Some(String("bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF"))
+test nti116_publisher_and_capability_filters_on_the_real_hub ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+

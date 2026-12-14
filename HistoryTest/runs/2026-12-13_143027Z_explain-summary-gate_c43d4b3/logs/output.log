@@ -1,0 +1,29 @@
+{
+ "20130a93": {
+  "text_files": 14,
+  "files_summarized": 14,
+  "symbols_in_summarized_files": 36,
+  "symbols_with_sentence": 36,
+  "overall_present": true,
+  "calls": 15,
+  "failed_calls": 0,
+  "dropped": 0,
+  "dropped_text": [],
+  "grounding_violations": [],
+  "not_summarized": []
+ },
+ "dd1fd0c5": {
+  "text_files": 7,
+  "files_summarized": 7,
+  "symbols_in_summarized_files": 7,
+  "symbols_with_sentence": 7,
+  "overall_present": true,
+  "calls": 8,
+  "failed_calls": 0,
+  "dropped": 0,
+  "dropped_text": [],
+  "grounding_violations": [],
+  "not_summarized": []
+ }
+}
+TOTAL files 21/21 = 100.0%  symbols 43/43 = 100.0%  grounding violations 0

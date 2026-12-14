@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env CARGO_INCREMENTAL=0 cargo test -p nexus-embodb

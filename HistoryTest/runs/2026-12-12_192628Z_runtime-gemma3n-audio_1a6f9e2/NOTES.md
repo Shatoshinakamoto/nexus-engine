@@ -1,0 +1,5 @@
+# Notes for 2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2
+
+## 2026-12-12 19:46 UTC
+
+Results (from logs/output.log): prompt ids equal Gemma3nProcessor's (207, placeholders and <end_of_audio> as 0); log-mel 1097 frames max |diff| 3.8e-4 of range 11.5 vs the float64 extractor (float32 window cosine differs by 1 ulp on some entries); 189 soft vectors max |diff| 9.5e-6 of range 16.0, worst cosine 1.00000000; text-model logits over the 207-position prompt: same argmax 19/19 checked positions (prompt text, last audio slot, text after), worst top-16 |diff| 4.0e-3, last position all-vocab 2.8e-5 (bar 2e-2); greedy answer 'And so, my fellow Americans, ask not what your country can do for you. Ask what you can do for your country.' (word for word). Encoder ~2.5 s for 11 s of audio; prompt and answer slow here because a LiveCodeBench run shared the 4 cores. Found and fixed during the work: Gemma GGUF tokenizer used greedy longest match (prompt ids differed: 'Transcribe' split as Transc+ribe); fixed in 1a6f9e29. Verdict pass.

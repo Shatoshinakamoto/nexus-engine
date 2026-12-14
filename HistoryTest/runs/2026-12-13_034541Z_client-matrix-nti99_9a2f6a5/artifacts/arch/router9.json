@@ -1,0 +1,6 @@
+{
+  "providers": [
+    {"id": "rt", "format": "openai", "base_url": "http://127.0.0.1:11532/v1", "max_output_tokens": 4096}
+  ],
+  "aliases": {"gemini-2.5-flash": "rt/qwen2.5-coder-1.5b-instruct-q8_0"}
+}

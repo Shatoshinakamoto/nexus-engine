@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7887361c44269d380be11bfbeb4b40cf76d9e4870ede622add267dac72ae89d1",
+   "size": 2585
+  },
+  "artifacts/outmem/gatemem.sh": {
+   "sha256": "601080c598150190b38137cb170192df751192843016b7bccff5f83cb4d2e390",
+   "size": 681
+  },
+  "artifacts/outmem/memory.json.pass1.json": {
+   "sha256": "48a7d73a53e62cc18c7ae4cc7f3a17880d847d8293518e5f31d9e3e7b03039f1",
+   "size": 7658
+  },
+  "artifacts/outmem/memory.json.pass2.json": {
+   "sha256": "0f3f3b9a53eb0a23d82c60fc51fedfb75d0465bda90989f56e1580ed99ac3dc8",
+   "size": 1093
+  },
+  "command.txt": {
+   "sha256": "81fedfdb3684f3625590e22a2c730ba3f87d66ccaf765eeb9f85ab709b038453",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "729533791c5e15b3712532315546d305439348256f0cedf040f86750fc41fe1b",
+   "size": 313
+  },
+  "logs/output.log": {
+   "sha256": "7b295f591233834618035755c26c02efb75dab0ea49dc90b525c7ccad7fcd252",
+   "size": 5274
+  },
+  "results/summary.txt": {
+   "sha256": "516409a5538394764429f1e8e0b99e136d527f22f1c2262054b1ae5a1389cc81",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "84b44a0f18506d3c44f3d70bf343257ba31106ee6ec813cf42e4d1ad29bae3b5",
+  "run_id": "2026-12-13_041453Z_browser-agent-gate_7a213c9"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7a213c9e1567001c1ed1f992ed095e42df38f05a",
+  "count_unit": "",
+  "date_utc": "2026-12-13T05:12:06Z",
+  "dirty": false,
+  "duration_s": 2399.2,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_051206Z_browser-agent-gate_7a213c9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-77 route memory gate with the NTI-87 held-out ten tasks: two passes, one memory, Qwen2.5-7B-Instruct on the native r",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

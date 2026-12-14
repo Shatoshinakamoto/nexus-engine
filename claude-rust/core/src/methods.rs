@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 86] = [
+pub const BRIDGE_METHODS: [&str; 116] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -60,6 +60,8 @@ pub const BRIDGE_METHODS: [&str; 86] = [
     "workspace.search",
     "workspace.diff",
     "workspace.apply",
+    // Develop tab Pack button (NTI-74): `nexus pack` of an attached folder, same bytes as the command line.
+    "workspace.pack",
     // Connections (desktop plan P26, 2026-11-24): other services, behind their own switch.
     "connections.list",
     "connections.save",
@@ -81,6 +83,8 @@ pub const BRIDGE_METHODS: [&str; 86] = [
     "voice.arm",
     "voice.transcribe",
     "voice.speak",
+    // Category database "Teach a file" (NTI-75): one picked document to the runtime's catdb teach.
+    "catdb.teachFile",
     // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
     "models.pick",
     // Settings export, import and share codes (2026-12-07; crate::settings_bridge).
@@ -99,6 +103,14 @@ pub const BRIDGE_METHODS: [&str; 86] = [
     // Documenter panel (plan DOC-10, 2026-12-07).
     "docs.get",
     "docs.act",
+    "roster.get",
+    // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog, sandbox only), 2026-12-12.
+    "usage.summary",
+    "code.run",
+    // NTI-78: browser agent runs from the desktop (native dialogs for the start and every risky action).
+    "browse.start",
+    "browse.status",
+    "browse.stop",
     "quality.plan",
     "quality.findings",
     "quality.head",
@@ -110,6 +122,33 @@ pub const BRIDGE_METHODS: [&str; 86] = [
     // Web search and page reading in Develop (plan DEV-26, 2026-12-06): behind the Connections switch.
     "web.search",
     "web.fetch",
+    // LM Studio-style model management (plan NTI-31..37, 2026-12-12): Discover, downloads, shelf, My Models,
+    // status bar, Add to NEXUS links.
+    "hub.search",
+    "hub.repo",
+    "hub.card",
+    "hub.download",
+    "hub.downloads",
+    "hub.control",
+    "hub.shelf",
+    // NTI-97: exact fit badge from the GGUF header.
+    "hub.fit",
+    // NTI-116 publisher picks; NTI-117 model.yaml reader (no network).
+    "hub.publishers",
+    "hub.licences",
+    "hub.modelYaml",
+    "modelPrefs.get",
+    "modelPrefs.set",
+    "models.load",
+    "models.eject",
+    "models.loaded",
+    "models.estimate",
+    "models.import",
+    "system.stats",
+    "localMcp.fromLink",
+    // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
+    "gatewayApprovals.list",
+    "gatewayApprovals.decide",
 ];
 
 /// True when `name` is a bridge method (exact match).
@@ -118,7 +157,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 47] = [
+pub const PROXY_ACTIONS: [&str; 51] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -169,15 +208,23 @@ pub const PROXY_ACTIONS: [&str; 47] = [
     "r9BenchStop",
     // SQLite-NX database telemetry (fourth mode CAP-1286..1293): Live telemetry tab, "Database" source.
     "dbTelemetryRecent",
+    // ARTEX agent-security panel (ARX-10): opt-in /v1/nexus/artex/* on the proxy (live only when NEXUS_ARTEX=1).
+    "artexStatus",
+    "artexHealth",
+    "artexCreateEngagement",
+    "artexFindings",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 140] = [
+pub const RUNTIME_ACTIONS: [&str; 154] = [
     "health",
     "models",
     "safeguardsGet",
     "safeguardsToggle",
     "safeguardsProfile",
+    // Media safety rules (UNX-SEC-07); the child-safety broad screen is switchable (owner request 2026-12-13).
+    "mediaSafeguardsGet",
+    "mediaSafeguardsToggle",
     "governorGet",
     "governorSet",
     "governorEvaluate",
@@ -292,6 +339,14 @@ pub const RUNTIME_ACTIONS: [&str; 140] = [
     "p2pGatewayKeyUpdate",
     "p2pGatewayKeyDelete",
     "p2pGatewayJoinFile",
+    "p2pAccountStatus",
+    "p2pAccountBegin",
+    "p2pAccountCancel",
+    "p2pAccountSignOut",
+    "p2pAccountSessions",
+    "p2pAccountEndSession",
+    "p2pFilesList",
+    "p2pSplitStatus",
     // Phase 10: share local MCP tools into a P2P-AI project (tool share connector).
     "toolShareStatus",
     "toolShareLocalTools",
@@ -334,10 +389,15 @@ pub const RUNTIME_ACTIONS: [&str; 140] = [
     "embodbStatus",
     "embodbTools",
     "embodbConfigSet",
+    // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b): settings, store list, preview.
+    "nxdbConfig",
+    "nxdbConfigSet",
+    "nxdbList",
+    "nxdbContext",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
-pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
+pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
     "statePrune",
     "memoriesDelete",
     "failuresClear",
@@ -348,14 +408,18 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
     "sessionRootSet",
     // Replaces the 9router routing config: which models and clouds receive prompts.
     "r9ConfigSet",
+    // Creates an engagement on the developer's own ARTEX (an outbound call driving an offensive-security tool).
+    "artexCreateEngagement",
     "r9PoolApply",
     "r9PoolRelease",
     "r9BenchStart",
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 53] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 58] = [
     "safeguardsToggle",
+    // Switching a media safety rule off or on: confirmed natively and written to the activity log.
+    "mediaSafeguardsToggle",
     "safeguardsProfile",
     "governorSet",
     // P2P porting B2: a node setup and a node that serves other people.
@@ -369,6 +433,9 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 53] = [
     "p2pGatewayKeyUpdate",
     "p2pGatewayKeyDelete",
     "p2pGatewayJoinFile",
+    "p2pAccountBegin",
+    "p2pAccountSignOut",
+    "p2pAccountEndSession",
     // Phase 10: starting or stopping a tool share and deciding a waiting call.
     "toolShareStart",
     "toolShareStop",
@@ -424,6 +491,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 53] = [
     "sitesSettingsSet",
     // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
     "embodbConfigSet",
+    // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
+    "nxdbConfigSet",
 ];
 
 /// Named slots of the encrypted vault.

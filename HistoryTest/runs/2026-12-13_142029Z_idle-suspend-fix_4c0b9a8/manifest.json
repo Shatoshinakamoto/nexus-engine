@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b025cd3b28a8bdc396c747771228c368f3651af57d3ca5bafbe61b9d54f28acd",
+   "size": 2414
+  },
+  "command.txt": {
+   "sha256": "f0f0dfb3b4191c92dcf00cea3c17645d213f6287fdf11af72cd1e6a3a2388c03",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "b1b60a28c6d1642581c6197622cd718fab9609cdf2fb5d1a5f221373361c7ce5",
+   "size": 135
+  },
+  "logs/live.log": {
+   "sha256": "c080ca164f39a0110a12d487d90bc80a267ea0fb91ad82b8af83a6cc2291b516",
+   "size": 155
+  },
+  "logs/rt.log": {
+   "sha256": "b10f7695f948c85b2d99cfaf895465be0844b91fb2743f8fc610a5f40c821b72",
+   "size": 421
+  },
+  "logs/unit.log": {
+   "sha256": "a0bf46be3fc0157cf3aafd84b198565bf020d07ad24ab3fa4388468884ad0265",
+   "size": 107670
+  },
+  "results/contracts.log": {
+   "sha256": "0090c87ead600535b415035ddd5e524a7c6bd60f269c7870f5d0db017742a469",
+   "size": 180
+  },
+  "results/summary.txt": {
+   "sha256": "9e0f5b9e93ab44e9c299e05069a62a72849d90ab35e1a7cc00819d12acc2eb26",
+   "size": 242
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c7101b4d4b99a39f1976a5d749bd15db37121e0344e72c8dfe02d1633b66911",
+  "run_id": "2026-12-13_133309Z_cs-gate-and-run-log_3f5767b"
+ },
+ "run": {
+  "area": "idle-suspend-fix",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T14:20:29Z",
+  "commit": "4c0b9a8a",
+  "count_unit": "",
+  "date_utc": "2026-12-13T14:20:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_142029Z_idle-suspend-fix_4c0b9a8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1523,
+  "record": "imported",
+  "redactions": {
+   "logs/unit.log": {
+    "secret": 49
+   }
+  },
+  "requested_by": "NTI-115 PC finding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-421 idle suspension waits for in-flight requests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

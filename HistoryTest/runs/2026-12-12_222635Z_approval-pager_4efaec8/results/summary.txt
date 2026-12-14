@@ -1,0 +1,11 @@
+id: 2026-12-12_222635Z_approval-pager_4efaec8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 457
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 67.6
+commit: 4efaec89f908bdbd7e04c790da8aa620a0cb6a1a
+machine: cloud

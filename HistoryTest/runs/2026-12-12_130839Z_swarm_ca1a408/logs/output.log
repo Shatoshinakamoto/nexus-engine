@@ -1,0 +1,188 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running unittests src/lib.rs (target/debug/deps/nexus_swarm-e5eec14d95cc1b57)
+
+running 86 tests
+test addr::tests::classifies_reserved_and_public ... ok
+test addr::tests::buckets_by_prefix ... ok
+test addr::tests::redaction_keeps_no_address_bits ... ok
+test advert::tests::build_verify_and_filter_by_switches ... ok
+test advert::tests::foreign_network_and_mismatched_node_are_refused ... ok
+test capability::tests::default_denies_everything ... ok
+test capability::tests::names_round_trip_and_unknowns_are_refused ... ok
+test capability::tests::scopes_and_switches ... ok
+test advert::tests::time_rules ... ok
+test advert::tests::book_refuses_replays_and_caps_size ... ok
+test discovery::tests::seq_counter_only_goes_up ... ok
+test discovery::tests::wire_helpers_are_strict ... ok
+test envelope::tests::canonical_form_is_sorted_and_strict ... ok
+test discovery::tests::table_verifies_replays_and_caps ... ok
+test envelope::tests::seal_and_open_round_trip_and_tamper ... ok
+test exchange::tests::pieces_map_slice_offsets_to_files ... ok
+test exchange::tests::requests_round_trip_and_bad_ones_are_refused ... ok
+test envelope::tests::signatures_from_other_domains_never_verify ... ok
+test fit_route::tests::bad_fit_is_refused_when_building_and_reading ... ok
+test discovery::tests::a_work_requirement_drops_unstamped_adverts ... ok
+test fit_route::tests::fit_round_trips_through_a_signed_advert ... ok
+test fit_route::tests::heavy_goes_fastest_light_goes_cheapest_unknown_last ... ok
+test fit_route::tests::summary_file_loads_and_narrows_to_listed_swarms ... ok
+test grant::tests::hostile_inputs_never_panic ... ok
+test grant::tests::member_rules ... ok
+test frame::tests::round_trips_and_compresses_only_when_smaller ... ok
+test grant::tests::shared_vector_matches_go_issuer ... ok
+test grant::tests::single_use_ends_and_training_topic_rule ... ok
+test grant::tests::store_rules_replay_and_revoke ... ok
+test grant::tests::valid_grant_verifies_and_round_trips ... ok
+test grant::tests::refusals ... ok
+test identity::tests::signs_and_verifies ... ok
+test manager::tests::lan_ip_is_private_or_none ... ok
+test identity::tests::creates_once_and_reloads_the_same_key ... ok
+test manager::tests::stun_server_address_matches_the_socket_family ... ok
+test manifest::tests::build_refuses_bad_ranges ... ok
+test manager::tests::needs_consent ... ok
+test manifest::tests::covers_every_byte_and_round_trips ... ok
+test manifest::tests::decode_refuses_malformed ... ok
+test manifest::tests::have_maps_and_rarest_first ... ok
+test relay::tests::quota_slots_are_released ... ok
+test relay::tests::records_round_trip_layout ... ok
+test manifest::tests::swarm_id_is_stable_and_content_bound ... ok
+test relay::tests::status_codes_map_to_errors ... ok
+test responder::tests::drops_reserved_sources_in_public_mode_only ... ok
+test responder::tests::answers_a_binding_request_with_the_source ... ok
+test responder::tests::drops_responses_indications_garbage_and_oversize ... ok
+test responder::tests::global_limit_and_table_cap_fail_closed ... ok
+test responder::tests::minimal_request_gets_a_bounded_answer ... ok
+test responder::tests::rate_limits_per_prefix_and_refills ... ok
+test ring::tests::bad_settings_are_refused ... ok
+test ring::tests::oversized_tiles_and_full_tables_are_refused ... ok
+test advert::tests::work_stamp_is_optional_counted_and_signed ... ok
+test servers::tests::bad_lists_are_not_signed_or_accepted ... ok
+test settings::tests::defaults_are_off_and_missing_file_is_default ... ok
+test settings::tests::enabling_needs_current_consent ... ok
+test settings::tests::kill_switch_overrides_everything ... ok
+test settings::tests::own_peering_needs_grants_on_and_an_issuer ... ok
+test servers::tests::signed_lists_verify_only_from_pinned_keys_in_their_window ... ok
+test settings::tests::validation_rules ... ok
+test settings::tests::save_load_round_trip_and_fail_closed ... ok
+test stage::tests::gate_settings_are_checked_and_refused_by_backends_without_gates ... ok
+test stage::tests::grant_decides_alone_for_its_swarm_and_single_use_ends_on_close ... ok
+test stage::tests::stage_lifecycle_scope_and_refusals ... ok
+test stun::tests::build_and_parse_round_trip ... ok
+test stun::tests::crc32_check_value ... ok
+test stun::tests::decodes_error_code ... ok
+test stun::tests::refuses_malformed_input ... ok
+test stun::tests::rfc5769_request_vector ... ok
+test stun::tests::rfc5769_response_vectors ... ok
+test stage::tests::stages_per_peer_are_capped_and_audit_fires_once ... ok
+test topic::tests::denied_without_share_nxu ... ok
+test topic::tests::diag_topic_has_its_own_switch_cap_and_domain ... ok
+test topic::tests::have_and_get_answer_within_bounds ... ok
+test topic::tests::lessons_topic_has_its_own_switch_cap_domain_and_remove ... ok
+test topic::tests::profile_topics_have_their_own_switch_cap_and_domain ... ok
+test topic::tests::sites_topic_has_its_own_switch_cap_domain_and_remove ... ok
+test topic::tests::skills_topic_has_its_own_switch_cap_and_domain ... ok
+test topic::tests::topics_are_domain_separated ... ok
+test topic::tests::training_grant_limits_its_topic_to_members ... ok
+test transport::tests::spki_round_trip_and_strict_parse ... ok
+test topic::tests::caps_hold ... ok
+test work::tests::limits_are_enforced ... ok
+test work::tests::a_minted_stamp_checks_and_is_bound_to_its_key ... ok
+test frame::tests::refuses_bombs_and_bad_frames ... ok
+test ring::tests::sessions_interleave_round_the_ring ... ok
+
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-39fb11c69e998700)
+
+running 2 tests
+test swarm_train_agg::tests::malformed_or_mismatched_trainers_are_refused ... ok
+test swarm_train_agg::tests::a_poisoned_trainer_is_clipped_and_trimmed ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1219 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/swarm_shard_ring_lab.rs (target/debug/deps/swarm_shard_ring_lab-e85fdebb73d3ca5c)
+
+running 4 tests
+test malformed_expert_calls_are_refused ... ok
+RESULT expert-shards packed-moe: peers=3 keep_local=false tokens=12 same_as_one_node=true remote_steps=42 mean_peers_per_step=2.00 max_peers_per_step=2 experts_per_peer=[30, 31, 23] seconds=0.12
+RESULT expert-shards deepseek2: peers=4 keep_local=false tokens=12 same_as_one_node=true remote_steps=21 mean_peers_per_step=1.81 max_peers_per_step=2 experts_per_peer=[6, 13, 13, 10] seconds=0.04
+RESULT expert-shards deepseek2-local-share: peers=3 keep_local=true tokens=12 same_as_one_node=true remote_steps=21 mean_peers_per_step=1.52 max_peers_per_step=2 experts_per_peer=[13, 13, 10] seconds=0.05
+test expert_sharded_stages_match_one_node_and_ask_only_needed_peers ... ok
+RESULT ring: peers=2 window=1 tile_rows=4 one_session=23.2 tok/s four_sessions_ring=46.4 tok/s total speedup=2.00x max_busy_peers=2 stats={"window":1,"tile_rows":4,"max_busy_peers":2,"lanes":[{"peer":"037414171c2cfd1fe4c1fb4d3f062da4ada32cc0fbcd7c084c0b80ba8889695c","tiles":47,"rows":64,"busy_ms":820,"sessions":4},{"peer":"d471d4332a99e48175b0bc303128ac40d349ecf2052a7ad379aa0b412289e6a9","tiles":47,"rows":64,"busy_ms":815,"sessions":4}]}
+test ring_scheduler_interleaves_sessions_and_keeps_their_tokens ... ok
+RESULT robust-agg trimmed_mean: base_loss=4.8842 honest_losses=[3.7742613554000854, 3.8796534538269043, 3.875436782836914, 3.9321361780166626] poisoned_alone=5.3883 combined=4.0226 poisoned_clipped=true poisoned_counted=true refactor_err=4.10e-1
+RESULT robust-agg median: base_loss=4.8842 honest_losses=[3.7742613554000854, 3.8796534538269043, 3.875436782836914, 3.9321361780166626] poisoned_alone=5.3883 combined=3.9974 poisoned_clipped=true poisoned_counted=true refactor_err=5.36e-1
+RESULT robust-agg multi_krum: base_loss=4.8842 honest_losses=[3.7742613554000854, 3.8796534538269043, 3.875436782836914, 3.9321361780166626] poisoned_alone=5.3883 combined=3.8578 poisoned_clipped=true poisoned_counted=false refactor_err=3.81e-1
+test several_trainers_of_one_slice_combine_robustly_per_target ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running tests/swarm_stage_lab.rs (target/debug/deps/swarm_stage_lab-7ba891aade0bb52e)
+
+running 16 tests
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+[nexus-runtime] loaded 'dense.gguf' directly (gguf-direct): 21 of 21 tensors used in place, 0 MiB transcoded into RAM
+reference: 12 tokens
+RESULT gate=sffn=0.6 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+RESULT gate=sdown=0.5 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+test grant_fixes_the_stage_peer_and_refuses_outsiders ... ok
+[nexus-runtime] loaded 'dense.gguf' directly (gguf-direct): 21 of 21 tensors used in place, 0 MiB transcoded into RAM
+RESULT gate=keep=0.5 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+test gated_split_across_two_nodes_matches_one_gated_node ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+skipped: set NEXUS_SWARM_REAL_GGUF to a .gguf file
+test real_gguf_gated_split_matches_one_gated_node ... ok
+skipped: set NEXUS_SWARM_REAL_GGUF to a .gguf file
+test real_gguf_profile_gated_split_matches_one_profiled_node ... ok
+skipped: set NEXUS_SWARM_REAL_GGUF to a .gguf file
+test real_gguf_split_across_two_nodes_matches_local ... ok
+skipped: set NEXUS_SWARM_REAL_TRAIN_MODEL to a .nexus or .gguf model the LoRA trainer supports
+test real_model_split_lora_training_matches_one_node ... ok
+test a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+RESULT slow-peer other=true migrations=1 seconds=0.68
+RESULT sessions: 1 session 287.7 tok/s; 3 sessions 438.8 tok/s total
+test several_sessions_share_a_stage_peer ... ok
+test sampled_generation_split_across_two_nodes_matches_local ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+RESULT gate=profile cut=1/2 tokens=12 same_as_one_profiled_node=true differs_from_dense=false
+test profile_gated_split_matches_one_profiled_node ... ok
+RESULT split_train cut=1/2 steps=4 loss_first=4.8842 loss_last=4.0401 one_node_last=4.0401 max_adapter_diff=0.00e0 time=0.64s
+RESULT split_train cut=0/2 steps=3 loss_first=4.8842 loss_last=4.3901 one_node_last=4.3901 max_adapter_diff=0.00e0 time=0.46s
+test split_lora_training_matches_one_node ... ok
+RESULT slow-peer other=false migrations=0 seconds=2.00
+test a_slow_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/nns_moe.rs (target/debug/deps/nns_moe-ad0f3ff12383eca4)
+
+running 9 tests
+test elastic_precision_never_drops_ram_held_experts ... ok
+test elastic_precision_runs_cold_experts_from_4bit_copies ... ok
+test real_moe_model_elastic_row ... ok
+test real_moe_model_gate_table ... ok
+test expert_mass_runs_fewer_experts_and_full_mass_changes_nothing ... ok
+test elastic_precision_runs_cold_experts_from_2bit_copies ... ok
+test sffn_and_sdown_gate_moe_experts_with_separate_expert_tensors ... ok
+test elastic_sidecar_matches_ram_copies_and_refuses_bad_files ... ok
+test sffn_and_sdown_gate_packed_moe_experts ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running tests/cube_moe_batch.rs (target/debug/deps/cube_moe_batch-751e75640af90659)
+
+running 6 tests
+test moe_batch_misuse_fails_closed ... ok
+test real_models_batch_bit_identically ... ok
+test gated_dense_batches_match_token_path ... ok
+test moe_models_batch_bit_identically ... ok
+test variant_models_batch_bit_identically ... ok
+test gated_moe_batches_match_token_path ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
