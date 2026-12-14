@@ -477,6 +477,19 @@ impl BatchScheduler {
         )
     }
 
+    /// NTI-131: removes a request that is still waiting in the queue (its caller has gone), so it never takes a
+    /// running slot or KV pages. Returns `false` when the id is not queued (running requests end through
+    /// [`Self::retire`]). Holds no pages, so nothing else needs freeing (CWE-400).
+    pub fn withdraw(&mut self, id: &str) -> bool {
+        let Some(pos) = self.queue.iter().position(|r| r.id == id) else {
+            return false;
+        };
+        self.queue.remove(pos);
+        self.preempt_counts.remove(id);
+        self.skips.remove(id);
+        true
+    }
+
     /// The queue, in FIFO order (read-only copy for tests and reports).
     pub fn queued_ids(&self) -> Vec<String> {
         self.queue.iter().map(|r| r.id.clone()).collect()
@@ -839,5 +852,29 @@ mod tests {
         let r2 = s.step().expect("empty step");
         assert_eq!(r2.running, 0);
         assert_eq!(r2.decode_tokens, 0);
+    }
+
+    /// NTI-131: a queued request can be withdrawn (it never takes a slot or pages); a running or unknown one cannot.
+    #[test]
+    fn a_queued_request_can_be_withdrawn_but_not_a_running_one() {
+        let mut s = BatchScheduler::new(
+            BatchConfig {
+                max_running: 1,
+                ..BatchConfig::default()
+            },
+            default_cache().unwrap(),
+        )
+        .unwrap();
+        for id in ["a", "b", "c"] {
+            s.enqueue(req(id, 8, 8)).unwrap();
+        }
+        let r = s.service().unwrap();
+        assert_eq!(r.admitted, vec!["a".to_string()]);
+        assert!(!s.withdraw("a"), "running requests end through retire");
+        assert!(!s.withdraw("zzz"));
+        assert!(s.withdraw("b"));
+        assert_eq!(s.queued_ids(), vec!["c".to_string()]);
+        s.retire("a").unwrap();
+        assert_eq!(s.service().unwrap().admitted, vec!["c".to_string()]);
     }
 }

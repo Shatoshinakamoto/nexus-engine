@@ -1,0 +1,5 @@
+prefill   214 tokens in    5.5 s = 38.8 tok/s
+stream        busy  15.6 cpu-s before drop; idle    inf s after (157.1 cpu-s) FAIL
+plain         busy  15.7 cpu-s before drop; idle    inf s after (156.8 cpu-s) FAIL
+completions   busy  15.7 cpu-s before drop; idle    inf s after (156.6 cpu-s) FAIL
+counter 0 -> 2; still serving True; FAIL

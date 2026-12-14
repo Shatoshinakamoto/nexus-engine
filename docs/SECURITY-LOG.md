@@ -1,3 +1,18 @@
+## 2026-12-14 — Abandoned batched requests stop (NTI-131)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-770
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/serving.rs` (`RunningRequest::wait`, `withdraw_cancelled_queued`),
+  `batch.rs` (`BatchScheduler::withdraw`), `engine.rs` (`GenerationResult::cancelled_before_start`)
+- **What changed:** in continuous batching mode, a request whose client has gone ends at the next scheduler step
+  (or leaves the queue) instead of being prefilled and decoded to the end.
+- **Why it is secure now:** a client that opens and drops requests (or an agent that retries) can no longer stack
+  CPU work on the shared batch (NIST SC-5 denial-of-service protection). A request still wanted is never cancelled:
+  only its own probe or caller can set its flag.
+- **Verification:** run `2026-12-14_042041Z_batching-cancel-nti131_30f5ce9` (9/9 idle within 1 s); baseline
+  `2026-12-14_042947Z_batching-cancel-nti131-before_30f5ce9` (never idle); tests
+  `2026-12-14_045120Z_batching-cancel-nti131-unit_30f5ce9` (cube_inject 8/8 passed 8 times, lib batch/serving 18).
+
 ## 2026-12-13 — Picture prompts in the prefix cache bound to picture content; chance-binned draft windows (BSL-17, BSL-3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-200, CWE-664, CWE-129, CWE-312, CWE-208, CWE-20, CWE-400

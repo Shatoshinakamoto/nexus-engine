@@ -1,0 +1,11 @@
+id: 2026-12-14_042041Z_batching-cancel-nti131_30f5ce9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 147.1
+commit: 30f5ce92af8bf00dfd5e65a087bcdb1e7a89627a
+machine: cloud

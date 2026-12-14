@@ -10994,6 +10994,33 @@ impl<'e> GenSession<'e> {
     }
 }
 
+impl GenerationResult {
+    /// NTI-131: the result of a batched request cancelled while it still waited in the queue: no prompt token was
+    /// read and nothing was generated; finish reason `"cancelled"` like any other cancel.
+    pub fn cancelled_before_start() -> Self {
+        GenerationResult {
+            text: String::new(),
+            token_ids: Vec::new(),
+            prompt_tokens: 0,
+            generated_tokens: 0,
+            ttft_ms: 0.0,
+            total_ms: 0.0,
+            tokens_per_sec: 0.0,
+            active_param_ratio: 0.0,
+            experts_evaluated: 0,
+            experts_skipped: 0,
+            kv_cache_bytes: 0,
+            ssm_state_bytes: 0,
+            finish_reason: "cancelled".to_string(),
+            gpu_q8_matvecs: 0,
+            cpu_matvecs: 0,
+            gpu_q8_device: None,
+            speculative: SpecReport::default(),
+            confidence: None,
+        }
+    }
+}
+
 /// Source stop strings and request stop strings are additive, with duplicate removal.
 fn combined_stop_sequences(model: &[String], request: &[String]) -> Result<Vec<String>> {
     let mut stops = model.to_vec();

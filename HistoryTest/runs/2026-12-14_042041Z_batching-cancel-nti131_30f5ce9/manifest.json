@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f42aefb43c21c731bdaf1992f83e3dda240cc1572651d5f0113fea1dff58de7",
+   "size": 1989
+  },
+  "artifacts/gate2.json": {
+   "sha256": "598ddb85e35c1aadb87bf832139764fc6c5dce6575a72559663e387eeafbf41c",
+   "size": 1980
+  },
+  "command.txt": {
+   "sha256": "c083c74978ed76f590af57a8d657e70999e42999b42b6b4f289f103e3697928e",
+   "size": 202
+  },
+  "environment.md": {
+   "sha256": "d5afce70814dc43992130e386a16e20ee2f6cd70a50d9ede22cba6083fbc4f09",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "26cdb6d6d2a14e0df233961a16b41cf75d350f7aa8589da06aeb4dbe03aea306",
+   "size": 1314
+  },
+  "results/summary.txt": {
+   "sha256": "9be6bcb139924deaedfbe7e16404a2182be3daf2f4de2cc1720d0456370d463f",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "86126467c0fb679d0b207696af50329bd0c97c5eaffd7dd169619474a2f34629",
+  "run_id": "2026-12-13_233709Z_basalt-wave5_0f17d7e"
+ },
+ "run": {
+  "area": "batching-cancel-nti131",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "30f5ce92af8bf00dfd5e65a087bcdb1e7a89627a",
+  "count_unit": "",
+  "date_utc": "2026-12-14T04:20:41Z",
+  "dirty": true,
+  "duration_s": 147.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-14_042041Z_batching-cancel-nti131_30f5ce9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-131: stop-on-disconnect with continuous batching",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

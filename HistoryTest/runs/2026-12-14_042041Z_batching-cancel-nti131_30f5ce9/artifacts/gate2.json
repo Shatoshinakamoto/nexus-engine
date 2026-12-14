@@ -1,0 +1,96 @@
+{
+  "model": "qwen2.5-1.5b-instruct-q4_k_m",
+  "prefill": [
+    {
+      "words": 150,
+      "prompt_tokens": 220,
+      "seconds": 6.86,
+      "prompt_tokens_per_s": 32.1
+    },
+    {
+      "words": 600,
+      "prompt_tokens": 704,
+      "seconds": 23.52,
+      "prompt_tokens_per_s": 29.9
+    },
+    {
+      "words": 1200,
+      "prompt_tokens": 1345,
+      "seconds": 39.73,
+      "prompt_tokens_per_s": 33.9
+    }
+  ],
+  "cancel": [
+    {
+      "kind": "stream",
+      "cpu_s_before_drop": 15.6,
+      "seconds_to_idle": 0.5,
+      "cpu_s_after_drop": 0.8,
+      "pass": true
+    },
+    {
+      "kind": "plain",
+      "cpu_s_before_drop": 15.3,
+      "seconds_to_idle": 1.0,
+      "cpu_s_after_drop": 3.4,
+      "pass": true
+    },
+    {
+      "kind": "tools-stream",
+      "cpu_s_before_drop": 15.0,
+      "seconds_to_idle": 0.5,
+      "cpu_s_after_drop": 1.6,
+      "pass": true
+    },
+    {
+      "kind": "tools-plain",
+      "cpu_s_before_drop": 15.1,
+      "seconds_to_idle": 1.0,
+      "cpu_s_after_drop": 2.7,
+      "pass": true
+    },
+    {
+      "kind": "completions",
+      "cpu_s_before_drop": 15.5,
+      "seconds_to_idle": 1.0,
+      "cpu_s_after_drop": 2.8,
+      "pass": true
+    },
+    {
+      "kind": "decode-plain",
+      "cpu_s_before_drop": 15.5,
+      "seconds_to_idle": 0.5,
+      "cpu_s_after_drop": 0.5,
+      "pass": true
+    },
+    {
+      "kind": "ollama-chat-stream",
+      "cpu_s_before_drop": 15.2,
+      "seconds_to_idle": 1.0,
+      "cpu_s_after_drop": 2.1,
+      "pass": true
+    },
+    {
+      "kind": "ollama-chat",
+      "cpu_s_before_drop": 15.2,
+      "seconds_to_idle": 0.5,
+      "cpu_s_after_drop": 0.4,
+      "pass": true
+    },
+    {
+      "kind": "ollama-generate",
+      "cpu_s_before_drop": 15.0,
+      "seconds_to_idle": 0.5,
+      "cpu_s_after_drop": 0.9,
+      "pass": true
+    }
+  ],
+  "drop_after_s": 4.0,
+  "limit_s": 10.0,
+  "stopped_counter": {
+    "before": 0,
+    "after": 9
+  },
+  "still_serving": true,
+  "pass": true
+}

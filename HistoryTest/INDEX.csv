@@ -2452,3 +2452,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_212103Z_basalt-wave5_410fced,2026-12-13T21:21:03Z,basalt-wave5,410fced,,cloud container,partial,1422,0,,"BSL-13 route tail skip: worst-case LCB + KL, memory-capped speed (Granite 4.0 H Tiny MoE)"
 2026-12-13_233701Z_basalt-wave5_0f17d7e,2026-12-13T23:37:01Z,basalt-wave5,0f17d7e,,cloud container,partial,1442,0,,BSL-3 chance-binned MTP draft windows: same tokens + speed vs fixed MTP and plain
 2026-12-13_233709Z_basalt-wave5_0f17d7e,2026-12-13T23:37:09Z,basalt-wave5,0f17d7e,,cloud container,pass,1442,0,,BSL-17 picture prompts in the prefix cache: bit-identical reuse + SmolVLM-256M first-token timing
+2026-12-14_042041Z_batching-cancel-nti131_30f5ce9,2026-12-14T04:20:41Z,batching-cancel-nti131,30f5ce9,,cloud container,pass,,,,NTI-131: stop-on-disconnect with continuous batching
+2026-12-14_042947Z_batching-cancel-nti131-before_30f5ce9,2026-12-14T04:29:47Z,batching-cancel-nti131-before,30f5ce9,,cloud container,fail,,,,NTI-131 baseline: batching mode before the fix (main 30f5ce9 serving.rs)
+2026-12-14_043302Z_batching-cancel-nti131-unit_30f5ce9,2026-12-14T04:33:02Z,batching-cancel-nti131-unit,30f5ce9,,cloud container,fail,37,3,0,NTI-131 unit and integration tests
+2026-12-14_045120Z_batching-cancel-nti131-unit_30f5ce9,2026-12-14T04:51:20Z,batching-cancel-nti131-unit,30f5ce9,,cloud container,pass,82,0,1,NTI-131 unit and integration tests (re-run after the counter fix)

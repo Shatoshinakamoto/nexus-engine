@@ -105,6 +105,17 @@ clients send, so Claude Code and Codex can talk to the runtime without router9.
 - Evidence and gate: see [NTI-100 in the plan](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) and the run listed
   under Test evidence.
 
+Stop on disconnect with continuous batching (`NTI-131`, 2026-12-14): with `NEXUS_BATCHING=1` the prompt is read on
+the batch scheduler thread, which has no cancel probe, and the caller's thread waited for a token without looking at
+its probe, so a dropped request kept being prefilled to the end. Now the waiting caller (`RunningRequest::wait`)
+wakes every 25 ms and after every token, asks its probe, and sets the request's cancel flag; the scheduler ends a
+running request at its next step and removes a still-queued one before admission (`BatchScheduler::withdraw`, counted
+as `withdrawn` in the batching stats) so it never takes a slot or KV pages. Measured with
+`scripts/research/nti131_batching_cancel_gate.sh` (Qwen2.5-1.5B Q4_K_M, 4 cloud cores): all 9 request kinds idle
+within 1 s of the drop (`HistoryTest/runs/2026-12-14_042041Z_batching-cancel-nti131_30f5ce9`); the old build never
+went idle and burned about 157 CPU-seconds after each drop
+(`HistoryTest/runs/2026-12-14_042947Z_batching-cancel-nti131-before_30f5ce9`). CWE-400, NIST SC-5.
+
 Stop on disconnect and prefill speed (`NTI-115`, 2026-12-13): a request whose client closes the connection no
 longer keeps the CPU busy until its answer is done.
 - How it works: `nexus_runtime::request_cancel` gives each generation worker thread a cancel probe for the length of

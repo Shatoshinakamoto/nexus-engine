@@ -1099,6 +1099,9 @@ impl Canceller {
 }
 
 /// A submitted request: inject into it with [`Self::injector`], then collect its tokens with [`Self::wait`].
+/// NTI-131: how often a waiting caller checks its `request_cancel` probe while no token arrives.
+const CANCEL_POLL: std::time::Duration = std::time::Duration::from_millis(25);
+
 pub struct RunningRequest {
     rx: Receiver<Event>,
     cancel: Arc<AtomicBool>,
@@ -1131,15 +1134,25 @@ impl RunningRequest {
         let mailbox = Arc::clone(&self.injector.mailbox);
         mailbox.consumer_waiting.store(true, Ordering::Release);
         let out = loop {
-            match self.rx.recv() {
+            // NTI-131: wake at least every `CANCEL_POLL` even while no token arrives (the scheduler is still
+            // prefilling this prompt, or the request waits in the queue), so a client that has gone is seen
+            // through this thread's `request_cancel` probe and the request leaves the batch at its next step.
+            match self.rx.recv_timeout(CANCEL_POLL) {
                 Ok(Event::Token(t, piece)) => {
-                    if !on_token(t, &piece) {
+                    // NTI-131: the probe is asked here too, so callers whose callback does not ask it still stop.
+                    if !on_token(t, &piece) || crate::request_cancel::requested() {
                         self.cancel.store(true, Ordering::Relaxed);
                     }
                     mailbox.consumer_acked.fetch_add(1, Ordering::AcqRel);
                 }
                 Ok(Event::Done(r)) => break r,
-                Err(_) => {
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    // SECURITY: abandoned work stops instead of holding a batch slot and KV pages (CWE-400).
+                    if crate::request_cancel::requested() {
+                        self.cancel.store(true, Ordering::Relaxed);
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                     break Err(RuntimeError::InvalidInput(
                         "batching scheduler stopped".into(),
                     ));
@@ -1155,6 +1168,8 @@ impl RunningRequest {
 #[derive(Debug, Default)]
 pub struct BatchingStats {
     pub admitted: AtomicU64,
+    /// NTI-131: queued requests removed because they were cancelled before admission.
+    pub withdrawn: AtomicU64,
     pub preempted: AtomicU64,
     pub finished: AtomicU64,
     pub refused: AtomicU64,
@@ -1207,7 +1222,7 @@ impl BatchingStats {
         let g = |a: &AtomicU64| a.load(Ordering::Relaxed);
         serde_json::json!({
             "admitted": g(&self.admitted), "preempted": g(&self.preempted), "finished": g(&self.finished),
-            "refused": g(&self.refused), "peak_running": g(&self.peak_running),
+            "refused": g(&self.refused), "withdrawn": g(&self.withdrawn), "peak_running": g(&self.peak_running),
             "running": g(&self.running), "max_running": g(&self.max_running),
             "injected": g(&self.injected), "injections_replayed": g(&self.injections_replayed),
             "kv_pages_used": g(&self.kv_pages_used), "kv_pages_peak": g(&self.kv_pages_peak),
@@ -1569,6 +1584,35 @@ impl NexusEngine {
     }
 }
 
+/// NTI-131: ends every queued (not yet admitted) request whose cancel flag is set. Its caller gets an empty result
+/// with finish reason "cancelled" (as for any cancel); running requests keep ending at their step boundary.
+fn withdraw_cancelled_queued(
+    sched: &mut BatchScheduler,
+    pending: &mut HashMap<String, Pending>,
+    stats: &BatchingStats,
+) {
+    let gone: Vec<String> = sched
+        .queued_ids()
+        .into_iter()
+        .filter(|id| {
+            pending
+                .get(id)
+                .is_some_and(|p| p.cancel.load(Ordering::Relaxed))
+        })
+        .collect();
+    for id in gone {
+        if sched.withdraw(&id) {
+            // Counted before the caller is told, so a reader of the stats after `wait` returns sees it.
+            stats.withdrawn.fetch_add(1, Ordering::Relaxed);
+            if let Some(p) = pending.remove(&id) {
+                let _ = p.tx.send(Event::Done(Ok(
+                    crate::engine::GenerationResult::cancelled_before_start(),
+                )));
+            }
+        }
+    }
+}
+
 fn scheduler_thread(
     weak: Weak<NexusEngine>,
     rx: Receiver<Submission>,
@@ -1602,6 +1646,9 @@ fn scheduler_thread(
             for s in backlog.drain(..) {
                 intake(&engine, &mut sched, &mut pending, s, &stats);
             }
+            // NTI-131: a request cancelled while it still waits in the queue (its client has gone) leaves the queue
+            // now instead of being admitted first; it never takes a running slot or KV pages (CWE-400).
+            withdraw_cancelled_queued(&mut sched, &mut pending, &stats);
             // 2. Preemption and admission under the KV budget.
             let report = match sched.service() {
                 Ok(r) => r,

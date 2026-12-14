@@ -1,3 +1,13 @@
+## 2026-12-14 - Batching mode stops when the client has gone (NTI-131)
+### Fixed
+- With `NEXUS_BATCHING=1`, a request whose client closed the connection kept being prefilled to the end (the
+  scheduler thread has no cancel probe, and the waiting caller only looked at its probe when a token arrived). The
+  caller now checks every 25 ms and after each token; queued requests that were cancelled are withdrawn before
+  admission (`withdrawn` in the batching stats). [Feature page](features/nexus-runtime.md).
+### Tests
+- `HistoryTest/runs/2026-12-14_042041Z_batching-cancel-nti131_30f5ce9` (pass: 9/9 request kinds idle within 1 s).
+- `HistoryTest/runs/2026-12-14_042947Z_batching-cancel-nti131-before_30f5ce9` (fail, expected: old build, 3/3 kinds never idle).
+- `HistoryTest/runs/2026-12-14_045120Z_batching-cancel-nti131-unit_30f5ce9` (pass; the earlier 043302Z run failed on a stats race in the new counter, fixed).
 ## 2026-12-13 - Chance-binned MTP draft windows (BSL-3) and picture prompts in the prefix cache (BSL-17), both opt-in, exact
 ### Added
 - `NEXUS_SPEC_POLICY=chance` with `NEXUS_SPECULATIVE=mtp` (`crates/nexus-runtime/src/spec_chance.rs`): each MTP guess
