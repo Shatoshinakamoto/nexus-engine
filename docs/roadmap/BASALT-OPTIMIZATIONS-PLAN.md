@@ -271,3 +271,13 @@ PC results 2026-12-13 (relayed by the coordinator; archives on the PC pass side)
   physical about 0.89. Prompt of 1,440 tokens: 14-16 s unpinned vs 20-22 s pinned. **`NEXUS_POOL_AFFINITY=physical`
   loses everywhere**, likely because 8 pins split across the two CCDs (6 + 2) and cross the L3 boundary. Kept as a
   switch (owner rule); follow-up idea BSL-6b: pin within one CCD / L3 domain first. K-quant half (BSL-7) still running.
+- **BSL-PC-2, K-quant half** (7B Q4_K_M, 5900X, rotated order): multi-input kernels vs `NEXUS_KQUANT_MULTI=0` same
+  tokens 20/20, ratio 1.42; prompts of about 740 tokens 77-87 s -> 44 s, about 1,440 tokens 155 s -> 89 s. The
+  default Q8_0 transcode is still faster (30 s / 63 s); native K-quant matched it on 18/20 per rep (2 differing
+  replies not investigated yet).
+- **BSL-PC-5 interim** (Qwen3.5-0.8B, reps 1-2, 360/360 identical), vs base: MTP k1 0.97 (with
+  `NEXUS_MTP_VOCAB=32768` 1.07), k2 0.976 (1.13), k3 0.96 (**1.16**), suffix + bucket + recurrent 1.06, chance d3
+  0.98, chance d6 0.968. Verify cost: width 1 27.0 ms, 2 38.3 (1.42x), 3 46.4 (1.72x), 4 52.3 (1.94x). Batched
+  prefill about 3.1x (735 tokens 14.2 -> 4.6 s). Reading: on the PC the full 248k-row LM head makes each MTP guess
+  dear, so the draft vocabulary is the main lever; chance without it beats fixed k at the same vocabulary (0.98 vs
+  0.96-0.976) but not the best fixed k with it. Chance + `NEXUS_MTP_VOCAB=32768` rows were added to the PC run.
