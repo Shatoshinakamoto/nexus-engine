@@ -487,6 +487,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [NT-12 research: secure aggregation for network training (measured, 2026-12-06)](../research/nt12-secure-aggregation.md)
 - [NT-12 research: verifiable training by replay (measured, 2026-12-07)](../research/nt12-verifiable-training.md)
 - [NT-12 research: network-training adapters for vision and audio models (measured, 2026-12-07)](../research/nt12-vision-audio-adapters.md)
+- [MDC-17 research: data-centre accelerators (TPU, Inferentia/Trainium, Gaudi) and very large RAM / CXL memory tiers (2026-12-11)](MDC-17-DATACENTER-ACCELERATORS-RESEARCH.md)
 
 ## Universal NXM roadmap (this roadmap's backbone)
 
@@ -647,6 +648,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Real measurement scripts (2026-12-07)](../commands/real-measurement-scripts.md)
 - [tensor_dedup example tool (RTM-12)](../commands/tensor-dedup.md)
 - [Universal NXM parity map status (generated)](./universal-nxm/07-parity-status.md)
+- [MDC-18 decision card: the hardware gaps that block verification, with cost/rental paths (2026-12-11)](MDC-18-HARDWARE-GAPS.md)
 - **Commands (EMB / Mirage / Sitelearn / E2E)**: [`nexus-embodb`](../commands/nexus-embodb.md), [`nexus-mirage`](../commands/nexus-mirage.md), [`nexus-sitelearn`](../commands/nexus-sitelearn.md), [`p2p-desktop-gateway-e2e`](../commands/p2p-desktop-gateway-e2e.md)
 - **Configurations**: [`embodb.json`](../configuration/embodb-json.md), [`sitelearn.json`](../configuration/sitelearn-json.md)
 - **Features**: [`branding`](../features/branding.md), [`c2pa-content-credentials`](../features/c2pa-content-credentials.md), [`document-embedding`](../features/document-embedding.md), [`draft-model-speculation`](../features/draft-model-speculation.md), [`federation`](../features/federation.md), [`fourth-mode-domain-xiv-quality-layer`](../features/fourth-mode-domain-xiv-quality-layer.md), [`fourth-mode-ring-ipc`](../features/fourth-mode-ring-ipc.md), [`fourth-mode-xi-deep`](../features/fourth-mode-xi-deep.md), [`mirage-vision`](../features/mirage-vision.md), [`native-clip-vision`](../features/native-clip-vision.md), [`native-image-editing-and-adapters`](../features/native-image-editing-and-adapters.md), [`native-ocr`](../features/native-ocr.md), [`native-prequant-safetensors`](../features/native-prequant-safetensors.md), [`native-video-generation`](../features/native-video-generation.md), [`realtime-voice`](../features/realtime-voice.md), [`site-learning`](../features/site-learning.md), [`tool-share-connector`](../features/tool-share-connector.md), [`video-input`](../features/video-input.md)

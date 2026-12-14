@@ -1,19 +1,19 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 517
+Reachable Markdown documents: 519
 
 SOURCE_ENTRIES_TOTAL = 18295
 SOURCE_CHECKED_CHECKBOXES = 15028
 SOURCE_CLAIMS_DONE_ROWS = 705
-SOURCE_PARTIAL_ROWS = 90
-SOURCE_UNCHECKED_CHECKBOXES = 2368
-SOURCE_UNMARKED_ENTRIES = 104
+SOURCE_PARTIAL_ROWS = 95
+SOURCE_UNCHECKED_CHECKBOXES = 2362
+SOURCE_UNMARKED_ENTRIES = 105
 SOURCE_CHECKED_OR_CLAIMED_DONE = 15733
 SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 2562
 FEATURE_PLAN_TASK_ROWS = 473
 FEATURE_PLAN_ROWS_CLAIMED_DONE = 329
-FEATURE_PLAN_ROWS_PARTIAL = 71
-FEATURE_PLAN_ROWS_NOT_STARTED = 73
+FEATURE_PLAN_ROWS_PARTIAL = 76
+FEATURE_PLAN_ROWS_NOT_STARTED = 68
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 18292
 
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=473; checked=0; claims-done=329; partial=71; unchecked=61; unmarked=12; independently-verified=0
+Feature-plan task rows: total=473; checked=0; claims-done=329; partial=76; unchecked=55; unmarked=13; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=14676; claims-done=0; partial=0; unchecked=2184; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=348; checked=253; claims-done=0; partial=0; unchecked=95; unmarked=0; independently-verified=0
