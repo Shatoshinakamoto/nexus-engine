@@ -1,3 +1,11 @@
+## 2026-12-14 - Discover: Kaggle Models search (NTI-123)
+### Added
+- Discover source **Kaggle (search only)**: anonymous search of Kaggle's public model list with licences, frameworks
+  and GGUF variation sizes; **Open on Kaggle** opens the model page. NEXUS does not download from Kaggle (no
+  published SHA-256, sign-in needed); row `NTI-138` covers a token download. `www.kaggle.com` added to the
+  open-external allow-list. [Feature page](features/lm-studio-model-management.md).
+### Tests
+- `HistoryTest/runs/2026-12-14_052247Z_kaggle-nti123_a2cf0aa` (pass: 3 real searches x 20 rows, bridge refuses repo/download for Kaggle, parity 13).
 ## 2026-12-14 - Hugging Face mirrors (NTI-126)
 ### Added
 - `HF_ENDPOINT` (Hugging Face convention) sets a Hugging Face mirror or compatible hub for Discover and `nexus get`:

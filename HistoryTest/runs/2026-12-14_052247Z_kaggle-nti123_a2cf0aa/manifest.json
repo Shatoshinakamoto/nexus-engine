@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be1d082480c2a019967803a298f3e4989e1f52c04be18017b5fc28ea87841e70",
+   "size": 1867
+  },
+  "command.txt": {
+   "sha256": "42b322057db4b3956ea51b9d320ba98c500ee4308010d81871d2644529e51c3b",
+   "size": 511
+  },
+  "environment.md": {
+   "sha256": "9552c89a1cd3a2f3f87bab1575ce270778f7f46d6a795f03650688507019fe84",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "93f6e94a79f1cbacb9b39d88c01ee90bdd555b7fd41778011276a41b3f82cca6",
+   "size": 2174
+  },
+  "results/summary.txt": {
+   "sha256": "ec6ce2beee92415163ca0368eebccfe2c3ce54a371ab502926b323b65677df27",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c472fc654b7d5488b881a19be72f4ec8a098b8a48e02c24bfedb05408bd21709",
+  "run_id": "2026-12-14_051151Z_hf-mirror-nti126_4889e70"
+ },
+ "run": {
+  "area": "kaggle-nti123",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a2cf0aaef60330fd720ef61dc488f6c5c853f3af",
+  "count_unit": "tests",
+  "date_utc": "2026-12-14T05:22:47Z",
+  "dirty": true,
+  "duration_s": 29.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-14_052247Z_kaggle-nti123_a2cf0aa",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-123 Kaggle Models search (real, anonymous) + bridge/UI tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

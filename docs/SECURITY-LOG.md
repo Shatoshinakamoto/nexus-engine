@@ -1,3 +1,20 @@
+## 2026-12-14 — Kaggle Models search without downloads; one more browser host www.kaggle.com (NTI-123)
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-494 (download without integrity check), CWE-601, CWE-400 considered
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/source_kaggle.rs` (new), `hub_bridge.rs` (`kaggle_search`), `links.rs`,
+  `claude-ui/src/shared/links.ts`, `ModelDiscover.tsx`, `hubModels.ts`, parity fixture
+- **What changed:** Discover can search Kaggle's public model list anonymously and open a model's Kaggle page. No
+  Kaggle download, repository view or token exists in NEXUS; `kaggle` is not a download source id, so `hub.repo` and
+  `hub.download` refuse it.
+- **Why it is secure now:** downloads are refused because Kaggle publishes no SHA-256 to check bytes against
+  (SLSA/SSDF PS.2 integrity rule kept, CWE-494). The search uses the fixed address only (https only, no redirects,
+  8 MiB answer cap, 20 rows; CWE-918, CWE-400), follows the catalog privacy switch, drops private rows and bad refs,
+  strips control characters. `www.kaggle.com` is an exact-host https allow-list entry checked again by the shell
+  (ASVS V5.1, CWE-601).
+- **Verification:** run `2026-12-14_052247Z_kaggle-nti123_a2cf0aa` (real search 3/3, bridge test `hub_kaggle_search_is_link_out_only`, lib 19,
+  parity 13); claude-ui 601 tests, UI smoke 259/259.
+
 ## 2026-12-14 — Hugging Face mirror support without trusting the mirror (NTI-126)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-494 (download without integrity check), CWE-601

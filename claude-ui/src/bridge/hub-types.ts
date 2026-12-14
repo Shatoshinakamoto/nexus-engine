@@ -37,7 +37,7 @@ export interface HubHeaderFacts {
 /** One search row. */
 /** NTI-118: where a model comes from. Discover searches Hugging Face and ModelScope; others arrive in later rows. */
 /** NTI-124: "localai" is a search-only source (an offline collection whose rows open on Hugging Face). */
-export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai" | "localai" | "cloud";
+export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai" | "localai" | "cloud" | "kaggle";
 
 export interface HubSearchItem {
   id: string;
@@ -79,6 +79,12 @@ export interface HubSearchItem {
   reasoning?: boolean;
   openWeight?: boolean;
   hfRepo?: string | null;
+  /** NTI-123: Kaggle rows (search and link-out only): every licence and framework the variations list, the GGUF
+   *  variations with their sizes, and whether NEXUS can download it (always false: Kaggle publishes no SHA-256). */
+  licences?: string[];
+  frameworks?: string[];
+  gguf?: { variation: string; bytes: number }[];
+  downloadable?: boolean;
 }
 
 /** NTI-125: the Connection a Cloud row is used through (prefilled on the Connections page, saved only after the

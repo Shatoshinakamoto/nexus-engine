@@ -94,6 +94,16 @@ checked; the 12 Hugging Face files are already reachable through the normal Hugg
 Hub's own SHA-256. Decision: no GPT4All collection; the LocalAI gallery (SHA-256 per file) is the curated
 collection.
 
+## 5a. Kaggle Models decision (`NTI-123`, 2026-12-14)
+
+Built as **search and link out**, not download. Anonymous probes (2026-12-14): `/api/v1/models/list` answers 200
+with `{models, nextPageToken, totalResults}`; each model lists instances with `framework` (gguf, pyTorch, keras,
+transformers, ...), `slug`, `licenseName` and `totalUncompressedBytes`. The per-instance files endpoint answers 403
+without a Kaggle token, files come as archives, and no per-file SHA-256 is published, so the project's download rule
+(every non-Hugging Face file needs a source-published SHA-256) cannot be met. Real search run
+`HistoryTest/runs/2026-12-14_052247Z_kaggle-nti123_a2cf0aa`: "gemma" 20 rows (5 with GGUF), "llama gguf" 20 rows (15 with GGUF), every row has a
+licence. Follow-up row `NTI-138` (token download if a per-file hash source appears, or by owner decision).
+
 ## 5b. NVIDIA NGC catalog study (`NTI-130`, 2026-12-14)
 
 Question: should Discover list NGC models in the app, or only link out to the NGC catalog?

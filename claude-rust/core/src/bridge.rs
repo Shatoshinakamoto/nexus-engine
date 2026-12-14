@@ -2235,6 +2235,10 @@ mod tests {
         if url == "https://openrouter.ai/api/v1/models" {
             return Some(r#"{"data":[{"id":"openai/gpt-x","name":"GPT X","context_length":1000000,"pricing":{"prompt":"0.000008","completion":"0.00004"},"architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},"supported_parameters":["tools"]},{"id":"qwen/qwen3-8b","name":"Qwen3 8B","is_open_weight":true,"hugging_face_id":"Qwen/Qwen3-8B","pricing":{"prompt":"0","completion":"0"}},{"id":"Bad Id","name":"x"}]}"#.into());
         }
+        // NTI-123: Kaggle Models list (one public model with a GGUF variation, one private row, one bad ref).
+        if url.starts_with("https://www.kaggle.com/api/v1/models/list?") {
+            return Some(r#"{"models":[{"ref":"google/gemma-3","title":"Gemma 3","author":"google","subtitle":"Open models","voteCount":9,"instances":[{"framework":"gguf","slug":"gemma-3-1b-it-q4","licenseName":"Gemma","totalUncompressedBytes":806058240},{"framework":"pyTorch","slug":"1b","licenseName":"Gemma"}]},{"ref":"someone/secret","title":"Secret","isPrivate":true},{"ref":"../evil","title":"Bad"}],"nextPageToken":"","totalResults":3}"#.into());
+        }
         // NTI-122: Civitai search (one safe, one mature-rated, one marked minor) and two models.
         if url.starts_with("https://civitai.com/api/v1/models?") {
             return Some(format!(r#"{{"items":[{},{},{}]}}"#, civitai_fake(10, 1, false), civitai_fake(11, 15, false), civitai_fake(12, 1, true)));
@@ -4917,6 +4921,41 @@ mod tests {
         let v = s.ok("hub.search", json!({"text": "gpt", "source": "cloud", "capability": "vision"})).await;
         assert_eq!(v["items"][0]["id"], "openai/gpt-x");
         assert!(s.fetcher.gets.lock().unwrap().iter().filter(|u| u.contains("openrouter")).all(|u| u == "https://openrouter.ai/api/v1/models"));
+    }
+    /// NTI-123: Kaggle search uses only Kaggle's fixed list address (privacy switch applies), drops private rows
+    /// and bad refs, and offers no download (rows are link-out only).
+    #[tokio::test]
+    async fn hub_kaggle_search_is_link_out_only() {
+        let s = setup("bridge-kaggle", vec![]);
+        let off = s.ok("hub.search", json!({"text": "gemma", "source": "kaggle"})).await;
+        assert_eq!(off["ok"], false, "catalog search switch applies: {off}");
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "gemma", "source": "kaggle"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 1, "{r}");
+        assert_eq!(items[0]["id"], "google/gemma-3");
+        assert_eq!(items[0]["url"], "https://www.kaggle.com/models/google/gemma-3");
+        assert_eq!(items[0]["downloadable"], false);
+        assert_eq!(items[0]["gguf"][0]["bytes"], 806058240);
+        let gets = s.fetcher.gets.lock().unwrap().clone();
+        assert!(
+            gets.iter()
+                .filter(|u| u.contains("kaggle"))
+                .all(|u| u.starts_with("https://www.kaggle.com/api/v1/models/list?search=gemma&")),
+            "{gets:?}"
+        );
+        // SECURITY: no Kaggle repository view or download exists (no published SHA-256 to check bytes against).
+        for m in ["hub.repo", "hub.download"] {
+            let e = s
+                .ok(
+                    m,
+                    json!({"repo": "google/gemma-3", "source": "kaggle", "revision": "1", "variant": "x"}),
+                )
+                .await;
+            assert_eq!(e["ok"], false, "{m} {e}");
+        }
     }
     /// NTI-124: the LocalAI gallery collection is searched offline (no request, even with catalog search off),
     /// rows open Hugging Face at the gallery's pinned commit with its file picked, and bad filters are refused.

@@ -177,6 +177,10 @@ impl Bridge {
         if field(p, "source").and_then(Value::as_str) == Some("cloud") {
             return Ok(self.cloud_search(p).await);
         }
+        // NTI-123: Kaggle Models, search only (no SHA-256 published, so downloads happen on Kaggle).
+        if field(p, "source").and_then(Value::as_str) == Some("kaggle") {
+            return Ok(self.kaggle_search(p).await);
+        }
         let Some(author) = hub::check_author(field(p, "author").and_then(Value::as_str).unwrap_or("")) else {
             return Ok(hub_bad("Unknown publisher name."));
         };
@@ -386,6 +390,39 @@ impl Bridge {
         };
         let items = or::search(or::normalize(&v), &words, capability, f, sort);
         json!({ "ok": true, "items": items, "hidden": 0, "connection": { "name": "OpenRouter", "baseUrl": or::API_BASE, "keyName": or::KEY_NAME } })
+    }
+
+    /// `hub.search {source: "kaggle", text}` (NTI-123): Kaggle's public model search, rows with licences,
+    /// frameworks, GGUF variations and the model's Kaggle page. Security: one fixed host; the words pass the same
+    /// checks as other searches and are one encoded query value (CWE-20, CWE-918); the answer is size-capped.
+    async fn kaggle_search(&self, p: &Value) -> Value {
+        use crate::source_kaggle as kg;
+        let text = field(p, "text").and_then(Value::as_str).unwrap_or("");
+        let words = if text.trim().is_empty() {
+            String::new()
+        } else {
+            match hub::parse_query(text) {
+                Ok(HubQuery::Keyword(k)) => k,
+                Ok(HubQuery::Repo(r) | HubQuery::File { repo: r, .. }) => r.id(),
+                Err(e) => return hub_bad(e),
+            }
+        };
+        let reply = match self
+            .deps
+            .catalog
+            .get(kg::search_url(&words), HUB_TIMEOUT, kg::MAX_ANSWER_BYTES)
+            .await
+        {
+            Ok(r) => r,
+            Err(e) => return hub_fetch_failure(e),
+        };
+        if !(200..300).contains(&reply.status) {
+            return json!({ "ok": false, "error": format!("Kaggle answered HTTP {}.", reply.status), "code": "E_UNAVAILABLE" });
+        }
+        let Ok(v) = serde_json::from_str::<Value>(&reply.text) else {
+            return hub_bad("Kaggle's answer was not JSON.");
+        };
+        json!({ "ok": true, "items": kg::normalize(&v), "hidden": 0 })
     }
 
     /// `hub.search {source: "localai", ...}` (NTI-124): the LocalAI gallery collection, offline.

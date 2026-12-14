@@ -212,7 +212,7 @@ test("NTI-116/117: capability choices match the shell, model.yaml facts line, de
 
 test("NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source", async () => {
   // Same ids the shell accepts in Discover (claude-rust/core/src/hub_bridge.rs source_arg).
-  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "civitai", "localai", "cloud", "modelscope"]);
+  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "civitai", "localai", "cloud", "kaggle", "modelscope"]);
   assert.equal(sourceLabel(undefined), "Hugging Face");
   assert.equal(sourceLabel("modelscope"), "ModelScope");
   assert.equal(sourceLabel("other"), "other");
@@ -376,4 +376,17 @@ test("ngcSearchUrl builds an allow-listed, encoded NGC search address", async ()
   assert.equal(new URL(hostile).host, "catalog.ngc.nvidia.com");
   assert.ok(ngcSearchUrl("a".repeat(5000)).length < 300);
   for (const u of [ngcSearchUrl("nemotron"), ngcSearchUrl("")]) assert.ok(isAllowedExternal(u), u);
+});
+
+// NTI-123: Kaggle is a search-only source: it is never part of "All sources", its rows link out to an allow-listed
+// Kaggle page and carry no download.
+test("Kaggle source is search-only and links out to an allow-listed page", async () => {
+  const { DISCOVER_SOURCES } = await import("../src/lib/hubModels.ts");
+  const { isAllowedExternal } = await import("../src/shared/links.ts");
+  const k = DISCOVER_SOURCES.find((s) => s.value === "kaggle");
+  assert.ok(k && /SHA-256/.test(k.hint), "hint explains why NEXUS does not download");
+  assert.ok(isAllowedExternal("https://www.kaggle.com/models/google/gemma-3"));
+  assert.ok(!isAllowedExternal("https://kaggle.com.evil.example/models/x"));
+  const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
+  assert.match(src, /s\.value !== "cloud" && s\.value !== "kaggle"/, "Kaggle is excluded from the All search");
 });

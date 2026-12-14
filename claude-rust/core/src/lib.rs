@@ -127,6 +127,7 @@ pub mod source_ollama;
 pub mod source_civitai;
 pub mod collections;
 pub mod source_openrouter;
+pub mod source_kaggle;
 pub mod model_import;
 pub mod model_resolve;
 pub mod model_get;

@@ -128,6 +128,13 @@ flowchart LR
   (`HistoryTest/runs/2026-12-14_051151Z_hf-mirror-nti126_4889e70`: 49.4 MB GGUF through hf-mirror.com, SHA-256 equal to the Hub's; note hf-mirror.com redirects
   clients outside its region to huggingface.co). The desktop reads `HF_ENDPOINT` when Discover first starts; a
   Settings field is row `NTI-137`.
+- **Kaggle Models: search and link out (`NTI-123`, 2026-12-14).** Pick **Kaggle (search only)**: NEXUS reads
+  Kaggle's public model list anonymously (`https://www.kaggle.com/api/v1/models/list`, https only, no redirects,
+  8 MiB cap, catalog privacy switch applies) and shows each model's licences, frameworks and GGUF variations with
+  sizes. **Open on Kaggle** opens the model page in the browser. NEXUS does not download from Kaggle: its file list
+  needs a sign-in, files come as archives, and Kaggle publishes no SHA-256, so the bytes could not be checked (the
+  same rule as every other non-Hugging Face source). Kaggle is never part of "All sources". A token download is row
+  `NTI-138`. Real run: `HistoryTest/runs/2026-12-14_052247Z_kaggle-nti123_a2cf0aa` (3 searches, 20 rows each, every row link-out only).
 - **NVIDIA NGC: link out only (`NTI-130`, 2026-12-14).** **Search on NGC** next to Search opens NVIDIA's own
   catalog search (`https://catalog.ngc.nvidia.com/search?query=<words>`) in the browser. NEXUS lists and downloads
   nothing from NGC: of its 906 models only 3 carry a GGUF label, NVIDIA documents no public search API, and its
@@ -300,7 +307,9 @@ an assessment.
 16. **Cloud models.** Pick **Cloud (OpenRouter)**, search (for example `qwen`), tick **Open weights only** or
    **Free only** if you like, then press **Use through a Connection** (store `OPENROUTER_API_KEY` under Settings ›
    Keys first) or **Run it locally** for open weights.
-17. **NVIDIA NGC.** Type words and press **Search on NGC**: the NGC catalog opens in your browser (nothing is
+17. **Kaggle.** Pick **Kaggle (search only)**, search (for example `gemma`), read the licence and GGUF sizes on
+   the row, then press **Open on Kaggle** to download it on Kaggle's site under its licence.
+18. **NVIDIA NGC.** Type words and press **Search on NGC**: the NGC catalog opens in your browser (nothing is
    downloaded by NEXUS; follow NVIDIA's own steps and terms there).
 
 Example link (a local server started with `npx -y @scope/server`):

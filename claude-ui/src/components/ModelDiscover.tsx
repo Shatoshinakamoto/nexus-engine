@@ -275,7 +275,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     setError(null);
     if (src === "all") {
       // NTI-118: every Discover source at once; one failing source does not hide the others.
-      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai" && s.value !== "localai" && s.value !== "cloud").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
+      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai" && s.value !== "localai" && s.value !== "cloud" && s.value !== "kaggle").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
       setBusy(false);
       const okOnes = all.filter((x): x is Extract<typeof x, { ok: true }> => !!x && x.ok);
       if (!okOnes.length) {
@@ -507,6 +507,21 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
                       Run it locally
                     </Button>
                   ) : null}
+                </div>
+              </div>
+            ) : m.source === "kaggle" ? (
+              // NTI-123: a Kaggle row is search and link-out only. Kaggle publishes no SHA-256 for its files, so NEXUS
+              // cannot check a download (project rule: non-Hugging Face downloads need a published hash).
+              <div key={`kaggle:${m.id}`} className="discover-row" data-testid="kaggle-row">
+                <div className="truncate" style={{ fontWeight: 600 }}>{m.name && m.name !== m.id ? `${m.name} · ` : ""}<code className="small muted">{m.id}</code></div>
+                {m.description ? <div className="small muted truncate">{m.description}</div> : null}
+                <div className="small muted">
+                  ♥ {fmtCompact(m.likes)} · {m.licences && m.licences.length ? m.licences.join(", ") : "licence not stated"}
+                  {m.gguf && m.gguf.length ? ` · GGUF ${m.gguf.map((g) => (g.bytes ? `${g.variation} ${gb(g.bytes)}` : g.variation)).join(", ")}` : ""}
+                </div>
+                <div className="row small" style={{ gap: 4, flexWrap: "wrap" }}>
+                  {(m.frameworks ?? []).map((f) => <Badge key={f} tone="info">{f}</Badge>)}
+                  <Button size="sm" variant="ghost" icon="external" onClick={() => void bridge.app.openExternal(m.url)}>Open on Kaggle</Button>
                 </div>
               </div>
             ) : (

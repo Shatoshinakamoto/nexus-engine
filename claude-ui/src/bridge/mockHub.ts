@@ -161,6 +161,16 @@ export function createMockHub(audit: (action: string, target: string, decision: 
           ].filter((r) => (!opts.openWeight || r.openWeight) && (!opts.free || (r.pricePromptPerM === 0 && r.priceCompletionPerM === 0)) && `${r.id} ${r.name}`.toLowerCase().includes(t.toLowerCase()));
           return { ok: true, hidden: 0, connection: { name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", keyName: "OPENROUTER_API_KEY" }, items: rows.map((r) => ({ ...r, source: "cloud" as const, author: r.id.split("/")[0], likes: 0, downloads: 0, updatedAt: "", task: "", gated: false, formats: [], license: "", url: `https://openrouter.ai/${r.id}` })) };
         }
+        // NTI-123 demo: Kaggle Models (search and link-out only; the shell reads Kaggle's public list).
+        if (opts?.source === "kaggle") {
+          const all = [
+            { id: "google/gemma-3", name: "Gemma 3", author: "google", description: "Lightweight open models", licences: ["Gemma"], frameworks: ["GGUF", "Transformers"], gguf: [{ variation: "gemma-3-1b-it-q4", bytes: 806058240 }], likes: 512 },
+            { id: "metaresearch/llama-3.2", name: "Llama 3.2", author: "metaresearch", description: "Small multilingual models", licences: ["Llama 3.2 Community"], frameworks: ["PyTorch"], gguf: [], likes: 300 },
+          ];
+          const words = t.toLowerCase().split(/\s+/).filter(Boolean);
+          const rows = all.filter((r) => words.every((w) => `${r.id} ${r.name} ${r.description}`.toLowerCase().includes(w)));
+          return { ok: true, hidden: 0, items: rows.map((r) => ({ ...r, source: "kaggle" as const, downloads: 0, updatedAt: "", task: "", gated: false, formats: [], license: r.licences.join(", "), downloadable: false, url: `https://www.kaggle.com/models/${r.id}` })) };
+        }
         // NTI-124 demo: the LocalAI gallery collection (the shell searches the real, pinned copy offline).
         if (opts?.source === "localai") {
           const all = [
