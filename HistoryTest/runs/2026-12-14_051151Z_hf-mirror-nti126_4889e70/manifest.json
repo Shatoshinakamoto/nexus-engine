@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9e73fda4b1d3e59ecb26c4a18f8d0bd1312821670b7c38f19cd34a1bf5a07756",
+   "size": 2064
+  },
+  "artifacts/out/1-mirror-get.log": {
+   "sha256": "96ff8c755bd86c5eedb33a2e67a30d0cc2e43cb0ebaf134cf2bd9f652156e404",
+   "size": 659
+  },
+  "artifacts/out/2-mirror-search.log": {
+   "sha256": "40bb9c89f721db2033e03a5c991f5442a566bb19584bbe14a8c6d2503a2ad1c6",
+   "size": 746
+  },
+  "artifacts/out/3-http.log": {
+   "sha256": "d59229ba01d2a21989b836b1cfd0ebbb66fe34eb4534593479be54de618e51ed",
+   "size": 741
+  },
+  "artifacts/out/3-ip.log": {
+   "sha256": "0e228ae81ed7f5cc218288c206d7b5175a6f27b5198bf38e95980d12bed47aeb",
+   "size": 771
+  },
+  "artifacts/out/3-lmstudio.log": {
+   "sha256": "523ea67c57ea01aeb6cf4c63d9b58bc133beb6af4cc54e8656cee867e01707cb",
+   "size": 808
+  },
+  "artifacts/out/summary.json": {
+   "sha256": "5df05908d6fd9dd563222876c2087b16f77f4dce7a7da865898cfb19ac8fba53",
+   "size": 294
+  },
+  "command.txt": {
+   "sha256": "f9185e1887d02b51920ecd9ac8389b58a5435626370f1c04f0f91945520fedbc",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "168bc9ba14608b06c781cbf7b0743726680ff0def1d1f0f542d4427eeeced046",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "fbf994990955e60c0685d70efa89970332d36d4324117989def1f4820badee7f",
+   "size": 295
+  },
+  "results/summary.txt": {
+   "sha256": "f5f03593842b9a51ea363bb1fe9a1ad9cfb4b6e876cc4f93423d249bf9e803a0",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "be02d9e73c004379fc710cd675d8f8bbc6122a1a17bc8cce7d72aa5ec17fb183",
+  "run_id": "2026-12-14_050238Z_ngc-linkout-nti130_f709a52"
+ },
+ "run": {
+  "area": "hf-mirror-nti126",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4889e70223e35f8fa7b3bca8989cddf89b6854fe",
+  "count_unit": "",
+  "date_utc": "2026-12-14T05:11:51Z",
+  "dirty": true,
+  "duration_s": 5.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-14_051151Z_hf-mirror-nti126_4889e70",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/out/3-ip.log": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-126: nexus get and search through a Hugging Face mirror",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -429,6 +429,13 @@ pub fn cli_main(args: &[String], home: &Path) -> u8 {
         }
     };
     let root = library.join("hf");
+    // NTI-126: a Hugging Face mirror from HF_ENDPOINT (the Hugging Face tools' convention); a bad value is refused
+    // and the real Hub is used (fail closed).
+    match crate::model_sources::init_hf_mirror_from_env() {
+        Ok(Some(base)) => eprintln!("nexus get: Hugging Face through the mirror {base}"),
+        Ok(None) => {}
+        Err(e) => eprintln!("nexus get: {e}"),
+    }
     let stdin = std::io::stdin();
     let terminal = stdin.is_terminal();
     let mut ask = |q: &str| -> Option<String> {

@@ -120,6 +120,14 @@ flowchart LR
   until Save asks natively there, and the key never leaves the OS key store except to that host. **Run it locally**
   (open-weight rows) opens the model's Hugging Face repository in Discover. Licence and size filters do not apply
   to cloud rows (no weights are downloaded). The catalog switch ("Search model catalogs") must be on.
+- **Hugging Face mirrors (`NTI-126`, 2026-12-14).** `HF_ENDPOINT=https://hf-mirror.com` (or any Hugging Face-
+  compatible hub serving the Hub's paths under an https base) makes Discover and `nexus get` search, read model
+  details and download hashed files through it (`model_sources::route_hf`). Hashes and unhashed small files stay on
+  huggingface.co unless `NEXUS_HF_MIRROR_HASHES=mirror`; every file is still checked against its SHA-256 before it
+  is kept. LM Studio's proxy is never accepted. Gate `scripts/research/nti126_mirror_gate.py`
+  (`HistoryTest/runs/2026-12-14_051151Z_hf-mirror-nti126_4889e70`: 49.4 MB GGUF through hf-mirror.com, SHA-256 equal to the Hub's; note hf-mirror.com redirects
+  clients outside its region to huggingface.co). The desktop reads `HF_ENDPOINT` when Discover first starts; a
+  Settings field is row `NTI-137`.
 - **NVIDIA NGC: link out only (`NTI-130`, 2026-12-14).** **Search on NGC** next to Search opens NVIDIA's own
   catalog search (`https://catalog.ngc.nvidia.com/search?query=<words>`) in the browser. NEXUS lists and downloads
   nothing from NGC: of its 906 models only 3 carry a GGUF label, NVIDIA documents no public search API, and its

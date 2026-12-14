@@ -54,6 +54,17 @@ nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [
 ## Environment, exit codes, output
 
 - Reads `HOME` (Windows `USERPROFILE`) and the usual proxy variables (`HTTPS_PROXY`).
+- `HF_ENDPOINT` (NTI-126, the Hugging Face tools' convention): an https base of a Hugging Face mirror or compatible
+  hub, for example `https://hf-mirror.com` or a self-hosted hub (`https://hub.example.org/hf`). Searches, model
+  details and files that have a SHA-256 go there; the file list with the hashes and small files without a hash
+  (config, tokenizer, chat template) still come from huggingface.co, so a mirror can only serve the Hub's exact
+  bytes. The tool prints `Hugging Face through the mirror <base>`. Refused (and the real Hub used, with
+  `HF_ENDPOINT ignored: ...`): http, IP literals, `localhost`/`.local`/`.internal`/one-label names, other ports
+  than 443, user info, `?`/`#`, huggingface.co itself and LM Studio's proxy (`lmstudio.ai`). Right before each
+  mirror request every address the name resolves to must be public (CWE-918).
+- `NEXUS_HF_MIRROR_HASHES=mirror` (only with `HF_ENDPOINT`): trust the mirror's own file list for the hashes and
+  the small files too, for places where huggingface.co cannot be reached. **Security:** the mirror then decides
+  which bytes are "right"; use only a mirror you trust.
 - Exit `0` downloaded / listed / search printed, `1` refused or failed, `2` usage error.
 - Progress on stderr; the summary and the final paths with SHA-256 on stdout.
 

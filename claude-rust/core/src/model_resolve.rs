@@ -77,7 +77,30 @@ impl Resolver<'_> {
         if !ok {
             return Err(ResolveError::bad(format!("Refused an address outside {name}.")));
         }
-        let reply = self.fetcher.get(url, TIMEOUT, max).await.map_err(|e| match e {
+        // NTI-126: with a Hugging Face mirror set, the request goes to the mirror (hash answers stay on
+        // huggingface.co unless the person chose otherwise); the mirror's name must resolve to public addresses.
+        let routed = if source == SourceId::HuggingFace {
+            crate::model_sources::route_hf(&url)
+        } else {
+            url.clone()
+        };
+        let mut reply = if routed != url {
+            crate::model_sources::check_mirror_resolves_public(&routed)
+                .await
+                .map_err(|m| ResolveError {
+                    code: "E_NOT_ALLOWED",
+                    message: m,
+                })?;
+            self.fetcher.get(routed, TIMEOUT, max).await
+        } else {
+            self.fetcher.get(url.clone(), TIMEOUT, max).await
+        };
+        // A mirror that redirects (hf-mirror.com sends clients outside its region to huggingface.co) is followed
+        // by asking the canonical Hub address directly; JSON fetches never follow redirects themselves (CWE-601).
+        if crate::model_sources::route_hf(&url) != url && matches!(&reply, Ok(r) if (300..400).contains(&r.status)) {
+            reply = self.fetcher.get(url, TIMEOUT, max).await;
+        }
+        let reply = reply.map_err(|e| match e {
             FetchError::Timeout => ResolveError {
                 code: "E_TIMEOUT",
                 message: format!("{name} did not answer in time."),

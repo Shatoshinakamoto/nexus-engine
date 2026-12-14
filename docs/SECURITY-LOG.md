@@ -1,3 +1,20 @@
+## 2026-12-14 — Hugging Face mirror support without trusting the mirror (NTI-126)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-494 (download without integrity check), CWE-601
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/model_sources.rs` (`HfMirror`, `parse_hf_mirror`, `route_hf`,
+  `check_mirror_resolves_public`), `model_resolve.rs`, `hub_downloads.rs`, `model_get.rs`, `hub_bridge.rs`
+- **What changed:** a person-set mirror base (`HF_ENDPOINT`) is accepted only as a public https host name on port 443
+  (no IP literals, local names, credentials, query or fragment; not huggingface.co or LM Studio's proxy). Each mirror
+  request first checks that the name resolves only to public addresses. File hashes and unhashed files come from
+  huggingface.co by default; the SHA-256 check before a file is kept is unchanged.
+- **Why it is secure now:** a mirror cannot point NEXUS at internal services (NIST SC-7, OWASP API7) and cannot
+  swap model bytes or small config/tokenizer files unseen (NIST SI-7) unless the person opts in with
+  `NEXUS_HF_MIRROR_HASHES=mirror`. Accepted risk: behind an HTTP proxy the proxy resolves the name again, and
+  connections are not yet pinned to the checked addresses (TODO in `check_mirror_resolves_public`).
+- **Verification:** `HistoryTest/runs/2026-12-14_051151Z_hf-mirror-nti126_4889e70` (5/5 checks); unit tests `nti126_*` in model_sources and hub_downloads (a mirror serving
+  other bytes is refused by the Hub hash; unhashed files are read from huggingface.co).
+
 ## 2026-12-14 — One more browser host: catalog.ngc.nvidia.com (NTI-130)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-601 (open redirect) considered

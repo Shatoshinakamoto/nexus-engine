@@ -1,0 +1,10 @@
+$ HF_ENDPOINT=https://hf-mirror.com nexus get nomic-ai/nomic-embed-text-v1.5-GGUF@Q2_K --yes
+Download nomic-ai/nomic-embed-text-v1.5-GGUF (Q2_K) from Hugging Face?
+  nomic-embed-text-v1.5.Q2_K.gguf  49.4 MB  sha256 a25579241bc4d68d
+  1 file(s), 49.4 MB in total, saved to <home>/.cache/nexus/models/hf/nomic-ai/nomic-embed-text-v1.5-GGUF
+Done: nomic-ai/nomic-embed-text-v1.5-GGUF (Q2_K) in <home>/.cache/nexus/models/hf/nomic-ai/nomic-embed-text-v1.5-GGUF
+  nomic-embed-text-v1.5.Q2_K.gguf  sha256 a25579241bc4d68d246fe9e12720dda4ed2f735d18e677a207d01d55591f6907
+nexus get: Hugging Face through the mirror https://hf-mirror.com/
+  49.4 MB / 49.4 MB
+
+[exit 0]

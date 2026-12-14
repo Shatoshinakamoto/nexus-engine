@@ -1,0 +1,11 @@
+{
+  "verdict": "pass",
+  "checks": {
+    "mirror_announced": true,
+    "mirror_get_exit_0": true,
+    "sha256_matches_hub": true,
+    "mirror_search_lists_rows": true,
+    "bad_mirrors_refused_hub_used": true
+  },
+  "sha256": "a25579241bc4d68d246fe9e12720dda4ed2f735d18e677a207d01d55591f6907"
+}

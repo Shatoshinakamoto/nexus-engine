@@ -1,0 +1,11 @@
+id: 2026-12-14_051151Z_hf-mirror-nti126_4889e70
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 5.9
+commit: 4889e70223e35f8fa7b3bca8989cddf89b6854fe
+machine: cloud

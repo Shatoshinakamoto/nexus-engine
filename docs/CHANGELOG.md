@@ -1,3 +1,12 @@
+## 2026-12-14 - Hugging Face mirrors (NTI-126)
+### Added
+- `HF_ENDPOINT` (Hugging Face convention) sets a Hugging Face mirror or compatible hub for Discover and `nexus get`:
+  searches, model details and hashed files go through it; hashes and unhashed small files stay on huggingface.co
+  unless `NEXUS_HF_MIRROR_HASHES=mirror`. Private/IP/local names, other ports, http and LM Studio's proxy are refused.
+  [Command page](commands/nexus-get.md), [feature page](features/lm-studio-model-management.md). New row `NTI-137`
+  (desktop Settings field).
+### Tests
+- `HistoryTest/runs/2026-12-14_051151Z_hf-mirror-nti126_4889e70` (pass: real GGUF through hf-mirror.com, SHA-256 matches the Hub; search; 3 bad values refused).
 ## 2026-12-14 - Discover: "Search on NGC" link-out (NTI-130)
 ### Added
 - Discover › **Search on NGC** opens NVIDIA's NGC catalog search in the browser with the typed words. NEXUS lists and

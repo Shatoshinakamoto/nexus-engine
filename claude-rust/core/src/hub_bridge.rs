@@ -114,6 +114,13 @@ impl Bridge {
             // PC finding 2026-12-13: downloads go to the model library folder chosen in Settings (another drive),
             // read once when the download manager starts (a change applies at the next app start).
             let root = self.deps.config.get().model_library(&self.deps.home).join("hf");
+            // NTI-126: Hugging Face mirror from HF_ENDPOINT, read once when Discover first starts (no secrets; the
+            // base address only is logged).
+            match crate::model_sources::init_hf_mirror_from_env() {
+                Ok(Some(base)) => eprintln!("[nexus] Discover: Hugging Face through the mirror {base}"),
+                Ok(None) => {}
+                Err(e) => eprintln!("[nexus] Discover: {e}"),
+            }
             let source: Arc<dyn crate::hub_downloads::RangeSource> = match ReqwestSource::new() {
                 Ok(s) => Arc::new(s),
                 Err(_) => Arc::new(NoSource),

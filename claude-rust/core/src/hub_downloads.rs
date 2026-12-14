@@ -241,6 +241,13 @@ impl RangeSource for ReqwestSource {
             let Some(source) = source_of_url(&url) else {
                 return Err(DlError::Transfer("Only addresses of the supported model sources are downloaded.".into()));
             };
+            // NTI-126: a Hugging Face mirror's name must resolve to public addresses right before the request; hops
+            // may stay on the mirror or go to the Hub's own hosts (`SourceId::allows_host`).
+            if crate::model_sources::is_mirror_url(&url) {
+                crate::model_sources::check_mirror_resolves_public(&url)
+                    .await
+                    .map_err(DlError::Transfer)?;
+            }
             let mut u = url::Url::parse(&url).map_err(|_| DlError::Transfer("Bad address.".into()))?;
             let mut hops = 0usize;
             let resp = loop {
@@ -924,6 +931,15 @@ impl Downloads {
         }
         let url = file_url(job.source, &job.repo, &job.revision, &file.path, file.remote.as_deref())
             .ok_or_else(|| Stop::Failed("This file's address could not be built.".into(), false))?;
+        // NTI-126: a file with a SHA-256 from the hash list may come from the person's Hugging Face mirror (the
+        // hash check below decides whether it is kept). A small file without one (config, tokenizer, chat
+        // template) comes from huggingface.co itself, unless the person chose to trust the mirror's file list:
+        // otherwise a mirror could change it unseen (CWE-494, NIST SI-7).
+        let url = match (job.source, &file.sha256, crate::model_sources::hf_mirror()) {
+            (SourceId::HuggingFace, Some(_), Some(_)) => crate::model_sources::route_hf(&url),
+            (SourceId::HuggingFace, None, Some(m)) if m.trust_mirror_hashes => crate::model_sources::route_hf(&url),
+            _ => url,
+        };
         let opened = self
             .source
             .open(url, have)
@@ -1205,6 +1221,54 @@ pub mod tests {
         let saved = std::fs::read(root.join("models/Org/Model-GGUF/m-Q4_K_M.gguf")).unwrap();
         assert_eq!(saved, a);
         assert!(!root.join("models/Org/Model-GGUF").join(PARTIAL_DIR).exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// NTI-126: with a Hugging Face mirror, files with a Hub SHA-256 are read from the mirror and still checked
+    /// against that hash (a mirror serving other bytes is refused); files without one come from huggingface.co.
+    #[tokio::test]
+    async fn nti126_mirror_serves_hashed_files_only_and_cannot_swap_bytes() {
+        crate::model_sources::set_hf_mirror(Some("https://hub.example.org/hf"), false).unwrap();
+        let root = tmp("mirror");
+        let good = data(3_000, 7);
+        let cfg = b"{}".to_vec();
+        // The mirror serves different bytes for the model file than the Hub's hash says.
+        let hub = FakeHub::new(&[("m.gguf", data(3_000, 8)), ("config.json", cfg.clone())]);
+        let m = mgr(&root, Arc::clone(&hub), 1 << 40);
+        let file = |path: &str, size: u64, sha256: Option<String>| JobFile {
+            path: path.into(),
+            size,
+            sha256,
+            done_sha256: None,
+            remote: None,
+        };
+        let id = m
+            .add(
+                repo(),
+                "main".into(),
+                "Q".into(),
+                vec![file("config.json", 2, None), file("m.gguf", 3_000, Some(sha(&good)))],
+            )
+            .unwrap();
+        settle(&m).await;
+        let j = m.get(&id).unwrap();
+        assert_eq!(j.state, JobState::Failed, "{:?}", j.error);
+        assert!(j.mismatch, "the swapped file is refused by its Hub hash");
+        assert!(!root.join("models/Org/Model-GGUF/m.gguf").exists());
+        let opens: Vec<String> = lock(&hub.opens).iter().map(|(u, _)| u.clone()).collect();
+        assert!(
+            opens
+                .iter()
+                .any(|u| u == "https://huggingface.co/Org/Model-GGUF/resolve/main/config.json"),
+            "{opens:?}"
+        );
+        assert!(
+            opens
+                .iter()
+                .any(|u| u == "https://hub.example.org/hf/Org/Model-GGUF/resolve/main/m.gguf"),
+            "{opens:?}"
+        );
+        crate::model_sources::set_hf_mirror(None, false).unwrap();
         let _ = std::fs::remove_dir_all(&root);
     }
 
