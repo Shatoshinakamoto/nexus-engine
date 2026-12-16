@@ -1,3 +1,28 @@
+## 2026-12-16 - NXDB-50/60 step 1: load an .nxdb model folder in the engine (bit-identical GGUF logits)
+### Added
+- **NXDB-50/60 (step 1, partial)**: `nexus-runtime` can open a NEXUS Database model folder
+  (`model.nxdbp` + per-block/layer partitions, written by `nxdb model import`) directly. The loader
+  (`direct_load::open_nxdb_model` / `is_nxdb_model_folder`) verifies the folder through
+  `nexus_nxdb::model::Model::open` (strict schema, allow-listed partition paths, per-chunk SHA-256),
+  rebuilds the verified source GGUF bytes (`Model::export_gguf`, SHA-256 + size checked, NIST SI-7),
+  and loads those exact bytes through the proven GGUF direct-load path (`open_gguf_direct`). Because the
+  rebuilt GGUF is byte-identical to the recorded source and the same GGUF loader is used, the resulting
+  tensors/manifest and logits are bit-identical to loading the source GGUF directly (proven on a
+  synthetic GGUF fixture). NXDB model folders are also detected by `open_if_direct`, listed by the
+  direct-model scanner, and reported by `/api/show` (source digest = recorded source SHA-256). New
+  workspace re-export crate `crates/nexus-nxdb` binds the engine to the authoritative `nxdb` schema
+  crate (path dep into `nexus-database`, no new third-party deps). [Feature page](features/direct-model-loading.md).
+- Scope note (honest): this proves the NXDB-60 GGUF-sourced model-folder path for the engine's GGUF
+  direct loader. It does **not** yet claim every family/dtype/quant variant, MoE per-token expert-only
+  reads, safetensors/ONNX/diffuser-sourced NXDB models, or both-way convert with every format (remaining
+  NXDB-50/60 work).
+
+### Tests
+- `HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063` (pass: `cargo test -p nexus-runtime --test nxdb_direct_load`,
+  3 passed / 0 failed: bit-identical logits vs source GGUF, `open_if_direct` accepts folder, non-model folder refused).
+  Pre-existing `direct_load` suite regression check: 14 passed / 1 failed (`split_sets_are_listed_once...` fails
+  identically with changes stashed on this machine because local HF cache entries are listed; not a regression).
+
 ## 2026-12-16 - Runtime Auto switch: POST /v1/nexus/auto-plan (PRC-50, RTM-16)
 ### Added
 - **PRC-50 desktop Auto switch**: `POST /v1/nexus/auto-plan` runs `auto_plan::plan` on the desktop's own measured

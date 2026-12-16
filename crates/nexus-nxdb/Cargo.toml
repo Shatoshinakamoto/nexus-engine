@@ -1,0 +1,47 @@
+# =============================================================================
+# File: crates/nexus-nxdb/Cargo.toml
+# Purpose: NXDB-50/60 (NEXUS Database model runtime): thin workspace re-export
+#          of the `nxdb` crate from the nexus-database repository so nexus-engine
+#          can load models stored in the `.nxdb` native schema (model folder =
+#          `model.nxdbp` + `layers/lNNNNN.nxdbp` partitions) and run them
+#          bit-identically to the source GGUF / safetensors.
+# Inputs: a path to an `.nxdb` model folder (operator); the `nxdb` crate (path
+#          dependency into the sibling `nexus-database` repo, same author, same
+#          version pin).
+# Outputs: the `nxdb` crate re-exported as `nexus_nxdb` for the engine.
+# Security:
+#   - NIST SP 800-161 / SSDF PS.3: the `nxdb` crate is a path dep on the
+#     owner's own repo (nexus-database), not a crates.io fetch, so no new
+#     supply-chain surface (same pin as the rest of the workspace).
+#   - OWASP ASVS L2 V14.2: no transitive third-party code beyond what
+#     `nxdb` already ships (serde, sha2, ring, windows-sys, libc, all pinned in
+#     this workspace's Cargo.lock via nexus-database).
+#   - CWE-22 / CWE-125 / CWE-400: the engine's NXDB-60 loader checks every
+#     model folder through `nxdb::model::Model::open` (strict JSON, allow-list
+#     partition paths, chunk SHA-256 verification) before any weight byte is
+#     mapped into a `NexusFile` region.
+# =============================================================================
+
+[package]
+name = "nexus-nxdb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NEXUS Engine binding to the NEXUS Database native model schema (NXDB-60)"
+publish = false
+
+[lib]
+name = "nexus_nxdb"
+path = "src/lib.rs"
+
+[dependencies]
+# Path dependency into the sibling nexus-database repo (owner 2026-12-06 rule:
+# nexus-database is the authoritative source of the .nxdb schema). The nxdb
+# crate is `publish = false` in its own Cargo.toml; this workspace re-exports
+# it without publishing.
+nxdb = { path = "../../../nexus-database/crates/nxdb" }
+# Track 2 shared pins the engine already uses (no new versions introduced).
+serde = { workspace = true }
+serde_json = { workspace = true }
+memmap2 = { workspace = true }
+sha2 = { workspace = true }

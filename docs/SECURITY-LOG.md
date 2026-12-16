@@ -1,3 +1,33 @@
+## 2026-12-16 — NXDB model-folder load verifies schema/chunks and rebuilds byte-identical source before loading (NXDB-50/60 step 1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new third-party dependency; path dep to owner repo `nexus-database`).
+  Controls: CWE-20/CWE-1284 (strict schema / value validation), CWE-22 (allow-listed partition paths, no
+  free-text path join), CWE-125/CWE-190 (bounded reads/lengths in nxdb partition reader), CWE-345/NIST SI-7
+  (per-chunk SHA-256 on read + rebuilt source SHA-256/size verified before load), CWE-377/CWE-459 (temp
+  rebuilt GGUF written to a process-private temp name and removed after load), CWE-400 (caps enforced by
+  `nxdb::model::Model::open`/partition reader; no unbounded scan). NFL-6 identity recorded on the manifest.
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs` (`is_nxdb_model_folder`, `open_nxdb_model`,
+  `open_if_direct`, `scan_root`, `resolve_direct_name`, `open_direct_model`), `crates/nexus-runtime/src/unx_routes.rs`
+  (`/api/show` direct-model provenance), `crates/nexus-nxdb/` (new re-export crate), workspace `Cargo.toml` /
+  `crates/nexus-runtime/Cargo.toml`, `crates/nexus-runtime/tests/nxdb_direct_load.rs`.
+- **What changed:** the runtime can open an `.nxdb` model folder (schema `model.nxdbp` + layer partitions)
+  as a direct model. The folder is opened through `nexus_nxdb::model::Model::open` (schema/path/cap/chunk
+  verification), rebuilt to the exact source GGUF with `Model::export_gguf` (streaming rebuild; SHA-256 and
+  size must match the recorded source), then loaded through the existing proven GGUF direct-load path. The
+  rebuilt temp file is deleted on both success and failure.
+- **Why it is secure now:** untrusted model-folder bytes are never mapped as tensors until schema/paths/bounds
+  and every chunk hash verify; the rebuilt GGUF is itself verified against the recorded source digest before
+  the engine reads it, so a tampered partition cannot silently influence logits. Path handling uses the nxdb
+  allow-list (`globals.nxdbp`, `rows.nxdbp`, `layers/lNNNNN.nxdbp`) rather than caller-supplied paths.
+  Accepted risk / limits: the rebuild writes the full verified source GGUF to a temp file (bounded by the
+  recorded source size; large models need disk/RAM headroom) — a future streaming/no-temp path would reduce
+  exposure; this step proves GGUF-sourced NXDB folders via the GGUF loader and does not yet claim every
+  family/dtype/MoE per-token expert-only read or non-GGUF source formats.
+- **Verification:** `HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063` (3 passed / 0 failed:
+  bit-identical logits vs source GGUF, `open_if_direct` accepts NXDB folder, non-model folder refused).
+  Real-CPU/synthetic-GGUF evidence; no GPU work performed.
+
 ## 2026-12-16 — Auto switch maps only named safe fields and explains every choice (PRC-50, RTM-16)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20 (improper input validation), CWE-78 (OS command injection), NIST SI-10
