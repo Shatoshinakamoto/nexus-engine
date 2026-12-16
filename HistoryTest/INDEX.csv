@@ -2463,3 +2463,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-16_002650Z_cpp-distributed_52a2fe4,2026-12-16T00:26:50Z,cpp-distributed,52a2fe4,,cloud container,pass,61,0,,cpp-distributed
 2026-12-16_004415Z_cpp-distributed_52a2fe4,2026-12-16T00:44:15Z,cpp-distributed,52a2fe4,,cloud container,pass,61,0,,cpp-distributed
 2026-12-16_092637Z_runtime_2d7e1bd,2026-12-16T09:26:37Z,runtime,2d7e1bd,,cloud container,pass,1,0,0,PRC-50 auto-plan returns reasons and applies safe fields
+2026-12-16_112738Z_runtime_e26a063,2026-12-16T11:27:38Z,runtime,e26a063,,other,pass,3,0,0,NXDB-50/60: .nxdb model folder loads through the engine and is bit-identical to the source GGUF

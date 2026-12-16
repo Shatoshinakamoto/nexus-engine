@@ -130,6 +130,19 @@ never run. Loading a llamafile by path works whenever direct loading is on; list
 opt-in: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_LLAMAFILE=1 nexus-runtime ...` lists `name.llamafile` as `name`. Vision
 projectors inside a llamafile are not used (text only).
 
+### 2a. NXDB-60 model folders (`model.nxdbp` + per-block partitions)
+- A NEXUS Database model folder written by `nxdb model import` is now listed and loadable by the
+  native runtime. `is_nxdb_model_folder` (content check: a directory holding `model.nxdbp`) is used by
+  the scanner, `open_if_direct` and `/api/show`, and `open_nxdb_model` opens it.
+- The folder is opened through `nexus_nxdb::model::Model::open` (strict schema, allow-listed partition
+  paths, per-chunk SHA-256), rebuilt to the exact source GGUF with SHA-256/size verification
+  (NIST SI-7), and loaded through the proven GGUF direct-load path. Logits are bit-identical to the
+  source GGUF (proved on a synthetic GGUF fixture). The rebuilt bytes are written to a private temp
+  file and removed after loading (CWE-377/459).
+- Limitations of this step: GGUF-sourced folders via the GGUF loader; no per-token MoE expert-only
+  reads yet, no non-GGUF source formats, and no both-way convert with `.nexus`/`.nxm`/`.dbrt` in the
+  engine yet (see the NXDB-50/60 roadmap rows).
+
 ## 5. Dependencies
 
 No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see
@@ -179,6 +192,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (14 tests, 3 for split sets), `direct_load::tests`,
   `ollama_direct_compat.rs` (`/api/show` for a direct model, load / unload through `/api/generate`; 2026-12-06, run [`2026-12-06_202636Z`](../../HistoryTest/runs/2026-12-06_202636Z_runtime-ollama-compat_7cb9901/RUN.md)),
   `claude-ui/tests/direct-load.test.ts`, Rust shell parity fixtures.
+- `NXDB-50/60` step 1: `crates/nexus-runtime/tests/nxdb_direct_load.rs` — bit-identical logits to the
+  source GGUF for a folder imported with `nxdb model import`, `/api/show` digest, and a non-model folder
+  refused (`HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063`).
 - `NFL-6` identity: unit [`2026-12-07_224122Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md), real GGUF over the server (digest equals hashlib, cached across restart; verify refuses no pin and a wrong pin) [`2026-12-07_224123Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md).
 - Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
   SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted `.nexus` greedy output, and the

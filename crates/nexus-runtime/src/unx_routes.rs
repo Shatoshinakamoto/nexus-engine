@@ -140,6 +140,15 @@ fn direct_show(m: &crate::direct_load::DirectModel, models_dir: Option<&std::pat
                 template = t["chat_template"].as_str().unwrap_or_default().to_string();
             }
         }
+        DirectSource::Nxdb => {
+            // NXDB-50/60: the schema names the family and records the source SHA-256/format; reading it is
+            // bounded and verified (CWE-345). Context/template live in the rebuilt GGUF, so we do not rebuild here.
+            if let Ok(model) = nexus_nxdb::model::Model::open(&m.path) {
+                family = model.schema.family.clone().unwrap_or_default();
+                quant = model.schema.source.format.clone();
+                let _ = model;
+            }
+        }
         _ => {
             if let Ok(g) = nexus_ollama::gguf::GgufFile::open(&m.path) {
                 family = g.architecture().unwrap_or_default().to_string();
@@ -168,6 +177,9 @@ fn direct_show(m: &crate::direct_load::DirectModel, models_dir: Option<&std::pat
     model_info["nexus.source"] = serde_json::to_value(&m.source).unwrap_or_default();
     let digest = match m.source {
         DirectSource::Ollama => m.path.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("sha256-")).map(str::to_string),
+        // NXDB-50/60: the import records the source GGUF SHA-256 in the schema (CWE-345); it is the verified
+        // content digest and needs no re-read.
+        DirectSource::Nxdb => nexus_nxdb::model::Model::open(&m.path).ok().map(|mo| mo.schema.source.sha256),
         _ => models_dir.and_then(|d| crate::direct_identity::cached_identity(d, &m.path)),
     };
     if let Some(d) = digest {

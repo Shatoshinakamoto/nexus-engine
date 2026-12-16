@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e6f1de671673979974b07c603ef7e0bf03304ebbae3fc747b7d3d1856dc70351",
+   "size": 2570
+  },
+  "command.txt": {
+   "sha256": "e1b5c73253c251add99edb33c4126722ee0102662fcd880ae78cd85c0f7d49a4",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "c66dcbda980b69068367bb48cc8946c22715cae57dea8088c2b6e1e613a0775e",
+   "size": 156
+  },
+  "logs/output.log": {
+   "sha256": "217b7b31df1d7e54828ea2ecd2f5d44473144f7bc49114ba74dccb642a92a009",
+   "size": 2859
+  },
+  "results/summary.txt": {
+   "sha256": "5052ae9ba24f6214be2749074ccec421234d511dd09c7f3c86b4364fffaa7a30",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "929225fc7ad298de50fde063f63965af0d39374a5759f03a788e9d1145b835af",
+  "run_id": "2026-12-16_092637Z_runtime_2d7e1bd"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e26a06393e9dae5e555ccfe95fbb46024791f77d",
+  "count_unit": "",
+  "date_utc": "2026-12-16T11:27:38Z",
+  "dirty": false,
+  "duration_s": 2.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-16_112738Z_runtime_e26a063",
+  "kind": "integration",
+  "machine": "other",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "owner instruction: step 1 of .nxdb/.dbrt/embodied-ai vision",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-50/60: .nxdb model folder loads through the engine and is bit-identical to the source GGUF",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
