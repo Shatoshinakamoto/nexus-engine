@@ -28,8 +28,8 @@ use crate::error::{Error, Result};
 use crate::gguf::GgufFile;
 use serde::{Deserialize, Serialize};
 
-/// Encoder families that run natively (NRT-2b; `jina-bert-v2` and `modern-bert` added for PRC-14 on 2026-12-12).
-pub const SUPPORTED_ENCODER_FAMILIES: &[&str] = &["bert", "nomic-bert", "jina-bert-v2", "modern-bert"];
+/// Encoder families that run natively (NRT-2b; `jina-bert-v2` and `modern-bert` added for PRC-14, `nomic-bert-moe` for PRC-14b).
+pub const SUPPORTED_ENCODER_FAMILIES: &[&str] = &["bert", "nomic-bert", "nomic-bert-moe", "jina-bert-v2", "modern-bert"];
 
 /// Activations accepted for a cross-encoder classification head (llama.cpp `classifier.activation`; default tanh).
 pub const RANK_HEAD_ACTIVATIONS: &[&str] = &["tanh", "gelu", "silu", "identity"];
@@ -103,6 +103,18 @@ pub struct EncoderSpec {
     /// GLU activation of `modern-bert` (`"gelu"` = GeGLU with erf GELU, `"silu"` = SwiGLU); empty for others.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub glu_act: String,
+    /// Number of MoE experts (`nomic-bert-moe`); 0 for dense encoders.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub expert_count: usize,
+    /// Active MoE experts per token (`nomic-bert-moe`); 0 for dense encoders.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub expert_used_count: usize,
+    /// MoE layer cadence (`nomic-bert-moe`: layer `i` is MoE when `i % moe_every_n_layers == moe_every_n_layers - 1`).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub moe_every_n_layers: usize,
+    /// Per-expert FFN width (`nomic-bert-moe`); 0 for dense encoders.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub expert_ff: usize,
 }
 
 fn is_zero(v: &usize) -> bool {
@@ -115,6 +127,7 @@ const MAX_HIDDEN: usize = 4096;
 const MAX_FF: usize = 16_384;
 const MAX_POSITIONS: usize = 8192;
 const MAX_TOKEN_TYPES: usize = 16;
+const MAX_EXPERTS: usize = 256;
 /// Most output labels a classification head may have (rerankers have 1).
 const MAX_LABELS: usize = 64;
 
@@ -124,9 +137,22 @@ impl EncoderSpec {
         self.hidden / self.heads.max(1)
     }
 
-    /// True for SwiGLU + RoPE + fused QKV (`nomic-bert`).
+    /// True for SwiGLU + RoPE + fused QKV (`nomic-bert` and `nomic-bert-moe`).
     pub fn is_nomic(&self) -> bool {
-        self.family == "nomic-bert"
+        matches!(self.family.as_str(), "nomic-bert" | "nomic-bert-moe")
+    }
+
+    /// True for `nomic-bert-moe` (alternating dense/MoE SwiGLU layers).
+    pub fn is_nomic_moe(&self) -> bool {
+        self.family == "nomic-bert-moe"
+    }
+
+    /// Whether layer `i` is a Mixture-of-Experts layer (`nomic-bert-moe`).
+    pub fn layer_is_moe(&self, i: usize) -> bool {
+        self.is_nomic_moe()
+            && self.expert_count > 0
+            && self.moe_every_n_layers > 0
+            && (i % self.moe_every_n_layers == self.moe_every_n_layers - 1)
     }
 
     /// True for ALiBi + GeGLU (`jina-bert-v2`).
@@ -183,11 +209,23 @@ impl EncoderSpec {
         let finite_pos = |t: f32| t.is_finite() && t > 0.0;
         let pos_ok = match self.family.as_str() {
             "nomic-bert" => {
-                self.rope_theta.is_some_and(finite_pos) && self.positions == 0 && self.head_dim() % 2 == 0
+                self.rope_theta.is_some_and(finite_pos)
+                    && self.positions == 0
+                    && self.head_dim() % 2 == 0
+                    && self.expert_count == 0
             }
-            "bert" => self.rope_theta.is_none() && self.positions > 0 && self.positions <= MAX_POSITIONS,
+            "nomic-bert-moe" => {
+                self.rope_theta.is_some_and(finite_pos)
+                    && self.positions == 0
+                    && self.head_dim() % 2 == 0
+                    && (2..=MAX_EXPERTS).contains(&self.expert_count)
+                    && (1..=self.expert_count).contains(&self.expert_used_count)
+                    && (1..=MAX_LAYERS).contains(&self.moe_every_n_layers)
+                    && (1..=MAX_FF).contains(&self.expert_ff)
+            }
+            "bert" => self.rope_theta.is_none() && self.positions > 0 && self.positions <= MAX_POSITIONS && self.expert_count == 0,
             // ALiBi: no position table and no rotation.
-            "jina-bert-v2" => self.rope_theta.is_none() && self.positions == 0,
+            "jina-bert-v2" => self.rope_theta.is_none() && self.positions == 0 && self.expert_count == 0,
             "modern-bert" => {
                 self.rope_theta.is_some_and(finite_pos)
                     && self.rope_theta_local.is_some_and(finite_pos)
@@ -197,6 +235,7 @@ impl EncoderSpec {
                     && self.sliding_window <= MAX_POSITIONS
                     && (1..=MAX_LAYERS).contains(&self.swa_pattern)
                     && matches!(self.glu_act.as_str(), "gelu" | "silu")
+                    && self.expert_count == 0
             }
             _ => false,
         };
@@ -212,7 +251,8 @@ impl EncoderSpec {
 /// Biases of the `nomic-bert` linear layers are optional (v1.5 has none); `bert` requires them, as Hugging Face
 /// `BertModel` always has them. `jina-bert-v2` has BERT attention with biases and a GeGLU MLP (`ffn_gate`, `ffn_up`
 /// without biases). `modern-bert` is pre-LayerNorm without biases (all biases optional; layer 0 has no `attn_norm`).
-/// A cross-encoder adds the `cls.*` head of [`RankHead`].
+/// `nomic-bert-moe` uses dense SwiGLU on non-MoE layers and stacked `ffn_gate_exps`/`ffn_up_exps`/`ffn_down_exps`
+/// plus `ffn_gate_inp` on MoE layers. A cross-encoder adds the `cls.*` head of [`RankHead`].
 pub fn expected_encoder_tensors(spec: &EncoderSpec, vocab: usize) -> Vec<(String, Vec<usize>, bool)> {
     let (h, f) = (spec.hidden, spec.ff);
     let fam = spec.family.as_str();
@@ -251,9 +291,24 @@ pub fn expected_encoder_tensors(spec: &EncoderSpec, vocab: usize) -> Vec<(String
                 t("ffn_down.bias", vec![h], false);
                 continue;
             }
-            "nomic-bert" => {
+            "nomic-bert" | "nomic-bert-moe" => {
                 t("attn_qkv.weight", vec![3 * h, h], true);
                 t("attn_qkv.bias", vec![3 * h], false);
+                if spec.layer_is_moe(i) {
+                    let ne = spec.expert_count;
+                    let ef = spec.expert_ff;
+                    t("attn_output.weight", vec![h, h], true);
+                    t("attn_output.bias", vec![h], false);
+                    t("attn_output_norm.weight", vec![h], true);
+                    t("attn_output_norm.bias", vec![h], true);
+                    t("ffn_gate_inp.weight", vec![ne, h], true);
+                    t("ffn_gate_exps.weight", vec![ne, ef, h], true);
+                    t("ffn_up_exps.weight", vec![ne, ef, h], true);
+                    t("ffn_down_exps.weight", vec![ne, h, ef], true);
+                    t("layer_output_norm.weight", vec![h], true);
+                    t("layer_output_norm.bias", vec![h], true);
+                    continue;
+                }
                 t("ffn_gate.weight", vec![f, h], true);
                 t("ffn_gate.bias", vec![f], false);
             }
@@ -378,8 +433,24 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
         0
     };
     let modern = family == "modern-bert";
+    let nomic_moe = family == "nomic-bert-moe";
+    let ff = need("feed_forward_length")?;
+    let expert_count = if nomic_moe { need("expert_count")? } else { 0 };
+    let expert_used_count = if nomic_moe { need("expert_used_count")? } else { 0 };
+    let moe_every_n_layers = if nomic_moe {
+        meta("moe_every_n_layers")
+            .and_then(|v| v.as_usize())
+            .unwrap_or_else(|| if shape_of("blk.0.ffn_gate_inp.weight").is_some() { 1 } else { 2 })
+    } else {
+        0
+    };
+    let expert_ff = if nomic_moe {
+        meta("expert_feed_forward_length").and_then(|v| v.as_usize()).unwrap_or(ff)
+    } else {
+        0
+    };
     let rope_theta = match family.as_str() {
-        "nomic-bert" => Some(meta("rope.freq_base").and_then(|v| v.as_f32()).unwrap_or(1000.0)),
+        "nomic-bert" | "nomic-bert-moe" => Some(meta("rope.freq_base").and_then(|v| v.as_f32()).unwrap_or(1000.0)),
         "modern-bert" => Some(meta("rope.freq_base").and_then(|v| v.as_f32()).unwrap_or(160_000.0)),
         _ => None,
     };
@@ -388,7 +459,7 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
         layers: need("block_count")?,
         hidden,
         heads: need("attention.head_count")?,
-        ff: need("feed_forward_length")?,
+        ff,
         eps: meta("attention.layer_norm_epsilon").and_then(|v| v.as_f32()).unwrap_or(if modern { 1e-5 } else { 1e-12 }),
         positions,
         rope_theta,
@@ -402,6 +473,10 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
         } else {
             String::new()
         },
+        expert_count,
+        expert_used_count,
+        moe_every_n_layers,
+        expert_ff,
     };
     let vocab = match shape_of("token_embd.weight") {
         Some(s) if s.len() == 2 && s[1] == hidden => s[0],
@@ -530,7 +605,30 @@ mod tests {
             sliding_window: 0,
             swa_pattern: 0,
             glu_act: String::new(),
+            expert_count: 0,
+            expert_used_count: 0,
+            moe_every_n_layers: 0,
+            expert_ff: 0,
         }
+    }
+
+    #[test]
+    fn nomic_moe_spec_and_tensors() {
+        let mut s = nomic();
+        s.family = "nomic-bert-moe".into();
+        assert!(s.validate(30522).is_err());
+        s.expert_count = 8;
+        s.expert_used_count = 2;
+        s.moe_every_n_layers = 2;
+        s.expert_ff = 3072;
+        assert!(s.validate(30522).is_ok());
+        assert!(!s.layer_is_moe(0));
+        assert!(s.layer_is_moe(1));
+        let exp = expected_encoder_tensors(&s, 30522);
+        assert!(exp.iter().any(|(t, sh, r)| t == "blk.0.ffn_gate.weight" && *sh == vec![3072, 768] && *r));
+        assert!(exp.iter().any(|(t, sh, r)| t == "blk.1.ffn_gate_inp.weight" && *sh == vec![8, 768] && *r));
+        assert!(exp.iter().any(|(t, sh, r)| t == "blk.1.ffn_gate_exps.weight" && *sh == vec![8, 3072, 768] && *r));
+        assert!(!exp.iter().any(|(t, _, _)| t == "blk.1.ffn_gate.weight"));
     }
 
     #[test]

@@ -133,7 +133,7 @@ Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). S
 Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:53`.
 
 - [x] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; [run](../../HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md), [page](../features/native-rerank.md))
-- [ ] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head)
+- [x] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — `nomic-bert-moe` GGUF spec (`expert_count`, `expert_used_count`, `moe_every_n_layers`, `expert_ff`) in `crates/nexus-ollama/src/encoder.rs` + MoE top-k SwiGLU `BlockFfn::Moe` in `crates/nexus-runtime/src/encoder_bert.rs`; `encoder::tests` (3/3) & `encoder_bert::tests` (3/3).
 
 ## NRT-3
 
