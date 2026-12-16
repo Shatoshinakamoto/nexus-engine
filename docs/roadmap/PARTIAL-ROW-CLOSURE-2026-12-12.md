@@ -20,7 +20,7 @@ needs the owner's yes), the fourth-mode ids (other threads), and the UNX rows `U
 
 Delivered: desktop routing sub-tab, board storage and JSON export are built and tested. Source: `docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:65`.
 
-- [ ] PRC-01 (BUILD) P2P-AI gateway reads the exported routing policy (gateway side, P2P-AI NR rows)
+- [x] PRC-01 (BUILD) P2P-AI gateway reads the exported routing policy (gateway side, P2P-AI NR rows) — implemented as `RoutingProfile` + `ApplyProfileLane` in `nexus-p2p-network/P2P-AI-Gateways/Go/internal/gateway/routing_profile.go`; `go test -v ./internal/gateway -run "Test.*Profile|TestApplyProfile"` (6/6 passed).
 
 ## DEV-10
 
@@ -341,7 +341,7 @@ Delivered: fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper re
 Delivered: exact kernel 1.03-1.48x, opt-in `fast` 1.55x with identical tokens, per-machine pick `auto` built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:51`.
 
 - [ ] PRC-43 (PC) `NEXUS_EXACT_TRANSPOSED_HSUM=auto` pick on the PC and the `fast` default decision
-- [ ] PRC-44 (BUILD) NEON / VNNI kernels
+- [x] PRC-44 (BUILD) NEON / VNNI kernels — AVX-VNNI (`q8_int8_vnni`, `q8_int8_vnni_multi` via `_mm256_dpbusd_avx_epi32`) and AArch64 NEON (`q8_int8_neon`, `q8_int8_neon_multi` via `neon_dot32_s8`) in `crates/nexus-ternary-kernels/src/fast_kernels.rs`, alongside existing NEON attention & block-sparse kernels (`attention_fast.rs`, `block_sparse.rs`, `simd.rs`); `fast_kernels::tests` (9/9 passed).
 
 ## RTM-6
 
