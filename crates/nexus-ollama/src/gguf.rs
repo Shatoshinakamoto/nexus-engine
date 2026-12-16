@@ -209,6 +209,146 @@ impl GgufFile {
     /// - CWE-125 / CWE-190: All cursor increments, string lengths, and tensor
     ///   byte ranges are verified with checked arithmetic against `mmap.len()`.
     /// - CWE-400: Enforces upper bounds on KV count, tensor count, strings, and arrays.
+
+    /// Constructs a [`GgufFile`] backed directly by NXDB `.nxdbp` partition files (zero-copy, no temp GGUF).
+    ///
+    /// # Security
+    /// `placements` must supply `(tensor_name, shard_idx, abs_offset, byte_len)` for every tensor in the header;
+    /// each range is bounds-checked against the mapped `.nxdbp` file length (CWE-125, CWE-190).
+    pub fn from_nxdb_parts(
+        path: PathBuf,
+        header_bytes: &[u8],
+        part_paths: &[PathBuf],
+        placements: &[(String, usize, u64, u64)],
+    ) -> Result<Self> {
+        if part_paths.is_empty() {
+            return fmt_err("NXDB model has no partition files".to_string());
+        }
+        let mut part_mmaps = Vec::with_capacity(part_paths.len());
+        for p in part_paths {
+            let f = File::open(p)?;
+            let meta = f.metadata()?;
+            if !meta.is_file() {
+                return fmt_err(format!("NXDB partition '{}' is not a regular file", p.display()));
+            }
+            // SAFETY: read-only map of verified .nxdbp partition file.
+            let m = unsafe { Mmap::map(&f)? };
+            part_mmaps.push(m);
+        }
+        let data = header_bytes;
+        if data.len() < 24 || &data[0..4] != b"GGUF" {
+            return fmt_err("invalid NXDB gguf/header bytes".to_string());
+        }
+        let version = u32::from_le_bytes(data[4..8].try_into().unwrap());
+        if version != 2 && version != 3 {
+            return Err(Error::Unsupported(format!("unsupported GGUF version {version} (expected 2 or 3)")));
+        }
+        let tensor_count_u64 = u64::from_le_bytes(data[8..16].try_into().unwrap());
+        let kv_count_u64 = u64::from_le_bytes(data[16..24].try_into().unwrap());
+        if tensor_count_u64 > MAX_GGUF_TENSOR_COUNT || kv_count_u64 > MAX_GGUF_KV_COUNT {
+            return fmt_err(format!("GGUF counts exceed safety limits (tensors={tensor_count_u64}, kv={kv_count_u64})"));
+        }
+        let tensor_count = tensor_count_u64 as usize;
+        let kv_count = kv_count_u64 as usize;
+        let mut cursor = 24usize;
+        let mut metadata = BTreeMap::new();
+        for _ in 0..kv_count {
+            let key = read_str(data, &mut cursor)?;
+            let vtype = read_u32(data, &mut cursor)?;
+            let val = read_value(data, &mut cursor, vtype, 0)?;
+            metadata.insert(key, val);
+        }
+        let kv_section_end = cursor as u64;
+        let alignment = metadata
+            .get("general.alignment")
+            .and_then(|v| v.as_usize())
+            .filter(|&a| a > 0 && a <= MAX_GGUF_ALIGNMENT)
+            .unwrap_or(32);
+
+        let place_map: HashMap<&str, (usize, u64, u64)> = placements
+            .iter()
+            .map(|(n, s, o, l)| (n.as_str(), (*s, *o, *l)))
+            .collect();
+
+        let mut tensors = Vec::with_capacity(tensor_count.min(4096));
+        let mut tensor_index = HashMap::with_capacity(tensor_count.min(4096));
+        for _ in 0..tensor_count {
+            let name = read_str(data, &mut cursor)?;
+            let n_dims = read_u32(data, &mut cursor)?;
+            if n_dims > 16 {
+                return fmt_err(format!("tensor '{name}' has excessive rank {n_dims}"));
+            }
+            let mut ggml_dims = Vec::with_capacity(n_dims as usize);
+            for _ in 0..n_dims {
+                let d_u64 = read_u64(data, &mut cursor)?;
+                let d = usize::try_from(d_u64).map_err(|_| Error::Format("tensor dimension overflows usize".into()))?;
+                ggml_dims.push(d);
+            }
+            let ggml_type_id = read_u32(data, &mut cursor)?;
+            let rel_offset = read_u64(data, &mut cursor)?;
+            let ty = GgmlType::from_id(ggml_type_id)?;
+            let num_elements = ggml_dims.iter().try_fold(1usize, |acc, &d| {
+                acc.checked_mul(d).ok_or_else(|| Error::Format(format!("tensor '{name}' element count overflow")))
+            })?;
+            let byte_len = ty.byte_size(num_elements)?;
+            let &(shard, abs_offset, seg_len) = place_map
+                .get(name.as_str())
+                .ok_or_else(|| Error::Format(format!("NXDB schema missing tensor '{name}'")))?;
+            let shard_mmap = part_mmaps
+                .get(shard)
+                .ok_or_else(|| Error::Format(format!("NXDB tensor '{name}' shard {shard} out of range")))?;
+            if seg_len != byte_len as u64 {
+                return fmt_err(format!("NXDB tensor '{name}' length mismatch ({seg_len} vs {byte_len})"));
+            }
+            if abs_offset.checked_add(seg_len).is_none_or(|e| e > shard_mmap.len() as u64) {
+                return fmt_err(format!("NXDB tensor '{name}' extends past partition end"));
+            }
+            let row_major_shape: Vec<usize> = ggml_dims.iter().rev().copied().collect();
+            let idx = tensors.len();
+            if tensor_index.insert(name.clone(), idx).is_some() {
+                return fmt_err(format!("duplicate GGUF tensor name '{name}'"));
+            }
+            tensors.push(GgufTensorInfo {
+                name,
+                ggml_dims,
+                row_major_shape,
+                dtype_name: ty.name().to_string(),
+                ggml_type_id,
+                rel_offset,
+                abs_offset,
+                byte_len,
+                num_elements,
+                shard,
+            });
+        }
+        let pad = (alignment - (cursor % alignment)) % alignment;
+        let data_offset = cursor.checked_add(pad).ok_or_else(|| Error::Format("GGUF data offset overflow".into()))? as u64;
+        let first_len = part_mmaps[0].len() as u64;
+        let mut it = part_mmaps.into_iter().zip(part_paths.iter());
+        let (mmap, _) = it.next().unwrap();
+        let extra_shards: Vec<(PathBuf, u64, Mmap)> = it
+            .map(|(m, p)| {
+                let len = m.len() as u64;
+                (p.clone(), len, m)
+            })
+            .collect();
+        Ok(Self {
+            path,
+            version,
+            alignment,
+            data_offset,
+            file_size: first_len,
+            metadata,
+            tensors,
+            kv_count: kv_count_u64,
+            kv_section_end,
+            tensor_index,
+            mmap,
+            extra_shards,
+            member_offset: 0,
+        })
+    }
+
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         Self::open_member(path, 0, None)
     }

@@ -98,7 +98,7 @@ pub use dbrt::{
     DBRT_NEXUS_KIND,
 };
 pub use direct::{
-    direct_source_files, open_direct, open_gguf_direct, open_ollama_direct, open_safetensors_direct, sniff_direct_source,
+    direct_source_files, open_direct, open_gguf_direct, open_nxdb_parts_direct, open_ollama_direct, open_safetensors_direct, sniff_direct_source,
     DirectLoadOptions, DirectSourceKind,
 };
 pub use error::{Error, Result};
