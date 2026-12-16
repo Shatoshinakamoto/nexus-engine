@@ -375,6 +375,12 @@ pub struct RunOutcome {
     pub stdout_capped: bool,
     pub stderr_capped: bool,
     pub elapsed_ms: u64,
+    /// True when the deadline fired and we killed a still-live child.
+    #[serde(default)]
+    pub timed_out: bool,
+    /// True when the child was ended by a signal (crash), not an exit code.
+    #[serde(default)]
+    pub signaled: bool,
 }
 
 impl RunOutcome {
@@ -394,6 +400,8 @@ impl RunOutcome {
             stdout_capped,
             stderr_capped,
             elapsed_ms,
+            timed_out: false,
+            signaled: status.code().is_none(),
         }
     }
 }
@@ -453,10 +461,12 @@ pub fn run_jailed(
     let err_handle = std::thread::spawn(move || read_capped(err, cap));
 
     let start = Instant::now();
+    let mut timed_out = false;
     let status = loop {
         match child.try_wait() {
             Ok(Some(s)) => break Some(s),
             Ok(None) if start.elapsed() > timeout => {
+                timed_out = true;
                 let _ = child.kill();
                 break child.wait().ok();
             }
@@ -470,14 +480,22 @@ pub fn run_jailed(
     let elapsed_ms = start.elapsed().as_millis() as u64;
 
     match status {
-        Some(s) => Ok(RunOutcome::from_status(
-            s,
-            stdout,
-            stderr,
-            stdout_capped,
-            stderr_capped,
-            elapsed_ms,
-        )),
+        Some(s) => {
+            let mut o = RunOutcome::from_status(
+                s,
+                stdout,
+                stderr,
+                stdout_capped,
+                stderr_capped,
+                elapsed_ms,
+            );
+            // Our own kill is not a crash: the program was alive and serving.
+            o.timed_out = timed_out;
+            if timed_out {
+                o.signaled = false;
+            }
+            Ok(o)
+        }
         None => Err(io_err("child did not report a status")),
     }
 }
@@ -541,10 +559,16 @@ pub fn really_ran(o: &RunOutcome, warmup: Duration) -> bool {
     if o.elapsed_ms < warmup.as_millis() as u64 {
         return false;
     }
-    if o.success {
+    // Alive until our deadline: a live service/GUI/REPL, even with no output.
+    if o.timed_out {
         return true;
     }
-    !o.stdout.is_empty() || !o.stderr.is_empty()
+    // Crashed by a signal, or exited non-zero on its own: started-and-died,
+    // even if it printed an error message first.
+    if o.signaled || !o.success {
+        return false;
+    }
+    true
 }
 
 fn truncate_utf8(s: &str, max: usize) -> String {
@@ -1417,6 +1441,8 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
             stdout_capped: false,
             stderr_capped: false,
             elapsed_ms: 10,
+            timed_out: false,
+            signaled: false,
         };
         assert!(!really_ran(&o, Duration::from_millis(1500)));
         let o2 = RunOutcome {
@@ -1424,6 +1450,14 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
             ..o.clone()
         };
         assert!(really_ran(&o2, Duration::from_millis(1500)));
+        // Late non-zero exit with an error message is a failure, not a run.
+        let crashed = RunOutcome { success: false, status_code: 1, stderr: b"panic".to_vec(), ..o2.clone() };
+        assert!(!really_ran(&crashed, Duration::from_millis(1500)));
+        let segv = RunOutcome { success: false, status_code: -1, signaled: true, ..o2.clone() };
+        assert!(!really_ran(&segv, Duration::from_millis(1500)));
+        // Still alive at the deadline (killed by us) counts as running.
+        let live = RunOutcome { success: false, status_code: -1, stdout: vec![], timed_out: true, ..o2.clone() };
+        assert!(really_ran(&live, Duration::from_millis(1500)));
     }
 
     #[test]
