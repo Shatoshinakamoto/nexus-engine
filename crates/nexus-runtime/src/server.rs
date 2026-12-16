@@ -2825,6 +2825,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/nxdb/list", get(crate::nxdb_routes::handle_list))
         .route("/v1/nexus/nxdb/context", post(crate::nxdb_routes::handle_context))
+        .route("/v1/nexus/nxdb/lessons/op", post(crate::nxdb_routes::handle_lessons_op))
+        .route("/v1/nexus/nxdb/notebook/op", post(crate::nxdb_routes::handle_notebook_op))
         .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
         // DBA-11: opt-in read-only public category snapshots (never under /v1/nexus/catdb/* management guard; denies by default).
         .route("/v1/nexus/public/catdb/:db/manifest", get(crate::catdb_snapshot_routes::handle_public_manifest))

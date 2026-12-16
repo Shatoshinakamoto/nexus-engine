@@ -860,6 +860,168 @@ pub async fn handle_context(
     }
 }
 
+
+/// Body for `POST /v1/nexus/nxdb/lessons/op` (NXDB-52 / NXDB-55).
+#[derive(Debug, Deserialize)]
+pub struct LessonsOp {
+    pub op: String,
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub lesson_id: Option<String>,
+    #[serde(default)]
+    pub tool_or_test: Option<String>,
+    #[serde(default)]
+    pub signature: Option<String>,
+    #[serde(default)]
+    pub raw_text: Option<String>,
+    #[serde(default)]
+    pub topic: Option<String>,
+    #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
+    pub fix: Option<String>,
+    #[serde(default)]
+    pub helpful: Option<bool>,
+    #[serde(default)]
+    pub query: Option<String>,
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
+fn lessons_dispatch(models_dir: &Path, op: &LessonsOp) -> std::result::Result<Value, (StatusCode, &'static str)> {
+    let dir = models_dir.join("nxdb").join("lessons");
+    let store = nexus_nxdb::lessons::LessonStore::open(&dir)
+        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "nxdb_lessons_open_failed"))?;
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    match op.op.as_str() {
+        "record" => {
+            let id = op.id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
+            let tool = op.tool_or_test.as_deref().unwrap_or("unknown");
+            let sig = op.signature.as_deref().unwrap_or("err");
+            let raw = op.raw_text.as_deref().unwrap_or("");
+            store.record_raw_error(id, tool, sig, raw, now_ms).map_err(|_| (StatusCode::BAD_REQUEST, "bad_record"))?;
+            Ok(json!({"recorded": id}))
+        }
+        "distill" => {
+            let raw_id = op.id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
+            let les_id = op.lesson_id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_lesson_id"))?;
+            let topic = op.topic.as_deref().unwrap_or("general");
+            let summary = op.summary.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_summary"))?;
+            let fix = op.fix.as_deref().unwrap_or("");
+            let les = store
+                .distill_lesson(raw_id, les_id, topic, summary, fix, now_ms)
+                .map_err(|_| (StatusCode::BAD_REQUEST, "distill_failed"))?;
+            Ok(json!({"lesson": les}))
+        }
+        "vote" => {
+            let les_id = op.lesson_id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_lesson_id"))?;
+            let helpful = op.helpful.ok_or((StatusCode::BAD_REQUEST, "missing_helpful"))?;
+            let les = store.vote(les_id, helpful).map_err(|_| (StatusCode::BAD_REQUEST, "vote_failed"))?;
+            Ok(json!({"lesson": les}))
+        }
+        "query" => {
+            let q = op.query.as_deref().unwrap_or("");
+            let hits = store
+                .query_for_chat(q, op.limit.unwrap_or(5))
+                .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "query_failed"))?;
+            Ok(json!({"lessons": hits}))
+        }
+        _ => Err((StatusCode::BAD_REQUEST, "unknown_op")),
+    }
+}
+
+/// `POST /v1/nexus/nxdb/lessons/op` (NXDB-52 / NXDB-55).
+pub async fn handle_lessons_op(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(op): Json<LessonsOp>,
+) -> Response {
+    match lessons_dispatch(&state.models_dir, &op) {
+        Ok(v) => (StatusCode::OK, Json(v)).into_response(),
+        Err((code, msg)) => (code, Json(json!({"error": msg}))).into_response(),
+    }
+}
+
+/// Body for `POST /v1/nexus/nxdb/notebook/op` (NXDB-52 / NXDB-54).
+#[derive(Debug, Deserialize)]
+pub struct NotebookOp {
+    pub op: String,
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub origin: Option<String>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub query: Option<String>,
+    #[serde(default)]
+    pub picked_sources: Vec<String>,
+    #[serde(default)]
+    pub limit: Option<usize>,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub domains: Vec<String>,
+    #[serde(default)]
+    pub instructions: Option<String>,
+}
+
+fn notebook_dispatch(models_dir: &Path, op: &NotebookOp) -> std::result::Result<Value, (StatusCode, &'static str)> {
+    let dir = models_dir.join("nxdb").join("notebook");
+    let store = nexus_nxdb::notebook::NotebookStore::open(&dir)
+        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "nxdb_notebook_open_failed"))?;
+    match op.op.as_str() {
+        "add_source" => {
+            let id = op.id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
+            let title = op.title.as_deref().unwrap_or(id);
+            let origin = op.origin.as_deref().unwrap_or("local");
+            let text = op.text.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_text"))?;
+            let src = store.add_source(id, title, origin, text).map_err(|_| (StatusCode::BAD_REQUEST, "bad_source"))?;
+            Ok(json!({"source": src}))
+        }
+        "query" => {
+            let q = op.query.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_query"))?;
+            let refs: Vec<&str> = op.picked_sources.iter().map(String::as_str).collect();
+            let ans = store
+                .query_picked(q, &refs, op.limit.unwrap_or(5))
+                .map_err(|_| (StatusCode::BAD_REQUEST, "query_failed"))?;
+            store.verify_citations(&ans).map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "citation_verify_failed"))?;
+            Ok(json!({"answer": ans}))
+        }
+        "import_role" => {
+            let id = op.id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
+            let name = op.name.as_deref().unwrap_or(id);
+            let inst = op.instructions.as_deref().unwrap_or("");
+            let role = store
+                .import_role(id, name, op.domains.clone(), inst)
+                .map_err(|_| (StatusCode::BAD_REQUEST, "bad_role"))?;
+            Ok(json!({"role": role}))
+        }
+        "pick_role" => {
+            let q = op.query.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_query"))?;
+            let role = store.pick_role(q).map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "pick_failed"))?;
+            Ok(json!({"role": role}))
+        }
+        _ => Err((StatusCode::BAD_REQUEST, "unknown_op")),
+    }
+}
+
+/// `POST /v1/nexus/nxdb/notebook/op` (NXDB-52 / NXDB-54).
+pub async fn handle_notebook_op(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(op): Json<NotebookOp>,
+) -> Response {
+    match notebook_dispatch(&state.models_dir, &op) {
+        Ok(v) => (StatusCode::OK, Json(v)).into_response(),
+        Err((code, msg)) => (code, Json(json!({"error": msg}))).into_response(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1396,4 +1558,102 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&d);
     }
+
+    #[test]
+    fn nxdb_lessons_and_notebook_ops_work_end_to_end() {
+        let d = std::env::temp_dir().join(format!("nxdb-ops-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap();
+        lessons_dispatch(
+            &d,
+            &LessonsOp {
+                op: "record".into(),
+                id: Some("e1".into()),
+                lesson_id: None,
+                tool_or_test: Some("cargo".into()),
+                signature: Some("E0308".into()),
+                raw_text: Some("type mismatch".into()),
+                topic: None,
+                summary: None,
+                fix: None,
+                helpful: None,
+                query: None,
+                limit: None,
+            },
+        )
+        .unwrap();
+        lessons_dispatch(
+            &d,
+            &LessonsOp {
+                op: "distill".into(),
+                id: Some("e1".into()),
+                lesson_id: Some("l1".into()),
+                tool_or_test: None,
+                signature: None,
+                raw_text: None,
+                topic: Some("rust".into()),
+                summary: Some("match tuple shape".into()),
+                fix: Some("use (PathBuf, u64, Mmap)".into()),
+                helpful: None,
+                query: None,
+                limit: None,
+            },
+        )
+        .unwrap();
+        let lres = lessons_dispatch(
+            &d,
+            &LessonsOp {
+                op: "query".into(),
+                id: None,
+                lesson_id: None,
+                tool_or_test: None,
+                signature: None,
+                raw_text: None,
+                topic: None,
+                summary: None,
+                fix: None,
+                helpful: None,
+                query: Some("E0308".into()),
+                limit: Some(5),
+            },
+        )
+        .unwrap();
+        assert_eq!(lres["lessons"].as_array().unwrap().len(), 1);
+
+        notebook_dispatch(
+            &d,
+            &NotebookOp {
+                op: "add_source".into(),
+                id: Some("s1".into()),
+                title: Some("Doc".into()),
+                origin: None,
+                text: Some("The capital of Spain is Madrid.\n".into()),
+                query: None,
+                picked_sources: vec![],
+                limit: None,
+                name: None,
+                domains: vec![],
+                instructions: None,
+            },
+        )
+        .unwrap();
+        let nres = notebook_dispatch(
+            &d,
+            &NotebookOp {
+                op: "query".into(),
+                id: None,
+                title: None,
+                origin: None,
+                text: None,
+                query: Some("capital of Spain".into()),
+                picked_sources: vec!["s1".into()],
+                limit: Some(5),
+                name: None,
+                domains: vec![],
+                instructions: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(nres["answer"]["citations"].as_array().unwrap().len(), 1);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
 }
