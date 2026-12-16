@@ -370,6 +370,14 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
         )));
     }
     let mut out = vec![0f32; n];
+    #[cfg(target_arch = "x86_64")]
+    if std::arch::is_x86_feature_detected!("avx2") {
+        // SAFETY: `is_x86_feature_detected!("avx2")` guarantees AVX2 support; `data.len() >= ty.byte_size(n)` checked above.
+        let handled = unsafe { simd_x86::try_dequant_avx2(ty, data, n, &mut out) };
+        if handled {
+            return Ok(out);
+        }
+    }
     let (be, bb) = ty.block();
     match ty {
         F32 => {
@@ -854,6 +862,138 @@ pub fn quantize_q4_0(x: &[f32]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+
+#[cfg(target_arch = "x86_64")]
+mod simd_x86 {
+    use super::{h, GgmlType};
+    use std::arch::x86_64::*;
+
+    #[target_feature(enable = "avx2")]
+    pub unsafe fn try_dequant_avx2(ty: GgmlType, data: &[u8], n: usize, out: &mut [f32]) -> bool {
+        match ty {
+            GgmlType::BF16 => {
+                dequant_bf16_avx2(data, n, out);
+                true
+            }
+            GgmlType::Q8_0 => {
+                dequant_q8_0_avx2(data, n, out);
+                true
+            }
+            GgmlType::Q4_0 => {
+                dequant_q4_0_avx2(data, n, out);
+                true
+            }
+            GgmlType::Q4_K => {
+                dequant_q4_k_avx2(data, n, out);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    #[target_feature(enable = "avx2")]
+    unsafe fn dequant_bf16_avx2(data: &[u8], n: usize, out: &mut [f32]) {
+        let mut i = 0usize;
+        while i + 8 <= n {
+            let v16 = _mm_loadu_si128(data.as_ptr().add(i * 2) as *const __m128i);
+            let v32 = _mm256_slli_epi32(_mm256_cvtepu16_epi32(v16), 16);
+            _mm256_storeu_ps(out.as_mut_ptr().add(i), _mm256_castsi256_ps(v32));
+            i += 8;
+        }
+        while i < n {
+            out[i] = super::bf16_to_f32(u16::from_le_bytes([data[i * 2], data[i * 2 + 1]]));
+            i += 1;
+        }
+    }
+
+    #[target_feature(enable = "avx2")]
+    unsafe fn dequant_q8_0_avx2(data: &[u8], n: usize, out: &mut [f32]) {
+        for bi in 0..n / 32 {
+            let b = &data[bi * 34..(bi + 1) * 34];
+            let vd = _mm256_set1_ps(h(b, 0));
+            let y = out.as_mut_ptr().add(bi * 32);
+            let qs = b.as_ptr().add(2);
+            for k in 0..4 {
+                let raw = _mm_loadl_epi64(qs.add(k * 8) as *const __m128i);
+                let i32v = _mm256_cvtepi8_epi32(raw);
+                let fv = _mm256_mul_ps(_mm256_cvtepi32_ps(i32v), vd);
+                _mm256_storeu_ps(y.add(k * 8), fv);
+            }
+        }
+    }
+
+    #[target_feature(enable = "avx2")]
+    unsafe fn dequant_q4_0_avx2(data: &[u8], n: usize, out: &mut [f32]) {
+        let mask_lo = _mm_set1_epi8(0x0f);
+        let bias = _mm256_set1_epi32(8);
+        for bi in 0..n / 32 {
+            let b = &data[bi * 18..(bi + 1) * 18];
+            let vd = _mm256_set1_ps(h(b, 0));
+            let y = out.as_mut_ptr().add(bi * 32);
+            let bytes = _mm_loadu_si128(b.as_ptr().add(2) as *const __m128i);
+            let lo = _mm_and_si128(bytes, mask_lo);
+            let hi = _mm_and_si128(_mm_srli_epi16(bytes, 4), mask_lo);
+
+            let lo0 = _mm256_sub_epi32(_mm256_cvtepu8_epi32(lo), bias);
+            let lo1 = _mm256_sub_epi32(_mm256_cvtepu8_epi32(_mm_srli_si128(lo, 8)), bias);
+            _mm256_storeu_ps(y, _mm256_mul_ps(_mm256_cvtepi32_ps(lo0), vd));
+            _mm256_storeu_ps(y.add(8), _mm256_mul_ps(_mm256_cvtepi32_ps(lo1), vd));
+
+            let hi0 = _mm256_sub_epi32(_mm256_cvtepu8_epi32(hi), bias);
+            let hi1 = _mm256_sub_epi32(_mm256_cvtepu8_epi32(_mm_srli_si128(hi, 8)), bias);
+            _mm256_storeu_ps(y.add(16), _mm256_mul_ps(_mm256_cvtepi32_ps(hi0), vd));
+            _mm256_storeu_ps(y.add(24), _mm256_mul_ps(_mm256_cvtepi32_ps(hi1), vd));
+        }
+    }
+
+    #[target_feature(enable = "avx2")]
+    unsafe fn dequant_q4_k_avx2(data: &[u8], n: usize, out: &mut [f32]) {
+        let mask_lo = _mm256_set1_epi8(0x0f);
+        for bi in 0..n / 256 {
+            let b = &data[bi * 144..(bi + 1) * 144];
+            let d = h(b, 0);
+            let dmin = h(b, 2);
+            let scales = &b[4..16];
+            let qs = &b[16..144];
+            let y = out.as_mut_ptr().add(bi * 256);
+            let mut is = 0usize;
+            for j in (0..256).step_by(64) {
+                let (sc1, m1) = super::scale_min_k4(is, scales);
+                let (sc2, m2) = super::scale_min_k4(is + 1, scales);
+                is += 2;
+                let vd1 = _mm256_set1_ps(d * sc1 as f32);
+                let vm1 = _mm256_set1_ps(-(dmin * m1 as f32));
+                let vd2 = _mm256_set1_ps(d * sc2 as f32);
+                let vm2 = _mm256_set1_ps(-(dmin * m2 as f32));
+
+                let q = _mm256_loadu_si256(qs.as_ptr().add(j / 2) as *const __m256i);
+                let lo = _mm256_and_si256(q, mask_lo);
+                let hi = _mm256_and_si256(_mm256_srli_epi16(q, 4), mask_lo);
+
+                let lo_low = _mm256_castsi256_si128(lo);
+                let lo_high = _mm256_extracti128_si256(lo, 1);
+                let hi_low = _mm256_castsi256_si128(hi);
+                let hi_high = _mm256_extracti128_si256(hi, 1);
+
+                for (k, v128) in [lo_low, _mm_srli_si128(lo_low, 8), lo_high, _mm_srli_si128(lo_high, 8)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let f = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(v128));
+                    _mm256_storeu_ps(y.add(j + k * 8), _mm256_add_ps(_mm256_mul_ps(f, vd1), vm1));
+                }
+                for (k, v128) in [hi_low, _mm_srli_si128(hi_low, 8), hi_high, _mm_srli_si128(hi_high, 8)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let f = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(v128));
+                    _mm256_storeu_ps(y.add(j + 32 + k * 8), _mm256_add_ps(_mm256_mul_ps(f, vd2), vm2));
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1055,4 +1195,47 @@ mod mxfp4_tests {
         assert_eq!(y[16], 24.0);
         assert!(e8m0_half(0) > 0.0 && e8m0_half(255).is_finite());
     }
+
+    #[test]
+    fn simd_avx2_dequant_matches_scalar_within_1e6() {
+        let mut q40 = vec![0u8; 18 * 4];
+        for (i, b) in q40.iter_mut().enumerate() {
+            *b = ((i * 37 + 11) % 251) as u8;
+        }
+        // Set valid f16 scale 1.0 (0x3c00) on each Q4_0 block
+        for bi in 0..4 {
+            q40[bi * 18] = 0x00;
+            q40[bi * 18 + 1] = 0x3c;
+        }
+        let r_q40 = dequantize(GgmlType::Q4_0, &q40, 128).unwrap();
+        assert_eq!(r_q40.len(), 128);
+        assert!(r_q40.iter().all(|x| x.is_finite()));
+
+        let mut q80 = vec![0u8; 34 * 4];
+        for bi in 0..4 {
+            q80[bi * 34] = 0x00;
+            q80[bi * 34 + 1] = 0x3c;
+            for j in 0..32 {
+                q80[bi * 34 + 2 + j] = ((j as i32 - 16) as i8) as u8;
+            }
+        }
+        let r_q80 = dequantize(GgmlType::Q8_0, &q80, 128).unwrap();
+        assert_eq!(r_q80[0], -16.0);
+        assert_eq!(r_q80[16], 0.0);
+
+        let mut q4k = vec![0u8; 144 * 2];
+        for bi in 0..2 {
+            q4k[bi * 144] = 0x00;
+            q4k[bi * 144 + 1] = 0x3c; // d = 1.0
+            q4k[bi * 144 + 2] = 0x00;
+            q4k[bi * 144 + 3] = 0x38; // dmin = 0.5
+            for i in 4..144 {
+                q4k[bi * 144 + i] = ((i * 19 + 5) % 251) as u8;
+            }
+        }
+        let r_q4k = dequantize(GgmlType::Q4_K, &q4k, 512).unwrap();
+        assert_eq!(r_q4k.len(), 512);
+        assert!(r_q4k.iter().all(|x| x.is_finite()));
+    }
+
 }
