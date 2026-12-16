@@ -274,6 +274,15 @@ pub struct SiteOp {
     /// `export_dbrt` (SL-9): store weights as 32-bit floats.
     #[serde(default)]
     pub f32: Option<bool>,
+    /// `code_search`: FTS query over learned code snippets.
+    #[serde(default)]
+    pub query: Option<String>,
+    /// `code_search`: optional language filter (e.g. `"rust"`, `"python"`).
+    #[serde(default)]
+    pub lang: Option<String>,
+    /// `code_search`: optional target SPDX licence (only returns licence-compatible snippets).
+    #[serde(default)]
+    pub target_license: Option<String>,
 }
 
 /// `POST /v1/nexus/catdb/sites/op`.
@@ -316,6 +325,19 @@ pub async fn handle_op(
                 serde_json::to_value(out).map_err(|_| "internal")
             }
             "pages" => serde_json::to_value(sl.ledger().pages(site()?, op.limit.unwrap_or(50)).map_err(|e| e.0)?).map_err(|_| "internal"),
+            "code_search" => {
+                let query = op.query.as_deref().ok_or("missing_field")?;
+                let db_path = state.models_dir.join("catdb").join("codeingest.db");
+                let hits = nexus_sitelearn::code_learn::search_reusable_snippets(
+                    &db_path,
+                    query,
+                    op.lang.as_deref(),
+                    op.target_license.as_deref(),
+                    op.limit.unwrap_or(10),
+                )
+                .map_err(|_| "internal")?;
+                Ok(json!({"hits": hits}))
+            }
             "set_refresh" => {
                 let id = site()?;
                 sl.set_refresh(id, op.refresh_days.ok_or("missing_field")?, op.auto_refresh.unwrap_or(true)).map_err(|e| e.0)?;
