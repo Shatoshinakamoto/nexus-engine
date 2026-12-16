@@ -202,49 +202,15 @@ pub fn detect_license(file: &Path, text: &str) -> Option<LicenseFinding> {
         return None;
     }
 
-    let is_license_name = matches!(
-        name.as_str(),
-        "license"
-            | "license.txt"
-            | "license.md"
-            | "licence"
-            | "licence.txt"
-            | "copying"
-            | "copying.txt"
-    );
-    if !is_license_name {
+    // `LICENSE`, `LICENSE-MIT`, `COPYING.txt`, `UNLICENSE`, ... (nexus-codeingest keeps one fingerprint table).
+    if !nexus_codeingest::license::is_license_file(&name) {
         return None;
     }
-
-    let (spdx, confidence) = if lower.contains("permission is hereby granted, free of charge")
-        && lower.contains("without restriction")
-    {
-        ("MIT", "high")
-    } else if lower.contains("apache license") && lower.contains("version 2.0") {
-        ("Apache-2.0", "high")
-    } else if lower.contains("gnu general public license") && lower.contains("version 3") {
-        ("GPL-3.0-only", "high")
-    } else if lower.contains("gnu general public license") && lower.contains("version 2") {
-        ("GPL-2.0-only", "medium")
-    } else if lower.contains("gnu lesser general public license") {
-        ("LGPL-2.1-or-later", "medium")
-    } else if lower.contains("mozilla public license") && lower.contains("2.0") {
-        ("MPL-2.0", "high")
-    } else if lower.contains("bsd 2-clause") || lower.contains("simplified bsd license") {
-        ("BSD-2-Clause", "high")
-    } else if lower.contains("bsd 3-clause")
-        || lower.contains("redistribution and use in source and binary forms")
-    {
-        ("BSD-3-Clause", "medium")
-    } else if lower.contains("isc license") {
-        ("ISC", "high")
-    } else if lower.contains("the unlicense")
-        || lower.contains("unencumbered software released into the public domain")
-    {
-        ("Unlicense", "high")
-    } else {
-        ("UNKNOWN", "low")
+    let (spdx, confidence) = match nexus_codeingest::license::detect_text(text) {
+        Some(id) => (id, "high"),
+        None => ("UNKNOWN", "low"),
     };
+    let _ = &lower;
 
     Some(LicenseFinding {
         spdx: spdx.to_string(),
@@ -1391,6 +1357,18 @@ mod tests {
         let store = nexus_nxdb::store::Store::open(&out, 64).expect("open store");
         let q = store.query("pub fn add", 64, 1, 5, false);
         assert!(!q.matches.is_empty(), "query returned no matches: {q:?}");
+    }
+
+    #[test]
+    fn detects_dual_license_names_and_agpl() {
+        use std::path::Path;
+        let mit = "Permission is hereby granted, free of charge, to any person obtaining a copy of this software";
+        assert_eq!(detect_license(Path::new("LICENSE-MIT"), mit).unwrap().spdx, "MIT");
+        let agpl = "GNU AFFERO GENERAL PUBLIC LICENSE Version 3. See the GNU General Public License too.";
+        assert_eq!(detect_license(Path::new("LICENSE"), agpl).unwrap().spdx, "AGPL-3.0-only");
+        let bsd = "Redistribution and use in source and binary forms ... Neither the name of the copyright holder";
+        assert_eq!(detect_license(Path::new("COPYING"), bsd).unwrap().spdx, "BSD-3-Clause");
+        assert!(detect_license(Path::new("licensed.rs"), mit).is_none());
     }
 
     #[test]

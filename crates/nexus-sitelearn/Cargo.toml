@@ -38,6 +38,8 @@ nexus-catdb.workspace = true
 # detection in `code_learn` needs the same source-language set the code graph
 # indexes (rust / python / js / go). No new third-party crate (workspace dep).
 nexus-codescan.workspace = true
+# Licence fingerprints (SPDX ids, `LICENSE-MIT` style names, AGPL/LGPL/BSD variants) and the conservative reuse rule.
+nexus-codeingest = { path = "../nexus-codeingest" }
 # NTI-131 (2026-12-16): NXDB is the primary code-intelligence store (code graph
 # index + content partitions) per owner direction "use nexus-database not just
 # catdb". Re-exported as nexus_nxdb from the authoritative nexus-database crate.
