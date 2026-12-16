@@ -431,15 +431,15 @@ pub fn embedding_prompt(engine: &NexusEngine, prompt_variant: &str, text: &str) 
         ),
         // NRT-2b: nomic-embed-text task prefixes (model card); a text that already names its task (as Ollama clients
         // send it) is left alone. Plain BERT (MiniLM, BGE) takes the raw text.
-        ("nomic-bert", _)
+        ("nomic-bert" | "nomic-bert-moe", _)
             if ["search_query:", "search_document:", "clustering:", "classification:"]
                 .iter()
                 .any(|p| text.starts_with(p)) =>
         {
             text.to_string()
         }
-        ("nomic-bert", "query") => format!("search_query: {text}"),
-        ("nomic-bert", _) => format!("search_document: {text}"),
+        ("nomic-bert" | "nomic-bert-moe", "query") => format!("search_query: {text}"),
+        ("nomic-bert" | "nomic-bert-moe", _) => format!("search_document: {text}"),
         _ => text.to_string(),
     }
 }
