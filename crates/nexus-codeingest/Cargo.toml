@@ -1,0 +1,25 @@
+# =============================================================================
+# File: crates/nexus-codeingest/Cargo.toml
+# Purpose: learn from source code: classify languages by bytes (GitHub-style breakdown), detect licences (SPDX),
+#          cut code into licence-tagged snippets, fetch repositories into a scratch folder that is always pruned,
+#          and store everything in a searchable SQLite database (the nexus-database code-intelligence input).
+# Security: workspace-pinned dependencies only; no unsafe code; git is the only subprocess and runs hardened.
+# =============================================================================
+[package]
+name = "nexus-codeingest"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+nexus-codescan = { path = "../nexus-codescan" }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+clap.workspace = true
+
+[[bin]]
+name = "nexus-codeingest"
+path = "src/bin/nexus-codeingest.rs"

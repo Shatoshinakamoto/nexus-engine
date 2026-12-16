@@ -1050,7 +1050,22 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     }
                     nexus_ollama::compile_gguf_with_mmproj(Path::new(&source), &mm, &output, &opts)?
                 }
-                None => compile_auto_format(&source, models_dir.as_deref(), &output, &opts, parsed_format)?,
+                None => {
+                    #[cfg(feature = "nxdb")]
+                    if nexus_ollama::nxdb_model::is_nxdb_model_dir(Path::new(&source)) {
+                        // NXDB-50: an NXDB model folder is a complete source on its own (no GGUF needed).
+                        let is_dbrt = output.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("dbrt"));
+                        let m = if is_dbrt {
+                            nexus_ollama::nxdb_model::compile_nxdb_model_to_dbrt(Path::new(&source), &output, &opts)?
+                        } else {
+                            nexus_ollama::nxdb_model::compile_nxdb_model(Path::new(&source), &output, &opts)?
+                        };
+                        let out = serde_json::json!({"output": output.display().to_string(), "source": "nxdb-model", "tensor_count": m.tensors.len(), "architecture": m.architecture});
+                        println!("{}", serde_json::to_string_pretty(&out)?);
+                        return Ok(());
+                    }
+                    compile_auto_format(&source, models_dir.as_deref(), &output, &opts, parsed_format)?
+                }
             };
             let summary = serde_json::json!({
                 "output": output.display().to_string(),

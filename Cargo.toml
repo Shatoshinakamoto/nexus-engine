@@ -56,6 +56,7 @@ members = [
     "crates/nexus-embodb",
     # Code scanners shared by the EMB-3 code graph and `nexus pack` signatures (NTI-74).
     "crates/nexus-codescan",
+    "crates/nexus-codeingest",
     "crates/nexus-redact",
     # One TLS crypto provider for the workspace (aws-lc-rs, post-quantum hybrid first; NTI-92): docs/features/post-quantum-tls.md
     "crates/nexus-tls",

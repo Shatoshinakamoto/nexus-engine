@@ -5190,6 +5190,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-codeingest"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "nexus-codescan",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "nexus-codescan"
 version = "0.1.0"
 dependencies = [
@@ -5322,6 +5334,7 @@ dependencies = [
  "memmap2",
  "nexus-detect",
  "nexus-ternary-kernels",
+ "nxdb",
  "ring",
  "serde",
  "serde_json",

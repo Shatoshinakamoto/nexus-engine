@@ -14,7 +14,14 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = []
+# NXDB-50: take an NXDB model folder (nexus-database `nxdb-model-v1`) as engine input. Off by default so this repo
+# builds on its own; needs the sibling nexus-database checkout.
+nxdb = ["dep:nxdb"]
+
 [dependencies]
+nxdb = { path = "../../../nexus-database/crates/nxdb", optional = true }
 nexus-detect.workspace = true
 nexus-ternary-kernels.workspace = true
 memmap2.workspace = true
