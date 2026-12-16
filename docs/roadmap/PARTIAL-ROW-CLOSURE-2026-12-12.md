@@ -379,7 +379,7 @@ Delivered: powercap reader, `bench` energy fields and `NEXUS_ECO=1` built. Sourc
 
 Delivered: CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same tokens. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:62`.
 
-- [ ] PRC-50 (BUILD) desktop Auto switch
+- [x] PRC-50 (BUILD) desktop Auto switch — built 2026-12-16: `POST /v1/nexus/auto-plan` runs `auto_plan::plan` on the desktop's own measured facts (topology, cached bandwidth knee when probed, RAM) and the three 0..1 knobs; settings with a config mapping (`NEXUS_MATVEC_THREADS` → `threads`, `NEXUS_SPECULATIVE` → `speculative_decoding`) apply and persist only when `apply=true`; the rest are reported with reasons plus `env_lines` (never executed). `AutoPlanPanel` in the Runtime view has the switch, preview/apply, and a reasons table (CWE-20 knobs, NIST AC-3/AU-2 sensitive-action confirm, CWE-78 no shell). PRC-51 (PC A/B) still open below.
 - [ ] PRC-51 (PC) PC A/B
 
 ## RTM-19

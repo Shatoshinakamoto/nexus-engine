@@ -1,3 +1,16 @@
+## 2026-12-16 - Runtime Auto switch: POST /v1/nexus/auto-plan (PRC-50, RTM-16)
+### Added
+- **PRC-50 desktop Auto switch**: `POST /v1/nexus/auto-plan` runs `auto_plan::plan` on the desktop's own measured
+  facts and returns a fully explained set of runtime settings. Preview (`apply: false`) returns the settings and
+  reasons without touching the config; apply (`apply: true`) maps only the safe, named fields into the running
+  config (`NEXUS_MATVEC_THREADS` → `cfg.threads`, `NEXUS_SPECULATIVE` → `cfg.speculative_decoding`), persists via
+  `persist_fourth_mode_state()`, and reports `applied_fields` plus a shell-safe `env_lines` block (CWE-78: no shell
+  or env execution). Every `AutoSetting` carries a non-empty `reason` (NIST SI-10 explainability). Out-of-range
+  knobs are refused (`CWE-20`). UI: `AutoPlanPanel` in `claude-ui` (three 0..1 knobs, Preview/Apply, reasons
+  table, `env_lines` block, inline error). [Feature page](features/nexus-runtime.md).
+### Tests
+- `HistoryTest/runs/2026-12-16_092637Z_runtime_2d7e1bd` (pass: `cargo test -p nexus-runtime --lib
+  test_auto_plan_returns_reasons_and_applies_safe_fields`, 1 passed / 0 failed).
 ## 2026-12-14 - Discover: Kaggle Models search (NTI-123)
 ### Added
 - Discover source **Kaggle (search only)**: anonymous search of Kaggle's public model list with licences, frameworks

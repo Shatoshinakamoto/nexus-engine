@@ -9,7 +9,7 @@
  */
 
 import { useState } from "react";
-import { Badge, Button, Card, Field, Input, Select } from "./ui";
+import { Badge, Button, Card, CodeBlock, Field, Input, Select, TableWrap } from "./ui";
 import { act, useBridge } from "../lib/bridge-context";
 
 const MODES = [
@@ -20,6 +20,106 @@ const MODES = [
 ] as const;
 
 const TIERS = ["low", "medium", "high", "ultra"] as const;
+
+type AutoPlanSetting = { name: string; value: string | null; reason: string };
+type AutoPlanResult = { ok?: boolean; applied?: boolean; persisted?: boolean; settings?: AutoPlanSetting[]; applied_fields?: string[]; env_lines?: string; facts?: Record<string, unknown>; knobs?: Record<string, unknown> };
+
+/**
+ * RTM-16 "Auto" switch: picks runtime settings from measured machine facts and three knobs
+ * (quality / speed / memory). Shows every choice with its reason; applies only named config fields
+ * on explicit confirmation. Settings without a runtime-config field are shown as env lines (never executed).
+ * Security: read-only preview first; apply is a sensitive runtime action (native confirmation, NIST AC-3, AU-2).
+ * Knobs are clamped 0..1 before send (CWE-20); no shell, no paths (CWE-78).
+ */
+export function AutoPlanPanel({ onApplied }: { onApplied: () => void }) {
+  const bridge = useBridge();
+  const [quality, setQuality] = useState(0.6);
+  const [speed, setSpeed] = useState(0.7);
+  const [memory, setMemory] = useState(0.5);
+  const [plan, setPlan] = useState<AutoPlanResult | null>(null);
+  const [busy, setBusy] = useState<"preview" | "apply" | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const knobs = () => ({
+    quality: Math.min(1, Math.max(0, quality)),
+    speed: Math.min(1, Math.max(0, speed)),
+    memory: Math.min(1, Math.max(0, memory)),
+  });
+
+  const preview = async () => {
+    setBusy("preview");
+    setErr(null);
+    const r = await bridge.runtime.call<AutoPlanResult>("autoPlan", knobs());
+    setBusy(null);
+    if (r.ok) setPlan(r.data);
+    else setErr(r.error);
+  };
+
+  const apply = async () => {
+    setBusy("apply");
+    // SECURITY: sensitive action — the shell shows native confirmation and logs it (NIST AC-3, AU-2).
+    const r = await act(bridge.runtime.call<AutoPlanResult>("autoPlanApply", knobs()), "Auto settings applied");
+    setBusy(null);
+    if (r) { setPlan(r); onApplied(); }
+  };
+
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+  return (
+    <Card
+      title="Auto (RTM-16)"
+      subtitle="Pick settings from measured machine facts. Every choice shows its reason. Applies only named fields."
+      actions={
+        <div className="row" style={{ gap: 8 }}>
+          <Button size="sm" icon="refresh" busy={busy === "preview"} onClick={() => void preview()}>Preview</Button>
+          <Button size="sm" variant="primary" icon="check" busy={busy === "apply"} disabled={!plan} onClick={() => void apply()}>Apply</Button>
+        </div>
+      }
+    >
+      <div className="stack">
+        <div className="grid cols-3" style={{ gap: 12 }}>
+          <Field label={`Quality ${pct(quality)}`} htmlFor="auto-q">
+            <input id="auto-q" type="range" min={0} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} />
+          </Field>
+          <Field label={`Speed ${pct(speed)}`} htmlFor="auto-s">
+            <input id="auto-s" type="range" min={0} max={1} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
+          </Field>
+          <Field label={`Memory ${pct(memory)}`} htmlFor="auto-m">
+            <input id="auto-m" type="range" min={0} max={1} step={0.05} value={memory} onChange={(e) => setMemory(Number(e.target.value))} />
+          </Field>
+        </div>
+        {err ? <div className="small" style={{ color: "var(--danger, #c33)" }}>{err}</div> : null}
+        {plan?.settings?.length ? (
+          <TableWrap>
+            <table className="table">
+              <thead><tr><th scope="col">Setting</th><th scope="col">Value</th><th scope="col">Reason</th></tr></thead>
+              <tbody>
+                {plan.settings.map((s) => (
+                  <tr key={s.name}>
+                    <td className="mono small">{s.name}</td>
+                    <td>{s.value ?? <span className="muted">default</span>}</td>
+                    <td className="small muted">{s.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        ) : (
+          <div className="muted small">Preview to see the recommended settings and the reason for each one.</div>
+        )}
+        {plan?.applied_fields?.length ? (
+          <div className="small muted">Applied to runtime config: {plan.applied_fields.join(", ")}{plan.persisted ? " (saved)" : ""}.</div>
+        ) : null}
+        {plan?.env_lines ? (
+          <details>
+            <summary className="small muted">Env lines for settings without a config field</summary>
+            <CodeBlock>{plan.env_lines}</CodeBlock>
+          </details>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
 
 export function AutoMatrixPanel({ onApplied }: { onApplied: () => void }) {
   const bridge = useBridge();

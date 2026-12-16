@@ -341,6 +341,10 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // SECURITY: the preview can never mutate stored runtime tuning; applying goes through autoConfigureApply.
   autoConfigure: (b) => ({ method: "POST", path: "/v1/nexus/auto-configure", body: { ...obj(b), apply: false } }),
   autoConfigureApply: (b) => ({ method: "POST", path: "/v1/nexus/auto-configure", body: { ...obj(b), apply: true } }),
+  // RTM-16 desktop Auto switch: reasoned settings from measured machine facts + three knobs (0..1).
+  // SECURITY: preview never mutates; apply touches only named runtime-config fields (CWE-20, CWE-915, NIST AC-3).
+  autoPlan: (b) => ({ method: "POST", path: "/v1/nexus/auto-plan", body: { ...obj(b), apply: false } }),
+  autoPlanApply: (b) => ({ method: "POST", path: "/v1/nexus/auto-plan", body: { ...obj(b), apply: true } }),
   modelsConvert: (b) => ({ method: "POST", path: "/v1/nexus/jobs/convert", body: obj(b) }),
   // SECURITY: the runtime validates every model path (absolute, no "..", no symlink, allowed suffix) and digests
   // each input; the shell confirms the job natively before it is sent (sensitive action, NIST AC-3 / AU-2).

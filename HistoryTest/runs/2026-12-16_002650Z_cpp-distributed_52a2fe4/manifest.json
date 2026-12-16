@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0bc448046f15d990f8e5d43da277fdfe5f5ea9d49c64f322e6a3d96c6fce4734",
+   "size": 2971
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "48a335196a8e550c552cd930b3605bce5ca0beceeb86ced69b4d8a4ce0a8f790",
+   "size": 134
+  },
+  "results/summary.txt": {
+   "sha256": "bcd92ece48cc7f67d945aeb697823a19e3873accd97a67ef62e579c0aca6f999",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "baa68127b7d132246eb11b1edc4155718a7144e163a718a0e0e732e1e1712729",
+  "run_id": "2026-12-14_052247Z_kaggle-nti123_a2cf0aa"
+ },
+ "run": {
+  "area": "cpp-distributed",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-16T00:26:50Z",
+  "commit": "52a2fe413",
+  "count_unit": "",
+  "date_utc": "2026-12-16T00:26:50Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-16_002650Z_cpp-distributed_52a2fe4",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 61,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "PRC-E-12 (llama.cpp-gated verified_model)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cpp-distributed",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
