@@ -145,7 +145,7 @@ Delivered: every family the row names is native and archived: DeepSeek-V2/V3 MLA
 
 Delivered: batched MLA and Gemma 4 prefill and the Q4_0 multi-input AVX2 kernel are built and measured. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:55`.
 
-- [ ] PRC-15 (BUILD) SIMD dequant on load
+- [x] PRC-15 (BUILD) SIMD dequant on load — AVX2 `mod simd_x86` (`dequant_bf16_avx2`, `dequant_q8_0_avx2`, `dequant_q4_0_avx2`, `dequant_q4_k_avx2`) dispatched in `dequantize` in `crates/nexus-ollama/src/quant.rs`; `cargo test -p nexus-ollama --lib quant::tests` (13/13 passed).
 - [ ] PRC-16 (BUILD) streaming `.nxm` v2 compile (fix F5) and a 70B-class compile within the RAM budget
 - [ ] PRC-17 (PC) real 26B prefill timing
 
