@@ -364,6 +364,36 @@ pub fn scan_symbols(files: &[(String, Vec<u8>)]) -> Vec<SymbolSummary> {
     out
 }
 
+
+/// Indexes a local directory into a `nexus-codeingest` SQLite+FTS5 store for licence-filtered snippet search.
+pub fn ingest_dir_to_code_store(
+    store_path: &Path,
+    dir: &Path,
+    source: &str,
+) -> std::result::Result<nexus_codeingest::ingest::Report, String> {
+    if let Some(parent) = store_path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let mut store = nexus_codeingest::store::Store::open(store_path)?;
+    nexus_codeingest::ingest::ingest_dir(dir, source, "", &mut store, &nexus_codeingest::ingest::Limits::default())
+}
+
+/// Searches a `nexus-codeingest` store for snippets matching `query`, optionally filtered by language
+/// and licence compatibility (`reusable_into(snippet.license, target_license)`).
+pub fn search_reusable_snippets(
+    store_path: &Path,
+    query: &str,
+    lang: Option<&str>,
+    target_license: Option<&str>,
+    limit: usize,
+) -> std::result::Result<Vec<nexus_codeingest::store::Hit>, String> {
+    if !store_path.is_file() {
+        return Ok(Vec::new());
+    }
+    let store = nexus_codeingest::store::Store::open(store_path)?;
+    store.search(query, lang, target_license, limit.clamp(1, 50))
+}
+
 /// Outcome of a jailed run.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RunOutcome {
@@ -1429,6 +1459,44 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
         assert!(langs.iter().any(|l| l.name == "js"));
         let total: f64 = langs.iter().map(|l| l.percent).sum();
         assert!(total > 99.0 && total <= 100.01, "percent sum {total}");
+    }
+
+    #[test]
+    fn codeingest_snippet_search_filters_by_target_license() {
+        let dir = make_temp_dir("ci-search").unwrap();
+        let _g = TempDirGuard(dir.clone());
+        let mit_repo = dir.join("mit-repo");
+        let gpl_repo = dir.join("gpl-repo");
+        std::fs::create_dir_all(mit_repo.join("src")).unwrap();
+        std::fs::create_dir_all(gpl_repo.join("src")).unwrap();
+        std::fs::write(mit_repo.join("LICENSE"), "Permission is hereby granted, free of charge, to any person obtaining a copy
+The MIT License
+").unwrap();
+        std::fs::write(mit_repo.join("src/lib.rs"), "pub fn parse_magic(x: &str) -> bool {
+    let trimmed = x.trim();
+    !trimmed.is_empty()
+}
+").unwrap();
+        std::fs::write(gpl_repo.join("LICENSE"), "GNU GENERAL PUBLIC LICENSE
+Version 3, 29 June 2007
+").unwrap();
+        std::fs::write(gpl_repo.join("src/lib.rs"), "pub fn parse_magic(x: &str) -> bool {
+    let trimmed = x.trim();
+    trimmed.len() > 2
+}
+").unwrap();
+
+        let db = dir.join("codeingest.db");
+        ingest_dir_to_code_store(&db, &mit_repo, "local/mit").unwrap();
+        ingest_dir_to_code_store(&db, &gpl_repo, "local/gpl").unwrap();
+
+        let mit_hits = search_reusable_snippets(&db, "parse_magic", None, Some("Apache-2.0"), 10).unwrap();
+        assert_eq!(mit_hits.len(), 1);
+        assert_eq!(mit_hits[0].license, "MIT");
+        assert!(mit_hits[0].name.contains("parse_magic"));
+
+        let all_hits = search_reusable_snippets(&db, "parse_magic", None, None, 10).unwrap();
+        assert_eq!(all_hits.len(), 2);
     }
 
     #[test]
