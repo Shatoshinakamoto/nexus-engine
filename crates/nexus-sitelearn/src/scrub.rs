@@ -110,10 +110,14 @@ mod tests {
     #[test]
     fn known_shapes_are_removed() {
         let page = concat!(
-            "Set AKIA", "ABCDEFGHIJKLMNOP and ghp_", "abcdefghijklmnopqrstuvwxyz0123456789 then ",
+            "Set AKIA",
+            "ABCDEFGHIJKLMNOP and ghp_",
+            "abcdefghijklmnopqrstuvwxyz0123456789 then ",
             "sk-ant-api03-abcdefghijklmnopqrstuvwxyz and password = hunter2hunter2 ",
             "and https://bob:s3cret@example.org/x and xoxb-1234567890-abcdef.\n",
-            "-----BEGIN ", "RSA PRIVATE KEY-----\nMIIEow\n-----END ", "RSA PRIVATE KEY-----"
+            "-----BEGIN ",
+            "RSA PRIVATE KEY-----\nMIIEow\n-----END ",
+            "RSA PRIVATE KEY-----"
         );
         let (clean, n) = scrub(page);
         for secret in [

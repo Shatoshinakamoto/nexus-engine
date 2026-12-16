@@ -36,6 +36,10 @@
 pub mod bundle;
 // NTI-71: the heading-aware chunker moved to nexus-catdb (documents use it too); same path kept here.
 pub use nexus_catdb::chunk;
+/// NTI-131 / NXDB-50/60 step 3: code-intelligence ingest (clone-to-temp, language/license
+/// classification, catdb teaching, guaranteed temp cleanup) and the jailed "really ran"
+/// binary gate. See docs/features/code-learning.md.
+pub mod code_learn;
 pub mod config;
 pub mod extract;
 pub mod fetch;

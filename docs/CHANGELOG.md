@@ -1,3 +1,31 @@
+## 2026-12-16 - NTI-131 step 3: code-intelligence ingest into NXDB (clone, classify, license, symbols, temp-prune)
+### Added
+- **NTI-131 (NXDB-50/60 step 3, engine slice)**: `nexus-sitelearn::code_learn` learns a code repository into the
+  **nexus-database (NXDB)** as the primary store per owner direction ("use the nexus-database not just catdb"). A
+  repo (local folder or `https://` clone) is scanned into GitHub-style language percentages (bytes by language:
+  rust/python/js/go/other); the license is detected from allow-listed markers (MIT/Apache-2.0/GPL-2.0/3.0/LGPL-2.1/
+  MPL-2.0/BSD-2/3/ISC/Unlicense, else `UNKNOWN`); symbols are extracted with `nexus-codescan` (same scanners as
+  EMB-3 / `nexus pack`). The tree is indexed into `nexus_nxdb::body_code::CodeGraph` (keyed-block, SHA-256 guarded,
+  answers by symbol not whole files) with a graph path resolved next to the catdb path or a caller-supplied path;
+  an optional NXDB corpus store (`nxdb::store::build`, sketch-routed query format) is built from scrubbed passages
+  when a `.nxdb` folder output is requested. A `nexus-catdb` routing mirror is written when a catdb path is given
+  (default `Store::Both`: NXDB primary + catdb mirror; `Store::Catdb` keeps legacy catdb-only routing). Secret-shaped
+  strings are scrubbed before storage (`scrub::scrub`, CWE-200). HTTPS clones run as a fixed argv
+  (`git clone --depth 1 --single-branch --`, no shell), with prompts/credentials disabled, no `@` userinfo, and a
+  bounded timeout; the clone lives in an owner-only `nexus-codelearn-*` temp dir under a `TempDirGuard` that removes
+  it on every exit path (success/error/panic) and only ever deletes that prefixed temp dir. The "really ran" binary
+  gate is implemented (`really_ran`: warmup window + observable output or clean exit, not a fast start-and-stop error)
+  and the `run_jailed` helper enforces fixed argv + `env_clear` + temp cwd + null stdin + capped output + hard timeout
+  + absolute-program requirement; OS confinement (rlimits/AppContainer/Job Object) is the remaining runtime wiring
+  (see SECURITY-LOG / feature doc). [Feature page](features/code-learning.md).
+- **Docs**: added `docs/features/code-learning.md` and linked it from `docs/README.md`.
+
+### Tests
+- Local run (to be archived): `cargo check -p nexus-sitelearn` clean; `cargo test -p nexus-sitelearn --lib code_learn`
+  10 passed / 0 failed (includes `nxdb_code_graph_indexes_and_answers` + `nxdb_corpus_store_builds_and_opens`);
+  `cargo test -p nexus-sitelearn --lib` 48 passed / 0 failed. No live `cargo audit` / network clone run archived for
+  this slice (see Security Notes).
+
 ## 2026-12-16 - NXDB-50/60 step 1: load an .nxdb model folder in the engine (bit-identical GGUF logits)
 ### Added
 - **NXDB-50/60 (step 1, partial)**: `nexus-runtime` can open a NEXUS Database model folder

@@ -66,7 +66,11 @@ pub fn embedded_tree_links(body: &str, prefix: &str) -> Vec<String> {
             continue;
         }
         let kind = if is_dir { "tree" } else { "blob" };
-        let link = format!("{prefix}/{kind}/{}/{}", encode_path(&branch), encode_path(&path));
+        let link = format!(
+            "{prefix}/{kind}/{}/{}",
+            encode_path(&branch),
+            encode_path(&path)
+        );
         if !out.contains(&link) {
             out.push(link);
         }
@@ -124,7 +128,9 @@ fn walk(v: &Value, depth: usize, branch: &mut Option<String>, items: &mut Vec<(S
                     *branch = Some(n.clone());
                 }
             }
-            if let (Some(Value::String(p)), Some(Value::String(t))) = (m.get("path"), m.get("contentType")) {
+            if let (Some(Value::String(p)), Some(Value::String(t))) =
+                (m.get("path"), m.get("contentType"))
+            {
                 match t.as_str() {
                     "directory" => items.push((p.clone(), true)),
                     "file" => items.push((p.clone(), false)),
@@ -205,7 +211,11 @@ mod tests {
             "/o/r"
         )
         .is_empty());
-        assert!(embedded_tree_links(r#"<script type="application/json">{not json</script>"#, "/o/r").is_empty());
+        assert!(embedded_tree_links(
+            r#"<script type="application/json">{not json</script>"#,
+            "/o/r"
+        )
+        .is_empty());
         assert!(embedded_tree_links("<script type=\"application/json\">", "/o/r").is_empty());
         // Branch with a traversal segment is refused.
         assert!(embedded_tree_links(

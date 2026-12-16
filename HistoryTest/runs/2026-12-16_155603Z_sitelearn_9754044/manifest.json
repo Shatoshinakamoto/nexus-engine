@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "49fc27f0f94155ccff3289f23354f02a1b5ce03f341bc2934e1844fc471459c9",
+   "size": 2120
+  },
+  "command.txt": {
+   "sha256": "bdb1b665f301cc7c57e47e33f292473a7dd4048cc082f2fc3572fa0a2876ef38",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "d4f024981434bd63aeaace640f33a64ff3c9ae848417db71a9e5e801840fd426",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "7520d4b1c4a1a9f7dbf6d65a576f35b9252368507bcb33758be759c0bfc20564",
+   "size": 3440
+  },
+  "results/summary.txt": {
+   "sha256": "8c1900fdbd054506848a156bfc368b27517053fc4894e4b2c483ad451a988280",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1d7ac3e7047f572b59df155320db8a4bd87414ccad192aea1084d09e5957e9d0",
+  "run_id": "2026-12-16_112738Z_runtime_e26a063"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "975404432398e5ea22fb546933aa2bb69ca31073",
+  "count_unit": "tests",
+  "date_utc": "2026-12-16T15:56:03Z",
+  "dirty": true,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-16_155603Z_sitelearn_9754044",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 48,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-131 NXDB-primary code-learning ingest (code_learn + full sitelearn lib)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

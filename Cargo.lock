@@ -5543,6 +5543,8 @@ dependencies = [
  "clap",
  "hex",
  "nexus-catdb",
+ "nexus-codescan",
+ "nexus-nxdb",
  "nexus-pq-sign",
  "nexus-tls",
  "regex",

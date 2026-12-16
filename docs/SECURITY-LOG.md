@@ -1,3 +1,84 @@
+## 2026-12-16 — Code-intelligence ingest: NXDB primary store (code graph + corpus), optional catdb mirror (NTI-131 step 3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new third-party dependency; `nexus-codescan` and `nexus-nxdb` are existing
+  workspace crates / path deps to owner repo `nexus-database`). Controls: CWE-20/CWE-400/CWE-770 (topic/shard
+  allow-list `[A-Za-z0-9_/]`, 1..=6 levels, shard under its own topic, 64-char level cap, ≥2 topics enforced by
+  nxdb `store::build`; ingest caps: 20k files, 512 KiB/file, 64 MiB total, 2k snippets, 500 symbols/file,
+  64 KiB output, 300 s clone, 10 s default run, pipe drain on cap), CWE-22/CWE-59 (`CodeGraph::open` rejects
+  non-regular/symlinked index paths; graph path resolved beside catdb or caller-supplied; temp corpus file pruned),
+  CWE-200/CWE-312/CWE-532 (scrub before NXDB graph/corpus/catdb writes; `env_clear` for child; fixed error codes),
+  CWE-78/CWE-88 (no shell; fixed argv), CWE-269/CWE-732 (owner-only temp dirs, no capability gain),
+  CWE-377/CWE-459 (temp dir pruned on every path; `remove_temp_dir` scope/prefix check),
+  CWE-426/CWE-427 (absolute regular-file program before `env_clear`; PATH not consulted),
+  CWE-636 (fail closed: NXDB index error is fatal for `Store::Nxdb`; catdb path required for `Store::Catdb`;
+  unknown license reported not guessed). NIST SI-7 (NXDB chunk/content verification inside `nxdb::store`),
+  AU-3 (source labels carry repo/path/sha256/commit/license). ASVS V5/V8/V12/V14, OWASP A01/A03.
+- **Severity:** n/a (defensive implementation; no deployed service changed).
+- **Affected:** `crates/nexus-sitelearn/src/code_learn.rs` (NXDB graph index, corpus build/topic sanitization,
+  store selector `Store::{Nxdb,Catdb,Both}` default `Both`, mirror helper, temp guards), `crates/nexus-sitelearn/Cargo.toml`
+  (workspace dep `nexus-nxdb`), `crates/nexus-sitelearn/src/lib.rs` (export, unchanged), docs.
+- **What changed:** code ingest now indexes into NXDB as the primary store: a keyed-block NXDB code graph
+  (`body_code::CodeGraph`, same EMB-3 scanner family) plus an optional sketch-routed NXDB corpus store built from
+  scrubbed per-file passages, with a resolved graph path (sibling `.nxdb-graph` beside the catdb path or caller-supplied).
+  catdb is a secondary/legacy mirror under `Store::Both` (default) and required only under `Store::Catdb`.
+  Added tests that exercise the real NXDB graph (index + outline/read by symbol) and the real NXDB corpus store
+  (build + open + query with matches). Temp corpus file is pruned on drop; graph/corpus failures fail closed when NXDB
+  is the only store.
+- **Why it is secure now:** the authoritative code index lives in the NXDB store with NXDB's own chunk/Merkle/
+  sketch verification, paths are allow-listed and symlink-checked, storage is scrubbed before write, and catdb
+  (where still used) is only an additional mirror. NXDB write/index failures are fail-closed when NXDB is the only
+  store; a catdb mirror failure never loses the NXDB index.
+- **Accepted risk / open:** NXDB graph/corpus APIs used are the public `body_code::CodeGraph`/`store::build/open/query`
+  surface; `build_nxdb_corpus` uses per-language topics under the category (summary topic added so ≥2 topics exist).
+  Clone-to-temp end-to-end against a real repo and a real binary "really ran" run are not yet archived; OS confinement
+  remains the runtime wrapper's responsibility (see accepted risk below). No live `cargo audit` run for this slice.
+- **Verification:** `HistoryTest/runs/2026-12-16_<run>` (to be archived after final green run) — `cargo check -p nexus-sitelearn`
+  clean; `cargo test -p nexus-sitelearn --lib code_learn` 10 passed / 0 failed (incl. NXDB graph index + NXDB corpus
+  store build/open/query); `cargo test -p nexus-sitelearn --lib` 48 passed / 0 failed.
+
+## 2026-12-16 — Code-intelligence ingest: fixed-argv clone, redaction, temp prune, binary-run gate (NTI-131 step 3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new third-party dependency; `nexus-codescan` is an existing workspace crate).
+  Controls: CWE-20/SI-10 (URL/arg allow-list: https only, no `@` credentials, no control chars; bounded caps),
+  CWE-22/CWE-59 (symlink_metadata, no symlink follow, `safe_rel_path` Normal-components only, `strip_prefix`),
+  CWE-78/CWE-88 (no shell; git and child are fixed argv; `--` before URL; no string interpolation),
+  CWE-200/CWE-312/CWE-532 (secret scrub before store via `scrub`, `env_clear` for child, no secrets in fixed errors/logs),
+  CWE-250/CWE-269/CWE-732 (owner-only temp dir 0700 / `winacl::restrict_dir_to_owner`; temp cwd; null stdin; env cleared;
+  no root/capability gain),
+  CWE-377/CWE-459 (random-named `nexus-codelearn-*` temp dir; `TempDirGuard` removes on every exit path; `remove_temp_dir`
+  refuses paths outside system temp or without the prefix),
+  CWE-400/CWE-770 (20k files, 512 KiB/file, 64 MiB total, 2k snippets, 500 symbols/file, 64 KiB output, 300 s clone, 10 s
+  default run, pipe drain on cap, early returns on caps),
+  CWE-426/CWE-427 (absolute regular-file program required before `env_clear`; PATH not consulted),
+  CWE-636 (fail closed: unknown license reported not guessed; bad URL/creds refused; unsupported/unhardened OS spawn
+  refused until runtime wiring; fixed error codes). NIST AU-3 (source labels carry repo/path/sha256/commit/license).
+  ASVS V5 (input validation), V8 (data protection), V12 (file handling), V14 (configuration), OWASP A03 Injection / A01
+  Broken Access Control (least privilege).
+- **Severity:** n/a (defensive implementation; no deployed service changed).
+- **Affected:** `crates/nexus-sitelearn/src/code_learn.rs` (new), `crates/nexus-sitelearn/src/lib.rs` (export),
+  `crates/nexus-sitelearn/Cargo.toml` (workspace dep `nexus-codescan`). Docs: `docs/features/code-learning.md`,
+  `docs/README.md`, `docs/CHANGELOG.md`, this log.
+- **What changed:** added the NTI-131 code-ingest engine: local-folder ingest and `https://` clone-to-temp ingest into a
+  catdb category with GitHub-style language percentages, allow-listed license detection, `nexus-codescan` symbol
+  extraction, scrubbed provenance-carrying passages, and guaranteed temp-dir cleanup. Added the "really ran" binary gate
+  (`really_ran`) and a bounded fixed-argv runner (`run_jailed`) that enforces env_clear/temp-cwd/capped output/timeout
+  and requires an absolute program path.
+- **Why it is secure now:** untrusted repo contents/URLs/outputs are treated as data (never executed, never shell-
+  interpolated), secrets are redacted before storage, clone/temp/run resources are bounded and cleaned, and symlink/path
+  traversal is blocked. The binary-run path is intentionally not OS-sandboxed in this crate (see accepted risk) and must
+  be routed through the `nexus-runtime` hardened runner before untrusted execution.
+- **Accepted risk / open:** `run_jailed` does not apply OS rlimits / pre-exec confinement / Windows Job Object +
+  AppContainer and does not kill the whole child process tree on all platforms; it is therefore suitable only as a
+  bounded helper behind the runtime's hardened runner for untrusted binaries (TODO(security), wire via nexus-runtime,
+  which already owns isolation/sandbox_windows and cannot be depended on by nexus-sitelearn). Clone relies on system
+  `git` being present and on the caller performing SSRF/scope host checks (clone itself enforces https/no-creds/no-shell).
+  Language/license detection is heuristic (unknown reported, not guessed). No live `cargo audit` was run for this slice.
+- **Verification:** `HistoryTest/runs/2026-12-16_150650Z_sitelearn_9754044_nti131-codelearn` (pass:
+  `cargo check -p nexus-sitelearn`; `cargo test -p nexus-sitelearn --lib code_learn` 8 passed / 0 failed;
+  `cargo test -p nexus-sitelearn --lib` 46 passed / 0 failed: MIT/UNKNOWN license, language percent sum,
+  warmup gate, scrub redaction, path traversal rejection, non-https/credentialed URL refusal, temp-dir guard removal).
+  No network clone or real binary-run evidence archived in this run.
+
 ## 2026-12-16 — NXDB model-folder load verifies schema/chunks and rebuilds byte-identical source before loading (NXDB-50/60 step 1)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new third-party dependency; path dep to owner repo `nexus-database`).
