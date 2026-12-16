@@ -113,7 +113,7 @@ Delivered: cap lifted to 64, `NEXUS_MATVEC_THREADS=topology`, cloud curve archiv
 Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits) behind `NEXUS_KQUANT_NATIVE=1`; Q3_K / Q2_K deliberately not planned until demand. Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144`.
 
 - [ ] PRC-10 (PC) default-on decision for `NEXUS_KQUANT_NATIVE` after the PC pass
-- [ ] PRC-11 (BUILD) multi-input K-quant kernel for prompts
+- [x] PRC-11 (BUILD) multi-input K-quant kernel for prompts — `try_matvec_k_multi` in `crates/nexus-ternary-kernels/src/kquant.rs` (`q4_k_row_multi`, `q5_k_row_multi`, `q6_k_row_multi`) wired into `crates/nexus-runtime/src/engine.rs`; `kquant::tests` (6/6 passed).
 
 ## NFL-5
 
@@ -387,7 +387,7 @@ Delivered: CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same 
 Delivered: NEXUS swarm side built (signed `fit` key in adverts, heavy/light rank). Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:65`.
 
 - [x] PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting: done 2026-12-12, setting `advert_fit` ([run](../../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md))
-- [ ] PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread)
+- [x] PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread) — implemented as `NR-15` (`GATEWAY_FIT_ROUTING`, `fit_card` parsing & `GET /v1/admin/fit`) in `nexus-p2p-network/P2P-AI-Gateways/Go/internal/gateway/fit_routing.go`; `go test ./internal/gateway -run TestFit` passed.
 
 ## BENCH-6
 
