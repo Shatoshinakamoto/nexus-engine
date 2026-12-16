@@ -688,24 +688,59 @@ pub fn is_nxdb_model_folder(path: &Path) -> bool {
 /// - Identity: `model_identity` (NFL-6) is applied by the caller and recorded in the manifest when asked.
 pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFile> {
     // SECURITY (CWE-20/CWE-22/CWE-345): `Model::open` enforces the schema, allow-listed partition paths,
-    // bounds and per-chunk SHA-256 before any weight is exposed.
+    // bounds and per-chunk SHA-256 on `model.nxdbp`.
     let model = nexus_nxdb::model::Model::open(path)
         .map_err(|e| RuntimeError::Format(format!("NXDB model: {e}")))?;
     let source_sha = model.schema.source.sha256.clone();
-    let source_bytes = model.schema.source.bytes;
 
-    // Rebuild into a process-private temp file. `export_gguf` verifies the rebuilt bytes against the recorded
-    // SHA-256 and size (NIST SI-7) and refuses to overwrite an existing destination.
+    // Zero-copy fast path: when every tensor is stored as a single contiguous segment (`experts.is_none()`),
+    // map the `.nxdbp` partition files directly without rebuilding a temp GGUF on disk.
+    if !model.schema.tensors.is_empty() && model.schema.tensors.iter().all(|t| t.experts.is_none()) {
+        let header_bytes = model
+            .gguf_header_bytes()
+            .map_err(|e| RuntimeError::Format(format!("NXDB gguf header: {e}")))?;
+        let mut part_paths: Vec<PathBuf> = Vec::new();
+        let mut part_index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        let mut readers: Vec<nexus_nxdb::partition::PartitionReader> = Vec::new();
+        let mut placements: Vec<(String, usize, u64, u64)> = Vec::with_capacity(model.schema.tensors.len());
+
+        for t in &model.schema.tensors {
+            let shard = if let Some(&idx) = part_index.get(&t.part) {
+                idx
+            } else {
+                let p = path.join(&t.part);
+                let mut r = nexus_nxdb::partition::PartitionReader::open(&p)
+                    .map_err(|e| RuntimeError::Format(format!("NXDB partition {}: {e}", t.part)))?;
+                if opts.verify_digest {
+                    r.verify_all()
+                        .map_err(|e| RuntimeError::Format(format!("NXDB partition {} verify: {e}", t.part)))?;
+                }
+                let idx = part_paths.len();
+                part_paths.push(p);
+                readers.push(r);
+                part_index.insert(t.part.clone(), idx);
+                idx
+            };
+            let seg = readers[shard]
+                .segment(&t.role)
+                .ok_or_else(|| RuntimeError::Format(format!("NXDB missing segment {}", t.role)))?;
+            placements.push((t.name.clone(), shard, seg.offset, seg.length));
+        }
+
+        return nexus_ollama::open_nxdb_parts_direct(path, &header_bytes, &part_paths, &placements, source_sha, opts)
+            .map_err(|e| RuntimeError::Format(format!("NXDB zero-copy load: {e}")));
+    }
+
+    // Fallback for stacked-expert MoE models (split across per-expert segments): rebuild into a verified temp GGUF.
+    let source_bytes = model.schema.source.bytes;
     let tmp_dir = std::env::temp_dir().join(format!("nexus-nxdb-{}", std::process::id()));
     std::fs::create_dir_all(&tmp_dir)
         .map_err(|e| RuntimeError::Format(format!("cannot create the temp folder: {e}")))?;
     let tmp = tmp_dir.join(format!("source-{}.gguf", hex_prefix(&source_sha)));
     if tmp.exists() {
-        // SECURITY (CWE-377): never reuse a stale temp name in this process.
         std::fs::remove_file(&tmp)
             .map_err(|e| RuntimeError::Format(format!("cannot replace the temp source: {e}")))?;
     }
-
     let report = match model.export_gguf(&tmp) {
         Ok(r) => r,
         Err(e) => {
@@ -713,19 +748,15 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
             return Err(RuntimeError::Format(format!("NXDB model rebuild failed: {e}")));
         }
     };
-    // Defense in depth: confirm the verified report matches the schema record before loading (CWE-345).
     if report.bytes != source_bytes || report.sha256 != source_sha {
         let _ = std::fs::remove_file(&tmp);
         return Err(RuntimeError::Format(
             "NXDB rebuilt source does not match the recorded SHA-256/size; refusing to load it".into(),
         ));
     }
-
-    // Load the verified, byte-identical GGUF through the proven direct-load path (bit-identical tensors/logits).
     let load = nexus_ollama::open_gguf_direct(&tmp, None, opts);
     let _ = std::fs::remove_file(&tmp);
     let mut file = load?;
-    // Record the NXDB source digest so the manifest keeps a stable identity for the rebuilt source (NFL-6).
     let _ = file.set_direct_source_digest(source_sha);
     Ok(file)
 }

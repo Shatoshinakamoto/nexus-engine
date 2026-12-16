@@ -150,6 +150,35 @@ pub fn direct_source_files(path: &Path) -> Result<Vec<PathBuf>> {
 }
 
 /// Opens a GGUF model (optionally with its llama.cpp vision projector) directly.
+
+/// Opens an NXDB model folder zero-copy directly from its `.nxdbp` partition files (no temp GGUF rebuild).
+pub fn open_nxdb_parts_direct(
+    dir: &Path,
+    header_bytes: &[u8],
+    part_paths: &[PathBuf],
+    placements: &[(String, usize, u64, u64)],
+    source_digest: String,
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
+    let gguf = GgufFile::from_nxdb_parts(dir.to_path_buf(), header_bytes, part_paths, placements)?;
+    let mut maps = Vec::with_capacity(part_paths.len());
+    for p in part_paths {
+        maps.push(map_file(p, None)?);
+    }
+    let source = NexusSourceInfo {
+        format: "nxdb-direct".into(),
+        origin: file_label(dir),
+        digest: Some(source_digest),
+        quant_policy: opts.transcode.to_string(),
+    };
+    let mut sink = DirectSink::new(maps, opts);
+    let (architecture, layers, tokenizer, tally) =
+        emit_gguf(&gguf, None, GgufTextMeta::default(), &opts.compile_opts(), &mut sink)?;
+    let (entries, regions) = sink.finish();
+    let manifest = build_manifest(entries, source, architecture, layers, tokenizer, &policy_label(opts), tally);
+    NexusFile::from_direct_parts(dir.to_path_buf(), manifest, regions)
+}
+
 pub fn open_gguf_direct(path: &Path, mmproj: Option<&Path>, opts: &DirectLoadOptions) -> Result<NexusFile> {
     let source = NexusSourceInfo {
         format: "gguf-direct".into(),
