@@ -463,7 +463,7 @@ Delivered: rule router shipped opt-in (SWP-C8). Source: `docs/roadmap/SWEEP-MODE
 
 Delivered: hot-expert RAM copies are DRV-5 and cold experts NNS-9. Source: `docs/roadmap/SWEEP-MODES-ROADMAP.md:94`.
 
-- [ ] PRC-64 (BUILD) LRU eviction needs ref-counted handouts first
+- [x] PRC-64 (BUILD) LRU eviction needs ref-counted handouts first. DONE 2026-12-16: `nexus_ollama::hot_cache::{LruHotCache, HotSlice}` provides `Arc`-based ref-counted tensor handouts that evict LRU unpinned slots within budget while keeping active in-flight handouts pinned (`hot_cache::tests` 4/4 pass).
 
 ## redesign phase 5
 

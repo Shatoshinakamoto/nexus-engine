@@ -201,6 +201,162 @@ fn words_as_bytes_mut(words: &mut [u64]) -> &mut [u8] {
     unsafe { std::slice::from_raw_parts_mut(words.as_mut_ptr().cast::<u8>(), words.len() * 8) }
 }
 
+
+/// PRC-64: A ref-counted handle to a cached tensor copy in RAM (`LruHotCache`).
+/// Safe to hold across concurrent kernel reads; memory is freed when the last handle drops.
+#[derive(Clone)]
+pub struct HotSlice {
+    words: std::sync::Arc<Box<[u64]>>,
+    len: usize,
+}
+
+impl HotSlice {
+    pub fn as_bytes(&self) -> &[u8] {
+        &words_as_bytes(&self.words)[..self.len]
+    }
+}
+
+impl std::ops::Deref for HotSlice {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        self.as_bytes()
+    }
+}
+
+struct LruSlot {
+    words: std::sync::Arc<Box<[u64]>>,
+    len: usize,
+    need: u64,
+    last_used: u64,
+}
+
+struct LruInner {
+    tick: u64,
+    used: u64,
+    slots: std::collections::HashMap<usize, LruSlot>,
+    evictions: u64,
+}
+
+/// PRC-64: Opt-in ref-counted LRU hot-tensor cache.
+/// Unlike [`HotCache`], [`LruHotCache`] hands out [`HotSlice`] (`Arc`) guards so idle cached tensors
+/// can be evicted in LRU order when a hotter tensor reaches `min_hits` and the budget is full.
+/// Entries with active external [`HotSlice`] handouts (`Arc::strong_count > 1`) are never evicted
+/// while in flight.
+pub struct LruHotCache {
+    eligible: Vec<bool>,
+    reads: Vec<AtomicU32>,
+    budget: u64,
+    min_hits: u32,
+    inner: std::sync::Mutex<LruInner>,
+    hits: AtomicU64,
+    misses: AtomicU64,
+    refused_budget: AtomicU64,
+}
+
+impl LruHotCache {
+    pub fn new(eligible: Vec<bool>, budget: u64, min_hits: u32) -> Self {
+        let n = eligible.len();
+        Self {
+            eligible,
+            reads: (0..n).map(|_| AtomicU32::new(0)).collect(),
+            budget,
+            min_hits: min_hits.max(MIN_HITS_FLOOR),
+            inner: std::sync::Mutex::new(LruInner {
+                tick: 0,
+                used: 0,
+                slots: std::collections::HashMap::new(),
+                evictions: 0,
+            }),
+            hits: AtomicU64::new(0),
+            misses: AtomicU64::new(0),
+            refused_budget: AtomicU64::new(0),
+        }
+    }
+
+    pub fn get(&self, idx: usize, mapped: &[u8]) -> Option<HotSlice> {
+        if !self.eligible.get(idx).copied().unwrap_or(false) || mapped.is_empty() {
+            return None;
+        }
+        {
+            let mut g = self.inner.lock().unwrap();
+            g.tick += 1;
+            let t = g.tick;
+            if let Some(slot) = g.slots.get_mut(&idx) {
+                slot.last_used = t;
+                self.hits.fetch_add(1, Ordering::Relaxed);
+                return Some(HotSlice {
+                    words: std::sync::Arc::clone(&slot.words),
+                    len: slot.len,
+                });
+            }
+        }
+        let reads = self.reads[idx].fetch_add(1, Ordering::Relaxed).saturating_add(1);
+        self.misses.fetch_add(1, Ordering::Relaxed);
+        if reads < self.min_hits {
+            return None;
+        }
+        let len = mapped.len();
+        let words_len = len.div_ceil(8);
+        let need = (words_len as u64).saturating_mul(8);
+        if need > self.budget || !crate::paging_guard::allow_optional_copy(need) {
+            self.refused_budget.fetch_add(1, Ordering::Relaxed);
+            return None;
+        }
+
+        let mut g = self.inner.lock().unwrap();
+        let t = g.tick + 1;
+        g.tick = t;
+        if let Some(slot) = g.slots.get_mut(&idx) {
+            slot.last_used = t;
+            return Some(HotSlice {
+                words: std::sync::Arc::clone(&slot.words),
+                len: slot.len,
+            });
+        }
+        // Evict LRU unpinned entries (`Arc::strong_count == 1`) until `need` fits.
+        while g.used.saturating_add(need) > self.budget {
+            let victim = g
+                .slots
+                .iter()
+                .filter(|(_, s)| std::sync::Arc::strong_count(&s.words) == 1)
+                .min_by_key(|(_, s)| s.last_used)
+                .map(|(&k, _)| k);
+            let Some(vk) = victim else {
+                self.refused_budget.fetch_add(1, Ordering::Relaxed);
+                return None;
+            };
+            if let Some(rem) = g.slots.remove(&vk) {
+                g.used = g.used.saturating_sub(rem.need);
+                g.evictions += 1;
+            }
+        }
+        let mut words = vec![0u64; words_len].into_boxed_slice();
+        words_as_bytes_mut(&mut words)[..len].copy_from_slice(mapped);
+        let arc = std::sync::Arc::new(words);
+        g.tick += 1;
+        let t = g.tick;
+        g.used += need;
+        g.slots.insert(
+            idx,
+            LruSlot {
+                words: std::sync::Arc::clone(&arc),
+                len,
+                need,
+                last_used: t,
+            },
+        );
+        Some(HotSlice { words: arc, len })
+    }
+
+    pub fn evictions(&self) -> u64 {
+        self.inner.lock().unwrap().evictions
+    }
+
+    pub fn is_cached(&self, idx: usize) -> bool {
+        self.inner.lock().unwrap().slots.contains_key(&idx)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,4 +430,38 @@ mod tests {
             Some((4096 << 30, DEFAULT_MIN_HITS))
         );
     }
+
+    #[test]
+    fn lru_hot_cache_evicts_unpinned_and_respects_active_handouts() {
+        // Budget fits 2 tensors of 16 bytes each (32 bytes).
+        let c = LruHotCache::new(vec![true, true, true], 32, 2);
+        let a = [1u8; 16];
+        let b = [2u8; 16];
+        let d = [3u8; 16];
+
+        // Warm up tensor 0 and tensor 1 (2 reads each -> both cached).
+        assert!(c.get(0, &a).is_none());
+        let h0 = c.get(0, &a).unwrap();
+        assert_eq!(&*h0, &a);
+        assert!(c.get(1, &b).is_none());
+        let h1 = c.get(1, &b).unwrap();
+        assert_eq!(&*h1, &b);
+
+        // While BOTH h0 and h1 are held in-flight, tensor 2 cannot evict either -> refused.
+        assert!(c.get(2, &d).is_none());
+        assert!(c.get(2, &d).is_none());
+        assert_eq!(c.evictions(), 0);
+
+        // Drop h0 (tensor 0 is now unpinned & LRU while h1 is pinned); tensor 2 evicts 0!
+        drop(h0);
+        let h2 = c.get(2, &d).unwrap();
+        assert_eq!(&*h2, &d);
+        assert_eq!(c.evictions(), 1);
+        assert!(!c.is_cached(0));
+        assert!(c.is_cached(1));
+        assert!(c.is_cached(2));
+        drop(h1);
+        drop(h2);
+    }
+
 }
