@@ -11640,10 +11640,17 @@ pub fn matvec_tensor_batch(
                     continue;
                 }
             }
-            // BSL-7 (Basalt plan): native Q4_K / Q6_K rows (`NEXUS_KQUANT_NATIVE=1`) are decoded once for up to 8
+            // BSL-7 (Basalt plan): native Q4_K / Q5_K / Q6_K rows (`NEXUS_KQUANT_NATIVE=1`) are decoded once for up to 8
             // items; every item gets the bits of the one-item kernel. `None` = no AVX2: per-item loop below.
-            if matches!(dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K) && xs.len() > 1 && k_multi_enabled() {
-                let kind = if dtype == NexusTensorDtype::Q4_K { "Q4_K" } else { "Q6_K" };
+            if matches!(dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K)
+                && xs.len() > 1
+                && k_multi_enabled()
+            {
+                let kind = match dtype {
+                    NexusTensorDtype::Q4_K => "Q4_K",
+                    NexusTensorDtype::Q5_K => "Q5_K",
+                    _ => "Q6_K",
+                };
                 for (xg, og) in xs
                     .chunks(nexus_ternary_kernels::kquant::MULTI_MAX)
                     .zip(outs_t.chunks_mut(nexus_ternary_kernels::kquant::MULTI_MAX))
