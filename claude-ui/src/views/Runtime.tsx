@@ -25,7 +25,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Select, SettingRow, Skeleton, Stat, Switch, Tabs, TextArea, fmtBytes, fmtNumber, type Tone, TableWrap } from "../components/ui";
-import { AutoMatrixPanel, RooflineBarSvg } from "../components/RuntimeStudioPanels";
+import { AutoMatrixPanel, AutoPlanPanel, RooflineBarSvg } from "../components/RuntimeStudioPanels";
 import { QuorumStudio, type QuorumDef } from "../components/QuorumStudio";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
@@ -485,6 +485,7 @@ function Overview() {
         )}
       </Card>
 
+      <AutoPlanPanel onApplied={cfg.refresh} />
       <AutoMatrixPanel onApplied={cfg.refresh} />
     </div>
   );

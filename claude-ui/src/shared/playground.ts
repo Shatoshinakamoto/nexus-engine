@@ -48,6 +48,7 @@ const SAMPLES: Partial<Record<string, Record<string, unknown>>> = {
   "runtime.sweepPeersRemove": { peer_id: "peer-1" },
   "runtime.safeguardsEvaluate": { safeguard_id: "pentesting_offensive_security", action_summary: "Verify local test harness on 127.0.0.1:8080", target_scope: "127.0.0.1/8", confirmed: false },
   "runtime.autoConfigure": { model_mode: "native_nexus", quality_tier: "high", model_size_b: 8 },
+  "runtime.autoPlan": { quality: 0.6, speed: 0.7, memory: 0.5 },
 };
 
 /**

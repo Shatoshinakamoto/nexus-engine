@@ -1233,6 +1233,28 @@ export function createMockBridge(): Bridge {
           matrix: rt.runtimeConfig.auto_matrix,
         });
       }
+      case "autoPlan":
+      case "autoPlanApply": {
+        const quality = Math.max(0, Math.min(1, Number(b.quality ?? 0.5)));
+        const speed = Math.max(0, Math.min(1, Number(b.speed ?? 0.5)));
+        const memory = Math.max(0, Math.min(1, Number(b.memory ?? 0.5)));
+        const apply = action === "autoPlanApply";
+        const threads = speed >= 0.5 ? 8 : 4;
+        const settings = [
+          { name: "NEXUS_MATVEC_THREADS", value: String(threads), reason: speed >= 0.5 ? "speed first: use physical cores" : "calmer: use the measured bandwidth knee" },
+          { name: "NEXUS_EXACT_TRANSPOSED_HSUM", value: null, reason: "kernel not timed in preview: engine default (1)" },
+          { name: "NEXUS_SPECULATIVE", value: null, reason: "decode efficiency not measured (give measured fit cards): drafting off until it is known to pay" },
+          { name: "NEXUS_RESIDENCY_BUDGET_MB", value: memory >= 0.5 ? "24576" : null, reason: memory >= 0.5 ? "share 60% of RAM; idle models unload first" : "memory below 0.5: no shared budget" },
+        ];
+        const applied_fields: string[] = [];
+        if (apply) {
+          rt.runtimeConfig.runtime_config.threads = threads;
+          rt.runtimeConfig.runtime_config.speculative_decoding = false;
+          applied_fields.push("threads", "speculative_decoding");
+        }
+        const env_lines = settings.map((s) => s.value ? `# ${s.reason}\n${s.name}=${s.value}` : `# ${s.name} left at default: ${s.reason}`).join("\n") + "\n";
+        return ok({ ok: true, applied: apply, persisted: apply, knobs: { quality, speed, memory }, settings, applied_fields, env_lines, runtime_config: rt.runtimeConfig.runtime_config, facts: { physical_cores: 8, logical_cpus: 16, knee_threads: 4, peak_mb_s: 45000, ram_total_bytes: 64 * 1024 * 1024 * 1024, kernel_pick: null, eta: null } });
+      }
       case "modelsConvert": {
         const outName = String(b.output_name ?? "converted-model").replace(/[^A-Za-z0-9._-]/g, "-");
         return ok({

@@ -183,6 +183,8 @@ export const RUNTIME_ACTIONS = [
   "safeguardsEvaluate",
   "autoConfigure",
   "autoConfigureApply",
+  "autoPlan",
+  "autoPlanApply",
   "modelsConvert",
   // Real N-model fuse job and job polling (mock audit MA-05).
   "modelsFuse",
@@ -380,6 +382,7 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "compositeCreate",
   "productionRecordCreate",
   "autoConfigureApply",
+  "autoPlanApply",
   "modelsConvert",
   "modelsFuse",
   "quorumsSave",

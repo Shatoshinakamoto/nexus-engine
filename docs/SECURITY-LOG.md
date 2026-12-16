@@ -1,3 +1,30 @@
+## 2026-12-16 — Auto switch maps only named safe fields and explains every choice (PRC-50, RTM-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (improper input validation), CWE-78 (OS command injection), NIST SI-10
+  (machine-readable information), NIST AC-3 (access control enforced at the apply gate)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`AutoPlanRequest`, `handle_v1_nexus_auto_plan`, the
+  `/v1/nexus/auto-plan` route, and `test_auto_plan_returns_reasons_and_applies_safe_fields`),
+  `crates/nexus-runtime/src/auto_plan.rs`, `crates/nexus-runtime/src/lib.rs` (`pub mod auto_plan`),
+  `claude-ui/src/bridge/*`, `claude-ui/src/shared/{endpoints,playground}.ts`, `claude-ui/src/components/RuntimeStudioPanels.tsx`,
+  `claude-ui/src/views/Runtime.tsx`
+- **What changed:** `/v1/nexus/auto-plan` computes a settings plan from the runtime's own hardware facts and the
+  caller's quality/speed/memory knobs and returns each setting with a reason. Preview does not mutate anything;
+  apply writes only the two safe mappings (`NEXUS_MATVEC_THREADS` → `cfg.threads`, `NEXUS_SPECULATIVE` →
+  `cfg.speculative_decoding`) and persists. Settings with no safe runtime mapping are reported but not applied.
+  `env_lines` is a list of `# comment` and `NAME=value` lines with allow-listed names/values, intended for the
+  operator to source by hand — never executed by the service.
+- **Why it is secure now:** the apply path is an explicit, named-field gate (no config is changed on preview, and
+  every write is allow-listed to two known fields), out-of-range knobs are refused before any effect, and the
+  emitted env block can never be shell-injected because names are `NAME`-shaped and values are digits or
+  allow-listed words (CWE-78). Settings that are not measured carry `None` with a reason rather than a guessed
+  value (fail-safe; `auto_plan::plan` is pure and deterministic). Accepted risk: applying a plan changes the
+  running engine's behavior (thread count / speculative decoding) without a rollback in the response — the operator
+  can reset via `/v1/nexus/runtime/config/reset`.
+- **Verification:** `HistoryTest/runs/2026-12-16_092637Z_runtime_2d7e1bd` (1 passed / 0 failed; preview leaves
+  config byte-identical, apply sets `threads` in 1..=512 and persists, `quality: 2.0` refused). Also
+  `cargo test -p nexus-runtime --lib` (full lib suite) previously green on this tree.
+
 ## 2026-12-14 — Kaggle Models search without downloads; one more browser host www.kaggle.com (NTI-123)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-494 (download without integrity check), CWE-601, CWE-400 considered

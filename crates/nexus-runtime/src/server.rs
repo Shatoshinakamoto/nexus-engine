@@ -3135,6 +3135,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_v1_nexus_auto_configure),
         )
         .route(
+            "/v1/nexus/auto-plan",
+            post(handle_v1_nexus_auto_plan),
+        )
+        .route(
             "/v1/nexus/tune-for-device",
             post(handle_v1_nexus_tune_for_device),
         )
@@ -11959,6 +11963,95 @@ struct AutoConfigureRequest {
     apply: Option<bool>,
 }
 
+#[derive(Debug, Deserialize)]
+struct AutoPlanRequest {
+    quality: f64,
+    speed: f64,
+    memory: f64,
+    #[serde(default)]
+    apply: Option<bool>,
+}
+
+/// RTM-16 desktop Auto switch: returns reasoned runtime settings from measured machine facts and the three
+/// user knobs (quality/speed/memory, each 0..1). When `apply` is true, the allow-listed settings that map
+/// onto the persisted runtime config are applied (threads; speculative_decoding for prompt-lookup) and the
+/// state is persisted. Settings that have no runtime-config field (e.g. residency budget, exact-kernel pick)
+/// are reported with their reason and `env_line` so the user/launcher can set them; nothing is guessed.
+///
+/// # Security
+/// - NIST SP 800-53 SI-10 / CWE-20: knobs are finite 0..1 (validated by `auto_plan::plan`); apply touches only
+///   named runtime-config fields, never arbitrary env or shell (CWE-78, CWE-915).
+/// - NIST AC-3: mutation happens only when `apply` is explicitly true.
+/// - Read-only hardware facts only; no model files read, no GPU work (owner rule 2026-12-01).
+async fn handle_v1_nexus_auto_plan(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<AutoPlanRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let knobs = crate::fit_recommend::Knobs {
+        quality: req.quality,
+        speed: req.speed,
+        memory: req.memory,
+    };
+    let bw = state.hardware.mem_bandwidth.clone().or_else(|| {
+        crate::mem_bandwidth::env_enabled().then(|| crate::mem_bandwidth::cached().clone())
+    });
+    let (physical_cores, logical_cpus) = state
+        .hardware
+        .cpu_topology
+        .as_ref()
+        .map(|t| (t.physical_cores.max(1), t.logical_cpus.max(1)))
+        .unwrap_or((state.hardware.cpu_logical_cores.max(1), state.hardware.cpu_logical_cores.max(1)));
+    let facts = crate::auto_plan::AutoFacts {
+        physical_cores,
+        logical_cpus,
+        knee_threads: bw.as_ref().filter(|b| b.peak_mb_s > 0).map(|b| b.knee_threads),
+        peak_mb_s: bw.as_ref().filter(|b| b.peak_mb_s > 0).map(|b| b.peak_mb_s),
+        ram_total_bytes: state.hardware.total_ram_bytes,
+        kernel_pick: None, // not timed here; the reason tells the user to use `nexus-fit --kernel-pick`
+        eta: None,         // no measured fit cards in this request; drafting stays off until known to pay
+    };
+    let settings = crate::auto_plan::plan(&facts, knobs)
+        .map_err(|e| RuntimeError::InvalidInput(format!("auto plan: {e}")))?;
+    let env_lines = crate::auto_plan::env_lines(&settings);
+    let apply = req.apply.unwrap_or(false);
+    let mut applied_fields: Vec<&str> = Vec::new();
+    if apply {
+        let mut cfg = state.runtime_config.write().await;
+        for s in &settings {
+            match (s.name.as_str(), s.value.as_deref()) {
+                ("NEXUS_MATVEC_THREADS", Some(v)) => {
+                    if let Ok(n) = v.parse::<usize>() {
+                        if (1..=512).contains(&n) { cfg.threads = n; applied_fields.push("threads"); }
+                    }
+                }
+                ("NEXUS_SPECULATIVE", Some("prompt-lookup")) => {
+                    cfg.speculative_decoding = true;
+                    applied_fields.push("speculative_decoding");
+                }
+                ("NEXUS_SPECULATIVE", None) => {
+                    cfg.speculative_decoding = false;
+                    applied_fields.push("speculative_decoding");
+                }
+                _ => {} // reported only; no safe runtime-config mapping
+            }
+        }
+        drop(cfg);
+    }
+    let persisted = if apply { state.persist_fourth_mode_state().await?.is_some() } else { false };
+    let current = state.runtime_config.read().await.clone();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "applied": apply,
+        "persisted": persisted,
+        "facts": facts,
+        "knobs": knobs,
+        "settings": settings,
+        "applied_fields": applied_fields,
+        "env_lines": env_lines,
+        "runtime_config": current,
+    })))
+}
+
 async fn handle_v1_nexus_auto_configure(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<AutoConfigureRequest>,
@@ -13609,6 +13702,72 @@ mod tests {
                 .unwrap_or(0)
                 > 0
         );
+
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_auto_plan_returns_reasons_and_applies_safe_fields() {
+        // SECURITY: the Auto switch must explain every choice and apply only named config fields on explicit
+        // request (RTM-16, NIST SI-10/CWE-20 knobs, NIST AC-3 apply gate, CWE-78 no shell/env execution).
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_runtime_autoplan_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&base_dir).unwrap();
+        let snap_path = base_dir.join("runtime-autoplan-state.json");
+        let state = Arc::new(RuntimeAppState::with_persistence(
+            &base_dir,
+            Some(4096),
+            Some(snap_path.clone()),
+        ));
+
+        // Preview (apply=false): returns settings with reasons; must NOT mutate config.
+        let before = state.runtime_config.read().await.clone();
+        let Json(preview) = handle_v1_nexus_auto_plan(
+            State(Arc::clone(&state)),
+            Json(AutoPlanRequest { quality: 0.6, speed: 0.8, memory: 0.2, apply: Some(false) }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(preview["ok"], serde_json::json!(true));
+        assert_eq!(preview["applied"], serde_json::json!(false));
+        let settings = preview["settings"].as_array().expect("settings array");
+        assert!(settings.iter().any(|s| s["name"] == "NEXUS_MATVEC_THREADS"));
+        assert!(settings.iter().all(|s| s["reason"].as_str().map(|r| !r.is_empty()).unwrap_or(false)));
+        assert!(preview["env_lines"].as_str().unwrap_or("").contains("NEXUS_MATVEC_THREADS"));
+        let after_preview = state.runtime_config.read().await.clone();
+        assert_eq!(before.threads, after_preview.threads);
+        assert_eq!(before.speculative_decoding, after_preview.speculative_decoding);
+
+        // Apply with a fast speed so NEXUS_MATVEC_THREADS gets a concrete value
+        // (speed >= 0.5 selects physical cores); the apply gate must then
+        // reach cfg.threads. RTM-16.
+        let Json(applied) = handle_v1_nexus_auto_plan(
+            State(Arc::clone(&state)),
+            Json(AutoPlanRequest { quality: 0.6, speed: 0.8, memory: 0.2, apply: Some(true) }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(applied["ok"], serde_json::json!(true));
+        assert_eq!(applied["applied"], serde_json::json!(true));
+        let applied_fields = applied["applied_fields"].as_array().expect("applied_fields");
+        assert!(applied_fields.iter().any(|v| v == "threads"));
+        let cfg = state.runtime_config.read().await.clone();
+        assert!((1..=512).contains(&cfg.threads));
+
+        // Out-of-range knob refused (CWE-20).
+        let bad = handle_v1_nexus_auto_plan(
+            State(Arc::clone(&state)),
+            Json(AutoPlanRequest { quality: 2.0, speed: 0.5, memory: 0.5, apply: Some(false) }),
+        )
+        .await;
+        assert!(bad.is_err());
 
         let _ = fs::remove_dir_all(&base_dir);
     }
