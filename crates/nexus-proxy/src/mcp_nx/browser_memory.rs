@@ -206,7 +206,8 @@ pub fn key_of(action: &Action, state: &PageState) -> Option<atlas::Action> {
             "open",
             format!("url:{}", &sha256_hex(page_url(u).as_bytes())[..24]),
         ),
-        Action::Extract | Action::Done(_) => return None,
+        Action::Extract => ("key", "extract".to_string()),
+        Action::Done(_) => return None,
     };
     let a = atlas::Action {
         kind: kind.into(),
@@ -249,6 +250,7 @@ pub fn replay_action(key: &atlas::Action, state: &PageState) -> Option<Action> {
         ("scroll", "down") => Some(Action::Scroll(true)),
         ("scroll", "up") => Some(Action::Scroll(false)),
         ("key", "back") => Some(Action::Back),
+        ("key", "extract") => Some(Action::Extract),
         ("key", t) if t.starts_with("tab:") => t[4..].parse().ok().map(Action::SwitchTab),
         ("open", t) if t.starts_with("url:") => {
             // The URL is only stored as a hash: replay only when the current page links to exactly that URL.
@@ -401,7 +403,22 @@ impl RouteMemory {
     /// route, or a first step that cannot be replayed).
     pub fn next_step(&self, from: &str, goal: &str, state: &PageState) -> Option<ReplayStep> {
         if from == goal {
-            return None;
+            let affordances = self.atlas.affordances(from).ok()?;
+            let extract_action = atlas::Action {
+                kind: "key".into(),
+                target: "extract".into(),
+            };
+            let extract = affordances.into_iter().find(|s| {
+                s.to == goal
+                    && s.action == extract_action
+                    && s.reliability >= atlas::DEFAULT_MIN_RELIABILITY
+            })?;
+            return Some(ReplayStep {
+                action: Action::Extract,
+                key: extract_action,
+                from: extract.from,
+                to: extract.to,
+            });
         }
         let route = self
             .atlas
@@ -535,7 +552,13 @@ mod tests {
         assert_eq!(replay_action(&t, &s), None);
         let n = key_of(&Action::Navigate("http://shop.test/contact".into()), &s).unwrap();
         assert!(!n.target.contains("contact"));
-        assert_eq!(key_of(&Action::Extract, &s), None);
+        assert_eq!(
+            key_of(&Action::Extract, &s),
+            Some(atlas::Action {
+                kind: "key".into(),
+                target: "extract".into()
+            })
+        );
         assert_eq!(key_of(&Action::Done("x".into()), &s), None);
     }
 
@@ -701,5 +724,18 @@ mod tests {
             assert!(RouteMemory::open(&link).is_err());
         }
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn nti133_route_memory_replays_same_page_extract() {
+        let mut mem = RouteMemory::memory().unwrap();
+        let st = page("https://example.org/pricing", vec![]);
+        let id = mem.state_id(&st).unwrap();
+        let key = key_of(&Action::Extract, &st).expect("extract key should be recorded");
+        mem.record(&id, &key, &id, true);
+        mem.remember("what is Plan A price?", Some(&st.url), &id).unwrap();
+        let goal = mem.goal("what is Plan A price?", Some(&st.url)).unwrap();
+        let step = mem.next_step(&id, &goal, &st).expect("same-page extract should replay");
+        assert!(matches!(step.action, Action::Extract));
     }
 }

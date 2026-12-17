@@ -1973,7 +1973,7 @@ pub fn run_task_with_memory(
                         mem.record(from, &step.key, &step.to, false);
                     }
                 }
-                if !ok || to.as_deref() != Some(step.to.as_str()) {
+                if !ok || to.as_deref() != Some(step.to.as_str()) || matches!(step.action, Action::Extract) {
                     replay_on = false;
                 }
                 run.report.replayed += 1;

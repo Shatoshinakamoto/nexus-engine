@@ -44,12 +44,12 @@ use crate::CatDbError;
 pub const MAX_PICKS: usize = 32;
 /// Most candidate passages read from the picked sources.
 pub const MAX_CANDIDATES: usize = 2000;
-/// Passages shown to the model.
-pub const SHOWN: usize = 4;
+/// Passages shown to the model (NTI-114: up to 6 passages within the same 6,000-char prompt budget).
+pub const SHOWN: usize = 6;
 /// Longest question (characters).
 pub const MAX_QUESTION: usize = 2000;
 /// Characters of each shown passage put into the prompt.
-pub const PASSAGE_CHARS: usize = 1500;
+pub const PASSAGE_CHARS: usize = 1000;
 /// Longest answer kept from the model (characters).
 pub const MAX_ANSWER_CHARS: usize = 4000;
 /// Share of a sentence's claim words a passage must hold to be cited (NTI-65: chosen in sample).
@@ -337,14 +337,18 @@ pub fn attribute(answer: &str, shown: &[ShownPassage], question: &str) -> Vec<An
     out
 }
 
-/// BM25 ranking of candidate passages for a query (k1 1.2, b 0.75, the NTI-65 study's settings).
+/// BM25 ranking of candidate passages for a query (k1 1.2, b 0.75; NTI-114: heading words count 3x more).
 fn bm25_top(cands: &[(i64, String, String, String)], query: &str, k: usize) -> Vec<usize> {
     let tfs: Vec<HashMap<String, usize>> = cands
         .iter()
         .map(|(_, _, _, text)| {
             let mut m = HashMap::new();
-            for w in words(text) {
-                *m.entry(w).or_insert(0) += 1;
+            for line in text.lines() {
+                let t = line.trim_start();
+                let weight = if t.starts_with('#') { 3 } else { 1 };
+                for w in words(t) {
+                    *m.entry(w).or_insert(0) += weight;
+                }
             }
             m
         })
@@ -833,4 +837,56 @@ mod tests {
         let chat = LoopbackChat::new("http://127.0.0.1:9", "m", 5).unwrap();
         assert_eq!(speak(&chat, "v", " ").unwrap_err().0, "empty_text");
     }
+
+    #[test]
+    fn nti114_heading_boost_six_passages_and_spoken_not_checked_note() {
+        assert_eq!(SHOWN, 6);
+        assert_eq!(PASSAGE_CHARS, 1000);
+        // Heading match outranks body-only mention.
+        let cands = vec![
+            (1, "docs".into(), "body.md".into(), "General notes about widgets and widgets and deployment.".into()),
+            (2, "docs".into(), "head.md".into(), "# Deployment Guide\nRun the binary.".into()),
+        ];
+        let top = bm25_top(&cands, "deployment", 2);
+        assert_eq!(top[0], 1);
+
+        let ans = NotebookAnswer {
+            question: OVERVIEW_QUESTION.into(),
+            refused: false,
+            sentences: vec![
+                AnswerSentence {
+                    text: "Pack estimates tokens.".into(),
+                    cite: Some("S1".into()),
+                    passage_id: Some(1),
+                },
+                AnswerSentence {
+                    text: "This extra claim has no citation.".into(),
+                    cite: None,
+                    passage_id: None,
+                },
+            ],
+            shown: Vec::new(),
+            model: "m".into(),
+        };
+        let spoken = overview_speech_text(&ans);
+        assert!(spoken.contains("Pack estimates tokens."));
+        assert!(spoken.contains("Not checked: This extra claim has no citation."));
+    }
+}
+
+/// NTI-114: formats a notebook overview for speech, prefixing uncited sentences with "Not checked:".
+pub fn overview_speech_text(ans: &NotebookAnswer) -> String {
+    let mut parts = Vec::new();
+    for s in &ans.sentences {
+        let t = s.text.trim();
+        if t.is_empty() {
+            continue;
+        }
+        if s.cite.is_some() {
+            parts.push(t.to_string());
+        } else {
+            parts.push(format!("Not checked: {t}"));
+        }
+    }
+    parts.join(" ").chars().take(MAX_SPEECH_CHARS).collect()
 }
