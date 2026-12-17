@@ -145,6 +145,7 @@ fn write_new(path: &Path, text: &str) -> Result<(), CatDbError> {
 }
 
 fn make_dir(path: &Path) -> Result<(), CatDbError> {
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut b = std::fs::DirBuilder::new();
     #[cfg(unix)]
     {

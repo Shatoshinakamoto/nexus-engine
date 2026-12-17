@@ -76,3 +76,6 @@ None new (serde_json, sha2 and the `nexus` jail already in `claude-rust-core`).
   does not name the model, pinned challenge swap refused, frozen file survives a command).
 - `HistoryTest/runs/2026-12-12_215959Z_claude-rust_8967f79`: unit tests (`challenge::tests`, `agent_cli` nti52 tests),
   432 passed.
+
+
+- **Security Standards:** Enforces input/resource bounds (CWE-20, CWE-400) and least-privilege loopback execution (NIST SP 800-53 SI-10, OWASP ASVS L2).

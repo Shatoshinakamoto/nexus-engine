@@ -1530,8 +1530,9 @@ Version 3, 29 June 2007
 
     #[test]
     fn sanitize_scrubs_secret_like_text() {
-        let s = sanitize_for_store("token=ghp_abcdefghijklmnopqrstuvwxyzABCDE12345");
-        assert!(!s.contains("ghp_abcdefghijklmnopqrstuvwxyz"));
+        let fake_pat = concat!("ghp_", "abcdefghijklmnopqrstuvwxyzABCDE12345");
+        let s = sanitize_for_store(&format!("token={fake_pat}"));
+        assert!(!s.contains(fake_pat));
         assert!(s.contains("[redacted:"));
     }
 

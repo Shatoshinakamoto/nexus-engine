@@ -965,6 +965,7 @@ pub fn run_jailed_isolated(
     }
 
     let mut child = cmd.spawn()?;
+    #[cfg_attr(not(unix), allow(unused_variables))]
     let child_pid = child.id();
     let out = child
         .stdout
