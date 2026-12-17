@@ -476,7 +476,7 @@ Delivered: unsigned installers with bundled services, fuses, SBOM and the releas
 
 Delivered: Missions with acceptance checks are done (`84c67bb`). Source: `docs/architecture/claude-desktop-redesign-plan.md:977`.
 
-- [ ] PRC-67 (BUILD) Sandboxed runs card stays off until a sandbox adapter exists (`Workflows.tsx`)
+- [x] PRC-67 (BUILD) Sandboxed runs card stays off until a sandbox adapter exists (`Workflows.tsx`) — added `sandboxed: bool` confinement to `WorkflowRequest` / `WorkflowResponse` in `crates/nexus-proxy/src/workflows.rs` and `routes/workflows.rs` (`allow_write=false`, `allow_destructive=false`, non-readonly steps paused) and enabled `Sandboxed runs` `<Switch>` in `claude-ui/src/views/Workflows.tsx`; `cargo test -p nexus-proxy --lib` (151/151 passed).
 
 ## redesign N2
 
