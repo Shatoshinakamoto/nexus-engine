@@ -44,6 +44,7 @@ pub async fn workflows_execute_handler(
 
 async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> WorkflowResponse {
     let workflow_run_id = next_workflow_run_id();
+    let sandboxed = req.sandboxed;
     let mut persistence_warnings: Vec<String> = Vec::new();
     let tuning = state.current_tuning().await;
     let session_id = req.session_id.unwrap_or_else(|| "wf-session".to_string());
@@ -61,6 +62,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 results,
                 error: Some(format!("Workflow paused on ambiguous step {idx}")),
                 persistence_warnings,
+                sandboxed,
             };
         }
 
@@ -83,6 +85,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                     "Step {idx} is not an exact registered Gateway tool ID"
                 )),
                 persistence_warnings,
+                sandboxed,
             };
         }
 
@@ -91,7 +94,9 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             .map(|registered| registered.id.as_str())
             .unwrap_or(tool_name);
         let side_effect_level = trusted_side_effect_level(policy_name, &state.store);
-        if !trusted_tool_grant(policy_name, &side_effect_level) && side_effect_level != "readonly" {
+        if (!trusted_tool_grant(policy_name, &side_effect_level) || sandboxed)
+            && side_effect_level != "readonly"
+        {
             return WorkflowResponse {
                 workflow_run_id,
                 status: "paused".to_string(),
@@ -99,10 +104,13 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 paused_at_step: Some(idx),
                 results,
                 error: Some(format!(
-                    "Workflow paused: server policy has not granted {} execution for {}",
-                    side_effect_level, policy_name
+                    "Workflow paused: {} policy has not granted {} execution for {}",
+                    if sandboxed { "sandbox" } else { "server" },
+                    side_effect_level,
+                    policy_name
                 )),
                 persistence_warnings,
+                sandboxed,
             };
         }
 
@@ -116,8 +124,8 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             idempotency_key: step.idempotency_key.clone(),
             server_version: step.server_version.clone(),
             approved: None,
-            allow_write: None,
-            allow_destructive: None,
+            allow_write: if sandboxed { Some(false) } else { None },
+            allow_destructive: if sandboxed { Some(false) } else { None },
             ttl: step.ttl,
             mock_output: None,
             simulate_failure: None,
@@ -188,6 +196,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 results,
                 error: Some(error),
                 persistence_warnings,
+                sandboxed,
             };
         }
         results.push(step_resp);
@@ -201,5 +210,6 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
         results,
         error: None,
         persistence_warnings,
+        sandboxed,
     }
 }

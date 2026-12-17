@@ -59,6 +59,9 @@ pub struct WorkflowRequest {
     pub approved: Option<bool>,
     pub allow_write: Option<bool>,
     pub allow_destructive: Option<bool>,
+    /// PRC-67: run workflow steps under sandbox confinement (`allow_write=false`, `allow_destructive=false`).
+    #[serde(default)]
+    pub sandboxed: bool,
 }
 
 /// Response returned by `POST /nexus/workflows/execute`.
@@ -74,6 +77,8 @@ pub struct WorkflowResponse {
     pub error: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub persistence_warnings: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sandboxed: bool,
 }
 
 /// Executes a declarative multi-step workflow using default tuning.
@@ -107,6 +112,7 @@ pub fn execute_workflow_pipeline_tuned(
     tuning: &crate::ProxyRuntimeTuning,
 ) -> WorkflowResponse {
     let workflow_run_id = next_workflow_run_id();
+    let sandboxed = req.sandboxed;
     let mut persistence_warnings: Vec<String> = Vec::new();
     let session_id = req
         .session_id
@@ -122,6 +128,7 @@ pub fn execute_workflow_pipeline_tuned(
             results: vec![],
             error: None,
             persistence_warnings,
+            sandboxed,
         };
     }
 
@@ -141,13 +148,14 @@ pub fn execute_workflow_pipeline_tuned(
                 results,
                 error: Some(format!("Workflow paused on ambiguous step {idx}")),
                 persistence_warnings,
+                sandboxed,
             };
         }
 
         // 2. Side-effect classification and grants are server-owned. Request-level
         // risk/approval fields are retained only for wire compatibility and ignored.
         let side_effect_level = trusted_side_effect_level(&step.tool_name, store);
-        if !trusted_tool_grant(&step.tool_name, &side_effect_level)
+        if (!trusted_tool_grant(&step.tool_name, &side_effect_level) || sandboxed)
             && side_effect_level != "readonly"
         {
             return WorkflowResponse {
@@ -157,10 +165,13 @@ pub fn execute_workflow_pipeline_tuned(
                 paused_at_step: Some(idx),
                 results,
                 error: Some(format!(
-                    "Workflow paused: server policy has not granted {} execution for {}",
-                    side_effect_level, step.tool_name
+                    "Workflow paused: {} policy has not granted {} execution for {}",
+                    if sandboxed { "sandbox" } else { "server" },
+                    side_effect_level,
+                    step.tool_name
                 )),
                 persistence_warnings,
+                sandboxed,
             };
         }
 
@@ -177,6 +188,7 @@ pub fn execute_workflow_pipeline_tuned(
                     results,
                     error: Some(format!("Schema validation failed at step {idx}: {e}")),
                     persistence_warnings,
+                    sandboxed,
                 };
             }
         }
@@ -197,6 +209,7 @@ pub fn execute_workflow_pipeline_tuned(
                     step.tool_name
                 )),
                 persistence_warnings,
+                sandboxed,
             };
         }
 
@@ -210,8 +223,8 @@ pub fn execute_workflow_pipeline_tuned(
             idempotency_key: step.idempotency_key.clone(),
             server_version: step.server_version.clone(),
             approved: None,
-            allow_write: None,
-            allow_destructive: None,
+            allow_write: if sandboxed { Some(false) } else { None },
+            allow_destructive: if sandboxed { Some(false) } else { None },
             ttl: step.ttl,
             mock_output: step.mock_output.clone(),
             simulate_failure: None,
@@ -262,6 +275,7 @@ pub fn execute_workflow_pipeline_tuned(
                 results,
                 error: Some(format!("Workflow step {idx} execution failed")),
                 persistence_warnings,
+                sandboxed,
             };
         }
 
@@ -276,5 +290,6 @@ pub fn execute_workflow_pipeline_tuned(
         results,
         error: None,
         persistence_warnings,
+        sandboxed,
     }
 }

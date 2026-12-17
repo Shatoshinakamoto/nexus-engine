@@ -682,12 +682,43 @@ mod tests {
             approved: None,
             allow_write: None,
             allow_destructive: None,
+            sandboxed: false,
         };
 
         let resp =
             execute_workflow_pipeline(req, &store, &airlock, &cache, &failure_memory, &verifier);
         assert_eq!(resp.status, "completed");
         assert_eq!(resp.completed_steps, 2);
+
+        // Sandboxed workflow succeeds on readonly steps and marks response.sandboxed = true
+        let sbx_req = WorkflowRequest {
+            session_id: Some("wf-sbx".to_string()),
+            steps: vec![WorkflowStep {
+                tool_name: "filesystem:list_dir".to_string(),
+                args: json!({ "path": "." }),
+                side_effect_level: Some("readonly".to_string()),
+                mock_output: None,
+                approved: None,
+                ambiguous: None,
+                idempotency_key: None,
+                server_version: None,
+                ttl: None,
+            }],
+            approved: None,
+            allow_write: None,
+            allow_destructive: None,
+            sandboxed: true,
+        };
+        let sbx_resp = execute_workflow_pipeline(
+            sbx_req,
+            &store,
+            &airlock,
+            &cache,
+            &failure_memory,
+            &verifier,
+        );
+        assert_eq!(sbx_resp.status, "completed");
+        assert!(sbx_resp.sandboxed);
 
         // Workflow pauses at unapproved destructive step
         let dest_req = WorkflowRequest {
@@ -719,6 +750,7 @@ mod tests {
             approved: Some(false),
             allow_write: None,
             allow_destructive: None,
+            sandboxed: false,
         };
 
         let dest_resp = execute_workflow_pipeline(
