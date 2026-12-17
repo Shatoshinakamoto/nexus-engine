@@ -478,7 +478,7 @@ function Compose({ models }: { models: LocalModel[] }) {
   };
 
   return (
-    <Card title="Compose .nxm v2.1 Bundle" subtitle="Bundle multi-modal components (backbone + projector / LoRA / tokenizer) with RFC 6962 Merkle roots">
+    <Card title="Bundle .nxm v2.1" subtitle="Bundle multi-modal components (backbone + projector / LoRA / tokenizer) with RFC 6962 Merkle roots">
       <div className="stack">
         <Field label="Container name" htmlFor="ws-cname"><Input id="ws-cname" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Segmented label="Payload mode" value={mode} onChange={setMode} options={[{ value: "linked", label: "Linked (zero copy)" }, { value: "packed", label: "Packed (single file)" }]} />
@@ -810,7 +810,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   const report = (job.result?.report ?? null) as Record<string, unknown> | null;
   const gate = (job.result?.gate ?? null) as { verdict?: string; reason?: string | null } | null;
   return (
-    <Card title="Train LoRA" subtitle="Teach a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
+    <Card title="Train LoRA" subtitle="Train a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
       {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to train.</Callout> : null}
       <div className="grid cols-2">
         <Field label="Model (.nexus)" hint={nexus.length ? "Models found in your model folders" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
@@ -1378,7 +1378,7 @@ export function ModelWorkshop() {
           { value: "train", label: "Train LoRA" },
           { value: "passive", label: "Passive training" },
           { value: "updates", label: "Updates (.nxu)" },
-          { value: "compose", label: "Compose .nxm v2.1" },
+          { value: "compose", label: "Bundle .nxm" },
           { value: "provenance", label: "Provenance & License" },
           { value: "limits", label: "Growth limits" },
           // SWP-C6: per-model retrieval (sweep) defaults, written into a new model file.

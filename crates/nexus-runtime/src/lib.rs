@@ -475,6 +475,8 @@ pub mod catdb_routes;
 pub mod catdb_snapshot_routes;
 /// DBA-9 & DBA-10: per-category LoRA adapters and research-cache learning as signed `.nxu` deltas.
 pub mod category_adapters;
+/// MBT-7 & MBT-8: post-Grow/Merge Heal job and teacher-to-student Distil job.
+pub mod heal_distil;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
 /// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).
