@@ -29,6 +29,7 @@ pub mod drive_health;
 pub mod energy;
 pub mod gpu_telemetry;
 pub mod iq_dequant;
+pub mod moe_engram_converter;
 pub mod hot_cache;
 pub mod integrity_watch;
 pub mod paging_guard;
