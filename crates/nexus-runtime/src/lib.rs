@@ -31,6 +31,7 @@ pub mod audio_produce;
 pub mod dynamic_slicing_and_tokens;
 pub mod inkling2_looped;
 pub mod rewind_fork_repair;
+pub mod uacl_opt_in;
 pub mod av;
 /// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.
 pub mod video_frames;

@@ -32,6 +32,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -107,6 +110,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
+
       # cargo-fuzz builds with sanitizer passes that need the nightly compiler.
       - name: Install Rust nightly
         uses: dtolnay/rust-toolchain@nightly
@@ -159,6 +165,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -282,6 +291,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -324,6 +336,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -358,6 +373,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -424,6 +442,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
 
       - name: Build runtime image
         run: docker build --pull -t nexus-engine:ci .
