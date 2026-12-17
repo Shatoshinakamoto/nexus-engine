@@ -157,7 +157,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 51] = [
+pub const PROXY_ACTIONS: [&str; 54] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -176,6 +176,9 @@ pub const PROXY_ACTIONS: [&str; 51] = [
     "airlockIngest",
     "graphGet",
     "packerPreview",
+    "decepticonStart",
+    "decepticonApprove",
+    "decepticonReport",
     "tags",
     "ps",
     "show",

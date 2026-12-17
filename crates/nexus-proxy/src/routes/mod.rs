@@ -13,6 +13,8 @@ pub mod chat;
 pub mod context_pack;
 /// SQLite-NX database routes under /v1/nexus/db (opt-in, NEXUS_SQLITE_NX=1).
 pub mod db;
+/// Opt-in native Rust Decepticon-parity security console routes under /v1/nexus/decepticon (NEXUS_DECEPTICON=1).
+pub mod decepticon;
 pub mod embed;
 pub mod health;
 pub mod inject;

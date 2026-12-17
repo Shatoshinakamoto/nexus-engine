@@ -665,6 +665,8 @@ pub fn build_router(state: AppState) -> Router {
         // Opt-in arm's-length ARTEX adapter under /v1/nexus/artex, only when NEXUS_ARTEX=1 (owner rule: opt-in,
         // off by default). It forwards to a developer-run ARTEX; it has its own management gate (Origin + token).
         .nest_service("/v1/nexus/artex", artex_service(artex_http))
+        // Opt-in native Rust Decepticon-parity security console under /v1/nexus/decepticon (NEXUS_DECEPTICON=1).
+        .nest_service("/v1/nexus/decepticon", decepticon_service())
         // Fourth mode Domain XIV quality layer: idempotency keys, dry run, signed receipts, tenant namespaces, budgets and
         // traces on every route above, only when the caller sends the matching request header (see xiv_layer.rs).
         .layer(middleware::from_fn_with_state(xiv_layer, crate::xiv_layer::layer_middleware))
@@ -808,6 +810,16 @@ fn artex_service(http: reqwest::Client) -> Router {
     } else {
         crate::routes::artex::off_router(
             "ARTEX adapter is off; start the proxy with NEXUS_ARTEX=1".into(),
+        )
+    }
+}
+
+fn decepticon_service() -> Router {
+    if crate::routes::decepticon::decepticon_enabled() {
+        crate::routes::decepticon::router()
+    } else {
+        crate::routes::decepticon::off_router(
+            "Decepticon security console is off; start the proxy with NEXUS_DECEPTICON=1".into(),
         )
     }
 }

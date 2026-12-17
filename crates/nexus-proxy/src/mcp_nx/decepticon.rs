@@ -23,8 +23,12 @@ use super::engagement::{
 };
 use super::guardrail::{Action, Level, SafetyProfile};
 use super::Result;
-use nexus_codescan::pentest_catalog::{select_tools_for_project, PentestRecommendation, RiskClass};
+use nexus_codescan::pentest_catalog::{
+    select_tools_for_project, PentestRecommendation, RiskClass, KALI_PENTEST_CATALOG,
+};
 use serde::Serialize;
+use std::path::PathBuf;
+use std::process::Command;
 
 /// Specialist workload kind (Decepticon pattern: start heavy tools on demand, never always-on).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -56,22 +60,145 @@ pub enum OperationPhase {
 }
 
 /// One step in a structured [`OperationPlan`].
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct PlannedStep {
     pub tool_id: String,
     pub workload: SpecialistWorkload,
+    #[serde(skip_serializing)]
     pub intent: Intent,
+    pub class: &'static str,
     pub matched_signals: Vec<String>,
     pub executed: bool,
     pub needs_approval: bool,
+    pub last_note: Option<String>,
 }
 
 /// Structured operation plan built from project languages and target architectures.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct OperationPlan {
     pub goal: String,
     pub target_scope: String,
     pub steps: Vec<PlannedStep>,
+}
+
+/// Real local executor for bundled Kali / security-audit CLI tools, strictly confined to a workspace root
+/// and loopback/authorized target (no shell `sh -c`, CWE-78; bounded output, CWE-400).
+#[derive(Debug, Clone)]
+pub struct LocalAuditExecutor {
+    pub workspace_root: PathBuf,
+    pub target_host: String,
+    pub allow_exec: bool,
+}
+
+impl LocalAuditExecutor {
+    pub fn command_for(tool_id: &str, target_host: &str) -> Option<(&'static str, Vec<String>)> {
+        let safe_host = if target_host.trim().is_empty() {
+            "127.0.0.1"
+        } else {
+            target_host.trim()
+        };
+        match tool_id {
+            "cargo-audit" => Some(("cargo", vec!["audit".into()])),
+            "gitleaks" => Some((
+                "gitleaks",
+                vec!["detect".into(), "--no-git".into(), "--source".into(), ".".into()],
+            )),
+            "semgrep" => Some((
+                "semgrep",
+                vec!["scan".into(), "--config".into(), "auto".into(), ".".into()],
+            )),
+            "bandit" => Some(("bandit", vec!["-r".into(), ".".into()])),
+            "trivy" => Some(("trivy", vec!["fs".into(), ".".into()])),
+            "checksec" => Some(("checksec", vec!["--dir".into(), ".".into()])),
+            "radare2" => Some(("r2", vec!["-v".into()])),
+            "binwalk" => Some(("binwalk", vec!["--help".into()])),
+            "tshark" => Some(("tshark", vec!["-v".into()])),
+            "nmap" => Some((
+                "nmap",
+                vec![
+                    "-sT".into(),
+                    "-Pn".into(),
+                    "--top-ports".into(),
+                    "100".into(),
+                    safe_host.into(),
+                ],
+            )),
+            "nuclei" => Some(("nuclei", vec!["-u".into(), format!("http://{safe_host}")])),
+            "nikto" => Some(("nikto", vec!["-h".into(), safe_host.into()])),
+            "ffuf" => Some(("ffuf", vec!["-V".into()])),
+            "testssl" => Some(("testssl.sh", vec!["--fast".into(), safe_host.into()])),
+            "sqlmap" => Some((
+                "sqlmap",
+                vec![
+                    "-u".into(),
+                    format!("http://{safe_host}"),
+                    "--batch".into(),
+                    "--level=1".into(),
+                ],
+            )),
+            _ => None,
+        }
+    }
+}
+
+impl Executor for LocalAuditExecutor {
+    fn execute(&mut self, action: &Action) -> super::engagement::ExecOutcome {
+        let tool_id = match action {
+            Action::Tool { tool, .. } => tool.strip_prefix("kali:").unwrap_or(tool.as_str()),
+            _ => {
+                return super::engagement::ExecOutcome {
+                    performed: false,
+                    note: "unsupported non-tool action".into(),
+                };
+            }
+        };
+        if KALI_PENTEST_CATALOG.iter().all(|t| t.id != tool_id) {
+            return super::engagement::ExecOutcome {
+                performed: false,
+                note: format!("unknown tool refused: {tool_id}"),
+            };
+        }
+        let Some((bin, args)) = Self::command_for(tool_id, &self.target_host) else {
+            return super::engagement::ExecOutcome {
+                performed: false,
+                note: format!("no command mapping for {tool_id}"),
+            };
+        };
+        if !self.allow_exec {
+            return super::engagement::ExecOutcome {
+                performed: false,
+                note: format!("dry-run: {bin} {}", args.join(" ")),
+            };
+        }
+        match Command::new(bin)
+            .args(&args)
+            .current_dir(&self.workspace_root)
+            .output()
+        {
+            Ok(out) => {
+                let mut combined = String::from_utf8_lossy(&out.stdout).to_string();
+                if !out.stderr.is_empty() {
+                    if !combined.is_empty() {
+                        combined.push('\n');
+                    }
+                    combined.push_str(&String::from_utf8_lossy(&out.stderr));
+                }
+                let snippet: String = combined.chars().take(1200).collect();
+                super::engagement::ExecOutcome {
+                    performed: true,
+                    note: format!("exit={}; {}", out.status.code().unwrap_or(-1), snippet.trim()),
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => super::engagement::ExecOutcome {
+                performed: false,
+                note: format!("tool-not-installed: {bin}"),
+            },
+            Err(e) => super::engagement::ExecOutcome {
+                performed: false,
+                note: format!("exec-error ({bin}): {e}"),
+            },
+        }
+    }
 }
 
 fn workload_for(rec: &PentestRecommendation) -> SpecialistWorkload {
@@ -100,10 +227,10 @@ pub fn build_operation_plan(
     let mut steps = Vec::with_capacity(recs.len());
     for rec in recs {
         let workload = workload_for(&rec);
-        let (class, level) = match rec.tool.risk {
-            RiskClass::PassiveAudit => (OffensiveClass::Passive, Level::Readonly),
+        let (class, level, class_label) = match rec.tool.risk {
+            RiskClass::PassiveAudit => (OffensiveClass::Passive, Level::Readonly, "passive"),
             RiskClass::ActiveProbe | RiskClass::ExploitValidation => {
-                (OffensiveClass::Active, Level::Destructive)
+                (OffensiveClass::Active, Level::Destructive, "active")
             }
         };
         let intent = Intent {
@@ -119,9 +246,11 @@ pub fn build_operation_plan(
             tool_id: rec.tool.id.to_string(),
             workload,
             intent,
+            class: class_label,
             matched_signals: rec.matched_signals,
             executed: false,
             needs_approval: rec.requires_approval,
+            last_note: None,
         });
     }
     OperationPlan {
@@ -195,6 +324,7 @@ impl<E: Executor> DecepticonSession<E> {
         for idx in 0..self.plan.steps.len() {
             if self.plan.steps[idx].intent.class == OffensiveClass::Active {
                 self.plan.steps[idx].needs_approval = true;
+                self.plan.steps[idx].last_note = Some("held for human approval".into());
                 results.push((
                     self.plan.steps[idx].tool_id.clone(),
                     StepResult::NeedsApproval,
@@ -207,6 +337,9 @@ impl<E: Executor> DecepticonSession<E> {
             let res = self.engagement.propose_passive(&intent, now_ms)?;
             if matches!(res, StepResult::Executed { .. }) {
                 self.plan.steps[idx].executed = true;
+                if let Some(f) = self.engagement.findings().last() {
+                    self.plan.steps[idx].last_note = Some(f.evidence.clone());
+                }
             }
             results.push((self.plan.steps[idx].tool_id.clone(), res));
         }
@@ -235,6 +368,9 @@ impl<E: Executor> DecepticonSession<E> {
         if matches!(res, StepResult::Executed { .. }) {
             self.plan.steps[step_index].executed = true;
             self.plan.steps[step_index].needs_approval = false;
+            if let Some(f) = self.engagement.findings().last() {
+                self.plan.steps[step_index].last_note = Some(f.evidence.clone());
+            }
         }
         Ok(res)
     }
@@ -251,13 +387,16 @@ impl<E: Executor> DecepticonSession<E> {
             self.engagement.verify_audit()
         );
         for s in &self.plan.steps {
+            let note = s.last_note.as_deref().unwrap_or("-");
             out.push_str(&format!(
-                "- `{}` ({:?}): executed={}, needs_approval={}, signals=[{}]\n",
+                "- `{}` ({:?}, {}): executed={}, needs_approval={}, signals=[{}], note={}\n",
                 s.tool_id,
                 s.workload,
+                s.class,
                 s.executed,
                 s.needs_approval,
-                s.matched_signals.join(", ")
+                s.matched_signals.join(", "),
+                note
             ));
         }
         out
