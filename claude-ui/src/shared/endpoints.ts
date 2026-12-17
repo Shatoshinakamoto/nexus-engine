@@ -658,6 +658,15 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   nxdbConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/config", body: nxdbConfigBody(b) }),
   nxdbList: () => ({ method: "GET", path: "/v1/nexus/nxdb/list" }),
   nxdbContext: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/context", body: pick(obj(b), ["store", "question"]) }),
+  // Ecosystem full-stack routes: strict documented-key projection (CWE-915).
+  uaclPolicyGet: () => ({ method: "GET", path: "/v1/nexus/uacl/policy" }),
+  uaclPolicySet: (b) => ({ method: "POST", path: "/v1/nexus/uacl/policy", body: pick(obj(b), ["opt_in_all", "reset", "grant_scopes", "revoke_scopes", "fine_grained"]) }),
+  decentralizedDiagnosticsGet: () => ({ method: "GET", path: "/v1/nexus/diagnostics/decentralized" }),
+  jarvisTurn: (b) => ({ method: "POST", path: "/v1/nexus/jarvis/turn", body: pick(obj(b), ["transcript", "screen_hash", "dy", "pinch_distance", "irreversible_action", "user_confirmed"]) }),
+  bandwidthFitGet: () => ({ method: "GET", path: "/v1/nexus/physics/bandwidth-fit" }),
+  privacyBrokerDraft: (b) => ({ method: "POST", path: "/v1/nexus/privacy/broker-draft", body: pick(obj(b), ["broker_id", "name", "privacy_email", "jurisdiction", "requester_name", "requester_location", "user_confirmed_send"]) }),
+  staffBotsList: () => ({ method: "GET", path: "/v1/nexus/staff/bots" }),
+  staffBotAction: (b) => ({ method: "POST", path: "/v1/nexus/staff/bots", body: pick(obj(b), ["action", "bot_id", "role", "provider_flavor", "tier", "task"]) }),
 };
 
 /**

@@ -323,6 +323,16 @@ export const RUNTIME_ACTIONS = [
   "nxdbConfigSet",
   "nxdbList",
   "nxdbContext",
+  // Ecosystem full-stack routes: UACL Master Gateway, decentralized diagnostics, JARVIS/OpenSky, bandwidth physics,
+  // privacy broker opt-out, and OpenBot/NuboBot isolated staff workstations.
+  "uaclPolicyGet",
+  "uaclPolicySet",
+  "decentralizedDiagnosticsGet",
+  "jarvisTurn",
+  "bandwidthFitGet",
+  "privacyBrokerDraft",
+  "staffBotsList",
+  "staffBotAction",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -435,6 +445,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "embodbConfigSet",
   // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
   "nxdbConfigSet",
+  // Ecosystem sensitive actions: UACL Master Gateway opt-in changes, CCPA/GDPR broker opt-out drafts, and spawning/delegating bot workstations.
+  "uaclPolicySet",
+  "privacyBrokerDraft",
+  "staffBotAction",
 ];
 
 /**

@@ -219,7 +219,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 154] = [
+pub const RUNTIME_ACTIONS: [&str; 162] = [
     "health",
     "models",
     "safeguardsGet",
@@ -397,6 +397,16 @@ pub const RUNTIME_ACTIONS: [&str; 154] = [
     "nxdbConfigSet",
     "nxdbList",
     "nxdbContext",
+    // Ecosystem full-stack routes: UACL Master Gateway, decentralized diagnostics, JARVIS/OpenSky, bandwidth physics,
+    // privacy broker opt-out, and OpenBot/NuboBot isolated staff workstations.
+    "uaclPolicyGet",
+    "uaclPolicySet",
+    "decentralizedDiagnosticsGet",
+    "jarvisTurn",
+    "bandwidthFitGet",
+    "privacyBrokerDraft",
+    "staffBotsList",
+    "staffBotAction",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -419,7 +429,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 58] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 61] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -496,6 +506,10 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 58] = [
     "embodbConfigSet",
     // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
     "nxdbConfigSet",
+    // Ecosystem sensitive actions: UACL Master Gateway opt-in, CCPA/GDPR broker opt-out drafts, and spawning/delegating bot workstations.
+    "uaclPolicySet",
+    "privacyBrokerDraft",
+    "staffBotAction",
 ];
 
 /// Named slots of the encrypted vault.

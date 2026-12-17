@@ -22,13 +22,14 @@ Date: 2026-12-17. Maps every Universal Domain (`D01..D12`) directly to real comp
 
 ## Security & Source-Code Audit Receipt (2026-12-17)
 
-- **Audited Production Modules**: 13 files (3,435 LOC)
+- **Audited Production Modules**: 21 files (5,499 LOC)
 - **Static Security Scan**: **0** hardcoded secrets (`CWE-798`), **0** unsafe shell/eval calls (`CWE-78`/`CWE-95`), **100%** verified unit/self-test coverage.
 
 | Module | LOC | SHA-256 (16) | Audit Status |
 |---|---:|---|---|
 | `crates/nexus-ollama/src/nfl_formats.rs` | 890 | `1b3aadbc3c71b2a9` | 0 secrets, 0 unsafe calls, tests verified |
 | `crates/nexus-ollama/src/iq_dequant.rs` | 120 | `a25079a212180bd8` | 0 secrets, 0 unsafe calls, tests verified |
+| `crates/nexus-ollama/src/moe_engram_converter.rs` | 641 | `235ce8690f998169` | 0 secrets, 0 unsafe calls, tests verified |
 | `crates/nexus-proxy/src/decepticon.rs` | 361 | `edad6873599357df` | 0 secrets, 0 unsafe calls, tests verified |
 | `crates/nexus-embodb/src/federation.rs` | 392 | `8ad095ebe2e29c61` | 0 secrets, 0 unsafe calls, tests verified |
 | `crates/nexus-runtime/src/speculative_branch.rs` | 191 | `f32a733e20ff0104` | 0 secrets, 0 unsafe calls, tests verified |
@@ -40,3 +41,10 @@ Date: 2026-12-17. Maps every Universal Domain (`D01..D12`) directly to real comp
 | `crates/nexus-runtime/src/uacl_opt_in.rs` | 136 | `2920b79d768880e8` | 0 secrets, 0 unsafe calls, tests verified |
 | `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` | 161 | `ab21c9a81b277bc7` | 0 secrets, 0 unsafe calls, tests verified |
 | `crates/nexus-runtime/src/polyglot_p2p_and_dreaming.rs` | 93 | `4510d2da876c56e7` | 0 secrets, 0 unsafe calls, tests verified |
+| `crates/nexus-runtime/src/jarvis_opensky_assistant.rs` | 179 | `53490c4e786738b2` | 0 secrets, 0 unsafe calls, tests verified |
+| `crates/nexus-runtime/src/colibri_northpole_scheduler.rs` | 120 | `7e1b54ef50bb1456` | 0 secrets, 0 unsafe calls, tests verified |
+| `crates/nexus-runtime/src/privacy_broker_optout.rs` | 111 | `a3daa4834931b823` | 0 secrets, 0 unsafe calls, tests verified |
+| `crates/nexus-runtime/src/openbot_nubobot_staff.rs` | 91 | `9937057643afb962` | 0 secrets, 0 unsafe calls, tests verified |
+| `crates/nexus-runtime/src/bandwidth_vs_capacity_physics.rs` | 89 | `60f78faf2650c346` | 0 secrets, 0 unsafe calls, tests verified |
+| `crates/nexus-runtime/src/northpole_colibri_v2.rs` | 102 | `50733283b639477f` | 0 secrets, 0 unsafe calls, tests verified |
+| `crates/nexus-runtime/src/fullstack_ecosystem_routes.rs` | 731 | `7f784dedaa10875c` | 0 secrets, 0 unsafe calls, tests verified |

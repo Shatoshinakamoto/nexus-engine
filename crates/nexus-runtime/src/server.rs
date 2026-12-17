@@ -1480,6 +1480,12 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/catdb/",
     // SECURITY: NXDB config registers store folders and switches chat context on (NXDB-39, CWE-306).
     "/v1/nexus/nxdb/",
+    // SECURITY: UACL Master Gateway opt-in, JARVIS turns, privacy broker drafts, and OpenBot staff
+    // change persisted consent/assistant/workstation state (CWE-306).
+    "/v1/nexus/uacl/",
+    "/v1/nexus/jarvis/",
+    "/v1/nexus/privacy/",
+    "/v1/nexus/staff/",
     // SECURITY: embodied database config and tool calls change plans, skills and app maps (EMB-13, CWE-306).
     "/v1/nexus/embodb/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
@@ -3224,6 +3230,34 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/isolation",
             get(crate::unx_routes::handle_v1_nexus_isolation),
+        )
+        // Full-stack ecosystem routes: UACL Master Gateway opt-in, decentralized public diagnostics,
+        // JARVIS/OpenSky turns, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
+        .route(
+            "/v1/nexus/uacl/policy",
+            get(crate::fullstack_ecosystem_routes::handle_uacl_policy_get)
+                .post(crate::fullstack_ecosystem_routes::handle_uacl_policy_post),
+        )
+        .route(
+            "/v1/nexus/diagnostics/decentralized",
+            get(crate::fullstack_ecosystem_routes::handle_decentralized_diagnostics_get),
+        )
+        .route(
+            "/v1/nexus/jarvis/turn",
+            post(crate::fullstack_ecosystem_routes::handle_jarvis_turn_post),
+        )
+        .route(
+            "/v1/nexus/physics/bandwidth-fit",
+            get(crate::fullstack_ecosystem_routes::handle_physics_bandwidth_fit_get),
+        )
+        .route(
+            "/v1/nexus/privacy/broker-draft",
+            post(crate::fullstack_ecosystem_routes::handle_privacy_broker_draft_post),
+        )
+        .route(
+            "/v1/nexus/staff/bots",
+            get(crate::fullstack_ecosystem_routes::handle_staff_bots_get)
+                .post(crate::fullstack_ecosystem_routes::handle_staff_bots_post),
         )
         // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))

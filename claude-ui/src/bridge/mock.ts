@@ -839,6 +839,19 @@ export function createMockBridge(): Bridge {
       case "nxdbConfigSet":
       case "nxdbContext":
         return { ok: false, error: "NXDB stores are read by the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
+      case "uaclPolicyGet":
+        return ok({ granted_scopes: [], fine_grained: {}, warnings: [], available_scopes: [] });
+      case "decentralizedDiagnosticsGet":
+        return { ok: false, error: "Decentralized diagnostics opt-in is off in browser preview.", status: 404, code: "E_UPSTREAM" };
+      case "bandwidthFitGet":
+        return ok({ measured_local_ram_gb_s: 0, hot_gb: 3.5, warm_gb: 4.5, cold_gb: 0.05, batch_users: 1, predicted_single_stream_tok_per_sec: 0, predicted_northpole_batched_tok_per_sec: 0 });
+      case "staffBotsList":
+        return ok({ bots: {} });
+      case "uaclPolicySet":
+      case "jarvisTurn":
+      case "privacyBrokerDraft":
+      case "staffBotAction":
+        return { ok: false, error: "Ecosystem actions run in the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "embodbConfigSet":
         return { ok: false, error: "Embodied memory runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "sitesList":

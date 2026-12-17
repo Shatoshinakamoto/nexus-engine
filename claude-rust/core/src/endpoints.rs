@@ -796,6 +796,26 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "nxdbContext" => {
             EndpointCall::post("/v1/nexus/nxdb/context", Value::Object(pick_keys(&o, &["store", "question"])))
         }
+        "uaclPolicyGet" => EndpointCall::get("/v1/nexus/uacl/policy"),
+        "uaclPolicySet" => EndpointCall::post(
+            "/v1/nexus/uacl/policy",
+            Value::Object(pick_keys(&o, &["opt_in_all", "reset", "grant_scopes", "revoke_scopes", "fine_grained"])),
+        ),
+        "decentralizedDiagnosticsGet" => EndpointCall::get("/v1/nexus/diagnostics/decentralized"),
+        "jarvisTurn" => EndpointCall::post(
+            "/v1/nexus/jarvis/turn",
+            Value::Object(pick_keys(&o, &["transcript", "screen_hash", "dy", "pinch_distance", "irreversible_action", "user_confirmed"])),
+        ),
+        "bandwidthFitGet" => EndpointCall::get("/v1/nexus/physics/bandwidth-fit"),
+        "privacyBrokerDraft" => EndpointCall::post(
+            "/v1/nexus/privacy/broker-draft",
+            Value::Object(pick_keys(&o, &["broker_id", "name", "privacy_email", "jurisdiction", "requester_name", "requester_location", "user_confirmed_send"])),
+        ),
+        "staffBotsList" => EndpointCall::get("/v1/nexus/staff/bots"),
+        "staffBotAction" => EndpointCall::post(
+            "/v1/nexus/staff/bots",
+            Value::Object(pick_keys(&o, &["action", "bot_id", "role", "provider_flavor", "tier", "task"])),
+        ),
         "sitesList" => EndpointCall::get("/v1/nexus/catdb/sites"),
         "sitesSettingsSet" => EndpointCall::post(
             "/v1/nexus/catdb/sites/settings",
