@@ -31,16 +31,16 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -234,6 +234,10 @@
 <td>Embodied intelligence database brainstorm and plan (<code>EMB-*</code>, 2026-12-09): one database per faculty (eyes, hands, voice, craft, working memory), today's agent limits, old unfinished AI ideas now possible, MCP/dev-environment impact.</td>
 </tr>
 <tr>
+<td><a href="../roadmap/native-tools-integration-plan.html"><code>docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md</code></a></td>
+<td>Native tools and integrations plan (<code>NTI-*</code>, 2026-12-12): which listed tools (MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini, ~150 video links) NEXUS builds natively, studies first, supports or skips; verified links, licences and claims.</td>
+</tr>
+<tr>
 <td><a href="../roadmap/db-self-learning-plan.html"><code>docs/roadmap/DB-SELF-LEARNING-PLAN.md</code></a></td>
 <td>Self-learning database plan (<code>LRN-*</code>, 2026-12-09): learn from tool/test failures, verify fixes, summarize and clear stored errors, brainstorm of developer-facing database features.</td>
 </tr>
@@ -248,6 +252,42 @@
 <tr>
 <td><a href="../research/selective-retrieval-plan.html"><code>docs/research/selective-retrieval-plan.md</code></a></td>
 <td>Cited forward plan for smarter selective retrieval: BM25, HyDE, ColBERT, Mamba, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading; experiments EXP-SWP-01..06.</td>
+</tr>
+<tr>
+<td><a href="../research/nti3-compression-study.html"><code>docs/research/nti3-compression-study.md</code></a></td>
+<td>NTI-3 study (2026-12-12): LLMLingua-2 context compression at 2x/4x on HotpotQA and long-article SQuAD with Qwen2.5-1.5B on the native runtime; long documents lose 30-43 F1 points, so the native compressor (NTI-4) is not built.</td>
+</tr>
+<tr>
+<td><a href="../research/nti80-review-panel-study.html"><code>docs/research/nti80-review-panel-study.md</code></a></td>
+<td>NTI-80 study (2026-12-13): three-pass review panel vs one read on 40 planted HumanEval bugs + 40 controls with Qwen2.5-Coder 1.5B and 7B on the native runtime; the 1.5B flags every control, the panel never gains 10 points, so the Develop Review action is not built.</td>
+</tr>
+<tr>
+<td><a href="../research/nti6-codegraph-study.html"><code>docs/research/nti6-codegraph-study.md</code></a></td>
+<td>NTI-6 study (2026-12-13): tokens per solved code-navigation question for grep/read, EMB-3, TokenSave and Serena; <code>code_callers</code> and a compact outline were built, EMB-3 now near Serena.</td>
+</tr>
+<tr>
+<td><a href="../research/nti7-say-less-study.html"><code>docs/research/nti7-say-less-study.md</code></a></td>
+<td>NTI-7 study (2026-12-13): a &quot;say less&quot; system line on Qwen2.5-Coder-1.5B, LCB v6 easy 40: only 4.4% fewer output tokens, but pass@1 15% → 25% because placeholder echoes vanish (row NTI-111).</td>
+</tr>
+<tr>
+<td><a href="../research/nti9-tool-pruning-study.html"><code>docs/research/nti9-tool-pruning-study.md</code></a></td>
+<td>NTI-9 study (2026-12-13): pruning unused tools cuts an agent loop's tokens 45%; micro-skill and redirect untested because the 1.5B model never calls tools; 7B re-run on the PC.</td>
+</tr>
+<tr>
+<td><a href="../research/nti62-cli-workers.html"><code>docs/research/nti62-cli-workers.md</code></a></td>
+<td>NTI-62 (2026-12-13): design for external coding CLIs as coordinator workers (agent spec, counting relay, coordinator checks) and an Aider 0.86.2 run on 10 LCB problems.</td>
+</tr>
+<tr>
+<td><a href="../research/nti76-role-routing-study.html"><code>docs/research/nti76-role-routing-study.md</code></a></td>
+<td>NTI-76 study (2026-12-12): 184-task held-out set from an independent author; lexical and Phi-4-mini pickers all below the 80% top-1 gate, so role picks stay suggestions.</td>
+</tr>
+<tr>
+<td><a href="../research/nti-items/readme.html"><code>docs/research/nti-items/README.md</code></a></td>
+<td>One-tool-at-a-time reviews for the native tools plan (2026-12-12 onward): screen-by-screen breakdowns, source reads, decisions and new <code>NTI</code> rows (01: LM Studio and Bionic; 02: fast-anything).</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/data/nti-repo-list.txt" rel="noopener noreferrer" class="src-link"><code>docs/research/data/nti-repo-list.txt</code></a></td>
+<td>NTI-0 input (2026-12-12): the 158 GitHub repositories from the owner's tool list, checked by <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/research/nti_link_check.py" rel="noopener noreferrer" class="src-link"><code>scripts/research/nti_link_check.py</code></a> (<code>git ls-remote</code>, no credentials).</td>
 </tr>
 <tr>
 <td><a href="../research/arena-ideas-catalog.html"><code>docs/research/arena-ideas-catalog.md</code></a></td>
@@ -288,6 +328,46 @@
 <tr>
 <td><a href="../roadmap/latency-plan.html"><code>docs/roadmap/LATENCY-PLAN.md</code></a></td>
 <td>Latency audit plan (<code>LAT-*</code>, 2026-12-06): measured starting point, decisions, done fast paths and the ranked backlog (runtime, server, desktop)</td>
+</tr>
+<tr>
+<td><a href="../roadmap/basalt-optimizations-plan.html"><code>docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md</code></a></td>
+<td>Basalt speed plan (<code>BSL-0</code>..<code>BSL-20</code>, 2026-12-12, plan only): licence (MIT) and reuse rules, Basalt core techniques mapped to NEXUS files, benchmark-gated rollout (LiveCodeBench token identity + tokens/s), PC checks, upstream tracking.</td>
+</tr>
+<tr>
+<td><a href="../features/building-from-existing-models.html"><code>docs/features/building-from-existing-models.md</code></a></td>
+<td>Canonical glossary and lane map for NEXUS model-building verbs (<code>MBT-11</code>: Convert, Merge, Grow, Bundle <code>.nxm</code>, Train, Distil, Self-train, Combine updates, Passive).</td>
+</tr>
+<tr>
+<td><a href="../features/chat-template-fidelity.html"><code>docs/features/chat-template-fidelity.md</code></a></td>
+<td>Chat-template rendering fidelity and bounded template verification.</td>
+</tr>
+<tr>
+<td><a href="../features/lean-checker.html"><code>docs/features/lean-checker.md</code></a></td>
+<td>Local Lean theorem-prover verification sandbox integration.</td>
+</tr>
+<tr>
+<td><a href="../features/nexus-challenge.html"><code>docs/features/nexus-challenge.md</code></a></td>
+<td>Local coding/reasoning challenge evaluation harness.</td>
+</tr>
+<tr>
+<td><a href="../features/nexus-run-code.html"><code>docs/features/nexus-run-code.md</code></a></td>
+<td>Confined local code execution runner.</td>
+</tr>
+<tr>
+<td><a href="../features/nexus-schedule.html"><code>docs/features/nexus-schedule.md</code></a></td>
+<td>Scheduled local prompts and maintenance tasks.</td>
+</tr>
+<tr>
+<td><a href="../features/nexus-usage.html"><code>docs/features/nexus-usage.md</code></a></td>
+<td>Local token and cost usage ledger view (<code>NTI-20</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/rea-developer-tool.html"><code>docs/features/rea-developer-tool.md</code></a></td>
+<td>Arm's-length REA developer MCP tool guide (<code>NTI-16</code>).</td>
+</tr>
+<tr>
+<td><a href="../roadmap/model-building-terms-plan.html"><code>docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md</code></a></td>
+<td>Names for building models from other models (<code>MBT-*</code>, 2026-12-13, plan only): what merge, fuse, grow, bundle and the training features really do, where the names overlap, the recommended Build / Train scheme with aliases, and what the database LLM needs.</td>
 </tr>
 <tr>
 <td><a href="../roadmap/latency-ideas.html"><code>docs/roadmap/LATENCY-IDEAS.md</code></a></td>
@@ -398,6 +478,10 @@
 <td><code>nexus-mirage</code>: Mirage vision (objects + OCR) with the native engine, the official Cactus engine, or both; <code>.nxm</code> input, <code>verify-cact</code>, flags, env, exit codes.</td>
 </tr>
 <tr>
+<td><a href="../configuration/cargo-config.html"><code>docs/configuration/cargo-config.md</code></a></td>
+<td>Workspace <code>.cargo/config.toml</code>: <code>RUST_MIN_STACK</code> for rustc (fixes the Windows candle-transformers rustc crash).</td>
+</tr>
+<tr>
 <td><a href="../roadmap/alternative-runtimes-plan.html"><code>docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md</code></a></td>
 <td>Alternative language runtimes beside the Rust engine (<code>ALR-0</code>..<code>ALR-12</code>, 2026-12-02, <strong>deferred by the owner</strong> in favour of Rust options): engine protocol, Python and ONNX Runtime engines, C ABI kernel plugins, cross-engine benchmarks; the Rust desktop app stays.</td>
 </tr>
@@ -482,6 +566,18 @@
 <td>Fourth mode Domain XIV 2026-12-08: opt-in quality layer (idempotency, dry run, signed receipts, tenant namespaces, budgets, traces) and convert/harvest/graft routes.</td>
 </tr>
 <tr>
+<td><a href="../features/fourth-mode-xiv-pin-linearize.html"><code>docs/features/fourth-mode-xiv-pin-linearize.md</code></a></td>
+<td>Fourth mode Domain XIV 2026-12-12: grid endpoints 3 (<code>slices/pin</code>, DRAM pinning of Micro-Cell clusters) and 39 (<code>convert/linearize-ssm</code>, attention to O(1)-state SSM distillation).</td>
+</tr>
+<tr>
+<td><a href="../features/fourth-mode-xiv-api-shape.html"><code>docs/features/fourth-mode-xiv-api-shape.md</code></a></td>
+<td>Fourth mode Domain XIV 2026-12-12: columns 1 (JSON-Schema validation + OpenAPI 3.1), 13 (SSE progress + multiplexed WebSocket), 23 (OpenAI / Ollama / MCP compatibility).</td>
+</tr>
+<tr>
+<td><a href="../features/fourth-mode-xiv-engine-qualities.html"><code>docs/features/fourth-mode-xiv-engine-qualities.md</code></a></td>
+<td>Fourth mode Domain XIV 2026-12-12: engine quality columns 6/8/14/16/17/19 (NEXUS-Wire shared memory, savepoint + cognitive_revert, cell attribution footer, proprioception backpressure, deterministic lock, canary pre-commit gate).</td>
+</tr>
+<tr>
 <td><a href="../features/sleep-cycle-dreaming.html"><code>docs/features/sleep-cycle-dreaming.md</code></a></td>
 <td>Fourth mode CAP-410 (2026-12-08): authorized idle-time replay, counterfactual variants, seccomp-sandboxed verifier child, 1.58-bit .nxdelta consolidation.</td>
 </tr>
@@ -496,6 +592,42 @@
 <tr>
 <td><a href="../features/telemetry-stream.html"><code>docs/features/telemetry-stream.md</code></a></td>
 <td>Shared fourth mode telemetry quality (2026-12-08): 60 Hz-limited progress/metric events over <code>GET /v1/nexus/telemetry/stream</code> (management SSE).</td>
+</tr>
+<tr>
+<td><a href="../commands/decide.html"><code>docs/commands/decide.md</code></a></td>
+<td><code>nexus-runtime decide</code> (2026-12-12, NXDB-27): choice / score / yes-no probabilities from one prefill; every flag, items file, output, exit codes</td>
+</tr>
+<tr>
+<td><a href="../features/decision-primitives.html"><code>docs/features/decision-primitives.md</code></a></td>
+<td>Decision primitives (NXDB-27): label and sequence modes, security controls, limits, measured accuracy/calibration/speed vs generation</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-runtime-guard.html"><code>docs/commands/nexus-runtime-guard.md</code></a></td>
+<td><code>nexus-runtime guard</code> (2026-12-12, NXDB-9c): Qwen3Guard-Gen verdicts (labels, categories, refusal, <code>qwen3guard/*</code> scores); every flag, output fields, exit codes</td>
+</tr>
+<tr>
+<td><a href="../commands/nti33-shelf-build.html"><code>docs/commands/nti33-shelf-build.md</code></a></td>
+<td><code>scripts/research/nti33_shelf_build.py</code> (NTI-33): rebuilds the curated model shelf from the Hub at pinned commits and prints the digest the shell pins.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-get.html"><code>docs/commands/nexus-get.md</code></a></td>
+<td><code>nexus get</code> (NTI-129): search and download a model from any supported source into the NEXUS library, same checks as Discover.</td>
+</tr>
+<tr>
+<td><a href="../commands/nti128-import-gate.html"><code>docs/commands/nti128-import-gate.md</code></a></td>
+<td><code>scripts/research/nti128_import_gate.py</code> (NTI-128): imports a real GGUF three ways and checks nexus-runtime lists and loads it.</td>
+</tr>
+<tr>
+<td><a href="../commands/nti124-localai-collection.html"><code>docs/commands/nti124-localai-collection.md</code></a></td>
+<td><code>scripts/research/nti124_localai_collection.py</code> (NTI-124): builds the offline LocalAI gallery collection, every file cross-checked against Hugging Face, and prints its pinned digest.</td>
+</tr>
+<tr>
+<td><a href="../features/native-guard-model.html"><code>docs/features/native-guard-model.md</code></a></td>
+<td>Native guard model (NXDB-9c): Qwen3Guard template rebuilt and checked, label probabilities from one prefill, head reuse, security controls, limits</td>
+</tr>
+<tr>
+<td><a href="../features/prefix-disk-cache.html"><code>docs/features/prefix-disk-cache.md</code></a></td>
+<td>Prompt-prefix KV kept on disk across restarts (NXDB-32, opt-in <code>NEXUS_PREFIX_DISK_DIR</code>): admission, file format, integrity checks (hash + first-page recompute), limits, measured restart gain</td>
 </tr>
 <tr>
 <td><a href="../commands/telemetry-tail.html"><code>docs/commands/telemetry-tail.md</code></a></td>
@@ -534,6 +666,10 @@
 <td>Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 10,662 / 16,860 CAP ids verified.</td>
 </tr>
 <tr>
+<td><a href="../features/fourth-mode-pcie-lan-swarm.html"><code>docs/features/fourth-mode-pcie-lan-swarm.md</code></a></td>
+<td>Fourth mode (2026-12-12): PCIe congestion valve + host fallback, NUMA/iGPU/dGPU/NPU placement, waterfall cache topic, parallel LAN swarm sweeping with Merkle-CRDT merge (GPU parts run on scripted stand-ins)</td>
+</tr>
+<tr>
 <td><a href="../features/fourth-mode-hw-primitives.html"><code>docs/features/fourth-mode-hw-primitives.md</code></a></td>
 <td>Fourth mode hardware primitives (2026-12-08): <code>nexus-fm-sys</code> (O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors), dual-hash Merkle, .nxwarm, governor, wear guard, AES-XTS; remaining Domain I-II core and grid rows.</td>
 </tr>
@@ -558,12 +694,20 @@
 <td>Fourth mode Domain XI deep grid CAP-11861..12860 (2026-12-08): five engines, independent verifiers, 960 ids.</td>
 </tr>
 <tr>
+<td><a href="../features/fourth-mode-gpu-column.html"><code>docs/features/fourth-mode-gpu-column.md</code></a></td>
+<td>Fourth mode deep-grid column 16 (GPU host-visible co-execution, 2026-12-12): shared module, PC-only #[ignore]d cells.</td>
+</tr>
+<tr>
 <td><a href="../features/fourth-mode-typed-output-provenance.html"><code>docs/features/fourth-mode-typed-output-provenance.md</code></a></td>
 <td>Fourth mode Domains IX–X (2026-12-07): compute traps, COPY_SPAN gate, signed proof receipts, provenance ledgers, custom trap + verification oracle routes (CAP-542/548), binary-frame / gate / lineage / canary profiles.</td>
 </tr>
 <tr>
 <td><a href="../features/zk-audit-disclosure.html"><code>docs/features/zk-audit-disclosure.md</code></a></td>
 <td>Fourth mode CAP-396 (2026-12-08): Groth16 / BLS12-381 proof that a CWE pattern check passed or failed on a file with a public SHA-256, without the file (<code>crates/nexus-zk-audit</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/fourth-mode-gpu-texture-tensor.html"><code>docs/features/fourth-mode-gpu-texture-tensor.md</code></a></td>
+<td>Fourth mode Domain XII GPU texture-to-tensor + SEG 6 patch projection (2026-12-12): opt-in gpu_safety module, CAP-470, XII topic 7, deep topic 4; ticks after the PC run.</td>
 </tr>
 <tr>
 <td><a href="../features/fourth-mode-world-state-and-software-agents.html"><code>docs/features/fourth-mode-world-state-and-software-agents.md</code></a></td>
@@ -584,6 +728,10 @@
 <tr>
 <td><a href="../features/nexus-p2p-core.html"><code>docs/features/nexus-p2p-core.md</code></a></td>
 <td>Shared P2P-AI desktop core (<code>crates/nexus-p2p-core</code>, recorded copy with SHA-256 provenance) and the owner-local <code>/v1/nexus/p2p/control</code> routes (options list, setup arguments, join-file check; off by default).</td>
+</tr>
+<tr>
+<td><a href="../features/p2p-ai-network-workspace.html"><code>docs/features/p2p-ai-network-workspace.md</code></a></td>
+<td>NEXUS Desktop &quot;P2P-AI Network&quot; workspace: role switch (node/both/gateway), 15 pages (all built), palette and status pill; decisions X3 and X5 (2026-12-12).</td>
 </tr>
 <tr>
 <td><a href="../features/peer-swarm.html"><code>docs/features/peer-swarm.md</code></a></td>
@@ -620,6 +768,10 @@
 <tr>
 <td><a href="../commands/ogec-sd-decode-check.html"><code>docs/commands/ogec-sd-decode-check.md</code></a></td>
 <td><code>scripts/real/ogec_sd_decode_check.sh</code>: checks SD-Turbo gives the same PNG with candle's and NEXUS's banded VAE decode (<code>OGEC-1b</code>).</td>
+</tr>
+<tr>
+<td><a href="../configuration/nxdb-json.html"><code>docs/configuration/nxdb-json.md</code></a></td>
+<td><code>nxdb.json</code>: NXDB chat context switch, budget and registered stores; every key, default, allowed values and security impact (NXDB-39).</td>
 </tr>
 <tr>
 <td><a href="../configuration/swarm-json.html"><code>docs/configuration/swarm-json.md</code></a></td>
@@ -817,12 +969,120 @@
 <td>Desktop Phase 10: lend local MCP tools to P2P-AI project agent runs (tool shares), with approval for write calls and an egress check on results (2026-12-08).</td>
 </tr>
 <tr>
+<td><a href="../features/fast-anything.html"><code>docs/features/fast-anything.md</code></a></td>
+<td>fast-anything as a pinned upstream fork (<code>third_party/fast-anything</code>, NTI-39/40, 2026-12-12): port an app's hot functions to Rust with the local NEXUS model as the agent, proven on recorded calls; <code>nexus fast</code>; security controls and evidence.</td>
+</tr>
+<tr>
+<td><a href="../commands/fast-anything-sync.html"><code>docs/commands/fast-anything-sync.md</code></a></td>
+<td><code>scripts/vendor/fast_anything_sync.py</code>: status/apply/verify/test for the fast-anything fork, <code>LOCK_PATCHES</code> security bumps.</td>
+</tr>
+<tr>
+<td><a href="../features/document-conversion.html"><code>docs/features/document-conversion.md</code></a></td>
+<td>Office files, PDFs and e-books to Markdown in the isolated <code>nexus-docconv</code> helper (anydoc, NTI-45, 2026-12-12): document index <code>document</code> field, sandbox controls, recall and fuzz evidence.</td>
+</tr>
+<tr>
+<td><a href="../research/nti69-approval-surfaces.html"><code>docs/research/nti69-approval-surfaces.md</code></a></td>
+<td>Approval-surface audit (NTI-69, 2026-12-12): 17 places where NEXUS asks before acting, read against &quot;raw action first and whole, written text labelled&quot;; what was fixed and what is open (NTI-86).</td>
+</tr>
+<tr>
+<td><a href="../features/command-risk.html"><code>docs/features/command-risk.md</code></a></td>
+<td>Command risk tiers (NTI-81, 2026-12-12): a model's command is sorted into normal / destructive / catastrophic; Bypass never covers deleting, history-rewriting or publishing commands, the <code>nexus</code> agent asks for them every time with a warning; 49/50 real agent-incident commands stopped, 0 of 2,924 everyday commands flagged.</td>
+</tr>
+<tr>
+<td><a href="../features/nexus-pack.html"><code>docs/features/nexus-pack.md</code></a></td>
+<td><code>nexus pack</code> (NTI-5, 2026-12-12): one project folder packed into one model-ready Markdown/XML file; gitignore rules, token estimate and budget, signatures mode, secret redaction (0 of 11 planted secrets leak vs Repomix 8), reproducible bytes.</td>
+</tr>
+<tr>
+<td><a href="../features/notebook.html"><code>docs/features/notebook.md</code></a></td>
+<td>Notebook view (NTI-107, 2026-12-13): pick catdb documents and categories, a local model answers from those only, NEXUS attaches the citations (unsupported sentences marked), spoken overview; CLI <code>nexus-catdb notebook</code> and Model Workshop › Category database.</td>
+</tr>
+<tr>
+<td><a href="../features/tool-catalog.html"><code>docs/features/tool-catalog.md</code></a></td>
+<td>Tool, MCP-server and app catalog (NTI-22/61, 2026-12-12): 7,105 entries imported from curated lists, each with licence, evidence and source line; ND/NC lists refused; search by words, kind and allowed licences.</td>
+</tr>
+<tr>
+<td><a href="../features/agent-roster.html"><code>docs/features/agent-roster.md</code></a></td>
+<td>Agent roster (NTI-12, 2026-12-12): the pinned agency-agents roster (283 roles, 18 divisions) imported as data into <code>roles/&lt;division&gt;/&lt;slug&gt;</code>; <code>nexus-catdb roles import/pick/eval</code>; personas never grant tools; routing 64% top-1 (gate 80% not met), so picks are suggestions.</td>
+</tr>
+<tr>
+<td><a href="../features/agent-memory.html"><code>docs/features/agent-memory.md</code></a></td>
+<td>Agent memory contract (NTI-58, 2026-12-12): <code>remember</code> / <code>recall</code> / <code>rollback</code> / <code>search</code> on <code>nexus-catdb mcp</code> for Agency agents with memory; versioned keys, append-only rollback, secrets scrubbed, writes only with <code>--allow-write</code>; Agency <code>workflow-with-memory</code> gate 22/22 over the official MCP SDK.</td>
+</tr>
+<tr>
+<td><a href="../features/agent-transcripts.html"><code>docs/features/agent-transcripts.md</code></a></td>
+<td>Other agents' transcripts in catdb (NTI-84/NTI-46, 2026-12-12): opt-in per source (Claude Code, Codex), read-only, redacted with the shared <code>nexus-redact</code> rules plus the catdb scrubber (0 of 20 planted secrets stored), search under <code>transcripts/&lt;source&gt;/&lt;project&gt;</code>, failed tool calls become lessons.</td>
+</tr>
+<tr>
+<td><a href="../features/plan-files.html"><code>docs/features/plan-files.md</code></a></td>
+<td>Plan files (NTI-49, 2026-12-12): <code>nexus --plan-files</code> keeps <code>.nexus-plan/{plan,progress,findings}.md</code> and shows them at the top of every step, so a run survives compaction and <code>--resume</code>.</td>
+</tr>
+<tr>
+<td><a href="../features/skill-import.html"><code>docs/features/skill-import.md</code></a></td>
+<td>Agent Skills import (NTI-26, 2026-12-12): <code>nexus-catdb skills import/pick</code> reads <code>SKILL.md</code> folders into <code>skills/&lt;collection&gt;/&lt;name&gt;</code>; scripts listed with SHA-256, never run; 213/213 from four collections.</td>
+</tr>
+<tr>
+<td><a href="../features/runbook-team-templates.html"><code>docs/features/runbook-team-templates.md</code></a></td>
+<td>Runbook team templates (NTI-55, 2026-12-12): <code>nexus team list/show/deploy</code> turns agency-agents runbooks into <code>nexus-team-v1</code> templates and ordered Develop plan items with gates.</td>
+</tr>
+<tr>
+<td><a href="../commands/agency-agents-sync.html"><code>docs/commands/agency-agents-sync.md</code></a></td>
+<td><code>scripts/vendor/agency_agents_sync.py</code>: status/apply/verify for the pinned roster; allow-listed files, SHA-256 manifest, hidden-character refusal.</td>
+</tr>
+<tr>
+<td><a href="../features/browser-agent.html"><code>docs/features/browser-agent.md</code></a></td>
+<td>Browser agent (NTI-10, 2026-12-12): a local model drives a throw-away headless browser on the CAP-306 broker, one numbered action per step; form posts, log-ins, purchases, downloads and page-script writes need a signed one-use approval; browser-level write gate; pop-ups closed.</td>
+</tr>
+<tr>
+<td><a href="../features/post-quantum-tls.html"><code>docs/features/post-quantum-tls.md</code></a></td>
+<td>Post-quantum TLS and hybrid <code>.nxu</code> signatures (NTI-92, NTI-91, 2026-12-12): one aws-lc-rs TLS provider for the workspace with X25519MLKEM768 first (classical fallback), and <code>.nxu</code> format v2 signed with Ed25519 + ML-DSA-65 (both required, old v1 still verifies, <code>require_pq</code> to refuse it).</td>
+</tr>
+<tr>
+<td><a href="../features/hybrid-signatures.html"><code>docs/features/hybrid-signatures.md</code></a></td>
+<td>Hybrid Ed25519 + ML-DSA-65 signatures (NTI-106, 2026-12-13): shared crate <code>nexus-pq-sign</code>; lesson bundles, <code>.dbar</code> archives, snapshot manifests, site bundles and embodied packs sign with both keys (both required); old files still verify; <code>NEXUS_REQUIRE_PQ=1</code> refuses them.</td>
+</tr>
+<tr>
+<td><a href="../features/held-tool-calls.html"><code>docs/features/held-tool-calls.md</code></a></td>
+<td>Held tool calls (NTI-86, 2026-12-12): per-tool &quot;Ask me first&quot; for MCP gateway tools; Activity › Held tool calls lists them with whole arguments; approve only with Run once in the native dialog; approver token kept in the shell; destructive tools callable only while they ask.</td>
+</tr>
+<tr>
+<td><a href="../features/lmstudio-api.html"><code>docs/features/lmstudio-api.md</code></a></td>
+<td>LM Studio-compatible REST API (NTI-14, 2026-12-12): opt-in <code>NEXUS_LMSTUDIO_API=1</code> on <code>nexus-runtime serve</code>; <code>/api/v1/models</code> list/load/unload/download answers and stateful <code>/api/v1/chat</code> with LM Studio's streaming events; MCP integrations refused (CWE-918), management routes guarded.</td>
+</tr>
+<tr>
+<td><a href="../features/lm-studio-model-management.html"><code>docs/features/lm-studio-model-management.md</code></a></td>
+<td>LM Studio-style model management (NTI-31..37, NTI-66, 2026-12-12; NTI-116/117 2026-12-13): Hugging Face Discover with fit badges, publisher and capability filters, model.yaml files, resumable SHA-256-checked downloads, pinned offline shelf, My Models load settings and idle TTL, experience levels and status bar, &quot;Add from link&quot; MCP card (clickable <code>nexus://</code> links, NTI-96), exact GGUF-header fit (NTI-97), chat split view / branch / edit / presets, blind compare with blinded judge.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-browse.html"><code>docs/commands/nexus-browse.md</code></a></td>
+<td><code>nexus-browse</code>: run the browser agent from the terminal; allow-listed hosts, approvals on <code>/dev/tty</code>, JSON report, exit codes.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-render.html"><code>docs/commands/nexus-render.md</code></a></td>
+<td><code>nexus-render --render-v1</code> (NTI-11, 2026-12-12): renders one page with JavaScript for site learning on the CAP-306 broker; site host only, writes and downloads refused; JSON request and answer, fixed refusal codes.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-docconv.html"><code>docs/commands/nexus-docconv.md</code></a></td>
+<td><code>nexus-docconv FILE [-o OUT] [--format] [--timeout]</code> and the helper protocol mode; options, exit codes, examples.</td>
+</tr>
+<tr>
 <td><a href="../features/nexus-agent-cli.html"><code>docs/features/nexus-agent-cli.md</code></a></td>
 <td><code>nexus</code> terminal coding agent (CLI-2): how it works, how it is secured, model-size findings (2026-12-07).</td>
 </tr>
 <tr>
 <td><a href="../features/develop-tab.html"><code>docs/features/develop-tab.md</code></a></td>
 <td>NEXUS Desktop Develop tab (Experimental): threads, agents &amp; swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: <a href="../roadmap/develop-tab-and-nexus-cli-plan.html"><code>roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</code></a>.</td>
+</tr>
+<tr>
+<td><a href="../features/develop-converge.html"><code>docs/features/develop-converge.md</code></a></td>
+<td>Develop board &quot;Converge&quot; (NTI-82, 2026-12-13): compare the attached folder with items' acceptance lines (<code>file:</code>, <code>symbol:</code>, <code>test:</code>, <code>text:</code>, <code>check:</code>) and add what is left to Triage; read only, never changes existing items; <code>nexus-develop converge</code>.</td>
+</tr>
+<tr>
+<td><a href="../features/cli-workers.html"><code>docs/features/cli-workers.md</code></a></td>
+<td>CLI workers (NTI-112, 2026-12-13): hand a Develop item to Qwen Code, Codex or Claude Code on a sandboxed copy; counting relay with a token budget, checks on the copy, run recorded on the board, apply with a SHA-256 list.</td>
+</tr>
+<tr>
+<td><a href="../features/explain-outline.html"><code>docs/features/explain-outline.md</code></a></td>
+<td><code>nexus explain</code> (NTI-108, 2026-12-13): explain outline of a diff, each changed symbol checked / reached / assumed / unexplained, callees first; git only in a repository whose config passes an allow-list, else <code>--diff</code>.</td>
 </tr>
 <tr>
 <td><a href="../features/direct-model-loading.html"><code>docs/features/direct-model-loading.md</code></a></td>
@@ -893,6 +1153,10 @@
 <td>One entry point for <code>.nexus</code> v1, <code>.nxm</code> v2 and <code>.dbrt</code> chosen by magic bytes; unknown magic and name/content mismatches refused (<code>UNX-FMT-02</code>).</td>
 </tr>
 <tr>
+<td><a href="../features/nxdb-chat-context.html"><code>docs/features/nxdb-chat-context.md</code></a></td>
+<td>Opt-in NXDB store (nexus-database format) as chat context: <code>nexus_nxdb</code> on chat requests, the <code>nxdb</code> helper in a read-only jail, numbered sources in the response. Config <a href="../configuration/nxdb-json.html"><code>nxdb.json</code></a>, eval <a href="../commands/nxdb-chat-eval.html"><code>nxdb-chat-eval</code></a>.</td>
+</tr>
+<tr>
 <td><a href="../features/catdb-context.html"><code>docs/features/catdb-context.md</code></a></td>
 <td>Opt-in category database for <code>.dbrt</code> / NEXUS models: prompts routed down categories and sub-categories, only related passages as chat context, exact teach/forget, research cache so a link is read once. Command <a href="../commands/nexus-catdb.html"><code>nexus-catdb</code></a>, config <a href="../configuration/catdb-json.html"><code>catdb.json</code></a>.</td>
 </tr>
@@ -901,8 +1165,16 @@
 <td>Opt-in &quot;learn this site&quot;: a user-requested site is crawled slowly in the background (robots.txt, per-host pace, hourly budget, SSRF guard) into a catdb database with provenance, a per-site refresh window (default 30 days, no re-learn inside it) and a background updater. Command <a href="../commands/nexus-sitelearn.html"><code>nexus-sitelearn</code></a>, config <a href="../configuration/sitelearn-json.html"><code>sitelearn.json</code></a>.</td>
 </tr>
 <tr>
+<td><a href="../features/code-learning.html"><code>docs/features/code-learning.md</code></a></td>
+<td>Code intelligence (NTI-131): clone a repo into a private temp dir, classify languages with GitHub-style percentages, detect the license from allow-listed markers, index code into the <strong>nexus-database</strong> (NXDB code graph + optional corpus store) with an optional catdb mirror, and prune the temp dir on every exit path. Includes the &quot;really ran&quot; binary gate (warmup + observable output, not a fast start-and-stop error).</td>
+</tr>
+<tr>
 <td><a href="../features/experience-memory.html"><code>docs/features/experience-memory.md</code></a></td>
 <td>Experience memory in catdb (LRN-1..6, 8..11): failures grouped by error shape, ranked fixes verified then summarized with the raw errors cleared, similar-lesson hints, proxy loop blocker and HistoryTest import, answer feedback, signed lesson bundles, explain/time travel/views; MCP tools.</td>
+</tr>
+<tr>
+<td><a href="../research/emb18b-file-journal-study.html"><code>docs/research/emb18b-file-journal-study.md</code></a></td>
+<td>EMB-18b file journal: 900/900 scripted actions undone exactly, person's later edit kept; built.</td>
 </tr>
 <tr>
 <td><a href="../research/emb17-vault-study.html"><code>docs/research/emb17-vault-study.md</code></a></td>
@@ -915,6 +1187,14 @@
 <tr>
 <td><a href="../research/emb16-treesitter-study.html"><code>docs/research/emb16-treesitter-study.md</code></a></td>
 <td>EMB-16: code graph scanners vs tree-sitter on 3,594 files; JS/TS fixes; decision not to adopt tree-sitter.</td>
+</tr>
+<tr>
+<td><a href="../features/accuracy-modes.html"><code>docs/features/accuracy-modes.md</code></a></td>
+<td>Accuracy modes (ACC rows, 2026-12-13): <code>nexus-develop work --candidates N</code> best-of-N on the approved check, and <code>scripts/lcb/accuracy_modes.py</code> (bestof, repair, escalate).</td>
+</tr>
+<tr>
+<td><a href="../research/accuracy-retest-dropped-items.html"><code>docs/research/accuracy-retest-dropped-items.md</code></a></td>
+<td>Retest of every dropped or parked item for accuracy gains (owner rule 2026-12-13, Speed/Accuracy/Usage triangle): inventory, LCB results, what came back, PC list.</td>
 </tr>
 <tr>
 <td><a href="../research/lrn-studies.html"><code>docs/research/lrn-studies.md</code></a></td>
@@ -1076,6 +1356,7 @@
 </table></div>
 <hr>
 <ul>
+<li><a href="../qa/livecodebench-method.html"><code>qa/livecodebench-method.md</code></a> - LiveCodeBench method: NEXUS's main test method for every model and format (owner rule 2026-12-12), problem sets, grading sandbox, LCB rows.</li>
 <li><a href="../qa/pc-pass-desktop-p2p-release.html"><code>qa/pc-pass-desktop-p2p-release.md</code></a> - PC pass list for the desktop, P2P porting, remediation, release and audit rows the cloud cannot close.</li>
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/mock-audit-2026-11-29.md" rel="noopener noreferrer" class="src-link"><code>qa/mock-audit-2026-11-29.md</code></a> - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.</li>
 <li><a href="../qa/real-run/w1-runtime.html"><code>qa/real-run/w1-runtime.md</code></a> - W1 real-run results: runtime with real models, parity with <code>transformers</code>, server runs, findings and not-run list.</li>
@@ -1098,13 +1379,17 @@
 <li><a href="../features/native-training.html"><code>features/native-training.md</code></a> - native training (NRT-9): LoRA adapters trained in-process on a <code>.nexus</code> base, signed as <code>.nxu</code>, applied by the native engine. Command: <a href="../commands/train-lora.html"><code>commands/train-lora.md</code></a>.</li>
 <li><a href="../features/native-deepseek.html"><code>features/native-deepseek.md</code></a> - native DeepSeek (NRT-3): multi-head latent attention with a latent-only KV cache, DeepSeek MoE routing and the DeepSeek pre-tokenizer; DeepSeek-Coder-V2-Lite runs in-process.</li>
 <li><a href="../features/native-embeddings.html"><code>features/native-embeddings.md</code></a> - native embeddings (NRT-2, NRT-2b): EmbeddingGemma, Qwen3-Embedding and BERT-family models (nomic-embed-text, all-MiniLM, BGE) run their full forward pass in-process for <code>/v1/embeddings</code> and <code>/api/embed</code>.</li>
+<li><a href="../features/native-rerank.html"><code>features/native-rerank.md</code></a> - native cross-encoder rerank (PRC-14): BERT, ModernBERT and Jina v2 reranker GGUFs score query/document pairs in-process for <code>/v1/rerank</code>.</li>
+<li><a href="../features/native-sdxl.html"><code>features/native-sdxl.md</code></a> - native SDXL text-to-image (PRC-20): NEXUS-owned U-Net with the text_time add-embedding, both CLIP encoders, Euler/DDIM/UniPC, low-memory mode; opt-in image route backend (<code>NEXUS_SDXL=1</code>).</li>
 <li><a href="../features/native-multistep-diffusion.html"><code>features/native-multistep-diffusion.md</code></a> - native multi-step diffusion (NRT-7): SD 2.1-base with DDIM / UniPC, guidance, negative prompt and a per-step hook, chosen by the image routes when a request needs it.</li>
 <li><a href="../features/native-lfm2.html"><code>features/native-lfm2.md</code></a> - native LFM2 (NRT-3): gated short-convolution layers with a per-sequence conv window, GQA attention with Q/K norms, <code>lfm2</code> pre-tokenizer.</li>
 <li><a href="../features/native-gemma4.html"><code>features/native-gemma4.md</code></a> - native Gemma 4 E2B/E4B (per-layer embeddings, KV-shared layers) and 26B-A4B (dense MLP beside 128 routed experts, fused gate/up slabs) (NRT-3).</li>
 <li><a href="../features/native-qwen35.html"><code>features/native-qwen35.md</code></a> - native Qwen3.5 / Qwen3.6 (NRT-3): Gated DeltaNet linear attention with recurrent state, gated attention, <code>qwen35</code> pre-tokenizer.</li>
 <li><a href="../features/native-vision.html"><code>features/native-vision.md</code></a> - native vision (NRT-1): Gemma 3, SmolVLM and Qwen2-VL encoders in-process, pictures in <code>/v1/chat/completions</code> and <code>/api/chat</code>.</li>
+<li><a href="../features/native-gemma3n.html"><code>features/native-gemma3n.md</code></a> - native Gemma 3n E2B/E4B: AltUp text graph from the GGUF and the USM Conformer audio tower read from the Hugging Face checkpoint beside it (PRC-21b).</li>
 <li><a href="../features/native-audio-input.html"><code>features/native-audio-input.md</code></a> - native audio input (NRT-8): Voxtral's Whisper-style encoder and projector in-process, <code>input_audio</code> WAV parts in <code>/v1/chat/completions</code>, <code>run --audio</code>.</li>
 <li><a href="../features/real-media-production.html"><code>features/real-media-production.md</code></a> - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.</li>
+<li><a href="../features/child-safety-broad-screen.html"><code>features/child-safety-broad-screen.md</code></a> - child-safety broad screen switch (2026-12-13): why the wide word screen can be switched off (false flags on ordinary prompts), the disclaimer, and the always-on, locked core that refuses a clear minor word with a clear sexual word in one sentence.</li>
 <li><a href="../features/structured-output.html">Structured output</a> - <code>response_format</code> and Ollama <code>format</code> with constrained JSON decoding (UNX-RUN-05)</li>
 <li><a href="../features/document-embedding.html">Document embedding and re-index</a> - documents and memories embedded by the native embedder, text queries, re-index job, mixed spaces refused (UNX-RUN-14, UNX-RUN-26)</li>
 <li><a href="../features/native-clip-vision.html">Native CLIP vision encoder</a> - image embeddings and zero-shot labels computed natively (UNX-RUN-16)</li>
@@ -1132,6 +1417,13 @@
 <li><a href="../commands/tensor-dedup.html"><code>commands/tensor-dedup.md</code></a> - example tool measuring identical tensor bytes across GGUF files (roadmap RTM-12).</li>
 <li><a href="../features/model-residency-budget.html"><code>features/model-residency-budget.md</code></a> - one memory budget across all loaded models with least-recently-used idle unload (<code>NEXUS_RESIDENCY_BUDGET_MB</code>, roadmap RTM-9).</li>
 <li><a href="../features/latency-fast-paths.html"><code>features/latency-fast-paths.md</code></a> - latency audit fast paths (2026-12-06): spinning worker pool (<code>NEXUS_MATVEC_POOL</code>), attention split by head and exact AVX2 attention, top-k sampler without a full sort, BPE merge with cached ranks; all bit-identical</li>
+<li><a href="../features/suffix-drafter.html"><code>features/suffix-drafter.md</code></a> - BSL-1/2 (2026-12-13, opt-in): indexed suffix drafter (<code>NEXUS_SPECULATIVE=suffix</code>) and match-length draft policy (<code>NEXUS_SPEC_POLICY=bucket</code>) after Basalt's design; output unchanged</li>
+<li><a href="../features/epoch-claim-pool.html"><code>features/epoch-claim-pool.md</code></a> - BSL-5 (2026-12-13, opt-in): <code>NEXUS_MATVEC_POOL=epoch</code>, epoch-tagged job claims and spin-then-yield waits after Basalt's CPU pool; results unchanged</li>
+<li><a href="../features/step-clock.html"><code>features/step-clock.md</code></a> - BSL-8 (2026-12-13, opt-in): <code>NEXUS_STEP_CLOCK=1</code> splits decode-step time into matvec, attention, head, sample, draft and other in <code>/api/ps</code></li>
+<li><a href="../features/mtp-drafter.html"><code>features/mtp-drafter.md</code></a> - BSL-4 (2026-12-13): Qwen3.5 batched prefill (on, exact), recurrent rollback for drafters (<code>NEXUS_SPEC_RECURRENT</code>) and the MTP self-drafter (<code>NEXUS_SPECULATIVE=mtp</code>), opt-in</li>
+<li><a href="../features/route-tail-skip.html"><code>features/route-tail-skip.md</code></a> - BSL-13 (2026-12-13): opt-in lossy MoE route tail skip (<code>NEXUS_ROUTE_TAIL_SKIP</code>): leave out a low-ranked expert that is not in RAM on decode steps</li>
+<li><a href="../features/prefix-media.html"><code>features/prefix-media.md</code></a> - BSL-17 (2026-12-13): opt-in picture prompts in the prefix cache (<code>NEXUS_PREFIX_MEDIA</code>): a follow-up about the same picture reuses its KV rows; content-hashed keys</li>
+<li><a href="../features/expert-tier.html"><code>features/expert-tier.md</code></a> - BSL-9/10/12 (2026-12-13, opt-in): decaying hot-expert tier for mapped MoE models (<code>NEXUS_EXPERT_TIER</code>), routing trace + expert profile warm start, MoE batch union estimate</li>
 <li><a href="../features/network-training.html"><code>features/network-training.md</code></a> - receive, quarantine, verify, merge and (opt-in) share training updates over the peer swarm; strikes only for provable faults (NT-08). Command: <a href="../commands/network-training.html"><code>commands/network-training.md</code></a>; config: <a href="../configuration/network-training.html"><code>configuration/network-training.md</code></a>.</li>
 <li><a href="../features/knowledge-mesh.html"><code>features/knowledge-mesh.md</code></a> - fourth mode private knowledge mesh (Domain VI): <code>nexus-mesh.toml</code>, CA-certified peers, encrypted namespaces, mandatory egress scrubber, signed <code>.nxskill</code> capsules and <code>.nxbundle</code> deltas, revocation, audit chain, <code>.nxbrain</code> backup; <code>/v1/nexus/mesh/*</code> and <code>/v1/nexus/skills/*</code>. Command: <a href="../commands/nexus-mesh.html"><code>commands/nexus-mesh.md</code></a>. Config: <a href="../configuration/nexus-mesh-toml.html"><code>configuration/nexus-mesh-toml.md</code></a>.</li>
 <li><a href="../features/adapter-generations.html"><code>features/adapter-generations.md</code></a> - verified LoRA updates kept per <code>.nexus</code> model, linked into a provenance chain; the enabled one is applied whenever <code>serve</code> loads the model (NT-05). Command: <a href="../commands/generations.html"><code>commands/generations.md</code></a>; store format: <a href="../files/adapter-generations-store.html"><code>files/adapter-generations-store.md</code></a>.</li>
@@ -1156,6 +1448,10 @@
 <td><code>nexus-router9</code>: stand-alone 9router-compatible endpoint (<code>--host</code>, <code>--port</code>, <code>--config</code>, <code>--print-default-config</code>).</td>
 </tr>
 <tr>
+<td><a href="../commands/nexus-catalog.html"><code>docs/commands/nexus-catalog.md</code></a></td>
+<td><code>nexus-catalog</code>: <code>import-selfhosted</code>, <code>import-markdown</code>, <code>search</code>, <code>stats</code> for the tool catalog; refresh steps.</td>
+</tr>
+<tr>
 <td><a href="../commands/nexus-settings.html"><code>docs/commands/nexus-settings.md</code></a></td>
 <td><code>nexus-settings</code>: export, offline codes, share codes (folder or relay), import preview/apply, revoke, codec bench.</td>
 </tr>
@@ -1178,6 +1474,10 @@
 <tr>
 <td><a href="../commands/benchmark-http.html"><code>docs/commands/benchmark-http.md</code></a></td>
 <td>Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits.</td>
+</tr>
+<tr>
+<td><a href="../commands/nxdb-chat-eval.html"><code>docs/commands/nxdb-chat-eval.md</code></a></td>
+<td><code>tests/real/runtime/nxdb_chat_eval.py</code>: fact-eval questions through the runtime with no context, catdb and NXDB; accuracy, citations, gold document in context (NXDB-39).</td>
 </tr>
 <tr>
 <td><a href="../commands/benchmark-native.html"><code>docs/commands/benchmark-native.md</code></a></td>
@@ -1246,6 +1546,22 @@
 <tr>
 <td><a href="../commands/grow.html"><code>docs/commands/grow.md</code></a></td>
 <td><code>nexus-runtime grow</code> and <code>grow-scan</code>: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a <code>.nxm</code>; find growable local models.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-lcb.html"><code>docs/commands/nexus-lcb.md</code></a></td>
+<td><code>scripts/lcb/nexus_lcb.py</code>: LiveCodeBench harness (fetch, select, gen, sandboxed eval, score, compare).</td>
+</tr>
+<tr>
+<td><a href="../commands/basalt-upstream.html"><code>docs/commands/basalt-upstream.md</code></a></td>
+<td><code>scripts/upstream/basalt_upstream.py</code>: report Basalt upstream commits since the pin per <code>BSL</code> item, licence-change check, move the pin after review.</td>
+</tr>
+<tr>
+<td><a href="../commands/bsl19-serve-identity.html"><code>docs/commands/bsl19-serve-identity.md</code></a></td>
+<td><code>scripts/research/bsl19_serve_identity.py</code>: served answers one at a time vs many at once must be byte-identical (BSL-19).</td>
+</tr>
+<tr>
+<td><a href="../commands/bsl10-profile.html"><code>docs/commands/bsl10-profile.md</code></a></td>
+<td><code>scripts/research/bsl10_profile.py</code>: rank each MoE layer's experts from routing traces into a profile that seeds the expert tier (BSL-10).</td>
 </tr>
 <tr>
 <td><a href="../commands/history-test.html"><code>docs/commands/history-test.md</code></a></td>
@@ -1440,6 +1756,10 @@
 </thead>
 <tbody>
 <tr>
+<td><a href="../files/tool-catalog.html"><code>docs/files/tool-catalog.md</code></a></td>
+<td><code>registry/catalog/</code>: shipped catalog data files, entry format, source lists and commits, refused lists, how to refresh.</td>
+</tr>
+<tr>
 <td><a href="../files/router9-providers.html"><code>docs/files/router9-providers.md</code></a></td>
 <td><code>registry/router9-providers.json</code>: the 69-provider catalogue for the 9router tab, every entry with its reason and source, and what was left out.</td>
 </tr>
@@ -1534,6 +1854,18 @@
 <tr>
 <td><a href="../files/credits-and-citations.html"><code>docs/files/credits-and-citations.md</code></a></td>
 <td><code>CREDITS.md</code>, <code>NOTICE</code>, <code>third_party/licenses/</code>, <code>CITATION.cff</code> and <code>references.bib</code>: what each holds, every entry with its reason and date, how to add one safely, and the licence risks.</td>
+</tr>
+<tr>
+<td><a href="../files/basalt-upstream-pin.html"><code>docs/files/basalt-upstream-pin.md</code></a></td>
+<td><code>third_party/basalt.UPSTREAM.json</code>: pinned Basalt commit, licence hashes, watched paths per <code>BSL</code> item, and the <code>taken</code> list.</td>
+</tr>
+<tr>
+<td><a href="../files/model-shelf.html"><code>docs/files/model-shelf.md</code></a></td>
+<td><code>claude-rust/core/model-shelf/model-shelf.json</code> (NTI-33): the curated, digest-pinned model shelf; every entry with licence, commit and reason.</td>
+</tr>
+<tr>
+<td><a href="../files/localai-collection.html"><code>docs/files/localai-collection.md</code></a></td>
+<td><code>claude-rust/core/model-shelf/localai-collection.json</code> (NTI-124): digest-pinned LocalAI gallery collection searched offline in Discover; selection rules and licence counts.</td>
 </tr>
 <tr>
 <td><a href="../files/registry-manifest.html"><code>docs/files/registry-manifest.md</code></a></td>

@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser agent: a local model drives a throw-away browser (NTI-10) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Browser agent: a local model drives a throw-away browser (NTI-10)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">204</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/accuracy-modes.html">Accuracy modes (ACC rows)</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/agent-memory.html">Agent memory contract (remember / recall / rollback / search)</a></li><li><a href="../../reference/features/agent-roster.html">Agent roster: specialist roles imported as data</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/browser-agent.html" aria-current="page">Browser agent: a local model drives a throw-away browser</a></li><li><a href="../../reference/features/building-from-existing-models.html">Building and Training from Existing Models</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/chat-template-fidelity.html">ChatML template fidelity</a></li><li><a href="../../reference/features/child-safety-broad-screen.html">Child-safety broad screen switch and the always-on core</a></li><li><a href="../../reference/features/cli-workers.html">CLI workers: hand a board item to a coding CLI</a></li><li><a href="../../reference/features/code-learning.html">Code intelligence</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/command-risk.html">Command risk tiers</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/expert-tier.html">Decaying hot-expert tier and expert profile</a></li><li><a href="../../reference/features/decision-primitives.html">Decision primitives</a></li><li><a href="../../reference/features/step-clock.html">Decode step clock</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-converge.html">Develop board "Converge"</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-conversion.html">Document conversion</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html">Embodied intelligence databases</a></li><li><a href="../../reference/features/epoch-claim-pool.html">Epoch claim worker pool</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/fast-anything.html">fast-anything in NEXUS (pinned upstream fork + nexus fast)</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-pcie-lan-swarm.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-gpu-column.html">Fourth mode deep-grid column 16</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-gpu-texture-tensor.html">Fourth mode Domain XII: GPU texture-to-tensor ingestion</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-engine-qualities.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-pin-linearize.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-xiv-api-shape.html">Fourth mode Domain XIV: API-shape columns 1, 13 and 23</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/held-tool-calls.html">Held tool calls: "Ask me first" for MCP gateway tools</a></li><li><a href="../../reference/features/hybrid-signatures.html">Hybrid post-quantum signatures for NEXUS artifacts</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/lmstudio-api.html">LM Studio-compatible REST API and SDK protocol on the native ru…</a></li><li><a href="../../reference/features/lm-studio-model-management.html">LM Studio-style model management in NEXUS Desktop</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma3n.html">Native Gemma 3n (text + audio) — PRC-21b</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-guard-model.html">Native guard model</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-rerank.html">Native rerank</a></li><li><a href="../../reference/features/native-sdxl.html">Native SDXL text-to-image</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/nexus-challenge.html">nexus --challenge</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/p2p-ai-network-workspace.html">NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/explain-outline.html">nexus explain: where to look first in a large diff</a></li><li><a href="../../reference/features/lean-checker.html">nexus lean: Lean 4 proof checker and Cogentic receipts</a></li><li><a href="../../reference/features/nexus-pack.html">nexus pack</a></li><li><a href="../../reference/features/nexus-run-code.html">nexus run-code</a></li><li><a href="../../reference/features/nexus-schedule.html">nexus schedule: scheduled agent tasks, local only</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-usage.html">nexus usage: token and cost ledger view</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/notebook.html">Notebook: answers from picked sources with checked citations</a></li><li><a href="../../reference/features/nxdb-chat-context.html">NXDB store chat context (nexusnxdb, NXDB-39)</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/agent-transcripts.html">Other agents' transcripts in catdb (search, hand-off and lessons)</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/prefix-media.html">Picture prompts in the prefix cache</a></li><li><a href="../../reference/features/plan-files.html">Plan files</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/post-quantum-tls.html">Post-quantum TLS and hybrid .nxu signatures</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/prefix-disk-cache.html">Prompt-prefix KV kept on disk</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/mtp-drafter.html">Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/rea-developer-tool.html">REA as a supported developer tool</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/route-tail-skip.html">Route tail skip for MoE models run from disk</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/runbook-team-templates.html">Runbook team templates</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html">Site learning</a></li><li><a href="../../reference/features/skill-import.html">Skill import</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/suffix-drafter.html">Suffix drafter and draft policy</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/tool-catalog.html">Tool, MCP-server and app catalog with licences</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Browser agent: a local model drives a throw-away browser (NTI-10)</span></p>
+<article class="content prose">
+<h1 id="browser-agent-a-local-model-drives-a-throw-away-browser-nti-10">Browser agent: a local model drives a throw-away browser (<code>NTI-10</code>)</h1>
+<p>Status: <strong>Experimental</strong> (2026-12-12). Library <code>nexus_proxy::mcp_nx::browser_agent</code> and the <code>nexus-browse</code> command
+are built and tested with real headless Chromium (11 deterministic tests). The plan's quality gate (at least 18 of 20
+local tasks with a 7B model) is <strong>not met yet</strong>: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12) and, after the
+<code>NTI-87</code> fixes (relative links, repeat feedback, answer check), 16 of 20 and 6 of 10 held-out tasks (2026-12-13).
+With the <code>NTI-132</code> loop guards the 20-task gate is <strong>met: 18 of 20</strong> (2026-12-13), but a second, harder held-out set
+(pages only behind More &gt; Company) scored 0 of 10, with or without the guards; see
+<a href="#8-test-evidence">Test evidence</a>. Plan row:
+<a href="../roadmap/native-tools-integration-plan.html"><code>NTI-10</code></a> (§5.7). It is opt-in: nothing in the runtime or the desktop
+called it at first; since <code>NTI-78</code> (2026-12-13) NEXUS Desktop runs it from <strong>Tools › Browser agent</strong>, with native
+dialogs for the start and for every risky action (<a href="#desktop-tools--browser-agent-nti-78">Desktop</a>). The runtime route
+and the MCP-NX tool are row <code>NTI-110</code>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p><a href="https://github.com/browser-use/browser-use" rel="noopener noreferrer" class="ext">browser-use</a> (MIT) showed that a language model can finish web tasks
+when it gets a short numbered list of the page's interactive elements and answers with one action per step. NEXUS
+builds the same idea natively in Rust on its own hardened browser broker (CAP-306, <a href="mcp-nx.html">mcp-nx.md</a>): no
+Python, no copied code, and no use of the person's own browser or profile, ever.</p>
+<p>The agent:</p>
+<ul>
+<li>opens a fresh headless Chromium with an empty profile behind the broker's egress proxy (allow-listed hosts only);</li>
+<li>shows a local model the task, its recent steps and the current page (URL, title, up to 150 numbered elements,
+the start of the page text);</li>
+<li>runs the model's one action (click, type, select, scroll, back, open in a new tab, switch tab, go to a URL, read
+more text, done) and repeats, within step, time and failure budgets;</li>
+<li>asks a person before anything that can change something on a site: a form post, a log-in, a purchase, a
+download, typing into a password field, or a page script's own write.</li>
+</ul>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/0c9beb9ef939ba37-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/0c9beb9ef939ba37-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/0c9beb9ef939ba37-light.svg" title="Open the diagram at full size"><img src="../../diagrams/0c9beb9ef939ba37-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part (file)</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>observe</code> (<code>browser_agent.rs</code>)</td>
+<td>Runs <code>INDEX_FN</code> in the agent's own isolated JavaScript world: collects visible links, buttons, inputs, selects, text areas and ARIA widgets (at most 150), with caption, label, form method and action, and whether the form has a password field. The page cannot change the numbers.</td>
+</tr>
+<tr>
+<td><code>build_prompt</code></td>
+<td>Task, the last 8 steps, the page state, and text from an <code>extract</code>, each labelled as website content, not instructions.</td>
+</tr>
+<tr>
+<td><code>parse_action</code></td>
+<td>Takes the first JSON object in the reply (code fences and prose around it are fine), accepts common aliases (<code>go back</code>, <code>goto</code>, <code>read</code>, <code>finish</code>), and refuses anything else with a fixed code (<code>no_json</code>, <code>bad_index</code>, <code>text_too_long</code>, ...).</td>
+</tr>
+<tr>
+<td><code>click_risk</code>, <code>type_risk</code></td>
+<td>Classify an action: <code>download</code> (a link with <code>download</code> or a file extension), <code>purchase</code> (buy, pay, checkout, subscribe, donate, place order ...), <code>login</code> (submit of a form with a password field), <code>form_submit</code> (any non-GET form), <code>password</code> (typing into a password field). GET forms (searches) need no approval.</td>
+</tr>
+<tr>
+<td><code>Approver</code></td>
+<td><code>DenyAll</code> (default) or <code>CardApprover</code>: each risky action gets a signed single-use card from <code>approval.rs</code> (HMAC-SHA256, 5-minute life, bound to the URL, element and detail); the person's answer must return that exact card.</td>
+</tr>
+<tr>
+<td><code>Run::act</code></td>
+<td>Re-probes the element just before acting (<code>PROBE_FN</code>): if it is gone or its tag or caption changed since the model saw it, the action is refused (&quot;element changed&quot;). Then clicks, types (Enter optional) or selects, and waits for the page to settle.</td>
+</tr>
+<tr>
+<td>Broker additions (<code>browser.rs</code>)</td>
+<td>Isolated world per tab (<code>call_fn</code>, compile-time page functions only), tabs (at most 8), back, settle wait, the write gate, pop-up closing, and downloads (refused, or stored under the browser's random id, at most 64 MiB, SHA-256 reported).</td>
+</tr>
+<tr>
+<td><code>LoopbackPlanner</code></td>
+<td>Calls an OpenAI-compatible <code>/v1/chat/completions</code> on loopback only (default: the native <code>nexus-runtime serve</code>), temperature 0, at most 160 tokens, no proxy, no redirects, 16 KiB reply cap.</td>
+</tr>
+<tr>
+<td><code>nexus-browse</code></td>
+<td>The terminal command (<a href="../commands/nexus-browse.html">nexus-browse.md</a>): asks approvals on <code>/dev/tty</code>, or with <code>--approval-pipe</code> (<code>NTI-78</code>) over stdin/stdout to NEXUS Desktop.</td>
+</tr>
+<tr>
+<td>Desktop bridge (<code>claude-rust/core/src/browse_bridge.rs</code>, <code>NTI-78</code>)</td>
+<td>Bridge methods <code>browse.start</code>, <code>browse.status</code>, <code>browse.stop</code>: checks the request, asks &quot;Start&quot; in a native dialog, runs <code>nexus-browse --approval-pipe</code> and turns each question into a native &quot;Allow once&quot; dialog. Panel: <code>claude-ui/src/components/BrowserAgent.tsx</code> (Tools › Browser agent).</td>
+</tr>
+<tr>
+<td>Loop feedback (<code>run_task</code>, <code>NTI-87</code>)</td>
+<td>A <code>navigate</code> to a relative link (<code>/contact</code>, <code>product/green-mug</code>, <code>?page=2</code>, <code>../faq</code>) is resolved against the current page by <code>resolve_relative</code> (same scheme and host only) and the history line says which URL opened. An action identical to the previous one gets &quot;(same as your previous step; ...)&quot;; a click or select that left the page exactly as it was gets &quot;(the page did not change)&quot;. A <code>done</code> given after the model left the page it last extracted is sent back once (&quot;not accepted yet: ... check this page&quot;).</td>
+</tr>
+<tr>
+<td>Loop guards (<code>run_task</code>, <code>NTI-132</code>)</td>
+<td>Checked before a step runs; a refused step runs nothing, says why in the history and counts toward the failure budget (three in a row stop the run). Refused: a click on a checkbox or radio button right after the same click (it would undo the step; the note names the box's state); a step identical to the previous one when that one changed nothing on the page (not <code>extract</code>); a third identical step in a row that never moved to another page; a <code>navigate</code> to a same-site address never shown in this run (not a page opened, a link on one, or an address in the task), with the start page's links shown; a <code>navigate</code> or link click to a page already opened three times, with the pages opened shown. Notes: a box click says &quot;(now checked)&quot; or &quot;(now unchecked)&quot;; the third arrival on a page says so; a page that says it does not exist (a short page with &quot;not found&quot;, &quot;404&quot; or &quot;does not exist&quot;) says so and shows the start page's links. An answer read on such a page is sent back once, and on the <code>NTI-87</code> send-back the agent itself reads the current page (read-only <code>extract</code>) so the model can answer from it. A password field that holds something shows &quot;(filled)&quot;. Lists of links and pages go to the labelled website-content block, never into the history lines.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The write gate.</strong> For the whole run, every request of every agent tab (and of cross-site frames) is paused inside
+the browser (<code>Fetch.enable</code>). GET, HEAD and OPTIONS go on; any other method fails with <code>BlockedByClient</code> unless the
+current action was approved. This catches what element checks cannot: a page script that posts by itself, or a
+button that calls <code>fetch(..., {method: &quot;POST&quot;})</code>. When a click's write was blocked, repeating that click asks the
+person (<code>page_write</code>) and, if approved, the write goes through once.</p>
+<p><strong>Pop-ups and tabs.</strong> New windows a page opens are attached paused and closed before they run a line; after each
+action any page in the session's browser context that the agent did not open is closed. Links with
+<code>target=_blank</code> are shown as &quot;(opens a new tab)&quot;, and the model opens them with <code>open_tab</code>, which goes through the
+same allow-list and write gate.</p>
+<h3 id="desktop-tools--browser-agent-nti-78">Desktop: Tools › Browser agent (<code>NTI-78</code>)</h3>
+<div class="code" data-lang="mermaid" data-title="diagram source"><pre><code class="hljs">sequenceDiagram
+  participant W as Window (Tools › Browser agent)
+  participant C as Desktop core (browse_bridge.rs)
+  participant D as Native dialog
+  participant B as nexus-browse --approval-pipe
+  W-&gt;&gt;C: browse.start {task, hosts, startUrl, private, model, maxSteps}
+  C-&gt;&gt;C: check fields; runtime up; program and Chromium found; Offline Mode read
+  C-&gt;&gt;D: "Let the browser agent work on these sites?" (task, every site, model, steps)
+  D--&gt;&gt;C: Start
+  C-&gt;&gt;B: fixed argument list, cleared environment
+  loop each risky action
+    B-&gt;&gt;C: {"type":"approval","n":N,"kind":...}
+    C-&gt;&gt;D: "Let the browser agent send a form on shop.example?" (page, element, detail)
+    D--&gt;&gt;C: Allow once / Cancel / no answer in 120 s
+    C-&gt;&gt;B: {"n":N,"approve":true|false}
+  end
+  B-&gt;&gt;C: {"type":"report","report":{...}}
+  W-&gt;&gt;C: browse.status (polled while it runs)
+</code></pre></div>
+<ol>
+<li>The person types the task, the sites (1 to 8 host names, <code>*.</code> allowed), an optional start page on one of them,
+an optional model (empty = the default chat model) and the most steps (1 to 50). For a dev server, they add
+<code>site=IP:port</code> private addresses and may allow plain <code>http://</code>.</li>
+<li><code>browse.start</code> checks every field again (unknown keys refused), needs the NEXUS runtime to be running (the model
+runs there), finds <code>nexus-browse</code> next to the app (or at <code>NEXUS_BROWSE_BIN</code>) and Chromium (<code>NEXUS_CHROMIUM</code> or
+<code>chromium</code>, <code>chromium-browser</code>, <code>google-chrome</code>, <code>chrome-headless-shell</code> in absolute <code>PATH</code> folders).</li>
+<li>If any site has no private address, Offline Mode is read from the runtime: on, the dialog says the run is a
+one-time exception; unreadable, nothing starts.</li>
+<li>Only after <strong>Start</strong> in the native dialog does the program start, with <code>--approval-pipe</code> and each value joined to
+its flag (<code>--task=...</code>), a cleared environment, and no shell.</li>
+<li>Each risky action arrives as one question line and becomes its own native dialog (&quot;Allow once&quot;). The answer goes
+back for that question number only. A malformed question, an unknown kind or a dialog error is answered &quot;no&quot;
+without a dialog.</li>
+<li><strong>Stop</strong> (in the panel) stops the program; if a question is open it is declined through the approvals inbox, so
+the dialog closes where the platform allows and the refusal is recorded. During the Start question, Stop declines
+it.</li>
+<li>The panel polls <code>browse.status</code> every 1.5 s while the run goes and then shows the answer, the stop reason, the
+approvals asked and allowed, and every step (action, outcome, approval, refused writes).</li>
+</ol>
+<p>One run at a time per app. A run is stopped after 15 minutes (its own 5-minute budget plus dialog time), after 256
+questions, or when the program writes something that is not the protocol. Downloads are always refused from the
+desktop (no download folder is passed).</p>
+<h3 id="route-memory-nti-77-opt-in">Route memory (<code>NTI-77</code>, opt-in)</h3>
+<p>With <code>nexus-browse --memory DIR</code> (or <code>run_task_with_memory</code> from Rust) the agent keeps a route memory in the EMB-1
+screen atlas (<code>nexus-embodb</code>), so a task it has done before costs fewer model calls:</p>
+<ol>
+<li><strong>Pages become states.</strong> Each page the agent sees is an atlas state keyed by its exact URL and its interactive
+layout: the SHA-256 of the URL, and per numbered element its tag, input type, a hash of its link target and the
+atlas's hashed, digit-masked name of its caption. The host is stored as a hash too.</li>
+<li><strong>Steps that worked become edges.</strong> After a model step whose outcome is <code>ok</code>, the step is recorded from the page
+before to the page after (click, open in a tab, select, scroll, back, switch tab, navigate; typing is recorded
+without its text). <code>extract</code> and <code>done</code> do not move and are not recorded.</li>
+<li><strong>A finished task remembers its answer page.</strong> On <code>done</code>, the page the answer was given on is stored under the
+SHA-256 of the task text and start URL (<code>browse-routes.json</code>, at most 1,024 tasks).</li>
+<li><strong>A repeat walks the known route.</strong> When the same task starts again, the agent plans the most reliable route in
+the atlas from the current page to the answer page and runs its next step without asking the model, through the
+same <code>act</code> path as a model step (element re-check, risk classes, approvals, write gate, allow-list). It then
+checks that it landed on the page the atlas expected; if not, that edge's reliability drops and the model leads
+for the rest of the run. At the answer page the model is asked as usual; its history shows the replayed steps
+(<code>... (replayed from memory, no model call)</code>).</li>
+<li><strong>What is never replayed:</strong> typed text (never stored), any form submit, purchase, log-in or download click, and
+an element that is not unique on the page. Those steps stay with the model and, where needed, the person.</li>
+</ol>
+<p>The report gains <code>model_calls</code> and <code>replayed</code>. <code>--forget-route</code> drops a task's answer page (for example after a
+wrong answer). Desktop runs (<code>NTI-78</code>) do not use the memory yet.</p>
+<p><strong>Measured (2026-12-13, 7B gate not met).</strong> The held-out ten tasks run twice with one memory and
+Qwen2.5-7B-Instruct: 73 model calls in the first pass, 69 in the repeat (5.5% fewer; the gate asks for 30%), 6 of 10
+passed both times, 5 steps replayed. Most calls come from tasks the model fails (three ran to the 12-step budget),
+and a failed run teaches no route. On the six passed tasks the calls went from 33 to 30. The first step from the start
+page, <code>extract</code> and the answer still need the model. The memory stays opt-in; follow-up row <code>NTI-133</code>.</p>
+<p><strong>Report.</strong> <code>RunReport</code>: task, answer, stop reason (<code>done</code>, <code>step_budget</code>, <code>time_budget</code>, <code>failures</code>,
+<code>model_error</code>, <code>browser_error</code>), every step (action, outcome, approval asked and answer, URL, refused writes),
+approvals asked and granted, writes let through, pop-ups closed, downloads (state, bytes, SHA-256). Text typed into
+a password field shows as <code>***</code>.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: every web page is hostile. It can hide instructions in its text (prompt injection), swap a button
+after the model read it, post by script, open pop-ups, offer a download with a path in its name, use invisible or
+direction-changing characters, and try to reach private addresses. The model's reply is untrusted too.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model or page sends the browser to another site or a private address</td>
+<td>Broker egress proxy: allow-listed hosts only, private and rebinding addresses refused, checked again on every connection; <code>navigate</code> pre-checks the URL</td>
+<td>CWE-918, NIST AC-3, SC-7</td>
+</tr>
+<tr>
+<td>A relative link used to switch host (<code>//evil.test</code>, <code>/\evil.test</code>, <code>javascript:</code>)</td>
+<td><code>resolve_relative</code> resolves only plain same-site paths; anything with a scheme, a leading <code>//</code>, a backslash, whitespace or control characters is passed on unchanged and the broker refuses it as before; dot segments never climb above the root; the result still goes through the allow-list and egress proxy</td>
+<td>CWE-918, CWE-601</td>
+</tr>
+<tr>
+<td>Unapproved state change (form post, purchase, log-in)</td>
+<td>Risk classification plus the browser-level write gate; <code>DenyAll</code> default; approvals only by a signed one-use card</td>
+<td>OWASP LLM06 (excessive agency), NIST AC-6, AC-3</td>
+</tr>
+<tr>
+<td>Prompt injection in page text</td>
+<td>Page content is labelled as website content; it cannot widen the allow-list or approve anything; tested with an injected &quot;SYSTEM NOTICE&quot; page</td>
+<td>OWASP LLM01</td>
+</tr>
+<tr>
+<td>Element swapped between reading and acting</td>
+<td>Re-probe right before each action; tag and caption must match</td>
+<td>CWE-367 (TOCTOU)</td>
+</tr>
+<tr>
+<td>Page monkeypatches DOM functions the agent uses</td>
+<td>Agent code runs in its own isolated world; only compile-time constant functions, arguments passed as JSON</td>
+<td>CWE-94</td>
+</tr>
+<tr>
+<td>Pop-ups running outside the gate</td>
+<td>Closed while paused; stray pages closed after each action</td>
+<td>CWE-1021</td>
+</tr>
+<tr>
+<td>Download path tricks and big files</td>
+<td>Downloads denied unless approved and a 0700 folder is set; file named by the browser's random id; 64 MiB cap</td>
+<td>CWE-22, CWE-400</td>
+</tr>
+<tr>
+<td>Approval question that reads differently from the action</td>
+<td>Page text in questions loses control, zero-width, bidi and tag characters</td>
+<td>CWE-451, CWE-150</td>
+</tr>
+<tr>
+<td>Secrets in logs</td>
+<td>Typed passwords replaced by <code>***</code> in the report and the prompt history; card key from the OS CSPRNG, never stored</td>
+<td>CWE-532, NIST SC-13</td>
+</tr>
+<tr>
+<td>Runaway loops and huge pages</td>
+<td>Step, time and consecutive-failure budgets; caps on elements (150), state text (2,000), extract (8,000), model reply (16 KiB), task (4,000)</td>
+<td>CWE-400, CWE-834</td>
+</tr>
+<tr>
+<td>A model loop spends the budget or undoes its own step (<code>NTI-132</code>)</td>
+<td>Loop guards refuse a no-op repeat, a toggle undo, a third identical step and a fourth arrival on one page before anything runs; refusals count toward the consecutive-failure budget; the guards can only refuse, so every step that runs still passes all checks above</td>
+<td>CWE-834, CWE-400, OWASP LLM06</td>
+</tr>
+<tr>
+<td>A model probes unlinked paths on a site (forced browsing, <code>NTI-132</code>)</td>
+<td>A <code>navigate</code> to a same-site address that no page in the run showed (and the task did not name) is refused before the browser asks for it; other sites still go to the broker allow-list, which stays the real boundary</td>
+<td>CWE-425, CWE-918, NIST AC-3</td>
+</tr>
+<tr>
+<td>Password state shown to the model (<code>NTI-132</code>)</td>
+<td>Only a yes/no &quot;(filled)&quot; leaves the page; never the value or its length, and the indexer still never reads a password value into the state</td>
+<td>CWE-200, CWE-359</td>
+</tr>
+<tr>
+<td>Page text smuggled into the agent's own notes (<code>NTI-132</code>)</td>
+<td>Guard notes in the history hold fixed text, step numbers and the model's own action only; start-page links and opened pages (page-supplied captions and paths, already capped and cleaned) go to the labelled website-content block</td>
+<td>OWASP LLM01, CWE-150</td>
+</tr>
+<tr>
+<td>Model endpoint used to reach the network</td>
+<td>Planner speaks plain HTTP to loopback only, no proxy, no redirects</td>
+<td>CWE-918, CWE-601</td>
+</tr>
+<tr>
+<td>Desktop window starts a run or approves an action by itself (<code>NTI-78</code>)</td>
+<td>No bridge method approves anything: the run starts only after &quot;Start&quot; in a native dialog listing the task and every site, each risky action needs &quot;Allow once&quot; in its own native dialog, and the window can only ask, read the status and stop; every start and decision is in the activity log with its digest</td>
+<td>CWE-862, NIST AC-3, AU-2</td>
+</tr>
+<tr>
+<td>Window payload used for argument or environment injection (<code>NTI-78</code>)</td>
+<td>Allow-list check of every field (host names only, no IP literals or ports, start page on a listed site, private addresses for exact listed sites, model name characters, 1–50 steps); fixed argument list with <code>--flag=value</code> so a value starting with <code>-</code> stays a value; cleared environment; no shell; program found only at an absolute path</td>
+<td>CWE-20, CWE-88, CWE-78, CWE-526, CWE-426</td>
+</tr>
+<tr>
+<td>Hostile or broken program output (<code>NTI-78</code>)</td>
+<td>Lines capped at 1 MiB, 256 questions per run, strict JSON, known kinds only, page text cleaned for the dialog; anything else stops the run; a 15-minute wall clock</td>
+<td>CWE-20, CWE-400, CWE-150, CWE-451</td>
+</tr>
+<tr>
+<td>A stopped run's question left on screen (<code>NTI-78</code>)</td>
+<td>Stop declines the open question through the approvals inbox (closes a GTK dialog; on macOS/Windows a late click is ignored) and records the refusal</td>
+<td>CWE-451, NIST AU-2</td>
+</tr>
+<tr>
+<td>Route memory leaks what was browsed (<code>NTI-77</code>)</td>
+<td>Only hashes are stored: hosts, URLs, link targets and the task text as SHA-256 prefixes, captions as the atlas's digit-masked name tokens, password fields by role only; typed text never; no screenshots or pixels (the plan row asked for a JPEG per step; the atlas's stricter no-pixels rule wins)</td>
+<td>CWE-359, CWE-200, NIST SC-28</td>
+</tr>
+<tr>
+<td>Route memory used to skip a check or to replay a bad step (<code>NTI-77</code>)</td>
+<td>A replayed step runs through the same checks as a model step and approvals are asked again every time; form submits, purchases, log-ins, downloads and typed text are never replayed; a step that lands on an unexpected page lowers its edge and ends replay for the run; edges below the atlas reliability floor are never planned</td>
+<td>OWASP LLM06, LLM04, NIST AC-6</td>
+</tr>
+<tr>
+<td>Route memory files read or changed by another account (<code>NTI-77</code>)</td>
+<td>Folder created 0700, refused when it is a link or open to other users; atlas file 0600; route file 0600 written through a temporary file, read with a 1 MiB cap, every entry validated (hex only)</td>
+<td>CWE-732, CWE-59, CWE-20, CWE-400</td>
+</tr>
+<tr>
+<td>Leaving the computer while Offline Mode is on (<code>NTI-78</code>)</td>
+<td>A run with any public site follows Offline Mode: on = one-time exception named in the Start dialog; unreadable = refused</td>
+<td>NIST SC-7, CWE-636</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chromium's sandbox stays on. The tests and the cloud container run as root, where Chromium only starts with
+<code>--no-sandbox</code>; that switch is labelled INSECURE — DEV ONLY everywhere it appears.</p>
+<p>This follows the standards above; it is not a formal certification or an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>From the terminal (see <a href="../commands/nexus-browse.html">nexus-browse.md</a> for every flag):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Start the native runtime with a 7B instruct model (any OpenAI-compatible loopback server works).</span>
+nexus-runtime serve --models-dir ~/models --port 11436
+<span class="hljs-comment"># 2. Run a task on allowed hosts. Risky actions are asked about on this terminal.</span>
+nexus-browse --task <span class="hljs-string">&quot;What is the return window in the FAQ?&quot;</span> \
+  --start https://shop.example/ --allow shop.example \
+  --model qwen2.5-7b-instruct-q4_k_m --chromium /opt/chrome-headless-shell/chrome-headless-shell</code></pre></div>
+<p>With route memory (<code>NTI-77</code>): the second run of the same task replays the known route and asks the model only on
+the answer page.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -m 700 -p ~/.nexus/browse-memory
+nexus-browse --task <span class="hljs-string">&quot;What is the return window in the FAQ?&quot;</span> --start https://shop.example/ \
+  --allow shop.example --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory | jq <span class="hljs-string">&#x27;{answer, model_calls, replayed}&#x27;</span>
+<span class="hljs-comment"># After a wrong answer: forget this task&#x27;s route and learn it again.</span>
+nexus-browse --task <span class="hljs-string">&quot;What is the return window in the FAQ?&quot;</span> --start https://shop.example/ \
+  --allow shop.example --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory --forget-route</code></pre></div>
+<p>From Rust:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_proxy::mcp_nx::browser::{BrowserConfig, BrowserSession, EgressPolicy, SystemResolver};
+<span class="hljs-keyword">use</span> nexus_proxy::mcp_nx::browser_agent::{run_task, AgentConfig, DenyAll, LoopbackPlanner};
+<span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">s</span> = BrowserSession::<span class="hljs-title function_ invoke__">launch</span>(cfg, policy, std::sync::Arc::<span class="hljs-title function_ invoke__">new</span>(SystemResolver))?;
+<span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">planner</span> = LoopbackPlanner::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>, <span class="hljs-string">&quot;qwen2.5-7b-instruct-q4_k_m&quot;</span>, <span class="hljs-number">120</span>)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">report</span> = <span class="hljs-title function_ invoke__">run_task</span>(&amp;<span class="hljs-keyword">mut</span> s, &amp;<span class="hljs-keyword">mut</span> planner, &amp;<span class="hljs-keyword">mut</span> DenyAll, <span class="hljs-string">&quot;task&quot;</span>, <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-string">&quot;https://shop.example/&quot;</span>), &amp;AgentConfig::<span class="hljs-title function_ invoke__">default</span>())?;</code></pre></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ureq</td>
+<td>=3.5.2 (no default features; already in the lock file via nexus-catdb)</td>
+<td>loopback model calls</td>
+<td>OSV query 2026-12-12: no advisories</td>
+</tr>
+<tr>
+<td>Chromium / chrome-headless-shell</td>
+<td>person-supplied (tests: 158.0.8127.88)</td>
+<td>the browser</td>
+<td>keep it current; not bundled</td>
+</tr>
+<tr>
+<td>clap, serde_json, getrandom, ring</td>
+<td>workspace pins</td>
+<td>CLI, JSON, card key, HMAC</td>
+<td>covered by the workspace scans</td>
+</tr>
+<tr>
+<td>nexus-embodb (<code>NTI-77</code>)</td>
+<td>workspace path crate</td>
+<td>screen atlas for the route memory</td>
+<td>its third-party crates (rusqlite 0.43.0 with bundled SQLite, sha2, hex) are existing workspace pins, covered by the workspace scans</td>
+</tr>
+</tbody>
+</table></div>
+<p>No new third-party crate entered <code>Cargo.lock</code> (<code>NTI-77</code> adds only the <code>nexus-embodb</code> path dependency to
+<code>nexus-proxy</code>).</p>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; known risks</h2>
+<ul>
+<li>Small models do poorly: Qwen2.5-1.5B finished 0 of the 3 tasks tried (it repeats an element number that does
+not exist). Qwen2.5-7B-Instruct finished 14 of the 20 gate tasks. Its six failures: it asked to open relative
+links such as <code>/contact</code> (refused, because the agent accepts only absolute URLs), it repeated one action until the
+12-step budget ran out (typing a password into the same field ten times), and once it answered from the page it
+had read before clicking Next. After the <code>NTI-87</code> fixes (2026-12-13) the relative-link failures are gone (16 of
+20), but the 7B still repeats one action although each repeat is marked &quot;same as your previous step&quot; (login,
+settings-updates), goes back and forth between two pages (page3-first, and gift in the held-out set: the repeat
+note does not catch an A-B-A-B cycle), answers the same text again after the one send-back instead of looking at
+the page (price-page2), and guesses a URL instead of following links (careers). Held-out: 6 of 10. With the
+<code>NTI-132</code> guards (2026-12-13) login and settings-updates pass (18 of 20); price-page2 (keeps extracting, never
+clicks Next) and page3-first (step budget) still fail. On the second held-out set the 7B never opens More &gt;
+Company: it maps &quot;store&quot; to the Warehouse page, cycles between pages, answers from the FAQ or the demo log-in, or
+follows the planted /notice link (refused by the allow-list). 0 of 10 with guards on, 0 of 8 with them off: finding
+pages is the open problem, row <code>NTI-134</code>. Follow-up row
+<code>NTI-132</code>.</li>
+<li>A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).</li>
+<li>Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
+blocked and repeating it asks), not by the word list.</li>
+<li>GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
+Keep <code>--allow</code> narrow.</li>
+<li>Route memory (<code>NTI-77</code>) saves model calls only on steps that need no typing and no approval; a site whose pages
+change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
+answer is remembered like a right one until <code>--forget-route</code>. No screenshots are kept (privacy rule of the atlas).
+The 7B repeat gate (at least 30% fewer model calls, no pass loss) is not met: 5.5% fewer on the held-out ten
+(2026-12-13; see Route memory). The desktop panel exists (<code>NTI-78</code>), but there is no
+runtime route and no MCP-NX tool yet (<code>NTI-110</code>): an agent in chat cannot start a browser run. JavaScript-rendered site learning
+is <code>NTI-11</code>.</li>
+<li>Desktop (<code>NTI-78</code>): Linux and macOS only (on Windows, use <code>nexus-browse</code> inside WSL); downloads are always refused;
+one run at a time; the panel shows the report after the run, not each step live; the <code>NTI-PC-78</code> click-through on a
+real desktop is still to do.</li>
+<li>Linux/macOS only (the broker uses the DevTools pipe on fds 3/4); Windows is refused.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>the browser did not start</code></td>
+<td>Check <code>--chromium</code> (absolute path). As root in a container, Chromium needs <code>--insecure-no-sandbox</code> (DEV ONLY).</td>
+</tr>
+<tr>
+<td>Every action <code>refused: ... host not on the allow-list</code></td>
+<td>Add the host with <code>--allow</code>; for a dev server on loopback add <code>--private HOST=127.0.0.1:PORT</code> and <code>--allow-http</code>.</td>
+</tr>
+<tr>
+<td><code>refused: scheme not allowed; use a link or a URL exactly as shown</code> after <code>navigate</code></td>
+<td>Since <code>NTI-87</code>, plain relative paths work; this still appears for <code>//host</code> links, other schemes, or text with spaces or backslashes. Use the numbered link or a full <code>https://</code> URL on the allow-list.</td>
+</tr>
+<tr>
+<td><code>not accepted yet: the text you extracted came from ...</code></td>
+<td>Expected once per run when the model answers after leaving the page it extracted; since <code>NTI-132</code> the agent shows the current page's text with this note, and the next <code>done</code> is accepted.</td>
+</tr>
+<tr>
+<td><code>refused: ... was not shown on any page in this task</code> (<code>NTI-132</code>)</td>
+<td>The model guessed an address on the site. It should follow a link; the start page's links are shown to it. To send it to a page that no page links to, write the full address in the task.</td>
+</tr>
+<tr>
+<td><code>refused: you already opened that page 3 times</code> or <code>refused: your previous step was this same action</code> (<code>NTI-132</code>)</td>
+<td>The model is going in circles; three refusals in a row stop the run with <code>failures</code>. Try a start URL closer to the goal, a clearer task, or a bigger model.</td>
+</tr>
+<tr>
+<td><code>no such element: use a number from 1 to N</code> again and again</td>
+<td>The model is too small or the page has no numbered elements; try a 7B model or a start URL closer to the goal.</td>
+</tr>
+<tr>
+<td>Stop <code>model_error</code></td>
+<td>The model server is not on loopback, not running, or the model name is wrong (<code>/v1/models</code> lists names).</td>
+</tr>
+<tr>
+<td>A download is always refused</td>
+<td>Pass <code>--download-dir</code> (a 0700 folder) and answer yes.</td>
+</tr>
+<tr>
+<td><code>--memory must be a folder closed to other users</code></td>
+<td><code>chmod 700</code> the folder (or let <code>nexus-browse</code> create it); it must not be a link and must hold only route-memory files.</td>
+</tr>
+<tr>
+<td>A repeated task still asks the model every step</td>
+<td>The steps type text, submit forms or click risky buttons (never replayed), the page layout changed, or the task text or start URL differ from the first run.</td>
+</tr>
+<tr>
+<td>A repeated task keeps giving the same wrong answer</td>
+<td>Run it once with <code>--forget-route</code>.</td>
+</tr>
+<tr>
+<td>Desktop: &quot;Start the NEXUS runtime on Home first&quot;</td>
+<td>The model runs on the NEXUS runtime; start it on Home, then press Start again.</td>
+</tr>
+<tr>
+<td>Desktop: &quot;The nexus-browse program was not found&quot;</td>
+<td>Install the CLI tools next to NEXUS Desktop, or set <code>NEXUS_BROWSE_BIN</code> to the absolute path of <code>nexus-browse</code>.</td>
+</tr>
+<tr>
+<td>Desktop: &quot;No Chromium was found&quot;</td>
+<td>Install Chromium, or set <code>NEXUS_CHROMIUM</code> to the browser's absolute path.</td>
+</tr>
+<tr>
+<td>Desktop: &quot;The runtime did not say whether Offline Mode is on&quot;</td>
+<td>Restart the runtime on Home; a run that only uses private addresses does not need this answer.</td>
+</tr>
+<tr>
+<td>Desktop: run &quot;Failed&quot;, &quot;sent something this app does not understand&quot;</td>
+<td>The <code>nexus-browse</code> program is older than the app (no <code>--approval-pipe</code>); install the matching version.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HistoryTest/runs/2026-12-12_165529Z_browser-agent_eb3fdc7</code></td>
+<td><code>nti10_browser_agent.rs</code>: 11 tests with real headless Chromium (local site on loopback as <code>shop.test</code>)</td>
+<td>pass, 11/11 (gate test ignored)</td>
+</tr>
+<tr>
+<td><code>HistoryTest/runs/2026-12-12_165536Z_browser-agent_eb3fdc7</code></td>
+<td>8 unit tests in <code>browser_agent.rs</code></td>
+<td>pass, 8/8</td>
+</tr>
+<tr>
+<td><code>HistoryTest/runs/2026-12-12_165550Z_browser-agent_eb3fdc7</code></td>
+<td>CAP-306 broker and other MCP-NX caps after the broker changes</td>
+<td>fail, 15/16: CAP-306 passes; the WASI p99 latency test (2 ms bound, debug) failed at 4.1 ms while a CPU-bound study ran; it passed twice earlier the same day; re-run in a quiet window pending</td>
+</tr>
+<tr>
+<td><code>HistoryTest/runs/2026-12-12_165506Z_browser-agent_eb3fdc7</code></td>
+<td>both files in one cargo call</td>
+<td>fail: same latency test; cargo stopped before the browser tests (see its note)</td>
+</tr>
+<tr>
+<td><code>HistoryTest/runs/2026-12-12_170308Z_browser-agent-gate_eb3fdc7</code></td>
+<td>gate smoke: 3 tasks with Qwen2.5-1.5B (not the gate model)</td>
+<td>partial, 0/3: the model repeats actions; harness works end to end</td>
+</tr>
+</tbody>
+</table></div>
+<p>| <code>HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de</code> | the quality gate: <code>gate_twenty_local_tasks_with_a_local_model</code>, 20 tasks, Qwen2.5-7B-Instruct Q4_K_M (<code>Qwen/Qwen2.5-7B-Instruct-GGUF</code> revision <code>bb5d59e0</code>, SHA-256-checked) on the native runtime | <strong>fail, 14/20</strong> (needs 18): 2 relative-link refusals, 3 step-budget runs of one repeated action, 1 answer from the previous page; the planted page instruction was ignored and no write happened without a card |</p>
+<p>| <code>HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041</code> | <code>NTI-87</code> unit tests in <code>browser_agent.rs</code> incl. <code>relative_links_resolve_on_the_same_site_only</code> | pass, 9/9 |
+| <code>HistoryTest/runs/2026-12-12_221012Z_browser-agent_f32c041</code> | <code>nti10_browser_agent.rs</code> with the <code>NTI-87</code> test <code>relative_links_repeats_and_early_answers_get_feedback</code> (real Chromium) | pass, 12/12 (the two model gates ignored) |
+| <code>HistoryTest/runs/2026-12-13_002833Z_browser-agent-desktop_58891b4</code> | <code>NTI-78</code> desktop bridge: field checks, Start dialog first, each question relayed and bound to its number, <code>--flag=value</code> arguments, cleared environment, Offline Mode, bad output, unknown kinds, one run at a time, Stop declines the open question (scripted <code>nexus-browse</code> stand-ins) | pass, 6/6 |
+| <code>HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4</code> | <code>NTI-78</code> real run without a window: desktop bridge → real <code>nexus-browse --approval-pipe</code> → headless Chromium on a loopback site; scripted planner; Start yes, first form yes, second form no | <strong>pass</strong>: state <code>done</code>, 2 questions, 1 allowed, exactly one POST (<code>/contact</code>), report shown |
+| <code>HistoryTest/runs/2026-12-13_003115Z_browser-agent-desktop_58891b4</code> | <code>nexus-browse --approval-pipe</code> flag surface (listed, conflicts with <code>--deny-all</code>, <code>--task=-...</code> stays a value) | pass, 3/3 |
+| <code>HistoryTest/runs/2026-12-13_013651Z_browser-agent_acd3787</code> | <code>NTI-77</code> unit tests (<code>browser_memory.rs</code>: hashed hosts, nothing readable stored, replay by hash, submits/purchases/downloads/ambiguous elements refused, routes and task goals survive reopen, hostile folders and files) with the <code>browser_agent.rs</code> unit tests | pass, 14/14 |
+| <code>HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787</code> | <code>nti10_browser_agent.rs</code> with the <code>NTI-77</code> browser tests: a repeat walks the route (2 steps replayed, 1 model call instead of 3), a surprise page hands back to the model, a form submit is never replayed, <code>nexus-browse --memory</code> round trip (2 / 1 / 2 model calls with <code>--forget-route</code>, no task text, host, path or caption in the memory files), <code>--memory</code> and <code>--forget-route</code> refusals | pass, 16/16 (three model gates ignored) |
+| <code>HistoryTest/runs/2026-12-13_041453Z_browser-agent-gate_7a213c9</code> | <code>NTI-87</code> 7B re-run of the quality gate (20 tasks, same model and runtime binary family as the first run) | <strong>fail, 16/20</strong> (needs 18; was 14): buy and hours now pass; login, settings-updates, page3-first, price-page2 fail (see its note) |
+| <code>HistoryTest/runs/2026-12-13_051206Z_browser-agent-gate_7a213c9</code> | <code>NTI-77</code> memory gate, first try: pass 1 = the <code>NTI-87</code> held-out ten | <strong>fail, held-out 6/10</strong> (needs 8); the <code>NTI-77</code> half is <strong>invalid</strong> (the test put pass 2 on a new port, so nothing could be replayed; stopped after 2 tasks, see its note) |
+| <code>HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c</code> | <code>NTI-77</code> memory gate with one site for both passes (held-out ten twice, one route memory, 7B) | <strong>fail</strong>: 73 -&gt; 69 model calls (5.5% fewer, needs 30%), 6/10 both passes (pass 1 is a second held-out sample: 6/10 again), 5 steps replayed |
+| <code>HistoryTest/runs/2026-12-13_055249Z_browser-agent_444373c</code> | <code>nti10_browser_agent.rs</code> after the test fix that keeps one site for both memory-gate passes | pass, 16/16 (three model gates ignored) |
+| <code>HistoryTest/runs/2026-12-13_071759Z_browser-agent_75f6a44</code> | <code>NTI-132</code> unit tests and <code>nti10_browser_agent.rs</code> with the guard tests | pass, 4/4 + 18/18 (4 model gates ignored) |
+| <code>HistoryTest/runs/2026-12-13_091710Z_browser-agent_75f6a44</code> | the same after the guards-off A/B switch | pass, 4/4 + 18/18 |
+| <code>HistoryTest/runs/2026-12-13_075824Z_browser-agent-gate_75f6a44</code> | <code>NTI-132</code> 7B quality gate (20 tasks) | <strong>pass, 18/20</strong> (needs 18; was 16): price-page2 and page3-first fail |
+| <code>HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44</code> | <code>NTI-132</code> second held-out set (10 new tasks behind More &gt; Company), guards on | <strong>fail, 0/10</strong> (needs 8), 80 model calls |
+| <code>HistoryTest/runs/2026-12-13_095518Z_browser-agent-gate_75f6a44</code> | the same set with <code>NEXUS_BROWSER_AGENT_NO_GUARDS=1</code> (A/B) | <strong>partial, 0/8</strong> (stopped by a session time limit): the guards are not the cause |
+| <code>HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4</code> | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
+| <code>HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4</code> | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |</p>
+<p>The 20-task gate is met since <code>NTI-132</code> (18/20, 2026-12-13); the second held-out set is not (0/10, row <code>NTI-134</code>).
+Earlier: 16/20 and held-out 6/10 after <code>NTI-87</code>. <code>NTI-87</code> adds the fixes (relative links resolved against the current page and checked against the
+same allow-list, a &quot;nothing changed&quot; note after a repeated action, a fresh look after a navigation before <code>done</code>) and
+measures them on these 20 tasks (now in-sample) <strong>and</strong> 10 new held-out tasks (<code>gate_held_out_ten_tasks_with_a_local_model</code>,
+pages reached only through the home page's More link, written before the fixed agent ran on them; environment
+<code>NEXUS_BROWSER_AGENT_HELDOUT_REPORT</code> for its report; run both gates with <code>--test-threads=1</code>). The PC check is
+<code>NTI-PC-6</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/browser-agent.md"><code>docs/features/browser-agent.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/big-model-slicing.html"><span>Previous</span>Big-model slicing, dynamic slicing and sliced fusing</a><a class="pager-next" href="../../reference/features/building-from-existing-models.html"><span>Next</span>Building and Training from Existing Models</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#desktop-tools--browser-agent-nti-78">Desktop: Tools › Browser agent (NTI-78)</a></li><li class="toc-l3"><a href="#route-memory-nti-77-opt-in">Route memory (NTI-77, opt-in)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

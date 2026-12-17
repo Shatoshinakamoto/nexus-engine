@@ -306,27 +306,27 @@ $(<span class="hljs-string">&#x27;ask&#x27;</span>).<span class="hljs-title func
 <h2 id="why-the-page-must-come-from-localhost-cors">Why the page must come from localhost (CORS)</h2>
 <figure class="diagram"><a class="only-dark" href="../diagrams/f2df629f0cca6483-dark.svg" title="Open the diagram at full size"><img src="../diagrams/f2df629f0cca6483-dark.svg" alt="CORS decision in the runtime" loading="lazy"></a><a class="only-light" href="../diagrams/f2df629f0cca6483-light.svg" title="Open the diagram at full size"><img src="../diagrams/f2df629f0cca6483-light.svg" alt="CORS decision in the runtime" loading="lazy"></a></figure>
 <p>The rule lives in <code>is_allowed_localhost_origin</code> in <code>crates/nexus-runtime/src/server.rs</code>:</p>
-<div class="code code-file" data-lang="rust" data-title="crates/nexus-runtime/src/server.rs"><div class="code-title">crates/nexus-runtime/src/server.rs <span class="muted">lines 1053 to 1073</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">        .<span class="hljs-title function_ invoke__">map</span>(|c| {
-            <span class="hljs-keyword">let</span> <span class="hljs-variable">c</span> = c.<span class="hljs-title function_ invoke__">to_ascii_lowercase</span>();
-            <span class="hljs-keyword">if</span> c.<span class="hljs-title function_ invoke__">is_ascii_lowercase</span>() || c.<span class="hljs-title function_ invoke__">is_ascii_digit</span>() || matches!(c, <span class="hljs-string">&#x27;.&#x27;</span> | <span class="hljs-string">&#x27;_&#x27;</span> | <span class="hljs-string">&#x27;-&#x27;</span>) {
-                c
-            } <span class="hljs-keyword">else</span> {
-                <span class="hljs-string">&#x27;_&#x27;</span>
+<div class="code code-file" data-lang="rust" data-title="crates/nexus-runtime/src/server.rs"><div class="code-title">crates/nexus-runtime/src/server.rs <span class="muted">lines 1053 to 1073</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">
+    <span class="hljs-comment">/// NT-05: applies `model`&#x27;s enabled adapter generation to a freshly loaded engine and records the outcome.</span>
+    <span class="hljs-comment">///</span>
+    <span class="hljs-comment">/// Nothing is hashed unless the model has an enabled generation. The stored copy must match its pinned hash,</span>
+    <span class="hljs-comment">/// the base file must be the one the generations were made for, and the full `.nxu` verifier runs again</span>
+    <span class="hljs-comment">/// before any value is used.</span>
+    <span class="hljs-comment">///</span>
+    <span class="hljs-comment">/// Security: fail closed (CWE-345, CWE-353, CWE-494): on any refusal the model serves its plain base, the</span>
+    <span class="hljs-comment">/// refusal code is shown by `GET /v1/nexus/adapters/generations` and logged with the validated model name only</span>
+    <span class="hljs-comment">/// (no paths, CWE-532).</span>
+    <span class="hljs-title function_ invoke__">pub</span>(<span class="hljs-keyword">crate</span>) <span class="hljs-keyword">async</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">apply_enabled_generation</span>(&amp;<span class="hljs-keyword">self</span>, model: &amp;<span class="hljs-type">str</span>, base_path: PathBuf, engine: &amp;Arc&lt;NexusEngine&gt;) {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">store</span> = crate::adapter_generations::Store::<span class="hljs-title function_ invoke__">for_models_dir</span>(&amp;<span class="hljs-keyword">self</span>.models_dir);
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">name</span> = model.<span class="hljs-title function_ invoke__">to_string</span>();
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">eng</span> = Arc::<span class="hljs-title function_ invoke__">clone</span>(engine);
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">outcome</span> = tokio::task::<span class="hljs-title function_ invoke__">spawn_blocking</span>(<span class="hljs-keyword">move</span> || <span class="hljs-punctuation">-&gt;</span> std::result::<span class="hljs-type">Result</span>&lt;<span class="hljs-type">Option</span>&lt;<span class="hljs-type">String</span>&gt;, <span class="hljs-type">String</span>&gt; {
+            <span class="hljs-keyword">use</span> crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+            <span class="hljs-keyword">match</span> store.<span class="hljs-title function_ invoke__">load</span>(&amp;name)? {
+                <span class="hljs-title function_ invoke__">Some</span>(i) <span class="hljs-keyword">if</span> i.active.<span class="hljs-title function_ invoke__">is_some</span>() =&gt; {}
+                _ =&gt; <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-literal">None</span>),
             }
-        })
-        .<span class="hljs-title function_ invoke__">collect</span>();
-    <span class="hljs-keyword">let</span> <span class="hljs-variable">digest</span> = sha2::Sha256::<span class="hljs-title function_ invoke__">digest</span>(clean.<span class="hljs-title function_ invoke__">as_bytes</span>());
-    <span class="hljs-keyword">let</span> <span class="hljs-variable">tag</span>: <span class="hljs-type">String</span> = digest.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">take</span>(<span class="hljs-number">4</span>).<span class="hljs-title function_ invoke__">map</span>(|b| <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{b:02x}&quot;</span>)).<span class="hljs-title function_ invoke__">collect</span>();
-    <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;engine:{body}:{tag}&quot;</span>)
-}
-
-<span class="hljs-keyword">pub</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">validate_model_name</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">String</span>&gt; {
-    <span class="hljs-keyword">let</span> <span class="hljs-variable">trimmed</span> = <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">trim</span>();
-    <span class="hljs-keyword">if</span> trimmed.<span class="hljs-title function_ invoke__">is_empty</span>() || trimmed.<span class="hljs-title function_ invoke__">len</span>() &gt; MAX_MODEL_NAME_LEN {
-        <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(RuntimeError::<span class="hljs-title function_ invoke__">Security</span>(
-            <span class="hljs-string">&quot;model name must be 1..=128 characters&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
-        ));
-    }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs#L1053-L1073"><code>crates/nexus-runtime/src/server.rs</code></a>, read at build time.</p>
+            <span class="hljs-keyword">let</span> <span class="hljs-variable">sha</span> = <span class="hljs-title function_ invoke__">file_sha256</span>(&amp;base_path).<span class="hljs-title function_ invoke__">map_err</span>(|_| <span class="hljs-string">&quot;base_unreadable&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>())?;</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs#L1053-L1073"><code>crates/nexus-runtime/src/server.rs</code></a>, read at build time.</p>
 <aside class="callout secure"><p class="callout-title">What this protects</p><div class="callout-body">
 <p>Any website you visit could try <code>fetch(&quot;http://127.0.0.1:11436/...&quot;)</code>. Because only localhost origins get the allow
 header, such a site cannot read your models' answers or anything else the runtime returns (NIST SC-7, OWASP A05).

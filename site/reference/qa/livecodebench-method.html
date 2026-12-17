@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiveCodeBench method: the main way NEXUS tests models and measures improvements (LCB-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="LiveCodeBench method: the main way NEXUS tests models and measures improvements (LCB-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">8</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/livecodebench-method.html" aria-current="page">LiveCodeBench method</a></li><li><a href="../../reference/qa/pc-pass-desktop-p2p-release.html">PC pass list</a></li><li><a href="../../reference/qa/single-pc-pass-2026-12.html">Single full PC pass</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>LiveCodeBench method: the main way NEXUS tests models and measures improvements (LCB-)</span></p>
+<article class="content prose">
+<h1 id="livecodebench-method-the-main-way-nexus-tests-models-and-measures-improvements-lcb-">LiveCodeBench method: the main way NEXUS tests models and measures improvements (<code>LCB-*</code>)</h1>
+<p><strong>Owner standing rule, 2026-12-12:</strong> LiveCodeBench-style testing is NEXUS's main method for test runs and for
+measuring score improvements, for every model test and every model format. This page says what that means in
+practice, what it can and cannot measure, and how to run it. Harness: <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/scripts/lcb" rel="noopener noreferrer" class="src-link"><code>scripts/lcb/</code></a>
+(<a href="../commands/nexus-lcb.html">command page</a>). The rule also lives in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/project-memory/STANDING-RULES.md" rel="noopener noreferrer" class="src-link"><code>docs/project-memory/STANDING-RULES.md</code></a> section 4.</p>
+<h2 id="1-what-livecodebench-is">1. What LiveCodeBench is</h2>
+<p><a href="https://github.com/LiveCodeBench/LiveCodeBench" rel="noopener noreferrer" class="ext">LiveCodeBench</a> (MIT) collects programming problems from LeetCode,
+AtCoder and Codeforces contests <strong>with their release dates</strong>, grades generated Python by running hidden tests, and
+reports pass@1. The date is the point: a model is scored on problems released after its training cutoff, so the
+score is not memorisation. Releases (dataset <code>livecodebench/code_generation_lite</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Release</th>
+<th>Problems</th>
+<th>Window</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1</td>
+<td>400</td>
+<td>2023-05 to 2024-03</td>
+<td><code>test.jsonl</code></td>
+</tr>
+<tr>
+<td>v2</td>
+<td>+111 (511)</td>
+<td>to 2024-05</td>
+<td><code>test2.jsonl</code></td>
+</tr>
+<tr>
+<td>v3</td>
+<td>+101 (612)</td>
+<td>to 2024-07</td>
+<td><code>test3.jsonl</code></td>
+</tr>
+<tr>
+<td>v4</td>
+<td>+101 (713)</td>
+<td>to 2024-09</td>
+<td><code>test4.jsonl</code></td>
+</tr>
+<tr>
+<td>v5</td>
+<td>+167 (880)</td>
+<td>to 2025-01</td>
+<td><code>test5.jsonl</code></td>
+</tr>
+<tr>
+<td>v6</td>
+<td>+175 (1,055)</td>
+<td>to 2025-04</td>
+<td><code>test6.jsonl</code> (112 AtCoder, 63 LeetCode; 43 easy, 52 medium, 80 hard)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Scenarios upstream: code generation (main), self-repair, test-output prediction, code execution.</p>
+<p><strong>Honest limit, December 2026:</strong> the newest official release ends in April 2025. Every model released in 2026 may
+have seen those problems in training, so a v6 score is no longer contamination-free for new models. Scores stay
+comparable <em>between NEXUS runs of the same model</em> (formats, runtimes, optimisations), which is what the rule is
+mainly for. For comparisons between different models, the harness reports the window used and LCB-7 adds a fresh
+problem set.</p>
+<h2 id="2-the-rule-in-practice">2. The rule in practice</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What to run</th>
+<th>Pass condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Format parity</strong> (GGUF direct vs <code>.nexus</code> vs <code>.nxm</code> vs <code>.dbrt</code> vs NXDB)</td>
+<td>Same problems, same sampler, same seed on each path; <code>compare</code></td>
+<td><code>per_problem_identical: true</code>, or bit-identical logits from the parity test plus a pass@1 delta interval that contains 0</td>
+</tr>
+<tr>
+<td><strong>Runtime or kernel change</strong> (quantisation, speculation, routing, KV, catdb context, sweep modes)</td>
+<td>Baseline commit vs new commit, same model and problems; <code>compare</code></td>
+<td>Report the delta and its 95% interval. Owner rules 2026-12-06 and 2026-12-13 apply: judge every change on Speed, Accuracy and Usage (tokens, RAM, disk, compute). A score gain whose interval is above 0 is kept even when it is slower, as a switchable option (<a href="../research/accuracy-retest-dropped-items.html">accuracy retest</a>); a speed change must keep the score equal within the interval</td>
+</tr>
+<tr>
+<td><strong>New model or family support</strong></td>
+<td><code>smoke</code> set first (20 easy, n=1), then <code>standard</code></td>
+<td>Archived score; compared with the model's published number where one exists, with the settings difference written down</td>
+</tr>
+<tr>
+<td><strong>Model vs model</strong> (e.g. TwIL-8B vs Claude Opus 5.5)</td>
+<td>Identical problems, the model's recommended sampler, same grader</td>
+<td>Report both with intervals and the contamination note</td>
+</tr>
+<tr>
+<td><strong>Non-code models</strong> (vision, audio, diffusion, embeddings)</td>
+<td>LiveCodeBench itself does not apply. Use the same <em>method</em>: dated, automatically graded tasks, pass@k or an exact metric, archived per run (LCB-8 defines the per-modality sets)</td>
+<td>Same archiving and delta rules</td>
+</tr>
+</tbody>
+</table></div>
+<p>Problem sets (built with <code>nexus_lcb.py select</code>, seeds fixed so everyone runs the same problems):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Set</th>
+<th>Definition</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>smoke</code></td>
+<td>v6, 20 easy, seed 1</td>
+<td>Every change, cloud CPU</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>v6, 100 stratified (easy/medium/hard in release proportion), seed 0</td>
+<td>Every merge that touches runtime, formats or models</td>
+</tr>
+<tr>
+<td><code>full-v6</code></td>
+<td>v6, all 175</td>
+<td>Release checks, PC GPU</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>v1..v6, 1,055</td>
+<td>Model comparisons with published numbers, PC GPU</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-what-every-run-must-record">3. What every run must record</h2>
+<p>Model file SHA-256 and format, quantisation, runtime commit, endpoint, release file SHA-256, date window, problem
+set and seed, n, temperature, top-p, max tokens, thinking on/off and the chat-template prefix used, grader timeout,
+hardware, wall time, tokens generated. <code>gen</code> writes usage and timing per sample; the rest goes in the HistoryTest
+run (<code>scripts/history_test.py run --kind eval</code>), which every report links.</p>
+<h2 id="4-grading-and-safety">4. Grading and safety</h2>
+<ul>
+<li>Comparison rules follow the official grader (stripped lines, Decimal element-wise; functional <code>==</code> after
+tuple-&gt;list; first failure stops; 6 s per test).</li>
+<li>Generated code is hostile until proven otherwise: each problem is graded in a new user + network namespace
+(<code>unshare -rn</code>, no network), with CPU, memory, file-size, file-count and process limits, an empty environment and a
+throwaway folder. Each test runs the solution in its own process that never sees the expected output, so a solution
+cannot fake a pass by printing one. This is stronger than upstream (which grades in-process) and is checked against
+the official grader by LCB-3.</li>
+<li>Upstream private tests are pickled. The harness decodes them with an opcode allow-list and an unpickler that
+refuses every global (CWE-502).</li>
+<li>On Windows the namespace sandbox does not exist: PC runs grade inside WSL or a throwaway VM (LCB-PC-1).</li>
+</ul>
+<h2 id="5-time-budget-per-run-from-nxdb-bound-best-case">5. Time budget per run (from <code>nxdb bound</code>, best case)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Machine</th>
+<th>~Seconds per 1k tokens</th>
+<th>Smoke (20 x ~1k)</th>
+<th>Reasoning models (~20-30k tokens per problem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.5B coder Q4</td>
+<td>cloud 4 vCPU</td>
+<td>~60-80 s measured (while compiling)</td>
+<td>~25 min</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>TwIL-8B Q4</td>
+<td>5900X CPU</td>
+<td>~110 s</td>
+<td>~40 min</td>
+<td>~1 hour per problem: not practical</td>
+</tr>
+<tr>
+<td>TwIL-8B Q4/Q8</td>
+<td>24 GB GPU</td>
+<td>~6 s</td>
+<td>~2 min</td>
+<td>~3 min per problem: <code>full-v6</code> ~9 h</td>
+</tr>
+</tbody>
+</table></div>
+<p>So reasoning models are scored on the PC GPU; the cloud runs <code>smoke</code> with non-reasoning models and checks the harness.</p>
+<h2 id="6-rows">6. Rows</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LCB-0</td>
+<td>Method page, standing rule</td>
+<td>done 2026-12-12</td>
+</tr>
+<tr>
+<td>LCB-1</td>
+<td>Harness: fetch/select/gen/eval/score/compare, sandboxed grader, unit tests</td>
+<td>done 2026-12-12 (16 tests)</td>
+</tr>
+<tr>
+<td>LCB-2</td>
+<td>First real run on the native runtime (Qwen2.5-Coder-1.5B, <code>smoke</code>)</td>
+<td>see HistoryTest run linked in the changelog</td>
+</tr>
+<tr>
+<td>LCB-3</td>
+<td>Agreement with the official <code>lcb_runner</code> grader on the same samples (PC or cloud with its deps)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LCB-4</td>
+<td>Format-parity runs for every format the runtime loads, starting with TwIL-8B GGUF vs <code>.dbrt</code> (TWL rows)</td>
+<td>open (PC GPU)</td>
+</tr>
+<tr>
+<td>LCB-5</td>
+<td>Desktop: run <code>smoke</code> / <code>standard</code> from the Develop or Quality tab, show the delta card</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LCB-6</td>
+<td>Other scenarios (self-repair, test-output prediction, code execution)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LCB-7</td>
+<td>Fresh problem set after April 2025 with the same format (public contest problems, licence checked, or owner-written)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LCB-8</td>
+<td>LCB-style sets for vision, audio, diffusion and embeddings</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LCB-9</td>
+<td>Claude Opus 5.5 column via the API (key from an environment variable, cost shown before the run)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LCB-PC-1</td>
+<td>PC runs inside WSL or a VM sandbox, GPU rules apply (never stall the display GPU)</td>
+<td>open</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/livecodebench-method.md"><code>docs/qa/livecodebench-method.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/unx-sec03-escape-review.html"><span>Previous</span>Converter sandbox escape review</a><a class="pager-next" href="../../reference/qa/pc-pass-desktop-p2p-release.html"><span>Next</span>PC pass list</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-livecodebench-is">1. What LiveCodeBench is</a></li><li class="toc-l2"><a href="#2-the-rule-in-practice">2. The rule in practice</a></li><li class="toc-l2"><a href="#3-what-every-run-must-record">3. What every run must record</a></li><li class="toc-l2"><a href="#4-grading-and-safety">4. Grading and safety</a></li><li class="toc-l2"><a href="#5-time-budget-per-run-from-nxdb-bound-best-case">5. Time budget per run (from nxdb bound, best case)</a></li><li class="toc-l2"><a href="#6-rows">6. Rows</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

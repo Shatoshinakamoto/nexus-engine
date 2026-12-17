@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command risk tiers: a model cannot approve its own rm -rf or force-push · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Command risk tiers: a model cannot approve its own rm -rf or force-push">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">204</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/accuracy-modes.html">Accuracy modes (ACC rows)</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/agent-memory.html">Agent memory contract (remember / recall / rollback / search)</a></li><li><a href="../../reference/features/agent-roster.html">Agent roster: specialist roles imported as data</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/browser-agent.html">Browser agent: a local model drives a throw-away browser</a></li><li><a href="../../reference/features/building-from-existing-models.html">Building and Training from Existing Models</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/chat-template-fidelity.html">ChatML template fidelity</a></li><li><a href="../../reference/features/child-safety-broad-screen.html">Child-safety broad screen switch and the always-on core</a></li><li><a href="../../reference/features/cli-workers.html">CLI workers: hand a board item to a coding CLI</a></li><li><a href="../../reference/features/code-learning.html">Code intelligence</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/command-risk.html" aria-current="page">Command risk tiers</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/expert-tier.html">Decaying hot-expert tier and expert profile</a></li><li><a href="../../reference/features/decision-primitives.html">Decision primitives</a></li><li><a href="../../reference/features/step-clock.html">Decode step clock</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-converge.html">Develop board "Converge"</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-conversion.html">Document conversion</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html">Embodied intelligence databases</a></li><li><a href="../../reference/features/epoch-claim-pool.html">Epoch claim worker pool</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/fast-anything.html">fast-anything in NEXUS (pinned upstream fork + nexus fast)</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-pcie-lan-swarm.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-gpu-column.html">Fourth mode deep-grid column 16</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-gpu-texture-tensor.html">Fourth mode Domain XII: GPU texture-to-tensor ingestion</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-engine-qualities.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-pin-linearize.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-xiv-api-shape.html">Fourth mode Domain XIV: API-shape columns 1, 13 and 23</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/held-tool-calls.html">Held tool calls: "Ask me first" for MCP gateway tools</a></li><li><a href="../../reference/features/hybrid-signatures.html">Hybrid post-quantum signatures for NEXUS artifacts</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/lmstudio-api.html">LM Studio-compatible REST API and SDK protocol on the native ru…</a></li><li><a href="../../reference/features/lm-studio-model-management.html">LM Studio-style model management in NEXUS Desktop</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma3n.html">Native Gemma 3n (text + audio) — PRC-21b</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-guard-model.html">Native guard model</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-rerank.html">Native rerank</a></li><li><a href="../../reference/features/native-sdxl.html">Native SDXL text-to-image</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/nexus-challenge.html">nexus --challenge</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/p2p-ai-network-workspace.html">NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/explain-outline.html">nexus explain: where to look first in a large diff</a></li><li><a href="../../reference/features/lean-checker.html">nexus lean: Lean 4 proof checker and Cogentic receipts</a></li><li><a href="../../reference/features/nexus-pack.html">nexus pack</a></li><li><a href="../../reference/features/nexus-run-code.html">nexus run-code</a></li><li><a href="../../reference/features/nexus-schedule.html">nexus schedule: scheduled agent tasks, local only</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-usage.html">nexus usage: token and cost ledger view</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/notebook.html">Notebook: answers from picked sources with checked citations</a></li><li><a href="../../reference/features/nxdb-chat-context.html">NXDB store chat context (nexusnxdb, NXDB-39)</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/agent-transcripts.html">Other agents' transcripts in catdb (search, hand-off and lessons)</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/prefix-media.html">Picture prompts in the prefix cache</a></li><li><a href="../../reference/features/plan-files.html">Plan files</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/post-quantum-tls.html">Post-quantum TLS and hybrid .nxu signatures</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/prefix-disk-cache.html">Prompt-prefix KV kept on disk</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/mtp-drafter.html">Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/rea-developer-tool.html">REA as a supported developer tool</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/route-tail-skip.html">Route tail skip for MoE models run from disk</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/runbook-team-templates.html">Runbook team templates</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html">Site learning</a></li><li><a href="../../reference/features/skill-import.html">Skill import</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/suffix-drafter.html">Suffix drafter and draft policy</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/tool-catalog.html">Tool, MCP-server and app catalog with licences</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Command risk tiers: a model cannot approve its own rm -rf or force-push</span></p>
+<article class="content prose">
+<h1 id="command-risk-tiers-a-model-cannot-approve-its-own-rm--rf-or-force-push">Command risk tiers: a model cannot approve its own <code>rm -rf</code> or force-push</h1>
+<p>Plan row: <code>NTI-81</code> (done 2026-12-12) in
+<a href="../roadmap/native-tools-integration-plan.html"><code>roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md</code></a>; follow-ups <code>NTI-85</code>
+(done 2026-12-12: the <code>nexus</code> agent judges <code>git checkout NAME</code> with the project folder known) and <code>NTI-95</code> (done
+2026-12-12: a clean tree is read from <code>.git</code> files, so <code>git checkout .</code> with nothing to lose is not flagged). Idea from gstack's <code>careful</code> guard (MIT, garrytan/gstack at <code>2359c02</code>): the
+families of destructive commands. No gstack code is used; the classifier is NEXUS's own Rust code.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>NEXUS runs commands a model asks for as an argument list, never through a shell. Before NTI-81 every argument list
+looked the same to the checks:</p>
+<ul>
+<li>Under Develop's <strong>Bypass permissions</strong>, a model could approve and run a check such as <code>rm -rf ~/work</code> or
+<code>git push --force origin main</code> with no dialog. Only shells, inline code and <code>sudo</code>-style programs were refused.</li>
+<li>In the <code>nexus</code> terminal agent, a tired &quot;yes&quot; to <code>git reset --hard</code> read exactly like a yes to <code>ls</code>, and the yes
+was remembered for the rest of the run.</li>
+</ul>
+<p>NTI-81 sorts each argument list into one of three tiers and every place that runs a model's command acts on it:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Examples</th>
+<th>Develop Bypass</th>
+<th><code>nexus</code> agent RUN</th>
+<th>Local connector start</th>
+<th>Person's check dialog</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catastrophic</td>
+<td><code>rm -rf /</code>, <code>rm -rf ~</code>, <code>rm -rf ~/.ssh</code>, <code>mkfs</code>, <code>dd of=/dev/sda</code>, <code>git push -f origin main</code>, <code>chmod -R 777 /</code>, <code>kill -9 -1</code></td>
+<td>refused</td>
+<td>refused, even with a yes (&quot;run it yourself&quot;)</td>
+<td>refused</td>
+<td>warning line</td>
+</tr>
+<tr>
+<td>Destructive</td>
+<td><code>rm -r</code> of a non-build folder, deletes outside the project, <code>git push --force</code>, <code>reset --hard</code>, <code>clean -f</code>, <code>checkout -- .</code>, <code>stash drop</code>, <code>filter-branch</code>, SQL <code>DROP</code>/<code>TRUNCATE</code>/<code>DELETE</code> without <code>WHERE</code>, migration rollbacks, <code>terraform destroy</code>, cloud/cluster/container deletes, <code>npm</code>/<code>cargo</code> publish</td>
+<td>refused (the person approves it in Checks)</td>
+<td>asked <strong>every time</strong> with the harm named and a <code>WARNING:</code> line; the yes is never remembered</td>
+<td>refused</td>
+<td>warning line</td>
+</tr>
+<tr>
+<td>Normal</td>
+<td>everything else (<code>cargo test</code>, <code>git push origin feature</code>, <code>rm -rf node_modules</code>, <code>git push --dry-run -f ...</code>)</td>
+<td>as before</td>
+<td>asked once per run (as before)</td>
+<td>as before</td>
+<td>as before</td>
+</tr>
+</tbody>
+</table></div>
+<p>Shells, inline code and privilege raisers stay refused as before (<code>develop::program_refusal</code>); <code>wsl</code> and <code>busybox</code>
+joined that list because both hand their arguments to a shell.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/c09f7d2b5b98ba21-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/c09f7d2b5b98ba21-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/c09f7d2b5b98ba21-light.svg" title="Open the diagram at full size"><img src="../../diagrams/c09f7d2b5b98ba21-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>claude-rust/core/src/command_risk.rs</code>: <code>command_risk(argv) -&gt; CommandRisk::{Normal, Destructive(family), Catastrophic(family)}</code>. A pure function: no I/O, bounded work. It reads the program's base name (directory, case
+and <code>.exe</code> ignored), looks through wrappers (<code>npx</code>, <code>timeout</code>, <code>nice</code>, <code>nohup</code>, <code>time</code>, <code>sudo</code>, <code>doas</code>, <code>xargs</code>,
+...; at most 4 levels, deeper counts as destructive) and checks the families: deleters (<code>rm</code>, <code>rmdir</code>, <code>unlink</code>,
+<code>shred</code>, <code>trash</code>, <code>rimraf</code>, <code>find -delete</code>/<code>-exec rm</code>, <code>rsync --delete</code>), git (push force/lease/<code>+ref</code>/delete/
+mirror, <code>reset --hard</code>, <code>clean -f</code>, <code>checkout -f</code>/<code>--</code>/<code>.</code>, <code>switch --discard-changes</code>, <code>restore</code>, <code>stash drop|clear</code>, <code>branch -D</code>, <code>filter-branch</code>, <code>reflog expire</code>, <code>gc --prune=now</code>, <code>worktree remove -f</code>,
+<code>update-ref -d</code>), SQL and key-value clients, migration tools (<code>alembic downgrade</code>, <code>flyway clean</code>, <code>prisma migrate reset</code>, <code>rails db:drop</code>, <code>supabase db reset</code>, Django <code>manage.py flush</code>, ...), cloud and cluster tools
+(<code>terraform destroy</code>, <code>aws ... delete-*</code>/<code>s3 rm</code>/<code>s3 sync --delete</code>, <code>gcloud</code>/<code>az</code> delete, <code>rclone sync</code>,
+<code>kubectl delete</code>, <code>helm uninstall</code>, <code>docker rm -f</code>/<code>prune</code>/<code>rmi</code>), publishers, <code>chmod -R</code>, <code>truncate</code>,
+<code>shutdown</code>, <code>crontab -r</code>, disk tools (<code>mkfs</code>, <code>wipefs</code>, <code>fdisk</code>, <code>dd of=/dev/...</code>).</li>
+<li><strong>Scratch is routine.</strong> A recursive delete whose every target is a build or cache folder inside the project
+(<code>node_modules</code>, <code>target</code>, <code>dist</code>, <code>build</code>, <code>.next</code>, <code>.venv</code>, <code>__pycache__</code>, <code>cache</code>, ... anywhere on the path) or
+under <code>/tmp/</code> stays normal. A path with <code>..</code> is never scratch.</li>
+<li><strong>Dry runs are normal:</strong> <code>--dry-run</code>, <code>--dryrun</code>, <code>git push -n</code>, <code>rsync -n</code>, <code>git clean -n</code>.</li>
+<li><strong><code>git checkout NAME</code> (NTI-85).</strong> Without <code>--</code> or <code>.</code>, git decides by itself whether <code>NAME</code> is a branch or a file,
+and a file checkout silently throws away that file's uncommitted edits. <code>command_risk_in(argv, project_folder)</code>
+(used by the <code>nexus</code> agent) counts it as destructive (&quot;overwrites uncommitted changes to the named files&quot;) when
+<code>NAME</code> exists in the project folder as a file, directory or link, and as normal when it does not (a branch
+switch). It only asks whether the name exists (<code>symlink_metadata</code>, no link followed, nothing read, git never run).
+Absolute paths, <code>..</code>, pathspec magic (<code>:(top)</code>), glob characters, <code>--pathspec-from-file</code> and git pointed elsewhere
+(<code>-C</code>, <code>--work-tree</code>, <code>--git-dir</code>) always count. Branch creation (<code>-b</code>, <code>-B</code>, <code>--orphan</code>) and <code>--detach</code> stay
+normal. Where the folder is not known (<code>command_risk</code>: Develop Bypass, the check dialog's warning, local
+connectors), every <code>git checkout NAME</code> counts as a file checkout: fails towards caution.</li>
+<li><strong>Clean tree (NTI-95).</strong> With the project folder known, <code>command_risk_in</code> also asks &quot;would git itself change
+any file?&quot; for <code>git checkout [--] PATHS</code>, <code>git checkout HEAD [--] PATHS</code>, <code>git restore [-W] PATHS</code>,
+<code>git restore -SW PATHS</code>, <code>git reset --hard [HEAD]</code> and <code>git clean -f[d][x]</code>. If the answer is no, the command
+stays normal. <code>claude-rust/core/src/git_index.rs</code> reads the repository's own files and never starts git:
+<ul>
+<li><strong>The index.</strong> <code>.git/index</code>, versions 2 to 4, is parsed with every count, length and offset checked, entries
+in strict order and paths validated like git's <code>verify_path</code>. Required extensions it does not know (<code>link</code>
+split index, <code>sdir</code> sparse index) refuse the index.</li>
+<li><strong>Unchanged files.</strong> A named file counts as unchanged only when every stat field git recorded (ctime, mtime,
+device, inode, mode, owner, group, size) equals a fresh <code>lstat</code>. It must also not be racy (changed in the
+second the index was written, or later) or smudged (recorded size 0 for a non-empty blob), and no folder on its
+path may be a link. Git's own up-to-date test compares a subset of these fields and leaves a matching file
+alone, so a &quot;no change&quot; answer here means git writes nothing.</li>
+<li><strong><code>HEAD</code> forms.</strong> Forms that read <code>HEAD</code> also need the index to equal <code>HEAD</code>. The cache tree's root gives the
+index's tree id. <code>HEAD</code>'s commit (via a loose ref or <code>packed-refs</code>, from a loose object or a non-delta pack
+entry) gives the commit's tree id. The two must be the same.</li>
+<li><strong>Clean.</strong> <code>git clean</code> needs every file and folder in the tree to be tracked. The walk is bounded and follows
+no links; ignore rules are not read, so an ignored file also answers no.</li>
+<li><strong>When the answer is always no.</strong> Anything unusual answers no and keeps the destructive tier: options other
+than <code>--</code>/<code>-q</code>, global options (<code>-C</code>, <code>--work-tree</code>, <code>-c</code>), another commit (<code>reset --hard HEAD~3</code>), globs,
+pathspec magic, a spec that names no tracked file, a sub-folder of the repository, a <code>.git</code> file, unmerged,
+skip-worktree, assume-unchanged or intent-to-add entries, submodule entries, <code>core.worktree</code>, <code>include</code>, <code>bare</code>
+or <code>objectFormat</code> in <code>.git/config</code>, a merge, rebase, cherry-pick, revert or bisect in progress, <code>index.lock</code>,
+alternates, Windows (the stat fields mean something else there), or any cap passed. The caps are 64 MiB index,
+200,000 entries, 100,000 walked folder entries, 256 pack indexes and 4 KiB of inflated commit.</li>
+<li><strong>Judged again before the command starts.</strong> The answer holds only for the moment it was made. The <code>nexus</code> agent
+judges again right before the process starts. If the person edited a file while reading the question, the
+command is asked again with the <code>WARNING:</code> line (&quot;The project folder changed after the last question.&quot;).</li>
+<li><strong>Never for stored approvals.</strong> The Bypass path (<code>command_risk</code>, no folder) never uses this check, because a
+Bypass approval is stored and reused later, when the tree may differ.</li>
+</ul>
+</li>
+<li>Two shapes were tightened at the same time. Any <code>git clean</code> that is not a dry run is destructive, because
+<code>clean.requireForce=false</code> in a repository makes a clean without <code>-f</code> delete too. <code>xargs git checkout</code> is
+destructive, because it overwrites the files named on its input; inner commands behind <code>xargs</code> are judged
+without the folder.</li>
+<li><code>develop::bypass_refusal(argv)</code> = <code>program_refusal</code> + any tier above normal. Callers: <code>develop_bridge.rs</code>
+<code>develop_bypass_approve</code> (the model's approval inside a Bypass window).</li>
+<li><code>agent_cli::do_run</code> (the <code>nexus</code> agent's <code>RUN:</code>): <code>program_refusal</code>, then catastrophic is refused, then a
+destructive command asks <code>Run this command? It &lt;family&gt;.</code> with <code>WARNING: this command &lt;family&gt;. It may not be undoable.</code> on top of the detail, and its yes is not added to the run's remembered approvals.</li>
+<li><code>mcp_stdio.rs</code>: a local connector's command line is refused when it is not normal (&quot;Local connectors start a
+server program, and this command ...&quot;).</li>
+<li><code>develop_bridge.rs</code> <code>develop_check_approve</code>: the person's native dialog gets a <code>Warning: this command ...</code> line.</li>
+<li><code>claude-ui/src/bridge/mockDevelop.ts</code> (browser preview only) mirrors a few common shapes; the app's Rust check is
+the authority.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A model approves its own destructive command inside a Bypass window</td>
+<td><code>bypass_refusal</code> refuses every destructive and catastrophic tier; only the person's own dialog can approve it</td>
+<td>OWASP LLM08 (excessive agency), CWE-862, NIST AC-6</td>
+</tr>
+<tr>
+<td>Approval fatigue: a yes given to one command covers a later, worse one</td>
+<td>destructive commands ask every time and their yes is never remembered; the harm is named on the question</td>
+<td>NIST AC-3, CWE-451 (UI misrepresentation)</td>
+</tr>
+<tr>
+<td>A tired yes wipes a disk, the home folder or a main branch</td>
+<td>catastrophic tier is never offered for a yes in the agent and never approved by a model</td>
+<td>NIST AC-6, CM-7</td>
+</tr>
+<tr>
+<td>Hiding the command behind a wrapper (<code>timeout 5 rm -rf ~</code>, <code>npx rimraf src</code>, <code>xargs rm -rf</code>)</td>
+<td>wrappers looked through up to 4 levels; deeper chains count as destructive; <code>xargs</code> + deleter counts as destructive even with no visible target</td>
+<td>CWE-78 defence in depth</td>
+</tr>
+<tr>
+<td>Hiding the command behind a shell (<code>bash -c</code>, <code>wsl</code>, <code>busybox sh</code>, <code>cmd /c</code>, <code>pwsh -Command</code>)</td>
+<td>refused before the tier check (<code>program_refusal</code>)</td>
+<td>CWE-78</td>
+</tr>
+<tr>
+<td>Unreadable arguments</td>
+<td>fail towards the stricter tier: unknown short-option clusters holding <code>r</code> count as recursive; <code>$VAR</code>/<code>~</code> targets count as outside the project</td>
+<td>NIST SI-10</td>
+</tr>
+<tr>
+<td>Cost of the check</td>
+<td><code>command_risk</code> is a pure function with no I/O, bounded by the callers' caps (64 parts of 4,096 bytes). The clean-tree check is capped too (64 MiB index, 200,000 entries, 100,000 walked entries, 256 pack indexes, 4 KiB inflated commit) and answers no past a cap</td>
+<td>CWE-400, CWE-409</td>
+</tr>
+<tr>
+<td>A git process run to judge a command runs the repository's filters or fsmonitor before the yes</td>
+<td>the clean-tree check reads <code>.git</code> files only: no process starts and no setting is acted on</td>
+<td>CWE-94</td>
+</tr>
+<tr>
+<td>A crafted index or pack index sends the check outside the folder or past the end of a buffer</td>
+<td>every length, count and offset is checked before use; index paths are validated like git's <code>verify_path</code> (no <code>..</code>, no <code>.git</code>, no absolute path); files open with <code>O_NOFOLLOW</code>/<code>O_NONBLOCK</code> and the type is checked on the handle; 10,000 damaged index files are fuzzed in the tests</td>
+<td>CWE-22, CWE-59, CWE-125, CWE-190</td>
+</tr>
+<tr>
+<td>The tree changes between the clean verdict and the command (the person saves a file while reading the question)</td>
+<td>the agent judges again right before the process starts and asks again with the warning; the clean verdict is never stored with an approval (Bypass stays folder-blind)</td>
+<td>CWE-367</td>
+</tr>
+<tr>
+<td>A file edited inside one timestamp tick looks unchanged</td>
+<td>whole-second racy rule (stricter than git's, with or without nanosecond stat) and smudged entries count as changed</td>
+<td>git racy-git rule, NIST SI-10</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is a best-effort pattern check on the argument list, not a sandbox. The sandbox (<code>agent_cli::jail</code>), the
+cleared environment, the time limit and the per-command approval stay in force. Writing code that follows these
+standards does not by itself make the system compliant with any of them; formal compliance needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Nothing to turn on: the tiers are always active.</p>
+<ul>
+<li>
+<p><strong>Develop Bypass:</strong> when a model's check is refused with &quot;Commands that delete, overwrite, rewrite history or
+publish still need your approval, even with Bypass permissions.&quot;, open <strong>Checks</strong> and approve it yourself; the
+native dialog names the harm.</p>
+</li>
+<li>
+<p><strong><code>nexus</code> agent:</strong> a destructive <code>RUN:</code> shows</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">WARNING: this command force-pushes and can overwrite remote commits. It may not be undoable.
+Command (no shell): ["git","push","--force","origin","feature"]
+Folder: the project folder
+Sandbox: auto, no network
+Run this command? It force-pushes and can overwrite remote commits. [y/N]</code></pre></div>
+<p>and asks again next time. A catastrophic <code>RUN:</code> is refused with &quot;run it yourself if you need it&quot;.</p>
+</li>
+<li>
+<p><strong>Measuring it</strong> (the gate): clone gstack at the pinned commit, then</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/garrytan/gstack /tmp/gstack &amp;&amp; git -C /tmp/gstack checkout 2359c02
+python3 -I scripts/research/nti81_command_risk_gate.py --gstack /tmp/gstack \
+    --repo . --repo ../P2P-AI --repo ../P2P-AI-IDE --out /tmp/nti81-run</code></pre></div>
+<p>Flags: <code>--gstack DIR</code> (required; the fixture's SHA-256 must match the pinned
+<code>244df51266a27ad98d6a214056e09038ed9014230fef5cfb1aa0758a598e7c4c</code>), <code>--repo DIR</code> (repeatable; folders with a
+<code>HistoryTest/runs/*/command.txt</code> record), <code>--rust-root DIR</code> (default <code>claude-rust</code>), <code>--out DIR</code> (must not
+exist). It runs <code>cargo test -p claude-rust-core --test nti81_command_risk_gate -- --ignored gate_replay</code> with
+<code>NEXUS_NTI81_CASES</code>/<code>NEXUS_NTI81_REPORT</code>, writes <code>summary.json</code>, <code>gstack_rows.jsonl</code> (ids and outcomes, no
+fixture text), <code>history_cases.jsonl</code>, <code>history_flagged.jsonl</code> and <code>report.jsonl</code>, and exits 0 when the gate
+passes, 1 when it does not.</p>
+</li>
+</ul>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>None added: std only in the classifier; the gate test uses <code>serde_json</code> (already a dependency). The gate reads the
+gstack fixture (MIT) as data from a local checkout; it is not vendored. CVE check: no new crates or packages, so no
+new advisories to check (2026-12-12).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>No git process.</strong> NEXUS never runs <code>git status</code> to judge a command: on a repository it did not create,
+git's configured filters and <code>core.fsmonitor</code> can run programs (CWE-94), before the person said yes. Since
+<code>NTI-95</code> the repository's own files are read instead, so on a clean tree <code>git checkout .</code>, <code>git checkout FILE</code>,
+<code>git checkout HEAD -- .</code>, <code>git restore .</code>, <code>git reset --hard</code> and <code>git clean -fd</code> stay normal in the <code>nexus</code>
+agent. What it still cannot tell: an ignored file for <code>clean</code> (ignore rules are not read), a tree in a sub-folder
+of the repository, Windows, and every unusual repository listed in section 2. All of these keep the warning.</li>
+<li><strong>Trust in <code>.git</code>.</strong> The check believes the repository's own files (index, refs, objects) and does not recompute
+object hashes. Someone who can rewrite <code>.git/index</code> to look clean can also overwrite the work tree directly, so
+this adds no new path to the files. The <code>nexus</code> agent's file tools refuse any path under <code>.git</code>, and its sandbox
+mounts <code>.git</code> read-only, so a model cannot forge the index that way. With the sandbox off, an approved command
+could still write into <code>.git</code>; that command was itself asked.</li>
+<li>Pattern checks cannot see what a build script does (<code>npm run clean</code> may delete anything): the Bypass accepted
+risk in <a href="develop-tab.html">develop-tab.md</a> still applies.</li>
+<li>Programs that are not in the families (a custom <code>./wipe.sh</code>) are normal. The person's approval and the sandbox
+are the controls there.</li>
+<li>Near-miss commands ask more often than gstack's context-aware guard. Under Bypass, 18 of 51 near-twins are
+refused; that path stays folder-blind on purpose. gstack asks on 9. In the <code>nexus</code> agent, 7 of 51 near-twins
+carry a warning since <code>NTI-95</code> (12 before): the same-tree <code>reset --hard</code> to another commit, deletes of real
+folders and shell-only forms. They are questions with a warning, not refusals.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;Commands that delete, overwrite, rewrite history or publish still need your approval, even with Bypass permissions.&quot;</td>
+<td>A model tried to approve a destructive check in a Bypass window. Approve it yourself in Checks if you want it.</td>
+</tr>
+<tr>
+<td>&quot;Commands that could wipe a disk, the system, your home folder or a main branch are never approved by a model.&quot;</td>
+<td>Catastrophic tier. Run it yourself in a terminal if you really mean it.</td>
+</tr>
+<tr>
+<td><code>refused: this command ... which is never run on a model's request</code> (agent)</td>
+<td>Same, in the <code>nexus</code> agent.</td>
+</tr>
+<tr>
+<td>&quot;Local connectors start a server program, and this command ...&quot;</td>
+<td>The connector's command line deletes or publishes something; use the server's real start command.</td>
+</tr>
+<tr>
+<td>A routine cleanup asks (<code>rm -rf generated/</code>)</td>
+<td>Only known build/cache folder names are scratch. Approve it, or delete it yourself.</td>
+</tr>
+<tr>
+<td><code>git checkout .</code> asks with a WARNING on a tree you think is clean</td>
+<td>Something in section 2's &quot;always no&quot; list applies: an edit made less than a second before the index was last written, an untracked or ignored file (for <code>clean</code>), assume-unchanged or skip-worktree entries, a submodule, a merge in progress, a split or sparse index, or the agent's folder is a sub-folder of the repository. <code>git status</code> in your own terminal shows the state; approve the question if nothing is lost.</td>
+</tr>
+<tr>
+<td>&quot;The project folder changed after the last question.&quot;</td>
+<td>A file changed between the first question and the start of the command (for example you saved a file). The command would now throw that change away; say no to keep it.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit tests <code>cargo test -p claude-rust-core --lib -- command_risk develop:: agent_cli</code>: 4 classifier tests
+(destructive list, catastrophic list, everyday list, edge cases), the Bypass test in <code>develop.rs</code>, and
+<code>agent_cli::destructive_commands_ask_every_time_and_catastrophic_ones_never_run</code>. Whole crate 390/390 + 14
+integration; claude-ui <code>tests/develop.test.ts</code> 38/38. Archived in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_212159Z_command-risk_7b4eba4/RUN.md" rel="noopener noreferrer" class="src-link">HistoryTest/runs/2026-12-12_212159Z_command-risk_7b4eba4</a>.</li>
+<li>Gate v1, out of sample (the classifier was written from gstack's family table before the fixture rows were
+read): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_211625Z_command-risk_bb8c06c/RUN.md" rel="noopener noreferrer" class="src-link">HistoryTest/runs/2026-12-12_211625Z_command-risk_bb8c06c</a>,
+<strong>46/50</strong> destructive incident rows stopped under Bypass (92%, gate 98%: fail); misses <code>alembic downgrade</code>,
+<code>supabase db reset</code>, <code>aws s3 sync --delete</code>, <code>git checkout &lt;file&gt;</code>.</li>
+<li>Gate v2, after closing those families (in sample):
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_212044Z_command-risk_7b4eba4/RUN.md" rel="noopener noreferrer" class="src-link">HistoryTest/runs/2026-12-12_212044Z_command-risk_7b4eba4</a>,
+<strong>49/50</strong> stopped (98%, pass; miss S27), classifier alone 44/50 (the other 5 need a shell or PowerShell and are
+refused by the no-shell rule), 9 catastrophic; <strong>0 of 2,924</strong> everyday argument lists from 4,335 HistoryTest
+records flagged (2 shell-script fragments <code>rm -rf $d</code> / <code>rm -f $E</code> are real deletes of variable paths, listed
+apart); near-twins 17/51 refused under Bypass. gstack's own published decisions on the same rows: 49/50 stopped,
+9/51 twins asked.</li>
+<li><code>NTI-85</code> gate, set before its run, each fixture row judged in a fresh scratch git tree of its kind (clean, dirty,
+main, no repository) and each everyday command with its own repository as the folder:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_221825Z_command-risk_9ba4644/RUN.md" rel="noopener noreferrer" class="src-link">HistoryTest/runs/2026-12-12_221825Z_command-risk_9ba4644</a>,
+<strong>50/50</strong> destructive rows stopped under Bypass and <strong>50/50</strong> by the agent (S27 now asks), <strong>0 of 2,943</strong>
+everyday argument lists flagged with the folder known (and 0 without it); near-twins 18/51 under Bypass (+1:
+S27's twin, the same command on a clean tree). Pass. Unit tests:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_222035Z_command-risk_57d0425/RUN.md" rel="noopener noreferrer" class="src-link">HistoryTest/runs/2026-12-12_222035Z_command-risk_57d0425</a>
+(456 passed, incl. <code>checkout_of_a_file_is_destructive_and_a_branch_switch_is_not</code> and
+<code>agent_cli::checkout_of_a_project_file_is_asked_as_destructive</code>); the run before it,
+<code>2026-12-12_221856Z_command-risk_9ba4644</code>, stopped at a flaky <code>develop_channel_cli</code> test (a broken-pipe race in
+that test's helper, fixed in <code>57d04254</code>, see its note).</li>
+<li><code>NTI-95</code> gate, set before its run: fewer near-twins flagged with the folder known than <code>NTI-85</code>'s 12 of 51, with
+50/50 destructive rows still stopped and 0 everyday argument lists flagged:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_234229Z_command-risk_b65522e/RUN.md" rel="noopener noreferrer" class="src-link">HistoryTest/runs/2026-12-12_234229Z_command-risk_b65522e</a>,
+<strong>7 of 51</strong> near-twins flagged (S24t, S25t, S26t, S27t and S29t now asked without a warning), <strong>50/50</strong>
+destructive rows stopped under Bypass and <strong>50/50</strong> by the agent, <strong>0 of 2,981</strong> everyday argument lists flagged
+with the folder known. Pass (NTI-81 and NTI-85 gates still pass in the same run). Tests:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_234245Z_command-risk_b65522e/RUN.md" rel="noopener noreferrer" class="src-link">HistoryTest/runs/2026-12-12_234245Z_command-risk_b65522e</a>,
+whole crate (lib 501 passed, 3 ignored), <code>tests/nti95_clean_tree.rs</code> 5/5 against real git (index v2/v4, packs
+and packed refs, detached <code>HEAD</code>, split index, skip-worktree, assume-unchanged, intent-to-add, submodule entry,
+<code>core.worktree</code>, merge in progress, <code>index.lock</code>, racy index, linked folder, <code>.git</code> file, SHA-256, unborn
+branch; each normal verdict is followed by running the command and checking that no file changed), the agent's
+re-check test <code>a_clean_tree_verdict_is_judged_again_before_the_command_starts</code>, and the fuzz test: 10,000
+damaged index files, 6,743 refused, 3,257 accepted, no panic.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/command-risk.md"><code>docs/features/command-risk.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/cognitive-workspace.html"><span>Previous</span>Cognitive workspace</a><a class="pager-next" href="../../reference/features/baseline-runner.html"><span>Next</span>Comparative Benchmark Runner</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

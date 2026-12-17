@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTI-76 study: can role routing reach 80% top-1 on a held-out set? · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NTI-76 study: can role routing reach 80% top-1 on a held-out set?">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html" aria-current="page">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NTI-76 study: can role routing reach 80% top-1 on a held-out set?</span></p>
+<article class="content prose">
+<h1 id="nti-76-study-can-role-routing-reach-80-top-1-on-a-held-out-set">NTI-76 study: can role routing reach 80% top-1 on a held-out set?</h1>
+<p>Date: 2026-12-12. Plan row: <code>NTI-76</code> in <a href="../roadmap/native-tools-integration-plan.html"><code>NATIVE-TOOLS-INTEGRATION-PLAN.md</code></a>
+(§5.8, follow-up of <code>NTI-12</code>). Script: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/research/nti76_llm_picker.py" rel="noopener noreferrer" class="src-link"><code>scripts/research/nti76_llm_picker.py</code></a>.
+Held-out set and its authoring notes:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/tests/fixtures/nti76/AUTHORING.md" rel="noopener noreferrer" class="src-link"><code>crates/nexus-catdb/tests/fixtures/nti76/</code></a>.
+Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md" rel="noopener noreferrer" class="src-link">HistoryTest run 2026-12-12_221749Z_nti76-routing_1dd1e7a</a> (verdict fail: gate not met).</p>
+<h2 id="question">Question</h2>
+<p><code>NTI-12</code> built <code>nexus-catdb roles pick</code>, which suggests specialists from the 283-agent roster for a task. It chose
+the expected division 64% of the time on a 50-task set written by the picker's author. The gate for <strong>automatic</strong>
+role assignment is at least 80% top-1 division on a held-out set of 150 or more tasks written by someone else,
+with no drop on the 50-task set. Does any picker reach it?</p>
+<h2 id="method">Method</h2>
+<ul>
+<li><strong>Held-out set.</strong> 184 tasks over all 18 divisions, written by a separate subagent that never saw the picker
+code, its test data, the 50-task set, the study scripts or this plan. Its method, relabels and drops are in
+<code>AUTHORING.md</code>. The file was committed (sha256 <code>6bd36e82…</code>) before any picker was scored on it.</li>
+<li><strong>Pickers declared first.</strong> <code>DECLARED.md</code> lists every variant and was committed before any variant was scored on the
+held-out set. Variants were developed on the 50-task set only, and each one was scored on the held-out set once,
+with no re-tuning afterwards.
+<ul>
+<li>Baseline: the shipped Rust picker (<code>roles pick</code>, search k=5).</li>
+<li>L1: BM25 over name, description, vibe and persona, with a top-5 1/rank vote.</li>
+<li>L2: L1 plus a division-description pass (the plan's &quot;per-division priors from <code>divisions.json</code>&quot; and
+&quot;division-description pass&quot;).</li>
+<li>L3: L1 plus a prior on the short fields.</li>
+<li>M1: a small local LLM picks one of 18 division ids from a catalogue (label plus member agent names).</li>
+<li>M2: L1 shortlists 3 divisions and the LLM picks among them.</li>
+</ul>
+</li>
+<li><strong>Model.</strong> Phi-4-mini-instruct Q4_K_M on the native <code>nexus-runtime serve</code> (CPU, cloud box), greedy, one answer per
+task. The catalogue is a shared prompt prefix resumed from the KV of the previous call (<code>nexus_resume</code>), so each
+call prefills only the task. 357 calls in 1,286 s on the held-out set.</li>
+<li><strong>Why not LiveCodeBench.</strong> LiveCodeBench-style scoring is the project's main method for model quality on code.
+This row measures a routing classifier (task → division), so the score is exact-match top-1 against the labels.</li>
+</ul>
+<h2 id="results">Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Picker</th>
+<th>Held-out (184) top-1</th>
+<th>50-task set top-1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline (shipped, search k=5)</td>
+<td>123 (66.8%)</td>
+<td>32 (64%)</td>
+</tr>
+<tr>
+<td>L1 BM25 + vote</td>
+<td>125 (67.9%)</td>
+<td>36 (72%)</td>
+</tr>
+<tr>
+<td>L2 L1 + division pass</td>
+<td>124 (67.4%)</td>
+<td>34 (68%)</td>
+</tr>
+<tr>
+<td>L3 L1 + short-field prior</td>
+<td><strong>127 (69.0%)</strong></td>
+<td>35 (70%)</td>
+</tr>
+<tr>
+<td>M1 Phi-4-mini alone</td>
+<td>85 (46.2%)</td>
+<td>34 (68%)</td>
+</tr>
+<tr>
+<td>M2 L1 top-3 → Phi-4-mini</td>
+<td>122 (66.3%)</td>
+<td>39 (78%)</td>
+</tr>
+<tr>
+<td>Any of the five right (oracle)</td>
+<td>173 (94.0%)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>By division (held-out, correct / n):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Division</th>
+<th>n</th>
+<th>L1</th>
+<th>L3</th>
+<th>M1</th>
+<th>M2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>academic</td>
+<td>10</td>
+<td>7</td>
+<td>7</td>
+<td>6</td>
+<td>5</td>
+</tr>
+<tr>
+<td>design</td>
+<td>11</td>
+<td>6</td>
+<td>5</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td>engineering</td>
+<td>14</td>
+<td>11</td>
+<td>10</td>
+<td>7</td>
+<td>13</td>
+</tr>
+<tr>
+<td>finance</td>
+<td>10</td>
+<td>5</td>
+<td>5</td>
+<td>8</td>
+<td>9</td>
+</tr>
+<tr>
+<td>game-development</td>
+<td>10</td>
+<td>9</td>
+<td>9</td>
+<td>4</td>
+<td>9</td>
+</tr>
+<tr>
+<td>gis</td>
+<td>11</td>
+<td>9</td>
+<td>7</td>
+<td>9</td>
+<td>8</td>
+</tr>
+<tr>
+<td>healthcare</td>
+<td>7</td>
+<td>6</td>
+<td>7</td>
+<td>6</td>
+<td>4</td>
+</tr>
+<tr>
+<td>marketing</td>
+<td>11</td>
+<td>11</td>
+<td>10</td>
+<td>11</td>
+<td>11</td>
+</tr>
+<tr>
+<td>paid-media</td>
+<td>10</td>
+<td>8</td>
+<td>8</td>
+<td>0</td>
+<td>5</td>
+</tr>
+<tr>
+<td>product</td>
+<td>10</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td>project-management</td>
+<td>11</td>
+<td>5</td>
+<td>6</td>
+<td>4</td>
+<td>5</td>
+</tr>
+<tr>
+<td>research</td>
+<td>8</td>
+<td>1</td>
+<td>3</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td>sales</td>
+<td>10</td>
+<td>4</td>
+<td>7</td>
+<td>2</td>
+<td>6</td>
+</tr>
+<tr>
+<td>security</td>
+<td>11</td>
+<td>9</td>
+<td>9</td>
+<td>7</td>
+<td>10</td>
+</tr>
+<tr>
+<td>spatial-computing</td>
+<td>9</td>
+<td>9</td>
+<td>8</td>
+<td>0</td>
+<td>8</td>
+</tr>
+<tr>
+<td>specialized</td>
+<td>13</td>
+<td>13</td>
+<td>12</td>
+<td>1</td>
+<td>4</td>
+</tr>
+<tr>
+<td>support</td>
+<td>8</td>
+<td>3</td>
+<td>3</td>
+<td>2</td>
+<td>5</td>
+</tr>
+<tr>
+<td>testing</td>
+<td>10</td>
+<td>4</td>
+<td>5</td>
+<td>10</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="analysis">Analysis</h2>
+<ul>
+<li><strong>Gate not met.</strong> The best picker (L3) is 69.0%, 11 points short of 80%. Its gain over the shipped picker is 4
+tasks of 184, which is within the noise of a set this size. By the owner's rule (build only what measures
+better), the shipped picker is not replaced.</li>
+<li><strong>The small LLM is worse on held-out tasks.</strong> M1 is 68% on the 50-task set but 46% on the held-out set. The 50
+tasks were written from the division names, the same words the catalogue shows the model. Held-out tasks use
+everyday wording. Phi-4-mini overuses <code>testing</code>, <code>marketing</code>, <code>engineering</code> and <code>design</code> (22, 20, 16 and 15 wrong
+picks), never picks <code>paid-media</code>, <code>product</code>, <code>research</code> or <code>spatial-computing</code> correctly, and gave no usable id 6
+times. The hybrid (M2) recovers most of that but does not beat lexical L1 on the held-out set. It scores best on
+the 50-task set (78%), but the same gap shows there: the 50-task set flatters any picker that sees division names.</li>
+<li><strong>Where the errors come from.</strong> Weak divisions are the ones whose work overlaps others in the upstream roster:
+product vs project-management, support vs specialized, and research (one agent). The pickers disagree a lot: at
+least one is right on 94% of tasks. A bigger model or a learned combiner might close the gap, but that is a new
+study and needs a larger labelled set to avoid overfitting.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<ul>
+<li>Role picks stay <strong>suggestions</strong> a person chooses from (as <code>NTI-12</code> shipped). No automatic role assignment is built.</li>
+<li>The held-out set stays in the repo as the fixed yardstick for any later picker. A new picker is built only if it
+reaches 80% top-1 there with no drop on the 50-task set.</li>
+<li>Not built: L1/L2/L3 in Rust (no real gain), the LLM picker (worse, and it adds a model to the path).</li>
+<li>Accuracy retest 2026-12-13 (ACC-6, owner's Speed/Accuracy/Usage rule): paired against the shipped picker on the
+same 184 tasks, L3 wins 25 and loses 21 (+2.17 points, 95% CI -4.9 .. +9.2, McNemar p 0.66). No accuracy gain is
+shown, so the decision stands (<a href="accuracy-retest-dropped-items.html">retest</a>).</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-catdb --db /tmp/roles.catdb roles import --from third_party/agency-agents --out /tmp/roster.json
+target/release/nexus-runtime serve --models-dir DIR --port 11577     <span class="hljs-comment"># DIR holds Phi-4-mini-instruct-Q4_K_M.gguf</span>
+python3 -I scripts/research/nti76_llm_picker.py --roster /tmp/roster.json \
+  --divisions third_party/agency-agents/divisions.json \
+  --tasks crates/nexus-catdb/tests/fixtures/nti76/heldout_tasks.jsonl \
+  --pickers L1,L2,L3,M1,M2 --endpoint http://127.0.0.1:11577 --model Phi-4-mini-instruct-Q4_K_M --out heldout.json</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti76-role-routing-study.md"><code>docs/research/nti76-role-routing-study.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nti72-pdf-tables.html"><span>Previous</span>NTI-72: PDF tables that swallow the next list</a><a class="pager-next" href="../../reference/research/nti80-review-panel-study.html"><span>Next</span>NTI-80 study</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#question">Question</a></li><li class="toc-l2"><a href="#method">Method</a></li><li class="toc-l2"><a href="#results">Results</a></li><li class="toc-l2"><a href="#analysis">Analysis</a></li><li class="toc-l2"><a href="#decision">Decision</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

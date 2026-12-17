@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document conversion: office files, PDFs, e-books, web pages and JSON to Markdown (nexus-docconv) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Document conversion: office files, PDFs, e-books, web pages and JSON to Markdown (nexus-docconv)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">204</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/accuracy-modes.html">Accuracy modes (ACC rows)</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/agent-memory.html">Agent memory contract (remember / recall / rollback / search)</a></li><li><a href="../../reference/features/agent-roster.html">Agent roster: specialist roles imported as data</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/browser-agent.html">Browser agent: a local model drives a throw-away browser</a></li><li><a href="../../reference/features/building-from-existing-models.html">Building and Training from Existing Models</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/chat-template-fidelity.html">ChatML template fidelity</a></li><li><a href="../../reference/features/child-safety-broad-screen.html">Child-safety broad screen switch and the always-on core</a></li><li><a href="../../reference/features/cli-workers.html">CLI workers: hand a board item to a coding CLI</a></li><li><a href="../../reference/features/code-learning.html">Code intelligence</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/command-risk.html">Command risk tiers</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/expert-tier.html">Decaying hot-expert tier and expert profile</a></li><li><a href="../../reference/features/decision-primitives.html">Decision primitives</a></li><li><a href="../../reference/features/step-clock.html">Decode step clock</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-converge.html">Develop board "Converge"</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-conversion.html" aria-current="page">Document conversion</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html">Embodied intelligence databases</a></li><li><a href="../../reference/features/epoch-claim-pool.html">Epoch claim worker pool</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/fast-anything.html">fast-anything in NEXUS (pinned upstream fork + nexus fast)</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-pcie-lan-swarm.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-gpu-column.html">Fourth mode deep-grid column 16</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-gpu-texture-tensor.html">Fourth mode Domain XII: GPU texture-to-tensor ingestion</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-engine-qualities.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-pin-linearize.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-xiv-api-shape.html">Fourth mode Domain XIV: API-shape columns 1, 13 and 23</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/held-tool-calls.html">Held tool calls: "Ask me first" for MCP gateway tools</a></li><li><a href="../../reference/features/hybrid-signatures.html">Hybrid post-quantum signatures for NEXUS artifacts</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/lmstudio-api.html">LM Studio-compatible REST API and SDK protocol on the native ru…</a></li><li><a href="../../reference/features/lm-studio-model-management.html">LM Studio-style model management in NEXUS Desktop</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma3n.html">Native Gemma 3n (text + audio) — PRC-21b</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-guard-model.html">Native guard model</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-rerank.html">Native rerank</a></li><li><a href="../../reference/features/native-sdxl.html">Native SDXL text-to-image</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/nexus-challenge.html">nexus --challenge</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/p2p-ai-network-workspace.html">NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/explain-outline.html">nexus explain: where to look first in a large diff</a></li><li><a href="../../reference/features/lean-checker.html">nexus lean: Lean 4 proof checker and Cogentic receipts</a></li><li><a href="../../reference/features/nexus-pack.html">nexus pack</a></li><li><a href="../../reference/features/nexus-run-code.html">nexus run-code</a></li><li><a href="../../reference/features/nexus-schedule.html">nexus schedule: scheduled agent tasks, local only</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-usage.html">nexus usage: token and cost ledger view</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/notebook.html">Notebook: answers from picked sources with checked citations</a></li><li><a href="../../reference/features/nxdb-chat-context.html">NXDB store chat context (nexusnxdb, NXDB-39)</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/agent-transcripts.html">Other agents' transcripts in catdb (search, hand-off and lessons)</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/prefix-media.html">Picture prompts in the prefix cache</a></li><li><a href="../../reference/features/plan-files.html">Plan files</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/post-quantum-tls.html">Post-quantum TLS and hybrid .nxu signatures</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/prefix-disk-cache.html">Prompt-prefix KV kept on disk</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/mtp-drafter.html">Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/rea-developer-tool.html">REA as a supported developer tool</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/route-tail-skip.html">Route tail skip for MoE models run from disk</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/runbook-team-templates.html">Runbook team templates</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html">Site learning</a></li><li><a href="../../reference/features/skill-import.html">Skill import</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/suffix-drafter.html">Suffix drafter and draft policy</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/tool-catalog.html">Tool, MCP-server and app catalog with licences</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Document conversion: office files, PDFs, e-books, web pages and JSON to Markdown (nexus-docconv)</span></p>
+<article class="content prose">
+<h1 id="document-conversion-office-files-pdfs-e-books-web-pages-and-json-to-markdown-nexus-docconv">Document conversion: office files, PDFs, e-books, web pages and JSON to Markdown (<code>nexus-docconv</code>)</h1>
+<p>Plan rows: <code>NTI-45</code> (done), <code>NTI-1</code> (done 2026-12-12: HTML and JSON natively, section 9), <code>NTI-2</code> (partly done, see
+section 6), follow-ups <code>NTI-70</code>..<code>NTI-72</code> in
+<a href="../roadmap/native-tools-integration-plan.html"><code>roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md</code></a>. Built 2026-12-12.
+Command page: <a href="../commands/nexus-docconv.html"><code>commands/nexus-docconv.md</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Before this change the document index (<code>UNX-RUN-14</code>) read only plain text and Markdown. Every Word, PowerPoint,
+Excel, OpenDocument, RTF, EPUB and PDF file was refused as <code>helper-required:&lt;ext&gt;</code>, so a person could not add a
+report or a manual to NEXUS's searchable documents, and the database model could not learn from them.</p>
+<p>NEXUS now converts those formats to Markdown with headings, lists and tables kept, using the
+<a href="https://crates.io/crates/anydoc" rel="noopener noreferrer" class="ext"><code>anydoc</code></a> crate (MIT, pure Rust, by Firecrawl). The conversion never runs inside
+the runtime: a small helper program, <code>nexus-docconv</code>, parses each document in a locked-down child process.</p>
+<p>Formats: DOCX/DOCM, DOC (Word 97-2003), ODT, PPTX/PPTM/PPSX/PPSM, PPT/PPS/POT, XLSX/XLSM/XLSB/XLS, ODS, ODP, RTF,
+EPUB 2/3, CSV, and the text layer of PDFs. Scanned (image-only) PDF pages are reported by page number
+(<code>docconv-needs-ocr:pages=...</code>) and can go to the native OCR path (<code>nx:ocr</code>) as page pictures.</p>
+<p>HTML (<code>.html</code>, <code>.htm</code>, <code>.xhtml</code>) and JSON (<code>.json</code>) are converted by NEXUS's own small converter in the runtime
+itself, on every platform and without the helper (section 9).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f16768ef67f9a98f-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f16768ef67f9a98f-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f16768ef67f9a98f-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f16768ef67f9a98f-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>crates/nexus-runtime/src/doc_convert.rs</code> holds both sides. The <strong>parent side</strong> (<code>convert_isolated</code>) is always
+compiled and never parses a document byte. The <strong>helper side</strong> (<code>run_helper_main</code>, <code>convert_in_process</code>) is
+compiled only with the <code>docconv</code> feature, which is the only place <code>anydoc</code> is linked.</li>
+<li><code>crates/nexus-runtime/src/bin/nexus_docconv.rs</code> is the helper program. Started by NEXUS it speaks the helper
+protocol; started by a person it reads a file and runs a copy of itself in helper mode, so person-mode
+conversions are isolated too.</li>
+<li><code>DocumentIndex::ingest_converted</code> (in <code>documents.rs</code>) stores the converted Markdown under the original name. The
+original bytes stay the identity (SHA-256, dedupe) and the notes record <code>converted:anydoc-0.2.5-nexus-1</code> (<code>anydoc-0.2.5</code> before NTI-72), so documents
+converted by an older converter can be found and converted again.</li>
+<li><code>POST /v1/nexus/documents/ingest</code> takes a new optional <code>document</code> field (base64 or a <code>data:</code> URL) next to the
+existing <code>text</code> and <code>image</code> fields. The route finds the helper (<code>NEXUS_DOCCONV_BIN</code>, else next to the runtime
+binary), converts in a blocking task, and indexes the result. Without the helper the answer stays
+<code>helper-required:&lt;ext&gt;:docconv-unavailable</code>.</li>
+</ul>
+<p>Helper protocol (version 1): argv is exactly <code>--docconv-helper-v1 LABEL</code>, where <code>LABEL</code> is one of the format labels
+listed by <code>nexus-docconv --formats</code>. stdin is the document; stdout is one JSON object
+<code>{&quot;v&quot;:1,&quot;imprisoned&quot;:true,&quot;label&quot;:&quot;docx&quot;,&quot;converter&quot;:&quot;anydoc-0.2.5-nexus-1&quot;,&quot;markdown&quot;:&quot;...&quot;}</code> or the same with
+<code>&quot;refused&quot;:&quot;&lt;code&gt;&quot;</code> (and <code>ocr_pages</code>/<code>page_count</code> for <code>needs-ocr</code>). Exit codes: 0 converted, 2 refused, 3 I/O,
+64 usage.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: a hostile document (zip bomb, deeply nested XML, entity expansion, external entities, malformed
+streams that crash or hang a parser, crafted PDF objects) reaches NEXUS from a person, a shared folder or a crawl.
+Assets: the runtime process, the person's files and network, the document index.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Where</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The parser runs in a separate process, never in the runtime</td>
+<td><code>convert_isolated</code></td>
+<td>UNX-SR-07, NIST SC-39, CWE-250</td>
+</tr>
+<tr>
+<td>Helper installs a seccomp filter (no <code>open</code>/<code>openat</code>/<code>unlink</code>/<code>execve</code>/network) after reading stdin and before parsing; aborts if it cannot</td>
+<td><code>run_helper_main</code> → <code>isolation::self_imprison</code></td>
+<td>NIST SC-7, SC-39, CWE-250</td>
+</tr>
+<tr>
+<td>Imprisonment is observed (a file open must fail) and an answer from a helper that could still open files is refused</td>
+<td><code>run_helper_main</code>, <code>parse_answer</code></td>
+<td>CWE-693</td>
+</tr>
+<tr>
+<td>Parent applies no-new-privs, die-with-parent, 2 GiB address space, 600 s CPU, zero file-size, 64 handles; refuses to spawn where it cannot enforce them</td>
+<td><code>isolation::pre_exec_hardening</code>, <code>require_spawn_hardening</code></td>
+<td>CWE-400, CWE-636</td>
+</tr>
+<tr>
+<td>Input capped at 32 MiB on both sides, Markdown at 16 MiB (refused by name, never cut), answer read capped, wall-clock timeout with kill</td>
+<td><code>doc_convert.rs</code></td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>anydoc's own limits: 128 MiB per zip entry, 512 MiB total inflate, 100,000 entries, XML depth 256, 2 million nodes</td>
+<td>anydoc <code>package::limits</code></td>
+<td>CWE-409, CWE-776</td>
+</tr>
+<tr>
+<td>Fixed argv, allow-listed format label, empty environment, no shell</td>
+<td><code>convert_isolated</code></td>
+<td>CWE-78, CWE-88, CWE-214</td>
+</tr>
+<tr>
+<td>XML entities: quick-xml never fetches external entities; custom entity chains are not expanded (tested)</td>
+<td>anydoc / quick-xml</td>
+<td>CWE-611, CWE-776</td>
+</tr>
+<tr>
+<td>Macros never run: only text parts are read</td>
+<td>anydoc</td>
+<td>CWE-94</td>
+</tr>
+<tr>
+<td>Control characters (except tab and newline) removed from the Markdown: no terminal escapes, no forged log lines</td>
+<td><code>strip_controls</code></td>
+<td>CWE-150, CWE-117</td>
+</tr>
+<tr>
+<td>Refusals are fixed codes; converter messages (which can quote document text) and the helper's stderr are discarded</td>
+<td><code>convert_in_process</code>, <code>convert_isolated</code></td>
+<td>CWE-209</td>
+</tr>
+<tr>
+<td>Person CLI writes with <code>create_new</code>: never overwrites or follows an existing file or link</td>
+<td><code>nexus_docconv.rs</code></td>
+<td>CWE-59, CWE-73</td>
+</tr>
+<tr>
+<td>Helper found by absolute env path or next to the executable; PATH is never searched</td>
+<td><code>locate_helper</code></td>
+<td>CWE-426, CWE-427</td>
+</tr>
+</tbody>
+</table></div>
+<p>Writing code this way does not by itself make NEXUS compliant with any standard; formal compliance needs an
+assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Build the helper (it is behind the <code>docconv</code> feature so the default build does not change):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime --features docconv --bin nexus-docconv</code></pre></div>
+<p>Put <code>nexus-docconv</code> next to <code>nexus-runtime</code>, or point <code>NEXUS_DOCCONV_BIN</code> at it (absolute path).</p>
+<p>Convert a file from the command line:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-docconv report.docx                 <span class="hljs-comment"># Markdown on stdout</span>
+nexus-docconv slides.pptx -o slides.md    <span class="hljs-comment"># new file; refuses to overwrite</span>
+<span class="hljs-built_in">cat</span> sheet.xlsx | nexus-docconv - --format xlsx
+nexus-catdb --db notes.catdb teach --category reports --file report.pdf   <span class="hljs-comment"># NTI-71: converts through this helper</span></code></pre></div>
+<p>Add a document to the runtime's searchable index:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  --data <span class="hljs-string">&quot;{\&quot;name\&quot;:\&quot;report.docx\&quot;,\&quot;document\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 report.docx)</span>\&quot;}&quot;</span>
+curl -s <span class="hljs-string">&#x27;http://127.0.0.1:11436/v1/nexus/documents/search?q=rainwater%20tank&amp;k=3&#x27;</span></code></pre></div>
+<p>The ingest route's body limit is 4 MiB, so documents sent this way can be about 3 MiB; larger files convert with the
+CLI and are added as Markdown (<code>&quot;name&quot;:&quot;report.md&quot;,&quot;text&quot;:...</code>).</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE / advisory check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>anydoc</code></td>
+<td>=0.2.5 (exact pin, feature <code>docconv</code> only)</td>
+<td>the converter</td>
+<td>OSV.dev 2026-12-12: no advisories</td>
+</tr>
+<tr>
+<td><code>pdf-inspector</code></td>
+<td>1.27.2 (via anydoc)</td>
+<td>PDF text layer to Markdown</td>
+<td>OSV.dev 2026-12-12: no advisories</td>
+</tr>
+<tr>
+<td><code>lopdf</code></td>
+<td>0.45.0 (via pdf-inspector)</td>
+<td>PDF object parser</td>
+<td>OSV.dev 2026-12-12: no advisories</td>
+</tr>
+<tr>
+<td><code>ttf-parser</code></td>
+<td>0.25.1 (via pdf-inspector)</td>
+<td>font tables for text decoding</td>
+<td>RUSTSEC-2026-0192: <strong>unmaintained</strong> (no vulnerability); accepted, contained by the sandbox (SECURITY-LOG)</td>
+</tr>
+<tr>
+<td><code>cfb</code>, <code>zip</code>, <code>quick-xml</code>, <code>csv</code>, <code>encoding_rs</code>, <code>flate2</code></td>
+<td>as locked</td>
+<td>OLE, ZIP, XML, CSV, text encodings</td>
+<td>OSV.dev 2026-12-12: no advisories</td>
+</tr>
+</tbody>
+</table></div>
+<p>The whole workspace lock was checked with <code>scripts/research/osv_cargo_lock.py</code> (923 crates). The 18 crates new to the
+lock are <code>anydoc</code>, <code>block-padding</code>, <code>brotli-decompressor</code>, <code>cbc</code>, <code>cfb</code>, <code>csv</code>, <code>csv-core</code>, <code>ecb</code>, <code>encoding_rs</code>,
+<code>include_dir</code>, <code>include_dir_macros</code>, <code>lopdf</code>, <code>multiversion_no_op</code>, <code>pdf-inspector</code>, <code>rangemap</code>, <code>ttf-parser</code>,
+<code>weezl</code> and <code>zopfli</code>. <code>cbc</code>/<code>ecb</code>/<code>md-5</code> are used by lopdf only to read a PDF's own legacy encryption; NEXUS uses
+none of them for its own security.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Linux x86_64 only for now.</strong> The helper's seccomp filter exists only there; on Windows and macOS the parent
+refuses (<code>docconv-unavailable:platform</code>) instead of running the parser unconfined. <code>NTI-70</code> adds the Windows
+AppContainer + Job Object path (the S2 converter's <code>sandbox_windows.rs</code>) and ships the helper in the installers;
+it needs a check on the owner's PC.</li>
+<li><strong>PDF tables (fixed 2026-12-12, <code>NTI-72</code>).</strong> pdf-inspector sometimes merged the list after a table into the
+table and added an empty column. NEXUS now repairs that inside the helper (<code>pdf_table_repair.rs</code>: a &quot;ghost&quot; column
+that only the spilled rows use is moved back out as a list or paragraph, no word lost); on 48 self-made PDFs the
+table shape is kept 48/48 instead of 27/48 (<a href="../research/nti72-pdf-tables.html">study</a>). Still open: in some
+untagged PDFs a heading right after a table is printed after the list that follows it (reading order).</li>
+<li><strong>Wired into <code>nexus-catdb teach</code>, the runtime catdb <code>teach</code> op and site learning</strong> since 2026-12-12 (<code>NTI-71</code>,
+see <a href="catdb-context.html">catdb-context.md</a> and <a href="site-learning.html">site-learning.md</a>); all three run this same helper
+in its isolated child. The desktop file picker for catdb is <code>NTI-75</code>.</li>
+<li><strong>Scanned PDFs</strong> are read by OCR since 2026-12-13 when Tesseract is installed (<code>NTI-104</code>, section 10); without
+Tesseract, or with <code>NEXUS_DOCCONV_OCR=off</code>, they are refused with page numbers as before.</li>
+<li>File reads before imprisonment: the helper reads stdin before its filter goes on, as the dream verifier does; it
+opens nothing in that window.</li>
+<li>The fixtures are small and self-written; recall on real-world documents is not yet measured (<code>NTI-1</code> gate on a
+larger public corpus stays open with E-NTI-45 in arena-nexus-engine).</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>helper-required:pdf:docconv-unavailable</code></td>
+<td>the runtime cannot find the helper</td>
+<td>build it (section 4) and put it next to <code>nexus-runtime</code>, or set <code>NEXUS_DOCCONV_BIN</code> to its absolute path</td>
+</tr>
+<tr>
+<td><code>docconv-unavailable:platform</code></td>
+<td>not Linux x86_64</td>
+<td>wait for <code>NTI-70</code>, or convert on Linux</td>
+</tr>
+<tr>
+<td><code>docconv-needs-ocr:pages=...</code></td>
+<td>those PDF pages are pictures and OCR is off, not installed, or found no text</td>
+<td>install Tesseract 5 (<code>apt install tesseract-ocr</code>), or send the pages as images (<code>image</code> field, <code>nx:ocr</code>); see section 10</td>
+</tr>
+<tr>
+<td><code>docconv-encrypted</code></td>
+<td>password-protected document</td>
+<td>remove the password in the authoring app first</td>
+</tr>
+<tr>
+<td><code>docconv-resource-limit:&lt;name&gt;</code></td>
+<td>a safety limit was hit (zip bomb, deep nesting)</td>
+<td>the file is refused on purpose; check where it came from</td>
+</tr>
+<tr>
+<td><code>docconv-malformed</code> / <code>docconv-missing-part</code></td>
+<td>the file is damaged or not what its extension says</td>
+<td>re-export it from the authoring app</td>
+</tr>
+<tr>
+<td><code>docconv-too-large:...</code> / <code>converted-too-large:...</code></td>
+<td>over 32 MiB in, or over 2 MiB of Markdown for the index</td>
+<td>split the document</td>
+</tr>
+<tr>
+<td><code>docconv-timeout</code> / <code>docconv-helper-crashed</code></td>
+<td>the parser hung or crashed (contained)</td>
+<td>keep the file and report it; nothing outside the helper was affected</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><code>crates/nexus-runtime/tests/nti45_docconv.rs</code> (7 tests) and unit tests in <code>doc_convert.rs</code> (5) and <code>documents.rs</code>
+(<code>converted_documents_are_stored_with_provenance_and_bounded</code>).</li>
+<li>Recall gate (self-written ground truth, 11 fixtures): NEXUS minimum 99.25 %, mean 99.93 %, every office/e-book
+table kept 4 × 3; MarkItDown 0.1.10 could not convert ODT, ODS or DOC. Since <code>NTI-72</code> the PDF table is kept 4 × 3
+too (run <code>2026-12-12_215601Z_docconv-recall_db12455</code>); PDF table gate: <code>2026-12-12_215530Z_docconv_db12455</code>.</li>
+<li>Hostile files: honest zip bomb refused <code>resource-limit:max_entry_bytes</code>, lying-size bomb <code>malformed</code>, XML nested
+100,000 deep <code>resource-limit:max_xml_depth</code>, billion-laughs and external-entity files produced 8 and 18 bytes
+(nothing expanded or fetched); each under 0.1 s.</li>
+<li>Seeded mutation fuzz: 4,400 mutated documents (400 per fixture), no crash, hang, broken answer or unimprisoned
+helper.</li>
+<li>HistoryTest runs are listed in <a href="../project/changelog.html"><code>CHANGELOG.md</code></a> under the 2026-12-12 NTI-45 entry.</li>
+</ul>
+<h2 id="9-html-and-json-natively-nti-1">9. HTML and JSON, natively (<code>NTI-1</code>)</h2>
+<h3 id="91-overview">9.1 Overview</h3>
+<p>Web pages saved as files and JSON exports are common things to teach NEXUS. Before this change they were refused
+(<code>helper-required:html</code>). They are text formats, so they do not need the isolated helper: a small converter written
+for NEXUS (<code>crates/nexus-runtime/src/html_markdown.rs</code>, standard library only) turns them into Markdown in the
+runtime itself, on Linux, Windows and macOS alike.</p>
+<ul>
+<li><strong>HTML</strong> becomes headings, paragraphs, nested lists, links, images (alt text), bold, italic, inline code, fenced
+code blocks, block quotes, rules and Markdown tables. The page head, scripts, styles, forms' buttons, frames and
+everything a reader cannot see are left out.</li>
+<li><strong>JSON</strong> is checked, then re-indented (two spaces per level) inside a fenced <code>json</code> block. Key order, number
+spelling and string escapes stay exactly as written: the text is re-indented, never re-encoded (a full parse would
+sort keys and round very large numbers).</li>
+</ul>
+<h3 id="92-how-it-works">9.2 How it works</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/113e93a5355fd3ea-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/113e93a5355fd3ea-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/113e93a5355fd3ea-light.svg" title="Open the diagram at full size"><img src="../../diagrams/113e93a5355fd3ea-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>doc_convert::NATIVE_LABELS</code> (<code>html</code>, <code>htm</code>, <code>xhtml</code>, <code>json</code>) is a separate allow-list from the helper's
+<code>LABELS</code>; the helper never receives these labels. <code>convert_native</code> returns the same <code>Converted</code> record as the
+helper path, with converter id <code>nexus-html-1</code> or <code>nexus-json-1</code> and the SHA-256 of the input.</li>
+<li>Callers: <code>POST /v1/nexus/documents/ingest</code> (<code>document</code> field, and also the plain <code>text</code> field when the name ends
+in a native extension), the runtime catdb <code>teach</code> op, and <code>nexus-docconv FILE.html</code> (person mode converts native
+formats in the same process; <code>--formats</code> lists them after the helper formats).</li>
+<li>Site learning keeps its own page extractor (it also follows links and prefers <code>&lt;main&gt;</code>/<code>&lt;article&gt;</code>); NTI-1 gave it
+the same hidden-text rule (section 9.3).</li>
+</ul>
+<h3 id="93-how-it-is-secure">9.3 How it is secure</h3>
+<p>Threat model: a hostile page or JSON file reaches NEXUS from a person, a shared folder or a crawl. It may hide
+instructions for a model in text a reader cannot see, carry markup or <code>javascript:</code> links meant for a Markdown
+viewer, or be shaped to make the converter slow or its output huge. Assets: the runtime process (it runs here, not
+in a helper), the index and catdb contents, and the models that read them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Where</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In-process is reviewed against <code>UNX-SR-07</code>: that rule keeps <strong>structured binary</strong> parsers in the helper; this converter is our own std-only Rust with no <code>unsafe</code>, no recursion, no regex and no third-party parser, and JSON validation uses serde_json, which the runtime already runs on every request</td>
+<td><code>convert_native</code> doc comment</td>
+<td>UNX-SR-07, CWE-1104</td>
+</tr>
+<tr>
+<td>Hidden content never reaches the Markdown: <code>hidden</code>, <code>aria-hidden=&quot;true&quot;</code>, inline <code>display:none</code> / <code>visibility:hidden</code>, <code>&lt;template&gt;</code>, <code>&lt;noscript&gt;</code>, comments, scripts, styles, frames, SVG/MathML; same-name nesting is counted so text after a nested close stays hidden</td>
+<td><code>html_markdown.rs</code>, <code>nexus-sitelearn</code> <code>extract.rs</code></td>
+<td>OWASP LLM01 (indirect prompt injection)</td>
+</tr>
+<tr>
+<td>Inert output: tags are never copied; a <code>&lt;</code> from decoded text that could start a tag or autolink (<code>&amp;lt;script&amp;gt;</code>) is written <code>\&lt;</code> outside code</td>
+<td><code>Md::text</code></td>
+<td>CWE-79</td>
+</tr>
+<tr>
+<td>Links and images keep only http(s), mailto and relative targets; <code>javascript:</code>, <code>data:</code>, <code>vbscript:</code>, <code>file:</code> and every other scheme become plain text</td>
+<td><code>safe_target</code></td>
+<td>CWE-79</td>
+</tr>
+<tr>
+<td>Code fences are longer than any backtick run inside, so code cannot close its own block</td>
+<td><code>fence_for</code></td>
+<td>CWE-79 (Markdown structure injection)</td>
+</tr>
+<tr>
+<td>Input capped at 32 MiB before any parse; output capped at 16 MiB: the parse stops there and the file is refused <code>docconv-output-too-large</code>, never cut</td>
+<td><code>convert_native</code>, <code>Md::account</code></td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Growth is bounded: list/quote nesting 32 levels, tables 256 columns and 1,000,000 padded cells (nested tables count against the same output cap), JSON nesting 128 levels (<code>docconv-too-deep</code>), JSON validation iterative (no stack overflow on a million-deep array)</td>
+<td><code>html_markdown.rs</code></td>
+<td>CWE-400, CWE-674, CWE-770</td>
+</tr>
+<tr>
+<td>One forward pass, no backtracking; blank-line collapsing in one pass</td>
+<td><code>html_to_markdown_capped</code>, <code>collapse_blank_lines</code></td>
+<td>CWE-1333, CWE-407</td>
+</tr>
+<tr>
+<td>A converter panic becomes <code>docconv-parser-panic</code>, never a crashed request</td>
+<td><code>convert_native</code> (<code>catch_unwind</code>)</td>
+<td>CWE-248</td>
+</tr>
+<tr>
+<td>Control characters removed; refusal codes are fixed words, never document text</td>
+<td><code>strip_controls</code>, <code>safe_code</code></td>
+<td>CWE-150, CWE-117, CWE-209</td>
+</tr>
+</tbody>
+</table></div>
+<p>Writing code this way does not by itself make NEXUS compliant with any standard; formal compliance needs an
+assessment.</p>
+<h3 id="94-how-to-use-it">9.4 How to use it</h3>
+<p>No build flag and no helper are needed.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-docconv page.html                    <span class="hljs-comment"># Markdown on stdout (the CLI itself still needs --features docconv to build)</span>
+nexus-docconv export.json -o export.md
+curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  --data <span class="hljs-string">&quot;{\&quot;name\&quot;:\&quot;page.html\&quot;,\&quot;document\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 page.html)</span>\&quot;}&quot;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  --data <span class="hljs-string">&#x27;{&quot;name&quot;:&quot;note.htm&quot;,&quot;text&quot;:&quot;&lt;p&gt;Compost bays need &lt;b&gt;turning&lt;/b&gt; weekly.&lt;/p&gt;&quot;}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/catdb/op -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  --data <span class="hljs-string">&quot;{\&quot;op\&quot;:\&quot;teach\&quot;,\&quot;db\&quot;:\&quot;garden\&quot;,\&quot;category\&quot;:\&quot;events\&quot;,\&quot;name\&quot;:\&quot;page.html\&quot;,\&quot;document\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 page.html)</span>\&quot;}&quot;</span></code></pre></div>
+<p>The answer names the converter (<code>&quot;converter&quot;:&quot;nexus-html-1&quot;</code>), and the index notes record <code>converted:nexus-html-1</code>.</p>
+<h3 id="95-dependencies">9.5 Dependencies</h3>
+<p>None new. <code>serde_json</code> and <code>serde</code> (already runtime dependencies, validation only) and the standard library.</p>
+<h3 id="96-limitations-and-known-risks">9.6 Limitations and known risks</h3>
+<ul>
+<li>Text is decoded as UTF-8; a page in another encoding (for example a <code>windows-1252</code> <code>&lt;meta charset&gt;</code>) converts with
+replacement characters. NEXUS does not guess encodings.</li>
+<li>Only inline styles are read: an element hidden by a stylesheet class (<code>.sr{display:none}</code>) or by script is still
+converted. The page.html fixture's <code>&lt;div class=&quot;banner&quot;&gt;</code> shows the kind of chrome that stays.</li>
+<li>Navigation, cookie banners and footers are kept (they are visible text); site learning's extractor drops chrome,
+this converter does not.</li>
+<li>An unclosed tag (<code>&lt;a href=&quot;x</code> to the end) or an unclosed comment swallows the rest of the file, as browsers do.</li>
+<li>Inline code containing a backtick is not re-fenced (block code is).</li>
+<li>Nested tables become text inside their parent's cell.</li>
+</ul>
+<h3 id="97-troubleshooting">9.7 Troubleshooting</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docconv-empty</code></td>
+<td>nothing visible was left (only scripts, hidden or empty elements)</td>
+<td>check the file in a browser; a page that only builds itself with script has no text to learn</td>
+</tr>
+<tr>
+<td><code>docconv-malformed</code></td>
+<td>the JSON is not one valid value (trailing text, a missing bracket)</td>
+<td>validate it with a JSON tool; NEXUS never indexes half a JSON file</td>
+</tr>
+<tr>
+<td><code>docconv-too-deep</code></td>
+<td>JSON nested more than 128 levels</td>
+<td>flatten it, or index it as <code>.txt</code></td>
+</tr>
+<tr>
+<td><code>docconv-output-too-large</code></td>
+<td>the Markdown would pass 16 MiB (very deep lists, huge padded tables, very deep JSON)</td>
+<td>split the file</td>
+</tr>
+<tr>
+<td><code>docconv-too-large:N&gt;33554432</code></td>
+<td>the file is over 32 MiB</td>
+<td>split it</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="98-test-evidence">9.8 Test evidence</h3>
+<ul>
+<li><code>crates/nexus-runtime/tests/nti1_html_json.rs</code> (4 tests: fixture recall and hidden text, 18 hostile shapes of
+about 3 MiB, documents route without the helper, catdb teach) and unit tests in <code>html_markdown.rs</code> (11),
+<code>doc_convert.rs</code> (<code>native_labels_are_separate_from_helper_labels</code>, <code>native_conversion_is_bounded_and_refuses_by_code</code>),
+<code>documents.rs</code> (<code>html_and_json_are_converted_natively_and_cited</code>) and <code>nexus-sitelearn</code> <code>extract.rs</code>
+(<code>hidden_text_is_not_learned</code>).</li>
+<li>Recall against self-written ground truth (<code>scripts/research/nti45_recall_compare.py ... report.html,page.html,data.json</code>):
+NEXUS 100 % on all three, tables kept 4 x 3; MarkItDown 0.1.10 also 100 %, but it copied the page.html hidden
+marker into its Markdown 4 times (the <code>display:none</code> instruction, the <code>hidden</code> paragraph, the <code>aria-hidden</code> span
+and the <code>&lt;template&gt;</code> text); NEXUS 0 times.</li>
+<li>HistoryTest runs: <code>2026-12-12_194547Z_docconv-html_90c4c5a</code> (unit + integration, 77/77),
+<code>2026-12-12_195206Z_docconv-html_90c4c5a</code> (regression of the NTI-45/NTI-71/runtime suites, 74 passed, 3 ignored) and
+<code>2026-12-12_195523Z_docconv-html_90c4c5a</code> (recall gate PASS, hidden-text leaks NEXUS 0 vs MarkItDown 4).</li>
+</ul>
+<h2 id="10-scanned-pdfs-ocr-fallback-nti-104">10. Scanned PDFs: OCR fallback (<code>NTI-104</code>)</h2>
+<h3 id="101-overview">10.1 Overview</h3>
+<p>A scanned PDF has pictures of pages instead of text, so the converter used to refuse it (<code>docconv-needs-ocr</code>). Since
+2026-12-13 NEXUS reads such pages with Tesseract 5 (Apache-2.0) when it is installed, and stitches them between the
+text pages in page order. Each OCR page is marked <code>&lt;!-- page N: OCR (tesseract) --&gt;</code>, and the converter id becomes
+<code>anydoc-0.2.5-nexus-1-ocr-tesseract</code>, so anyone reading the Markdown (or a catdb citation) can tell which text was
+read by OCR. Tesseract was chosen by measurement (<a href="../research/nti47-ocr-study.html">NTI-47 study</a>): 1.5% median
+character error rate against 13% for ocrs.</p>
+<h3 id="102-how-it-works">10.2 How it works</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/ee867f6fc2d2091d-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/ee867f6fc2d2091d-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/ee867f6fc2d2091d-light.svg" title="Open the diagram at full size"><img src="../../diagrams/ee867f6fc2d2091d-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Images, not rendering.</strong> A scan is one picture per page, so the helper takes the page's largest image object as
+it is: JPEG (DCTDecode) passes through untouched, CCITT Group 4 is wrapped in a one-strip TIFF (not decoded), and
+8-bit or 1-bit Flate/raw pixels (grey, RGB, CMYK, ICC-based) are turned into a grey PNG. Other encodings (JBIG2,
+JPX, Group 3, predictors, indexed colours) are named <code>unsupported-image-filter</code> / <code>unsupported-color-space</code>.</li>
+<li><strong>Code:</strong> <code>crates/nexus-runtime/src/doc_ocr.rs</code> (helper side <code>collect_pages</code>, parent side <code>OcrTool</code>, <code>stitch</code>),
+<code>doc_convert.rs</code> (<code>convert_isolated_with</code>, <code>ocr_fallback</code>, answer fields <code>page_texts</code> / <code>ocr_images</code> /
+<code>ocr_skipped</code>), <code>isolation.rs</code> (<code>OCR_TOOL_DENIED</code>, <code>pre_exec_plan_denying</code>, <code>with_extra_rlimits</code>).</li>
+<li><strong>Every caller gets it</strong>: the <code>nexus-docconv</code> CLI, <code>POST /v1/nexus/documents/ingest</code>, catdb teach and site learning
+all go through <code>convert_isolated</code>, which turns the fallback on when Tesseract is found.</li>
+<li>A page the converter flags but that has no image (pdf-inspector sometimes doubts a real text page) is named
+<code>&lt;!-- page N: no text layer; skipped (no-image) --&gt;</code>, or keeps its text layer marked &quot;flagged unreliable&quot; when
+there is one. Before NTI-104 such a document was refused whole.</li>
+</ul>
+<h3 id="103-how-it-is-secure">10.3 How it is secure</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A crafted image exploits the image decoder</td>
+<td>The PDF is still parsed only in the imprisoned helper (no files, no exec, no network); decoding happens in Tesseract, a separate child: no-new-privs, die-with-parent, seccomp denying the network family, file delete/rename/link/mkdir/truncate/chmod/chown and ptrace (<code>OCR_TOOL_DENIED</code>), best-effort user+network namespaces, <code>RLIMIT_FSIZE 0</code> (no byte can be written to any file), <code>RLIMIT_AS 2 GiB</code>, <code>RLIMIT_CPU 120 s</code>, <code>RLIMIT_NOFILE 64</code>, empty environment, cwd <code>/</code></td>
+<td>UNX-SR-07, NIST SC-39, CWE-250</td>
+</tr>
+<tr>
+<td>A hostile program is run instead of Tesseract</td>
+<td>Absolute path from <code>NEXUS_TESSERACT_BIN</code> (a regular file) or the fixed <code>/usr/bin/tesseract</code>, <code>/usr/local/bin/tesseract</code>; never <code>PATH</code> or the working folder</td>
+<td>CWE-426, CWE-427</td>
+</tr>
+<tr>
+<td>Argument injection through the language</td>
+<td><code>NEXUS_DOCCONV_OCR_LANG</code> must be <code>[a-z_]{3,16}</code> words joined by <code>+</code> (at most 4); anything else turns OCR off</td>
+<td>CWE-88</td>
+</tr>
+<tr>
+<td>Decompression or size bombs</td>
+<td>Pixel count (80 M), side (60,000), inflate output capped to the exact image size, 8 MiB per image, 24 MiB of images per document, 300 OCR pages, 1 MiB text per page, 120 s per page plus the overall timeout</td>
+<td>CWE-400, CWE-409</td>
+</tr>
+<tr>
+<td>Forged or confusing output</td>
+<td>Answer re-validated (version, label, converter, imprisonment); OCR text has control characters removed; reason codes are fixed words; OCR pages are marked, never passed off as a text layer</td>
+<td>CWE-117, CWE-150, CWE-345</td>
+</tr>
+<tr>
+<td>Pages silently lost</td>
+<td>Every page that could not be read is named in the Markdown with its reason</td>
+<td>NIST SI-10</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Residual risk:</strong> seccomp on syscall numbers cannot see <code>open</code> flags, so a compromised Tesseract could still create
+an empty file where the user may write (it cannot put content in it, delete, rename or move anything). It can also
+<code>exec</code> other programs, which inherit the same jail. A mount namespace or Landlock (<code>path-confinement</code>, kernel
+dependent) would close both; tracked in the security log.</p>
+<h3 id="104-how-to-use-it">10.4 How to use it</h3>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">sudo</span> apt install tesseract-ocr            <span class="hljs-comment"># Tesseract 5 + English; add e.g. tesseract-ocr-deu for German</span>
+nexus-docconv scanned-letter.pdf -o letter.md
+NEXUS_DOCCONV_OCR_LANG=eng+deu nexus-docconv brief.pdf    <span class="hljs-comment"># several languages</span>
+NEXUS_DOCCONV_OCR=off nexus-docconv scanned-letter.pdf    <span class="hljs-comment"># old behaviour: refused with page numbers</span></code></pre></div>
+<h3 id="105-dependencies">10.5 Dependencies</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tesseract (system package, not linked)</td>
+<td>5.3.4 tested</td>
+<td>OCR, run as a jailed child</td>
+<td>Ubuntu package; kept current by the OS</td>
+</tr>
+<tr>
+<td>pdf-inspector</td>
+<td>=1.27.2</td>
+<td>per-page text layer (helper only)</td>
+<td>already in the lock via anydoc; OSV.dev 2026-12-13: none</td>
+</tr>
+<tr>
+<td>lopdf</td>
+<td>=0.45.0</td>
+<td>page image objects (helper only)</td>
+<td>already in the lock via pdf-inspector; OSV.dev 2026-12-13: none</td>
+</tr>
+<tr>
+<td>miniz_oxide, base64</td>
+<td>workspace pins</td>
+<td>PNG zlib, answer encoding</td>
+<td>already runtime dependencies</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="106-limitations-and-known-risks">10.6 Limitations and known risks</h3>
+<ul>
+<li>Linux x86_64 only, like the helper (<code>NTI-70</code> brings Windows).</li>
+<li>Layout is plain text per page: tables in scans come out as lines of words (Tesseract has no table model; the worst
+page in the NTI-47 study was a table).</li>
+<li>Pages built from many small images, or vector-drawn text with broken fonts, have no single page image; they are
+named, not read. A renderer-based path would need a PDF renderer in the helper (not taken).</li>
+<li><code>--psm 3</code> (automatic layout) and the system's trained data are used as they are.</li>
+</ul>
+<h3 id="107-troubleshooting">10.7 Troubleshooting</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message in the Markdown or error</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docconv-needs-ocr:pages=...</code></td>
+<td>OCR off, Tesseract not found, a bad <code>NEXUS_DOCCONV_OCR_LANG</code>, or no page gave text</td>
+<td>install Tesseract or fix the variable</td>
+</tr>
+<tr>
+<td><code>&lt;!-- page N: OCR failed (ocr-failed) --&gt;</code></td>
+<td>Tesseract exited with an error (often a missing language pack)</td>
+<td>install the language (<code>tesseract --list-langs</code>)</td>
+</tr>
+<tr>
+<td><code>&lt;!-- page N: OCR failed (ocr-timeout) --&gt;</code></td>
+<td>a page took over 120 s</td>
+<td>split the PDF; check the image size</td>
+</tr>
+<tr>
+<td><code>&lt;!-- page N: no text layer; skipped (unsupported-image-filter) --&gt;</code></td>
+<td>JBIG2/JPX/Group 3 or predictor images</td>
+<td>re-save the scan as JPEG/PNG/G4</td>
+</tr>
+<tr>
+<td><code>&lt;!-- page N: no text layer; skipped (no-image) --&gt;</code></td>
+<td>the page has neither usable text nor an image</td>
+<td>check the page in a viewer</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="108-test-evidence">10.8 Test evidence</h3>
+<ul>
+<li><code>crates/nexus-runtime/tests/nti104_ocr.rs</code> (3 tests): the jail (a fake tool's write, delete, rename, mkdir and
+socket attempts all fail; the same script outside the jail succeeds at all of them), OCR off keeps the refusal and
+text PDFs are identical with OCR on/off, and real Tesseract reads Flate, JPEG, 1-bit and CCITT G4 scans.</li>
+<li>Gate run <code>2026-12-13_005900Z_docconv-ocr_94726d1</code> (PASS): 16 self-made pages x 2 variants x 4 encodings = 128
+scanned PDFs, all converted; median CER clean 1.4% (gate &lt; 3%), simulated office scan 1.3-1.7%; mixed text + scan
+document keeps the text page and the order; 8 of 8 text PDFs that converted before are byte-identical, and the
+ninth (refused before because of one wrongly flagged page) now converts. First run <code>004613Z</code> failed only because
+its identity check compared that refusal with a conversion (dated note in the run).</li>
+<li>Tests run <code>2026-12-13_005825Z_docconv-ocr_94726d1</code>: nti104_ocr 3/3, nti45_docconv 7/7; unit tests run
+<code>2026-12-13_010721Z_docconv-ocr_94726d1</code>: 21/21 (doc_ocr, isolation, doc_convert).</li>
+</ul>
+<h2 id="11-grounded-front-matter-from-a-local-model-nti-105">11. Grounded front matter from a local model (<code>NTI-105</code>)</h2>
+<h3 id="111-overview">11.1 Overview</h3>
+<p><code>nexus-docconv FILE --front-matter MODEL</code> puts a YAML block first in the Markdown with six fields: <code>title</code>,
+<code>authors</code>, <code>date</code>, <code>type</code>, <code>organization</code> and <code>language</code>. A LOCAL model on the NEXUS runtime proposes them and NEXUS
+keeps a value only when the document itself supports it, so the block never says something the document does not.
+It is off by default. It came from the <code>NTI-60</code> study, where fixed rules reached 94% on their own templates but 51%
+on unseen layouts.</p>
+<h3 id="112-how-it-works">11.2 How it works</h3>
+<ol>
+<li>The document is converted as usual (sections 2, 9 and 10).</li>
+<li>The first 3,000 characters go to <code>POST {fm-endpoint}/v1/chat/completions</code> (temperature 0, 256 tokens) with the
+field instructions (<code>front_matter::prompt</code>, v2: hints for title, authors, organisation and language).</li>
+<li>The answer is parsed with serde_json and shape-checked: strings up to 300 characters, ISO <code>YYYY-MM-DD</code> date, the
+type from a fixed list (<code>DOC_TYPES</code>), an ISO 639-1 language code.</li>
+<li>Grounding (<code>front_matter::ground</code>): the title, each author and the organisation must appear in the document after
+normalising case, quotes, Markdown marks and spaces; the date must parse from a span of the text (numeric,
+written and several languages' month names). Type and language are classifications from fixed lists and are not
+grounded. Values that fail are removed and named under <code>dropped:</code>.</li>
+<li>When the model gives no title (and none was dropped), the first Markdown heading is used: a line of the document.</li>
+<li>The block ends with <code>generated: &quot;local-model &lt;id&gt;&quot;</code>.</li>
+</ol>
+<div class="code" data-lang="yaml" data-title="yaml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">---</span>
+<span class="hljs-attr">title:</span> <span class="hljs-string">&quot;Quarterly safety review&quot;</span>
+<span class="hljs-attr">authors:</span> [<span class="hljs-string">&quot;Priya Nair&quot;</span>]
+<span class="hljs-attr">date:</span> <span class="hljs-string">&quot;2025-09-01&quot;</span>
+<span class="hljs-attr">type:</span> <span class="hljs-string">&quot;report&quot;</span>
+<span class="hljs-attr">organization:</span> <span class="hljs-string">&quot;Eastmoor University&quot;</span>
+<span class="hljs-attr">language:</span> <span class="hljs-string">&quot;en&quot;</span>
+<span class="hljs-attr">generated:</span> <span class="hljs-string">&quot;local-model qwen2.5-7b-instruct-q4_k_m&quot;</span>
+<span class="hljs-attr">dropped:</span> [<span class="hljs-string">authors</span>]
+<span class="hljs-meta">---</span></code></pre></div>
+<h3 id="113-how-it-is-secure">11.3 How it is secure</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Document text sent off the machine</td>
+<td><code>--fm-endpoint</code> must be <code>http(s)</code> to a loopback host without user info; anything else exits 64; the client is <code>nexus_tls::http_client</code> with a 300 s timeout</td>
+<td>NIST SC-7, CWE-918</td>
+</tr>
+<tr>
+<td>The model invents a value</td>
+<td>every kept name, title, organisation and date must be found in the document; others are dropped and named</td>
+<td>OWASP LLM09</td>
+</tr>
+<tr>
+<td>Hostile model output</td>
+<td>serde_json only, allow-listed shapes and lengths, control characters removed; answer body capped (1 MiB)</td>
+<td>CWE-20, CWE-400, OWASP LLM05</td>
+</tr>
+<tr>
+<td>A title adds YAML keys or ends the block</td>
+<td>every value is a double-quoted, escaped scalar; newlines and tabs become spaces</td>
+<td>CWE-116</td>
+</tr>
+<tr>
+<td>A failed model call silently drops the block</td>
+<td>the conversion is refused (exit 2) instead of writing a document without the block the person asked for</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Overreliance on generated fields</td>
+<td><code>generated:</code> names the model; <code>dropped:</code> lists what was removed</td>
+<td>OWASP LLM09</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="114-how-to-use-it">11.4 How to use it</h3>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ~/models --port 11436          <span class="hljs-comment"># any OpenAI-compatible NEXUS runtime on loopback</span>
+nexus-docconv minutes.docx --front-matter qwen2.5-7b-instruct-q4_k_m -o minutes.md
+nexus-docconv report.pdf --front-matter qwen2.5-7b-instruct-q4_k_m --fm-endpoint http://127.0.0.1:11561</code></pre></div>
+<h3 id="115-dependencies">11.5 Dependencies</h3>
+<p>No new crate: serde_json and reqwest through <code>nexus-tls</code> are already runtime dependencies. Model used for the gate:
+Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 <code>65b8fcd9...1423</code>), weights not committed.</p>
+<h3 id="116-limitations-and-known-risks">11.6 Limitations and known risks</h3>
+<ul>
+<li><strong>Gate not met</strong>: 86.7% field accuracy on the fresh 40-document set (target 90%); see 11.8. Authors is the weak
+field (65%): signers of press releases and memos are often left out, honorifics (Dr., Arch.) are kept.</li>
+<li>Only the first 3,000 characters are read: a date or author on the last page of a long document is missed.</li>
+<li>Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
+but wrong); type and language are not grounded.</li>
+<li>About 40-50 s per document on 4 CPU cores with a 7B model; the 1.5B model is faster but scored 80% on set 1.</li>
+<li><code>catdb teach</code> does not call it yet (off by default anyway).</li>
+</ul>
+<h3 id="117-troubleshooting">11.7 Troubleshooting</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error (stderr)</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--fm-endpoint must be a loopback http(s) URL</code> (exit 64)</td>
+<td>the endpoint is not on this machine</td>
+<td>use <code>127.0.0.1</code>, <code>[::1]</code> or <code>localhost</code></td>
+</tr>
+<tr>
+<td><code>refused: front-matter-model-unreachable</code> (exit 2)</td>
+<td>the runtime is not running, or is offline</td>
+<td>start it; <code>POST /v1/nexus/offline {&quot;offline_mode&quot;:false}</code></td>
+</tr>
+<tr>
+<td><code>refused: front-matter-model-status:404</code></td>
+<td>the runtime does not know the model id</td>
+<td>use the id from <code>GET /v1/models</code></td>
+</tr>
+<tr>
+<td><code>refused: front-matter-bad-model</code></td>
+<td>the id has characters outside <code>[A-Za-z0-9._:-]</code></td>
+<td>use the id as listed</td>
+</tr>
+<tr>
+<td>many <code>dropped:</code> fields</td>
+<td>the model wrote values the document does not contain</td>
+<td>normal for scans and short notes; check the document</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="118-test-evidence">11.8 Test evidence</h3>
+<ul>
+<li>Unit tests in <code>crates/nexus-runtime/src/front_matter.rs</code> (parsing, shapes, grounding, YAML escaping, loopback check,
+first-heading fallback).</li>
+<li>Gate script <code>scripts/research/nti105_front_matter_gate.py</code> with two sets: set 1 (development: 30 self-made +
+12 NTI-60 held-out documents, <code>tests/fixtures/nti105/docs.py</code>) and set 2 (the gate: 40 fresh documents in 9
+languages, <code>tests/fixtures/nti105/heldout2.py</code>, written after set 1 was inspected and never used to change the prompt).</li>
+<li><code>HistoryTest/runs/2026-12-13_020813Z_front-matter_02a7265</code> (1.5B, v1, set 1: 80.2%, fail) and
+<code>..._020812Z_front-matter_02a7265</code> (7B, v1, set 1: 81.75%, fail).</li>
+<li><code>HistoryTest/runs/2026-12-13_024455Z_front-matter_d274c8b</code> (7B, v2, set 1: 90.48%, development only).</li>
+<li><strong>Gate</strong> <code>HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b</code> (7B, v2, set 2): <strong>86.67%, FAIL</strong>; title 87.5,
+authors 65, date 90, type 90, organisation 87.5, language 100; <strong>0 ungrounded values</strong>; 4/4 non-loopback endpoints
+refused. The follow-up (authors from signature lines, honorifics) is plan row <code>NTI-113</code> and must be judged on a
+new set 3.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/document-conversion.md"><code>docs/features/document-conversion.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/direct-model-loading.html"><span>Previous</span>Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pager-next" href="../../reference/features/document-embedding.html"><span>Next</span>Document embedding and re-index</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li><li class="toc-l2"><a href="#9-html-and-json-natively-nti-1">9. HTML and JSON, natively (NTI-1)</a></li><li class="toc-l3"><a href="#91-overview">9.1 Overview</a></li><li class="toc-l3"><a href="#92-how-it-works">9.2 How it works</a></li><li class="toc-l3"><a href="#93-how-it-is-secure">9.3 How it is secure</a></li><li class="toc-l3"><a href="#94-how-to-use-it">9.4 How to use it</a></li><li class="toc-l3"><a href="#95-dependencies">9.5 Dependencies</a></li><li class="toc-l3"><a href="#96-limitations-and-known-risks">9.6 Limitations and known risks</a></li><li class="toc-l3"><a href="#97-troubleshooting">9.7 Troubleshooting</a></li><li class="toc-l3"><a href="#98-test-evidence">9.8 Test evidence</a></li><li class="toc-l2"><a href="#10-scanned-pdfs-ocr-fallback-nti-104">10. Scanned PDFs: OCR fallback (NTI-104)</a></li><li class="toc-l3"><a href="#101-overview">10.1 Overview</a></li><li class="toc-l3"><a href="#102-how-it-works">10.2 How it works</a></li><li class="toc-l3"><a href="#103-how-it-is-secure">10.3 How it is secure</a></li><li class="toc-l3"><a href="#104-how-to-use-it">10.4 How to use it</a></li><li class="toc-l3"><a href="#105-dependencies">10.5 Dependencies</a></li><li class="toc-l3"><a href="#106-limitations-and-known-risks">10.6 Limitations and known risks</a></li><li class="toc-l3"><a href="#107-troubleshooting">10.7 Troubleshooting</a></li><li class="toc-l3"><a href="#108-test-evidence">10.8 Test evidence</a></li><li class="toc-l2"><a href="#11-grounded-front-matter-from-a-local-model-nti-105">11. Grounded front matter from a local model (NTI-105)</a></li><li class="toc-l3"><a href="#111-overview">11.1 Overview</a></li><li class="toc-l3"><a href="#112-how-it-works">11.2 How it works</a></li><li class="toc-l3"><a href="#113-how-it-is-secure">11.3 How it is secure</a></li><li class="toc-l3"><a href="#114-how-to-use-it">11.4 How to use it</a></li><li class="toc-l3"><a href="#115-dependencies">11.5 Dependencies</a></li><li class="toc-l3"><a href="#116-limitations-and-known-risks">11.6 Limitations and known risks</a></li><li class="toc-l3"><a href="#117-troubleshooting">11.7 Troubleshooting</a></li><li class="toc-l3"><a href="#118-test-evidence">11.8 Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

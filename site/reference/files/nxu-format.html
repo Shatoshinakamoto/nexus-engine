@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>.nxu file format (v1) · NEXUS Engine</title>
+<title>.nxu file format (v1 and v2) · NEXUS Engine</title>
 <meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content=".nxu file format (v1)">
+<meta property="og:title" content=".nxu file format (v1 and v2)">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../../favicon.png" type="image/png">
@@ -31,29 +31,33 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<details class="side-group" open><summary>Files and formats <span class="count">31</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html" aria-current="page">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">35</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html" aria-current="page">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">thirdparty/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>.nxu file format (v1)</span></p>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>.nxu file format (v1 and v2)</span></p>
 <article class="content prose">
-<h1 id="nxu-file-format-v1"><code>.nxu</code> file format (v1)</h1>
+<h1 id="nxu-file-format-v1-and-v2"><code>.nxu</code> file format (v1 and v2)</h1>
 <p>Read by <code>crates/nexus-runtime/src/nxu.rs</code> (<code>parse_and_authenticate</code>, <code>check_against_base</code>), written by <code>build_update</code>.
 Feature: <a href="../features/nxu-updates.html"><code>features/nxu-updates.md</code></a>. Added 2026-11-30 (roadmap NT-01), requested by the
 owner for passive and network training. Changes to this format need a new <code>v</code> and owner review, because peers will
 depend on the exact bytes.</p>
+<p><strong>v2 (2026-12-12, plan row <code>NTI-91</code>)</strong> adds a post-quantum signature: hybrid <strong>Ed25519 + ML-DSA-65</strong> (FIPS 204), both
+over the same bytes, both required. Everything else (layout, tensors, body hash, checks) is unchanged. v1 files still
+verify; a node can refuse them with <code>require_pq</code>. Owner standing rule (auto-decide with the recommended option) covers
+this bump; the design is in <a href="../research/nti24-post-quantum-inventory.html"><code>research/nti24-post-quantum-inventory.md</code></a>.</p>
 <h2 id="layout">Layout</h2>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">[8 bytes] header length N (u64, little-endian, multiple of 8, at most 524288 = 512 KiB; 65536 before 2026-12-06)
 [N bytes] header: canonical JSON, then spaces up to N
@@ -121,7 +125,7 @@ containing <code>embed</code>, <code>norm</code>, <code>lm_head</code>, <code>to
 <tr>
 <td><code>v</code></td>
 <td>int</td>
-<td><code>1</code></td>
+<td><code>1</code> (Ed25519 only) or <code>2</code> (hybrid Ed25519 + ML-DSA-65)</td>
 </tr>
 <tr>
 <td><code>kind</code></td>
@@ -176,25 +180,88 @@ containing <code>embed</code>, <code>norm</code>, <code>lm_head</code>, <code>to
 <tr>
 <td><code>sig</code></td>
 <td>string</td>
-<td>128 hex: Ed25519 over <code>NEXUS-NXU-V1\n</code> + canonical manifest without <code>sig</code></td>
+<td>128 hex: Ed25519 over the signed bytes (below)</td>
+</tr>
+<tr>
+<td><code>pq_alg</code></td>
+<td>string</td>
+<td><strong>v2 only</strong>: <code>&quot;ml-dsa-65&quot;</code></td>
+</tr>
+<tr>
+<td><code>pq_peer</code></td>
+<td>string</td>
+<td><strong>v2 only</strong>: ML-DSA-65 public key, 3,904 lowercase hex (1,952 bytes)</td>
+</tr>
+<tr>
+<td><code>pq_sig</code></td>
+<td>string</td>
+<td><strong>v2 only</strong>: ML-DSA-65 signature (pure mode, empty context), 6,618 lowercase hex (3,309 bytes), over the signed bytes</td>
 </tr>
 </tbody>
 </table></div>
-<p>Key id = first 16 hex characters of SHA-256 of the public key.</p>
+<p><strong>Signed bytes</strong>: v1 = <code>NEXUS-NXU-V1\n</code> + canonical manifest without <code>sig</code>. v2 = <code>NEXUS-NXU-V2\n</code> + canonical manifest
+without <code>sig</code> and <code>pq_sig</code> (so it includes <code>peer</code>, <code>pq_alg</code> and <code>pq_peer</code>). In v2 the Ed25519 and the ML-DSA-65
+signature cover these same bytes and <strong>both must verify</strong> (AND-composition): a forger needs to break both algorithms.</p>
+<p>Why this is safe against the obvious attacks:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Attack</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strip <code>pq_*</code> and relabel the file <code>v: 1</code></td>
+<td>Refused <code>bad_signature</code>: the v1 prefix changes the signed bytes, so the Ed25519 signature no longer matches.</td>
+</tr>
+<tr>
+<td>Keep <code>v: 2</code> but drop a <code>pq_*</code> field</td>
+<td>Refused <code>manifest_invalid</code> (exact key set per version).</td>
+</tr>
+<tr>
+<td>Replace <code>pq_peer</code> with the attacker's key and re-sign only ML-DSA</td>
+<td>Refused <code>bad_signature</code>: the Ed25519 signature covers <code>pq_peer</code>.</td>
+</tr>
+<tr>
+<td>Forge Ed25519 (future quantum computer) and add an own ML-DSA key</td>
+<td>Passes Ed25519-only trust lists; refused <code>peer_not_trusted</code> when the node pins ML-DSA keys (<code>trusted_pq_keys</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Key id = first 16 hex characters of SHA-256 of the public key (Ed25519 <code>key_id</code>; v2 also reports <code>pq_key_id</code> the same
+way for the ML-DSA-65 key). Pins in <code>trusted_pq_keys</code> use the <strong>full</strong> SHA-256 (64 hex) of the ML-DSA-65 public key.</p>
+<p>Size: v2 adds about 10.5 KB of header (hex of a 1,952-byte key and a 3,309-byte signature); the 512 KiB header cap still
+fits 1024 targets.</p>
 <p>On the network an <code>.nxu</code> may travel compressed inside a <code>.nxz</code> wrapper: <a href="nxz-format.html"><code>nxz-format.md</code></a>.</p>
 <h2 id="reason-codes">Reason codes</h2>
 <p><code>too_large</code>, <code>header_too_large</code>, <code>malformed</code>, <code>not_canonical</code>, <code>manifest_missing</code>, <code>manifest_invalid</code>,
 <code>unsupported_version</code>, <code>bad_signature</code>, <code>not_yet_valid</code>, <code>expired</code>, <code>peer_banned</code>, <code>peer_not_trusted</code>,
 <code>body_hash_mismatch</code>, <code>wrong_base</code>, <code>target_not_allowed</code>, <code>tensor_set_mismatch</code>, <code>shape_mismatch</code>, <code>dtype_not_allowed</code>,
 <code>non_finite</code>, <code>value_too_large</code>, <code>norm_too_large</code>, <code>base_unreadable</code>, <code>dp_required</code> (only when the verify policy sets
-<code>max_dp_epsilon</code>: the update must claim <code>dp_epsilon_milli</code> at or below it and a non-zero <code>clip_norm_milli</code>; NT-06).</p>
+<code>max_dp_epsilon</code>: the update must claim <code>dp_epsilon_milli</code> at or below it and a non-zero <code>clip_norm_milli</code>; NT-06),
+<code>pq_required</code> (only when the verify policy sets <code>require_pq</code> or <code>trusted_pq_keys</code> and the file is v1; NTI-91).</p>
 <h2 id="example-manifest-placeholders">Example manifest (placeholders)</h2>
 <div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;alpha_milli&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">16000</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;base&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;arch&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;llama&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;params&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1235814400</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;body_sha256&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;expires_at&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1767139200</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;issued_at&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1764547200</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;lora_delta&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;parent&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;peer&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">8</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;sig&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;&lt;128 hex&gt;&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;stats&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;clip_norm_milli&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1000</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;dp_epsilon_milli&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">8000</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;rows&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">2000</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;steps&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">300</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;targets&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">[</span><span class="hljs-string">&quot;model.layers.0.self_attn.q_proj.weight&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;model.layers.0.self_attn.v_proj.weight&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;v&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">}</span></code></pre></div>
+<p>v2 adds <code>&quot;pq_alg&quot;:&quot;ml-dsa-65&quot;,&quot;pq_peer&quot;:&quot;&lt;3904 hex&gt;&quot;,&quot;pq_sig&quot;:&quot;&lt;6618 hex&gt;&quot;</code> (sorted into place) and <code>&quot;v&quot;:2</code>.</p>
 <h2 id="misconfiguration-risks">Misconfiguration risks</h2>
 <ul>
-<li>Raising <code>max_rel_norm</code> lets bigger (possibly harmful) changes through.</li>
-<li>Adding broad target names (embeddings, output head) would let a peer change what every token means.</li>
-<li>Sharing the signing key lets others sign as you; peers will judge your reputation by it.</li>
+<li>
+<p>Turning on <code>require_pq</code> before every peer signs v2 shuts those peers out (<code>pq_required</code>); turn it on once they have
+upgraded. Leaving it off keeps classical-only (v1) files accepted, which a quantum-capable forger could abuse.</p>
+</li>
+<li>
+<p>Signing with <code>--classical</code> (v1) gives up the post-quantum signature; use it only for peers older than NTI-91.</p>
+</li>
+<li>
+<p>Raising <code>max_rel_norm</code> lets bigger (possibly harmful) changes through.</p>
+</li>
+<li>
+<p>Adding broad target names (embeddings, output head) would let a peer change what every token means.</p>
+</li>
+<li>
+<p>Sharing the signing key lets others sign as you; peers will judge your reputation by it.</p>
+</li>
 </ul>
 
 </article>

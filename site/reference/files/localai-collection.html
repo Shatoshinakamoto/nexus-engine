@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalAI gallery collection (claude-rust/core/model-shelf/localai-collection.json, NTI-124) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="LocalAI gallery collection (claude-rust/core/model-shelf/localai-collection.json, NTI-124)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">35</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html" aria-current="page">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">thirdparty/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>LocalAI gallery collection (claude-rust/core/model-shelf/localai-collection.json, NTI-124)</span></p>
+<article class="content prose">
+<h1 id="localai-gallery-collection-claude-rustcoremodel-shelflocalai-collectionjson-nti-124">LocalAI gallery collection (<code>claude-rust/core/model-shelf/localai-collection.json</code>, <code>NTI-124</code>)</h1>
+<h2 id="what-it-is">What it is</h2>
+<p>A checked copy of part of the <a href="https://github.com/mudler/LocalAI" rel="noopener noreferrer" class="ext">LocalAI</a> model gallery (MIT licence,
+<code>gallery/index.yaml</code>), shipped inside NEXUS Desktop so Models › Discover › <strong>LocalAI gallery</strong> can search it with no
+network. Each entry names one GGUF model file (plus at most one vision projector) of a public Hugging Face
+repository <strong>at a pinned commit</strong>, with every file's size and SHA-256. Opening an entry opens that repository on
+Hugging Face at the commit with the entry's file picked; downloads then use the normal Hugging Face path (LFS
+SHA-256 per file).</p>
+<ul>
+<li><strong>Read by:</strong> <code>claude-rust/core/src/collections.rs</code> (compiled in with <code>include_str!</code>; <code>hub.search {source: &quot;localai&quot;}</code>).</li>
+<li><strong>Integrity:</strong> the file's SHA-256 is pinned in <code>LOCALAI_COLLECTION_SHA256</code>; the shell refuses a collection whose
+digest differs (fail closed, NIST SI-7, CWE-494) and re-checks every entry with the Hub patterns (CWE-22).</li>
+<li><strong>Written by:</strong> <code>scripts/research/nti124_localai_collection.py</code> (see <a href="../commands/nti124-localai-collection.html">command page</a>);
+never edited by hand.</li>
+<li><strong>Gallery read:</strong> <code>mudler/LocalAI</code> commit <code>35147a67ea05977223ff045626550c1cf8d4b78d</code>, file <code>gallery/index.yaml</code>,
+SHA-256 <code>780ca1d3d5abe223418f6e3fca7b080695bccc266d2b1c6cb9146dcec1c5ae4c</code> (read 2026-12-13).</li>
+</ul>
+<h2 id="format">Format</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;about&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fixed notice&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;gallery&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;repo&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mudler/LocalAI&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;commit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;40 hex&gt;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gallery/index.yaml&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;entries&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gallery entry name&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;repo&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;owner/name&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;revision&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;40-hex commit&gt;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model.gguf&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;license&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;registry licence id&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;plain text, at most 300 characters&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tags&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;llm&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;sizeBytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">123</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;files&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model.gguf&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">123</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="entries-added-2026-12-13-by-the-thread-add-lm-studio-style-model-management-owner-ask-to-bring-every-model">Entries (added 2026-12-13 by the thread &quot;Add LM Studio-style model management&quot;, owner ask to bring every model</h2>
+<p>source into Discover)</p>
+<p>The 990 entries are not hand-picked one by one: an entry is in the file <strong>because it passes every
+rule below</strong>, applied by the build script to all 2,160 gallery entries (the gallery itself is reviewed by LocalAI's
+maintainers). The reason for every entry is therefore the same: &quot;in LocalAI's gallery, GGUF on Hugging Face, two
+independent SHA-256 sources agree, licence known to NEXUS&quot;.</p>
+<ol>
+<li>Every file is a GGUF on <code>huggingface.co</code>, all from one repository; one model file plus at most one projector.</li>
+<li>Every file has a 64-hex SHA-256 in the gallery, and Hugging Face lists the same SHA-256 and a size for that path
+at the pinned commit (unpinned gallery entries are pinned to Hugging Face's current commit only when they agree).</li>
+<li>The repository is neither gated nor private; the entry is at most 64 GiB.</li>
+<li>The licence id is in <code>registry/unx-license-flags.json</code> and is not <code>unknown</code>.</li>
+</ol>
+<p>Left out at build time (2026-12-13): 517 licence not in the registry (mostly <code>other</code>), 160 not GGUF only, 119 files
+not on Hugging Face, 121 not one model file, 118 several repositories, 78 no files, 26 Hugging Face did not answer,
+16 digest changed on Hugging Face since the gallery was written, 9 bad or repeated names, 5 larger than 64 GiB, 1
+no SHA-256.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Licence</th>
+<th>Entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apache-2.0</code></td>
+<td>777</td>
+</tr>
+<tr>
+<td><code>mit</code></td>
+<td>94</td>
+</tr>
+<tr>
+<td><code>gemma</code></td>
+<td>50</td>
+</tr>
+<tr>
+<td><code>cc-by-4.0</code></td>
+<td>35</td>
+</tr>
+<tr>
+<td><code>cc-by-nc-4.0</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>llama3.1</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>cc-by-nc-sa-4.0</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>llama3.2</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>agpl-3.0</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>qwen</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>deepseek</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>llama4</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>cc-by-sa-4.0</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>creativeml-openrail-m</code></td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Non-commercial licences (<code>cc-by-nc-*</code>) stay in the list; Discover's licence filters (&quot;Commercial use allowed&quot;, ticked
+licences) hide them for people who need that.</p>
+<h2 id="how-to-change-it">How to change it</h2>
+<p>Run the build script at a newer gallery commit, review the summary and a diff of the JSON, then update the file and
+<code>LOCALAI_COLLECTION_SHA256</code> in one commit; <code>cargo test -p claude-rust-core --lib nti124</code> must pass and the real gate
+<code>nti124_real_collection</code> should be re-run. Changes are approved like code (review by the project owner).</p>
+<h2 id="risks-of-misconfiguring-it">Risks of misconfiguring it</h2>
+<ul>
+<li>A hand edit breaks the pinned digest, so the collection shows nothing (safe failure).</li>
+<li>Raising the size cap or accepting <code>unknown</code> licences would list models the licence filters cannot judge.</li>
+<li>The gallery's descriptions are third-party text; they are kept as capped plain text and shown as text only.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/localai-collection.md"><code>docs/files/localai-collection.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/gitattributes.html"><span>Previous</span>Line-ending rules (.gitattributes)</a><a class="pager-next" href="../../reference/files/claude-desktop-entitlements.html"><span>Next</span>macOS entitlements of NEXUS Desktop</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-it-is">What it is</a></li><li class="toc-l2"><a href="#format">Format</a></li><li class="toc-l2"><a href="#entries-added-2026-12-13-by-the-thread-add-lm-studio-style-model-management-owner-ask-to-bring-every-model">Entries (added 2026-12-13 by the thread "Add LM Studio-style model management", owner ask to bring every model</a></li><li class="toc-l2"><a href="#how-to-change-it">How to change it</a></li><li class="toc-l2"><a href="#risks-of-misconfiguring-it">Risks of misconfiguring it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

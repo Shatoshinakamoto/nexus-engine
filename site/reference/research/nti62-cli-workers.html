@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTI-62: external coding CLIs as coordinator workers (design and one measured run) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NTI-62: external coding CLIs as coordinator workers (design and one measured run)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html" aria-current="page">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NTI-62: external coding CLIs as coordinator workers (design and one measured run)</span></p>
+<article class="content prose">
+<h1 id="nti-62-external-coding-clis-as-coordinator-workers-design-and-one-measured-run">NTI-62: external coding CLIs as coordinator workers (design and one measured run)</h1>
+<p>Date: 2026-12-13. Row: NTI-62 in <a href="../roadmap/native-tools-integration-plan.html">the native tools plan</a>.
+Gate: a written design plus one measured run that respects each tool's terms. <strong>Result: met.</strong> Aider 0.86.2 ran
+as a worker on 10 LiveCodeBench problems against the native runtime. The run showed three things the design has to
+handle: the reply-length default, the tool's own lint loop, and open advisories.</p>
+<h2 id="1-idea">1. Idea</h2>
+<p>oh-my-claudecode's team mode starts other coding CLIs (Codex, Gemini CLI, and so on) as workers in tmux panes.
+fast-anything's <code>--agent</code> takes &quot;any command that reads a prompt on stdin&quot;. NEXUS coordinator threads (CWF,
+<code>coord_runner.rs</code>) already run worker turns on a local model. This row asks whether a worker can instead be an
+external CLI the person already uses, with the coordinator keeping control of the task, the checks and the record.</p>
+<h2 id="2-design">2. Design</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f9e9d5a2e2e7747a-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f9e9d5a2e2e7747a-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f9e9d5a2e2e7747a-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f9e9d5a2e2e7747a-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Agent spec.</strong> One command line with placeholders <code>{task}</code> (task file), <code>{dir}</code> (task folder), <code>{base}</code> (relay URL)
+and <code>{model}</code>. It is split into argv and run without a shell. A worker is any CLI that can take a message file or
+stdin and edit files in its working folder (Aider <code>--message-file</code>, Codex <code>exec</code>, Gemini CLI <code>-p</code>, Qwen Code <code>-p</code>).</li>
+<li><strong>Task folder.</strong> It is a fresh scratch folder holding only the task file and the files to edit. The worker never sees
+the coordinator's store, other tasks, or the hidden checks.</li>
+<li><strong>Coordinator checks.</strong> The coordinator grades the result itself, with the hidden tests and a sandbox. A worker's
+own &quot;done&quot; is never trusted (the existing CWF rule: a done without passing checks goes to review).</li>
+<li><strong>Counting relay.</strong> A loopback relay forwards only <code>POST …/chat/completions</code> and counts <code>usage</code>. Every worker is
+then measured the same way, whatever it prints. It also lets the coordinator enforce a token budget per task (a
+later step).</li>
+<li><strong>Environment.</strong> Each worker gets a minimal environment: HOME inside the scratch folder, a placeholder API key
+(the real key stays with the relay or router9), and telemetry and update checks off (NTI-59).</li>
+<li><strong>Terms.</strong> Each CLI runs only under its own licence and terms, with the person's own accounts when it talks to a
+vendor. NEXUS starts the tool and does not impersonate it. Key-pooling across accounts stays out (standing rule).
+Per-tool notes belong in the tool catalog (NTI-22).</li>
+<li><strong>Where it lands.</strong> In product form this is a CWF worker kind &quot;external CLI&quot; next to &quot;local model&quot;. The Develop
+board shows it as a subthread whose turns are the CLI's runs. The harness below is the reference implementation.</li>
+</ul>
+<h2 id="3-measured-run">3. Measured run</h2>
+<p>Harness: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/research/nti62_cli_workers.py" rel="noopener noreferrer" class="src-link"><code>scripts/research/nti62_cli_workers.py</code></a>. Problems: the first 10 of
+the NTI-7 set (LCB v6 easy, seed 1). Model: Qwen2.5-Coder-1.5B Q4_K_M on <code>nexus-runtime serve</code>.</p>
+<p>Aider flags used: <code>--no-git --no-auto-commits --analytics-disable --no-check-update --no-suggest-shell-commands --no-detect-urls --no-stream --yes-always --edit-format whole --map-tokens 0</code>. A model-settings file supplies
+<code>max_tokens 2000, temperature 0</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Worker</th>
+<th>Solved</th>
+<th>Tokens</th>
+<th>Model calls</th>
+<th>Wall time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct single call (NTI-7 normal arm, same 10)</td>
+<td>1/10</td>
+<td>5,055</td>
+<td>10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Aider, default (auto-lint on)</td>
+<td>1/10</td>
+<td>49,531</td>
+<td>30</td>
+<td>899 s</td>
+</tr>
+<tr>
+<td>Aider, <code>--no-auto-lint</code></td>
+<td>1/10</td>
+<td>11,185</td>
+<td>10</td>
+<td>216 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Findings:</p>
+<ol>
+<li><strong>Reply length.</strong> Without a model-settings file, Aider sends no <code>max_tokens</code>, and the runtime's 32-token default
+cut every answer. This confirms row NTI-100. Until NTI-100 changes the default, a worker spec must set a
+real limit.</li>
+<li><strong>Lint loop.</strong> Aider's auto-lint flags <code>List</code> (F821) in LeetCode-style code, where the grader supplies the typing
+import, and spends up to 3 reflections per problem. That is 4.4 times the tokens for no extra pass. A worker spec
+should switch off the tool's own checks when the coordinator runs the real ones.</li>
+<li><strong>Overhead.</strong> Even without lint, Aider's prompt costs 2.2 times a direct call. The worker shape pays off only
+when the CLI brings something the coordinator lacks, such as a strong vendor model on the person's account or
+multi-file editing. It does not pay off for a single-function task on a local model.</li>
+<li><strong>Containment.</strong> Each worker wrote only <code>solution.py</code> plus its own <code>.aider.chat.history.md</code>.</li>
+<li>The equal pass counts are the 1.5B model's floor (see NTI-7), not a property of the worker shape.</li>
+</ol>
+<h2 id="4-security">4. Security</h2>
+<ul>
+<li>
+<p>Aider 0.86.2, the latest release on 2026-12-13, has two open advisories, both disclosed against 0.86.3.dev with
+≤ 0.86.2 marked affected:</p>
+<ul>
+<li>CVE-2026-10175 / GHSA-7w7m-v5vp-w699: code injection in architect mode's editor coder;</li>
+<li>CVE-2026-10177 / GHSA-hchg-qm84-cj9p: SSRF in a URL fetch path.</li>
+</ul>
+<p>Both are CVSS 3.1 <code>AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L</code>, EPSS about 0.002, and neither is in CISA KEV (catalog
+2026.12.11). No fixed release exists. This run kept to a scratch folder with no secrets, did not use architect
+mode, turned off URL detection (<code>--no-detect-urls</code>) and shell suggestions, and offered the model only the loopback
+relay. Recorded as an accepted study risk in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">SECURITY-LOG</a>. Do not ship an Aider worker preset
+until a fixed release exists.</p>
+</li>
+<li>
+<p>The relay listens on 127.0.0.1 only, forwards only the chat route (no open proxy, CWE-441), caps bodies
+(CWE-400), and never logs request text.</p>
+</li>
+</ul>
+<h2 id="5-next">5. Next</h2>
+<ul>
+<li>New row <strong>NTI-112</strong>: CWF worker kind &quot;external CLI&quot; with agent spec, relay and token budget. It ships after
+NTI-100 fixes the reply-length default. Presets come per tool, each with its terms note and advisory check.</li>
+<li>PC check <strong>NTI-PC-62</strong>: the same run with a 7B or larger model and a second CLI (Qwen Code or Codex through
+router9). This shows whether the worker shape changes pass rates once the model is off the floor.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_010046Z_cli-worker-nti62_45d0607/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_010046Z_cli-worker-nti62_45d0607</code></a>
+(per-problem rows, summaries, the agent spec and model settings, log).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti62-cli-workers.md"><code>docs/research/nti62-cli-workers.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nti60-front-matter-study.html"><span>Previous</span>NTI-60 study</a><a class="pager-next" href="../../reference/research/nti65-notebook-study.html"><span>Next</span>NTI-65 study</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-idea">1. Idea</a></li><li class="toc-l2"><a href="#2-design">2. Design</a></li><li class="toc-l2"><a href="#3-measured-run">3. Measured run</a></li><li class="toc-l2"><a href="#4-security">4. Security</a></li><li class="toc-l2"><a href="#5-next">5. Next</a></li><li class="toc-l2"><a href="#evidence">Evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -95,7 +95,7 @@ nexus-sitelearn --dir models/.nexus-catdb run
 Advanced (tests and intranets only): a private host bound to one address, plain HTTP. INSECURE — DEV ONLY.
 
 ```sh
-printf '%s' '{"url":"http://wiki.corp:8080/","allow":["wiki.corp"],"plain_http":true,"private":[{"host":"wiki.corp","addr":"10.1.2.3:8080"}],"chromium":"/usr/bin/chromium","timeout_ms":30000,"max_chars":1048576}' \
+printf '%s' '{"url":"http://wiki.corp:8080/","allow":["wiki.corp"],"plain_http":true,"private":[{"host":"wiki.corp","addr":"192.0.2.1:8080"}],"chromium":"/usr/bin/chromium","timeout_ms":30000,"max_chars":1048576}' \
   | nexus-render --render-v1
 ```
 

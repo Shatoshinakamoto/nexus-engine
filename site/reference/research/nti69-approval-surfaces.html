@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTI-69: every approval surface, read against one rule · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NTI-69: every approval surface, read against one rule">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html" aria-current="page">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NTI-69: every approval surface, read against one rule</span></p>
+<article class="content prose">
+<h1 id="nti-69-every-approval-surface-read-against-one-rule">NTI-69: every approval surface, read against one rule</h1>
+<p>Plan row: <code>NTI-69</code> (done 2026-12-12) in
+<a href="../roadmap/native-tools-integration-plan.html"><code>roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md</code></a>. Follow-up: <code>NTI-86</code>.
+Related: <a href="../features/command-risk.html"><code>features/command-risk.md</code></a> (NTI-81), <code>NTI-68</code> (refusals stick for the run).</p>
+<h2 id="1-the-rule">1. The rule</h2>
+<p>When NEXUS asks the person to allow something, the <strong>raw action comes first and in full</strong> (the exact argument
+list, file change, tool arguments, URL or element), and any text a model, page or tool wrote is <strong>labelled</strong> as
+such. A shortened copy of the raw action is not allowed: a request that cannot be shown whole is refused (the
+desktop's dialog pager already did this, <code>approvals::layout_dialog_detail</code>, CWE-451). The terminal must not let
+written text move the cursor or hide lines (CWE-150).</p>
+<h2 id="2-method">2. Method</h2>
+<p>Read every place in nexus-engine (main at <code>6118af03</code>) that asks a person before acting: <code>ApprovalRequest</code>
+constructions in <code>claude-rust/core/src</code> (44, including tests and the shared <code>describe.rs</code> builders), the <code>Approver</code>
+implementations of the <code>nexus</code> agent (<code>agent_cli</code>, <code>agent_stream</code>, <code>agent_tools</code>), the MCP gateway's owner
+approvals (<code>packages/mcp-gateway/src/host/approvals.ts</code>), the MCP-NX approval card (<code>crates/nexus-proxy/src/mcp_nx/ approval.rs</code>), MCP-NX elicitation (<code>elicit.rs</code>) and the browser agent (<code>browser_agent.rs</code>, <code>bin/nexus-browse.rs</code>).
+For each, noted who starts it, what is shown first, whether anything is cut, and whether written text is labelled.</p>
+<h2 id="3-audit-table">3. Audit table</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Surface</th>
+<th>Started by</th>
+<th>Raw action shown first and whole?</th>
+<th>Written text labelled?</th>
+<th>Finding</th>
+<th>Fixed in this change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Desktop dialogs for settings and setup (<code>config.set</code>, import, reset, key removal, model pull, program check, folder attach, connection save/enable, update install, project-memory export, voice, settings share)</td>
+<td>the person</td>
+<td>yes: values in full through <code>describe::quote(.., FULL)</code>, paged</td>
+<td>no model text</td>
+<td>none</td>
+<td>-</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Desktop <code>workspace.apply</code> (a Develop chat's file change)</td>
+<td>a model proposes, the person saves</td>
+<td>yes: file, folder, line counts, first changed lines; the whole diff is on the Chat page</td>
+<td>the dialog shows no model text</td>
+<td>none</td>
+<td>-</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Desktop <code>develop.checkApprove</code> (a check to run)</td>
+<td>a model, the person or an imported workflow</td>
+<td><strong>no</strong>: the title was &quot;Allow the check <em>name</em> to run?&quot; with the proposer's chosen name, and each argument was cut at 300 characters</td>
+<td><strong>no</strong></td>
+<td>a model-chosen name could make <code>rm -rf ~</code> read like &quot;run unit tests&quot;; a long argument could hide its end</td>
+<td>yes: the title names the program, the program and every argument come first and whole, the name follows as &quot;Name (written by a model / you / an imported GitHub Actions workflow)&quot;, and NTI-81 adds a warning line for destructive commands</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Desktop <code>develop.bypassSet</code></td>
+<td>the person</td>
+<td>yes</td>
+<td>no model text</td>
+<td>its &quot;still asked&quot; list was stale after NTI-81</td>
+<td>yes: names deleting, overwriting, history-rewriting and publishing commands</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Desktop <code>mcp.call</code> (a Develop chat calls a connector tool)</td>
+<td>a model</td>
+<td>partly: tool and connector first, but the arguments (the model-written action) were cut at 600 characters</td>
+<td>yes (&quot;A Develop chat asked for this tool&quot;)</td>
+<td>padding could push the harmful part past 600 characters</td>
+<td>yes: arguments shown in full; the pager refuses what does not fit on 8 pages</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Desktop <code>mcp.signIn</code></td>
+<td>the person</td>
+<td>yes: connector host, sign-in host</td>
+<td>the scopes come from the server and are labelled &quot;Access asked&quot;</td>
+<td>none</td>
+<td>-</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Desktop <code>connections.complete</code> (send Develop chats to a remote service)</td>
+<td>the person</td>
+<td>yes: host, connection, model, what is sent</td>
+<td>no model text</td>
+<td>none</td>
+<td>-</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Desktop <code>localMcp.save</code> / start (a local connector program)</td>
+<td>the person</td>
+<td>partly: each argument was cut at 200 characters and the whole line at 1,200</td>
+<td>no model text</td>
+<td>the end of a long command line could be hidden</td>
+<td>yes: the whole command line; NTI-81 also refuses deleting or publishing command lines</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>nexus</code> agent <code>FILE:</code> approval (Ask mode)</td>
+<td>a model</td>
+<td><strong>no</strong>: only &quot;Rewrite a.py: 10 -&gt; 12 lines&quot;</td>
+<td>n/a</td>
+<td>the person approved a write without seeing it</td>
+<td>yes: the change itself (unified-style lines, first 40, each at most 160 characters, then &quot;N more diff lines not shown&quot;)</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>nexus</code> agent <code>EDIT:</code> approval</td>
+<td>a model</td>
+<td>yes: <code>-</code>/<code>+</code> lines (8 per block)</td>
+<td>n/a</td>
+<td>the model-written lines reached the terminal unfiltered: an ESC sequence could erase or rewrite the lines above the question</td>
+<td>yes: every terminal question and detail goes through <code>agent_cli::terminal_safe</code> (control, zero-width and direction characters dropped)</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>nexus</code> agent <code>RUN:</code> approval</td>
+<td>a model</td>
+<td>yes: the argv as JSON (escapes kept visible)</td>
+<td>n/a</td>
+<td>(NTI-81: harm not named)</td>
+<td>NTI-81: WARNING line, asked every time; <code>terminal_safe</code> too</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>nexus</code> agent tool call (<code>agent_tools</code>, <code>--tools</code>)</td>
+<td>a model</td>
+<td>yes: tool id, server-owned side-effect level, arguments (2,000 characters, control characters dropped)</td>
+<td>n/a</td>
+<td>arguments past 2,000 characters are cut</td>
+<td>yes (<code>NTI-86</code>, 2026-12-12): arguments shown whole up to their 16 KiB cap, paged 40 lines at a time, question after the last page (<code>agent_cli::ask_paged</code>)</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>nexus --stream</code> approvals (<code>agent_stream::LineApprover</code>)</td>
+<td>a model</td>
+<td>as 9-12</td>
+<td>n/a</td>
+<td>same terminal escape issue as 10</td>
+<td>yes: <code>terminal_safe</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>MCP gateway owner approvals (<code>/v1/approvals</code>, <code>/v1/approvals/decide</code>)</td>
+<td>a model's tool call is held</td>
+<td>yes: server, tool and exact arguments in the API answer</td>
+<td>no model text</td>
+<td><strong>no desktop view listed them</strong>: the gateway and <code>agent_tools</code> say &quot;approve it in NEXUS Desktop&quot;, but only the API with the approver token could</td>
+<td>yes (<code>NTI-86</code>, 2026-12-12): Activity › Held tool calls lists them with whole arguments; approve only with <strong>Run once</strong> in the native dialog, built from the gateway's own record; the approver token stays in the shell (<a href="../features/held-tool-calls.html">held tool calls</a>)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>MCP-NX destructive tool card (CAP-289)</td>
+<td>a model's tool call</td>
+<td>the card carries tool, level and the arguments' SHA-256, not the arguments; the client must show the arguments it sent</td>
+<td>no model text</td>
+<td>no desktop renderer yet</td>
+<td>no: moved to row <code>NTI-103</code> (no production route reaches the desktop; found while building <code>NTI-86</code>)</td>
+</tr>
+<tr>
+<td>16</td>
+<td>MCP-NX elicitation choice card</td>
+<td>a model's tool call misses an argument</td>
+<td>tool and parameter, then candidate values with the model's probabilities</td>
+<td>the reason is fixed server text</td>
+<td>none (the person picks a value; nothing runs on the card)</td>
+<td>-</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Browser agent (<code>nexus-browse</code> on the terminal, signed one-use cards)</td>
+<td>a model's click or form submit</td>
+<td>yes: risk kind, URL, element, form action and field names (never typed values)</td>
+<td>page text was shown unlabelled (display-safe already)</td>
+<td>page-written text could read like the agent's own words</td>
+<td>yes: &quot;element (page text)&quot;, &quot;detail (page data)&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>Out of scope here: the frozen Electron twin (<code>claude-electron</code>) shows the same texts as rows 1 and 2 (pinned by
+<code>claude-rust/core/tests/parity.rs</code>); P2P-AI remote-hands scopes live in the P2P-AI repository.</p>
+<h2 id="4-what-changed-code">4. What changed (code)</h2>
+<ul>
+<li><code>claude-rust/core/src/agent_cli.rs</code>: <code>terminal_safe()</code> used by <code>TerminalApprover</code>; <code>write_detail()</code> for <code>FILE:</code>.</li>
+<li><code>claude-rust/core/src/agent_stream.rs</code>: <code>LineApprover</code> cleans the same way.</li>
+<li><code>claude-rust/core/src/develop_bridge.rs</code>: check dialog order, title and labelled name; Bypass text.</li>
+<li><code>claude-rust/core/src/mcp_bridge.rs</code>, <code>local_mcp_bridge.rs</code>: raw arguments in full (<code>describe::FULL</code>).</li>
+<li><code>crates/nexus-proxy/src/bin/nexus-browse.rs</code>: page text labelled.</li>
+</ul>
+<h2 id="5-open-follow-ups">5. Open follow-ups</h2>
+<ul>
+<li><code>NTI-86</code>: a desktop <strong>Approvals</strong> view for the gateway's held calls (row 14) and MCP-NX cards (row 15), showing
+server, tool and the full arguments first, with the same pager; and a pager or &quot;show all&quot; key for long tool
+arguments in the terminal (row 12).</li>
+</ul>
+<h2 id="6-test-evidence">6. Test evidence</h2>
+<p>Unit tests: <code>agent_cli::tests::approvals_show_the_change_and_print_no_escapes</code>,
+<code>local_mcp_bridge::tests::connector_dialog_shows_the_whole_command_line</code>, and the whole claude-rust-core suite.
+Archived run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a</code></a> (406 passed, 0 failed).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti69-approval-surfaces.md"><code>docs/research/nti69-approval-surfaces.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nti67-screenshot-to-ui-study.html"><span>Previous</span>NTI-67: screenshot-to-UI-code study on a native vision model</a><a class="pager-next" href="../../reference/research/nti7-say-less-study.html"><span>Next</span>NTI-7 study</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-rule">1. The rule</a></li><li class="toc-l2"><a href="#2-method">2. Method</a></li><li class="toc-l2"><a href="#3-audit-table">3. Audit table</a></li><li class="toc-l2"><a href="#4-what-changed-code">4. What changed (code)</a></li><li class="toc-l2"><a href="#5-open-follow-ups">5. Open follow-ups</a></li><li class="toc-l2"><a href="#6-test-evidence">6. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

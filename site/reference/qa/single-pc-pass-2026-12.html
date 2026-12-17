@@ -31,16 +31,16 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<details class="side-group" open><summary>Real-run evidence <span class="count">7</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/pc-pass-desktop-p2p-release.html">PC pass list</a></li><li><a href="../../reference/qa/single-pc-pass-2026-12.html" aria-current="page">Single full PC pass</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence <span class="count">8</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/livecodebench-method.html">LiveCodeBench method</a></li><li><a href="../../reference/qa/pc-pass-desktop-p2p-release.html">PC pass list</a></li><li><a href="../../reference/qa/single-pc-pass-2026-12.html" aria-current="page">Single full PC pass</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
 <details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
@@ -65,6 +65,11 @@ needs it. GPU checks follow <code>docs/security/gpu-safety-rules.md</code> (no G
 on output folders (2026-12-06 finding).</li>
 <li>Archive each check with <code>python3 -I scripts/history_test.py add --machine pc ...</code> and link the run from the
 plan row it closes.</li>
+<li>Windows release builds of <code>nexus-runtime</code> (found 2026-12-12 on rustc 1.99.1): rustc overflows its stack while
+compiling candle-transformers 0.11.1 and the build crashes. Set <code>RUST_MIN_STACK=67108864</code> (64 MiB) for the build
+shell, e.g. PowerShell <code>$env:RUST_MIN_STACK = &quot;67108864&quot;; cargo build --release -p nexus-runtime</code>. That alone was
+enough (commit b8e8264d7 built in 4m57s). It only raises the compiler thread stack; no code or security setting
+changes.</li>
 </ul>
 <h2 id="checks-by-thread-coordinator-queue-order">Checks by thread (coordinator queue order)</h2>
 <div class="table-wrap"><table>
@@ -155,6 +160,11 @@ plan row it closes.</li>
 <td class="ta-right">16</td>
 <td>P2P-AI restructure (NR-7/8, 14, 15, 18, 21)</td>
 <td>the section &quot;P2P-AI restructure (NR) checks&quot; below</td>
+</tr>
+<tr>
+<td class="ta-right">17</td>
+<td>Partial-row closure residuals (kind PC items)</td>
+<td><a href="../roadmap/partial-row-closure-2026-12-12.html">PARTIAL-ROW-CLOSURE-2026-12-12.md</a>: every <code>PRC-nn (PC)</code> checkbox</td>
 </tr>
 </tbody>
 </table></div>
@@ -259,15 +269,25 @@ Archive the run.</li>
 <li><code>/proc/self/io</code> write bytes during eviction (Linux VM).</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-33 (GPU, needs the owner's yes per docs/security/gpu-safety-rules.md):
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-33 (GPU; owner said yes 2026-12-12; rules in docs/security/gpu-safety-rules.md). Use a commit at or after
+the one that adds <code>tests/fourth_mode_pcie_pc.rs</code>. Run in PowerShell from the repo, one test at a time, watching the display
+(any flicker or freeze = stop and report):<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">$env:NEXUS_GPU_CELLS = "1"
+cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps grid_781_webgpu_paging -- --ignored --test-threads=1 --nocapture
+cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps gpu_coexec -- --ignored --test-threads=1 --nocapture
+cargo test -p nexus-runtime --test fourth_mode_pcie_pc -- --ignored --test-threads=1 --nocapture</code></pre></div>
 <ul>
-<li>CAP-021 hybrid placement;</li>
-<li>CAP-022 / grid column 6 PCIe congestion valve;</li>
-<li>grid topic 9 VRAM / DRAM / NVMe waterfall;</li>
-<li>grid topic 11 WebGPU storage-buffer paging.
-The code is built in the cloud first; this check runs it on the PC.</li>
+<li><code>grid_781_webgpu_paging</code>: grid topic 11 (CAP-781..800), the ids tick from this run.</li>
+<li><code>deep_d1_t0..t4_gpu_coexec</code> and <code>deep_d2_t0..t4_gpu_coexec</code>: 10 tests, deep column 16 (CAP-1877+25n and
+2877+25n, 80 ids), the ids tick from this run.</li>
+<li><code>pc_cap021_placement_from_real_adapters</code>: placement on the real adapter list (listing only, no device).</li>
+<li><code>pc_cap022_valve_on_real_round_trip_latency</code>: the valve reads real GPU round-trip latency; it records p50, p95 and max.</li>
+<li><code>pc_topic9_waterfall_with_vram_l1</code>: waterfall cache with its L1 tier in a GPU storage buffer (real VRAM).
+The last three confirm ids that are already ticked on stand-ins (CAP-021, 022, 741..760). They add no ticks.
+Archive the run with <code>history_test.py run --machine pc</code>, then run <code>fourth_mode_cap_evidence.py --run &lt;run&gt;</code> in the cloud.</li>
 </ul>
 </li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-35: CAP-057 on two real LAN machines: run <code>plan_lan_partition</code> + <code>serve_export</code> / <code>fetch_export</code> between
+the PC and a second machine, compare the merged ledger root with a single-machine sweep, record the bytes on the wire.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-34: hardware-key tenant isolation (grid B CAP-909..916) against the PC's TPM 2.0 / Windows CNG key
 storage provider.</li>
 </ul>
@@ -285,10 +305,31 @@ release build. No GPU, no network listener.</li>
 Added 2026-12-08: also <code>cargo test -p nexus-mesh --test fourth_mode_mesh_net_caps</code> on Windows (loopback
 Noise_IK), and if a second machine is on the LAN, a <code>transport.kind = &quot;noise_ik&quot;</code> link between them
 (allow the port in Windows Firewall for the private profile only).</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-13 (CAP-236, built 2026-12-08, Windows only): <code>cargo test -p nexus-mesh --features tpm --lib hwkey</code>
-then a node with <code>key_protection = &quot;tpm&quot;</code>: first open creates <code>master.key.tpm</code>, second open reads the same
-data; copying the folder to another PC must fail with <code>tpm_unseal</code>. If <code>Get-Tpm</code> shows no TPM, record
-<code>hardware_key_unavailable</code>. Code: <code>crates/nexus-mesh/src/hwkey.rs</code> (never compiled in the cloud).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>FM-PC-13 (CAP-236, Windows only; first run 2026-12-12 FAILED closed with <code>tpm_rsa3072_unsupported</code>, run
+<code>2026-12-12_131532Z_mesh_001c0d2</code>: this firmware TPM refuses RSA-3072. Rebuilt 2026-12-12 as ECDH P-384 (fallback
+P-256) + HKDF-SHA-384 + AES-256-GCM key wrapping, compile-checked for Windows in the cloud). Rerun, from an A: worktree:
+1. <code>cargo test -p nexus-mesh --features tpm --lib hwkey -- --nocapture --test-threads=1</code>: expect 4 passed, including
+<code>real_tpm_seal_unseal_round_trip</code>, which prints <code>FM-PC-13: curve P384|P256, kdf Raw|Concat, blob N B</code> (record it).
+2. <code>cargo build -p nexus-mesh --features tpm --bin nexus-mesh</code>, then a node folder <code>A:\nexus-tests\mesh-tpm\a</code> with a
+valid <code>nexus-mesh.toml</code> (the annotated example in <code>docs/configuration/nexus-mesh-toml.md</code>, <code>enabled = true</code>,
+<code>[node] key_protection = &quot;tpm&quot;</code>, <code>label = &quot;fmpc13&quot;</code>). Open: <code>nexus-mesh status --dir A:\nexus-tests\mesh-tpm\a</code>
+creates <code>master.key.tpm</code> (record its SHA-256 with <code>Get-FileHash</code>).
+3. Reopen: run <code>status</code> again; it must succeed and <code>master.key.tpm</code> must have the same SHA-256 (no reseal).
+4. Copy: copy the folder to <code>...\mesh-tpm\b</code> and change only <code>label</code> to <code>fmpc13-copy</code> (a different TPM key stands in
+for a second PC, which we do not have): <code>status</code> must fail with <code>error: tpm_unseal</code>. Also put back <code>label =        &quot;fmpc13&quot;</code> in <code>b</code> and confirm it opens (same TPM key), which shows the refusal came from the key, not the file.
+5. Optional clean-up of the test keys (owner's choice): <code>certutil -csp &quot;Microsoft Platform Crypto Provider&quot; -key</code>
+lists them (<code>NEXUS-Mesh-fmpc13*</code>, <code>NEXUS-Mesh-fmpc13-a/b-ecdh*</code>); <code>-delkey &lt;name&gt;</code> removes one.
+If <code>Get-Tpm</code> shows no TPM, record <code>hardware_key_unavailable</code>. Code: <code>crates/nexus-mesh/src/hwkey.rs</code>.
+Result 2026-12-12: PASS (run <code>2026-12-12_132813Z_mesh_561ffa6</code>): P-384, raw KDF,
+196 B blob. Evidence for the FM-V tick (lib tests cannot tick): FM-PC-13b below.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>FM-PC-13b (added 2026-12-12, CAP-236 tick evidence, ~1 min, TPM only): <code>cargo test -p nexus-mesh --features tpm --test     fourth_mode_mesh_tpm -- --nocapture --test-threads=1</code> (1 test). Archive it with <code>--area fourth-mode-caps</code>. Done 2026-12-12: run <code>2026-12-12_133525Z_fourth-mode-caps_b8e8264</code> (1/1 ok, CAP-236 ticked).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, <code>cargo test --release -p nexus-mesh --features zk     --test fourth_mode_mesh_zk</code> (Groth16 setup ~25 s, prove ~2 s, verify a few ms in the cloud). CPU only, no GPU.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
+co-execution), the 40 ids CAP-6861 + 200<em>topic + 25</em>(copy-1) + 16 = 6877 6902 6927 6952 6977 7002 7027 7052 7077 7102 7127 7152 7177 7202 7227 7252 7277 7302 7327 7352 7377 7402 7427 7452 7477 7502 7527 7552 7577 7602 7627 7652 7677 7702 7727 7752 7777 7802 7827 7852.
+Owner said yes 2026-12-12. Tests written (<code>deep_vi_gpu_*</code>, 5 tests x 8 copies, <code>#[ignore]</code>d) on the shared
+<code>fourth_mode_gpu_coexec</code> module; run from the A: worktree under the GPU safety rules
+(<code>docs/security/gpu-safety-rules.md</code>, pick a non-display adapter with <code>NEXUS_GPU_ADAPTER</code> if there is one):
+<code>set NEXUS_GPU_CELLS=1</code> then <code>cargo test -p nexus-runtime --test fourth_mode_mesh_deep deep_vi_gpu -- --ignored --test-threads=1</code>.</li>
 </ul>
 <h2 id="fourth-mode-domains-ixx-added-2026-12-07">Fourth mode Domains IX–X (added 2026-12-07)</h2>
 <p>Numbered from 20 so parallel fourth mode threads do not collide.</p>
@@ -368,12 +409,36 @@ the Windows Camera app and confirm the physical LED and the Windows privacy indi
 <code>cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more -- --test-threads=1</code> and note that every test passes
 (the scratch-crate tests CAP-503/504/506 need <code>cargo</code> on PATH and take a few minutes). Record whether the LED
 turned on every time the indicator did. No capture is stored.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XII-3: CAP-470 zero-copy GPU texture import is NOT built (GPU work needs the owner's yes and the GPU
-safety rules). When it is, it gets its own check here; until then the row stays open.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XII-4: extended XII topic 7 (DMA-BUF zero-copy into the GPU, CAP-1638, 1646, 1654, 1662, 1670, 1678,
-1686, 1694, 1702) and deep topic 4 (&quot;ANSI 2D PTY Grid, ELF/DWARF/PCAP &amp; DMA-BUF GPU Ingestor&quot;, CAP-13661..13860)
-are NOT built: both need GPU buffer import, which is GPU work (owner's yes, GPU safety rules). The PTY, DWARF and
-PCAP parts are built and tested in the cloud; only the DMA-BUF GPU part is missing.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XII-3: CAP-470 GPU texture-to-tensor + SEG 6 patch projection (built 2026-12-12 with the owner's GPU yes,
+<code>crates/nexus-runtime/src/fourth_mode_gpu_texture.rs</code>). Run <code>xii_cap470_gpu_texture_to_tensor</code> (command in
+FM-PC-XII-6). Pass = <code>... ok</code>, and the stderr lines name the adapter and the ms per frame (record them). The
+display must stay responsive. If it stutters, stop the run and record it as <code>fail</code>.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XII-4: extended XII topic 7 (CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702; tests
+<code>xii_ext_t7_q0..q8_*</code>) and deep topic 4 (CAP-13661..13860 minus the 8 column-16 cells; tests
+<code>xii_deep_t4_pty_gpu_copy1..8</code>) are built (2026-12-12) as <code>#[ignore]</code>d GPU tests. Run them with FM-PC-XII-6.
+Not built: Linux DMA-BUF fd / Windows DXGI shared-handle import of OS surfaces (no portable wgpu API). See
+<code>docs/features/fourth-mode-gpu-texture-tensor.md</code> section 6. The lead decides whether those rows tick on the
+texture path.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII deep topics
+0-4: 40 ids CAP-12877+25n (n = 0..39). Built 2026-12-12 as <code>#[ignore]</code>d tests <code>xii_gpu_col16_t0..t4_*</code> in
+<code>crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs</code>, on the shared <code>fourth_mode_gpu_coexec::check_gpu_coexec</code>.
+On the PC: <code>$env:NEXUS_GPU_CELLS=&quot;1&quot;; cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_gpu_col16 --test-threads=1</code>.
+Expect 5 tests <code>ok</code>. Only the 32 cells of topics 0-3 tick. Topic 4's 8 cells stay open with the other DMA-BUF-titled rows (lead's ruling 2026-12-12).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
+<code>$env:NEXUS_GPU_CELLS=&quot;1&quot;; cargo test -p nexus-runtime --test fourth_mode_xii_xiii_profiles -- --include-ignored xii_cap470 xii_ext_t7</code>
+then <code>cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_deep_t4</code>. Optional
+<code>$env:NEXUS_GPU_ADAPTER=&quot;&lt;index or name&gt;&quot;</code> picks the GPU. Archive both logs with
+<code>python scripts/history_test.py run --area fourth-mode-caps ...</code>, then <code>scripts/fourth_mode_cap_evidence.py --run &lt;run&gt;</code>.
+Expect 1 + 9 + 8 tests <code>ok</code>. These are engineering checks: by the lead's ruling (2026-12-12) their 210 DMA-BUF-titled ids are claimed only by the Linux DMA-BUF tests (FM-PC-XII-7).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XII-7 (LINUX SERVER, not the Windows PC): true DMA-BUF import (<code>crates/nexus-runtime/src/fourth_mode_dmabuf.rs</code>,
+added 2026-12-12). Needs Linux with a HARDWARE Vulkan GPU exposing <code>VK_EXT_external_memory_dma_buf</code> and
+<code>VK_KHR_external_memory_fd</code> (check: <code>vulkaninfo | grep -i dma_buf</code>). Run on a checkout of main, NOT with
+<code>NEXUS_DMABUF_ALLOW_SOFTWARE</code>:
+<code>NEXUS_GPU_CELLS=1 cargo test -p nexus-runtime --test fourth_mode_xii_xiii_profiles -- --include-ignored --test-threads=1 dmabuf</code>
+then <code>NEXUS_GPU_CELLS=1 cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored --test-threads=1 dmabuf</code>.
+Expect 10 + 9 tests <code>ok</code>. They claim the 210 DMA-BUF-titled ids (CAP-470, 1638..1702 step 8, 13661..13860). Archive with
+<code>history_test.py run --machine other</code>, then <code>fourth_mode_cap_evidence.py --run &lt;run&gt;</code>. Cloud self-check on llvmpipe passed
+(run <code>2026-12-12_131510Z_fourth-mode-caps_a5048f0</code>, not evidence).</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
 (<code>audit_alloc_arithmetic</code>, <code>audit_toctou</code>, <code>redos_findings</code>, <code>audit_crypto_misuse</code>) and record the finding counts
 and false positives seen; write nothing outside <code>A:\nexus-tests\fmv\</code>.</li>
@@ -520,7 +585,7 @@ No GPU. Keep the token out of any screenshot/log.</p>
 <tr>
 <td>PC-MRG-1</td>
 <td>Official engine side by side</td>
-<td>in a fresh venv on A: <code>pip install cactus-compute==4.3.1</code> (pip-audit it first); <code>NEXUS_MIRAGE_PYTHON=&lt;venv python&gt; nexus-mirage describe --model &lt;dir&gt; --image &lt;pic&gt; --engine both</code> on synth1.png, gray.png and COCO 231049; then <code>scripts/research/mirage/compare_native.py</code> on the native and official parts. Archive both answers (this replaces the browser-sandbox reference)</td>
+<td>in a fresh venv on A: <code>pip install cactus-compute==4.3.1</code> (pip-audit it first); <code>NEXUS_MIRAGE_PYTHON=&lt;venv python&gt; nexus-mirage describe --model &lt;dir&gt; --image &lt;pic&gt; --engine both</code> on synth1.png, gray.png and COCO 231049; then <code>scripts/research/mirage/compare_native.py</code> on the native and official parts. Archive both answers (this replaces the browser-sandbox reference). Since 2026-12-12 NEXUS forces <code>CACTUS_TELEMETRY=0</code> / <code>DO_NOT_TRACK=1</code> for the child; also confirm no outbound connection to the vendor's telemetry host during the run</td>
 </tr>
 <tr>
 <td>PC-MRG-2</td>
@@ -536,6 +601,16 @@ No GPU. Keep the token out of any screenshot/log.</p>
 <td>PC-MRG-4</td>
 <td>MRG-6 pole/tree gap</td>
 <td>if PC-MRG-1 shows the same gap on COCO 231049, dump the official package's intermediate tensors if it exposes them; otherwise record the gap</td>
+</tr>
+<tr>
+<td>PC-MRG-5</td>
+<td>CQ3 elastic copies on a real MoE (MRG-R1, added 2026-12-12)</td>
+<td>Granite 4 Tiny or any Q4_K_M MoE on A: (since 2026-12-12, main after 89d7810d, <code>bits=3</code> also copies Q4_K/Q6_K experts; load with <code>NEXUS_KQUANT_NATIVE=1</code> so experts stay file-backed). <code>bits=2</code> and <code>bits=4</code> still need a Q4_0/Q8_0 MoE, so on Q4_K_M compare <code>bits=3</code> against no elastic at the same RAM, or convert one MoE to Q4_0: NNS-9 harness with <code>NEXUS_NNS_ELASTIC=budget=&lt;GiB&gt;,bits=2</code> vs <code>bits=3</code> at the same budget; perplexity and tok/s; if bits=3 wins on both quality and acceptable speed, propose making it the default for Q4_0 experts</td>
+</tr>
+<tr>
+<td>PC-MRG-6</td>
+<td>HTTP route on Windows (added 2026-12-12)</td>
+<td><code>nexus-runtime serve</code> with a <code>mirage</code> folder in <code>--models-dir</code>; <code>scripts/research/mirage/route_check.sh</code> from Git Bash (or the same requests with curl.exe); then with <code>NEXUS_MIRAGE_OFFICIAL=1</code> and the PC-MRG-1 venv, <code>engine: both</code> returns both answers</td>
 </tr>
 </tbody>
 </table></div>
@@ -564,6 +639,11 @@ No GPU. Keep the token out of any screenshot/log.</p>
 <td>SL-PC-3</td>
 <td>Background updater in the runtime</td>
 <td>runtime online + catdb on + sitelearn on with <code>tick_secs: 30</code>; learn a small docs folder; leave it 15 minutes; confirm in the runtime log that requests are spread (no burst) and that the hourly usage in <code>GET /v1/nexus/catdb/sites</code> matches</td>
+</tr>
+<tr>
+<td>SL-PC-2b</td>
+<td>Rerun of SL-PC-2 after the 2026-12-12 fixes</td>
+<td>Same as SL-PC-2 on a build with <code>src/github.rs</code>: pages spread over <code>web/github-com/&lt;owner&gt;-&lt;repo&gt;/&lt;folder&gt;</code> categories, no <code>community</code> / <code>custom-properties</code> / <code>insights</code> pages, and <code>icacls</code> on the data folder, its <code>.catdb</code> / <code>.ledger</code> files and an exported <code>.dbrt</code> shows only the owner (plus SYSTEM/Administrators privilege access)</td>
 </tr>
 <tr>
 <td>SL-PC-4</td>
@@ -627,7 +707,7 @@ No GPU. Keep the token out of any screenshot/log.</p>
 <tr>
 <td>LRN-PC-2</td>
 <td>LRN-10 on real error logs</td>
-<td>Collect ~300 real tool/test errors (cargo, npm, pip logs under A:), label groups by hand, run <code>lessons similar</code> per error; archive precision/recall and keep or change the 0.5 threshold</td>
+<td>First run 2026-12-12_131431Z (fail: hints precision 0.064; 73/300 errors in mixed shapes, largest 38 errors / 13 problems). <strong>Re-run</strong> with a build at or after the 2026-12-12 shape change, same 300 errors and labels: report (a) errors in mixed shapes and the largest mixed shape, (b) <code>lessons similar</code> precision/recall. Pass: mixed shapes clearly fewer than 73 (target under 15); hints stay off unless precision ≥ 0.8</td>
 </tr>
 <tr>
 <td>LRN-PC-3</td>
@@ -646,8 +726,8 @@ No GPU. Keep the token out of any screenshot/log.</p>
 </tr>
 <tr>
 <td>LRN-PC-6</td>
-<td>LRN-7 model summaries (not built)</td>
-<td>Side-by-side of extractive vs local-model summaries on 50 lessons, only if the owner wants LRN-7</td>
+<td>LRN-7 model summaries (required)</td>
+<td>Start <code>nexus-runtime</code> with a local instruct model; import this repo's HistoryTest into <code>A:\nexus-tests\lrn\h.catdb</code> (<code>lessons import-history</code>), run <code>nexus-catdb --db ... lessons summarize --endpoint http://127.0.0.1:&lt;port&gt; --model &lt;name&gt; --limit 50</code>; archive the report (summarized / rejected / failed) and a side-by-side of 50 extractive vs model summaries with a person's readability verdict</td>
 </tr>
 </tbody>
 </table></div>
@@ -713,8 +793,33 @@ No GPU. Keep the token out of any screenshot/log.</p>
 <td>Pack and swarm share between the PC and a second node</td>
 <td><code>nexus-embodb pack-export --app notepad</code> from the EMB-PC-1 atlas, <code>pack-import --trust &lt;key&gt;</code> on a second machine, replay the skill there; then turn on swarm <code>share_skills</code> + <code>embodb.json</code> <code>share_apps</code> on the PC and <code>swarm_import</code> + <code>trusted_pack_keys</code> on the other node; the pack arrives, imports, and is never re-shared</td>
 </tr>
+<tr>
+<td>EMB-PC-10</td>
+<td>Vocal gesture listening check (EMB-28)</td>
+<td>see plan row EMB-PC-10; needs the owner's speakers and ears</td>
+</tr>
+<tr>
+<td>EMB-PC-11</td>
+<td>Vault (EMB-17) and file journal (EMB-18b) on Windows</td>
+<td><code>cargo test -p nexus-embodb --test vault --test saga_fs</code> on A: (vault key owner-only ACL, NTFS rename over an existing file, folder moves, <code>journal-bench --scratch A:\nexus-tests\embodb-journal --actions 300</code> must report 300 restored and tree identical); archive the run <strong>DONE 2026-12-12: run 2026-12-12_123702Z_embodb_04fb5da on the PC, debug + release pass, 300/300 tree identical, db/key files owner-only (first run 121808Z found the stack overflow, test file lock and inherited db ACL, fixed in 051bd481)</strong></td>
+</tr>
 </tbody>
 </table></div>
+<h2 id="fourth-mode-gpu-column-col-16-checks-added-2026-12-12">Fourth mode GPU column (col 16) checks, added 2026-12-12</h2>
+<p>GPU work: needs the owner's yes (standing yes for PC GPU test runs 2026-12-06 still applies with the bounded precautions),
+<code>docs/security/gpu-safety-rules.md</code>, A: drive, stop on any display event. Set <code>NEXUS_GPU_CELLS=1</code>; pick the adapter with
+<code>NEXUS_GPU_ADAPTER</code> (keep the display GPU out of it if the owner prefers). Tests are <code>#[ignore]</code>d, so use <code>-- --ignored</code>.
+Feature page: <a href="../features/fourth-mode-gpu-column.html">features/fourth-mode-gpu-column.md</a>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-GPU-1: <code>cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1</code> (35 tests, 280 ids:
+Domains III, IV, V, IX, X, XI, XIII). Expect 35 ok, each a few ms. Archive (machine pc), then run
+<code>scripts/fourth_mode_cap_evidence.py --run &lt;run&gt;</code>. Record the adapter name printed in the failure/evidence detail.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-GPU-2: <code>cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored     --test-threads=1 gpu_coexec</code> (10 tests, 80 ids: Domains VII and VIII).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-GPU-3: negative check: unset <code>NEXUS_GPU_CELLS</code> and run one cell with <code>--ignored</code>; it must fail with &quot;needs the
+owner's yes&quot; and touch no GPU. Then set it, run once on each adapter (<code>NEXUS_GPU_ADAPTER=0</code>, <code>=1</code>, ...) and note which
+pass; no display flicker or driver reset event (Event Viewer, Display) at any point.</li>
+<li>Domain XII col-16 cells and the DMA-BUF rows (CAP-1638..1702) use the same module; their checks are FM-PC-XII-*.</li>
+</ul>
 <h2 id="not-part-of-this-pass">Not part of this pass</h2>
 <p>ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.</p>
 
@@ -722,7 +827,7 @@ No GPU. Keep the token out of any screenshot/log.</p>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/single-pc-pass-2026-12.md"><code>docs/qa/single-pc-pass-2026-12.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/pc-pass-desktop-p2p-release.html"><span>Previous</span>PC pass list</a><a class="pager-next" href="../../reference/qa/unx-det03-table-confirmations.html"><span>Next</span>Table confirmations for the four remaining fingerprint families</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-run-the-pass">How to run the pass</a></li><li class="toc-l2"><a href="#checks-by-thread-coordinator-queue-order">Checks by thread (coordinator queue order)</a></li><li class="toc-l2"><a href="#fourth-mode-checks-fm-v-added-2026-12-07">Fourth mode checks (FM-V, added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-vii-sqlite-nx-added-2026-12-07">Fourth mode Domain VII: SQLite-NX (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-i-ii-slice-swarms-and-sweeps-added-2026-12-07">Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-hardware-primitives-added-2026-12-08-docsfeaturesfourth-mode-hw-primitivesmd">Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-vi-private-knowledge-mesh-added-2026-12-07">Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-ixx-added-2026-12-07">Fourth mode Domains IX–X (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-iiiv-backbones-self-growth-assimilation-added-2026-12-07">Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-xiixiii-world-state-and-software-agents-added-2026-12-07">Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)</a></li><li class="toc-l2"><a href="#desktop-dbrt-conversion-and-category-database-added-2026-12-07">Desktop .dbrt conversion and category database (added 2026-12-07)</a></li><li class="toc-l2"><a href="#dbrt-store-and-architecture-added-2026-12-08">.dbrt store and architecture (added 2026-12-08)</a></li><li class="toc-l2"><a href="#p2p-ai-restructure-nr-checks-added-2026-12-07">P2P-AI restructure (NR) checks (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-viii-mcp-nx-added-2026-12-07">Fourth mode Domain VIII MCP-NX (added 2026-12-07)</a></li><li class="toc-l2"><a href="#mirage-vision-mrg-added-2026-12-08">Mirage vision (MRG, added 2026-12-08)</a></li><li class="toc-l2"><a href="#site-learning-sl-added-2026-12-08">Site learning (SL, added 2026-12-08)</a></li><li class="toc-l2"><a href="#experience-memory-lrn-added-2026-12-09">Experience memory (LRN, added 2026-12-09)</a></li><li class="toc-l2"><a href="#embodied-intelligence-databases-emb-added-2026-12-09">Embodied intelligence databases (EMB, added 2026-12-09)</a></li><li class="toc-l2"><a href="#not-part-of-this-pass">Not part of this pass</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-run-the-pass">How to run the pass</a></li><li class="toc-l2"><a href="#checks-by-thread-coordinator-queue-order">Checks by thread (coordinator queue order)</a></li><li class="toc-l2"><a href="#fourth-mode-checks-fm-v-added-2026-12-07">Fourth mode checks (FM-V, added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-vii-sqlite-nx-added-2026-12-07">Fourth mode Domain VII: SQLite-NX (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-i-ii-slice-swarms-and-sweeps-added-2026-12-07">Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-hardware-primitives-added-2026-12-08-docsfeaturesfourth-mode-hw-primitivesmd">Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-vi-private-knowledge-mesh-added-2026-12-07">Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-ixx-added-2026-12-07">Fourth mode Domains IX–X (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-iiiv-backbones-self-growth-assimilation-added-2026-12-07">Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-xiixiii-world-state-and-software-agents-added-2026-12-07">Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)</a></li><li class="toc-l2"><a href="#desktop-dbrt-conversion-and-category-database-added-2026-12-07">Desktop .dbrt conversion and category database (added 2026-12-07)</a></li><li class="toc-l2"><a href="#dbrt-store-and-architecture-added-2026-12-08">.dbrt store and architecture (added 2026-12-08)</a></li><li class="toc-l2"><a href="#p2p-ai-restructure-nr-checks-added-2026-12-07">P2P-AI restructure (NR) checks (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-viii-mcp-nx-added-2026-12-07">Fourth mode Domain VIII MCP-NX (added 2026-12-07)</a></li><li class="toc-l2"><a href="#mirage-vision-mrg-added-2026-12-08">Mirage vision (MRG, added 2026-12-08)</a></li><li class="toc-l2"><a href="#site-learning-sl-added-2026-12-08">Site learning (SL, added 2026-12-08)</a></li><li class="toc-l2"><a href="#experience-memory-lrn-added-2026-12-09">Experience memory (LRN, added 2026-12-09)</a></li><li class="toc-l2"><a href="#embodied-intelligence-databases-emb-added-2026-12-09">Embodied intelligence databases (EMB, added 2026-12-09)</a></li><li class="toc-l2"><a href="#fourth-mode-gpu-column-col-16-checks-added-2026-12-12">Fourth mode GPU column (col 16) checks, added 2026-12-12</a></li><li class="toc-l2"><a href="#not-part-of-this-pass">Not part of this pass</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

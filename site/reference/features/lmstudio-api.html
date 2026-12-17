@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LM Studio-compatible REST API and SDK protocol on the native runtime (NTI-14, NTI-79) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="LM Studio-compatible REST API and SDK protocol on the native runtime (NTI-14, NTI-79)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">204</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/accuracy-modes.html">Accuracy modes (ACC rows)</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/agent-memory.html">Agent memory contract (remember / recall / rollback / search)</a></li><li><a href="../../reference/features/agent-roster.html">Agent roster: specialist roles imported as data</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/browser-agent.html">Browser agent: a local model drives a throw-away browser</a></li><li><a href="../../reference/features/building-from-existing-models.html">Building and Training from Existing Models</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/chat-template-fidelity.html">ChatML template fidelity</a></li><li><a href="../../reference/features/child-safety-broad-screen.html">Child-safety broad screen switch and the always-on core</a></li><li><a href="../../reference/features/cli-workers.html">CLI workers: hand a board item to a coding CLI</a></li><li><a href="../../reference/features/code-learning.html">Code intelligence</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/command-risk.html">Command risk tiers</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/expert-tier.html">Decaying hot-expert tier and expert profile</a></li><li><a href="../../reference/features/decision-primitives.html">Decision primitives</a></li><li><a href="../../reference/features/step-clock.html">Decode step clock</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-converge.html">Develop board "Converge"</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-conversion.html">Document conversion</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html">Embodied intelligence databases</a></li><li><a href="../../reference/features/epoch-claim-pool.html">Epoch claim worker pool</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/fast-anything.html">fast-anything in NEXUS (pinned upstream fork + nexus fast)</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-pcie-lan-swarm.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-gpu-column.html">Fourth mode deep-grid column 16</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-gpu-texture-tensor.html">Fourth mode Domain XII: GPU texture-to-tensor ingestion</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-engine-qualities.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-pin-linearize.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-xiv-api-shape.html">Fourth mode Domain XIV: API-shape columns 1, 13 and 23</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/held-tool-calls.html">Held tool calls: "Ask me first" for MCP gateway tools</a></li><li><a href="../../reference/features/hybrid-signatures.html">Hybrid post-quantum signatures for NEXUS artifacts</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/lmstudio-api.html" aria-current="page">LM Studio-compatible REST API and SDK protocol on the native ru…</a></li><li><a href="../../reference/features/lm-studio-model-management.html">LM Studio-style model management in NEXUS Desktop</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma3n.html">Native Gemma 3n (text + audio) — PRC-21b</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-guard-model.html">Native guard model</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-rerank.html">Native rerank</a></li><li><a href="../../reference/features/native-sdxl.html">Native SDXL text-to-image</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/nexus-challenge.html">nexus --challenge</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/p2p-ai-network-workspace.html">NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/explain-outline.html">nexus explain: where to look first in a large diff</a></li><li><a href="../../reference/features/lean-checker.html">nexus lean: Lean 4 proof checker and Cogentic receipts</a></li><li><a href="../../reference/features/nexus-pack.html">nexus pack</a></li><li><a href="../../reference/features/nexus-run-code.html">nexus run-code</a></li><li><a href="../../reference/features/nexus-schedule.html">nexus schedule: scheduled agent tasks, local only</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-usage.html">nexus usage: token and cost ledger view</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/notebook.html">Notebook: answers from picked sources with checked citations</a></li><li><a href="../../reference/features/nxdb-chat-context.html">NXDB store chat context (nexusnxdb, NXDB-39)</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/agent-transcripts.html">Other agents' transcripts in catdb (search, hand-off and lessons)</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/prefix-media.html">Picture prompts in the prefix cache</a></li><li><a href="../../reference/features/plan-files.html">Plan files</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/post-quantum-tls.html">Post-quantum TLS and hybrid .nxu signatures</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/prefix-disk-cache.html">Prompt-prefix KV kept on disk</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/mtp-drafter.html">Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/rea-developer-tool.html">REA as a supported developer tool</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/route-tail-skip.html">Route tail skip for MoE models run from disk</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/runbook-team-templates.html">Runbook team templates</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html">Site learning</a></li><li><a href="../../reference/features/skill-import.html">Skill import</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/suffix-drafter.html">Suffix drafter and draft policy</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/tool-catalog.html">Tool, MCP-server and app catalog with licences</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>LM Studio-compatible REST API and SDK protocol on the native runtime (NTI-14, NTI-79)</span></p>
+<article class="content prose">
+<h1 id="lm-studio-compatible-rest-api-and-sdk-protocol-on-the-native-runtime-nti-14-nti-79">LM Studio-compatible REST API and SDK protocol on the native runtime (<code>NTI-14</code>, <code>NTI-79</code>)</h1>
+<p>Status: <strong>Experimental, opt-in</strong> (2026-12-12). Off unless the operator sets <code>NEXUS_LMSTUDIO_API=1</code>. Plan rows:
+<a href="../roadmap/native-tools-integration-plan.html"><code>NTI-14</code></a> (REST, §7) and <code>NTI-79</code> (the SDK WebSocket protocol, §9 below).
+Code: <code>crates/nexus-runtime/src/lmstudio_api.rs</code> (REST) and <code>crates/nexus-runtime/src/lmstudio_ws.rs</code> (WebSocket).</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>LM Studio has its own REST API next to its OpenAI-compatible one: <code>/api/v1/models</code> (list, load, unload, download)
+and <code>/api/v1/chat</code> (a stateful chat with <code>response_id</code> / <code>previous_response_id</code> and its own streaming events). Tools
+written for that API could not talk to NEXUS. <code>nexus-runtime serve</code> already speaks OpenAI (<code>/v1/*</code>) and Ollama
+(<code>/api/*</code>); this layer adds LM Studio's REST shape on the same port, so those tools work against the native runtime
+and the models in its models folder (including LM Studio's own folder, <code>NFL-1</code>).</p>
+<p>The shapes were written from LM Studio's <strong>public documentation</strong> only (lmstudio.ai/docs/developer/rest: quickstart,
+chat, stateful chats, streaming events, list, load, unload, download; read 2026-12-12). No LM Studio code was read,
+decompiled or copied (the plan's rule for closed apps, §7).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Method</th>
+<th>What NEXUS does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api/v1/models</code></td>
+<td>GET</td>
+<td>Lists every model in the models folder (<code>.nexus</code> files and direct GGUF/safetensors/LM Studio/Ollama models) in LM Studio's shape: <code>type</code>, <code>publisher</code>, <code>key</code>, <code>display_name</code>, <code>quantization{name, bits_per_weight}</code> (read from the file name), <code>size_bytes</code>, <code>params_string</code>, <code>loaded_instances[{id, config{context_length, num_experts?}}]</code>, <code>max_context_length</code>, <code>format</code>, <code>architecture</code> and <code>capabilities</code></td>
+</tr>
+<tr>
+<td><code>/api/v1/models/load</code></td>
+<td>POST (management)</td>
+<td>Loads the model; answers <code>type</code>, <code>instance_id</code>, <code>load_time_seconds</code>, <code>status: &quot;loaded&quot;</code>, and <code>load_config</code> when <code>echo_load_config</code> is true. <code>context_length</code>, <code>eval_batch_size</code>, <code>flash_attention</code>, <code>num_experts</code>, <code>offload_kv_cache_to_gpu</code> are accepted and checked but not applied: the native runtime decides them</td>
+</tr>
+<tr>
+<td><code>/api/v1/models/unload</code></td>
+<td>POST (management)</td>
+<td>Unloads <code>instance_id</code>; 404 when it is not loaded</td>
+</tr>
+<tr>
+<td><code>/api/v1/models/download</code></td>
+<td>POST (management)</td>
+<td><code>already_downloaded</code> when the model is in the models folder; otherwise 501 <code>not_supported</code> (the runtime never downloads)</td>
+</tr>
+<tr>
+<td><code>/api/v1/models/download/status/{job_id}</code></td>
+<td>GET</td>
+<td>Always 404 (there are no download jobs)</td>
+</tr>
+<tr>
+<td><code>/api/v1/chat</code></td>
+<td>POST</td>
+<td>Chat: <code>input</code> (text, or text and image items), <code>system_prompt</code>, <code>temperature</code>, <code>top_p</code>, <code>top_k</code>, <code>repeat_penalty</code>, <code>max_output_tokens</code>, <code>context_length</code> (accepted, not applied), <code>store</code>, <code>previous_response_id</code>, <code>stream</code>. Answers <code>model_instance_id</code>, <code>output[]</code> (<code>reasoning</code> and <code>message</code> items), <code>stats</code>, <code>response_id</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f92e87f234745790-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f92e87f234745790-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f92e87f234745790-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f92e87f234745790-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>One chat path.</strong> The layer never generates text itself. It turns the LM Studio request into the runtime's own
+OpenAI chat request and calls the same handler in-process, so the content gates, licence checks, schema checks,
+QoS lanes and engine limits all apply unchanged.</li>
+<li><strong>Stateful chats.</strong> When <code>store</code> is true (the default, as in LM Studio), the full message list including the new
+answer is kept in memory under a new <code>response_id</code> (<code>resp_</code> + 32 hex characters from the OS random source). A
+later request with <code>previous_response_id</code> continues it; <code>system_prompt</code> replaces the stored one. <code>store: false</code>
+keeps nothing and returns no id.</li>
+<li><strong>Streaming.</strong> With <code>stream: true</code> the answer is LM Studio's event stream: <code>chat.start</code>, <code>model_load.start</code> /
+<code>model_load.end</code> (when the model loads now), <code>prompt_processing.start</code> / <code>.end</code>, <code>reasoning.start</code> / <code>.delta</code> /
+<code>.end</code>, <code>message.start</code> / <code>.delta</code> / <code>.end</code>, <code>error</code>, <code>chat.end</code> with the same <code>result</code> as the JSON answer. Every
+event's <code>data.type</code> is the event name. The token counts and timings in <code>chat.end</code> come from a <code>nexus_usage</code>
+object the runtime now adds to the last chunk of its own OpenAI stream (ignored by OpenAI clients).</li>
+<li><strong>Reasoning.</strong> A reply that starts with <code>&lt;think&gt;...&lt;/think&gt;</code> is split into a <code>reasoning</code> item and a <code>message</code>
+item, also when the tags arrive cut across stream pieces.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A feature the operator did not ask for is reachable</td>
+<td>Every route answers 404 <code>not_enabled</code> until <code>NEXUS_LMSTUDIO_API=1</code></td>
+<td>NIST CM-7 (least functionality)</td>
+</tr>
+<tr>
+<td>A web page or another local user loads, unloads or downloads models</td>
+<td><code>/api/v1/models/</code> POSTs are management routes: management token when one is set, local <code>Host</code> and same-origin checks otherwise</td>
+<td>CWE-306, CWE-346, CWE-350, NIST AC-3</td>
+</tr>
+<tr>
+<td>Server-side requests from client-supplied URLs</td>
+<td><code>integrations</code> (ephemeral MCP servers with a client-given URL, plugins) are refused with 400; images must be inline <code>data:image/...;base64,</code> URLs; download never fetches</td>
+<td>CWE-918</td>
+</tr>
+<tr>
+<td>Malformed or unexpected input</td>
+<td>Allow-listed keys only (an unknown key is a 400, never ignored), type and range checks, model names through <code>validate_model_name</code> (no paths), response ids must match <code>resp_</code> + 32 hex, at most 64 input items, at most 32,768 output tokens</td>
+<td>CWE-20, CWE-22, OWASP ASVS V5</td>
+</tr>
+<tr>
+<td>Memory exhaustion through stored chats</td>
+<td>At most 256 stored chats and 4 MiB of text in total, oldest first out, 1 h lifetime; one chat over 1 MiB is not stored at all (so it cannot flush the others); request bodies capped at 4 MiB (<code>api_surface</code> row); streamed reply buffer capped at 4 MiB</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Chat text lingering or leaking</td>
+<td>Stored chats live in memory only, are never written to disk or logged, and expire</td>
+<td>CWE-312, CWE-532</td>
+</tr>
+<tr>
+<td>Guessable conversation ids</td>
+<td>Ids come from the OS CSPRNG (128 bits)</td>
+<td>CWE-330</td>
+</tr>
+<tr>
+<td>A panic from text that cuts a multi-byte character</td>
+<td>The think-tag splitter checks character boundaries before slicing</td>
+<td>CWE-248</td>
+</tr>
+</tbody>
+</table></div>
+<p>Formal compliance needs an assessment; following these controls does not by itself make a system compliant.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Start the native runtime with the layer on (loopback only by default).</span>
+NEXUS_LMSTUDIO_API=1 nexus-runtime serve --models-dir ~/models --port 1234
+
+<span class="hljs-comment"># List models.</span>
+curl -s http://127.0.0.1:1234/api/v1/models
+
+<span class="hljs-comment"># Load (management route; add -H &quot;Authorization: Bearer $TOKEN&quot; when the runtime has a management token).</span>
+curl -s http://127.0.0.1:1234/api/v1/models/load -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-1.5b-instruct-q4_k_m&quot;, &quot;echo_load_config&quot;: true}&#x27;</span>
+
+<span class="hljs-comment"># Chat, then continue the same chat.</span>
+curl -s http://127.0.0.1:1234/api/v1/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-1.5b-instruct-q4_k_m&quot;, &quot;input&quot;: &quot;My favorite color is blue.&quot;}&#x27;</span>
+curl -s http://127.0.0.1:1234/api/v1/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-1.5b-instruct-q4_k_m&quot;, &quot;input&quot;: &quot;What color did I just mention?&quot;, &quot;previous_response_id&quot;: &quot;resp_...&quot;}&#x27;</span>
+
+<span class="hljs-comment"># Streamed events.</span>
+curl -sN http://127.0.0.1:1234/api/v1/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-1.5b-instruct-q4_k_m&quot;, &quot;input&quot;: &quot;Write a short haiku about sunrise.&quot;, &quot;stream&quot;: true}&#x27;</span>
+
+<span class="hljs-comment"># Check the documented examples against a running runtime (stdlib Python, loopback only).</span>
+python3 -I scripts/research/nti14_rest_examples.py --base http://127.0.0.1:1234 --model qwen2.5-1.5b-instruct-q4_k_m</code></pre></div>
+<p>Port 1234 is LM Studio's default; any free port works. Tools that use LM Studio's <strong>OpenAI-compatible</strong> endpoints
+(<code>/v1/chat/completions</code>, <code>/v1/models</code>) already worked with NEXUS before this layer and need no switch.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new dependencies. The layer uses crates the runtime already depends on: <code>axum</code> (routes, SSE), <code>tokio</code>,
+<code>futures-util</code>, <code>serde_json</code>, <code>getrandom</code> (response ids). Lock file unchanged; see <code>docs/SECURITY-LOG.md</code>
+(2026-12-12 entry) for the dependency check.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>SDKs use the WebSocket subset, not this REST API.</strong> LM Studio's <code>lms</code> CLI and the <code>lmstudio-js</code> /
+<code>lmstudio-python</code> SDKs talk over LM Studio's own WebSocket protocol. NEXUS serves a minimal subset of it (§9);
+everything outside that subset is refused.</li>
+<li><strong>No integrations.</strong> The documented MCP and plugin examples are refused by design (CWE-918). NEXUS's own MCP tools
+are the supported path.</li>
+<li><strong>Not applied:</strong> <code>context_length</code>, <code>eval_batch_size</code>, <code>flash_attention</code>, <code>num_experts</code>, <code>offload_kv_cache_to_gpu</code>
+(the runtime decides them); <code>min_p</code> and <code>reasoning</code> levels are refused rather than silently ignored.</li>
+<li><strong>No progress events.</strong> <code>model_load.progress</code> and <code>prompt_processing.progress</code> are not sent (the runtime has no
+progress callback there); clients see <code>.start</code> then <code>.end</code>.</li>
+<li><strong>Counts.</strong> <code>reasoning_output_tokens</code> is always 0 (the runtime does not count reasoning tokens apart from the
+answer); <code>capabilities</code> reports <code>vision</code> and <code>trained_for_tool_use</code> as false unless proven, never true by guess.</li>
+<li><strong>Stateful chats are per process</strong> and are lost on restart; ids are bearer-style: anyone on the machine who sees
+an id can continue that chat, the same as LM Studio.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>404 <code>not_enabled</code></td>
+<td>Start the runtime with <code>NEXUS_LMSTUDIO_API=1</code>.</td>
+</tr>
+<tr>
+<td>401 on load/unload/download</td>
+<td>The runtime has a management token: send <code>Authorization: Bearer &lt;token&gt;</code> (same header LM Studio uses).</td>
+</tr>
+<tr>
+<td>403 <code>cross_origin_refused</code> / <code>foreign_host_refused</code></td>
+<td>A browser page or a non-local host name called a management route; call from a local tool instead.</td>
+</tr>
+<tr>
+<td>400 <code>unknown field ...</code></td>
+<td>The request has a key this layer does not accept; remove it (see the chat key list in §1).</td>
+</tr>
+<tr>
+<td>400 on <code>integrations</code></td>
+<td>MCP servers and plugins are not taken from clients; use NEXUS's MCP tools.</td>
+</tr>
+<tr>
+<td>404 on <code>previous_response_id</code></td>
+<td>The chat expired (1 h), was evicted, the runtime restarted, or it was sent with <code>store: false</code>.</td>
+</tr>
+<tr>
+<td>501 <code>not_supported</code> on download</td>
+<td>Put the model file in the models folder or download it with NEXUS Desktop.</td>
+</tr>
+<tr>
+<td>SDK: <code>Failed to authenticate: authentication failed</code></td>
+<td>The runtime has a management token. Give the SDK <code>clientPasskey: &lt;token&gt;</code>, or pick a token of the shape <code>sk-lm-&lt;8 letters/digits&gt;:&lt;20 letters/digits&gt;</code> and use <code>apiToken</code> / <code>LM_API_TOKEN</code> (§9).</td>
+</tr>
+<tr>
+<td>SDK: connection refused or 403 on the upgrade</td>
+<td>The switch is off (404), the page's <code>Origin</code> is not a local app origin, or a non-local <code>Host</code> was used without a token. Pass <code>baseUrl: &quot;ws://127.0.0.1:PORT&quot;</code>.</td>
+</tr>
+<tr>
+<td>SDK: <code>... is not supported by NEXUS</code></td>
+<td>The call is outside the subset (§9 table); use NEXUS's own API or tools for it.</td>
+</tr>
+<tr>
+<td>SDK: <code>custom instance identifiers are not supported</code></td>
+<td>NEXUS keeps one instance per model; call <code>client.llm.load(key)</code> without <code>identifier</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit tests (<code>cargo test -p nexus-runtime --lib lmstudio_api</code>): name parsing, think-tag splitting (cut tags and
+multi-byte text), chat request allow-list and refusals, store bounds and random ids.</li>
+<li>End-to-end (<code>cargo test -p nexus-runtime --test nti14_lmstudio_api</code>): a synthetic model on a loopback server;
+off-by-default, model list/load/unload/download answers with the management and origin checks, stateful chat (the
+continued prompt grows), <code>store: false</code>, the streamed event order and its <code>chat.end</code> result, and the chat refusals.</li>
+<li>Documented examples with a real model (<code>scripts/research/nti14_rest_examples.py</code>).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run (in <code>HistoryTest/runs/</code>)</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2026-12-12_173512Z_lmstudio-api_9992786</code></td>
+<td>end-to-end tests, synthetic model</td>
+<td>pass 4/4</td>
+</tr>
+<tr>
+<td><code>2026-12-12_173519Z_lmstudio-api_9992786</code></td>
+<td>unit tests + qos / api_surface / management predicate</td>
+<td>pass 16/16</td>
+</tr>
+<tr>
+<td><code>2026-12-12_173528Z_lmstudio-api_9992786</code></td>
+<td>regression: existing streamed chat suites after the <code>nexus_usage</code> stamp</td>
+<td>pass 95/95 (3 ignored, as before)</td>
+</tr>
+<tr>
+<td><code>2026-12-12_174140Z_lmstudio-api_9992786</code></td>
+<td>gate: LM Studio's documented REST examples, release runtime, Qwen2.5-1.5B-Instruct Q4_K_M, CPU</td>
+<td>pass: 16/16 shape checks (both MCP examples refused by design); the model recalled &quot;blue&quot; in the stateful example</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>PC check <code>NTI-PC-3</code>: the same example script against a real local LM Studio server and against NEXUS on the
+owner's PC, comparing answers side by side (interoperability testing, no inspection of LM Studio's code).</li>
+</ul>
+<h2 id="9-sdk-websocket-protocol-subset-nti-79">9. SDK WebSocket protocol subset (<code>NTI-79</code>)</h2>
+<h3 id="91-overview">9.1 Overview</h3>
+<p>LM Studio's TypeScript and Python SDKs (<code>@lmstudio/sdk</code>, <code>lmstudio</code>) and its <code>lms</code> command do not use the REST API
+above. They open one WebSocket per namespace at <code>&lt;baseUrl&gt;/&lt;namespace&gt;</code> and speak LM Studio's own frame protocol.
+NEXUS now serves a small part of that protocol on the same port and behind the same switch, so SDK scripts written
+for LM Studio run against the native runtime with one change: <code>baseUrl: &quot;ws://127.0.0.1:PORT&quot;</code> (NEXUS does not
+answer LM Studio's port-discovery probe, so the SDK cannot find it by itself, and NEXUS never claims to be LM
+Studio). The protocol was written down from the MIT-licensed SDK source only
+(<a href="../research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08</a>); LM Studio itself was never inspected.</p>
+<h3 id="92-how-it-works">9.2 How it works</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/a1877ee0c33c2089-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/a1877ee0c33c2089-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/a1877ee0c33c2089-light.svg" title="Open the diagram at full size"><img src="../../diagrams/a1877ee0c33c2089-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Frames.</strong> Client to server: <code>keepAlive</code>, <code>rpcCall</code>, <code>channelCreate</code>, <code>channelSend</code> (with optional <code>ackId</code>,
+answered by <code>channelAck</code>), <code>channelError</code>, <code>signalSubscribe</code> / <code>writableSignalSubscribe</code> (answered with an error:
+live signals are not served). Server to client: <code>keepAliveAck</code>, <code>rpcResult</code> (an <code>undefined</code> result leaves the
+<code>result</code> key out, as the SDK expects), <code>rpcError</code>, <code>channelSend</code>, <code>channelClose</code>, <code>channelError</code>. Any other frame
+type closes the socket.</li>
+<li><strong>One prediction path.</strong> <code>predict</code> turns the SDK's chat history and config stack into the runtime's own OpenAI
+chat request (<code>lmstudio_api::openai_stream</code>, shared with the REST chat), so content gates, licence checks and
+engine limits apply unchanged. <code>&lt;think&gt;...&lt;/think&gt;</code> becomes structural <code>reasoningStartTag</code> / <code>reasoningEndTag</code>
+fragments around <code>reasoning</code> fragments. <code>success.stats</code> carries <code>stopReason</code> (<code>eosFound</code>,
+<code>maxPredictedTokensReached</code>, <code>userStopped</code>), <code>timeToFirstTokenSec</code>, <code>tokensPerSecond</code> and the token counts.</li>
+<li><strong>Settings read from the config stack</strong> (later layers win): <code>llm.prediction.temperature</code> (0 to 2),
+<code>maxPredictedTokens</code> (1 to 32,768, or off), <code>topKSampling</code>, <code>topPSampling</code>, <code>repeatPenalty</code>, <code>stopStrings</code> (at most
+16 of 256 characters). <code>tools</code> and <code>structured</code> other than <code>{type: &quot;none&quot;}</code> are refused; other keys (CPU threads,
+min-p, speculative decoding ...) are left to the runtime.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Namespace</th>
+<th>Served</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/llm</code></td>
+<td>channels <code>getOrLoad</code>, <code>loadModel</code>, <code>predict</code>; RPCs <code>listLoaded</code>, <code>getModelInfo</code>, <code>getLoadConfig</code>, <code>getBasePredictionConfig</code>, <code>applyPromptTemplate</code>, <code>tokenize</code>, <code>countTokens</code>, <code>unloadModel</code></td>
+<td><code>client.llm.model()</code> with no key means &quot;any loaded model&quot; (empty query). <code>getLoadConfig</code> reports only <code>llm.load.contextLength</code>, which <code>getContextLength()</code> reads. <code>loadModel</code> with a custom <code>identifier</code> is refused (one instance per model); <code>ttl</code> is accepted and ignored</td>
+</tr>
+<tr>
+<td><code>/embedding</code></td>
+<td>the same model endpoints, plus <code>embedString</code></td>
+<td>A model counts as an embedding model when its key contains <code>embed</code></td>
+</tr>
+<tr>
+<td><code>/system</code></td>
+<td><code>listDownloadedModels</code>, <code>version</code></td>
+<td><code>version</code> is NEXUS's own version</td>
+</tr>
+<tr>
+<td>anything else</td>
+<td><code>rpcError</code> / <code>channelError</code> &quot;... is not supported by NEXUS&quot;</td>
+<td>plugins, repository downloads, file uploads, runtime engine swaps, signals, tool calling, structured output</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="93-how-it-is-secure">9.3 How it is secure</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A feature the operator did not ask for is reachable</td>
+<td><code>/llm</code>, <code>/embedding</code>, <code>/system</code> answer 404 <code>not_enabled</code> (upgrade or not) until <code>NEXUS_LMSTUDIO_API=1</code></td>
+<td>NIST CM-7</td>
+</tr>
+<tr>
+<td>A web page drives the socket (browsers send no CORS preflight for WebSockets)</td>
+<td>An <code>Origin</code> header that is not a local app origin is refused with 403 before the upgrade and recorded as a security event; native clients send no <code>Origin</code></td>
+<td>CWE-1385, CWE-346</td>
+</tr>
+<tr>
+<td>DNS rebinding when no token is set</td>
+<td>Without a management token the <code>Host</code> must name this computer</td>
+<td>CWE-350</td>
+</tr>
+<tr>
+<td>Another local user or program loads, unloads or uses models</td>
+<td>With a management token set, the first frame must prove it: <code>clientPasskey</code> equal to the token, or <code>sk-lm-&lt;clientIdentifier&gt;:&lt;clientPasskey&gt;</code> equal to it (the SDK's <code>apiToken</code> / <code>LM_API_TOKEN</code> split). Both compared in constant time; failures recorded without the presented value; fixed error text</td>
+<td>CWE-306, CWE-208, CWE-209, CWE-532, NIST IA-2, AU-2</td>
+</tr>
+<tr>
+<td>Malformed or hostile frames</td>
+<td>Strict shapes; unknown frame types close the socket; model names through <code>validate_model_name</code> (no paths); only text chat parts and system/user/assistant roles; tool and schema settings refused, not ignored; <code>Value</code> indexing only (no panics on missing keys)</td>
+<td>CWE-20, CWE-22, CWE-248</td>
+</tr>
+<tr>
+<td>Memory or CPU exhaustion</td>
+<td>4 MiB per frame and message, at most 8 open channels and 16 RPCs in flight per socket, 10 s to authenticate, 60 s idle timeout (the SDK sends <code>keepAlive</code> every 5 s), at most 512 chat messages, 1 Mi characters per tokenize/embed input, 32,768 predicted tokens; a WebSocket prediction holds the interactive QoS lane for its run</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Server-side requests</td>
+<td>Nothing here downloads, installs plugins or connects anywhere; a model that is not in the models folder is refused</td>
+<td>CWE-918, CWE-94</td>
+</tr>
+<tr>
+<td>Host path disclosure</td>
+<td>Model <code>path</code> is the name relative to the models folder</td>
+<td>CWE-200</td>
+</tr>
+</tbody>
+</table></div>
+<p>Formal compliance needs an assessment; following these controls does not by itself make a system compliant.</p>
+<h3 id="94-how-to-use-it">9.4 How to use it</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Optional but recommended: a management token in LM Studio&#x27;s token shape, so the SDK&#x27;s apiToken works.</span>
+<span class="hljs-built_in">export</span> NEXUS_MANAGEMENT_TOKEN=<span class="hljs-string">&quot;sk-lm-<span class="hljs-subst">$(LC_ALL=C tr -dc &#x27;A-Za-z0-9&#x27; &lt;/dev/urandom | head -c 8)</span>:<span class="hljs-subst">$(LC_ALL=C tr -dc &#x27;A-Za-z0-9&#x27; &lt;/dev/urandom | head -c 20)</span>&quot;</span>
+NEXUS_LMSTUDIO_API=1 nexus-runtime serve --models-dir ~/models --port 1234</code></pre></div>
+<div class="code" data-lang="js" data-title="js"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">LMStudioClient</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@lmstudio/sdk&quot;</span>;
+<span class="hljs-comment">// The only change from LM Studio&#x27;s examples: baseUrl. The SDK reads the token from LM_API_TOKEN</span>
+<span class="hljs-comment">// (or pass apiToken: &quot;sk-lm-...&quot;, or the legacy clientPasskey: &quot;&lt;any NEXUS token&gt;&quot;).</span>
+<span class="hljs-keyword">const</span> client = <span class="hljs-keyword">new</span> <span class="hljs-title class_">LMStudioClient</span>({ <span class="hljs-attr">baseUrl</span>: <span class="hljs-string">&quot;ws://127.0.0.1:1234&quot;</span> });
+<span class="hljs-keyword">const</span> model = <span class="hljs-keyword">await</span> client.<span class="hljs-property">llm</span>.<span class="hljs-title function_">model</span>(<span class="hljs-string">&quot;qwen2.5-1.5b-instruct-q4_k_m&quot;</span>);
+<span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> model.<span class="hljs-title function_">respond</span>(<span class="hljs-string">&quot;What is the meaning of life?&quot;</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">info</span>(result.<span class="hljs-property">content</span>);</code></pre></div>
+<p>Gate script (runs the README and docs examples with the real SDK and writes a JSON report):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p /tmp/lmsdk &amp;&amp; <span class="hljs-built_in">cd</span> /tmp/lmsdk &amp;&amp; <span class="hljs-built_in">printf</span> <span class="hljs-string">&#x27;{&quot;private&quot;:true,&quot;type&quot;:&quot;module&quot;}\n&#x27;</span> &gt; package.json
+npm install --ignore-scripts --save-exact @lmstudio/sdk@2.1.0
+LM_API_TOKEN=<span class="hljs-string">&quot;<span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> node scripts/research/nti79_sdk_examples.mjs \
+  --base ws://127.0.0.1:1234 --sdk-dir /tmp/lmsdk \
+  --model qwen2.5-1.5b-instruct-q4_k_m --embedding nomic-embed-text-v1.5.Q8_0 --out report.json</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--base</code></td>
+<td><code>ws://</code> URL</td>
+<td>yes</td>
+<td>The runtime; only <code>ws://127.0.0.1</code>, <code>ws://[::1]</code> or <code>ws://localhost</code> are accepted (the token goes nowhere else, CWE-918)</td>
+</tr>
+<tr>
+<td><code>--sdk-dir</code></td>
+<td>folder</td>
+<td>yes</td>
+<td>Where <code>@lmstudio/sdk</code> was installed with lifecycle scripts off; the SDK is loaded from there only (CWE-829)</td>
+</tr>
+<tr>
+<td><code>--model</code></td>
+<td>model key</td>
+<td>yes</td>
+<td>A chat model in the runtime's models folder</td>
+</tr>
+<tr>
+<td><code>--embedding</code></td>
+<td>model key</td>
+<td>yes</td>
+<td>An embedding model in the models folder</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>file</td>
+<td>no</td>
+<td>Write the report there (new file only, mode 0600) instead of stdout</td>
+</tr>
+</tbody>
+</table></div>
+<p>Environment: <code>LM_API_TOKEN</code> (read by the SDK itself; never printed). Exit code 0 when every counted check passed,
+1 otherwise, 2 on bad arguments. Checks that are expected refusals (a second instance with <code>identifier</code>, a client
+without the token) pass when refused. A docs example that cannot run against any server (see 9.6) is reported as
+<code>excluded</code> and not counted.</p>
+<h3 id="95-dependencies">9.5 Dependencies</h3>
+<p>No new runtime dependencies: <code>axum</code> 0.7.9 with its existing <code>ws</code> feature (already used by the Domain XIV
+debugger), <code>tokio</code>, <code>futures-util</code>, <code>serde_json</code>. Lock file unchanged. Test client: <code>tokio-tungstenite =0.24.0</code>
+(existing dev-dependency). The gate uses <code>@lmstudio/sdk</code> 2.1.0 (MIT, npm, installed in a throwaway folder with
+<code>--ignore-scripts</code>; never part of NEXUS). <code>npm audit</code> on 2026-12-12 reports 2 high findings in that folder, both
+GHSA-mrhx-c7xc-m3w5 (zod below 4.6.6 can exhaust memory validating oversized collections) through the SDK's own
+zod 3.25.76: client-side, test tooling only, talking to our own loopback server (see <code>docs/SECURITY-LOG.md</code>).</p>
+<h3 id="96-limitations-and-known-risks">9.6 Limitations and known risks</h3>
+<ul>
+<li><strong>Subset only</strong> (table in 9.2). Tool calling (<code>act()</code>), structured output, images and files, plugins, downloads
+from LM Studio's catalog, speculative decoding settings and live signals are refused.</li>
+<li><strong>One instance per model.</strong> <code>client.llm.load(key, { identifier })</code> with a different name is refused; <code>ttl</code> is
+ignored (models stay loaded until unloaded or the runtime's own idle handling releases pages).</li>
+<li><strong>Reported facts.</strong> Native <code>.nexus</code> models report <code>format: &quot;gguf&quot;</code> (the SDK accepts only LM Studio's format
+names); <code>maxContextLength</code> is 0 until a model is loaded; <code>vision</code> and <code>trainedForToolUse</code> are always false; the
+model kind comes from the key (<code>embed</code>).</li>
+<li><strong>Discovery.</strong> The SDK's default port probe (<code>/lmstudio-greeting</code>) is not answered on purpose; always pass
+<code>baseUrl</code>.</li>
+<li><strong>Token shape.</strong> The SDK refuses an <code>apiToken</code> that is not <code>sk-lm-&lt;8&gt;:&lt;20&gt;</code>; with any other NEXUS token use the
+legacy <code>clientPasskey</code> option. Without a management token the socket is open to every local program, as the REST
+API is.</li>
+<li><strong>Docs drift.</strong> LM Studio's &quot;Get model info&quot; page calls <code>model.getInfo()</code> and reads <code>model.contextLength</code>; SDK
+2.1.0 has <code>getModelInfo()</code> and puts <code>contextLength</code> on the info object, so that page's example fails inside the
+SDK against any server.</li>
+<li><strong>Not tested yet:</strong> the Python SDK <code>lmstudio</code> and the <code>lms</code> command over this subset (same protocol; PC check
+<code>NTI-PC-3</code> adds them).</li>
+</ul>
+<h3 id="97-test-evidence">9.7 Test evidence</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run (in <code>HistoryTest/runs/</code>)</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2026-12-12_182822Z_lmstudio-api_d18d327</code></td>
+<td>unit tests: auth packet incl. the <code>apiToken</code> split, predict mapping and refusals, reasoning fragments, REST layer, API surface rows</td>
+<td>pass 16/16</td>
+</tr>
+<tr>
+<td><code>2026-12-12_182835Z_lmstudio-api_d18d327</code></td>
+<td><code>tests/nti79_lmstudio_ws.rs</code> (6), <code>tests/nti14_lmstudio_api.rs</code> rerun after the shared-stream refactor (4), <code>runtime_integration</code> regression (65)</td>
+<td>pass 75/75 (3 ignored, as before)</td>
+</tr>
+<tr>
+<td><code>2026-12-12_183929Z_lmstudio-sdk_d18d327</code></td>
+<td>gate: the real <code>@lmstudio/sdk</code> 2.1.0 runs the README and docs examples against the release runtime (Qwen2.5-1.5B-Instruct Q4_K_M, nomic-embed-text-v1.5 Q8_0, CPU) with an <code>sk-lm</code> token</td>
+<td>pass 21/21 counted (both expected refusals refused, &quot;blue&quot; recalled, cancel and AbortController gave <code>userStopped</code>); 1 docs example excluded (docs/SDK mismatch, 9.6)</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/lmstudio-api.md"><code>docs/features/lmstudio-api.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/telemetry-stream.html"><span>Previous</span>Live telemetry stream (fourth mode "telemetry" quality)</a><a class="pager-next" href="../../reference/features/lm-studio-model-management.html"><span>Next</span>LM Studio-style model management in NEXUS Desktop</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li><li class="toc-l2"><a href="#9-sdk-websocket-protocol-subset-nti-79">9. SDK WebSocket protocol subset (NTI-79)</a></li><li class="toc-l3"><a href="#91-overview">9.1 Overview</a></li><li class="toc-l3"><a href="#92-how-it-works">9.2 How it works</a></li><li class="toc-l3"><a href="#93-how-it-is-secure">9.3 How it is secure</a></li><li class="toc-l3"><a href="#94-how-to-use-it">9.4 How to use it</a></li><li class="toc-l3"><a href="#95-dependencies">9.5 Dependencies</a></li><li class="toc-l3"><a href="#96-limitations-and-known-risks">9.6 Limitations and known risks</a></li><li class="toc-l3"><a href="#97-test-evidence">9.7 Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

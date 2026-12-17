@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTI item 10: Bionic feature parity map (NTI-15) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NTI item 10: Bionic feature parity map (NTI-15)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.png" type="image/png">
+<link rel="icon" href="../../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../../reference/research/index.html">Research: overview</a></li><li><a href="../../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../../reference/research/nti-items/10-bionic-parity-map.html" aria-current="page">NTI item 10: Bionic feature parity map</a></li><li><a href="../../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/research/index.html">Research</a><span class="sep">/</span><span>NTI item 10: Bionic feature parity map (NTI-15)</span></p>
+<article class="content prose">
+<h1 id="nti-item-10-bionic-feature-parity-map-nti-15">NTI item 10: Bionic feature parity map (NTI-15)</h1>
+<p>Row <code>NTI-15</code> of <a href="../../roadmap/native-tools-integration-plan.html">NATIVE-TOOLS-INTEGRATION-PLAN.md</a>. Gate: a doc that
+maps every visible Bionic feature to NEXUS and hands each gap to the plan that owns it.</p>
+<p>Source of the Bionic side: the screen-by-screen breakdown in <a href="01-lmstudio-and-bionic.html#3-bionic-screen-by-screen">item 01 §3</a>,
+which was built from LM Studio's public screenshots and docs only. Bionic is closed software: per the plan's REA rule
+(§7) nothing here comes from taking it apart. The NEXUS side was checked against <code>claude-ui/src</code> and the feature pages
+on main on 2026-12-12 (searches for unread markers, reasoning level, &quot;worked for&quot; lines, jump-to-latest).</p>
+<h2 id="1-the-map">1. The map</h2>
+<p>&quot;Done&quot; means the behaviour exists today; &quot;partial&quot; means a related piece exists but not the user-facing behaviour.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bionic area</th>
+<th>Feature</th>
+<th>NEXUS today</th>
+<th>Status</th>
+<th>Owner (handed to)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left sidebar</td>
+<td>workspace selector</td>
+<td>one NEXUS data folder per install; Develop boards per project</td>
+<td>partial</td>
+<td><code>NTI-38</code></td>
+</tr>
+<tr>
+<td>Left sidebar</td>
+<td>projects expand into sessions</td>
+<td>Develop board → threads (<code>DevelopThreads.tsx</code>)</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Left sidebar</td>
+<td>running spinner + blue unread dot per session</td>
+<td>Develop rail: spinner while a chat answers, dot for an answer not yet opened (<code>NTI-38</code>, 2026-12-13)</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Tabs</td>
+<td>sessions as tabs, side by side</td>
+<td>Develop side panels side by side; plain Chat has one pane</td>
+<td>partial</td>
+<td><code>NTI-35</code></td>
+</tr>
+<tr>
+<td>Messages</td>
+<td>code blocks with language label + Copy</td>
+<td>Chat code blocks with copy</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Messages</td>
+<td>&quot;Worked for 2m 38s&quot; line</td>
+<td>none in Chat; CLI sessions record duration</td>
+<td>gap</td>
+<td><code>NTI-35</code> (per-message stats)</td>
+</tr>
+<tr>
+<td>Messages</td>
+<td>branch from a message</td>
+<td>regenerate only</td>
+<td>gap</td>
+<td><code>NTI-35</code></td>
+</tr>
+<tr>
+<td>Messages</td>
+<td>floating &quot;↓ Latest&quot; button</td>
+<td>none found</td>
+<td>gap</td>
+<td><code>NTI-35</code></td>
+</tr>
+<tr>
+<td>Messages</td>
+<td>run a code block</td>
+<td><code>nexus run-code</code> (CLI, sandbox, asks first, <code>NTI-64</code>)</td>
+<td>partial (no desktop button)</td>
+<td><code>NTI-64</code> follow-up <code>NTI-89</code></td>
+</tr>
+<tr>
+<td>Composer</td>
+<td>attach (+), microphone dictation</td>
+<td>attachments; Develop dictation (2026-12-06)</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Composer</td>
+<td>model chip with cloud / on-device icon</td>
+<td>model picker has no cloud/local chip</td>
+<td>gap</td>
+<td><code>NTI-34</code> (chips), desktop redesign</td>
+</tr>
+<tr>
+<td>Composer</td>
+<td>reasoning level submenu (Low/Medium/High)</td>
+<td>no reasoning-level control found</td>
+<td>gap</td>
+<td><code>NTI-35</code></td>
+</tr>
+<tr>
+<td>Footer</td>
+<td>project • branch • role, context count</td>
+<td>Develop chat footer: folders, knowledge, branch of the attached folder, role (thread kind + coordinator role), context ring (<code>NTI-38</code>, 2026-12-13)</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Right sidebar</td>
+<td>file tree of the working folder; project vs external files</td>
+<td>Develop file view</td>
+<td>partial</td>
+<td><code>NTI-38</code></td>
+</tr>
+<tr>
+<td>Model picker</td>
+<td>local and cloud models grouped</td>
+<td>local + router providers listed</td>
+<td>partial</td>
+<td><code>NTI-34</code></td>
+</tr>
+<tr>
+<td>Model picker</td>
+<td>models on your other devices (LM Link)</td>
+<td>peer swarm + P2P-AI serve remote models; not shown in the picker</td>
+<td>gap</td>
+<td><a href="../../roadmap/peer-swarm-plan.html">peer swarm plan</a> (SWM)</td>
+</tr>
+<tr>
+<td>Coding</td>
+<td>&quot;Allow coding&quot; + choose folder</td>
+<td>Develop project folder</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Coding</td>
+<td>inspect → confirm → edit → test → review inline diffs</td>
+<td>Develop Changes (Keep / Discard / Undo); <code>nexus</code> agent CLI with approvals</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Coding</td>
+<td>sub-sessions in parallel</td>
+<td>Develop threads, CWF coordinator</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Coding</td>
+<td>automatic checkpoints with roll-back</td>
+<td>Develop Changes Undo; <code>nexus sessions</code> resume</td>
+<td>partial</td>
+<td><code>NTI-38</code></td>
+</tr>
+<tr>
+<td>Work projects</td>
+<td>managed sandbox that makes decks, reports, sheets</td>
+<td>document conversion in (<code>NTI-1</code>, <code>NTI-45</code>); no deck/sheet writer</td>
+<td>gap</td>
+<td><code>NTI-38</code> (previews); new writer not planned</td>
+</tr>
+<tr>
+<td>Work projects</td>
+<td>file previews with &quot;Open with …&quot;</td>
+<td>none</td>
+<td>gap</td>
+<td><code>NTI-38</code></td>
+</tr>
+<tr>
+<td>Skills</td>
+<td><code>SKILL.md</code>, <code>@</code> palette, skill from session, other apps' skills</td>
+<td>skill library (<code>EMB-5</code>), slash commands; skill import <code>NTI-26</code>; Develop chat <code>@</code> palette for project skills and files and <code>/skill</code> from a chat (<code>NTI-38</code> part 2, 2026-12-13)</td>
+<td>partial (other apps' skills left)</td>
+<td><code>NTI-26</code>, <code>NTI-38</code></td>
+</tr>
+<tr>
+<td>Local models</td>
+<td>Explore with format filter + device fit</td>
+<td>&quot;Search Hugging Face&quot; opens the browser; <code>nexus-fit</code> separate</td>
+<td>gap</td>
+<td><code>NTI-31</code></td>
+</tr>
+<tr>
+<td>Local models</td>
+<td>download with pause / resume / cancel / retry</td>
+<td>Ollama pull queue only</td>
+<td>gap</td>
+<td><code>NTI-32</code></td>
+</tr>
+<tr>
+<td>Local models</td>
+<td>choose destination device</td>
+<td>none</td>
+<td>gap</td>
+<td>peer swarm plan (SWM) with <code>NTI-32</code></td>
+</tr>
+<tr>
+<td>Defaults</td>
+<td>root model for new sessions</td>
+<td>default model setting</td>
+<td>done</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Usage</td>
+<td>usage view and credits for cloud models</td>
+<td><code>nexus usage</code> (CLI, <code>NTI-20</code>); no desktop panel</td>
+<td>partial</td>
+<td><code>NTI-20</code> follow-up <code>NTI-88</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-what-was-handed-where">2. What was handed where</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Owner</th>
+<th>Gaps it now holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NTI-31</code> / <code>NTI-32</code> / <code>NTI-33</code> / <code>NTI-34</code> (model pages, this plan)</td>
+<td>Explore + fit, downloads, cloud/local chips, grouped picker</td>
+</tr>
+<tr>
+<td><code>NTI-35</code> (chat upgrades, this plan)</td>
+<td>side-by-side chat, &quot;worked for&quot; stats, branch, jump-to-latest, reasoning level</td>
+</tr>
+<tr>
+<td><code>NTI-38</code> (project view, this plan)</td>
+<td>workspace selector, running spinner, branch/role footer, file tree split, checkpoints, file previews, <code>@</code> palette</td>
+</tr>
+<tr>
+<td><code>NTI-26</code> (skill import)</td>
+<td>other apps' skills</td>
+</tr>
+<tr>
+<td><code>NTI-88</code> (new, from <code>NTI-20</code>)</td>
+<td>usage panel in the desktop app</td>
+</tr>
+<tr>
+<td><code>NTI-89</code> (new, from <code>NTI-64</code>)</td>
+<td>&quot;Run&quot; button on chat code blocks</td>
+</tr>
+<tr>
+<td><a href="../../roadmap/peer-swarm-plan.html">Peer swarm plan</a> (SWM)</td>
+<td>remote models in the picker and &quot;download to another device&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing in the map needs anything from Bionic itself: each gap is built from NEXUS's own pieces.</p>
+<h2 id="3-limits">3. Limits</h2>
+<ul>
+<li>The Bionic side is what the public screenshots and docs show on 2026-12-12; hidden settings are not covered.</li>
+<li>&quot;Done&quot; rows were checked by reading source and feature pages, not by a desktop click-through; the next PC pass
+covers the Develop tab click-through.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti-items/10-bionic-parity-map.md"><code>docs/research/nti-items/10-bionic-parity-map.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/research/nti-items/08-lmstudio-sdk-protocol.html"><span>Previous</span>NTI item 08: the LM Studio SDK protocol</a><a class="pager-next" href="../../../reference/research/nti-items/13-model-sources.html"><span>Next</span>NTI item 13</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-map">1. The map</a></li><li class="toc-l2"><a href="#2-what-was-handed-where">2. What was handed where</a></li><li class="toc-l2"><a href="#3-limits">3. Limits</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory archive</a><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

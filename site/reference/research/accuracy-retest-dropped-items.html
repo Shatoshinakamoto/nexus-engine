@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accuracy retest of dropped, parked and unbuilt items (ACC rows) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Accuracy retest of dropped, parked and unbuilt items (ACC rows)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html" aria-current="page">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Accuracy retest of dropped, parked and unbuilt items (ACC rows)</span></p>
+<article class="content prose">
+<h1 id="accuracy-retest-of-dropped-parked-and-unbuilt-items-acc-rows">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</h1>
+<p>Date: 2026-12-13. Thread &quot;Retest dropped features for accuracy gains&quot;.</p>
+<p><strong>Owner rule (2026-12-13, standing):</strong> a feature that raises accuracy (correctness, factuality, benchmark score) is a
+real improvement even when it is slower. Keep it, as a switchable option when it costs speed. Every item is judged on
+the <strong>triangle of Speed, Accuracy and Usage</strong> (tokens, model calls, RAM, disk). This replaces the speed-only reading of
+the 2026-12-06 rule &quot;implement only items whose benchmarks show a real improvement&quot;. If the owner later asks to drop
+features for speed alone, threads ask once whether they really mean to override this rule.</p>
+<h2 id="1-how-the-inventory-was-made">1. How the inventory was made</h2>
+<p>Sources read: project memory notes (arena suggestions, latency audit, runtime methods, neuro-synaptic, sweep modes,
+experience memory, native tools, agent roster, NXDB), <a href="arena-ideas-catalog.html">arena-ideas-catalog.md</a>,
+<a href="arena-suggestions-audit.html">arena-suggestions-audit.md</a>, <a href="latency-candidates.html">latency-candidates.md</a>,
+<a href="../roadmap/latency-plan.html">LATENCY-PLAN.md</a>, <a href="../roadmap/runtime-methods-plan.html">RUNTIME-METHODS-PLAN.md</a>,
+<a href="../roadmap/neuro-synaptic-plan.html">NEURO-SYNAPTIC-PLAN.md</a>,
+<a href="../roadmap/native-tools-integration-plan.html">NATIVE-TOOLS-INTEGRATION-PLAN.md</a>,
+<a href="../roadmap/omnimodal-generative-cortex-plan.html">OMNIMODAL-GENERATIVE-CORTEX-PLAN.md</a>,
+<a href="../roadmap/basalt-optimizations-plan.html">BASALT-OPTIMIZATIONS-PLAN.md</a>, the nexus-database NXDB plan, and a search
+of every roadmap and research page for &quot;not built&quot;, &quot;dropped&quot;, &quot;reverted&quot;, &quot;no gain&quot;, &quot;gate not met&quot;, &quot;parked&quot;.</p>
+<p>Every item falls into one of four groups. Only group C can gain accuracy that was never measured.</p>
+<h2 id="2-group-a-exact-speed-changes-same-tokens-nothing-to-recover-for-accuracy">2. Group A: exact speed changes (same tokens). Nothing to recover for accuracy</h2>
+<p>These changes were built to give bit-identical or same-token output, so accuracy is unchanged by construction (each
+was checked for same tokens when it was measured). They were dropped only because they were not faster. Usage is
+noted where it differs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Why dropped</th>
+<th>Speed</th>
+<th>Accuracy</th>
+<th>Usage</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAT-9 MoE grouped expert dispatch (LC-12)</td>
+<td>3.61 vs 3.55 tok/s, noise</td>
+<td>none</td>
+<td>same tokens</td>
+<td>same</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>LAT-10 GQA group sharing (LC-18)</td>
+<td>no gain on the PC</td>
+<td>none</td>
+<td>bit-identical</td>
+<td>same</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>LC-57 proxy hop rework (LAT-14)</td>
+<td>~3.7 us per token</td>
+<td>none</td>
+<td>same</td>
+<td>same</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>LC-71 x86-64-v3 build, LC-72 PGO, LC-73 mimalloc</td>
+<td>inside noise</td>
+<td>none</td>
+<td>same tokens</td>
+<td>mimalloc = new dependency</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>Sampler parallel softmax (LAT-C)</td>
+<td>~1 %</td>
+<td>none</td>
+<td>exact</td>
+<td>same</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>AR-03 scratch reuse, AR-12 alloc-light dispatch</td>
+<td>~4 us/token, 0.1 %</td>
+<td>none</td>
+<td>exact</td>
+<td>same</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>AR-16 COW-aware admission</td>
+<td>no copies happen</td>
+<td>none</td>
+<td>exact</td>
+<td>none</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>AR-06 unique byte ledger</td>
+<td>15 % only when the KV budget binds</td>
+<td>none</td>
+<td>exact</td>
+<td><strong>less KV over-charge (6.5x) when RAM is tight</strong></td>
+<td>parked; revisit for low-RAM machines (usage corner)</td>
+</tr>
+<tr>
+<td>AR-C4 runtime tile leases from NXWP</td>
+<td>cloud disk too fast</td>
+<td>slower on fast disks</td>
+<td>exact</td>
+<td><strong>disk 0.66x</strong></td>
+<td>already opt-in archival (<code>nexus-weightpack</code>); PC slow-disk gate stays</td>
+</tr>
+<tr>
+<td>RTM-10 lab, RTM-12 tensor dedup, shared tiles on SWA</td>
+<td>under the bar</td>
+<td>small</td>
+<td>exact</td>
+<td>small</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>LAT-8 grouped projections</td>
+<td>no gain on 4 vCPU</td>
+<td>+5-9 % Smol on PC</td>
+<td>exact</td>
+<td>same</td>
+<td>already opt-in</td>
+</tr>
+<tr>
+<td>NNS-10 fused hot-layer kernels</td>
+<td>&lt;3 % fusable</td>
+<td>none</td>
+<td>exact</td>
+<td>same</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>RCR-8 reuse draft layers in verify</td>
+<td>drafts accept only at deep exits</td>
+<td>none</td>
+<td>lossless</td>
+<td>same</td>
+<td>stays dropped</td>
+</tr>
+<tr>
+<td>AR-10 drafting auto-off, RTM-16 drafting only at eta &gt;= 0.65</td>
+<td>drafts slowed decode</td>
+<td>auto</td>
+<td>lossless verify</td>
+<td>fewer wasted forwards</td>
+<td>kept as built</td>
+</tr>
+<tr>
+<td>NXDB-38k (edits head, sketch reads)</td>
+<td>not built yet</td>
+<td>~7.5 ms left</td>
+<td>same contexts</td>
+<td>same</td>
+<td>speed row, open</td>
+</tr>
+<tr>
+<td>Basalt BSL-0..20</td>
+<td>plan only</td>
+<td>to measure</td>
+<td>each row has an exactness gate</td>
+<td>to measure</td>
+<td>build later; each row must now also report accuracy and usage</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-group-b-approximate-changes-already-measured-worse-on-accuracy-stay-dropped-or-opt-in">3. Group B: approximate changes already measured WORSE on accuracy. Stay dropped or opt-in</h2>
+<p>These were tested on a quality measure and lost, so the new rule keeps them out (or opt-in, as they are).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Accuracy measured</th>
+<th>Speed</th>
+<th>Usage</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hadamard rotation before 4-bit, <code>Q4_0H</code> (arena L6)</td>
+<td>perplexity <strong>+1.6 % / +1.9 %</strong> vs GGML Q4_0</td>
+<td>same</td>
+<td>same</td>
+<td>stays reverted</td>
+</tr>
+<tr>
+<td>int4 KV (L5d)</td>
+<td>top-1 69-84 %</td>
+<td>-</td>
+<td>KV 25 %</td>
+<td>stays rejected</td>
+</tr>
+<tr>
+<td>int8c KV (AR-21)</td>
+<td>short prompts drift</td>
+<td>0.88-0.92x</td>
+<td>KV ~28 %</td>
+<td>stays opt-in (<code>NEXUS_KV_DTYPE=int8c</code>), f32 default</td>
+</tr>
+<tr>
+<td>NTI-3/NTI-4 prompt compression (LLMLingua-2 style)</td>
+<td><strong>-30 F1</strong> at 2x, -43 at 4x</td>
+<td>faster prefill</td>
+<td>fewer tokens</td>
+<td>stays unbuilt</td>
+</tr>
+<tr>
+<td>NNS-1/1b/1c/1d/5 sparse FFN gating and predictors</td>
+<td>lower quality</td>
+<td>slower than dense</td>
+<td>less compute only in theory</td>
+<td>stays negative</td>
+</tr>
+<tr>
+<td>NNS-11 vision token reuse, NNS-7 DeepCache</td>
+<td>negative</td>
+<td>-</td>
+<td>-</td>
+<td>stays negative</td>
+</tr>
+<tr>
+<td>NNS-9 elastic cold start</td>
+<td>worse quality</td>
+<td>2.4x slower decode</td>
+<td>-42 s first token</td>
+<td>stays opt-in</td>
+</tr>
+<tr>
+<td>OGEC painted context / background memory</td>
+<td>worse / no gain</td>
+<td>-</td>
+<td>-</td>
+<td>stay off (opt-in)</td>
+</tr>
+<tr>
+<td>Semantic KV reuse across prompts, low-rank full-FT deltas, sparse V reads, landmark attention</td>
+<td>quality risk or measured loss</td>
+<td>-</td>
+<td>-</td>
+<td>stay rejected / POSSIBLE with a quality bar</td>
+</tr>
+<tr>
+<td>NTI-80 review panel</td>
+<td>false alarms 40/40 (1.5B), 7B -10</td>
+<td>slower</td>
+<td>3x calls</td>
+<td>stays unbuilt</td>
+</tr>
+<tr>
+<td>NTI-76 LLM role picker</td>
+<td>46 % vs 67 % shipped</td>
+<td>slower</td>
+<td>adds a model</td>
+<td>stays unbuilt</td>
+</tr>
+<tr>
+<td>Sweep extras (HyDE, dense+RRF, votes, map-merge)</td>
+<td>no gain on 1.5B</td>
+<td>slower</td>
+<td>more tokens</td>
+<td>already opt-in; PC check P-SWP-1 decides defaults</td>
+</tr>
+<tr>
+<td>NXDB composer dedupe</td>
+<td>no topic-hit gain</td>
+<td>-</td>
+<td>-</td>
+<td>stays unbuilt</td>
+</tr>
+<tr>
+<td>LAT-17 stream gate 32 bytes</td>
+<td>weaker safety look-ahead</td>
+<td>smoother</td>
+<td>-</td>
+<td>stays at 160 (safety rule)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-group-c-ideas-that-change-answers-but-were-dropped-or-never-built-for-cost-retested-now">4. Group C: ideas that change answers but were dropped or never built for cost. Retested now</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Idea and source</th>
+<th>Why it was not built</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ACC-1</td>
+<td><strong>Best-of-N with public-test selection</strong> (arena EXP-A5 adaptive committee sizing; &quot;speculative jury&quot;)</td>
+<td>&quot;no measured case where a larger committee helped a small model&quot;; jury rejected by default for cost</td>
+</tr>
+<tr>
+<td>ACC-2</td>
+<td><strong>Repair rounds from the failing example test</strong> (arena T1-T3 / EXP-S2 fix-after-prompt loop, CWF-15)</td>
+<td>&quot;no gain shown yet&quot; (1.5B wrote no EDIT block in DEV-10)</td>
+</tr>
+<tr>
+<td>ACC-3</td>
+<td><strong>Escalate small -&gt; bigger model when the small answer fails its example tests</strong> (arena L9 top-1-prob escalation, R1/NX-22 uncertainty-aware Auto)</td>
+<td>confidence was built (L9), escalation never built</td>
+</tr>
+<tr>
+<td>ACC-4</td>
+<td><strong>Answer-only line</strong> (NTI-7 / NTI-111)</td>
+<td>closed unbuilt: the token gate failed and the held-out pass gain was inside noise</td>
+</tr>
+<tr>
+<td>ACC-5</td>
+<td><strong>Entropy-targeted temperature &quot;Focus&quot;</strong> (arena EXP-M5)</td>
+<td>tested 2026-12-13: worse (-7.5 pts per sample), stays dropped</td>
+</tr>
+<tr>
+<td>ACC-6</td>
+<td><strong>Lexical role picker L3</strong> (NTI-76)</td>
+<td>paired rescore 2026-12-13: +2.2 pts, CI -4.9..9.2, stays unbuilt</td>
+</tr>
+<tr>
+<td>ACC-7</td>
+<td><strong>Tool pruning</strong> (NTI-9), <strong>Aider auto-lint</strong> (NTI-62)</td>
+<td>pass side unmeasurable at the 1.5B floor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Results: section 5.</p>
+<h2 id="5-results-cloud-2026-12-13">5. Results (cloud, 2026-12-13)</h2>
+<p><strong>Method.</strong> LiveCodeBench-style (owner rule 2026-12-12), tool <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/lcb/accuracy_modes.py" rel="noopener noreferrer" class="src-link"><code>scripts/lcb/accuracy_modes.py</code></a>
+(<a href="../commands/nexus-lcb.html#accuracy-modes-scriptslcbaccuracy_modespy-acc-rows">command page</a>). 80 easy problems: LCB v6
+easy 40 seed 1 plus v5 easy 40 seed 2 (the NTI-7 and NTI-111 sets). Native <code>nexus-runtime serve</code> on 4 vCPU,
+Qwen2.5-Coder-1.5B-Instruct Q4_K_M (and 0.5B), both Apache-2.0. Greedy answers at temperature 0, at most 1,000 tokens.
+<strong>Modes see only the public tests</strong> (the examples printed in the statement); the final grade uses all tests (37 per
+problem on average, 2.8 public) in the same sandbox as every LCB run. Speed = model seconds, Usage = model calls and
+completion tokens, both summed over the 80 problems.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Arm</th>
+<th>Accuracy: pass@1 (solved / 80)</th>
+<th>Delta vs greedy (95% CI)</th>
+<th>Speed: model time</th>
+<th>Usage: calls / tokens</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td>Greedy 1.5B (baseline)</td>
+<td><strong>13.75 %</strong> (11)</td>
+<td></td>
+<td>1,344 s (1x)</td>
+<td>80 / 7,485</td>
+<td></td>
+</tr>
+<tr>
+<td>ACC-1</td>
+<td><strong>Best-of-4, adaptive</strong>: greedy first; 3 more samples at temperature 0.8 only where greedy fails its public tests; keep the first that passes them</td>
+<td><strong>42.5 %</strong> (34)</td>
+<td><strong>+28.75 (+18.75 .. +38.75)</strong></td>
+<td>3,690 s (2.75x)</td>
+<td>272 / 28,432 (3.8x)</td>
+<td><strong>BRING BACK (built, opt-in)</strong></td>
+</tr>
+<tr>
+<td>ACC-1 control</td>
+<td>One sample at temperature 0.8, no selection</td>
+<td>21.25 %</td>
+<td>+7.5 (+0.8 .. +14.2)</td>
+<td>~1x</td>
+<td>80 / ~8.6k</td>
+<td>selection adds <strong>+21.25 (+14.6 .. +27.9)</strong> on top of sampling</td>
+</tr>
+<tr>
+<td>ACC-2</td>
+<td>Repair: up to 2 rounds showing the failing public test (input, expected, got)</td>
+<td>15.0 % (12)</td>
+<td>+1.25 (0 .. +3.75)</td>
+<td>4,241 s (3.2x)</td>
+<td>206 / 26,666</td>
+<td>already on in the work loop (<code>--rounds</code>, default 3); too costly per point at 1.5B; 7B re-check on PC</td>
+</tr>
+<tr>
+<td>ACC-3</td>
+<td>Escalate 0.5B -&gt; 1.5B when the 0.5B answer fails its public tests</td>
+<td>13.75 % (11)</td>
+<td>0</td>
+<td>1,716 s vs 1,344 s for 1.5B alone</td>
+<td>156 / 12,511</td>
+<td>no gain at this pair (0.5B solves 1/80, so 76 escalate); 1.5B -&gt; 7B on PC</td>
+</tr>
+<tr>
+<td>ACC-5</td>
+<td><strong>&quot;Focus&quot; entropy cap</strong> 1.0 nats on sampled steps (<code>NEXUS_SAMPLER_ENTROPY_CAP</code>), T 0.8, same seeds as the control</td>
+<td>13.75 % per sample (240 paired) vs 21.25 % plain sampling</td>
+<td><strong>-7.5 (-12.1 .. -3.3)</strong> vs plain; best-of-4 31.25 % vs 42.5 %, <strong>-11.25 (-18.75 .. -5.0)</strong></td>
+<td>2,769 s vs 3,029 s for 240 samples (-9 %)</td>
+<td>25,344 vs 25,824 tokens (-2 %)</td>
+<td><strong>stays dropped</strong> (measured worse; switch kept off by default for the 7B check)</td>
+</tr>
+<tr>
+<td>ACC-6</td>
+<td><strong>L3 lexical role picker</strong> vs the shipped picker, NTI-76 held-out set (184 tasks, not code)</td>
+<td>69.0 % vs 66.8 % top-1</td>
+<td>+2.17 (-4.9 .. +9.2); 25 gained, 21 lost, McNemar p 0.66</td>
+<td>same (lexical, no model)</td>
+<td>same</td>
+<td><strong>stays unbuilt</strong> (no gain shown)</td>
+</tr>
+<tr>
+<td>ACC-4</td>
+<td>Answer-only line (pooled from the archived NTI-7 + NTI-111 runs, same 80 problems)</td>
+<td>17.5 % (14)</td>
+<td>+3.75 (-2.5 .. +10); 5 gained, 2 lost</td>
+<td>slightly faster</td>
+<td>fewer tokens (-4 % / -15 %)</td>
+<td>no corner gets worse; kept as the harness option <code>gen --extra-instruction</code>; NEXUS's own prompts have no placeholder template to echo</td>
+</tr>
+</tbody>
+</table></div>
+<p>Findings:</p>
+<ul>
+<li>
+<p><strong>ACC-1 is the big one.</strong> The 1.5B model solves 3x as many problems when it may try up to 4 answers and the
+examples from the statement pick one. The gain is not just &quot;sampling is better than greedy&quot;: against the same
+temperature without selection, selection adds 21 points. Its cost is known and bounded: 2.75x model time and 3.8x
+tokens, and it only spends extra where the first answer already fails (54 of 80 problems kept the first answer
+or found none better). Under the owner's rule this is exactly a switchable accuracy option.</p>
+</li>
+<li>
+<p><strong>Greedy decoding hurts this small model</strong>: one answer at temperature 0.8 beat temperature 0 by 7.5 points, mostly
+because greedy copies the <code># YOUR CODE HERE</code> template back more often (the NTI-7 finding again).</p>
+</li>
+<li>
+<p><strong>Repair (ACC-2) barely helps a 1.5B model</strong> (1 more problem for 3.2x time). It is already the default in the
+Develop work loop, which is where it matters for bigger models; the 7B check goes to the PC.</p>
+</li>
+<li>
+<p><strong>Escalation (ACC-3)</strong> needs a small model that solves something; with 0.5B it only adds cost. The real test is
+1.5B -&gt; 7B, which takes ~230 s per problem on the cloud's 4 vCPU and moves to the PC list.</p>
+</li>
+<li>
+<p><strong>Focus (ACC-5) hurts.</strong> Capping each sampled step's entropy at 1 nat makes the samples nearly greedy where the
+model is unsure, which is exactly where the useful diversity was: per-sample pass drops 7.5 points and best-of-4
+drops 11.25 points (still +17.5 over greedy). It is a little faster and uses about the same tokens, so the triangle
+is a small speed gain for a clear accuracy loss. The arena idea itself (EXP-M5) was per-layer <em>attention</em>
+temperature, framed as calibration that must not lose more than 2 sigma; the output-sampling form was the only one
+that could raise a score, and it does not. Declared before scoring: one setting (cap 1.0), no tuning on this set.
+With the cap unset the runtime reproduces the earlier samples token for token.</p>
+</li>
+<li>
+<p><strong>L3 role picker (ACC-6)</strong> re-scored paired against the shipped picker on the same 184 held-out tasks: the 4-task
+edge is 25 wins against 21 losses (interval -4.9 .. +9.2). No accuracy gain is shown, and speed and usage are the
+same, so nothing to bring back. On the 50-task development set L3 is +6 (-6 .. +18), but that set was used to build
+the pickers.</p>
+</li>
+</ul>
+<h3 id="51-what-was-brought-back">5.1 What was brought back</h3>
+<ul>
+<li><strong>ACC-1 in the product:</strong> <code>nexus-develop work --candidates N [--candidate-temperature T]</code>
+(<a href="../features/accuracy-modes.html">feature page</a>, <a href="../commands/nexus-develop.html">command page</a>), default 1 = off.
+When the person's approved check fails, each item's worker is asked for up to N-1 sampled answers (distinct seeds)
+and the first under which the check passes is kept; failing candidates are rolled back.</li>
+<li><strong>ACC-1..3 in the harness:</strong> <code>accuracy_modes.py bestof | repair | escalate</code>, so any later model or format can be
+measured on all three corners.</li>
+</ul>
+<h3 id="52-not-finished-in-the-cloud-pc-list-for-the-coordinator">5.2 Not finished in the cloud (PC list for the coordinator)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check</th>
+<th>Why PC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ACC-PC-1</td>
+<td>ACC-3 escalation Qwen2.5-Coder-1.5B -&gt; 7B on the same 80 problems (<code>accuracy_modes.py escalate</code>), plus 7B greedy on all 80 for the always-big column</td>
+<td>7B needs ~230 s per problem on 4 vCPU (~5 h); GPU or 12-core PC much faster</td>
+</tr>
+<tr>
+<td>ACC-PC-2</td>
+<td>ACC-2 repair and ACC-1 best-of-4 with the 7B (does the gain hold on a stronger model?)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>ACC-PC-3</td>
+<td><code>nexus-develop work --candidates 4 --real</code> (scripts/work_loop_e2e.py --real) with a local 7B on a task the greedy worker fails</td>
+<td>same</td>
+</tr>
+<tr>
+<td>ACC-PC-4</td>
+<td>NTI-9 tool pruning and NTI-62 Aider auto-lint pass side with a 7B (cloud model is at the floor)</td>
+<td>same (already NTI-PC-9 / NTI-PC-62)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="53-closed-in-the-cloud-on-2026-12-13">5.3 Closed in the cloud on 2026-12-13</h3>
+<ul>
+<li>ACC-5 and ACC-6 were run after the first write-up (results in the table above). Nothing in group C is left open in
+the cloud; the 7B checks are on the PC list (ACC-PC-1..4). ACC-PC-2 may add Focus at cap 1.0 with the 7B if the PC
+slot allows, since a stronger model may be hurt less by lower diversity.</li>
+</ul>
+<h2 id="6-evidence">6. Evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_085028Z_lcb-accuracy_ce82c54/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_085028Z_lcb-accuracy_ce82c54</code></a>:
+every sample, grade, score, comparison and stats file of section 5.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_085036Z_work-loop_ce82c54/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_085036Z_work-loop_ce82c54</code></a>:
+work-loop unit tests 7/7 and scripted e2e 16/16 for <code>--candidates</code>.</li>
+<li>ACC-5 Focus: <code>HistoryTest/runs/2026-12-13_095821Z_lcb-focus_2226c75</code></li>
+<li>ACC-6 paired rescore: <code>HistoryTest/runs/2026-12-13_095822Z_roles-acc6_2226c75</code></li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/accuracy-retest-dropped-items.md"><code>docs/research/accuracy-retest-dropped-items.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/dbrt-store-benchmark.html"><span>Previous</span>.dbrt store benchmark</a><a class="pager-next" href="../../reference/research/arena-ideas-catalog.html"><span>Next</span>Arena ideas catalogue</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-how-the-inventory-was-made">1. How the inventory was made</a></li><li class="toc-l2"><a href="#2-group-a-exact-speed-changes-same-tokens-nothing-to-recover-for-accuracy">2. Group A: exact speed changes (same tokens). Nothing to recover for accuracy</a></li><li class="toc-l2"><a href="#3-group-b-approximate-changes-already-measured-worse-on-accuracy-stay-dropped-or-opt-in">3. Group B: approximate changes already measured WORSE on accuracy. Stay dropped or opt-in</a></li><li class="toc-l2"><a href="#4-group-c-ideas-that-change-answers-but-were-dropped-or-never-built-for-cost-retested-now">4. Group C: ideas that change answers but were dropped or never built for cost. Retested now</a></li><li class="toc-l2"><a href="#5-results-cloud-2026-12-13">5. Results (cloud, 2026-12-13)</a></li><li class="toc-l3"><a href="#51-what-was-brought-back">5.1 What was brought back</a></li><li class="toc-l3"><a href="#52-not-finished-in-the-cloud-pc-list-for-the-coordinator">5.2 Not finished in the cloud (PC list for the coordinator)</a></li><li class="toc-l3"><a href="#53-closed-in-the-cloud-on-2026-12-13">5.3 Closed in the cloud on 2026-12-13</a></li><li class="toc-l2"><a href="#6-evidence">6. Evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

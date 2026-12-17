@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTI-60 study: structured front matter for converted documents (local model only) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NTI-60 study: structured front matter for converted documents (local model only)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html" aria-current="page">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NTI-60 study: structured front matter for converted documents (local model only)</span></p>
+<article class="content prose">
+<h1 id="nti-60-study-structured-front-matter-for-converted-documents-local-model-only">NTI-60 study: structured front matter for converted documents (local model only)</h1>
+<p>Plan row: <code>NTI-60</code> in <a href="../roadmap/native-tools-integration-plan.html">NATIVE-TOOLS-INTEGRATION-PLAN.md</a>.
+Date: 2026-12-12. Evidence: HistoryTest run <code>2026-12-12_232258Z_front-matter-study_a54c17c</code>.</p>
+<h2 id="question">Question</h2>
+<p>After <code>nexus-docconv</code> turns a file into Markdown, should NEXUS add YAML front matter with structured fields
+(title, authors, date, document type, organisation, language)? MarkItDown takes this idea from Azure Content
+Understanding, a cloud service. NEXUS may only use a <strong>local</strong> model. The gate is field accuracy on a fixture set.</p>
+<h2 id="method">Method</h2>
+<p>Script: <code>scripts/research/nti60_front_matter_study.py</code> (standard library only; <code>all</code> is the recorded entry point).</p>
+<ul>
+<li><strong>Fixtures</strong>
+<ul>
+<li><em>Synthetic</em> (48 docs, seed 60): Markdown in the shapes our converters emit (headings, labelled lines, tables,
+signatures) for ten document types in English, German, French and Spanish. Bodies carry distractor dates,
+people and organisations; some fields are deliberately missing (truth null).</li>
+<li><em>Held-out</em> (12 docs, <code>tests/fixtures/nti60/heldout/</code>): hand-written after the rules were frozen, in layouts the
+rules never saw (email header table, preprint with affiliations, Spanish acta, German Rundschreiben and
+Rechnung, French communiqué, contract, manual, newsletter, policy header table, council letter). This is the set
+that decides.</li>
+</ul>
+</li>
+<li><strong>Extractors</strong>
+<ul>
+<li><code>rules</code>: first heading, labelled lines, a date grammar for the four languages, a keyword type table.</li>
+<li><code>model</code>: Qwen2.5-1.5B-Instruct Q4_K_M (Apache-2.0) on the native NEXUS runtime (<code>nexus-runtime serve</code>, loopback
+only), one JSON answer at temperature 0, first 3,000 characters of the document. Every answer is parsed with
+<code>json.loads</code> and each field is checked against an allow-list shape.</li>
+<li><code>hybrid</code>: the model's answer, but each value must be <strong>grounded</strong>: names, titles and organisations must appear
+in the text, and a date must parse from a span of the text. An ungrounded value falls back to the rules value.</li>
+</ul>
+</li>
+<li><strong>Scoring</strong>: exact match per field after normalising case and spaces; authors compared as a set; a missing field
+is right only if the extractor also says null. &quot;Ungrounded values&quot; counts filled-in values that the text does not
+support (made-up content).</li>
+</ul>
+<h2 id="results">Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Set</th>
+<th>Extractor</th>
+<th class="ta-right">Field accuracy</th>
+<th class="ta-right">Docs with all 6 right</th>
+<th class="ta-right">Ungrounded values</th>
+<th class="ta-right">s/doc (CPU)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Synthetic (in-sample for rules)</td>
+<td>rules</td>
+<td class="ta-right">94.4%</td>
+<td class="ta-right">34/48</td>
+<td class="ta-right">0</td>
+<td class="ta-right">0</td>
+</tr>
+<tr>
+<td>Synthetic</td>
+<td>model</td>
+<td class="ta-right">84.7%</td>
+<td class="ta-right">15/48</td>
+<td class="ta-right">1</td>
+<td class="ta-right">7.1</td>
+</tr>
+<tr>
+<td>Synthetic</td>
+<td>hybrid</td>
+<td class="ta-right">84.7%</td>
+<td class="ta-right">15/48</td>
+<td class="ta-right">0</td>
+<td class="ta-right">7.1</td>
+</tr>
+<tr>
+<td><strong>Held-out</strong></td>
+<td>rules</td>
+<td class="ta-right"><strong>51.4%</strong></td>
+<td class="ta-right">0/12</td>
+<td class="ta-right">0</td>
+<td class="ta-right">0</td>
+</tr>
+<tr>
+<td><strong>Held-out</strong></td>
+<td>model</td>
+<td class="ta-right"><strong>83.3%</strong></td>
+<td class="ta-right">5/12</td>
+<td class="ta-right">1</td>
+<td class="ta-right">7.4</td>
+</tr>
+<tr>
+<td><strong>Held-out</strong></td>
+<td>hybrid</td>
+<td class="ta-right"><strong>83.3%</strong></td>
+<td class="ta-right">5/12</td>
+<td class="ta-right"><strong>0</strong></td>
+<td class="ta-right">7.4</td>
+</tr>
+</tbody>
+</table></div>
+<p>Held-out per field (hybrid / rules): title 92 / 33, authors 67 / 50, date 92 / 83, type 75 / 42,
+organisation 75 / 17, language 100 / 83 (%).</p>
+<p>What it means:</p>
+<ul>
+<li>Rules only work on layouts someone wrote them for. On new layouts they get half the fields right and no document
+fully right. A rules-only feature would look good in our own tests and fail on real files.</li>
+<li>The local 1.5B model generalises: 83% of fields on unseen layouts, about 7 s per document on the cloud CPU.</li>
+<li>Grounding removed the only made-up value (a paraphrased title) and cost nothing in accuracy. Front matter that
+only ever quotes the document is safe to show and to index.</li>
+<li>Remaining model misses are mostly authors in sign-offs (&quot;Firmado: ...&quot;, &quot;Mit freundlichen Grüßen&quot; + name,
+&quot;Contact presse&quot;), and the organisation from an affiliation line.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>Build it, opt-in, as the hybrid: new plan row <strong><code>NTI-105</code></strong>. Front matter is added only when the person turns it
+on for a conversion (or for catdb teach), every value is grounded, the block is marked
+<code>generated: local-model &lt;model id&gt;</code>, and documents never leave the machine. Its gate is stricter than this study:
+at least 90% field accuracy on a larger held-out set (at least 40 documents, real converter output from the NTI-45
+fixture pipeline) with zero ungrounded values, trying a sign-off prompt hint and a 3B model if the 1.5B stays below.</p>
+<p>Not built: rules-only front matter (fails out of sample), and any cloud extractor (plan rule: local model only).</p>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>12 held-out documents is a small set; the decision is &quot;worth building behind a gate&quot;, not &quot;ready&quot;.</li>
+<li>All fixtures are self-written English/German/French/Spanish text; no scanned or right-to-left documents.</li>
+<li>One model and one prompt were measured; the timing is the cloud CPU with the release build, not the owner's PC.</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime --bin nexus-runtime
+<span class="hljs-built_in">mkdir</span> -p /tmp/nti60/models   <span class="hljs-comment"># put qwen2.5-1.5b-instruct-q4_k_m.gguf here (sha256 in the run&#x27;s artifacts)</span>
+./target/release/nexus-runtime serve --models-dir /tmp/nti60/models --port 11560 &amp;
+python3 -I scripts/research/nti60_front_matter_study.py all --work /tmp/nti60/hw \
+  --heldout tests/fixtures/nti60/heldout --model qwen2.5-1.5b-instruct-q4_k_m --out /tmp/nti60/report.json</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti60-front-matter-study.md"><code>docs/research/nti60-front-matter-study.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nti6-codegraph-study.html"><span>Previous</span>NTI-6 study: code-graph tools, tokens per solved task</a><a class="pager-next" href="../../reference/research/nti62-cli-workers.html"><span>Next</span>NTI-62: external coding CLIs as coordinator workers (design and…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#question">Question</a></li><li class="toc-l2"><a href="#method">Method</a></li><li class="toc-l2"><a href="#results">Results</a></li><li class="toc-l2"><a href="#decision">Decision</a></li><li class="toc-l2"><a href="#limitations">Limitations</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

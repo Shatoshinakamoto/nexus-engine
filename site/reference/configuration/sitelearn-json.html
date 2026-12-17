@@ -31,16 +31,16 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<details class="side-group" open><summary>Configuration <span class="count">18</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html" aria-current="page">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<details class="side-group" open><summary>Configuration <span class="count">20</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html" aria-current="page">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -335,6 +335,33 @@ card: merges only <code>enabled</code>, <code>refresh_days</code>, <code>auto_re
 <td>Database that site bundles received over the swarm (<code>share_sites</code>, SL-7b) are imported into. <code>null</code> = received bundles are not imported</td>
 <td>Deny by default: only bundles signed by <code>trusted_bundle_keys</code> are ever imported, after the same checks as <code>op: &quot;import&quot;</code>. A plain name, never a path (CWE-22)</td>
 </tr>
+<tr>
+<td><code>learn_documents</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td><code>NTI-71</code>: follow links to office files, PDFs and e-books and learn them, converted by the isolated <code>nexus-docconv</code> helper. Has no effect (documents are never fetched) when the helper is not installed next to the runtime / CLI or named by an absolute <code>NEXUS_DOCCONV_BIN</code></td>
+<td>Documents are parsed only inside the imprisoned helper (UNX-SR-07). Set <code>false</code> to keep crawls to web pages only</td>
+</tr>
+<tr>
+<td><code>render_javascript</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td><code>NTI-11</code>: lets a learn request ask for &quot;render JavaScript&quot; (<code>render_javascript: true</code> in the request, <code>--render-javascript</code> on the CLI). Each HTML page of such a site is also rendered by the <code>nexus-render</code> helper in a throw-away headless browser and the rendered HTML is learned. Needs the helper and <code>NEXUS_CHROMIUM</code> (<a href="environment-variables.html">environment variables</a>); without them such requests are refused with <code>render_unavailable</code></td>
+<td>Off by default: rendering runs the site's own scripts (in Chromium's sandbox, a fresh profile, behind the broker's egress proxy that admits only the site's host and public addresses, writes and downloads refused). The desktop window's settings route cannot change it (owner-only, like the network-trust keys). NIST CM-7, CWE-918</td>
+</tr>
+<tr>
+<td><code>max_document_bytes</code></td>
+<td>int</td>
+<td><code>16777216</code> (16 MiB)</td>
+<td>1024..=33554432 (32 MiB)</td>
+<td>no</td>
+<td><code>NTI-71</code>: raw download cap per document, checked from Content-Length and while streaming</td>
+<td>CWE-400. Keep at or below the default unless a site's manuals are bigger</td>
+</tr>
 </tbody>
 </table></div>
 <p>Built-in deny list (cannot be removed): <code>localhost</code>, <code>*.localhost</code>, <code>*.local</code>, <code>*.internal</code>, <code>*.intranet</code>, <code>*.lan</code>,
@@ -373,7 +400,10 @@ key and never share it.</p>
   <span class="hljs-attr">&quot;chunk_chars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4000</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;pages_per_user_per_day&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2000</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;trusted_bundle_keys&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;0000000000000000000000000000000000000000000000000000000000000000&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;swarm_import_catdb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span>
+  <span class="hljs-attr">&quot;swarm_import_catdb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;learn_documents&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_document_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16777216</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;render_javascript&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span>
 <span class="hljs-punctuation">}</span></code></pre></div>
 
 </article>

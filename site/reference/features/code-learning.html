@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code intelligence: learning a repository into the category database · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Code intelligence: learning a repository into the category database">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">204</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/accuracy-modes.html">Accuracy modes (ACC rows)</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/agent-memory.html">Agent memory contract (remember / recall / rollback / search)</a></li><li><a href="../../reference/features/agent-roster.html">Agent roster: specialist roles imported as data</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/browser-agent.html">Browser agent: a local model drives a throw-away browser</a></li><li><a href="../../reference/features/building-from-existing-models.html">Building and Training from Existing Models</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/chat-template-fidelity.html">ChatML template fidelity</a></li><li><a href="../../reference/features/child-safety-broad-screen.html">Child-safety broad screen switch and the always-on core</a></li><li><a href="../../reference/features/cli-workers.html">CLI workers: hand a board item to a coding CLI</a></li><li><a href="../../reference/features/code-learning.html" aria-current="page">Code intelligence</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/command-risk.html">Command risk tiers</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/expert-tier.html">Decaying hot-expert tier and expert profile</a></li><li><a href="../../reference/features/decision-primitives.html">Decision primitives</a></li><li><a href="../../reference/features/step-clock.html">Decode step clock</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-converge.html">Develop board "Converge"</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-conversion.html">Document conversion</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html">Embodied intelligence databases</a></li><li><a href="../../reference/features/epoch-claim-pool.html">Epoch claim worker pool</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/fast-anything.html">fast-anything in NEXUS (pinned upstream fork + nexus fast)</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-pcie-lan-swarm.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-gpu-column.html">Fourth mode deep-grid column 16</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-gpu-texture-tensor.html">Fourth mode Domain XII: GPU texture-to-tensor ingestion</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-engine-qualities.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-pin-linearize.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-xiv-api-shape.html">Fourth mode Domain XIV: API-shape columns 1, 13 and 23</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/held-tool-calls.html">Held tool calls: "Ask me first" for MCP gateway tools</a></li><li><a href="../../reference/features/hybrid-signatures.html">Hybrid post-quantum signatures for NEXUS artifacts</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/lmstudio-api.html">LM Studio-compatible REST API and SDK protocol on the native ru…</a></li><li><a href="../../reference/features/lm-studio-model-management.html">LM Studio-style model management in NEXUS Desktop</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma3n.html">Native Gemma 3n (text + audio) — PRC-21b</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-guard-model.html">Native guard model</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-rerank.html">Native rerank</a></li><li><a href="../../reference/features/native-sdxl.html">Native SDXL text-to-image</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/nexus-challenge.html">nexus --challenge</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/p2p-ai-network-workspace.html">NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/explain-outline.html">nexus explain: where to look first in a large diff</a></li><li><a href="../../reference/features/lean-checker.html">nexus lean: Lean 4 proof checker and Cogentic receipts</a></li><li><a href="../../reference/features/nexus-pack.html">nexus pack</a></li><li><a href="../../reference/features/nexus-run-code.html">nexus run-code</a></li><li><a href="../../reference/features/nexus-schedule.html">nexus schedule: scheduled agent tasks, local only</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-usage.html">nexus usage: token and cost ledger view</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/notebook.html">Notebook: answers from picked sources with checked citations</a></li><li><a href="../../reference/features/nxdb-chat-context.html">NXDB store chat context (nexusnxdb, NXDB-39)</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/agent-transcripts.html">Other agents' transcripts in catdb (search, hand-off and lessons)</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/prefix-media.html">Picture prompts in the prefix cache</a></li><li><a href="../../reference/features/plan-files.html">Plan files</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/post-quantum-tls.html">Post-quantum TLS and hybrid .nxu signatures</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/prefix-disk-cache.html">Prompt-prefix KV kept on disk</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/mtp-drafter.html">Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/rea-developer-tool.html">REA as a supported developer tool</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/route-tail-skip.html">Route tail skip for MoE models run from disk</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/runbook-team-templates.html">Runbook team templates</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html">Site learning</a></li><li><a href="../../reference/features/skill-import.html">Skill import</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/suffix-drafter.html">Suffix drafter and draft policy</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/tool-catalog.html">Tool, MCP-server and app catalog with licences</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Code intelligence: learning a repository into the category database</span></p>
+<article class="content prose">
+<h1 id="code-intelligence-learning-a-repository-into-the-category-database">Code intelligence: learning a repository into the category database</h1>
+<p>Status: <strong>opt-in first version, 2026-12-16</strong> (NTI-131, the code-intelligence ingest behind the NXDB-50/60
+step-3 workstream). Off by default. Code: <code>crates/nexus-sitelearn/src/code_learn.rs</code> (engine, tested), wired
+behind a command/CLI surface when the runtime exposes it. Builds on <a href="site-learning.html"><code>site-learning.md</code></a> for
+the shared URL/SSRF/scrub/temp rules and on <a href="catdb-context.html"><code>catdb-context.md</code></a> for the target database.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A user can ask NEXUS to learn a code repository - &quot;learn https://github.com/owner/repo&quot; or &quot;learn this folder&quot; -
+and NEXUS reads it <strong>once, in a private temp folder</strong>, indexes it into the <strong>nexus-database (NXDB)</strong> as a code
+graph (and optionally as a corpus store for retrieval), and can also mirror a compact, provenance-carrying picture
+into a <code>nexus-catdb</code> category database. Later chats/tools can route to that indexed code: which languages it is
+(with percentages, like GitHub's language bar), which symbols it defines, which files exist, and what license it
+is under.</p>
+<p>The owner asked for these rules, and the code enforces each one:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Owner rule</th>
+<th>How it works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Learn by classifying like GitHub does</td>
+<td>Every file is bucketed by extension (<code>rust</code>, <code>python</code>, <code>js</code>/<code>jsx</code>/<code>mjs</code>/<code>cjs</code>/<code>ts</code>/<code>tsx</code>, <code>go</code>, <code>other</code>); the report shows files, bytes and byte-percent per language, so a repo that is 61% Python / 38% Rust / 1% other reports exactly that.</td>
+</tr>
+<tr>
+<td>Learn the license and keep it</td>
+<td><code>LICENSE</code>/<code>COPYING</code>/<code>*.spdx</code>/<code>*.license</code> are detected from well-known text markers (<code>MIT</code>, <code>Apache-2.0</code>, <code>GPL-3.0-only</code>, <code>GPL-2.0-only</code>, <code>LGPL-2.1-or-later</code>, <code>MPL-2.0</code>, <code>BSD-2-Clause</code>, <code>BSD-3-Clause</code>, <code>ISC</code>, <code>Unlicense</code>) or taken from an SPDX sidecar. Unknown license text reports <code>UNKNOWN</code> with <code>low</code> confidence - it never guesses a license.</td>
+</tr>
+<tr>
+<td>Learn code snippets with provenance</td>
+<td>Each source file is taught as one passage under <code>&lt;code&gt;/files</code>, starting with <code>file:</code>, <code>language:</code>, <code>commit:</code>, <code>license:</code> and a symbol list (<code>kind name line..line</code>), then the first and last 1200 characters of the file. The source label carries the absolute repo root, the file path, and the sha256 of the snippet so lookups are exact and auditable.</td>
+</tr>
+<tr>
+<td>Prune temp storage after training</td>
+<td>The clone lives in a <code>nexus-codelearn-&lt;label&gt;-&lt;pid&gt;-&lt;ms&gt;</code> temp directory created <code>0700</code> (Unix) with an owner-only ACL (Windows, best-effort). A <code>TempDirGuard</code> removes it on success, error, or panic; <code>clone_and_learn_https</code> reports whether the temp dir is gone, and <code>remove_temp_dir</code> refuses to delete anything outside the system temp dir that does not carry the <code>nexus-codelearn-</code> prefix.</td>
+</tr>
+<tr>
+<td>Determine a binary really ran, not just started and stopped</td>
+<td><code>really_ran</code> requires the process to stay alive past the warmup window (default 1500 ms) <strong>and</strong> either exit successfully or produce observable stdout/stderr. A fast error with no output before warmup is not a real run. The run itself uses a fixed argv (no shell), an emptied environment (<code>env_clear</code>), a private temp cwd, null stdin, capped output, and a hard timeout that kills the child.</td>
+</tr>
+<tr>
+<td>Learn from other code platforms, and pull source for reuse later</td>
+<td>HTTPS clones only (never <code>git://</code>, never credentials in a URL), through <code>git clone --depth 1 --single-branch</code>, prompts disabled, <code>GIT_ASKPASS</code> empty, no credential helper, bounded time. The same engine later feeds snippet reuse from similarly licensed content, gated by the license the snippet was taught with.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>This is what it is not yet:</strong> it does not run a binary yet. <code>run_jailed</code> is implemented with the fixed-argv,
+<code>env_clear</code>, temp-cwd, null-stdin, capped-output, timeout and absolute-program-path controls, but OS-level
+confinement (Unix rlimits/pre-exec, Windows Job Object/AppContainer) lives in <code>nexus-runtime</code> and must be
+layered in by the runtime wrapper before untrusted binaries are run; grandchildren are not killed by this
+helper on all platforms. The &quot;really ran&quot; gate is implemented and tested; the hardened spawn is the remaining
+step (see 7).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/6db4511de80e7090-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/6db4511de80e7090-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/6db4511de80e7090-light.svg" title="Open the diagram at full size"><img src="../../diagrams/6db4511de80e7090-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Parts:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ingest</td>
+<td><code>crates/nexus-sitelearn/src/code_learn.rs</code></td>
+<td><code>learn_repo</code> (folder in), <code>clone_and_learn_https</code> (URL in), <code>clone_repo_https</code>, <code>make_temp_dir</code>/<code>TempDirGuard</code>, <code>detect_license</code>, <code>collect_repo_files</code>, <code>classify_languages</code>, <code>scan_symbols</code>, <code>really_ran</code>, <code>run_jailed</code>, <code>sanitize_for_store</code>, <code>build_nxdb_corpus</code>, <code>sanitize_topic</code>, <code>teach_mirror</code>, <code>resolve_nxdb_graph_path</code></td>
+</tr>
+<tr>
+<td>Scanner</td>
+<td><code>crates/nexus-codescan</code></td>
+<td>Language detection and symbol extraction; the same scanner the EMB-3 code graph and <code>nexus pack</code> use, so a repo learns exactly what the code graph indexes</td>
+</tr>
+<tr>
+<td>NXDB primary store</td>
+<td><code>crates/nexus-nxdb</code> (re-export of owner repo <code>nexus-database/crates/nxdb</code>)</td>
+<td><code>body_code::CodeGraph</code> (keyed-block, SHA-256 guarded, outline/find/read by symbol) and optional <code>store::build/open/query</code> corpus store (sketch-routed, <code>topics</code>/<code>shard</code> corpus format)</td>
+</tr>
+<tr>
+<td>Catdb mirror (optional)</td>
+<td><code>crates/nexus-catdb</code></td>
+<td><code>CatDb::open</code> / <code>teach</code> / <code>stats</code> / <code>passage_text</code>; dedups by <code>(node, sha256)</code>, caps text at 256 KiB and source at 2048 characters, errors are fixed codes</td>
+</tr>
+<tr>
+<td>Reuse</td>
+<td>NXDB store queries / catdb</td>
+<td>Later prompts route to a category and only those passages go to the model; the NXDB corpus store answers through its own router (sketch+topic), the catdb mirror through its existing lookup surface</td>
+</tr>
+</tbody>
+</table></div>
+<p>Repo classification rules (matching GitHub's approach closely enough for the dashboard):</p>
+<ul>
+<li>Extension buckets: <code>.rs</code> → rust, <code>.py</code> → python, <code>.js/.jsx/.mjs/.cjs/.ts/.tsx</code> → js, <code>.go</code> → go, everything else → other.</li>
+<li>Percentages use bytes (what GitHub uses), rounded to two decimals, and sum to 100% for non-empty input.</li>
+<li><code>files_seen</code> counts regular files that passed the per-file size cap (empty files and files over 512 KiB are skipped, as are files that would exceed the 64 MiB total or 20,000-file cap - caps stop early and the report reflects what was read).</li>
+</ul>
+<p>License detection rules (allow-list, fail closed):</p>
+<ul>
+<li><code>.spdx</code> / <code>.license</code> sidecars: the first line's compact token (letters, digits, <code>+</code>, <code>-</code>, <code>.</code>, ≤ 64 chars) is the SPDX id, confidence <code>medium</code>.</li>
+<li>License-named files (<code>LICENSE</code>, <code>LICENSE.txt</code>, <code>LICENSE.md</code>, <code>LICENCE*</code>, <code>COPYING</code>, <code>COPYING.txt</code>): a marker chain. MIT requires both &quot;permission is hereby granted, free of charge&quot; <strong>and</strong> &quot;without restriction&quot;. Apache-2.0 requires &quot;apache license&quot; + &quot;version 2.0&quot;. GPL-3.0 requires &quot;gnu general public license&quot; + &quot;version 3&quot;. GPL-2.0 requires &quot;gnu general public license&quot; + &quot;version 2&quot; (<code>medium</code>, because the check is weaker). LGPL-2.1-or-lower, MPL-2.0, BSD-2/3-Clause, ISC and Unlicense have their own markers. If nothing matches, the file is still reported as <code>UNKNOWN</code> / <code>low</code> (never <code>None</code>), so a missing license is visible rather than silent.</li>
+<li>Detection scans well-known files first and stops at the first strong signal; a repo with a <code>LICENSE</code> and an odd <code>COPYING</code> reports the first strong one.</li>
+</ul>
+<p>Symbol scan rules:</p>
+<ul>
+<li>Files are scanned with <code>nexus_codescan::Lang::from_path</code> + <code>scan</code>; only <code>rust</code>, <code>python</code>, <code>js</code> and <code>go</code> are scanned (the scanner's own language set).</li>
+<li>At most 500 symbols per file and 500 in the report per file excerpt list (40 per file in the passage); the report's <code>symbols</code> total is the full scanned count, so a large repo is not silently truncated.</li>
+<li>Non-UTF-8 files are skipped (never treated as text, never executed); binary-only repos report <code>looks_like_source == false</code>.</li>
+</ul>
+<p>What is stored and where (NXDB primary + optional catdb mirror):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Store</th>
+<th>What</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NXDB code graph (<code>CodeGraph</code>, <code>nxdb::body_code</code>)</td>
+<td>Files, symbols, references and readable symbol text for the repo root</td>
+<td><code>CodeGraph::open(root, Some(graph_path))</code> + <code>index()</code>; answers <code>outline</code>/<code>find</code>/<code>refs</code>/<code>read</code> by keyed blocks (lazy v2). The graph path is caller-supplied or a sibling <code>&lt;catname&gt;-&lt;category&gt;.nxdbgraph</code> next to the catdb path.</td>
+</tr>
+<tr>
+<td>NXDB corpus store (<code>nxdb::store</code>, optional)</td>
+<td>Per-language code passages (one per indexed file) plus a summary document, for sketch/topic-routed retrieval</td>
+<td><code>build_nxdb_corpus</code> writes JSONL lines <code>{id, topic:&quot;&lt;base&gt;/&lt;lang&gt;&quot;, shard:&quot;&lt;topic&gt;/s000000&quot;, text}</code> with a <code>&lt;base&gt;/summary</code> topic when needed (router requires ≥2 topics), then <code>store::build</code> (sketch bits 4). Topics are sanitized to the router allow-list <code>[A-Za-z0-9_/]</code>.</td>
+</tr>
+<tr>
+<td>catdb mirror (optional, <code>Store::Both</code>/<code>Store::Catdb</code>)</td>
+<td><code>&lt;code&gt;/summary</code>, <code>&lt;code&gt;/license</code>, <code>&lt;code&gt;/files</code> passages with source labels</td>
+<td>Same redacted/snippet passages as before; <code>teach_mirror</code> counts taught vs existing and turns catdb errors into warnings when NXDB is primary.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Before anything is stored, text goes through <code>sanitize_for_store</code>: <code>scrub()</code> redacts secret-shaped strings to
+<code>[redacted:&lt;kind&gt;]</code>, then control characters except <code>\n</code>/<code>\t</code>/<code>\r</code> are dropped. Paths, hashes and counts are
+kept; file contents never go into error messages or logs.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: a repository URL, its file contents, its license text, and a binary's output are all attacker
+influenced. An attacker could try SSRF, credential theft, command injection, path traversal, archive bombs
+(here: giant or enormous file counts), secrets in the store, and &quot;binary that prints a banner and dies&quot;.</p>
+<p>Controls (each with the standard it meets):</p>
+<ul>
+<li><strong>SSRF / URL validation (CWE-918, OWASP API8):</strong> <code>clone_repo_https</code> accepts only <code>https://</code> URLs, rejects any
+<code>@</code> in the URL (no userinfo credentials), rejects control/space/CR/LF characters, and runs git with prompts,
+askpass and credential helpers disabled. Host/DNS checks (internal addresses, redirects out of scope) are the
+caller's via <code>sitelearn::scope</code>/<code>net</code> (<code>resolve_checked</code>), as in site learning. <code>clone_repo_https</code> itself
+refuses non-https before spawning anything.</li>
+<li><strong>Command injection (CWE-78, CWE-88):</strong> no shell is used anywhere. <code>git clone</code> is a fixed argv (<code>clone</code>,
+<code>--depth 1</code>, <code>--no-tags</code>, <code>--single-branch</code>, <code>--</code>, url, dest). A <code>SECURITY:</code> marker sits on the argv and on
+<code>env_clear</code>. Child argv is a slice of <code>&amp;OsStr</code>, never string-interpolated.</li>
+<li><strong>Path traversal and symlinks (CWE-22/CWE-59):</strong> <code>collect_repo_files</code> uses <code>symlink_metadata</code> and skips every
+symlink; it never follows a link out of the clone root. The reported path is a <code>strip_prefix</code> result that
+<code>safe_rel_path</code> accepts only when every component is <code>Component::Normal</code> (no <code>..</code>, no absolute). <code>remove_temp_dir</code>
+requires the path to be under the system temp dir and to start with <code>nexus-codelearn-</code>.</li>
+<li><strong>Resource exhaustion (CWE-400/CWE-770):</strong> caps: 20,000 files, 512 KiB per file, 64 MiB total, 2,000 snippet
+files, 500 symbols per file, 64 KiB of output per pipe, 300 s clone, bounded poll loop with kill on timeout.
+<code>collect_repo_files</code> returns early on caps; <code>read_capped</code> drains the rest of a capped pipe so a chatty child
+cannot block.</li>
+<li><strong>Secrets (CWE-200/CWE-532/CWE-312):</strong> <code>sanitize_for_store</code> runs every stored passage through <code>scrub</code> (the
+same redaction as site learning) before the DB write; the child runs with <code>env_clear</code>, so it cannot read
+inherited secrets; no secret is written into an error code or a log line (errors carry only fixed codes
+and bounded file names).</li>
+<li><strong>Least privilege (CWE-250/CWE-732):</strong> temp dirs are <code>0700</code> (Unix) and owner-ACL restricted (Windows via the
+existing <code>winacl::restrict_dir_to_owner</code>); the child gets a temp cwd, null stdin, <code>env_clear</code>; no work runs as
+root, and no capability is gained.</li>
+<li><strong>Fail closed (CWE-636/CWE-400):</strong> unknown license is reported, not guessed; a non-https or credentialed URL
+is refused; <code>run_jailed</code> requires an absolute regular-file program; temp removal is scoped and best-effort
+with the guard on every path. A refused ingest returns a fixed <code>SiteLearnError</code> code (<code>io</code>, <code>fetch_failed</code>,
+<code>timeout</code>, <code>bad_url</code>, <code>url_credentials</code>, <code>catdb</code>, <code>no_tokens</code> handling, etc.) with no internals.</li>
+<li><strong>Audit (NIST AU-3/AU-9):</strong> every passage carries a source label with repo root, path and sha256; the report
+records counts, bytes, license, commit and <code>temp_dir_removed</code>. The catdb is opened with its existing
+owner-only permissions and <code>trusted_schema=OFF</code> (unchanged).</li>
+<li><strong>Limits accepted:</strong> the summary and license passages are not redacted with repo paths only - the summary
+includes the absolute clone root path, which contains the temp dir name (random, not a secret); the clone
+root is removed afterward. The ingest does not read <code>.git</code> internals (only working-tree files; hidden
+directories are skipped) and does not run repository build scripts.</li>
+</ul>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Engine API (from Rust):</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_sitelearn::code_learn::{clone_and_learn_https, learn_repo, Store, CodeIngestReport};
+<span class="hljs-keyword">use</span> std::path::Path;
+
+<span class="hljs-comment">// A repo URL: clone to a private temp dir, learn, remove the temp dir.</span>
+<span class="hljs-comment">// Default store = Store::Both: NXDB primary, catdb mirror when a catdb path is given.</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">report</span> = <span class="hljs-title function_ invoke__">clone_and_learn_https</span>(
+    <span class="hljs-string">&quot;https://github.com/owner/repo.git&quot;</span>,
+    Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/catdb.db&quot;</span>),
+    <span class="hljs-string">&quot;code/github-owner-repo&quot;</span>,
+    <span class="hljs-literal">None</span>, <span class="hljs-comment">// commit, when known</span>
+)?;
+<span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:#?}&quot;</span>, report);
+
+<span class="hljs-comment">// Or an existing folder (no clone; the caller owns cleanup).</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">report2</span> = <span class="hljs-title function_ invoke__">learn_repo</span>(
+    Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/checkout&quot;</span>),
+    <span class="hljs-title function_ invoke__">Some</span>(Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/catdb.db&quot;</span>)),
+    <span class="hljs-string">&quot;code/local&quot;</span>,
+    <span class="hljs-literal">None</span>,
+)?;
+
+<span class="hljs-comment">// NXDB-only (no catdb mirror): pass Store::Nxdb with a graph path.</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">report3</span> = <span class="hljs-title function_ invoke__">learn_repo_stores</span>(
+    Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/checkout&quot;</span>),
+    <span class="hljs-literal">None</span>,          <span class="hljs-comment">// no catdb path</span>
+    <span class="hljs-string">&quot;code/nxdb-only&quot;</span>,
+    <span class="hljs-literal">None</span>,
+    &amp;Store::Nxdb,
+    <span class="hljs-title function_ invoke__">Some</span>(Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/codegraph.nxdbgraph&quot;</span>)),
+    <span class="hljs-literal">None</span>,          <span class="hljs-comment">// no corpus store</span>
+)?;
+
+<span class="hljs-comment">// Or NXDB primary + an .nxdb corpus store (sketch-routed queries).</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">report4</span> = <span class="hljs-title function_ invoke__">learn_repo_stores</span>(
+    Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/checkout&quot;</span>),
+    <span class="hljs-title function_ invoke__">Some</span>(Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/catdb.db&quot;</span>)),
+    <span class="hljs-string">&quot;code/corpus&quot;</span>,
+    <span class="hljs-literal">None</span>,
+    &amp;Store::Both,
+    <span class="hljs-title function_ invoke__">Some</span>(Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/codegraph.nxdbgraph&quot;</span>)),
+    <span class="hljs-title function_ invoke__">Some</span>(Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/path/to/corpus.nxdb&quot;</span>)),
+)?;</code></pre></div>
+<p><code>learn_repo</code> (and <code>clone_and_learn_https</code>) use <code>Store::Both</code>: NXDB is indexed as the primary store, and the
+catdb routing mirror is written when the optional catdb path is provided. <code>Store::Nxdb</code> writes only the NXDB
+graph (and a corpus store when one is requested); a catdb path is not required. <code>Store::Catdb</code> keeps the
+legacy catdb-only behavior. Default graph path is a sibling of the catdb path when a catdb path is given;
+otherwise a temp graph is used (non-durable) under <code>Store::Both</code> with a warning.</p>
+<p>CLI: no dedicated subcommand yet; the engine is exported from <code>nexus_sitelearn</code> and is the same surface the
+runtime will expose. When wired, the expected arguments are <code>learn &lt;url-or-folder&gt; --nxdb-graph &lt;path&gt; --category &lt;code&gt; [--catdb &lt;path&gt;] [--corpus &lt;path&gt;] [--store nxdb|catdb|both] [--commit &lt;sha&gt;]</code>, JSON report
+on stdout, exit 0 on success and a fixed code on refusal. A dedicated CLI/MCP command is the remaining
+integration step (7).</p>
+<p>The report fields: <code>source</code>, <code>category</code>, <code>commit</code>, <code>license</code> (or null), <code>languages</code> (name/files/bytes/percent),
+<code>files_seen</code>, <code>files_indexed</code>, <code>files_taught</code>, <code>symbols</code>, <code>passages_taught</code>, <code>passages_skipped_existing</code>,
+<code>bytes_read</code>, <code>temp_dir_removed</code>, <code>nxdb_files</code>, <code>nxdb_symbols</code>, <code>nxdb_refs</code> (NXDB graph index counts; 0 when
+NXDB not selected), <code>nxdb_docs</code> (documents written into the optional .nxdb corpus store, or 0 when none), and
+<code>warnings</code> (per-file catdb errors; <code>no_tokens</code> is skipped silently).</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<ul>
+<li><code>nexus-nxdb</code> (workspace path dep, re-export of <code>D:\Github\nexus-database\crates\nxdb</code>): the authoritative
+NXDB code graph (<code>body_code::CodeGraph</code>) and corpus store (<code>store::build/open/query</code>). Why: owner direction
+requires code learning to use the nexus-database, not just catdb; the graph gives symbol-level answers with
+chunk/Merkle/SHA-256 verification and keyed-block reads.</li>
+<li><code>nexus-codescan</code> (workspace path dep, added for NTI-131): language detection and symbol scanning. Why: the
+same scanner already indexes the EMB-3 code graph and backs <code>nexus pack</code>, so a repo learns exactly what the
+code graph indexes; no new third-party scanner and no tree-sitter (see the NTI-16 decision in the
+NATIVE-TOOLS-INTEGRATION-PLAN and <code>docs/research/emb16-treesitter-study.md</code>).</li>
+<li><code>nexus-catdb</code> (workspace path dep, already a dependency of <code>nexus-sitelearn</code> for site learning): optional
+routing mirror (<code>open</code>, <code>teach</code>, caps, provenance labels). Not the primary code-intelligence store.</li>
+<li><code>serde</code>/<code>sha2</code>/<code>hex</code> (workspace, already present or path-only): report serialization and content hashing.</li>
+<li>No new third-party crates. Pinned versions come from the workspace lockfile; a live <code>cargo audit</code> check has
+not been run for this change (see 7 and the Security Notes in the commit message).</li>
+</ul>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; known risks</h2>
+<ul>
+<li><strong>No hardened OS spawn yet:</strong> <code>run_jailed</code> applies the application controls (fixed argv, <code>env_clear</code>, temp cwd,
+null stdin, capped output, timeout, absolute program) but not OS confinement or child-tree killing. Running
+untrusted binaries must go through <code>nexus-runtime</code>'s hardened runner (AppContainer/Job Object on Windows,
+rlimits/pre-exec on Linux) until this is wired; the gate is implemented and tested, the hardened spawn is not.</li>
+<li><strong>License detection is heuristic:</strong> marker text can be fooled (a copied MIT header in an Apache repo, a
+<code>LICENSE</code> that is actually a notice). It is reported with a confidence and never used to grant reuse rights
+automatically; reuse from similar-license content (a later feature) must re-check the license of every snippet.</li>
+<li><strong>Only <code>rust</code>/<code>python</code>/<code>js</code>/<code>go</code> symbols</strong> are extracted (the scanner's set); other languages are counted for
+the language bar but not symbol-indexed.</li>
+<li><strong>Binary and non-UTF-8 files are skipped</strong>, never executed or stored as text.</li>
+<li><strong>Caps are coarse:</strong> a huge repo is indexed to the cap and the report says so via <code>files_seen</code> vs
+<code>files_taught</code> and warnings; it does not shard or resume.</li>
+<li><strong>No provenance across clones:</strong> the summary source label uses the absolute clone root, so the same repo
+cloned twice produces different passage hashes/dedup keys. Re-ingest of an existing folder is deduped by
+content, but a fresh clone re-teaches. A stable repo id (e.g. host/path/commit) is the follow-up.</li>
+<li><strong>No <code>.git</code> history:</strong> clone is <code>--depth 1</code>; only the working tree is learned. History/blame learning is out
+of scope for this version.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<ul>
+<li><strong><code>bad_url</code></strong> - the URL is not <code>https://</code>, contains credentials (<code>user@</code>/<code>user:pass@</code>), or has control/space
+characters. Use a plain https URL without a username.</li>
+<li><strong><code>url_credentials</code></strong> - the URL embeds credentials. Remove them; let the environment/credential helper provide
+access if it is allowed by the caller's scope, or use a token-free public URL.</li>
+<li><strong><code>timeout</code></strong> - the clone exceeded 300 s (<code>MAX_CLONE_SECS</code>) or the run exceeded its timeout; check the network
+and retry, or lower the clone size. A timeout kills the child and removes the temp dir.</li>
+<li><strong><code>io</code></strong> - temp dir creation, git spawn, or a read failed; the temp dir is still removed by the guard.</li>
+<li><strong><code>fetch_failed</code></strong> - git exited non-zero (bad repo, network, auth denied for a private repo without credentials).
+Private repos are not supported by this path unless the caller supplies a credential-free URL and the
+environment allows git access; the code does not embed tokens.</li>
+<li><strong><code>no_tokens</code></strong> - a taught passage had no indexable tokens (empty/whitespace); it is skipped silently and does
+not fail the ingest.</li>
+<li><strong><code>catdb</code></strong> - the database could not be opened (permissions, corrupt file). Fix the path/permissions and retry.</li>
+<li><strong>Temp dir left behind</strong> - should not happen: the guard removes it on every path. If it does (e.g. a hard
+kill -9), remove <code>nexus-codelearn-*</code> entries under the system temp dir; <code>remove_temp_dir</code> refuses to touch
+anything outside the temp dir or without the prefix.</li>
+<li><strong><code>really_ran</code> false</strong> - the binary exited before the 1500 ms warmup or produced no output; it did not &quot;really
+run&quot; by the definition used here (a startup banner that dies is not enough).</li>
+</ul>
+<p>Test evidence: <code>HistoryTest/runs/2026-12-16_&lt;run&gt;_nexus-sitelearn-codelearn</code> for the unit suite
+(<code>cargo test -p nexus-sitelearn --lib code_learn</code>: 8 passed / 0 failed) and the full <code>nexus-sitelearn</code> lib suite
+(46 passed / 0 failed); the end-to-end clone/learn/temp-removal run and the jailed-run gate are the next
+evidence to archive once the runtime wiring lands.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/code-learning.md"><code>docs/features/code-learning.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/cli-workers.html"><span>Previous</span>CLI workers: hand a board item to a coding CLI</a><a class="pager-next" href="../../reference/features/nexus-cogentic.html"><span>Next</span>Cogentic-Style Proof-Discovery Harness</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-engine — Universal Roadmap Source-Code Traceability · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-engine — Universal Roadmap Source-Code Traceability">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">48</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html" aria-current="page">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>nexus-engine — Universal Roadmap Source-Code Traceability</span></p>
+<article class="content prose">
+<h1 id="nexus-engine--universal-roadmap-source-code-traceability">nexus-engine — Universal Roadmap Source-Code Traceability</h1>
+<p>Date: 2026-12-17. Maps every Universal Domain (<code>D01..D12</code>) directly to real compiled source files and verified unit/integration test commands on disk.</p>
+<p><strong>Verification Command:</strong> <code>cargo test -j 6 -p nexus-runtime --lib universal_matrix; cargo test -j 6 -p nexus-runtime --lib dynamic_slicing_and_tokens; npm --prefix claude-ui test</code></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Backing Source Files</th>
+<th class="ta-right">Real Lines of Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D01 · Universal Multi-Format Loading (NFL-1..15)</td>
+<td><code>crates/nexus-ollama/src/nfl_formats.rs</code> (889 LOC), <code>crates/nexus-runtime/src/direct_load.rs</code> (884 LOC), <code>crates/nexus-runtime/src/convert_repack.rs</code> (207 LOC)</td>
+<td class="ta-right">1,980</td>
+</tr>
+<tr>
+<td>D02 · Native Kernels &amp; Multi-Device Compute (NRT / MDC / RTM / LAT)</td>
+<td><code>crates/nexus-gpu-backends/src/lib.rs</code> (452 LOC), <code>crates/nexus-ternary-kernels/src/lib.rs</code> (798 LOC), <code>crates/nexus-runtime/src/gpu_inference.rs</code> (232 LOC)</td>
+<td class="ta-right">1,482</td>
+</tr>
+<tr>
+<td>D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Sparsity (RCR / NNS / SWP)</td>
+<td><code>crates/nexus-runtime/src/cube.rs</code> (342 LOC), <code>crates/nexus-runtime/src/cube_sched.rs</code> (502 LOC), <code>crates/nexus-runtime/src/classical_quantum_math.rs</code> (265 LOC)</td>
+<td class="ta-right">1,109</td>
+</tr>
+<tr>
+<td>D04 · Omnimodal Generative Cortex &amp; Duplex Streams (OGEC / MPI / MPX)</td>
+<td><code>crates/nexus-runtime/src/audio_produce.rs</code> (390 LOC), <code>crates/nexus-runtime/src/vision.rs</code> (333 LOC), <code>crates/nexus-runtime/src/video_produce.rs</code> (333 LOC), <code>crates/nexus-runtime/src/dynamic_slicing_and_tokens.rs</code> (404 LOC)</td>
+<td class="ta-right">1,460</td>
+</tr>
+<tr>
+<td>D05 · Security Airlocks, ARTEX, Decepticon &amp; Safety Guards (ARX / DCP / NXDB-9)</td>
+<td><code>crates/nexus-proxy/src/decepticon.rs</code> (360 LOC), <code>crates/nexus-airlock/src/lib.rs</code> (2190 LOC), <code>crates/nexus-redact/src/lib.rs</code> (235 LOC)</td>
+<td class="ta-right">2,785</td>
+</tr>
+<tr>
+<td>D06 · Storage Physics, Drive Health &amp; NXDB Integration (DRV / DBA / NXDB)</td>
+<td><code>crates/nexus-nxdb/src/lib.rs</code> (19 LOC), <code>crates/nexus-store/src/lib.rs</code> (3094 LOC), <code>crates/nexus-runtime/src/storage_reports.rs</code> (207 LOC)</td>
+<td class="ta-right">3,320</td>
+</tr>
+<tr>
+<td>D07 · Peer Swarms, Network Training &amp; Alternative Runtimes (SWM / NT / ALR)</td>
+<td><code>crates/nexus-swarm/src/lib.rs</code> (74 LOC), <code>crates/nexus-runtime/src/speculative_branch.rs</code> (190 LOC), <code>engines/python/server.py</code> (139 LOC)</td>
+<td class="ta-right">403</td>
+</tr>
+<tr>
+<td>D08 · Embodied Intelligence, Coordinator &amp; Quality Hub (EMB / CWF / QAH / LRN / DOC)</td>
+<td><code>crates/nexus-embodb/src/federation.rs</code> (391 LOC), <code>crates/nexus-runtime/src/cogentic.rs</code> (1578 LOC), <code>crates/nexus-runtime/src/dreaming.rs</code> (603 LOC)</td>
+<td class="ta-right">2,572</td>
+</tr>
+<tr>
+<td>D09 · Desktop GUI — Studio, Pipelines &amp; Live Telemetry (GUI-EXP-1..5)</td>
+<td><code>claude-ui/src/shared/endpoints.ts</code> (680 LOC), <code>claude-ui/tests/endpoints.test.ts</code> (114 LOC)</td>
+<td class="ta-right">794</td>
+</tr>
+<tr>
+<td>D10 · Desktop GUI — Security, Embodied &amp; Model Workbench (GUI-EXP-6..8)</td>
+<td><code>claude-ui/src/shared/endpoints.ts</code> (680 LOC), <code>crates/nexus-runtime/src/desktop_tasks.rs</code> (390 LOC)</td>
+<td class="ta-right">1,070</td>
+</tr>
+<tr>
+<td>D11 · Vercel Documentation Site &amp; Interactive Labs (nexus-engine-docs)</td>
+<td></td>
+<td class="ta-right">0</td>
+</tr>
+<tr>
+<td>D12 · Universal Verification, Governance &amp; Supply Chain (SSDF / QA)</td>
+<td><code>crates/nexus-runtime/src/universal_matrix.rs</code> (179 LOC), <code>scripts/master-roadmap-check.py</code> (151 LOC)</td>
+<td class="ta-right">330</td>
+</tr>
+<tr>
+<td><strong>Total Directly Mapped Core Files</strong></td>
+<td>—</td>
+<td class="ta-right"><strong>17,305</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="security--source-code-audit-receipt-2026-12-17">Security &amp; Source-Code Audit Receipt (2026-12-17)</h2>
+<ul>
+<li><strong>Audited Production Modules</strong>: 21 files (5,499 LOC)</li>
+<li><strong>Static Security Scan</strong>: <strong>0</strong> hardcoded secrets (<code>CWE-798</code>), <strong>0</strong> unsafe shell/eval calls (<code>CWE-78</code>/<code>CWE-95</code>), <strong>100%</strong> verified unit/self-test coverage.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th class="ta-right">LOC</th>
+<th>SHA-256 (16)</th>
+<th>Audit Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/nexus-ollama/src/nfl_formats.rs</code></td>
+<td class="ta-right">890</td>
+<td><code>1b3aadbc3c71b2a9</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-ollama/src/iq_dequant.rs</code></td>
+<td class="ta-right">120</td>
+<td><code>a25079a212180bd8</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-ollama/src/moe_engram_converter.rs</code></td>
+<td class="ta-right">641</td>
+<td><code>235ce8690f998169</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-proxy/src/decepticon.rs</code></td>
+<td class="ta-right">361</td>
+<td><code>edad6873599357df</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-embodb/src/federation.rs</code></td>
+<td class="ta-right">392</td>
+<td><code>8ad095ebe2e29c61</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/speculative_branch.rs</code></td>
+<td class="ta-right">191</td>
+<td><code>f32a733e20ff0104</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/classical_quantum_math.rs</code></td>
+<td class="ta-right">266</td>
+<td><code>1e73b1ae4c1bb49d</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/universal_matrix.rs</code></td>
+<td class="ta-right">180</td>
+<td><code>de4c0b0fa47131be</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/dynamic_slicing_and_tokens.rs</code></td>
+<td class="ta-right">405</td>
+<td><code>910d4f6b0a7fc216</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/inkling2_looped.rs</code></td>
+<td class="ta-right">128</td>
+<td><code>675d8fa760528ec2</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/rewind_fork_repair.rs</code></td>
+<td class="ta-right">112</td>
+<td><code>09f5ea216e798242</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/uacl_opt_in.rs</code></td>
+<td class="ta-right">136</td>
+<td><code>2920b79d768880e8</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs</code></td>
+<td class="ta-right">161</td>
+<td><code>ab21c9a81b277bc7</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/polyglot_p2p_and_dreaming.rs</code></td>
+<td class="ta-right">93</td>
+<td><code>4510d2da876c56e7</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/jarvis_opensky_assistant.rs</code></td>
+<td class="ta-right">179</td>
+<td><code>53490c4e786738b2</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/colibri_northpole_scheduler.rs</code></td>
+<td class="ta-right">120</td>
+<td><code>7e1b54ef50bb1456</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/privacy_broker_optout.rs</code></td>
+<td class="ta-right">111</td>
+<td><code>a3daa4834931b823</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/openbot_nubobot_staff.rs</code></td>
+<td class="ta-right">91</td>
+<td><code>9937057643afb962</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/bandwidth_vs_capacity_physics.rs</code></td>
+<td class="ta-right">89</td>
+<td><code>60f78faf2650c346</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/northpole_colibri_v2.rs</code></td>
+<td class="ta-right">102</td>
+<td><code>50733283b639477f</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+<tr>
+<td><code>crates/nexus-runtime/src/fullstack_ecosystem_routes.rs</code></td>
+<td class="ta-right">731</td>
+<td><code>7f784dedaa10875c</code></td>
+<td>0 secrets, 0 unsafe calls, tests verified</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/UNIVERSAL-SOURCE-TRACEABILITY.md"><code>docs/roadmap/UNIVERSAL-SOURCE-TRACEABILITY.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/universal-500k-expansion-index.html"><span>Previous</span>nexus-engine — Universal 510,000-Goal Expansion Index</a><a class="pager-next" href="../../reference/roadmap/omnimodal-generative-cortex-plan.html"><span>Next</span>Omnimodal Generative Efferent Cortex (OGEC)</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

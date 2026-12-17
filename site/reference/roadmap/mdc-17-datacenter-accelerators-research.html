@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDC-17 — Data-centre accelerators and very large RAM (research) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="MDC-17 — Data-centre accelerators and very large RAM (research)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">48</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html" aria-current="page">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>MDC-17 — Data-centre accelerators and very large RAM (research)</span></p>
+<article class="content prose">
+<p>&lt;!--
+File: docs/roadmap/MDC-17-DATACENTER-ACCELERATORS-RESEARCH.md
+Purpose: MDC-17 (MULTI-DEVICE-COMPUTE-PLAN) — dated research note on data-centre
+accelerators (TPU, AWS Inferentia/Trainium, Intel Gaudi) and very large
+RAM / CXL memory tiers: what each would need, through which alternative
+engine, and whether any user needs it. No code.
+Inputs/Outputs: read-only research doc; no runtime behavior.
+Security Controls: NIST SP 800-53 SA-15 (evidence-based planning) — this records
+what is known and what is unknown; it does not claim support exists.
+No credentials, no hostnames, no personal data. No fabricated benchmarks.
+Dependencies: docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md, docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md.
+--&gt;</p>
+<h1 id="mdc-17--data-centre-accelerators-and-very-large-ram-research">MDC-17 — Data-centre accelerators and very large RAM (research)</h1>
+<blockquote>
+<p>Status: <code>[ ]</code> research note (no code). Dated 2026-12-11.
+This is a planning note, not a support claim. Re-check vendor docs/pricing/support
+matrices before any implementation or rental.</p>
+</blockquote>
+<h2 id="scope">Scope</h2>
+<p>MDC-17 asks for: what TPU / Inferentia/Trainium / Gaudi would need, through which
+alternative engine, and whether any user needs it; plus very large RAM (huge pages,
+CXL memory tiers).</p>
+<h2 id="summary">Summary</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Can NEXUS use it today?</th>
+<th>What it would need</th>
+<th>Likely engine path</th>
+<th>User need (current)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google TPU</td>
+<td>No</td>
+<td>XLA/PJRT-compatible compiler/runtime path; TPU VM access; model compiled to XLA HLO/StableHLO; different memory/shape constraints than CUDA.</td>
+<td>Alternative engine (ALR track), not the native <code>.nxm</code> runtime. A Rust path would be through PJRT bindings if a maintained, audited crate exists; otherwise a sidecar service boundary.</td>
+<td>Low for current desktop/local-first users; only relevant if a user runs NEXUS on GCP TPU VMs.</td>
+</tr>
+<tr>
+<td>AWS Inferentia / Trainium</td>
+<td>No</td>
+<td>AWS Neuron SDK / NeuronX runtime; models compiled ahead of time for Neuron; supported ops/kernel coverage varies by model.</td>
+<td>Alternative engine / sidecar. Neuron is not a Vulkan/CUDA drop-in; native NEXUS kernels would not run on it.</td>
+<td>Low for desktop users; possible for server-side hosted inference on AWS.</td>
+</tr>
+<tr>
+<td>Intel Gaudi</td>
+<td>No</td>
+<td>Habana SynapseAI / Gaudi software stack; PyTorch HPU or supported inference runtime; driver + firmware matched to OS.</td>
+<td>Alternative engine / sidecar. Not a wgpu/CubeCL target.</td>
+<td>Low; niche data-centre users only.</td>
+</tr>
+<tr>
+<td>Very large RAM (TB-class)</td>
+<td>Partially (CPU path already works)</td>
+<td>NUMA-aware pools (MDC-3), huge pages (<code>madvise</code>/Transparent Huge Pages policy), allocator/placement tuning, and CXL tier awareness.</td>
+<td>Native NEXUS runtime (<code>nexus-runtime</code>) — this is the right place, not an alternative engine.</td>
+<td>Medium for server operators; low for desktop.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="data-centre-accelerators">Data-centre accelerators</h2>
+<h3 id="google-tpu">Google TPU</h3>
+<ul>
+<li><strong>Reality:</strong> TPUs are exposed through XLA/PJRT and Google Cloud TPU VMs. They are
+not CUDA devices and not Vulkan devices.</li>
+<li><strong>Gap:</strong> NEXUS has no XLA/PJRT backend, no StableHLO export path, and no TPU
+buffer/runtime abstraction.</li>
+<li><strong>Rust-first option:</strong> only viable if there is a maintained PJRT Rust binding with
+acceptable license and no unresolved advisories; verify on crates.io/OSV before
+adoption. Otherwise use an isolated sidecar (ALR boundary) rather than linking a
+large C++ stack into the default runtime.</li>
+<li><strong>Decision:</strong> defer. No code until a real user needs TPU and the ALR sidecar
+boundary is accepted.</li>
+</ul>
+<h3 id="aws-inferentia--trainium">AWS Inferentia / Trainium</h3>
+<ul>
+<li><strong>Reality:</strong> Neuron requires compile-ahead for the target NeuronCore version and
+has model/operator coverage constraints.</li>
+<li><strong>Gap:</strong> no Neuron runtime integration, no Neuron artifact cache, no placement
+planner concept for NeuronCores.</li>
+<li><strong>Path:</strong> alternative engine sidecar (ALR) that exposes the same NEXUS API
+contract; keep the main runtime free of AWS SDK/runtime deps.</li>
+<li><strong>Decision:</strong> defer.</li>
+</ul>
+<h3 id="intel-gaudi">Intel Gaudi</h3>
+<ul>
+<li><strong>Reality:</strong> Gaudi uses SynapseAI/HPU stacks; support is concentrated in PyTorch
+and Intel-provided runtimes.</li>
+<li><strong>Gap:</strong> same as above — no backend, no runtime binding, no device inventory path.</li>
+<li><strong>Path:</strong> alternative engine sidecar only if demanded.</li>
+<li><strong>Decision:</strong> defer.</li>
+</ul>
+<h2 id="very-large-ram--cxl">Very large RAM / CXL</h2>
+<p>This is the one area that fits the native runtime:</p>
+<ul>
+<li><strong>Huge pages:</strong> can reduce TLB pressure for large weight mmaps. Needs an opt-in
+policy (never force), fallback to normal pages, and measurement. Linux
+<code>madvise(MADV_HUGEPAGE)</code> / THP is the first candidate; Windows large pages
+require privileges and should not be a default.</li>
+<li><strong>NUMA:</strong> already planned as MDC-3. Multi-socket machines need per-node pools
+and first-touch allocation before claiming “big RAM” support.</li>
+<li><strong>CXL memory tiers:</strong> treat as another NUMA-like tier once the OS exposes it as
+such. Do not add CXL-specific code before Linux exposes the topology in a way
+the existing CPU topology probe can read.</li>
+<li><strong>Safety/perf:</strong> large allocations must remain bounded (CWE-400) and never
+disable OOM safeguards; no <code>mlock</code> of unbounded regions by default.</li>
+</ul>
+<h2 id="recommendation">Recommendation</h2>
+<ul>
+<li>Do <strong>not</strong> add TPU/Neuron/Gaudi code now. There is no current user evidence in
+this workspace requiring them.</li>
+<li>Keep the native runtime focused on CPU + wgpu/Vulkan/DX12/Metal + CUDA/ROCm/Metal
+vendor paths (MDC plan).</li>
+<li>If a data-centre accelerator becomes necessary, implement it as an alternative
+engine behind the existing API boundary (ALR plan), with its own CVE/SBOM and
+no default-build dependency.</li>
+<li>For very large RAM, finish MDC-3 (NUMA) first; then measure huge pages behind an
+opt-in flag.</li>
+</ul>
+<h2 id="evidence--sources-to-re-check">Evidence / sources to re-check</h2>
+<p>Re-check at implementation time (no URLs hard-coded as truth here; vendor docs move):</p>
+<ul>
+<li>Google Cloud TPU documentation (PJRT/TPU VM runtime requirements).</li>
+<li>AWS Neuron / NeuronX documentation (supported instance families, compiler/runtime).</li>
+<li>Intel Gaudi / SynapseAI documentation (supported OS/drivers).</li>
+<li>Linux kernel NUMA/THP/CXL documentation for the running kernel version.</li>
+</ul>
+<p><em>No code was added. No benchmark was run. This note only records the research
+conclusion for MDC-17.</em></p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MDC-17-DATACENTER-ACCELERATORS-RESEARCH.md"><code>docs/roadmap/MDC-17-DATACENTER-ACCELERATORS-RESEARCH.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/latency-plan.html"><span>Previous</span>Latency plan</a><a class="pager-next" href="../../reference/roadmap/mdc-18-hardware-gaps.html"><span>Next</span>MDC-18 — Test hardware gaps (decision card)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#scope">Scope</a></li><li class="toc-l2"><a href="#summary">Summary</a></li><li class="toc-l2"><a href="#data-centre-accelerators">Data-centre accelerators</a></li><li class="toc-l3"><a href="#google-tpu">Google TPU</a></li><li class="toc-l3"><a href="#aws-inferentia--trainium">AWS Inferentia / Trainium</a></li><li class="toc-l3"><a href="#intel-gaudi">Intel Gaudi</a></li><li class="toc-l2"><a href="#very-large-ram--cxl">Very large RAM / CXL</a></li><li class="toc-l2"><a href="#recommendation">Recommendation</a></li><li class="toc-l2"><a href="#evidence--sources-to-re-check">Evidence / sources to re-check</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
