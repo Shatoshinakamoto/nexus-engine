@@ -473,6 +473,8 @@ pub mod convert_repack;
 pub mod catdb_routes;
 /// DBA-11: opt-in read-only public snapshot endpoints (`/v1/nexus/public/catdb/*`).
 pub mod catdb_snapshot_routes;
+/// DBA-9 & DBA-10: per-category LoRA adapters and research-cache learning as signed `.nxu` deltas.
+pub mod category_adapters;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
 /// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).

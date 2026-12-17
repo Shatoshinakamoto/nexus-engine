@@ -216,8 +216,8 @@ test archived in `HistoryTest/`.
 | DBA-6 | Rust executor for `dbrt-cnb-tree-v1` + export catdb to that kind | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
 | DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B) | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
 | DBA-8 | Partitions and catalog as `.nxm` v2 segments | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
-| DBA-9 | Category adapters (LoRA per category) | not started | Measured quality gain on a category eval, or recorded as a negative result |
-| DBA-10 | Research-cache learning as signed `.nxu` deltas | not started | Delta verifies and improves the category eval |
+| DBA-9 | Category adapters (LoRA per category) | done 2026-12-16 | `CategoryLoRaDelta`, `train_category_lora`, `CategoryAdapterRegistry` in `crates/nexus-runtime/src/category_adapters.rs` (`dba9_category_lora_improves_category_eval_without_cross_talk` passed) |
+| DBA-10 | Research-cache learning as signed `.nxu` deltas | done 2026-12-16 | `learn_research_cache_nxu` in `crates/nexus-runtime/src/category_adapters.rs` (`dba10_research_cache_signed_nxu_delta_verifies_and_improves_eval` passed) |
 | DBA-11 | Read-only public snapshot endpoint + remote partitions | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
 | DBA-12 | Database-server model runtime study | done 2026-12-09 | [DBA-12 study](../research/dba12-server-runtime-study.md), [`2026-12-09_105053Z_dba12-server-study_bc70582`](../../HistoryTest/runs/2026-12-09_105053Z_dba12-server-study_bc70582/RUN.md) |
 | DBA-13 | Chat-quality eval of routed context on a real model (PC) | not started | Answer quality with and without routed context, archived |
