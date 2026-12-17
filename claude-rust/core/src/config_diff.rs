@@ -181,6 +181,20 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             Some(path) => add("modelLibraryDir".into(), format!("Model downloads folder: {path}"), true),
         }
     }
+    if prev.hf_mirror != next.hf_mirror {
+        match &next.hf_mirror {
+            None => add("hfMirror".into(), "Hugging Face mirror: cleared (use huggingface.co)".into(), false),
+            Some(url) => add("hfMirror".into(), format!("Hugging Face mirror: {url}"), true),
+        }
+    }
+    if prev.hf_mirror_trust_hashes != next.hf_mirror_trust_hashes {
+        let label = if next.hf_mirror_trust_hashes {
+            "Trust the Hugging Face mirror's SHA-256 hashes (instead of huggingface.co)"
+        } else {
+            "Verify Hugging Face mirror downloads against huggingface.co hashes"
+        };
+        add("hfMirrorTrustHashes".into(), label.into(), next.hf_mirror_trust_hashes);
+    }
     if prev.setup_done != next.setup_done {
         let label = if next.setup_done {
             "First-run setup finished"

@@ -29,7 +29,7 @@ import { setAppearanceExtras, useAppearanceExtras, type AccentId, type UiScale }
 import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
 import { SettingsShare } from "../components/SettingsShare";
-import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from "../shared/config";
+import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkHfMirror, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
@@ -286,6 +286,17 @@ function Models({ config, update }: SectionProps) {
       return value === "" ? rest : { ...rest, modelLibraryDir: value };
     });
   };
+  // NTI-137: Discover › Sources › Hugging Face mirror (same checks as HF_ENDPOINT, applied without restart).
+  const [mirror, setMirror] = useState(config.hfMirror ?? "");
+  const mirrorChecked = checkHfMirror(mirror.trim());
+  const setHfMirror = (raw: string) => {
+    setMirror(raw);
+    const value = raw.trim();
+    update((c) => {
+      const { hfMirror: _old, ...rest } = c;
+      return value === "" ? rest : { ...rest, hfMirror: value };
+    });
+  };
   const add = () => {
     const p = next.trim();
     if (!/^(?:\/|~\/|~$|[A-Za-z]:[\\/])/.test(p)) return toast("danger", "Use a full folder path", "For example ~/models, /data/models or C:\\models.");
@@ -295,41 +306,79 @@ function Models({ config, update }: SectionProps) {
     setNext("");
   };
   return (
-    <Card title="Model folders" subtitle="Models › On this computer scans these folders, plus the usual Ollama, Hugging Face and NEXUS folders. The first folder is also the runtime's models folder.">
-      <div className="stack">
-        {config.modelRoots.length === 0 ? <div className="muted small">No extra folders. The usual locations are still scanned.</div> : null}
-        <ul className="unstyled stack" style={{ gap: 6 }}>
-          {config.modelRoots.map((p, i) => (
-            <li key={p} className="row">
-              <span className="mono small" style={{ flex: 1 }}>
-                {p}
-              </span>
-              {i === 0 ? <Badge tone="info">Runtime folder</Badge> : null}
-              <Button size="sm" variant="ghost" icon="trash" label={`Remove ${p}`} onClick={() => update((c) => ({ ...c, modelRoots: c.modelRoots.filter((x) => x !== p) }))} />
-            </li>
-          ))}
-        </ul>
-        <div className="row">
-          <Input aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} spellCheck={false} onChange={(e) => setNext(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
-          <Button icon="plus" onClick={add}>
-            Add folder
-          </Button>
-        </div>
-        <Field
-          label="Model downloads folder"
-          htmlFor="model-library"
-          hint="Where Discover downloads, imported files and nexus get models go (for example A:\nexus-models). Empty: ~/.cache/nexus/models. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are."
-        >
+    <div className="stack">
+      <Card title="Model folders" subtitle="Models › On this computer scans these folders, plus the usual Ollama, Hugging Face and NEXUS folders. The first folder is also the runtime's models folder.">
+        <div className="stack">
+          {config.modelRoots.length === 0 ? <div className="muted small">No extra folders. The usual locations are still scanned.</div> : null}
+          <ul className="unstyled stack" style={{ gap: 6 }}>
+            {config.modelRoots.map((p, i) => (
+              <li key={p} className="row">
+                <span className="mono small" style={{ flex: 1 }}>
+                  {p}
+                </span>
+                {i === 0 ? <Badge tone="info">Runtime folder</Badge> : null}
+                <Button size="sm" variant="ghost" icon="trash" label={`Remove ${p}`} onClick={() => update((c) => ({ ...c, modelRoots: c.modelRoots.filter((x) => x !== p) }))} />
+              </li>
+            ))}
+          </ul>
           <div className="row">
-            <Input id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} spellCheck={false} onChange={(e) => setLibraryDir(e.target.value)} style={{ flex: 1 }} />
-            <Button variant="ghost" icon="x" disabled={library === "" && !config.modelLibraryDir} onClick={() => setLibraryDir("")}>
-              Use the default folder
+            <Input aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} spellCheck={false} onChange={(e) => setNext(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
+            <Button icon="plus" onClick={add}>
+              Add folder
             </Button>
           </div>
-        </Field>
-        {!libraryChecked.ok ? <Callout tone="warn">{libraryChecked.error.replace(/^modelLibraryDir: /, "The folder ")}.</Callout> : null}
-      </div>
-    </Card>
+          <Field
+            label="Model downloads folder"
+            htmlFor="model-library"
+            hint="Where Discover downloads, imported files and nexus get models go (for example A:\nexus-models). Empty: ~/.cache/nexus/models. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are."
+          >
+            <div className="row">
+              <Input id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} spellCheck={false} onChange={(e) => setLibraryDir(e.target.value)} style={{ flex: 1 }} />
+              <Button variant="ghost" icon="x" disabled={library === "" && !config.modelLibraryDir} onClick={() => setLibraryDir("")}>
+                Use the default folder
+              </Button>
+            </div>
+          </Field>
+          {!libraryChecked.ok ? <Callout tone="warn">{libraryChecked.error.replace(/^modelLibraryDir: /, "The folder ")}.</Callout> : null}
+        </div>
+      </Card>
+      <Card title="Discover › Sources" subtitle="Mirror settings for Hugging Face searches and downloads in Models › Discover. Applied as soon as you save (no restart needed).">
+        <div className="stack">
+          <Field
+            label="Hugging Face mirror"
+            htmlFor="hf-mirror"
+            hint="Optional https:// base URL for a public Hugging Face mirror (for example https://hf-mirror.com). Leave empty to use huggingface.co."
+          >
+            <div className="row">
+              <Input id="hf-mirror" value={mirror} placeholder="https://hf-mirror.com" maxLength={1024} spellCheck={false} onChange={(e) => setHfMirror(e.target.value)} style={{ flex: 1 }} />
+              <Button variant="ghost" icon="x" disabled={mirror === "" && !config.hfMirror} onClick={() => setHfMirror("")}>
+                Use huggingface.co
+              </Button>
+            </div>
+          </Field>
+          {!mirrorChecked.ok ? <Callout tone="warn">{mirrorChecked.error.replace(/^hfMirror: /, "The mirror URL ")}.</Callout> : null}
+          <SettingRow
+            title="Trust the mirror's hashes"
+            description="When off, file SHA-256 digests are still fetched from huggingface.co so a mirror cannot swap weights. Only turn on if huggingface.co itself is unreachable."
+          >
+            <Switch
+              label="Trust the mirror's hashes"
+              checked={Boolean(config.hfMirrorTrustHashes)}
+              onChange={(v) =>
+                update((c) => {
+                  if (v) return { ...c, hfMirrorTrustHashes: true };
+                  const { hfMirrorTrustHashes: _old, ...rest } = c;
+                  return rest;
+                })
+              }
+            />
+          </SettingRow>
+          {config.hfMirrorTrustHashes ? (
+            <Callout tone="warn">Warning: SHA-256 digests will be accepted from the mirror instead of huggingface.co. Only keep this on if you trust the mirror operator completely.</Callout>
+          ) : null}
+        </div>
+      </Card>
+    </div>
   );
 }
 
