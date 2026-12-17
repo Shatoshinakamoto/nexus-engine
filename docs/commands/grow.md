@@ -1,8 +1,8 @@
 # `nexus-runtime grow` and `nexus-runtime grow-scan`
 
-**Purpose.** `grow` writes a bigger GGUF model from smaller ones: depth up-scaling, FFN widening or MoE up-cycling.
-It can also add the result to a `.nxm` v2.1 composite. `grow-scan` lists which local models can grow together and how
-many experts reach a target size. Background and security: [`docs/features/model-growth.md`](../features/model-growth.md).
+**Purpose.** **Expand** [`grow`] writes a bigger GGUF model from smaller ones: depth up-scaling, FFN widening or MoE up-cycling.
+It can also **Bundle .nxm** [`--into`] the result into a `.nxm` v2.1 composite. `grow-scan` lists which local models can expand [grow] together and how
+many experts reach a target size. Background and security: [`docs/features/model-growth.md`](../features/model-growth.md) and [`docs/features/building-from-existing-models.md`](../features/building-from-existing-models.md).
 
 **Synopsis.**
 
