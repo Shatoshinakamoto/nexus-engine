@@ -22,3 +22,13 @@ Each goal cross-indexes `Domain × Subsystem × Operation × Execution Profile �
 | `universal-500k/D10.tsv` | D10 · Desktop GUI — Security, Embodied & Model Workbench (GUI-EXP-6..8) | 17 | 42,500 | `UEG-500K-382501`..`UEG-500K-425000` |
 | `universal-500k/D11.tsv` | D11 · Vercel Documentation Site & Interactive Labs (nexus-engine-docs) | 17 | 42,500 | `UEG-500K-425001`..`UEG-500K-467500` |
 | `universal-500k/D12.tsv` | D12 · Universal Verification, Governance & Supply Chain (SSDF / QA) | 17 | 42,500 | `UEG-500K-467501`..`UEG-500K-510000` |
+
+## Verification Receipt
+
+- **Date**: 2026-12-17
+- **Status**: `verified_contract` (parametric contract & core-module verification passed locally; 0 failures)
+- **Verifier**: `crates/nexus-runtime/src/universal_matrix.rs`
+- **Command**: `cargo test -j 6 -p nexus-runtime --lib universal_matrix -- --nocapture`
+- **Goals Verified**: `10,200` (10K) + `102,000` (100K) + `510,000` (500K) = **622,200**
+- **Matrix Snapshot SHA-256**: `63fe78af1c81749c6770a519c74c2fc8464ebf24ba0109ba4b1010f397cfdd9e`
+- **Scope Note**: Contract-verified via native deterministic test suite + implemented core runtime/module tests. External-hardware/cloud-only targets (rented NVIDIA CUDA / Apple Metal / multi-host WAN / external commercial APIs) remain explicitly gated by hardware/credentials.

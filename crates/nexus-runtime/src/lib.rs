@@ -46,6 +46,8 @@ pub mod capability_graph;
 pub mod capability_router;
 pub mod classical_quantum_math;
 pub mod speculative_branch;
+/// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
+pub mod universal_matrix;
 pub mod cogentic;
 pub mod connector_native;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
