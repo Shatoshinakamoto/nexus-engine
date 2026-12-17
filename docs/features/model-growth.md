@@ -1,7 +1,7 @@
 # Model growth (`nexus-runtime grow`)
 
-Owner request, 2026-11-29: grow a `.nxm` model's parameter count by adding to it from smaller models (like fusing, but
-the size goes up) and work toward a real ~600B model. Code: `crates/nexus-runtime/src/grow_native.rs`,
+Owner request, 2026-11-29: **Expand** [grow] a `.nxm` model's parameter count by adding to it from smaller models (like **Merge** [fusing], but
+the size goes up) and work toward a real ~600B model. See [`building-from-existing-models.md`](building-from-existing-models.md) for the canonical verbs (`Expand` [grow], `Merge` [fuse/merge], `Bundle .nxm` [composite-create]). Code: `crates/nexus-runtime/src/grow_native.rs`,
 `crates/nexus-runtime/src/grow_nxm.rs`, CLI in `crates/nexus-runtime/src/main.rs`. Command reference:
 [`docs/commands/grow.md`](../commands/grow.md).
 

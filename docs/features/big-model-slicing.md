@@ -2,7 +2,7 @@
 
 *Added 2026-11-29. Code: `crates/nexus-ollama/src/big_model.rs`. Commands:
 [`commands/nexus-ollama-big-model.md`](../commands/nexus-ollama-big-model.md). Real run on a 671B model:
-[`qa/real-run/w8-600b.md`](../qa/real-run/w8-600b.md).*
+[`qa/real-run/w8-600b.md`](../qa/real-run/w8-600b.md). Canonical model-building verbs: [`building-from-existing-models.md`](building-from-existing-models.md) (**Merge** [sliced fusing], **Bundle .nxm** [composite-create]).*
 
 ## 1. Overview
 
