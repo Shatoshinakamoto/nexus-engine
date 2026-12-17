@@ -1384,6 +1384,7 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/convert/",
     // SECURITY: the growth certificate lists mounted cell ids (CWE-200).
     "/v1/nexus/growth/certificate",
+    "/v1/nexus/self-train/",
     // SECURITY: the cell manifest of a carved model lists its cell digests and licences (CWE-200).
     "/v1/nexus/models/manifest",
     // SECURITY: spans, metrics and receipt-key stats describe this runtime's traffic (CWE-200).
@@ -1535,6 +1536,7 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/chimera/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
+    "/v1/nexus/self-train/",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
     // SECURITY: joining a model to network training changes what this machine receives and shares (CWE-306, NT-08).
@@ -2616,6 +2618,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/tasks", get(desktop_task_routes::handle_tasks_list))
         .route("/v1/nexus/tasks/slice-run", post(desktop_task_routes::handle_task_slice_run))
         .route("/v1/nexus/tasks/slice-fuse", post(desktop_task_routes::handle_task_slice_fuse))
+        .route("/v1/nexus/tasks/slice-merge", post(desktop_task_routes::handle_task_slice_fuse))
         .route("/v1/nexus/tasks/gpu-check", post(desktop_task_routes::handle_task_gpu_check))
         .route("/v1/nexus/gpu/adapters", get(desktop_task_routes::handle_gpu_adapters))
         // MDC-6: read-only device inventory (no device created, no kernel run).
@@ -2918,6 +2921,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
         .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
         .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
+        // MBT-6: canonical /v1/nexus/self-train/* aliases for /v1/nexus/growth/* (old routes kept).
+        .route("/v1/nexus/self-train/consolidate", post(crate::xiv_growth::handle_consolidate))
+        .route("/v1/nexus/self-train/schedules", get(crate::xiv_growth::handle_schedules))
+        .route("/v1/nexus/self-train/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
+        .route("/v1/nexus/self-train/respond", post(crate::xiv_growth::handle_respond))
+        .route("/v1/nexus/self-train/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
         .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
         .merge(
             Router::new()
@@ -2947,6 +2956,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/state/registers", post(crate::xiv_routes3::handle_registers))
         .route("/v1/nexus/slices/resize-inflight", post(crate::xiv_routes4::handle_resize_inflight))
         .route("/v1/nexus/growth/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
+        .route("/v1/nexus/self-train/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
         .route("/v1/nexus/contracts/grammar", post(crate::xiv_routes4::handle_grammar))
         .route("/v1/nexus/convert/export-legacy", post(crate::xiv_models::handle_export_legacy))
         // Grid endpoints 3 and 39 (2026-12-12): DRAM pinning of Micro-Cell clusters; attention -> O(1) SSM distillation.
@@ -2960,6 +2970,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/apoptosis", post(crate::xiv_growth::handle_apoptosis))
         .route("/v1/nexus/growth/bisect", post(crate::xiv_growth::handle_bisect))
         .route("/v1/nexus/growth/certificate", get(crate::xiv_growth::handle_certificate))
+        .route("/v1/nexus/self-train/mitosis", post(crate::xiv_growth::handle_mitosis))
+        .route("/v1/nexus/self-train/apoptosis", post(crate::xiv_growth::handle_apoptosis))
+        .route("/v1/nexus/self-train/bisect", post(crate::xiv_growth::handle_bisect))
+        .route("/v1/nexus/self-train/certificate", get(crate::xiv_growth::handle_certificate))
         // CAP-534 / CAP-535 / CAP-536.
         .route("/v1/nexus/harvest/teacher", post(crate::xiv_growth::handle_harvest))
         .route("/v1/nexus/convert/stream", post(crate::xiv_models::handle_convert_stream))
@@ -3007,6 +3021,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::xiv_growth::handle_unlearn),
         )
         .route(
+            "/v1/nexus/self-train/unlearn",
+            post(crate::xiv_growth::handle_unlearn),
+        )
+        .route(
             "/v1/nexus/grow/determined-size",
             post(handle_v1_nexus_grow_determined_size),
         )
@@ -3038,6 +3056,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
         .route(
             "/v1/nexus/growth/limits",
+            get(handle_v1_nexus_growth_limits_get).post(handle_v1_nexus_growth_limits_post),
+        )
+        .route(
+            "/v1/nexus/self-train/limits",
             get(handle_v1_nexus_growth_limits_get).post(handle_v1_nexus_growth_limits_post),
         )
         .route(
