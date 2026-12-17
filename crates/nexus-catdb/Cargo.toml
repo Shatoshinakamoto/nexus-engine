@@ -54,6 +54,8 @@ nexus-redact.workspace = true
 # NTI-106: ML-DSA-65 key + the shared hybrid envelope for lesson bundles and sealed archives (workspace crate;
 # aws-lc-rs =1.20.0 is already the workspace TLS provider, so no new crate enters the build).
 nexus-pq-sign.workspace = true
+# NTI-142: Kali pentest catalog, safe flags, and CWE patterns for the NXDB/CatDB security knowledge pack.
+nexus-codescan = { path = "../nexus-codescan" }
 
 [target.'cfg(windows)'.dependencies]
 # Owner-only ACL for the signing key on Windows (src/winacl.rs, CWE-732). Same =0.61.2 already in Cargo.lock
