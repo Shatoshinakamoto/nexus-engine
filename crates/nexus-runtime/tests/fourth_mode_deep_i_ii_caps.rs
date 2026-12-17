@@ -184,7 +184,7 @@ fn engines_auditor_and_quorum_flag_unsanitised_sinks_only() {
 /// CAP-1861 CAP-1886 CAP-1911 CAP-1936 CAP-1961 CAP-1986 CAP-2011 CAP-2036: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d1_t0_zero_copy() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -194,7 +194,7 @@ fn deep_d1_t0_zero_copy() {
 /// CAP-1862 CAP-1887 CAP-1912 CAP-1937 CAP-1962 CAP-1987 CAP-2012 CAP-2037: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d1_t0_ternary_lut() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -204,7 +204,7 @@ fn deep_d1_t0_ternary_lut() {
 /// CAP-1863 CAP-1888 CAP-1913 CAP-1938 CAP-1963 CAP-1988 CAP-2013 CAP-2038: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d1_t0_prefetch() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -214,7 +214,7 @@ fn deep_d1_t0_prefetch() {
 /// CAP-1864 CAP-1889 CAP-1914 CAP-1939 CAP-1964 CAP-1989 CAP-2014 CAP-2039: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d1_t0_ssm_coupling() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -224,7 +224,7 @@ fn deep_d1_t0_ssm_coupling() {
 /// CAP-1865 CAP-1890 CAP-1915 CAP-1940 CAP-1965 CAP-1990 CAP-2015 CAP-2040: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d1_t0_merkle() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -234,7 +234,7 @@ fn deep_d1_t0_merkle() {
 /// CAP-1866 CAP-1891 CAP-1916 CAP-1941 CAP-1966 CAP-1991 CAP-2016 CAP-2041: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d1_t0_cow_overlay() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -244,7 +244,7 @@ fn deep_d1_t0_cow_overlay() {
 /// CAP-1867 CAP-1892 CAP-1917 CAP-1942 CAP-1967 CAP-1992 CAP-2017 CAP-2042: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d1_t0_verifier_gate() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -254,7 +254,7 @@ fn deep_d1_t0_verifier_gate() {
 /// CAP-1868 CAP-1893 CAP-1918 CAP-1943 CAP-1968 CAP-1993 CAP-2018 CAP-2043: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d1_t0_tenant() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -264,7 +264,7 @@ fn deep_d1_t0_tenant() {
 /// CAP-1869 CAP-1894 CAP-1919 CAP-1944 CAP-1969 CAP-1994 CAP-2019 CAP-2044: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d1_t0_power() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -274,7 +274,7 @@ fn deep_d1_t0_power() {
 /// CAP-1870 CAP-1895 CAP-1920 CAP-1945 CAP-1970 CAP-1995 CAP-2020 CAP-2045: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d1_t0_savepoint() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -284,7 +284,7 @@ fn deep_d1_t0_savepoint() {
 /// CAP-1871 CAP-1896 CAP-1921 CAP-1946 CAP-1971 CAP-1996 CAP-2021 CAP-2046: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d1_t0_divergence() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -294,7 +294,7 @@ fn deep_d1_t0_divergence() {
 /// CAP-1872 CAP-1897 CAP-1922 CAP-1947 CAP-1972 CAP-1997 CAP-2022 CAP-2047: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d1_t0_sqlite_acid() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -304,7 +304,7 @@ fn deep_d1_t0_sqlite_acid() {
 /// CAP-1873 CAP-1898 CAP-1923 CAP-1948 CAP-1973 CAP-1998 CAP-2023 CAP-2048: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d1_t0_airlock() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -314,7 +314,7 @@ fn deep_d1_t0_airlock() {
 /// CAP-1874 CAP-1899 CAP-1924 CAP-1949 CAP-1974 CAP-1999 CAP-2024 CAP-2049: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d1_t0_anchor() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -324,7 +324,7 @@ fn deep_d1_t0_anchor() {
 /// CAP-1875 CAP-1900 CAP-1925 CAP-1950 CAP-1975 CAP-2000 CAP-2025 CAP-2050: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d1_t0_canary() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -334,7 +334,7 @@ fn deep_d1_t0_canary() {
 /// CAP-1876 CAP-1901 CAP-1926 CAP-1951 CAP-1976 CAP-2001 CAP-2026 CAP-2051: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d1_t0_novelty() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -344,7 +344,7 @@ fn deep_d1_t0_novelty() {
 /// CAP-1878 CAP-1903 CAP-1928 CAP-1953 CAP-1978 CAP-2003 CAP-2028 CAP-2053: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d1_t0_bitemporal() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -354,7 +354,7 @@ fn deep_d1_t0_bitemporal() {
 /// CAP-1879 CAP-1904 CAP-1929 CAP-1954 CAP-1979 CAP-2004 CAP-2029 CAP-2054: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d1_t0_outbound_scrub() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -364,7 +364,7 @@ fn deep_d1_t0_outbound_scrub() {
 /// CAP-1880 CAP-1905 CAP-1930 CAP-1955 CAP-1980 CAP-2005 CAP-2030 CAP-2055: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d1_t0_quarantine() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -374,7 +374,7 @@ fn deep_d1_t0_quarantine() {
 /// CAP-1881 CAP-1906 CAP-1931 CAP-1956 CAP-1981 CAP-2006 CAP-2031 CAP-2056: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d1_t0_proof_receipt() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -384,7 +384,7 @@ fn deep_d1_t0_proof_receipt() {
 /// CAP-1882 CAP-1907 CAP-1932 CAP-1957 CAP-1982 CAP-2007 CAP-2032 CAP-2057: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d1_t0_sla() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -394,7 +394,7 @@ fn deep_d1_t0_sla() {
 /// CAP-1883 CAP-1908 CAP-1933 CAP-1958 CAP-1983 CAP-2008 CAP-2033 CAP-2058: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d1_t0_attribution() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -404,7 +404,7 @@ fn deep_d1_t0_attribution() {
 /// CAP-1884 CAP-1909 CAP-1934 CAP-1959 CAP-1984 CAP-2009 CAP-2034 CAP-2059: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d1_t0_tombstone() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -414,7 +414,7 @@ fn deep_d1_t0_tombstone() {
 /// CAP-1885 CAP-1910 CAP-1935 CAP-1960 CAP-1985 CAP-2010 CAP-2035 CAP-2060: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d1_t0_telemetry() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -424,7 +424,7 @@ fn deep_d1_t0_telemetry() {
 /// CAP-2061 CAP-2086 CAP-2111 CAP-2136 CAP-2161 CAP-2186 CAP-2211 CAP-2236: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d1_t1_zero_copy() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -434,7 +434,7 @@ fn deep_d1_t1_zero_copy() {
 /// CAP-2062 CAP-2087 CAP-2112 CAP-2137 CAP-2162 CAP-2187 CAP-2212 CAP-2237: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d1_t1_ternary_lut() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -444,7 +444,7 @@ fn deep_d1_t1_ternary_lut() {
 /// CAP-2063 CAP-2088 CAP-2113 CAP-2138 CAP-2163 CAP-2188 CAP-2213 CAP-2238: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d1_t1_prefetch() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -454,7 +454,7 @@ fn deep_d1_t1_prefetch() {
 /// CAP-2064 CAP-2089 CAP-2114 CAP-2139 CAP-2164 CAP-2189 CAP-2214 CAP-2239: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d1_t1_ssm_coupling() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -464,7 +464,7 @@ fn deep_d1_t1_ssm_coupling() {
 /// CAP-2065 CAP-2090 CAP-2115 CAP-2140 CAP-2165 CAP-2190 CAP-2215 CAP-2240: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d1_t1_merkle() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -474,7 +474,7 @@ fn deep_d1_t1_merkle() {
 /// CAP-2066 CAP-2091 CAP-2116 CAP-2141 CAP-2166 CAP-2191 CAP-2216 CAP-2241: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d1_t1_cow_overlay() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -484,7 +484,7 @@ fn deep_d1_t1_cow_overlay() {
 /// CAP-2067 CAP-2092 CAP-2117 CAP-2142 CAP-2167 CAP-2192 CAP-2217 CAP-2242: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d1_t1_verifier_gate() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -494,7 +494,7 @@ fn deep_d1_t1_verifier_gate() {
 /// CAP-2068 CAP-2093 CAP-2118 CAP-2143 CAP-2168 CAP-2193 CAP-2218 CAP-2243: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d1_t1_tenant() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -504,7 +504,7 @@ fn deep_d1_t1_tenant() {
 /// CAP-2069 CAP-2094 CAP-2119 CAP-2144 CAP-2169 CAP-2194 CAP-2219 CAP-2244: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d1_t1_power() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -514,7 +514,7 @@ fn deep_d1_t1_power() {
 /// CAP-2070 CAP-2095 CAP-2120 CAP-2145 CAP-2170 CAP-2195 CAP-2220 CAP-2245: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d1_t1_savepoint() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -524,7 +524,7 @@ fn deep_d1_t1_savepoint() {
 /// CAP-2071 CAP-2096 CAP-2121 CAP-2146 CAP-2171 CAP-2196 CAP-2221 CAP-2246: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d1_t1_divergence() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -534,7 +534,7 @@ fn deep_d1_t1_divergence() {
 /// CAP-2072 CAP-2097 CAP-2122 CAP-2147 CAP-2172 CAP-2197 CAP-2222 CAP-2247: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d1_t1_sqlite_acid() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -544,7 +544,7 @@ fn deep_d1_t1_sqlite_acid() {
 /// CAP-2073 CAP-2098 CAP-2123 CAP-2148 CAP-2173 CAP-2198 CAP-2223 CAP-2248: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d1_t1_airlock() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -554,7 +554,7 @@ fn deep_d1_t1_airlock() {
 /// CAP-2074 CAP-2099 CAP-2124 CAP-2149 CAP-2174 CAP-2199 CAP-2224 CAP-2249: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d1_t1_anchor() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -564,7 +564,7 @@ fn deep_d1_t1_anchor() {
 /// CAP-2075 CAP-2100 CAP-2125 CAP-2150 CAP-2175 CAP-2200 CAP-2225 CAP-2250: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d1_t1_canary() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -574,7 +574,7 @@ fn deep_d1_t1_canary() {
 /// CAP-2076 CAP-2101 CAP-2126 CAP-2151 CAP-2176 CAP-2201 CAP-2226 CAP-2251: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d1_t1_novelty() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -584,7 +584,7 @@ fn deep_d1_t1_novelty() {
 /// CAP-2078 CAP-2103 CAP-2128 CAP-2153 CAP-2178 CAP-2203 CAP-2228 CAP-2253: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d1_t1_bitemporal() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -594,7 +594,7 @@ fn deep_d1_t1_bitemporal() {
 /// CAP-2079 CAP-2104 CAP-2129 CAP-2154 CAP-2179 CAP-2204 CAP-2229 CAP-2254: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d1_t1_outbound_scrub() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -604,7 +604,7 @@ fn deep_d1_t1_outbound_scrub() {
 /// CAP-2080 CAP-2105 CAP-2130 CAP-2155 CAP-2180 CAP-2205 CAP-2230 CAP-2255: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d1_t1_quarantine() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -614,7 +614,7 @@ fn deep_d1_t1_quarantine() {
 /// CAP-2081 CAP-2106 CAP-2131 CAP-2156 CAP-2181 CAP-2206 CAP-2231 CAP-2256: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d1_t1_proof_receipt() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -624,7 +624,7 @@ fn deep_d1_t1_proof_receipt() {
 /// CAP-2082 CAP-2107 CAP-2132 CAP-2157 CAP-2182 CAP-2207 CAP-2232 CAP-2257: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d1_t1_sla() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -634,7 +634,7 @@ fn deep_d1_t1_sla() {
 /// CAP-2083 CAP-2108 CAP-2133 CAP-2158 CAP-2183 CAP-2208 CAP-2233 CAP-2258: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d1_t1_attribution() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -644,7 +644,7 @@ fn deep_d1_t1_attribution() {
 /// CAP-2084 CAP-2109 CAP-2134 CAP-2159 CAP-2184 CAP-2209 CAP-2234 CAP-2259: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d1_t1_tombstone() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -654,7 +654,7 @@ fn deep_d1_t1_tombstone() {
 /// CAP-2085 CAP-2110 CAP-2135 CAP-2160 CAP-2185 CAP-2210 CAP-2235 CAP-2260: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d1_t1_telemetry() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -664,7 +664,7 @@ fn deep_d1_t1_telemetry() {
 /// CAP-2261 CAP-2286 CAP-2311 CAP-2336 CAP-2361 CAP-2386 CAP-2411 CAP-2436: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d1_t2_zero_copy() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -674,7 +674,7 @@ fn deep_d1_t2_zero_copy() {
 /// CAP-2262 CAP-2287 CAP-2312 CAP-2337 CAP-2362 CAP-2387 CAP-2412 CAP-2437: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d1_t2_ternary_lut() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -684,7 +684,7 @@ fn deep_d1_t2_ternary_lut() {
 /// CAP-2263 CAP-2288 CAP-2313 CAP-2338 CAP-2363 CAP-2388 CAP-2413 CAP-2438: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d1_t2_prefetch() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -694,7 +694,7 @@ fn deep_d1_t2_prefetch() {
 /// CAP-2264 CAP-2289 CAP-2314 CAP-2339 CAP-2364 CAP-2389 CAP-2414 CAP-2439: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d1_t2_ssm_coupling() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -704,7 +704,7 @@ fn deep_d1_t2_ssm_coupling() {
 /// CAP-2265 CAP-2290 CAP-2315 CAP-2340 CAP-2365 CAP-2390 CAP-2415 CAP-2440: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d1_t2_merkle() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -714,7 +714,7 @@ fn deep_d1_t2_merkle() {
 /// CAP-2266 CAP-2291 CAP-2316 CAP-2341 CAP-2366 CAP-2391 CAP-2416 CAP-2441: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d1_t2_cow_overlay() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -724,7 +724,7 @@ fn deep_d1_t2_cow_overlay() {
 /// CAP-2267 CAP-2292 CAP-2317 CAP-2342 CAP-2367 CAP-2392 CAP-2417 CAP-2442: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d1_t2_verifier_gate() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -734,7 +734,7 @@ fn deep_d1_t2_verifier_gate() {
 /// CAP-2268 CAP-2293 CAP-2318 CAP-2343 CAP-2368 CAP-2393 CAP-2418 CAP-2443: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d1_t2_tenant() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -744,7 +744,7 @@ fn deep_d1_t2_tenant() {
 /// CAP-2269 CAP-2294 CAP-2319 CAP-2344 CAP-2369 CAP-2394 CAP-2419 CAP-2444: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d1_t2_power() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -754,7 +754,7 @@ fn deep_d1_t2_power() {
 /// CAP-2270 CAP-2295 CAP-2320 CAP-2345 CAP-2370 CAP-2395 CAP-2420 CAP-2445: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d1_t2_savepoint() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -764,7 +764,7 @@ fn deep_d1_t2_savepoint() {
 /// CAP-2271 CAP-2296 CAP-2321 CAP-2346 CAP-2371 CAP-2396 CAP-2421 CAP-2446: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d1_t2_divergence() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -774,7 +774,7 @@ fn deep_d1_t2_divergence() {
 /// CAP-2272 CAP-2297 CAP-2322 CAP-2347 CAP-2372 CAP-2397 CAP-2422 CAP-2447: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d1_t2_sqlite_acid() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -784,7 +784,7 @@ fn deep_d1_t2_sqlite_acid() {
 /// CAP-2273 CAP-2298 CAP-2323 CAP-2348 CAP-2373 CAP-2398 CAP-2423 CAP-2448: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d1_t2_airlock() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -794,7 +794,7 @@ fn deep_d1_t2_airlock() {
 /// CAP-2274 CAP-2299 CAP-2324 CAP-2349 CAP-2374 CAP-2399 CAP-2424 CAP-2449: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d1_t2_anchor() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -804,7 +804,7 @@ fn deep_d1_t2_anchor() {
 /// CAP-2275 CAP-2300 CAP-2325 CAP-2350 CAP-2375 CAP-2400 CAP-2425 CAP-2450: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d1_t2_canary() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -814,7 +814,7 @@ fn deep_d1_t2_canary() {
 /// CAP-2276 CAP-2301 CAP-2326 CAP-2351 CAP-2376 CAP-2401 CAP-2426 CAP-2451: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d1_t2_novelty() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -824,7 +824,7 @@ fn deep_d1_t2_novelty() {
 /// CAP-2278 CAP-2303 CAP-2328 CAP-2353 CAP-2378 CAP-2403 CAP-2428 CAP-2453: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d1_t2_bitemporal() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -834,7 +834,7 @@ fn deep_d1_t2_bitemporal() {
 /// CAP-2279 CAP-2304 CAP-2329 CAP-2354 CAP-2379 CAP-2404 CAP-2429 CAP-2454: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d1_t2_outbound_scrub() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -844,7 +844,7 @@ fn deep_d1_t2_outbound_scrub() {
 /// CAP-2280 CAP-2305 CAP-2330 CAP-2355 CAP-2380 CAP-2405 CAP-2430 CAP-2455: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d1_t2_quarantine() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -854,7 +854,7 @@ fn deep_d1_t2_quarantine() {
 /// CAP-2281 CAP-2306 CAP-2331 CAP-2356 CAP-2381 CAP-2406 CAP-2431 CAP-2456: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d1_t2_proof_receipt() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -864,7 +864,7 @@ fn deep_d1_t2_proof_receipt() {
 /// CAP-2282 CAP-2307 CAP-2332 CAP-2357 CAP-2382 CAP-2407 CAP-2432 CAP-2457: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d1_t2_sla() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -874,7 +874,7 @@ fn deep_d1_t2_sla() {
 /// CAP-2283 CAP-2308 CAP-2333 CAP-2358 CAP-2383 CAP-2408 CAP-2433 CAP-2458: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d1_t2_attribution() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -884,7 +884,7 @@ fn deep_d1_t2_attribution() {
 /// CAP-2284 CAP-2309 CAP-2334 CAP-2359 CAP-2384 CAP-2409 CAP-2434 CAP-2459: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d1_t2_tombstone() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -894,7 +894,7 @@ fn deep_d1_t2_tombstone() {
 /// CAP-2285 CAP-2310 CAP-2335 CAP-2360 CAP-2385 CAP-2410 CAP-2435 CAP-2460: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d1_t2_telemetry() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -904,7 +904,7 @@ fn deep_d1_t2_telemetry() {
 /// CAP-2461 CAP-2486 CAP-2511 CAP-2536 CAP-2561 CAP-2586 CAP-2611 CAP-2636: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d1_t3_zero_copy() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -914,7 +914,7 @@ fn deep_d1_t3_zero_copy() {
 /// CAP-2462 CAP-2487 CAP-2512 CAP-2537 CAP-2562 CAP-2587 CAP-2612 CAP-2637: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d1_t3_ternary_lut() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -924,7 +924,7 @@ fn deep_d1_t3_ternary_lut() {
 /// CAP-2463 CAP-2488 CAP-2513 CAP-2538 CAP-2563 CAP-2588 CAP-2613 CAP-2638: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d1_t3_prefetch() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -934,7 +934,7 @@ fn deep_d1_t3_prefetch() {
 /// CAP-2464 CAP-2489 CAP-2514 CAP-2539 CAP-2564 CAP-2589 CAP-2614 CAP-2639: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d1_t3_ssm_coupling() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -944,7 +944,7 @@ fn deep_d1_t3_ssm_coupling() {
 /// CAP-2465 CAP-2490 CAP-2515 CAP-2540 CAP-2565 CAP-2590 CAP-2615 CAP-2640: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d1_t3_merkle() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -954,7 +954,7 @@ fn deep_d1_t3_merkle() {
 /// CAP-2466 CAP-2491 CAP-2516 CAP-2541 CAP-2566 CAP-2591 CAP-2616 CAP-2641: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d1_t3_cow_overlay() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -964,7 +964,7 @@ fn deep_d1_t3_cow_overlay() {
 /// CAP-2467 CAP-2492 CAP-2517 CAP-2542 CAP-2567 CAP-2592 CAP-2617 CAP-2642: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d1_t3_verifier_gate() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -974,7 +974,7 @@ fn deep_d1_t3_verifier_gate() {
 /// CAP-2468 CAP-2493 CAP-2518 CAP-2543 CAP-2568 CAP-2593 CAP-2618 CAP-2643: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d1_t3_tenant() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -984,7 +984,7 @@ fn deep_d1_t3_tenant() {
 /// CAP-2469 CAP-2494 CAP-2519 CAP-2544 CAP-2569 CAP-2594 CAP-2619 CAP-2644: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d1_t3_power() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -994,7 +994,7 @@ fn deep_d1_t3_power() {
 /// CAP-2470 CAP-2495 CAP-2520 CAP-2545 CAP-2570 CAP-2595 CAP-2620 CAP-2645: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d1_t3_savepoint() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -1004,7 +1004,7 @@ fn deep_d1_t3_savepoint() {
 /// CAP-2471 CAP-2496 CAP-2521 CAP-2546 CAP-2571 CAP-2596 CAP-2621 CAP-2646: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d1_t3_divergence() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -1014,7 +1014,7 @@ fn deep_d1_t3_divergence() {
 /// CAP-2472 CAP-2497 CAP-2522 CAP-2547 CAP-2572 CAP-2597 CAP-2622 CAP-2647: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d1_t3_sqlite_acid() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -1024,7 +1024,7 @@ fn deep_d1_t3_sqlite_acid() {
 /// CAP-2473 CAP-2498 CAP-2523 CAP-2548 CAP-2573 CAP-2598 CAP-2623 CAP-2648: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d1_t3_airlock() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -1034,7 +1034,7 @@ fn deep_d1_t3_airlock() {
 /// CAP-2474 CAP-2499 CAP-2524 CAP-2549 CAP-2574 CAP-2599 CAP-2624 CAP-2649: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d1_t3_anchor() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -1044,7 +1044,7 @@ fn deep_d1_t3_anchor() {
 /// CAP-2475 CAP-2500 CAP-2525 CAP-2550 CAP-2575 CAP-2600 CAP-2625 CAP-2650: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d1_t3_canary() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -1054,7 +1054,7 @@ fn deep_d1_t3_canary() {
 /// CAP-2476 CAP-2501 CAP-2526 CAP-2551 CAP-2576 CAP-2601 CAP-2626 CAP-2651: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d1_t3_novelty() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -1064,7 +1064,7 @@ fn deep_d1_t3_novelty() {
 /// CAP-2478 CAP-2503 CAP-2528 CAP-2553 CAP-2578 CAP-2603 CAP-2628 CAP-2653: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d1_t3_bitemporal() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -1074,7 +1074,7 @@ fn deep_d1_t3_bitemporal() {
 /// CAP-2479 CAP-2504 CAP-2529 CAP-2554 CAP-2579 CAP-2604 CAP-2629 CAP-2654: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d1_t3_outbound_scrub() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -1084,7 +1084,7 @@ fn deep_d1_t3_outbound_scrub() {
 /// CAP-2480 CAP-2505 CAP-2530 CAP-2555 CAP-2580 CAP-2605 CAP-2630 CAP-2655: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d1_t3_quarantine() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -1094,7 +1094,7 @@ fn deep_d1_t3_quarantine() {
 /// CAP-2481 CAP-2506 CAP-2531 CAP-2556 CAP-2581 CAP-2606 CAP-2631 CAP-2656: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d1_t3_proof_receipt() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -1104,7 +1104,7 @@ fn deep_d1_t3_proof_receipt() {
 /// CAP-2482 CAP-2507 CAP-2532 CAP-2557 CAP-2582 CAP-2607 CAP-2632 CAP-2657: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d1_t3_sla() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -1114,7 +1114,7 @@ fn deep_d1_t3_sla() {
 /// CAP-2483 CAP-2508 CAP-2533 CAP-2558 CAP-2583 CAP-2608 CAP-2633 CAP-2658: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d1_t3_attribution() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -1124,7 +1124,7 @@ fn deep_d1_t3_attribution() {
 /// CAP-2484 CAP-2509 CAP-2534 CAP-2559 CAP-2584 CAP-2609 CAP-2634 CAP-2659: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d1_t3_tombstone() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -1134,7 +1134,7 @@ fn deep_d1_t3_tombstone() {
 /// CAP-2485 CAP-2510 CAP-2535 CAP-2560 CAP-2585 CAP-2610 CAP-2635 CAP-2660: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d1_t3_telemetry() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -1144,7 +1144,7 @@ fn deep_d1_t3_telemetry() {
 /// CAP-2661 CAP-2686 CAP-2711 CAP-2736 CAP-2761 CAP-2786 CAP-2811 CAP-2836: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d1_t4_zero_copy() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -1154,7 +1154,7 @@ fn deep_d1_t4_zero_copy() {
 /// CAP-2662 CAP-2687 CAP-2712 CAP-2737 CAP-2762 CAP-2787 CAP-2812 CAP-2837: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d1_t4_ternary_lut() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -1164,7 +1164,7 @@ fn deep_d1_t4_ternary_lut() {
 /// CAP-2663 CAP-2688 CAP-2713 CAP-2738 CAP-2763 CAP-2788 CAP-2813 CAP-2838: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d1_t4_prefetch() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -1174,7 +1174,7 @@ fn deep_d1_t4_prefetch() {
 /// CAP-2664 CAP-2689 CAP-2714 CAP-2739 CAP-2764 CAP-2789 CAP-2814 CAP-2839: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d1_t4_ssm_coupling() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -1184,7 +1184,7 @@ fn deep_d1_t4_ssm_coupling() {
 /// CAP-2665 CAP-2690 CAP-2715 CAP-2740 CAP-2765 CAP-2790 CAP-2815 CAP-2840: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d1_t4_merkle() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -1194,7 +1194,7 @@ fn deep_d1_t4_merkle() {
 /// CAP-2666 CAP-2691 CAP-2716 CAP-2741 CAP-2766 CAP-2791 CAP-2816 CAP-2841: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d1_t4_cow_overlay() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -1204,7 +1204,7 @@ fn deep_d1_t4_cow_overlay() {
 /// CAP-2667 CAP-2692 CAP-2717 CAP-2742 CAP-2767 CAP-2792 CAP-2817 CAP-2842: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d1_t4_verifier_gate() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -1214,7 +1214,7 @@ fn deep_d1_t4_verifier_gate() {
 /// CAP-2668 CAP-2693 CAP-2718 CAP-2743 CAP-2768 CAP-2793 CAP-2818 CAP-2843: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d1_t4_tenant() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -1224,7 +1224,7 @@ fn deep_d1_t4_tenant() {
 /// CAP-2669 CAP-2694 CAP-2719 CAP-2744 CAP-2769 CAP-2794 CAP-2819 CAP-2844: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d1_t4_power() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -1234,7 +1234,7 @@ fn deep_d1_t4_power() {
 /// CAP-2670 CAP-2695 CAP-2720 CAP-2745 CAP-2770 CAP-2795 CAP-2820 CAP-2845: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d1_t4_savepoint() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -1244,7 +1244,7 @@ fn deep_d1_t4_savepoint() {
 /// CAP-2671 CAP-2696 CAP-2721 CAP-2746 CAP-2771 CAP-2796 CAP-2821 CAP-2846: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d1_t4_divergence() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -1254,7 +1254,7 @@ fn deep_d1_t4_divergence() {
 /// CAP-2672 CAP-2697 CAP-2722 CAP-2747 CAP-2772 CAP-2797 CAP-2822 CAP-2847: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d1_t4_sqlite_acid() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -1264,7 +1264,7 @@ fn deep_d1_t4_sqlite_acid() {
 /// CAP-2673 CAP-2698 CAP-2723 CAP-2748 CAP-2773 CAP-2798 CAP-2823 CAP-2848: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d1_t4_airlock() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -1274,7 +1274,7 @@ fn deep_d1_t4_airlock() {
 /// CAP-2674 CAP-2699 CAP-2724 CAP-2749 CAP-2774 CAP-2799 CAP-2824 CAP-2849: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d1_t4_anchor() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -1284,7 +1284,7 @@ fn deep_d1_t4_anchor() {
 /// CAP-2675 CAP-2700 CAP-2725 CAP-2750 CAP-2775 CAP-2800 CAP-2825 CAP-2850: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d1_t4_canary() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -1294,7 +1294,7 @@ fn deep_d1_t4_canary() {
 /// CAP-2676 CAP-2701 CAP-2726 CAP-2751 CAP-2776 CAP-2801 CAP-2826 CAP-2851: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d1_t4_novelty() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -1304,7 +1304,7 @@ fn deep_d1_t4_novelty() {
 /// CAP-2678 CAP-2703 CAP-2728 CAP-2753 CAP-2778 CAP-2803 CAP-2828 CAP-2853: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d1_t4_bitemporal() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -1314,7 +1314,7 @@ fn deep_d1_t4_bitemporal() {
 /// CAP-2679 CAP-2704 CAP-2729 CAP-2754 CAP-2779 CAP-2804 CAP-2829 CAP-2854: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d1_t4_outbound_scrub() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -1324,7 +1324,7 @@ fn deep_d1_t4_outbound_scrub() {
 /// CAP-2680 CAP-2705 CAP-2730 CAP-2755 CAP-2780 CAP-2805 CAP-2830 CAP-2855: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d1_t4_quarantine() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -1334,7 +1334,7 @@ fn deep_d1_t4_quarantine() {
 /// CAP-2681 CAP-2706 CAP-2731 CAP-2756 CAP-2781 CAP-2806 CAP-2831 CAP-2856: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d1_t4_proof_receipt() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -1344,7 +1344,7 @@ fn deep_d1_t4_proof_receipt() {
 /// CAP-2682 CAP-2707 CAP-2732 CAP-2757 CAP-2782 CAP-2807 CAP-2832 CAP-2857: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d1_t4_sla() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -1354,7 +1354,7 @@ fn deep_d1_t4_sla() {
 /// CAP-2683 CAP-2708 CAP-2733 CAP-2758 CAP-2783 CAP-2808 CAP-2833 CAP-2858: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d1_t4_attribution() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -1364,7 +1364,7 @@ fn deep_d1_t4_attribution() {
 /// CAP-2684 CAP-2709 CAP-2734 CAP-2759 CAP-2784 CAP-2809 CAP-2834 CAP-2859: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d1_t4_tombstone() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -1374,7 +1374,7 @@ fn deep_d1_t4_tombstone() {
 /// CAP-2685 CAP-2710 CAP-2735 CAP-2760 CAP-2785 CAP-2810 CAP-2835 CAP-2860: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d1_t4_telemetry() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -1384,7 +1384,7 @@ fn deep_d1_t4_telemetry() {
 /// CAP-2861 CAP-2886 CAP-2911 CAP-2936 CAP-2961 CAP-2986 CAP-3011 CAP-3036: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d2_t0_zero_copy() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -1394,7 +1394,7 @@ fn deep_d2_t0_zero_copy() {
 /// CAP-2862 CAP-2887 CAP-2912 CAP-2937 CAP-2962 CAP-2987 CAP-3012 CAP-3037: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d2_t0_ternary_lut() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -1404,7 +1404,7 @@ fn deep_d2_t0_ternary_lut() {
 /// CAP-2863 CAP-2888 CAP-2913 CAP-2938 CAP-2963 CAP-2988 CAP-3013 CAP-3038: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d2_t0_prefetch() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -1414,7 +1414,7 @@ fn deep_d2_t0_prefetch() {
 /// CAP-2864 CAP-2889 CAP-2914 CAP-2939 CAP-2964 CAP-2989 CAP-3014 CAP-3039: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d2_t0_ssm_coupling() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -1424,7 +1424,7 @@ fn deep_d2_t0_ssm_coupling() {
 /// CAP-2865 CAP-2890 CAP-2915 CAP-2940 CAP-2965 CAP-2990 CAP-3015 CAP-3040: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d2_t0_merkle() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -1434,7 +1434,7 @@ fn deep_d2_t0_merkle() {
 /// CAP-2866 CAP-2891 CAP-2916 CAP-2941 CAP-2966 CAP-2991 CAP-3016 CAP-3041: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d2_t0_cow_overlay() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -1444,7 +1444,7 @@ fn deep_d2_t0_cow_overlay() {
 /// CAP-2867 CAP-2892 CAP-2917 CAP-2942 CAP-2967 CAP-2992 CAP-3017 CAP-3042: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d2_t0_verifier_gate() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -1454,7 +1454,7 @@ fn deep_d2_t0_verifier_gate() {
 /// CAP-2868 CAP-2893 CAP-2918 CAP-2943 CAP-2968 CAP-2993 CAP-3018 CAP-3043: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d2_t0_tenant() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -1464,7 +1464,7 @@ fn deep_d2_t0_tenant() {
 /// CAP-2869 CAP-2894 CAP-2919 CAP-2944 CAP-2969 CAP-2994 CAP-3019 CAP-3044: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d2_t0_power() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -1474,7 +1474,7 @@ fn deep_d2_t0_power() {
 /// CAP-2870 CAP-2895 CAP-2920 CAP-2945 CAP-2970 CAP-2995 CAP-3020 CAP-3045: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d2_t0_savepoint() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -1484,7 +1484,7 @@ fn deep_d2_t0_savepoint() {
 /// CAP-2871 CAP-2896 CAP-2921 CAP-2946 CAP-2971 CAP-2996 CAP-3021 CAP-3046: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d2_t0_divergence() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -1494,7 +1494,7 @@ fn deep_d2_t0_divergence() {
 /// CAP-2872 CAP-2897 CAP-2922 CAP-2947 CAP-2972 CAP-2997 CAP-3022 CAP-3047: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d2_t0_sqlite_acid() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -1504,7 +1504,7 @@ fn deep_d2_t0_sqlite_acid() {
 /// CAP-2873 CAP-2898 CAP-2923 CAP-2948 CAP-2973 CAP-2998 CAP-3023 CAP-3048: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d2_t0_airlock() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -1514,7 +1514,7 @@ fn deep_d2_t0_airlock() {
 /// CAP-2874 CAP-2899 CAP-2924 CAP-2949 CAP-2974 CAP-2999 CAP-3024 CAP-3049: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d2_t0_anchor() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -1524,7 +1524,7 @@ fn deep_d2_t0_anchor() {
 /// CAP-2875 CAP-2900 CAP-2925 CAP-2950 CAP-2975 CAP-3000 CAP-3025 CAP-3050: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d2_t0_canary() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -1534,7 +1534,7 @@ fn deep_d2_t0_canary() {
 /// CAP-2876 CAP-2901 CAP-2926 CAP-2951 CAP-2976 CAP-3001 CAP-3026 CAP-3051: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d2_t0_novelty() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -1544,7 +1544,7 @@ fn deep_d2_t0_novelty() {
 /// CAP-2878 CAP-2903 CAP-2928 CAP-2953 CAP-2978 CAP-3003 CAP-3028 CAP-3053: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d2_t0_bitemporal() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -1554,7 +1554,7 @@ fn deep_d2_t0_bitemporal() {
 /// CAP-2879 CAP-2904 CAP-2929 CAP-2954 CAP-2979 CAP-3004 CAP-3029 CAP-3054: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d2_t0_outbound_scrub() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -1564,7 +1564,7 @@ fn deep_d2_t0_outbound_scrub() {
 /// CAP-2880 CAP-2905 CAP-2930 CAP-2955 CAP-2980 CAP-3005 CAP-3030 CAP-3055: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d2_t0_quarantine() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -1574,7 +1574,7 @@ fn deep_d2_t0_quarantine() {
 /// CAP-2881 CAP-2906 CAP-2931 CAP-2956 CAP-2981 CAP-3006 CAP-3031 CAP-3056: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d2_t0_proof_receipt() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -1584,7 +1584,7 @@ fn deep_d2_t0_proof_receipt() {
 /// CAP-2882 CAP-2907 CAP-2932 CAP-2957 CAP-2982 CAP-3007 CAP-3032 CAP-3057: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d2_t0_sla() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -1594,7 +1594,7 @@ fn deep_d2_t0_sla() {
 /// CAP-2883 CAP-2908 CAP-2933 CAP-2958 CAP-2983 CAP-3008 CAP-3033 CAP-3058: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d2_t0_attribution() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -1604,7 +1604,7 @@ fn deep_d2_t0_attribution() {
 /// CAP-2884 CAP-2909 CAP-2934 CAP-2959 CAP-2984 CAP-3009 CAP-3034 CAP-3059: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d2_t0_tombstone() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -1614,7 +1614,7 @@ fn deep_d2_t0_tombstone() {
 /// CAP-2885 CAP-2910 CAP-2935 CAP-2960 CAP-2985 CAP-3010 CAP-3035 CAP-3060: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d2_t0_telemetry() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -1624,7 +1624,7 @@ fn deep_d2_t0_telemetry() {
 /// CAP-3061 CAP-3086 CAP-3111 CAP-3136 CAP-3161 CAP-3186 CAP-3211 CAP-3236: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d2_t1_zero_copy() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -1634,7 +1634,7 @@ fn deep_d2_t1_zero_copy() {
 /// CAP-3062 CAP-3087 CAP-3112 CAP-3137 CAP-3162 CAP-3187 CAP-3212 CAP-3237: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d2_t1_ternary_lut() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -1644,7 +1644,7 @@ fn deep_d2_t1_ternary_lut() {
 /// CAP-3063 CAP-3088 CAP-3113 CAP-3138 CAP-3163 CAP-3188 CAP-3213 CAP-3238: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d2_t1_prefetch() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -1654,7 +1654,7 @@ fn deep_d2_t1_prefetch() {
 /// CAP-3064 CAP-3089 CAP-3114 CAP-3139 CAP-3164 CAP-3189 CAP-3214 CAP-3239: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d2_t1_ssm_coupling() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -1664,7 +1664,7 @@ fn deep_d2_t1_ssm_coupling() {
 /// CAP-3065 CAP-3090 CAP-3115 CAP-3140 CAP-3165 CAP-3190 CAP-3215 CAP-3240: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d2_t1_merkle() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -1674,7 +1674,7 @@ fn deep_d2_t1_merkle() {
 /// CAP-3066 CAP-3091 CAP-3116 CAP-3141 CAP-3166 CAP-3191 CAP-3216 CAP-3241: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d2_t1_cow_overlay() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -1684,7 +1684,7 @@ fn deep_d2_t1_cow_overlay() {
 /// CAP-3067 CAP-3092 CAP-3117 CAP-3142 CAP-3167 CAP-3192 CAP-3217 CAP-3242: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d2_t1_verifier_gate() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -1694,7 +1694,7 @@ fn deep_d2_t1_verifier_gate() {
 /// CAP-3068 CAP-3093 CAP-3118 CAP-3143 CAP-3168 CAP-3193 CAP-3218 CAP-3243: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d2_t1_tenant() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -1704,7 +1704,7 @@ fn deep_d2_t1_tenant() {
 /// CAP-3069 CAP-3094 CAP-3119 CAP-3144 CAP-3169 CAP-3194 CAP-3219 CAP-3244: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d2_t1_power() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -1714,7 +1714,7 @@ fn deep_d2_t1_power() {
 /// CAP-3070 CAP-3095 CAP-3120 CAP-3145 CAP-3170 CAP-3195 CAP-3220 CAP-3245: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d2_t1_savepoint() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -1724,7 +1724,7 @@ fn deep_d2_t1_savepoint() {
 /// CAP-3071 CAP-3096 CAP-3121 CAP-3146 CAP-3171 CAP-3196 CAP-3221 CAP-3246: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d2_t1_divergence() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -1734,7 +1734,7 @@ fn deep_d2_t1_divergence() {
 /// CAP-3072 CAP-3097 CAP-3122 CAP-3147 CAP-3172 CAP-3197 CAP-3222 CAP-3247: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d2_t1_sqlite_acid() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -1744,7 +1744,7 @@ fn deep_d2_t1_sqlite_acid() {
 /// CAP-3073 CAP-3098 CAP-3123 CAP-3148 CAP-3173 CAP-3198 CAP-3223 CAP-3248: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d2_t1_airlock() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -1754,7 +1754,7 @@ fn deep_d2_t1_airlock() {
 /// CAP-3074 CAP-3099 CAP-3124 CAP-3149 CAP-3174 CAP-3199 CAP-3224 CAP-3249: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d2_t1_anchor() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -1764,7 +1764,7 @@ fn deep_d2_t1_anchor() {
 /// CAP-3075 CAP-3100 CAP-3125 CAP-3150 CAP-3175 CAP-3200 CAP-3225 CAP-3250: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d2_t1_canary() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -1774,7 +1774,7 @@ fn deep_d2_t1_canary() {
 /// CAP-3076 CAP-3101 CAP-3126 CAP-3151 CAP-3176 CAP-3201 CAP-3226 CAP-3251: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d2_t1_novelty() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -1784,7 +1784,7 @@ fn deep_d2_t1_novelty() {
 /// CAP-3078 CAP-3103 CAP-3128 CAP-3153 CAP-3178 CAP-3203 CAP-3228 CAP-3253: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d2_t1_bitemporal() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -1794,7 +1794,7 @@ fn deep_d2_t1_bitemporal() {
 /// CAP-3079 CAP-3104 CAP-3129 CAP-3154 CAP-3179 CAP-3204 CAP-3229 CAP-3254: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d2_t1_outbound_scrub() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -1804,7 +1804,7 @@ fn deep_d2_t1_outbound_scrub() {
 /// CAP-3080 CAP-3105 CAP-3130 CAP-3155 CAP-3180 CAP-3205 CAP-3230 CAP-3255: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d2_t1_quarantine() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -1814,7 +1814,7 @@ fn deep_d2_t1_quarantine() {
 /// CAP-3081 CAP-3106 CAP-3131 CAP-3156 CAP-3181 CAP-3206 CAP-3231 CAP-3256: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d2_t1_proof_receipt() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -1824,7 +1824,7 @@ fn deep_d2_t1_proof_receipt() {
 /// CAP-3082 CAP-3107 CAP-3132 CAP-3157 CAP-3182 CAP-3207 CAP-3232 CAP-3257: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d2_t1_sla() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -1834,7 +1834,7 @@ fn deep_d2_t1_sla() {
 /// CAP-3083 CAP-3108 CAP-3133 CAP-3158 CAP-3183 CAP-3208 CAP-3233 CAP-3258: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d2_t1_attribution() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -1844,7 +1844,7 @@ fn deep_d2_t1_attribution() {
 /// CAP-3084 CAP-3109 CAP-3134 CAP-3159 CAP-3184 CAP-3209 CAP-3234 CAP-3259: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d2_t1_tombstone() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -1854,7 +1854,7 @@ fn deep_d2_t1_tombstone() {
 /// CAP-3085 CAP-3110 CAP-3135 CAP-3160 CAP-3185 CAP-3210 CAP-3235 CAP-3260: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d2_t1_telemetry() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -1864,7 +1864,7 @@ fn deep_d2_t1_telemetry() {
 /// CAP-3261 CAP-3286 CAP-3311 CAP-3336 CAP-3361 CAP-3386 CAP-3411 CAP-3436: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d2_t2_zero_copy() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -1874,7 +1874,7 @@ fn deep_d2_t2_zero_copy() {
 /// CAP-3262 CAP-3287 CAP-3312 CAP-3337 CAP-3362 CAP-3387 CAP-3412 CAP-3437: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d2_t2_ternary_lut() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -1884,7 +1884,7 @@ fn deep_d2_t2_ternary_lut() {
 /// CAP-3263 CAP-3288 CAP-3313 CAP-3338 CAP-3363 CAP-3388 CAP-3413 CAP-3438: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d2_t2_prefetch() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -1894,7 +1894,7 @@ fn deep_d2_t2_prefetch() {
 /// CAP-3264 CAP-3289 CAP-3314 CAP-3339 CAP-3364 CAP-3389 CAP-3414 CAP-3439: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d2_t2_ssm_coupling() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -1904,7 +1904,7 @@ fn deep_d2_t2_ssm_coupling() {
 /// CAP-3265 CAP-3290 CAP-3315 CAP-3340 CAP-3365 CAP-3390 CAP-3415 CAP-3440: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d2_t2_merkle() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -1914,7 +1914,7 @@ fn deep_d2_t2_merkle() {
 /// CAP-3266 CAP-3291 CAP-3316 CAP-3341 CAP-3366 CAP-3391 CAP-3416 CAP-3441: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d2_t2_cow_overlay() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -1924,7 +1924,7 @@ fn deep_d2_t2_cow_overlay() {
 /// CAP-3267 CAP-3292 CAP-3317 CAP-3342 CAP-3367 CAP-3392 CAP-3417 CAP-3442: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d2_t2_verifier_gate() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -1934,7 +1934,7 @@ fn deep_d2_t2_verifier_gate() {
 /// CAP-3268 CAP-3293 CAP-3318 CAP-3343 CAP-3368 CAP-3393 CAP-3418 CAP-3443: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d2_t2_tenant() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -1944,7 +1944,7 @@ fn deep_d2_t2_tenant() {
 /// CAP-3269 CAP-3294 CAP-3319 CAP-3344 CAP-3369 CAP-3394 CAP-3419 CAP-3444: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d2_t2_power() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -1954,7 +1954,7 @@ fn deep_d2_t2_power() {
 /// CAP-3270 CAP-3295 CAP-3320 CAP-3345 CAP-3370 CAP-3395 CAP-3420 CAP-3445: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d2_t2_savepoint() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -1964,7 +1964,7 @@ fn deep_d2_t2_savepoint() {
 /// CAP-3271 CAP-3296 CAP-3321 CAP-3346 CAP-3371 CAP-3396 CAP-3421 CAP-3446: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d2_t2_divergence() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -1974,7 +1974,7 @@ fn deep_d2_t2_divergence() {
 /// CAP-3272 CAP-3297 CAP-3322 CAP-3347 CAP-3372 CAP-3397 CAP-3422 CAP-3447: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d2_t2_sqlite_acid() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -1984,7 +1984,7 @@ fn deep_d2_t2_sqlite_acid() {
 /// CAP-3273 CAP-3298 CAP-3323 CAP-3348 CAP-3373 CAP-3398 CAP-3423 CAP-3448: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d2_t2_airlock() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -1994,7 +1994,7 @@ fn deep_d2_t2_airlock() {
 /// CAP-3274 CAP-3299 CAP-3324 CAP-3349 CAP-3374 CAP-3399 CAP-3424 CAP-3449: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d2_t2_anchor() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -2004,7 +2004,7 @@ fn deep_d2_t2_anchor() {
 /// CAP-3275 CAP-3300 CAP-3325 CAP-3350 CAP-3375 CAP-3400 CAP-3425 CAP-3450: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d2_t2_canary() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -2014,7 +2014,7 @@ fn deep_d2_t2_canary() {
 /// CAP-3276 CAP-3301 CAP-3326 CAP-3351 CAP-3376 CAP-3401 CAP-3426 CAP-3451: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d2_t2_novelty() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -2024,7 +2024,7 @@ fn deep_d2_t2_novelty() {
 /// CAP-3278 CAP-3303 CAP-3328 CAP-3353 CAP-3378 CAP-3403 CAP-3428 CAP-3453: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d2_t2_bitemporal() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -2034,7 +2034,7 @@ fn deep_d2_t2_bitemporal() {
 /// CAP-3279 CAP-3304 CAP-3329 CAP-3354 CAP-3379 CAP-3404 CAP-3429 CAP-3454: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d2_t2_outbound_scrub() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -2044,7 +2044,7 @@ fn deep_d2_t2_outbound_scrub() {
 /// CAP-3280 CAP-3305 CAP-3330 CAP-3355 CAP-3380 CAP-3405 CAP-3430 CAP-3455: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d2_t2_quarantine() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -2054,7 +2054,7 @@ fn deep_d2_t2_quarantine() {
 /// CAP-3281 CAP-3306 CAP-3331 CAP-3356 CAP-3381 CAP-3406 CAP-3431 CAP-3456: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d2_t2_proof_receipt() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -2064,7 +2064,7 @@ fn deep_d2_t2_proof_receipt() {
 /// CAP-3282 CAP-3307 CAP-3332 CAP-3357 CAP-3382 CAP-3407 CAP-3432 CAP-3457: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d2_t2_sla() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -2074,7 +2074,7 @@ fn deep_d2_t2_sla() {
 /// CAP-3283 CAP-3308 CAP-3333 CAP-3358 CAP-3383 CAP-3408 CAP-3433 CAP-3458: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d2_t2_attribution() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -2084,7 +2084,7 @@ fn deep_d2_t2_attribution() {
 /// CAP-3284 CAP-3309 CAP-3334 CAP-3359 CAP-3384 CAP-3409 CAP-3434 CAP-3459: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d2_t2_tombstone() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -2094,7 +2094,7 @@ fn deep_d2_t2_tombstone() {
 /// CAP-3285 CAP-3310 CAP-3335 CAP-3360 CAP-3385 CAP-3410 CAP-3435 CAP-3460: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d2_t2_telemetry() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -2104,7 +2104,7 @@ fn deep_d2_t2_telemetry() {
 /// CAP-3461 CAP-3486 CAP-3511 CAP-3536 CAP-3561 CAP-3586 CAP-3611 CAP-3636: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d2_t3_zero_copy() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -2114,7 +2114,7 @@ fn deep_d2_t3_zero_copy() {
 /// CAP-3462 CAP-3487 CAP-3512 CAP-3537 CAP-3562 CAP-3587 CAP-3612 CAP-3637: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d2_t3_ternary_lut() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -2124,7 +2124,7 @@ fn deep_d2_t3_ternary_lut() {
 /// CAP-3463 CAP-3488 CAP-3513 CAP-3538 CAP-3563 CAP-3588 CAP-3613 CAP-3638: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d2_t3_prefetch() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -2134,7 +2134,7 @@ fn deep_d2_t3_prefetch() {
 /// CAP-3464 CAP-3489 CAP-3514 CAP-3539 CAP-3564 CAP-3589 CAP-3614 CAP-3639: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d2_t3_ssm_coupling() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -2144,7 +2144,7 @@ fn deep_d2_t3_ssm_coupling() {
 /// CAP-3465 CAP-3490 CAP-3515 CAP-3540 CAP-3565 CAP-3590 CAP-3615 CAP-3640: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d2_t3_merkle() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -2154,7 +2154,7 @@ fn deep_d2_t3_merkle() {
 /// CAP-3466 CAP-3491 CAP-3516 CAP-3541 CAP-3566 CAP-3591 CAP-3616 CAP-3641: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d2_t3_cow_overlay() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -2164,7 +2164,7 @@ fn deep_d2_t3_cow_overlay() {
 /// CAP-3467 CAP-3492 CAP-3517 CAP-3542 CAP-3567 CAP-3592 CAP-3617 CAP-3642: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d2_t3_verifier_gate() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -2174,7 +2174,7 @@ fn deep_d2_t3_verifier_gate() {
 /// CAP-3468 CAP-3493 CAP-3518 CAP-3543 CAP-3568 CAP-3593 CAP-3618 CAP-3643: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d2_t3_tenant() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -2184,7 +2184,7 @@ fn deep_d2_t3_tenant() {
 /// CAP-3469 CAP-3494 CAP-3519 CAP-3544 CAP-3569 CAP-3594 CAP-3619 CAP-3644: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d2_t3_power() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -2194,7 +2194,7 @@ fn deep_d2_t3_power() {
 /// CAP-3470 CAP-3495 CAP-3520 CAP-3545 CAP-3570 CAP-3595 CAP-3620 CAP-3645: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d2_t3_savepoint() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -2204,7 +2204,7 @@ fn deep_d2_t3_savepoint() {
 /// CAP-3471 CAP-3496 CAP-3521 CAP-3546 CAP-3571 CAP-3596 CAP-3621 CAP-3646: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d2_t3_divergence() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -2214,7 +2214,7 @@ fn deep_d2_t3_divergence() {
 /// CAP-3472 CAP-3497 CAP-3522 CAP-3547 CAP-3572 CAP-3597 CAP-3622 CAP-3647: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d2_t3_sqlite_acid() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -2224,7 +2224,7 @@ fn deep_d2_t3_sqlite_acid() {
 /// CAP-3473 CAP-3498 CAP-3523 CAP-3548 CAP-3573 CAP-3598 CAP-3623 CAP-3648: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d2_t3_airlock() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -2234,7 +2234,7 @@ fn deep_d2_t3_airlock() {
 /// CAP-3474 CAP-3499 CAP-3524 CAP-3549 CAP-3574 CAP-3599 CAP-3624 CAP-3649: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d2_t3_anchor() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -2244,7 +2244,7 @@ fn deep_d2_t3_anchor() {
 /// CAP-3475 CAP-3500 CAP-3525 CAP-3550 CAP-3575 CAP-3600 CAP-3625 CAP-3650: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d2_t3_canary() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -2254,7 +2254,7 @@ fn deep_d2_t3_canary() {
 /// CAP-3476 CAP-3501 CAP-3526 CAP-3551 CAP-3576 CAP-3601 CAP-3626 CAP-3651: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d2_t3_novelty() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -2264,7 +2264,7 @@ fn deep_d2_t3_novelty() {
 /// CAP-3478 CAP-3503 CAP-3528 CAP-3553 CAP-3578 CAP-3603 CAP-3628 CAP-3653: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d2_t3_bitemporal() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -2274,7 +2274,7 @@ fn deep_d2_t3_bitemporal() {
 /// CAP-3479 CAP-3504 CAP-3529 CAP-3554 CAP-3579 CAP-3604 CAP-3629 CAP-3654: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d2_t3_outbound_scrub() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -2284,7 +2284,7 @@ fn deep_d2_t3_outbound_scrub() {
 /// CAP-3480 CAP-3505 CAP-3530 CAP-3555 CAP-3580 CAP-3605 CAP-3630 CAP-3655: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d2_t3_quarantine() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -2294,7 +2294,7 @@ fn deep_d2_t3_quarantine() {
 /// CAP-3481 CAP-3506 CAP-3531 CAP-3556 CAP-3581 CAP-3606 CAP-3631 CAP-3656: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d2_t3_proof_receipt() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -2304,7 +2304,7 @@ fn deep_d2_t3_proof_receipt() {
 /// CAP-3482 CAP-3507 CAP-3532 CAP-3557 CAP-3582 CAP-3607 CAP-3632 CAP-3657: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d2_t3_sla() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -2314,7 +2314,7 @@ fn deep_d2_t3_sla() {
 /// CAP-3483 CAP-3508 CAP-3533 CAP-3558 CAP-3583 CAP-3608 CAP-3633 CAP-3658: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d2_t3_attribution() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -2324,7 +2324,7 @@ fn deep_d2_t3_attribution() {
 /// CAP-3484 CAP-3509 CAP-3534 CAP-3559 CAP-3584 CAP-3609 CAP-3634 CAP-3659: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d2_t3_tombstone() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -2334,7 +2334,7 @@ fn deep_d2_t3_tombstone() {
 /// CAP-3485 CAP-3510 CAP-3535 CAP-3560 CAP-3585 CAP-3610 CAP-3635 CAP-3660: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d2_t3_telemetry() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -2344,7 +2344,7 @@ fn deep_d2_t3_telemetry() {
 /// CAP-3661 CAP-3686 CAP-3711 CAP-3736 CAP-3761 CAP-3786 CAP-3811 CAP-3836: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Zero-Copy Page-Aligned Memory Layout.
 #[test]
 fn deep_d2_t4_zero_copy() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_zero_copy(e, &x)
     });
@@ -2354,7 +2354,7 @@ fn deep_d2_t4_zero_copy() {
 /// CAP-3662 CAP-3687 CAP-3712 CAP-3737 CAP-3762 CAP-3787 CAP-3812 CAP-3837: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x 1.58-Bit Ternary Register LUT Execution.
 #[test]
 fn deep_d2_t4_ternary_lut() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_ternary_lut(e, &x)
     });
@@ -2364,7 +2364,7 @@ fn deep_d2_t4_ternary_lut() {
 /// CAP-3663 CAP-3688 CAP-3713 CAP-3738 CAP-3763 CAP-3788 CAP-3813 CAP-3838: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Asynchronous io_uring / DirectStorage Prefetching (io_uring here; DirectStorage/IoRing is PC check FM-PC-30).
 #[test]
 fn deep_d2_t4_prefetch() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_prefetch(e, &x, &scratch("pf"))
     });
@@ -2374,7 +2374,7 @@ fn deep_d2_t4_prefetch() {
 /// CAP-3664 CAP-3689 CAP-3714 CAP-3739 CAP-3764 CAP-3789 CAP-3814 CAP-3839: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x O(1) Mamba-2 / SSM Recurrent State Coupling.
 #[test]
 fn deep_d2_t4_ssm_coupling() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_ssm_coupling(e, &x)
     });
@@ -2384,7 +2384,7 @@ fn deep_d2_t4_ssm_coupling() {
 /// CAP-3665 CAP-3690 CAP-3715 CAP-3740 CAP-3765 CAP-3790 CAP-3815 CAP-3840: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Cryptographic SHA-256 / BLAKE3 Merkle Attestation.
 #[test]
 fn deep_d2_t4_merkle() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_merkle(e, &x)
     });
@@ -2394,7 +2394,7 @@ fn deep_d2_t4_merkle() {
 /// CAP-3666 CAP-3691 CAP-3716 CAP-3741 CAP-3766 CAP-3791 CAP-3816 CAP-3841: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Copy-on-Write .nxdelta Overlay Isolation.
 #[test]
 fn deep_d2_t4_cow_overlay() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_cow_overlay(e, &inputs[0], &inputs[1])
     });
@@ -2404,7 +2404,7 @@ fn deep_d2_t4_cow_overlay() {
 /// CAP-3667 CAP-3692 CAP-3717 CAP-3742 CAP-3767 CAP-3792 CAP-3817 CAP-3842: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Deterministic Pre-Execution Verifier Gate.
 #[test]
 fn deep_d2_t4_verifier_gate() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_verifier_gate(e, &x)
     });
@@ -2414,7 +2414,7 @@ fn deep_d2_t4_verifier_gate() {
 /// CAP-3668 CAP-3693 CAP-3718 CAP-3743 CAP-3768 CAP-3793 CAP-3818 CAP-3843: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Multi-Tenant Cryptographic Workspace Scoping (root key in an owner-only file; TPM sealing is PC check FM-PC-34).
 #[test]
 fn deep_d2_t4_tenant() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_tenant(e, &inputs[0], &inputs[1], &root_key())
     });
@@ -2424,7 +2424,7 @@ fn deep_d2_t4_tenant() {
 /// CAP-3669 CAP-3694 CAP-3719 CAP-3744 CAP-3769 CAP-3794 CAP-3819 CAP-3844: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Hardware Proprioception & Thermal/RAM Throttling (fake sysfs trees; real sensors are PC check FM-PC-31).
 #[test]
 fn deep_d2_t4_power() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_power(e, &inputs, &power_roots())
     });
@@ -2434,7 +2434,7 @@ fn deep_d2_t4_power() {
 /// CAP-3670 CAP-3695 CAP-3720 CAP-3745 CAP-3770 CAP-3795 CAP-3820 CAP-3845: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Cognitive Git Fork / Revert Savepoint Binding.
 #[test]
 fn deep_d2_t4_savepoint() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_savepoint(e, &inputs[0], &inputs[1])
     });
@@ -2444,7 +2444,7 @@ fn deep_d2_t4_savepoint() {
 /// CAP-3671 CAP-3696 CAP-3721 CAP-3746 CAP-3771 CAP-3796 CAP-3821 CAP-3846: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Epistemic Uncertainty & Divergence Calibration.
 #[test]
 fn deep_d2_t4_divergence() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_divergence(e, &x)
     });
@@ -2454,7 +2454,7 @@ fn deep_d2_t4_divergence() {
 /// CAP-3672 CAP-3697 CAP-3722 CAP-3747 CAP-3772 CAP-3797 CAP-3822 CAP-3847: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x SQLite-NX ACID Transactional Persistence.
 #[test]
 fn deep_d2_t4_sqlite_acid() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
     });
@@ -2464,7 +2464,7 @@ fn deep_d2_t4_sqlite_acid() {
 /// CAP-3673 CAP-3698 CAP-3723 CAP-3748 CAP-3773 CAP-3798 CAP-3823 CAP-3848: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Airlock >250-Token Interception & Concept Mapping.
 #[test]
 fn deep_d2_t4_airlock() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_airlock_interception(e, &inputs[0], &x.repeat(24))
     });
@@ -2474,7 +2474,7 @@ fn deep_d2_t4_airlock() {
 /// CAP-3674 CAP-3699 CAP-3724 CAP-3749 CAP-3774 CAP-3799 CAP-3824 CAP-3849: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Universal Anchor Subspace (512-D) Latent Alignment.
 #[test]
 fn deep_d2_t4_anchor() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         anchor_check(e, &inputs)
     });
@@ -2484,7 +2484,7 @@ fn deep_d2_t4_anchor() {
 /// CAP-3675 CAP-3700 CAP-3725 CAP-3750 CAP-3775 CAP-3800 CAP-3825 CAP-3850: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Canary Regression & Self-Healing Fallback Guard.
 #[test]
 fn deep_d2_t4_canary() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_canary(e, &inputs, 0.05)
     });
@@ -2494,7 +2494,7 @@ fn deep_d2_t4_canary() {
 /// CAP-3676 CAP-3701 CAP-3726 CAP-3751 CAP-3776 CAP-3801 CAP-3826 CAP-3851: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Novelty-First Centroid Priority Scheduling.
 #[test]
 fn deep_d2_t4_novelty() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_novelty(e, &inputs)
     });
@@ -2504,7 +2504,7 @@ fn deep_d2_t4_novelty() {
 /// CAP-3678 CAP-3703 CAP-3728 CAP-3753 CAP-3778 CAP-3803 CAP-3828 CAP-3853: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Bitemporal Valid-Time & Transaction-Time Versioning.
 #[test]
 fn deep_d2_t4_bitemporal() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
     });
@@ -2514,7 +2514,7 @@ fn deep_d2_t4_bitemporal() {
 /// CAP-3679 CAP-3704 CAP-3729 CAP-3754 CAP-3779 CAP-3804 CAP-3829 CAP-3854: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Outbound Airlock Secret & PII Scrubbing Filter.
 #[test]
 fn deep_d2_t4_outbound_scrub() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_outbound_scrub(e, &x)
     });
@@ -2524,7 +2524,7 @@ fn deep_d2_t4_outbound_scrub() {
 /// CAP-3680 CAP-3705 CAP-3730 CAP-3755 CAP-3780 CAP-3805 CAP-3830 CAP-3855: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Inbound Quarantine Sandbox & Benchmark Floor Gate.
 #[test]
 fn deep_d2_t4_quarantine() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_quarantine(e, &inputs, 0.9)
     });
@@ -2534,7 +2534,7 @@ fn deep_d2_t4_quarantine() {
 /// CAP-3681 CAP-3706 CAP-3731 CAP-3756 CAP-3781 CAP-3806 CAP-3831 CAP-3856: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Proof-Carrying Execution Receipt Generation.
 #[test]
 fn deep_d2_t4_proof_receipt() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_proof_receipt(e, &x)
     });
@@ -2544,7 +2544,7 @@ fn deep_d2_t4_proof_receipt() {
 /// CAP-3682 CAP-3707 CAP-3732 CAP-3757 CAP-3782 CAP-3807 CAP-3832 CAP-3857: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Per-Request Programmable SLA Contract Governor.
 #[test]
 fn deep_d2_t4_sla() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_sla(e, &x)
     });
@@ -2554,7 +2554,7 @@ fn deep_d2_t4_sla() {
 /// CAP-3683 CAP-3708 CAP-3733 CAP-3758 CAP-3783 CAP-3808 CAP-3833 CAP-3858: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Neural Stack-Trace & Micro-Cell Attribution Logging.
 #[test]
 fn deep_d2_t4_attribution() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_attribution(e, &x)
     });
@@ -2564,7 +2564,7 @@ fn deep_d2_t4_attribution() {
 /// CAP-3684 CAP-3709 CAP-3734 CAP-3759 CAP-3784 CAP-3809 CAP-3834 CAP-3859: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Instant Surgical Unlearning via Merkle Lineage Tombstone.
 #[test]
 fn deep_d2_t4_tombstone() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_tombstone(e, &inputs, 1)
     });
@@ -2574,7 +2574,7 @@ fn deep_d2_t4_tombstone() {
 /// CAP-3685 CAP-3710 CAP-3735 CAP-3760 CAP-3785 CAP-3810 CAP-3835 CAP-3860: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x Real-Time 60-FPS Desktop & CLI Telemetry Streaming (bus + /v1/nexus/telemetry/recent poll used by the desktop Live telemetry tab and `nexus-runtime telemetry tail`).
 #[test]
 fn deep_d2_t4_telemetry() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         check_telemetry(e, &inputs)
     });
@@ -2587,7 +2587,7 @@ fn deep_d2_t4_telemetry() {
 /// CAP-1877 CAP-1902 CAP-1927 CAP-1952 CAP-1977 CAP-2002 CAP-2027 CAP-2052: Cell-Major 4KB FFN Micro-Cell Tile Engine copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d1_t0_gpu_coexec() {
-    let got = each_copy(1, 0, |e, x, inputs| {
+    let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2598,7 +2598,7 @@ fn deep_d1_t0_gpu_coexec() {
 /// CAP-2077 CAP-2102 CAP-2127 CAP-2152 CAP-2177 CAP-2202 CAP-2227 CAP-2252: Dual-Transposed Down-Proj Row Co-Locator copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d1_t1_gpu_coexec() {
-    let got = each_copy(1, 1, |e, x, inputs| {
+    let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2609,7 +2609,7 @@ fn deep_d1_t1_gpu_coexec() {
 /// CAP-2277 CAP-2302 CAP-2327 CAP-2352 CAP-2377 CAP-2402 CAP-2427 CAP-2452: Horizon-K Lookahead NVMe DMA Ring Scheduler copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d1_t2_gpu_coexec() {
-    let got = each_copy(1, 2, |e, x, inputs| {
+    let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2620,7 +2620,7 @@ fn deep_d1_t2_gpu_coexec() {
 /// CAP-2477 CAP-2502 CAP-2527 CAP-2552 CAP-2577 CAP-2602 CAP-2627 CAP-2652: Shared-Trunk Zero-Duplication M x #B Arena copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d1_t3_gpu_coexec() {
-    let got = each_copy(1, 3, |e, x, inputs| {
+    let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2631,7 +2631,7 @@ fn deep_d1_t3_gpu_coexec() {
 /// CAP-2677 CAP-2702 CAP-2727 CAP-2752 CAP-2777 CAP-2802 CAP-2827 CAP-2852: T2_GROUPED Ternary & Super-Weight Hybrid Codec copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d1_t4_gpu_coexec() {
-    let got = each_copy(1, 4, |e, x, inputs| {
+    let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2642,7 +2642,7 @@ fn deep_d1_t4_gpu_coexec() {
 /// CAP-2877 CAP-2902 CAP-2927 CAP-2952 CAP-2977 CAP-3002 CAP-3027 CAP-3052: Incremental Turn-Over-Turn SQLite Sweep Cursor copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d2_t0_gpu_coexec() {
-    let got = each_copy(2, 0, |e, x, inputs| {
+    let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2653,7 +2653,7 @@ fn deep_d2_t0_gpu_coexec() {
 /// CAP-3077 CAP-3102 CAP-3127 CAP-3152 CAP-3177 CAP-3202 CAP-3227 CAP-3252: 600-Slice Cortical Coverage Heatmap & Checkpoint Engine copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d2_t1_gpu_coexec() {
-    let got = each_copy(2, 1, |e, x, inputs| {
+    let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2664,7 +2664,7 @@ fn deep_d2_t1_gpu_coexec() {
 /// CAP-3277 CAP-3302 CAP-3327 CAP-3352 CAP-3377 CAP-3402 CAP-3427 CAP-3452: Exhaustive Single-Prompt 600-Slice Repo Auditor copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d2_t2_gpu_coexec() {
-    let got = each_copy(2, 2, |e, x, inputs| {
+    let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2675,7 +2675,7 @@ fn deep_d2_t2_gpu_coexec() {
 /// CAP-3477 CAP-3502 CAP-3527 CAP-3552 CAP-3577 CAP-3602 CAP-3627 CAP-3652: 4-Slice Red/Blue/Verifier/Judge Adversarial Quorum copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d2_t3_gpu_coexec() {
-    let got = each_copy(2, 3, |e, x, inputs| {
+    let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });
@@ -2686,7 +2686,7 @@ fn deep_d2_t3_gpu_coexec() {
 /// CAP-3677 CAP-3702 CAP-3727 CAP-3752 CAP-3777 CAP-3802 CAP-3827 CAP-3852: Slice-Outer/Prompt-Inner Batch I/O Coalescer copies #1..#8 x WebGPU / Vulkan Host-Visible Buffer Co-Execution (gpu_safety-bounded upload + GPU digest, cross-checked on the CPU).
 #[test]
 fn deep_d2_t4_gpu_coexec() {
-    let got = each_copy(2, 4, |e, x, inputs| {
+    let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
         nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
     });

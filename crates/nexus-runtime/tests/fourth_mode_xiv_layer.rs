@@ -1887,7 +1887,7 @@ async fn xiv_layer_epistemic_sweep_state_growth() {
     let mut rng = Lcg(0x5eed);
     let (trials, total, n) = (2000, 400usize, 100usize);
     let (mut hit1, mut hit2) = (0, 0);
-    let mut sample = |rng: &mut Lcg, lambda: f64| {
+    let sample = |rng: &mut Lcg, lambda: f64| {
         let pop: Vec<usize> = (0..total).map(|_| rng.poisson(lambda)).collect();
         let truth = pop.iter().sum::<usize>() as f64 / total as f64;
         let mut idx: Vec<usize> = (0..total).collect();
