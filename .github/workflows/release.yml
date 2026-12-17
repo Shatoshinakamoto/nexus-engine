@@ -111,4 +111,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
-        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes --title "NEXUS Engine $TAG"
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY" || gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --prerelease --generate-notes --title "NEXUS Engine $TAG"
