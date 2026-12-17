@@ -29,6 +29,7 @@ pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
 pub mod dynamic_slicing_and_tokens;
+pub mod ecosystem_interop_and_mesh;
 pub mod inkling2_looped;
 pub mod rewind_fork_repair;
 pub mod uacl_opt_in;
