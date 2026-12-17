@@ -501,6 +501,204 @@ pub fn auto_profile(question: &str, slices: &[SweepSlice]) -> (RetrievalProfile,
     (p, reasons)
 }
 
+/// Target routing class predicted by [`LearnedSweepRouter`] (`SWP-R9` / `PRC-63`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum SweepRouteClass {
+    SingleFact = 0,
+    MultiHop = 1,
+    Aggregate = 2,
+}
+
+impl SweepRouteClass {
+    fn from_index(i: usize) -> Self {
+        match i {
+            1 => Self::MultiHop,
+            2 => Self::Aggregate,
+            _ => Self::SingleFact,
+        }
+    }
+
+    pub fn to_profile(self) -> RetrievalProfile {
+        let mut p = RetrievalProfile::default();
+        match self {
+            Self::SingleFact => {
+                p.mode = Some(SweepMode::UntilAnswered);
+                p.order = Some(SliceOrder::Ranked);
+                p.schedule = Some(Schedule::Doubling);
+            }
+            Self::MultiHop => {
+                p.mode = Some(SweepMode::UntilAnswered);
+                p.order = Some(SliceOrder::Ranked);
+                p.schedule = Some(Schedule::Doubling);
+                p.carry_notes = Some(true);
+                p.confirm = Some(true);
+            }
+            Self::Aggregate => {
+                p.mode = Some(SweepMode::Full);
+                p.order = Some(SliceOrder::Sequential);
+            }
+        }
+        p
+    }
+}
+
+const ROUTER_DIM: usize = 64;
+const NUM_ROUTE_CLASSES: usize = 3;
+
+fn router_fnv1a(s: &str) -> usize {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in s.as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    (h as usize) % (ROUTER_DIM - 8)
+}
+
+/// Extracts deterministic structural + hashed unigram/bigram features for [`LearnedSweepRouter`].
+pub fn extract_router_features(question: &str, slice_count: usize) -> [f64; ROUTER_DIM] {
+    let mut feat = [0.0f64; ROUTER_DIM];
+    let lower = question.to_lowercase();
+    let words: Vec<&str> = lower.split_whitespace().collect();
+    feat[0] = 1.0; // bias
+    feat[1] = ((slice_count as f64) + 1.0).log2() / 8.0;
+    feat[2] = (lower.len().min(512) as f64) / 512.0;
+    feat[3] = (words.len().min(32) as f64) / 32.0;
+    feat[4] = if lower.contains('?') { 1.0 } else { 0.0 };
+    feat[5] = if lower.contains(',') || lower.contains(" and ") { 1.0 } else { 0.0 };
+    feat[6] = if AGGREGATE_CUES.iter().any(|c| format!(" {lower} ").contains(*c)) { 1.0 } else { 0.0 };
+    feat[7] = if MULTIHOP_CUES.iter().any(|c| format!(" {lower} ").contains(*c)) { 1.0 } else { 0.0 };
+
+    let mut norm_sq = 0.0f64;
+    for w in &words {
+        let bucket = 8 + router_fnv1a(w);
+        feat[bucket] += 1.0;
+    }
+    for pair in words.windows(2) {
+        let bg = format!("{} {}", pair[0], pair[1]);
+        let bucket = 8 + router_fnv1a(&bg);
+        feat[bucket] += 1.0;
+    }
+    for v in &feat[8..] {
+        norm_sq += v * v;
+    }
+    if norm_sq > 1e-12 {
+        let inv = 1.0 / norm_sq.sqrt();
+        for v in &mut feat[8..] {
+            *v *= inv;
+        }
+    }
+    feat
+}
+
+/// SWP-R9 / PRC-63: learned softmax router trained on labelled sweep questions,
+/// with fail-closed confidence gating back to [`auto_profile`].
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct LearnedSweepRouter {
+    /// `[NUM_ROUTE_CLASSES][ROUTER_DIM]` linear weights.
+    pub weights: Vec<Vec<f64>>,
+    pub confidence_threshold: f64,
+    pub trained_samples: usize,
+}
+
+impl LearnedSweepRouter {
+    /// Trains a 3-class softmax classifier on `(question, slice_count, class)` labels.
+    pub fn train(
+        samples: &[(&str, usize, SweepRouteClass)],
+        lr: f64,
+        epochs: usize,
+        confidence_threshold: f64,
+    ) -> Result<Self> {
+        if samples.is_empty() || epochs == 0 || !lr.is_finite() || lr <= 0.0 {
+            return Err(RuntimeError::InvalidInput("learned router: invalid training parameters".into()));
+        }
+        let thr = confidence_threshold.clamp(0.0, 1.0);
+        let mut weights = vec![vec![0.0f64; ROUTER_DIM]; NUM_ROUTE_CLASSES];
+        let feats: Vec<([f64; ROUTER_DIM], usize)> = samples
+            .iter()
+            .map(|&(q, n, c)| (extract_router_features(q, n), c as usize))
+            .collect();
+
+        for _ in 0..epochs {
+            for (x, label) in &feats {
+                let mut logits = [0.0f64; NUM_ROUTE_CLASSES];
+                for c in 0..NUM_ROUTE_CLASSES {
+                    let mut s = 0.0f64;
+                    for j in 0..ROUTER_DIM {
+                        s += weights[c][j] * x[j];
+                    }
+                    logits[c] = s;
+                }
+                let max_l = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                let mut exps = [0.0f64; NUM_ROUTE_CLASSES];
+                let mut sum = 0.0f64;
+                for c in 0..NUM_ROUTE_CLASSES {
+                    exps[c] = (logits[c] - max_l).exp();
+                    sum += exps[c];
+                }
+                for c in 0..NUM_ROUTE_CLASSES {
+                    let prob = exps[c] / sum;
+                    let target = if c == *label { 1.0 } else { 0.0 };
+                    let grad = prob - target;
+                    for j in 0..ROUTER_DIM {
+                        weights[c][j] -= lr * grad * x[j];
+                    }
+                }
+            }
+        }
+        Ok(Self { weights, confidence_threshold: thr, trained_samples: samples.len() })
+    }
+
+    /// Predicts `(SweepRouteClass, softmax_probability)`.
+    pub fn predict(&self, question: &str, slices: &[SweepSlice]) -> (SweepRouteClass, f64) {
+        let x = extract_router_features(question, slices.len());
+        let mut logits = [0.0f64; NUM_ROUTE_CLASSES];
+        for c in 0..NUM_ROUTE_CLASSES {
+            if let Some(w) = self.weights.get(c) {
+                let mut s = 0.0f64;
+                for (wj, xj) in w.iter().zip(x.iter()) {
+                    s += wj * xj;
+                }
+                logits[c] = s;
+            }
+        }
+        let max_l = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let mut exps = [0.0f64; NUM_ROUTE_CLASSES];
+        let mut sum = 0.0f64;
+        for c in 0..NUM_ROUTE_CLASSES {
+            exps[c] = (logits[c] - max_l).exp();
+            sum += exps[c];
+        }
+        let mut best_c = 0usize;
+        let mut best_p = exps[0] / sum;
+        for c in 1..NUM_ROUTE_CLASSES {
+            let p = exps[c] / sum;
+            if p > best_p {
+                best_p = p;
+                best_c = c;
+            }
+        }
+        (SweepRouteClass::from_index(best_c), best_p)
+    }
+
+    /// Routes a question, falling back to [`auto_profile`] for <= 4 slices or low confidence.
+    pub fn route(&self, question: &str, slices: &[SweepSlice]) -> (RetrievalProfile, Vec<String>) {
+        if slices.len() <= 4 {
+            return auto_profile(question, slices);
+        }
+        let (cls, prob) = self.predict(question, slices);
+        if prob >= self.confidence_threshold {
+            (
+                cls.to_profile(),
+                vec![format!("learned-router: {:?} (p={:.2}, trained={})", cls, prob, self.trained_samples)],
+            )
+        } else {
+            let (p, mut reasons) = auto_profile(question, slices);
+            reasons.push(format!("learned-router: low confidence p={:.2} < {:.2}; rule fallback", prob, self.confidence_threshold));
+            (p, reasons)
+        }
+    }
+}
+
 /// Overlays `request` on `base`: fields the request set win, the rest come from `base`.
 pub fn overlay(base: &RetrievalProfile, request: &RetrievalProfile) -> RetrievalProfile {
     RetrievalProfile {
@@ -1522,5 +1720,45 @@ mod tests {
     fn composite_block_is_none_for_plain_files() {
         assert_eq!(composite_retrieval_block(Path::new("/nonexistent/model.nexus")).unwrap(), None);
         assert_eq!(composite_retrieval_block(Path::new("/nonexistent/model.nxm")).unwrap(), None);
+    }
+
+    #[test]
+    fn swp_r9_learned_router_trains_and_routes_classes() {
+        let train_samples = vec![
+            ("What is the capital of France?", 16, SweepRouteClass::SingleFact),
+            ("What port does Redis listen on by default?", 16, SweepRouteClass::SingleFact),
+            ("Who wrote the Rust compiler?", 16, SweepRouteClass::SingleFact),
+            ("What is the default HTTP timeout?", 16, SweepRouteClass::SingleFact),
+            ("Which file defines the router, and then what port does it bind?", 16, SweepRouteClass::MultiHop),
+            ("Find both the signing key path and the verify policy", 16, SweepRouteClass::MultiHop),
+            ("After loading the manifest, whose signature is checked?", 16, SweepRouteClass::MultiHop),
+            ("Compare the cache size before and after eviction", 16, SweepRouteClass::MultiHop),
+            ("List all endpoints exposed by the server", 16, SweepRouteClass::Aggregate),
+            ("How many crates are in the workspace?", 16, SweepRouteClass::Aggregate),
+            ("Count all failing tests across the suite", 16, SweepRouteClass::Aggregate),
+            ("Summarize every module in nexus-runtime", 16, SweepRouteClass::Aggregate),
+        ];
+        let router = LearnedSweepRouter::train(&train_samples, 0.25, 80, 0.55).unwrap();
+        let many_slices: Vec<SweepSlice> = (0..12)
+            .map(|i| SweepSlice { id: format!("s{i}"), text: "slice".into() })
+            .collect();
+
+        let (p_single, r_single) = router.route("What is the default port?", &many_slices);
+        assert_eq!(p_single.mode, Some(SweepMode::UntilAnswered));
+        assert_eq!(p_single.carry_notes, None);
+        assert!(r_single[0].starts_with("learned-router: SingleFact"));
+
+        let (p_multi, _) = router.route("Which config sets the port and then where is it used?", &many_slices);
+        assert_eq!(p_multi.mode, Some(SweepMode::UntilAnswered));
+        assert_eq!(p_multi.carry_notes, Some(true));
+        assert_eq!(p_multi.confirm, Some(true));
+
+        let (p_agg, _) = router.route("List all supported tensor dtypes", &many_slices);
+        assert_eq!(p_agg.mode, Some(SweepMode::Full));
+        assert_eq!(p_agg.order, Some(SliceOrder::Sequential));
+
+        // <= 4 slices always uses Full via auto_profile
+        let (p_small, _) = router.route("What is the capital of France?", &many_slices[..3]);
+        assert_eq!(p_small.mode, Some(SweepMode::Full));
     }
 }
