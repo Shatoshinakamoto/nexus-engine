@@ -28,6 +28,7 @@ pub mod adapters;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
+pub mod bandwidth_vs_capacity_physics;
 pub mod colibri_northpole_scheduler;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
