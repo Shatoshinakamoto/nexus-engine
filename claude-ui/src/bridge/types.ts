@@ -627,6 +627,10 @@ export interface DesktopConfig {
    * `~/.cache/nexus/models`. Takes effect the next time NEXUS Desktop starts.
    */
   modelLibraryDir?: string;
+  /** NTI-137: optional Hugging Face mirror base URL (`https://...`), applied without restart. */
+  hfMirror?: string;
+  /** NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co. */
+  hfMirrorTrustHashes?: boolean;
 }
 
 /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */

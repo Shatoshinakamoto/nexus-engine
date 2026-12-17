@@ -263,6 +263,10 @@ pub struct DesktopConfig {
     /// (`<dir>/hf`, `<dir>/imported`, ...), so downloads can go to another drive. None = `~/.cache/nexus/models`.
     /// Written only when set (after `tuning`, as config.ts does), so earlier settings keep their exact form.
     pub model_library_dir: Option<String>,
+    /// NTI-137: optional Hugging Face mirror base URL (`https://...`), checked with `parse_hf_mirror`.
+    pub hf_mirror: Option<String>,
+    /// NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co.
+    pub hf_mirror_trust_hashes: bool,
 }
 
 impl DesktopConfig {
@@ -306,6 +310,14 @@ impl DesktopConfig {
         if let (Some(dir), Some(m)) = (&self.model_library_dir, v.as_object_mut()) {
             m.insert("modelLibraryDir".into(), json!(dir));
         }
+        if let (Some(mirror), Some(m)) = (&self.hf_mirror, v.as_object_mut()) {
+            m.insert("hfMirror".into(), json!(mirror));
+        }
+        if self.hf_mirror_trust_hashes {
+            if let Some(m) = v.as_object_mut() {
+                m.insert("hfMirrorTrustHashes".into(), json!(true));
+            }
+        }
         v
     }
 
@@ -341,6 +353,8 @@ pub fn default_config() -> DesktopConfig {
         setup_done: false,
         model_roots: vec![],
         model_library_dir: None,
+        hf_mirror: None,
+        hf_mirror_trust_hashes: false,
         appearance: Appearance {
             theme: "system".into(),
             density: "comfortable".into(),
@@ -602,6 +616,24 @@ fn model_library_dir_(v: Option<&Value>) -> R<Option<String>> {
 /// NEXUS_LIBRARY_DIR. Returns the cleaned value (None for empty) or the reason ("modelLibraryDir: ...").
 pub fn check_model_library_dir(v: Option<&Value>) -> Result<Option<String>, String> {
     model_library_dir_(v)
+}
+
+/// NTI-137: checks the optional Hugging Face mirror URL with the exact same rules as `HF_ENDPOINT`
+/// (`crate::model_sources::parse_hf_mirror`). Empty or null means use `huggingface.co`.
+fn hf_mirror_(v: Option<&Value>) -> R<Option<String>> {
+    let s = match v {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::String(s)) if s.trim().is_empty() => return Ok(None),
+        Some(Value::String(s)) if utf16_len(s) <= 1024 => s.trim(),
+        Some(_) => return fail("hfMirror", "must be text up to 1024 characters"),
+    };
+    if has_hidden_or_control(s) {
+        return fail("hfMirror", "must not contain control or invisible characters");
+    }
+    match crate::model_sources::parse_hf_mirror(s) {
+        Ok(u) => Ok(Some(u.to_string().trim_end_matches('/').to_string())),
+        Err(why) => fail("hfMirror", why),
+    }
 }
 
 /// Checks an engine state path without the rest of the settings: for Studio's `dbPath` and the Settings field.
@@ -1004,6 +1036,12 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
         setup_done: bool_(input.get("setupDone"), "setupDone", d.setup_done)?,
         model_roots: model_roots_(input.get("modelRoots"))?,
         model_library_dir: model_library_dir_(input.get("modelLibraryDir"))?,
+        hf_mirror: hf_mirror_(input.get("hfMirror"))?,
+        hf_mirror_trust_hashes: bool_(
+            input.get("hfMirrorTrustHashes"),
+            "hfMirrorTrustHashes",
+            d.hf_mirror_trust_hashes,
+        )?,
         appearance: Appearance {
             theme: one_of(
                 a.get("theme"),
@@ -1199,5 +1237,37 @@ mod tests {
         assert!(with(json!("fs:rm")).is_err());
         assert!(with(json!([5])).is_err());
         assert!(with(json!(vec!["fs:rm"; 513])).is_err());
+    }
+
+    #[test]
+    fn nti137_hf_mirror_settings_accepted_and_refused() {
+        let ok = validate_config(&json!({
+            "hfMirror": "https://hf-mirror.com/",
+            "hfMirrorTrustHashes": true
+        }))
+        .unwrap();
+        assert_eq!(ok.hf_mirror.as_deref(), Some("https://hf-mirror.com"));
+        assert!(ok.hf_mirror_trust_hashes);
+        assert_eq!(ok.to_value()["hfMirror"], json!("https://hf-mirror.com"));
+        assert_eq!(ok.to_value()["hfMirrorTrustHashes"], json!(true));
+
+        let empty = validate_config(&json!({ "hfMirror": "   " })).unwrap();
+        assert!(empty.hf_mirror.is_none());
+        assert!(!empty.hf_mirror_trust_hashes);
+        assert!(empty.to_value().get("hfMirror").is_none());
+        assert!(empty.to_value().get("hfMirrorTrustHashes").is_none());
+
+        for bad in [
+            "http://hf-mirror.com",
+            "https://127.0.0.1",
+            "https://huggingface.co",
+            "https://lmstudio.ai",
+            "https://hf-mirror.com?q=1",
+        ] {
+            assert!(
+                validate_config(&json!({ "hfMirror": bad })).is_err(),
+                "expected refusal for {bad}"
+            );
+        }
     }
 }

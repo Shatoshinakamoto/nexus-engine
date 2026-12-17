@@ -78,6 +78,19 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
     if (!next.modelLibraryDir) add("modelLibraryDir", "Model downloads: back to the default folder");
     else add("modelLibraryDir", `Model downloads folder: ${next.modelLibraryDir}`, true);
   }
+  if ((prev.hfMirror ?? null) !== (next.hfMirror ?? null)) {
+    if (!next.hfMirror) add("hfMirror", "Hugging Face mirror: cleared (use huggingface.co)");
+    else add("hfMirror", `Hugging Face mirror: ${next.hfMirror}`, true);
+  }
+  if (Boolean(prev.hfMirrorTrustHashes) !== Boolean(next.hfMirrorTrustHashes)) {
+    add(
+      "hfMirrorTrustHashes",
+      next.hfMirrorTrustHashes
+        ? "Trust the Hugging Face mirror's SHA-256 hashes (instead of huggingface.co)"
+        : "Verify Hugging Face mirror downloads against huggingface.co hashes",
+      Boolean(next.hfMirrorTrustHashes),
+    );
+  }
   if (prev.setupDone !== next.setupDone) add("setupDone", next.setupDone ? "First-run setup finished" : "First-run setup shows again at the next start");
 
   // MCP servers are compared by name; an added or edited server can run a new program.
