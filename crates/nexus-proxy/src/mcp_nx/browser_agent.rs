@@ -1383,6 +1383,21 @@ impl RunPages {
             s.push_str(l);
             s.push('\n');
         }
+        let mut menus: Vec<&String> = self
+            .start_links
+            .iter()
+            .filter(|l| {
+                let low = l.to_ascii_lowercase();
+                low.contains("more") || low.contains("menu") || low.contains("company") || low.contains("about")
+            })
+            .collect();
+        if !menus.is_empty() {
+            s.push_str("Top-level menu / More links:\n");
+            for m in menus.drain(..).take(8) {
+                s.push_str(m);
+                s.push('\n');
+            }
+        }
         s
     }
 }

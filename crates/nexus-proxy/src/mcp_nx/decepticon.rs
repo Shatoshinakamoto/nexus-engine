@@ -139,6 +139,45 @@ impl LocalAuditExecutor {
             _ => None,
         }
     }
+
+    /// NTI-140: builds a hardened rootless container argv (`kali-linux-headless` image) confined to
+    /// `workspace_root` with `--network=none` for passive tools and `--network=host` only for loopback probes.
+    pub fn build_kali_sandbox_command(
+        tool_id: &str,
+        workspace_root: &std::path::Path,
+        target_host: &str,
+        risk: RiskClass,
+    ) -> Option<Vec<String>> {
+        let (bin, args) = Self::command_for(tool_id, target_host)?;
+        let ws = workspace_root.to_str()?;
+        let net = match risk {
+            RiskClass::PassiveAudit => "--network=none",
+            RiskClass::ActiveProbe | RiskClass::ExploitValidation => {
+                let h = target_host.trim().to_ascii_lowercase();
+                if matches!(h.as_str(), "localhost" | "127.0.0.1" | "::1" | "") {
+                    "--network=host"
+                } else {
+                    return None;
+                }
+            }
+        };
+        let mut cmd = vec![
+            "run".into(),
+            "--rm".into(),
+            "--read-only".into(),
+            "--cap-drop=ALL".into(),
+            "--security-opt=no-new-privileges".into(),
+            net.into(),
+            "-v".into(),
+            format!("{ws}:/workspace:ro"),
+            "-w".into(),
+            "/workspace".into(),
+            "kalilinux/kali-rolling".into(),
+            bin.into(),
+        ];
+        cmd.extend(args);
+        Some(cmd)
+    }
 }
 
 impl Executor for LocalAuditExecutor {
@@ -471,5 +510,28 @@ mod tests {
             session.workload_state(SpecialistWorkload::CoreCli),
             WorkloadState::Stopped
         );
+    }
+
+    #[test]
+    fn nti140_kali_sandbox_command_is_network_none_for_passive() {
+        let ws = std::path::Path::new("/tmp/nexus-proj");
+        let cmd = LocalAuditExecutor::build_kali_sandbox_command(
+            "gitleaks",
+            ws,
+            "localhost",
+            RiskClass::PassiveAudit,
+        )
+        .unwrap();
+        assert!(cmd.contains(&"--network=none".to_string()));
+        assert!(cmd.contains(&"kalilinux/kali-rolling".to_string()));
+        assert!(cmd.contains(&"gitleaks".to_string()));
+        // Active probe on non-loopback host refused by sandbox builder.
+        assert!(LocalAuditExecutor::build_kali_sandbox_command(
+            "nmap",
+            ws,
+            "example.com",
+            RiskClass::ActiveProbe,
+        )
+        .is_none());
     }
 }
