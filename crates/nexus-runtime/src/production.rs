@@ -290,8 +290,19 @@ pub struct ProductionToolRef {
 pub struct ProductionParentRef {
     pub sha256: String,
     /// `"finetune"` | `"adapter"` | `"quantized"` | `"merge"` | `"distilled"` | `"converted"` | `"extracted"`
+    /// | `"grow"` | `"fused"` | `"bundled"` | `"self-trained"` (`MBT-4`)
     pub relation: String,
     pub spdx_license: String,
+}
+
+/// Maps NEXUS-specific lineage relations to the four Hugging Face model-card base_model_relation values (`MBT-4`).
+pub fn hf_export_relation(relation: &str) -> &'static str {
+    match relation {
+        "finetune" | "self-trained" => "finetune",
+        "adapter" | "distilled" | "extracted" => "adapter",
+        "quantized" | "converted" => "quantized",
+        _ => "merge",
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -574,5 +585,15 @@ mod tests {
         assert!(!rec
             .inherited_license_flags
             .contains(&"commercial-allowed".to_string()));
+    }
+
+    #[test]
+    fn hf_export_relation_maps_mbt4_relations_to_hf_four() {
+        assert_eq!(hf_export_relation("grow"), "merge");
+        assert_eq!(hf_export_relation("fused"), "merge");
+        assert_eq!(hf_export_relation("bundled"), "merge");
+        assert_eq!(hf_export_relation("self-trained"), "finetune");
+        assert_eq!(hf_export_relation("quantized"), "quantized");
+        assert_eq!(hf_export_relation("adapter"), "adapter");
     }
 }
