@@ -14,6 +14,7 @@
 /// Opt-in, arm's-length adapter to a developer-run ARTEX pentesting console (off by
 /// default, env-gated, authorized-use-only). No ARTEX code is vendored; see src/artex.rs.
 pub mod artex;
+pub mod decepticon;
 pub mod cache;
 pub mod error;
 pub mod events;

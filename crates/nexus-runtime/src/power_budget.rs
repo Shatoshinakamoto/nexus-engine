@@ -98,12 +98,113 @@ fn milli_c(s: &str) -> Option<f32> {
     (-40.0..=150.0).contains(&c).then_some(c)
 }
 
-/// Reads headroom from the live OS (Linux); elsewhere returns an unmeasured snapshot.
+/// Reads headroom from the live OS (Linux sysfs/procfs or Windows Win32 `GlobalMemoryStatusEx`
+/// + `GetSystemPowerStatus`, `FM-PC-XI-10`); elsewhere returns an unmeasured snapshot.
 pub fn read_headroom() -> Headroom {
-    if cfg!(target_os = "linux") {
+    #[cfg(target_os = "linux")]
+    {
         read_headroom_from(Path::new("/"))
-    } else {
+    }
+    #[cfg(target_os = "windows")]
+    {
+        read_headroom_windows()
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    {
         Headroom { measured: false, ram_available_mb: None, ram_total_mb: None, hottest_c: None, limit_c: None, on_battery: None, battery_pct: None }
+    }
+}
+
+/// Windows live headroom reader using read-only `kernel32.dll` `GlobalMemoryStatusEx` and
+/// `GetSystemPowerStatus` (`FM-PC-XI-10`).
+///
+/// # Security
+/// - Read-only OS queries; zero registry/power-plan writes (NIST CM-7).
+/// - Validates struct `dw_length` before calling `GlobalMemoryStatusEx` and ignores sentinel
+///   values (`255` = unknown battery percentage, CWE-20).
+#[cfg(target_os = "windows")]
+fn read_headroom_windows() -> Headroom {
+    #[repr(C)]
+    struct MemoryStatusEx {
+        dw_length: u32,
+        dw_memory_load: u32,
+        ull_total_phys: u64,
+        ull_avail_phys: u64,
+        ull_total_page_file: u64,
+        ull_avail_page_file: u64,
+        ull_total_virtual: u64,
+        ull_avail_virtual: u64,
+        ull_avail_extended_virtual: u64,
+    }
+    #[repr(C)]
+    struct SystemPowerStatus {
+        ac_line_status: u8,
+        battery_flag: u8,
+        battery_life_percent: u8,
+        system_status_flag: u8,
+        battery_life_time: u32,
+        battery_full_life_time: u32,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GlobalMemoryStatusEx(lp_buffer: *mut MemoryStatusEx) -> i32;
+        fn GetSystemPowerStatus(lp_system_power_status: *mut SystemPowerStatus) -> i32;
+    }
+
+    let mut mem = MemoryStatusEx {
+        dw_length: std::mem::size_of::<MemoryStatusEx>() as u32,
+        dw_memory_load: 0,
+        ull_total_phys: 0,
+        ull_avail_phys: 0,
+        ull_total_page_file: 0,
+        ull_avail_page_file: 0,
+        ull_total_virtual: 0,
+        ull_avail_virtual: 0,
+        ull_avail_extended_virtual: 0,
+    };
+    let (ram_available_mb, ram_total_mb) = unsafe {
+        if GlobalMemoryStatusEx(&mut mem) != 0 && mem.ull_total_phys > 0 {
+            (
+                Some(mem.ull_avail_phys / (1024 * 1024)),
+                Some(mem.ull_total_phys / (1024 * 1024)),
+            )
+        } else {
+            (None, None)
+        }
+    };
+
+    let mut pwr = SystemPowerStatus {
+        ac_line_status: 255,
+        battery_flag: 255,
+        battery_life_percent: 255,
+        system_status_flag: 0,
+        battery_life_time: u32::MAX,
+        battery_full_life_time: u32::MAX,
+    };
+    let (on_battery, battery_pct) = unsafe {
+        if GetSystemPowerStatus(&mut pwr) != 0 {
+            // ac_line_status: 0 = offline (battery), 1 = online (AC), 255 = unknown
+            let batt = match pwr.ac_line_status {
+                0 => Some(true),
+                1 => Some(false),
+                _ => None,
+            };
+            // battery_life_percent: 0..=100 valid; 255 = unknown/no battery
+            let pct = (pwr.battery_life_percent <= 100).then_some(pwr.battery_life_percent);
+            (batt, pct)
+        } else {
+            (None, None)
+        }
+    };
+
+    Headroom {
+        measured: ram_available_mb.is_some() && ram_total_mb.is_some(),
+        ram_available_mb,
+        ram_total_mb,
+        hottest_c: None,
+        limit_c: None,
+        on_battery,
+        battery_pct,
     }
 }
 
@@ -223,5 +324,30 @@ mod tests {
     fn absurd_temperature_ignored() {
         assert_eq!(milli_c("999999"), None);
         assert_eq!(milli_c("45000"), Some(45.0));
+    }
+
+    #[test]
+    fn battery_below_20_drops_width_factor() {
+        let h = Headroom {
+            measured: true,
+            ram_available_mb: Some(32_000),
+            ram_total_mb: Some(64_000),
+            hottest_c: None,
+            limit_c: None,
+            on_battery: Some(true),
+            battery_pct: Some(15),
+        };
+        let s = scale(&h, 16);
+        assert_eq!(s.width_factor, 0.5);
+        assert_eq!(s.max_concurrency, 8);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_live_headroom_measures_ram() {
+        let h = read_headroom();
+        assert!(h.measured, "Windows GlobalMemoryStatusEx must report measured=true");
+        assert!(h.ram_total_mb.unwrap_or(0) > 1024);
+        assert!(h.ram_available_mb.unwrap_or(0) > 0);
     }
 }

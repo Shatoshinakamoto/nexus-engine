@@ -1,16 +1,16 @@
 ---
 title: Visual Lab
-description: Interactive 3D Three.js simulations stepping through all 27 NEXUS runtime algorithms and database architectures — Rubik's Cube flow topologies, dynamic slicing, cycle modes, paged KV & speculative serving, model detection & .nxm v2.1, Net2Net growth & Byzantine aggregation, RTK token packing & audit chains, ternary kernels, OS sandbox airlock, .dbrt category routing, experience memory, embodied databases, and SQLite-NX workspaces — with Claude & Gemini visualizer switcher.
+description: Interactive 3D Three.js simulations stepping through all {{lab.scenes}} NEXUS runtime algorithms, kernel architectures, fourth-mode capabilities, and database bridges — with live Claude & Gemini 3D visualizer switcher.
 layout: wide
 ---
 # Visual Lab
 
-Every scene below is a live interactive Three.js simulation you can orbit, zoom, play, step, and scrub while changing runtime parameters (RAM/VRAM budgets, slice counts, KV pools, DP noise $\sigma$, Byzantine faults $f$, execution modes, and tamper injection) and inspecting exact mathematical formulas, memory meters, and runtime telemetry in the side panel.
+Every scene below is a live interactive Three.js simulation you can orbit, zoom, play, step, and scrub while changing runtime parameters (RAM/VRAM budgets, slice counts, KV pools, DP noise $\sigma$, Byzantine faults $f$, execution modes, and tamper injection) and inspecting exact mathematical formulas, SVG capacity meters, subsystem tables, and runtime telemetry in the side panel.
 
-**Dual Visualizer Engine (`Claude` + `Gemini` · {{lab.scenes}} Interactive 3D Scenes):** All **12 original Claude Visualizers** are preserved completely untouched. On every scene, use the **Visualizer Switcher** bar directly above the 3D stage to toggle live between **Claude Visualizer (Original)** and **Gemini Visualizer (3D Math & Runtime Sim)** — spanning the **12 original algorithms** plus **15 extended 3D simulations** covering Rubik's flow topologies, cycle modes, backported native runtimes, 2-bit ternary kernels, OS sandbox airlock, OGEC + MPX, universal model detection & `.nxm` v2.1, paged KV & speculative serving, Net2Net growth / SLERP / DP-SGD / Multi-Krum, RTK packing / FTS5 memory / safeguards / provenance audit chains, `.dbrt` MoE routing, CatDB & site-learning, experience memory, `nexus-embodb`, and SQLite-NX cognitive workspaces.
+**Dual Visualizer Engine (`Claude` + `Gemini` · {{lab.scenes}} Interactive 3D Scenes):** Toggle live between **Claude Visualizer** (structural 3D architecture) and **Gemini Visualizer** (3D mathematical & runtime solver) directly above any stage.
 
 :::plain How to use a scene
-Drag to turn the 3D view, hold Shift+scroll (or pinch) to zoom, and double-click to reset the camera. Press **Play** to watch the algorithm execute step-by-step or use **Back / Next** (arrow keys) to inspect one tick at a time. Toggle between **Claude Visualizer** and **Gemini Visualizer** at the top of any dual-engine scene to view both representations side-by-side.
+Drag to turn the 3D view, hold Shift+scroll (or pinch) to zoom, and double-click to reset the camera. Press **Play** to watch the algorithm execute step-by-step or use **Back / Next** (arrow keys) to inspect one tick at a time.
 :::
 
 ## Running big models
@@ -57,9 +57,51 @@ Low-level serving and compute kernels: 2-bit ternary Absmean zero-skipping SIMD/
 
 ## Database architectures
 
-`.dbrt` category-routed context &amp; sparse `k/E` MoE paging (`DBA-1..12`), self-learning experience memory &amp; `share.lessons` swarm bundles (`LRN-1..11`), `nexus-embodb` cognitive/embodied faculties (`EMB-1..34`), site-learning archives, and SQLite-NX cognitive workspaces (`DBA-13..16`).
+`.dbrt` category-routed context & sparse `k/E` MoE paging (`DBA-1..12`), self-learning experience memory & `share.lessons` swarm bundles (`LRN-1..11`), `nexus-embodb` cognitive/embodied faculties (`EMB-1..34`), site-learning archives, and SQLite-NX cognitive workspaces (`DBA-13..16`).
 
 ```gen lab-list group="Database architectures"
+```
+
+## NXDB & Storage Physics
+
+Storage-physics bridges, Merkle-verified `.nxdbp` segments, wear budgets, locked child-safety guards, and focal context composition. Explore the dedicated 56-scene database portal at [NEXUS Database Docs](https://nexus-database-docs.vercel.app/lab/).
+
+```gen lab-list group="NXDB & Storage Physics"
+```
+
+## Kernel & Multi-Device Compute
+
+CPU/NUMA topology probes, memory-bandwidth knees, WGPU 1.5s TDR safety rings, CubeCL co-execution parity, transposed AVX2 Q8_0 kernels, shared-prefix KV attention, and cross-model tensor deduplication.
+
+```gen lab-list group="Kernel & Multi-Device Compute"
+```
+
+## Fourth Mode & Epistemic Safety
+
+Selective AES-256-GCM segment encryption, Neural-RAID parity recovery, OCC blackboards, deadlock-free lease brokers, stagnation escape, DPAPI/TPM hardware key sealing, `.nxrepro` deterministic capsules, and ECE temperature calibration.
+
+```gen lab-list group="Fourth Mode & Epistemic Safety"
+```
+
+## Model Growth, Fusion & Conversion
+
+Lossless GGUF/Ollama/SafeTensors-NX conversion, Net2Net depth & FFN width expansion, dense-to-MoE up-cycling, TIES/DARE/SLERP fusion, dual-cap self-training, Ed25519 `.nxu` deltas, and routed category LoRA adapters.
+
+```gen lab-list group="Model Growth, Fusion & Conversion"
+```
+
+## Audio, Vision & Embodied Agents
+
+Content-addressed CLIP vision caches, Wan2.1/DiT latent caches, Candle MusicGen streaming, full-duplex Voxtral turn-taking, VAD barge-in cancellation, 64-bit dHash screen atlases, done-criteria task ledgers, and blind secret vaults.
+
+```gen lab-list group="Audio, Vision & Embodied Agents"
+```
+
+## Swarm, Proxy & Alternative Engines
+
+Engine Protocol v1 (`ALR-1`), zero-pickle Python reference engine, external C ABI kernel plugins (`include/nexus_kernels.h`), cross-engine conformance harness, signed fit-card routing, and loopback N-engine proxy routing.
+
+```gen lab-list group="Swarm, Proxy & Alternative Engines"
 ```
 
 :::honest What the scenes are

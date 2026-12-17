@@ -60,6 +60,7 @@ pub mod gemma3n_audio;
 pub mod licence_pool;
 pub mod lmstudio;
 pub mod nexus_format;
+pub mod nfl_formats;
 pub mod ollama;
 pub mod dbrt;
 pub mod dbrt_moe;

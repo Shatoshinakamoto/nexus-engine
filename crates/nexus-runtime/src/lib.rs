@@ -44,6 +44,8 @@ pub mod batch;
 pub mod batch_width;
 pub mod capability_graph;
 pub mod capability_router;
+pub mod classical_quantum_math;
+pub mod speculative_branch;
 pub mod cogentic;
 pub mod connector_native;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).

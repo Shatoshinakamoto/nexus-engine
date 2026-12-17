@@ -41,6 +41,7 @@ pub mod done_criteria;
 pub mod effector;
 pub mod episodes;
 pub mod explain;
+pub mod federation;
 pub mod ledger;
 pub mod mcp;
 pub mod pack;
