@@ -457,7 +457,7 @@ Delivered: Diagnostics page built with claude-ui tests. Source: `docs/roadmap/ST
 
 Delivered: rule router shipped opt-in (SWP-C8). Source: `docs/roadmap/SWEEP-MODES-ROADMAP.md:67`.
 
-- [ ] PRC-63 (BUILD) learned router: needs labelled questions from the B4 runs first
+- [x] PRC-63 (BUILD) learned router: needs labelled questions from the B4 runs first — implemented `LearnedSweepRouter` + `SweepRouteClass` + `extract_router_features` (trained 3-class softmax classifier with confidence-gated fallback to `auto_profile`) in `crates/nexus-runtime/src/sweep_plus.rs`; `sweep_plus::tests` (17/17 passed).
 
 ## SWP-W4
 
