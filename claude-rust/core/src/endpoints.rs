@@ -263,6 +263,12 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             enc(&param(o.get("session_id"), "default-session"))?
         )),
         "packerPreview" => EndpointCall::post("/nexus/packer/preview", Value::Object(o)),
+        "decepticonStart" => EndpointCall::post("/v1/nexus/decepticon/session/start", Value::Object(o)),
+        "decepticonApprove" => EndpointCall::post("/v1/nexus/decepticon/session/approve", Value::Object(o)),
+        "decepticonReport" => EndpointCall::get(format!(
+            "/v1/nexus/decepticon/session/{}/report",
+            enc(&param(o.get("session_id"), ""))?
+        )),
         "tags" => EndpointCall::get("/api/tags"),
         "ps" => EndpointCall::get("/api/ps"),
         "show" => EndpointCall::post("/api/show", Value::Object(o)),

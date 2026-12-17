@@ -22,6 +22,7 @@ import { McpStudioCard } from "../components/McpStudioCard";
 import { EmbodiedMemory } from "../components/EmbodiedMemory";
 import { ToolShare } from "../components/ToolShare";
 import { BrowserAgent } from "../components/BrowserAgent";
+import { DecepticonPanel } from "../components/DecepticonPanel";
 import { ToolResultCard } from "../components/ToolCards";
 import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
 import { desktopRecording, type Json } from "../shared/macros";
@@ -584,7 +585,7 @@ function Gateway() {
 
 export function ToolsView() {
   const initialRoute = useApp((s) => s.routeQuery);
-  const [tab, setTab] = useState<"registered" | "route" | "toolkits" | "gateway" | "share" | "browser">(initialRoute ? "route" : "registered");
+  const [tab, setTab] = useState<"registered" | "route" | "toolkits" | "gateway" | "share" | "browser" | "decepticon">(initialRoute ? "route" : "registered");
   const [running, setRunning] = useState<ToolCard | null>(null);
   const tools = useTools();
   return (
@@ -600,9 +601,10 @@ export function ToolsView() {
           { value: "gateway", label: "Gateway" },
           { value: "share", label: "Share" },
           { value: "browser", label: "Browser agent" },
+          { value: "decepticon", label: "Security audit" },
         ]}
       />
-      {tab === "registered" ? <Registered onRun={setRunning} /> : tab === "route" ? <Route /> : tab === "toolkits" ? <Toolkits /> : tab === "share" ? <ToolShare /> : tab === "browser" ? <BrowserAgent /> : <Gateway />}
+      {tab === "registered" ? <Registered onRun={setRunning} /> : tab === "route" ? <Route /> : tab === "toolkits" ? <Toolkits /> : tab === "share" ? <ToolShare /> : tab === "browser" ? <BrowserAgent /> : tab === "decepticon" ? <DecepticonPanel /> : <Gateway />}
       <RunTool card={running} onClose={() => setRunning(null)} />
       <div className="small muted">{fmtNumber(tools.data?.count ?? 0)} tools registered · write and destructive tools always ask before they run.</div>
     </Page>
