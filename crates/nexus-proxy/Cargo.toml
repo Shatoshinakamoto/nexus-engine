@@ -48,6 +48,7 @@ nexus-catdb.workspace = true
 # already built for nexus-runtime; its third-party crates (rusqlite, sha2, hex, serde, clap, getrandom, ring) are
 # existing workspace pins, so no new third-party code.
 nexus-embodb.workspace = true
+nexus-codescan = { path = "../nexus-codescan" }
 nexus-packer.workspace = true
 # Opt-in 9router port mounted under /r9 when NEXUS_ROUTER9=1 (workspace crate, no new third-party code).
 nexus-router9.workspace = true
