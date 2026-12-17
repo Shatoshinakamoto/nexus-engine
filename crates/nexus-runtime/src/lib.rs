@@ -34,6 +34,7 @@ pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
+pub mod northpole_colibri_v2;
 pub mod openbot_nubobot_staff;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;

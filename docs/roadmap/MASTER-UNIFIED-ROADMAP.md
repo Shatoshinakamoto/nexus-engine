@@ -786,6 +786,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Universal Wave-2 500K Ecosystem Interop & Decentralized Failsafe Index (`UEG2-500K-000001`..`510000`)](UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md)
 - [Universal Wave-3 500K Polyglot P2P, LAN Mesh & TandemForge Dreaming/Autopilot Index (`UEG3-500K-000001`..`510000`)](UNIVERSAL-500K-WAVE3-POLYGLOT-TANDEM-INDEX.md)
 - [Bandwidth-Over-Capacity Physics & 10-Wave Architecture Plan (`BW10-ENG-0001`..`5000`)](BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md)
+- [Round-2 Deep Optimization 10-Wave Plan (`R2BW-ENG-0001`..`5000`)](BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md)
 - [Universal Roadmap Source-Code Traceability (`D01..D12`)](UNIVERSAL-SOURCE-TRACEABILITY.md)
 - [Research: Data-Centre Accelerators and CXL (`MDC-17`)](../research/mdc17-accelerators-and-cxl.md)
 - [Research: Test Hardware Gaps & Short-Rental Decision Card (`MDC-18`)](../research/mdc18-hardware-gaps.md)
