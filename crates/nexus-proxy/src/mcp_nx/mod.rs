@@ -69,6 +69,8 @@ pub mod elicit;
 /// gated worker -> findings). Human approval required for every active/offensive step;
 /// NEXUS ships only a dry-run executor. Opt-in; never on the default request path.
 pub mod engagement;
+/// NTI-143: native Rust Decepticon-parity orchestrator (on-demand specialist workloads + structured operation-plan -> recon -> approval-gated active validation -> report).
+pub mod decepticon;
 /// Opt-in per-call approval + destructive refusal for POST /nexus/tools/execute (NEXUS_MCP_NX_EXEC=1), HX-17.
 pub mod exec_gate;
 pub mod failure_gate;
