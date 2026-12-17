@@ -55,6 +55,7 @@ pub fn router() -> Router {
     Router::new()
         .route("/catalog", get(handle_catalog))
         .route("/plan", post(handle_plan))
+        .route("/auto-scan", post(handle_auto_scan))
         .route("/session/start", post(handle_start))
         .route("/session/approve", post(handle_approve))
         .route("/session/:id/report", get(handle_report))
@@ -160,6 +161,44 @@ async fn handle_plan(Json(req): Json<PlanReq>) -> impl IntoResponse {
         req.allow_active,
     );
     Json(json!({ "ok": true, "plan": plan }))
+}
+
+#[derive(Deserialize)]
+struct AutoScanReq {
+    workspace_root: Option<String>,
+    #[serde(default = "default_target")]
+    target_scope: String,
+    #[serde(default)]
+    allow_active: bool,
+}
+
+async fn handle_auto_scan(Json(req): Json<AutoScanReq>) -> impl IntoResponse {
+    let ws = match valid_workspace(req.workspace_root.as_deref()) {
+        Ok(p) => p,
+        Err(why) => {
+            return (StatusCode::BAD_REQUEST, Json(json!({"ok": false, "error": why}))).into_response();
+        }
+    };
+    let (languages, architectures) = nexus_codescan::pentest_catalog::detect_project_signals(&ws);
+    let langs: Vec<&str> = languages.iter().map(String::as_str).collect();
+    let archs: Vec<&str> = architectures.iter().map(String::as_str).collect();
+    let plan = build_operation_plan(
+        "Autonomous build-time security audit",
+        &req.target_scope,
+        &langs,
+        &archs,
+        req.allow_active,
+    );
+    (
+        StatusCode::OK,
+        Json(json!({
+            "ok": true,
+            "detected_languages": languages,
+            "detected_architectures": architectures,
+            "plan": plan,
+        })),
+    )
+        .into_response()
 }
 
 #[derive(Deserialize)]
