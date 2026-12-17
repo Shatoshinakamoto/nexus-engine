@@ -40,6 +40,9 @@ jobs:
           # Dispatch builds must use the requested tag, not the default branch head.
           ref: ${{ inputs.tag || github.ref }}
 
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
