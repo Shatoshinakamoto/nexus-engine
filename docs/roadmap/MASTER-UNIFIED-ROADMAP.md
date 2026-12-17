@@ -783,6 +783,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Universal 10K Expansion Matrix (`UEG-10K-00001`..`10200`)](UNIVERSAL-10K-EXPANSION-MATRIX.md)
 - [Universal 100K Expansion Index (`UEG-100K-000001`..`102000`)](UNIVERSAL-100K-EXPANSION-INDEX.md): [D01](universal-100k/D01.md), [D02](universal-100k/D02.md), [D03](universal-100k/D03.md), [D04](universal-100k/D04.md), [D05](universal-100k/D05.md), [D06](universal-100k/D06.md), [D07](universal-100k/D07.md), [D08](universal-100k/D08.md), [D09](universal-100k/D09.md), [D10](universal-100k/D10.md), [D11](universal-100k/D11.md), [D12](universal-100k/D12.md)
 - [Universal 500K Expansion Index (`UEG-500K-000001`..`510000`)](UNIVERSAL-500K-EXPANSION-INDEX.md)
+- [Universal Roadmap Source-Code Traceability (`D01..D12`)](UNIVERSAL-SOURCE-TRACEABILITY.md)
 - [Research: Data-Centre Accelerators and CXL (`MDC-17`)](../research/mdc17-accelerators-and-cxl.md)
 - [Research: Test Hardware Gaps & Short-Rental Decision Card (`MDC-18`)](../research/mdc18-hardware-gaps.md)
 - [Engine Protocol v1 Specification (`ALR-1`)](../specs/engine-protocol-v1.md)

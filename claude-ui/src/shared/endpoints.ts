@@ -160,7 +160,11 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   packerPreview: (b) => ({ method: "POST", path: "/nexus/packer/preview", body: obj(b) }),
   decepticonStart: (b) => ({ method: "POST", path: "/v1/nexus/decepticon/session/start", body: obj(b) }),
   decepticonApprove: (b) => ({ method: "POST", path: "/v1/nexus/decepticon/session/approve", body: obj(b) }),
-  decepticonReport: (b) => ({ method: "GET", path: `/v1/nexus/decepticon/session/${enc(param(obj(b).session_id, ""))}/report` }),
+  decepticonReport: (b) => {
+    const raw = param(obj(b).session_id, "invalid-session");
+    const safeId = /^[A-Za-z0-9_-]{1,128}$/.test(raw) ? raw : "invalid-session";
+    return { method: "GET", path: `/v1/nexus/decepticon/session/${safeId}/report` };
+  },
   tags: () => ({ method: "GET", path: "/api/tags" }),
   ps: () => ({ method: "GET", path: "/api/ps" }),
   show: (b) => ({ method: "POST", path: "/api/show", body: obj(b) }),
