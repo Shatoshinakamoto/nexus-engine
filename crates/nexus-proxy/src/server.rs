@@ -667,6 +667,10 @@ pub fn build_router(state: AppState) -> Router {
         .nest_service("/v1/nexus/artex", artex_service(artex_http))
         // Opt-in native Rust Decepticon-parity security console under /v1/nexus/decepticon (NEXUS_DECEPTICON=1).
         .nest_service("/v1/nexus/decepticon", decepticon_service())
+        // Opt-in RustyFiles MCP policy & cross-platform exec under /v1/nexus/rustyfiles (NEXUS_RUSTYFILES=1).
+        .nest_service("/v1/nexus/rustyfiles", rustyfiles_service())
+        // Opt-in Loop Engineering / Ralph-Loop orchestrator under /v1/nexus/loop (NEXUS_LOOP_ENGINE=1).
+        .nest_service("/v1/nexus/loop", loop_engine_service())
         // Fourth mode Domain XIV quality layer: idempotency keys, dry run, signed receipts, tenant namespaces, budgets and
         // traces on every route above, only when the caller sends the matching request header (see xiv_layer.rs).
         .layer(middleware::from_fn_with_state(xiv_layer, crate::xiv_layer::layer_middleware))
@@ -820,6 +824,26 @@ fn decepticon_service() -> Router {
     } else {
         crate::routes::decepticon::off_router(
             "Decepticon security console is off; start the proxy with NEXUS_DECEPTICON=1".into(),
+        )
+    }
+}
+
+fn rustyfiles_service() -> Router {
+    if crate::routes::rustyfiles::rustyfiles_enabled() {
+        crate::routes::rustyfiles::router()
+    } else {
+        crate::routes::rustyfiles::off_router(
+            "RustyFiles MCP is off; start the proxy with NEXUS_RUSTYFILES=1".into(),
+        )
+    }
+}
+
+fn loop_engine_service() -> Router {
+    if crate::routes::loop_engine::loop_engine_enabled() {
+        crate::routes::loop_engine::router()
+    } else {
+        crate::routes::loop_engine::off_router(
+            "Loop Engineering is off; start the proxy with NEXUS_LOOP_ENGINE=1".into(),
         )
     }
 }

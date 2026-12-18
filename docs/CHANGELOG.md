@@ -1,3 +1,13 @@
+## 2026-12-18 - RustyFiles MCP, Loop Engineering, Decepticon & Crypto-Aware Dev Orchestrations (`RLC-*`)
+### Added
+- **RustyFiles MCP & Cross-Platform Exec (`mcp_nx::rustyfiles`, `routes::rustyfiles`)**: Recursive per-folder capability policy (`Denied`, `ReadOnly`, `WriteOnly`, `ReadWrite`, `ExecAllowed`), CWE-22 traversal guards, atomic temp-file writes, structured single-match file patching, and allowlisted cross-platform command execution under `/v1/nexus/rustyfiles/*` (`NEXUS_RUSTYFILES=1`), plus `RustyFilesPolicyPanel` in `claude-ui` (`Tools` view).
+- **Loop Engineering & Ralph-Loop (`mcp_nx::loop_engine`, `routes::loop_engine`)**: Fresh-context `RalphLoopSession` with `STATE.md` checkpointing, `LoopCostBudget`, `CouncilVote` planning, `loop-audit` worktree/Maker-Checker checks, and `OrchestrationRateFilter` supporting both free dev orchestrations and paid/rate-filtered runs under `/v1/nexus/loop/*` (`NEXUS_LOOP_ENGINE=1`), plus `LoopEnginePanel` in `claude-ui` (`Workflows` view).
+- **Roadmap**: Added `docs/roadmap/RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md` and linked `docs/STATUS-2026-12-18.md` in `MASTER-UNIFIED-ROADMAP.md` (`master-roadmap-check.py` 662/662 PASS).
+
+### Fixed
+- `crates/nexus-runtime/src/lora_train.rs`: Fixed 42 Candle tensor/error compile errors and unused variable warning; `cargo check -p nexus-runtime` clean (`EXIT:0`).
+- `claude-ui/src/components/DecepticonPanel.tsx` & `RuntimeStudioPanels.tsx`: Fixed `CallResult<T>` `.data` unwrapping and `CodeBlock` `code` prop TypeScript errors.
+
 ## 2026-12-16 - NTI-131 step 3: code-intelligence ingest into NXDB (clone, classify, license, symbols, temp-prune)
 ### Added
 - **NTI-131 (NXDB-50/60 step 3, engine slice)**: `nexus-sitelearn::code_learn` learns a code repository into the

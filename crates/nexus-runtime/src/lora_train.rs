@@ -1952,7 +1952,7 @@ impl<'e> LoraTrainer<'e> {
                 let st = sc_state.get_or_insert_with(|| ShortConvState::new(scaux.kernel_width, self.geo.hidden, self.cfg.dtype));
                 let xn = self.rmsnorm(&xt, &lw.attn_norm)?;
                 let h = self.geo.hidden;
-                let l = scaux.kernel_width;
+                let _l = scaux.kernel_width;
                 let bcx = self.proj(lw, "sc_in", &xn)?.squeeze(0).map_err(ce)?;
                 let b = bcx.narrow(0, 0, h).map_err(ce)?.reshape((h,)).map_err(ce)?;
                 let rest = bcx.narrow(0, h, 2 * h).map_err(ce)?.reshape((2 * h,)).map_err(ce)?;
