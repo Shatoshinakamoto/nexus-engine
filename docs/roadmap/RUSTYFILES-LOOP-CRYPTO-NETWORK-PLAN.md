@@ -43,9 +43,11 @@ Drawing from [`cursor/plugins/ralph-loop`](https://github.com/cursor/plugins/tre
 
 ---
 
-## 3. ZettaBlock / Kite AI & Dual-Ledger Crypto Integration (`RLC-PAY-*`)
+## 3. Multi-Chain Crypto Ecosystem & Dual-Ledger Integration (`RLC-PAY-*`)
 
-- **Low-Latency Multi-Chain & Data Indexing Patterns:** Adopt ZettaBlock-style `<100ms` local/edge caching for usage receipts, attribution records, and chain state across 12+ supported chains.
+- **12+ Public Chains & 12 Public Exchanges (No External ZettaBlock Service):** Support 12+ public blockchains and 12 public crypto exchanges natively with `<100ms` local/edge caching for usage receipts and attribution records.
+- **Free Without Wallet, Auto-Pay & Post-Session Settlement:** Users can use free services without connecting a wallet, toggle auto-payments on/off, confirm purchase agreements, and settle accumulated session usage at session end for lower total fees.
+- **Automatic Payment-Type Pairing & Distribution:** Pair consumers and providers by mutually accepted payment types, chains, and exchanges, and automatically distribute session payouts across model/tool/relay contributors.
 - **Dual-Ledger Support:**
   - **Internal Credit Ledger:** Preserve the existing offer/earn/redeem credit model where provider and end-user each hold their own verifiable copy.
   - **Crypto & Blockchain Receipts:** Add opt-in Agent Passport wallets (per-agent spending caps, x402/MCP payment headers) and dual receipts (co-signed P2P ledger receipt + on-chain settlement receipt) for renting/earning crypto on `nexus-p2p-network`.
