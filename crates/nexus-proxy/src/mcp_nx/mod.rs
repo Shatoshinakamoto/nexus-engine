@@ -77,6 +77,8 @@ pub mod failure_gate;
 pub mod frame;
 pub mod gate;
 pub mod governor;
+pub mod loop_engine;
+pub mod rustyfiles;
 /// Run-level agent guardrail ("autonomy with brakes"): composes scope/argv/budget/
 /// noise/approval into one deny-by-default policy with a hash-chained audit trail.
 /// Opt-in; constructed by callers, never on the default request path.

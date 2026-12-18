@@ -26,6 +26,7 @@ import { newId, toast, useAsync } from "../lib/store";
 import { redact } from "../shared/redact";
 import type { Bridge } from "../bridge/types";
 import { ToolResultCard } from "../components/ToolCards";
+import { LoopEnginePanel } from "../components/LoopEnginePanel";
 import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
 import { desktopRecording, macroGraph, parseMacro, pinnableFromCard, runMacro, sealMacro, type Json, type Macro, type MacroStepRun } from "../shared/macros";
 import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
@@ -792,7 +793,7 @@ function Macros({ store, save }: WorkflowStore) {
 }
 
 export function WorkflowsView() {
-  const [tab, setTab] = useState<"build" | "saved" | "templates" | "missions" | "macros" | "history">("build");
+  const [tab, setTab] = useState<"build" | "saved" | "templates" | "missions" | "macros" | "loop" | "history">("build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
   const { store, save } = useWorkflowStore();
   const open = (wf: SavedWorkflow) => {
@@ -820,6 +821,7 @@ export function WorkflowsView() {
           { value: "templates", label: "Templates", count: TEMPLATES.length },
           { value: "missions", label: "Missions", count: store.missions?.length ?? 0 },
           { value: "macros", label: "Macros", count: store.macros?.length ?? 0 },
+          { value: "loop", label: "Loop Engineering" },
           { value: "history", label: "History", count: store.runs.length },
         ]}
       />
@@ -853,6 +855,7 @@ export function WorkflowsView() {
       ) : null}
       {tab === "missions" ? <Missions store={store} save={save} onRun={() => undefined} /> : null}
       {tab === "macros" ? <Macros store={store} save={save} /> : null}
+      {tab === "loop" ? <LoopEnginePanel /> : null}
       {tab === "history" ? <History store={store} save={save} /> : null}
     </Page>
   );
