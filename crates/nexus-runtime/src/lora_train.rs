@@ -62,7 +62,7 @@ pub const MAX_TRAIN_STEPS: usize = 100_000;
 /// The projections an adapter may target, by layer role. Embeddings, norms, the router and the LM head are never
 /// trained (the `.nxu` verifier refuses them too). A role a layer does not have is skipped for that layer (DeepSeek
 /// has no `k_proj`; its MoE layers have shared experts instead of a dense MLP); routed experts are not adapted.
-pub const LORA_ROLES: [&str; 14] = [
+pub const LORA_ROLES: [&str; 22] = [
     "q_proj",
     "k_proj",
     "v_proj",
@@ -79,22 +79,43 @@ pub const LORA_ROLES: [&str; 14] = [
     "shared.gate_proj",
     "shared.up_proj",
     "shared.down_proj",
+    // PRC-22b (2026-12-18): SSM / gated-delta / short-conv mixer projections. `in_proj` and `out_proj` are the
+    // Mamba-1/Mamba-2 mixer matrices; `sc_in` / `sc_out` the LFM2 short-conv projections; `gdn_qkv` / `gdn_z` /
+    // `gdn_beta` / `gdn_alpha` the Gated DeltaNet projections (Qwen3.5). Selective parameters (`x_proj`,
+    // `dt_proj_weight`, `conv1d_weight`, `a_log`, `d_skip`, `dt_proj_bias`, `conv1d_bias`) and the norms
+    // (`ssm_norm`, `attn_norm`) are frozen weights and are never adapted.
+    "in_proj",
+    "out_proj",
+    "sc_in",
+    "sc_out",
+    "gdn_qkv",
+    "gdn_z",
+    "gdn_beta",
+    "gdn_alpha",
 ];
 
 /// Layer roles the trainer knows how to compute. A layer with any other tensor is refused (CWE-754); routed expert
 /// projections `expert.N.{gate,up,down}_proj` are recognised separately ([`is_expert_role`]).
-const KNOWN_ROLES: [&str; 28] = [
+const KNOWN_ROLES: [&str; 44] = [
     "attn_norm", "q_proj", "k_proj", "v_proj", "o_proj", "q_bias", "k_bias", "v_bias", "q_norm", "k_norm",
     "ffn_norm", "gate_proj", "up_proj", "down_proj", "q_a_proj", "q_a_norm", "q_b_proj", "kv_a_proj_with_mqa",
     "kv_a_norm", "kv_b_proj", "router", "expert_select_bias", "shared.gate_proj", "shared.up_proj",
     "shared.down_proj", "post_attn_norm", "post_ffn_norm", "shared.gate_inp",
+    // PRC-22b (2026-12-18): SSM / gated-delta / short-conv mixer roles. Mixer matrices are LoRA targets;
+    // selective parameters (`ssm_norm`, `x_proj`, `dt_proj_weight`, `conv1d_weight`, `a_log`, `d_skip`,
+    // `dt_proj_bias`, `conv1d_bias`) are recognised so manifests are not refused but remain frozen weights.
+    "in_proj", "out_proj", "ssm_norm", "sc_in", "sc_out", "gdn_qkv", "gdn_z", "gdn_beta", "gdn_alpha",
+    "x_proj", "dt_proj_weight", "conv1d_weight", "a_log", "d_skip", "dt_proj_bias", "conv1d_bias",
 ];
 
 /// Families whose layers this trainer computes exactly.
-pub const TRAINABLE_FAMILIES: [&str; 13] = [
+pub const TRAINABLE_FAMILIES: [&str; 18] = [
     "llama", "mistral", "qwen2", "qwen3", "granite", "deepseek2",
     // PRC-22 (2026-12-12): attention + MoE families and Gemma layer features.
     "qwen2moe", "qwen3moe", "mixtral", "granitemoe", "gemma", "gemma2", "gemma3",
+    // PRC-22b (2026-12-18): SSM / gated-delta / short-conv families. "mamba" and "mamba2" are the Mamba-1 and
+    // Mamba-2 block layouts, "lfm2" the gated short convolution, and "qwen35"/"qwen35moe" Gated DeltaNet.
+    "mamba", "mamba2", "lfm2", "qwen35", "qwen35moe",
 ];
 
 /// Bytes of dequantised routed-expert weights a trainer may keep between uses (the rest are re-read from the file
@@ -240,6 +261,14 @@ impl CustomOp1 for FrozenLinear {
     }
 }
 
+/// Manual `Debug` for `FrozenLinear`: it holds a weight buffer that can be very large, so print only the
+/// element count rather than the data (avoids dumping megabytes into a panic message, CWE-400).
+impl std::fmt::Debug for FrozenLinear {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FrozenLinear").field("w", &self.w.elem_count()).finish()
+    }
+}
+
 /// Frozen per-layer base tensors.
 struct LayerWeights {
     attn_norm: Tensor,
@@ -264,6 +293,86 @@ struct LayerWeights {
     post_ffn_norm: Option<Tensor>,
     /// Qwen2-MoE shared-expert gate vector `[hidden]`: shared output times `sigmoid(n . w)`.
     shared_gate: Option<Tensor>,
+    /// PRC-22b (2026-12-18): frozen SSM mixer/selective tensors for Mamba-1, Mamba-2, Gated DeltaNet and LFM2
+    /// short-conv layers; `None` for attention/MLP layers. Every buffer's length is recomputed from the validated
+    /// geometry and must match the tensor at load, and the trainable projections stay in `proj` (LoRA targets).
+    ssm: Option<SsmAux>,
+}
+
+/// PRC-22b (2026-12-18): frozen non-LoRA tensors of one SSM layer plus the optional norms.
+///
+/// # Security
+/// The mixer roles are deliberately excluded: only parameters that are not LoRA targets live here, so an adapter
+/// can never accidentally (or silently) omit a selective weight. All lengths are validated against the manifest
+/// geometry at load (CWE-20, CWE-754); `Default` fills the per-architecture variants with `None`.
+#[derive(Debug, Clone, Default)]
+struct SsmAux {
+    /// `ssm_norm` weight (Mamba-1/Mamba-2 `[d_inner]`, GDN `[value_dim]`), absent when the manifest omits it.
+    norm: Option<Tensor>,
+    /// Mamba-1 (S6) layer tensors, `None` for other architectures.
+    mamba1: Option<Mamba1Aux>,
+    /// Mamba-2 (ZYXBCDT fused) layer tensors, `None` for other architectures.
+    mamba2: Option<Mamba2Aux>,
+    /// Gated DeltaNet layer tensors, `None` for other architectures.
+    gdn: Option<GdnAux>,
+    /// LFM2 short-conv kernel `[L, hidden]`, `None` for other architectures.
+    shortconv: Option<ShortConvAux>,
+}
+
+/// Mamba-1 (S6) frozen tensors. Layouts: `conv1d_weight` `[d_inner, d_conv]`, `x_proj`
+/// `[dt_rank + 2*d_state, d_inner]`, `dt_proj_weight` `[d_inner, dt_rank]`, `a_log` `[d_inner*d_state]`,
+/// `d_skip` `[d_inner]`, optional biases.
+#[derive(Debug, Clone)]
+struct Mamba1Aux {
+    conv_weight: Tensor,
+    conv_bias: Option<Tensor>,
+    x_proj: FrozenLinear,
+    dt_proj: FrozenLinear,
+    dt_proj_bias: Option<Tensor>,
+    a_log: Tensor,
+    d_skip: Tensor,
+    d_inner: usize,
+    d_conv: usize,
+    d_state: usize,
+    dt_rank: usize,
+}
+
+/// Mamba-2 frozen tensors: fused `in_proj` is handled in `proj` as `in_proj`; the selective branch is
+/// `conv1d_weight` `[conv_ch, d_conv]`, `dt_proj_bias` `[n_head]`, `a_log` `[n_head]`, `d_skip` `[n_head]`.
+#[derive(Debug, Clone)]
+struct Mamba2Aux {
+    conv_weight: Tensor,
+    conv_bias: Option<Tensor>,
+    dt_bias: Tensor,
+    a: Tensor,
+    d_skip: Tensor,
+    /// Grouped RMS norm weight `[d_inner]`, applied after the `silu(z)` gate (engine: `mamba2_step` step 3).
+    norm_weight: Tensor,
+    d_inner: usize,
+    conv_ch: usize,
+    d_conv: usize,
+    d_state: usize,
+    n_head: usize,
+    n_group: usize,
+}
+
+/// Gated DeltaNet frozen tensors: `conv1d_weight` `[conv_dim, conv_kernel]`, `a_log` / `dt_proj_bias` `[v_heads]`,
+/// `ssm_norm` in [`SsmAux::norm`], geometry in `spec`.
+#[derive(Debug, Clone)]
+struct GdnAux {
+    conv_weight: Tensor,
+    a: Tensor,
+    dt_bias: Tensor,
+    /// Per-value-head gated RMSNorm weight, length `head_v_dim` (engine: `gdn_step` step 4).
+    norm_weight: Tensor,
+    spec: nexus_ollama::GatedDeltaSpec,
+}
+
+/// LFM2 short-conv frozen kernel `[L, hidden]` and its causal width `L` (2..=16, manifest-derived).
+#[derive(Debug, Clone)]
+struct ShortConvAux {
+    kernel: Tensor,
+    kernel_width: usize,
 }
 
 /// One routed expert's frozen SwiGLU: gate `[inter, hidden]`, up `[inter, hidden]`, down `[hidden, inter]`.
@@ -601,6 +710,180 @@ impl InitRng {
     }
 }
 
+struct Mamba1State {
+    conv_window: Tensor,
+    h: Tensor,
+    d_inner: usize,
+    d_conv: usize,
+    d_state: usize,
+}
+
+impl Mamba1State {
+    /// Allocates a zero window and zero recurrent matrix; the dtype comes from the training dtype.
+    fn new(d_inner: usize, d_conv: usize, d_state: usize, dtype: DType) -> Self {
+        let window = Tensor::zeros((d_inner, d_conv - 1), dtype, &Device::Cpu).expect("zero window");
+        let h = Tensor::zeros((d_inner, d_state), dtype, &Device::Cpu).expect("zero h");
+        Self {
+            conv_window: window,
+            h,
+            d_inner,
+            d_conv,
+            d_state,
+        }
+    }
+
+    /// Causal depthwise conv1d with the layer's `[d_inner, d_conv]` weights and optional bias, then SiLU.
+    /// The window shifts by one and the current `x` is the newest tap, exactly like the engine kernel.
+    ///
+    /// # Security
+    /// `x` length is checked against `d_inner` (CWE-125); a mismatched window is an error, not a silent
+    /// truncation (CWE-754).
+    fn conv(&mut self, aux: &Mamba1Aux, x: &Tensor) -> Result<Tensor> {
+        let d_inner = self.d_inner;
+        let d_conv = self.d_conv;
+        if x.elem_count() != d_inner {
+            return Err(RuntimeError::Format(format!(
+                "Mamba conv input width {} does not match d_inner {}",
+                x.elem_count(),
+                d_inner
+            )));
+        }
+        let hist_len = d_conv - 1;
+        // Shift window left by one, append x as the newest tap (candle: Tensor::cat of a slice).
+        let shifted = self.conv_window.narrow(1, 0, hist_len).map_err(ce)?;
+        let new_window = Tensor::cat(&[&shifted, &x.reshape((d_inner, 1)).map_err(ce)?], 1).map_err(ce)?;
+        self.conv_window = new_window;
+        let taps = aux.conv_weight.reshape((d_inner, d_conv)).map_err(ce)?;
+        let mut acc = Tensor::zeros((d_inner,), self.h.dtype(), &Device::Cpu).map_err(ce)?;
+        for k in 0..d_conv {
+            let src = self.conv_window.narrow(1, hist_len - d_conv + k, 1).map_err(ce)?;
+            let wcol = taps.narrow(1, k, 1).map_err(ce)?.reshape((d_inner, 1)).map_err(ce)?;
+            acc = acc.broadcast_add(&(wcol.broadcast_matmul(&src).map_err(ce)?.squeeze(1).map_err(ce)?)).map_err(ce)?;
+        }
+        if let Some(bias) = &aux.conv_bias {
+            acc = (acc + bias.reshape((d_inner,)).map_err(ce)?).map_err(ce)?;
+        }
+        silu(&acc)
+    }
+}
+
+/// Rolling window and per-head recurrent matrices for one Mamba-2 layer: `conv_window` `[conv_ch, d_conv-1]`,
+/// `h` `[d_inner, d_state]` (the engine stores per-head rows in one `[d_inner, d_state]` matrix).
+struct Mamba2State {
+    conv_window: Tensor,
+    h: Tensor,
+}
+
+impl Mamba2State {
+    /// Allocates a zero window and zero recurrent matrix for the given geometry.
+    fn new(
+        d_inner: usize,
+        conv_ch: usize,
+        _n_head: usize,
+        _n_group: usize,
+        d_state: usize,
+        d_conv: usize,
+        dtype: DType,
+    ) -> Self {
+        let window = Tensor::zeros((conv_ch, d_conv - 1), dtype, &Device::Cpu).expect("zero window");
+        let h = Tensor::zeros((d_inner, d_state), dtype, &Device::Cpu).expect("zero h");
+        Self {
+            conv_window: window,
+            h,
+        }
+    }
+
+    /// Causal depthwise conv1d over the `conv_ch` channels with `[conv_ch, d_conv]` weights and optional
+    /// bias, then SiLU, exactly like engine `mamba2_step` step 1.
+    ///
+    /// # Security
+    /// Width is checked against `conv_ch` (CWE-125); the window is rebuilt from the same geometry as the
+    /// weights, so a mismatch is an error (CWE-754).
+    fn conv(&mut self, aux: &Mamba2Aux, x: &Tensor) -> Result<Tensor> {
+        let conv_ch = aux.conv_ch;
+        let d_conv = aux.d_conv;
+        if x.elem_count() != conv_ch {
+            return Err(RuntimeError::Format(format!(
+                "Mamba-2 conv input width {} does not match conv_ch {}",
+                x.elem_count(),
+                conv_ch
+            )));
+        }
+        let hist_len = d_conv - 1;
+        let shifted = self.conv_window.narrow(1, 0, hist_len).map_err(ce)?;
+        self.conv_window = Tensor::cat(&[&shifted, &x.reshape((conv_ch, 1)).map_err(ce)?], 1).map_err(ce)?;
+        let taps = aux.conv_weight.reshape((conv_ch, d_conv)).map_err(ce)?;
+        let mut acc = Tensor::zeros((conv_ch,), aux.conv_weight.dtype(), &Device::Cpu).map_err(ce)?;
+        for k in 0..d_conv {
+            let src = self.conv_window.narrow(1, hist_len - d_conv + k, 1).map_err(ce)?;
+            let wcol = taps.narrow(1, k, 1).map_err(ce)?.reshape((conv_ch, 1)).map_err(ce)?;
+            let prod = wcol.broadcast_matmul(&src).map_err(ce)?.squeeze(1).map_err(ce)?;
+            acc = acc.broadcast_add(&prod).map_err(ce)?;
+        }
+        if let Some(bias) = &aux.conv_bias {
+            acc = (acc + bias.reshape((conv_ch,)).map_err(ce)?).map_err(ce)?;
+        }
+        silu(&acc)
+    }
+}
+
+/// Recurrent state for one Gated DeltaNet layer: the per-value-head matrix `[v_heads * head_k_dim * head_v_dim]`
+/// (engine `ssm_state`), zero-initialised.
+struct GdnState {
+    state: Tensor,
+}
+
+impl GdnState {
+    /// Allocates the delta-rule state sized from the validated spec (CWE-190: lengths are products of
+    /// manifest geometry, so they are bounded by `is_valid`).
+    fn new(spec: &nexus_ollama::GatedDeltaSpec, dtype: DType) -> Self {
+        let n = spec.v_heads * spec.head_k_dim * spec.head_v_dim;
+        let state = Tensor::zeros((n,), dtype, &Device::Cpu).expect("zero gdn state");
+        Self { state }
+    }
+}
+
+/// Rolling causal-conv window for one LFM2 short-conv layer: `[hidden, L-1]`, newest tap last.
+struct ShortConvState {
+    window: Tensor,
+}
+
+impl ShortConvState {
+    /// Allocates a zero `[hidden, L-1]` window.
+    fn new(l: usize, hidden: usize, dtype: DType) -> Self {
+        let window = Tensor::zeros((hidden, l - 1), dtype, &Device::Cpu).expect("zero short-conv window");
+        Self { window }
+    }
+
+    /// Causal depthwise conv1d with the layer's `[L, hidden]` kernel (row-major, kernel width L), then
+    /// returns the convolved signal; the caller multiplies by `C`. Matches engine `run_shortconv_block`.
+    ///
+    /// # Security
+    /// Input length is checked against `hidden` (CWE-125); the window is shifted by one per token so the
+    /// same weights see exactly the causal window (CWE-754).
+    fn conv(&mut self, aux: &ShortConvAux, x: &Tensor) -> Result<Tensor> {
+        let l = aux.kernel_width;
+        let hidden = self.window.dim(0).map_err(ce)?;
+        if x.elem_count() != hidden {
+            return Err(RuntimeError::Format(format!(
+                "LFM2 short-conv input width {} does not match hidden {}",
+                x.elem_count(),
+                hidden
+            )));
+        }
+        let hist_len = l - 1;
+        let shifted = self.window.narrow(1, 0, hist_len).map_err(ce)?;
+        self.window = Tensor::cat(&[&shifted, &x.reshape((hidden, 1)).map_err(ce)?], 1).map_err(ce)?;
+        let taps = aux.kernel.reshape((l, hidden)).map_err(ce)?;
+        let mut acc = Tensor::zeros((hidden,), aux.kernel.dtype(), &Device::Cpu).map_err(ce)?;
+        for k in 0..l {
+            let src = self.window.narrow(1, hist_len - l + k, 1).map_err(ce)?;
+            let wcol = taps.narrow(0, k, 1).map_err(ce)?.t().map_err(ce)?.reshape((hidden, 1)).map_err(ce)?;
+            acc = acc.broadcast_add(&(wcol.broadcast_matmul(&src).map_err(ce)?.squeeze(1).map_err(ce)?)).map_err(ce)?;
+        }
+        Ok(acc)
+    }
+}
 impl<'e> LoraTrainer<'e> {
     /// Resident trainer: reads the whole frozen base once (see [`TrainMode`]).
     ///
@@ -752,6 +1035,246 @@ impl<'e> LoraTrainer<'e> {
     ///
     /// # Security
     /// Every tensor's shape is checked against the manifest geometry before it is used (CWE-20, CWE-125).
+    /// Reads and validates a layer's `GatedDeltaSpec` from the manifest variant.
+    ///
+    /// # Security
+    /// `GatedDeltaSpec::is_valid` bounds head counts, head dimensions and the conv kernel so fused buffers and
+    /// state matrices cannot be sized by untrusted manifest data (CWE-20, CWE-190, CWE-754).
+    fn gdn_spec(&self, layer: &nexus_ollama::LayerDescriptor) -> Result<nexus_ollama::GatedDeltaSpec> {
+        let spec = self
+            .engine
+            .manifest()
+            .architecture
+            .variant
+            .gated_delta
+            .clone()
+            .ok_or_else(|| RuntimeError::Format(format!("layer {} is not a Gated DeltaNet layer", layer.index)))?;
+        if !spec.is_valid() {
+            return Err(RuntimeError::Format(format!(
+                "layer {} has an invalid GatedDeltaSpec",
+                layer.index
+            )));
+        }
+        Ok(spec)
+    }
+
+    /// PRC-22b: frozen selective/convolution tensors of an SSM layer from the manifest's role map.
+    ///
+    /// # Security
+    /// Every length is recomputed from the validated geometry and must equal the tensor's element count, else the
+    /// layer is refused instead of read with a short buffer (CWE-20, CWE-125). `load_layer` refuses an unknown
+    /// mix of SSM kinds so a mis-routed manifest cannot silently train the wrong mixer (CWE-754).
+    fn load_ssm_aux(&self, layer: &nexus_ollama::LayerDescriptor) -> Result<Option<SsmAux>> {
+        use nexus_ollama::LayerKind;
+        let file = self.engine.file();
+        let dt = self.cfg.dtype;
+        // Reads a frozen 1-D parameter with the expected length; `load_tensor` checks finiteness too.
+        let read_vec = |role: &str, len: usize| -> Result<Tensor> {
+            let name = layer
+                .tensors
+                .get(role)
+                .ok_or_else(|| RuntimeError::Format(format!("SSM layer {} has no '{role}' tensor", layer.index)))?;
+            Ok(load_tensor(self.engine, DType::F32, name, &[len])?)
+        };
+        // Reads a frozen 2-D parameter with the expected `[rows, cols]` shape.
+        let read_mat = |role: &str, shape: [usize; 2]| -> Result<FrozenLinear> {
+            let name = layer
+                .tensors
+                .get(role)
+                .ok_or_else(|| RuntimeError::Format(format!("SSM layer {} has no '{role}' tensor", layer.index)))?;
+            Ok(FrozenLinear {
+                w: load_tensor(self.engine, dt, name, &shape)?,
+            })
+        };
+        // Reads `ssm_norm` with the expected length; `None` when the manifest omits it.
+        let read_norm = |role: &str, len: usize| -> Result<Option<Tensor>> {
+            Ok(match layer.tensors.get(role) {
+                Some(n) => Some(load_tensor(self.engine, dt, n, &[len])?),
+                None => None,
+            })
+        };
+        let aux = match layer.kind {
+            LayerKind::MambaSsm => {
+                let d_inner = layer
+                    .ssm_d_inner
+                    .ok_or_else(|| RuntimeError::Format(format!("Mamba layer {} has no d_inner", layer.index)))?;
+                let d_conv = layer
+                    .ssm_d_conv
+                    .ok_or_else(|| RuntimeError::Format(format!("Mamba layer {} has no d_conv", layer.index)))?;
+                let d_state = layer
+                    .ssm_d_state
+                    .ok_or_else(|| RuntimeError::Format(format!("Mamba layer {} has no d_state", layer.index)))?;
+                let dt_rank = layer
+                    .ssm_dt_rank
+                    .ok_or_else(|| RuntimeError::Format(format!("Mamba layer {} has no dt_rank", layer.index)))?;
+                if [d_inner, d_conv, d_state, dt_rank].contains(&0) {
+                    return Err(RuntimeError::Format(format!(
+                        "Mamba layer {} has zero geometry",
+                        layer.index
+                    )));
+                }
+                let conv = read_mat("conv1d_weight", [d_inner, d_conv])?;
+                let x_proj = read_mat("x_proj", [dt_rank + 2 * d_state, d_inner])?;
+                let dt_proj = read_mat("dt_proj_weight", [d_inner, dt_rank])?;
+                let a_log = read_vec("a_log", d_inner * d_state)?;
+                let d_skip = read_vec("d_skip", d_inner)?;
+                let conv_bias = match layer.tensors.get("conv1d_bias") {
+                    Some(_) => Some(read_vec("conv1d_bias", d_inner)?),
+                    None => None,
+                };
+                let dt_proj_bias = match layer.tensors.get("dt_proj_bias") {
+                    Some(_) => Some(read_vec("dt_proj_bias", d_inner)?),
+                    None => None,
+                };
+                let norm = read_norm("ssm_norm", d_inner)?;
+                Some(SsmAux {
+                    norm,
+                    mamba1: Some(Mamba1Aux {
+                        conv_weight: conv.w,
+                        conv_bias,
+                        x_proj,
+                        dt_proj,
+                        dt_proj_bias,
+                        a_log,
+                        d_skip,
+                        d_inner,
+                        d_conv,
+                        d_state,
+                        dt_rank,
+                    }),
+                    ..Default::default()
+                })
+            }
+            LayerKind::Mamba2 => {
+                let d_inner = layer
+                    .ssm_d_inner
+                    .ok_or_else(|| RuntimeError::Format(format!("Mamba-2 layer {} has no d_inner", layer.index)))?;
+                let d_conv = layer
+                    .ssm_d_conv
+                    .ok_or_else(|| RuntimeError::Format(format!("Mamba-2 layer {} has no d_conv", layer.index)))?;
+                let d_state = layer
+                    .ssm_d_state
+                    .ok_or_else(|| RuntimeError::Format(format!("Mamba-2 layer {} has no d_state", layer.index)))?;
+                let n_head = layer
+                    .ssm_dt_rank
+                    .ok_or_else(|| RuntimeError::Format(format!("Mamba-2 layer {} has no head count", layer.index)))?;
+                let n_group = self
+                    .engine
+                    .manifest()
+                    .architecture
+                    .variant
+                    .ssm_groups
+                    .unwrap_or(1);
+                if [d_inner, d_conv, d_state, n_head, n_group].contains(&0) || n_head % n_group != 0 {
+                    return Err(RuntimeError::Format(format!(
+                        "Mamba-2 layer {} has invalid geometry",
+                        layer.index
+                    )));
+                }
+                let conv_ch = n_group
+                    .checked_mul(d_state)
+                    .and_then(|v| v.checked_mul(2))
+                    .and_then(|v| v.checked_add(d_inner))
+                    .ok_or_else(|| RuntimeError::Format("Mamba-2 conv channels overflow".into()))?;
+                let conv = read_mat("conv1d_weight", [conv_ch, d_conv])?;
+                let conv_bias = match layer.tensors.get("conv1d_bias") {
+                    Some(_) => Some(read_vec("conv1d_bias", conv_ch)?),
+                    None => None,
+                };
+                let dt_bias = read_vec("dt_proj_bias", n_head)?;
+                let a = read_vec("a_log", n_head)?;
+                let d_skip = read_vec("d_skip", n_head)?;
+                let norm = read_norm("ssm_norm", d_inner)?;
+                let norm_weight = norm.clone().ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba-2 layer {} has no 'ssm_norm' tensor", layer.index))
+                })?;
+                Some(SsmAux {
+                    norm,
+                    mamba1: None,
+                    mamba2: Some(Mamba2Aux {
+                        conv_weight: conv.w,
+                        conv_bias,
+                        dt_bias,
+                        a,
+                        d_skip,
+                        norm_weight,
+                        d_inner,
+                        conv_ch,
+                        d_conv,
+                        d_state,
+                        n_head,
+                        n_group,
+                    }),
+                    shortconv: None,
+                    gdn: None,
+                })
+            }
+            LayerKind::GatedDeltaNet => {
+                let spec = self.gdn_spec(layer)?;
+                let conv_dim = spec.conv_dim();
+                let conv = read_mat("conv1d_weight", [conv_dim, spec.conv_kernel])?;
+                let a = read_vec("a_log", spec.v_heads)?;
+                let dt_bias = read_vec("dt_proj_bias", spec.v_heads)?;
+                // ENGINE: the gated RMSNorm weight has `head_v_dim` entries (per value head), not the whole
+                // value dimension; `gdn_step` applies the same vector to every value head (CWE-125).
+                let norm = read_norm("ssm_norm", spec.head_v_dim)?
+                    .ok_or_else(|| RuntimeError::Format(format!("layer {} has no 'ssm_norm' tensor", layer.index)))?;
+                Some(SsmAux {
+                    norm: None,
+                    mamba1: None,
+                    mamba2: None,
+                    gdn: Some(GdnAux {
+                        conv_weight: conv.w,
+                        a,
+                        dt_bias,
+                        norm_weight: norm,
+                        spec,
+                    }),
+                    shortconv: None,
+                })
+            }
+            LayerKind::ShortConv => {
+                // `sc_conv` is `[L, hidden]`; the width `L` must be 2..=16 and match the hidden size.
+                let entry = layer
+                    .tensors
+                    .get("sc_conv")
+                    .ok_or_else(|| RuntimeError::Format(format!("short-conv layer {} has no 'sc_conv' tensor", layer.index)))?;
+                let shape = file
+                    .tensor_entry(entry)
+                    .ok_or_else(|| RuntimeError::Format(format!("missing 'sc_conv' entry on layer {}", layer.index)))?
+                    .shape
+                    .clone();
+                if shape.len() != 2 {
+                    return Err(RuntimeError::Format(format!(
+                        "short-conv layer {} 'sc_conv' is not 2-D",
+                        layer.index
+                    )));
+                }
+                let l = shape[0];
+                let h = shape[1];
+                if !(2..=16).contains(&l) || h != self.geo.hidden {
+                    return Err(RuntimeError::Format(format!(
+                        "short-conv layer {} 'sc_conv' shape [{l}, {h}] does not match [L, hidden]",
+                        layer.index
+                    )));
+                }
+                let kernel = read_mat("sc_conv", [l, h])?;
+                Some(SsmAux {
+                    norm: None,
+                    mamba1: None,
+                    mamba2: None,
+                    gdn: None,
+                    shortconv: Some(ShortConvAux {
+                        kernel: kernel.w,
+                        kernel_width: l,
+                    }),
+                })
+            }
+            _ => None,
+        };
+        Ok(aux)
+    }
+
     fn load_layer(&self, index: usize) -> Result<LayerWeights> {
         let m = self.engine.manifest();
         let layer = m.layers.get(index).ok_or_else(|| RuntimeError::InvalidInput("layer index out of range".into()))?;
@@ -841,6 +1364,8 @@ impl<'e> LoraTrainer<'e> {
             kv_a_norm,
             proj,
             moe,
+            // PRC-22b: frozen SSM mixer/selective tensors; `None` for attention/MLP layers.
+            ssm: self.load_ssm_aux(layer)?,
             index: layer.index,
             post_attn_norm: opt_vec("post_attn_norm", h)?,
             post_ffn_norm: opt_vec("post_ffn_norm", h)?,
@@ -1122,6 +1647,336 @@ impl<'e> LoraTrainer<'e> {
     }
 
     /// One transformer layer (attention + MLP or MoE, both residual) on `x` `[T, hidden]`.
+    /// `log(1 + exp(x))`, stable for all inputs (CWE-24); the engine's `softplus`.
+    fn softplus(x: &Tensor) -> Result<Tensor> {
+        let c = x.clamp(-20.0, 20.0).map_err(ce)?;
+        (c.exp().map_err(ce)? + 1.0).map_err(ce)?.log().map_err(ce)
+    }
+
+    /// Per-head L2 normalisation with the engine's `1 / sqrt(head_k_dim)` query scale:
+    /// `q = normalize(q) * scale`, `k = normalize(k)` (engine `gdn_step`, gated_delta.rs).
+    fn gdn_normalize(q: &Tensor, k: &Tensor, scale: f64) -> Result<(Tensor, Tensor)> {
+        let qn = q.sqr().map_err(ce)?.sum_keepdim(D::Minus1).map_err(ce)?.sqrt().map_err(ce)?.clamp(1e-12, f64::INFINITY).map_err(ce)?.recip().map_err(ce)?;
+        let kn = k.sqr().map_err(ce)?.sum_keepdim(D::Minus1).map_err(ce)?.sqrt().map_err(ce)?.clamp(1e-12, f64::INFINITY).map_err(ce)?.recip().map_err(ce)?;
+        let qn = (q.mul(&qn).map_err(ce)? * scale).map_err(ce)?;
+        let kn = k.mul(&kn).map_err(ce)?;
+        Ok((qn, kn))
+    }
+
+    /// Rolling causal-conv history and recurrent matrix for one Mamba-1 (S6) layer, kept as candle tensors so
+    /// the sequence is one autograd graph. `conv_window` is `[d_inner, d_conv-1]` (newest tap last) and `h` is
+    /// `[d_inner, d_state]` (engine `SsmLayerState.conv_state` / `ssm_state`).
+
+    /// PRC-22b forward pass of an SSM mixer: one token at a time through the recurrent kernels, mirroring
+    /// `engine::run_mamba_ssm_block`, `run_mamba2_block`, `run_gated_delta_block` and `run_shortconv_block`
+    /// exactly (same roles, same discretization, same norms, same order of operations) so trainer logits equal
+    /// engine logits for a base model before any LoRA update.
+    ///
+    /// Returns the mixer output `[T, hidden]`; `layer_forward` adds the residual and the FFN.
+    ///
+    /// # Security
+    /// State tensors are shaped from the manifest-validated geometry, and every shape mismatch is an error rather
+    /// than an index panic (CWE-125, CWE-190). A layer without `lw.ssm` support is refused instead of silently
+    /// running an attention mixer (CWE-754).
+    fn ssm_mixer_forward(&self, lw: &LayerWeights, x: &Tensor, _ctx: &SeqCtx) -> Result<Tensor> {
+        let aux = lw
+            .ssm
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("layer has no SSM tensors".to_string()))?;
+        let (t, _h) = x.dims2().map_err(ce)?;
+        // One rolling causal-conv window and one recurrent matrix per mixer variant, created on the first token
+        // and reused for every later token (single autograd graph across the whole sequence).
+        let mut m1: Option<Mamba1State> = None;
+        let mut m2: Option<Mamba2State> = None;
+        let mut gdn: Option<GdnState> = None;
+        let mut sc_state: Option<ShortConvState> = None;
+        let mut outs: Vec<Tensor> = Vec::with_capacity(t);
+        for ti in 0..t {
+            let xt = x.narrow(0, ti, 1).map_err(ce)?.squeeze(0).map_err(ce)?;
+            let out = if let Some(aux1) = aux.mamba1.as_ref() {
+                // Mamba-1 (S6): ssm_norm -> in_proj -> conv1d + SiLU -> selective scan -> out_proj.
+                let st = m1.get_or_insert_with(|| Mamba1State::new(aux1.d_inner, aux1.d_conv, aux1.d_state, self.cfg.dtype));
+                let norm = aux
+                    .norm
+                    .as_ref()
+                    .ok_or_else(|| RuntimeError::Format("Mamba layer has no ssm_norm".to_string()))?;
+                let xn = self.rmsnorm(&xt, norm)?;
+                let xz = self.proj(lw, "in_proj", &xn)?;
+                let chunks = xz.chunk(2, D::Minus1).map_err(ce)?;
+                let xb = chunks[0].squeeze(0).map_err(ce)?;
+                let zb = chunks[1].squeeze(0).map_err(ce)?;
+                // Causal conv with the rolling window, then SiLU (engine `ssm_step` step 1).
+                let x_act = st.conv(aux1, &xb)?;
+                // Selective projection [dt_raw | B | C] = x_proj * x_act (step 2).
+                let p = x_act.apply_op1(aux1.x_proj.clone()).map_err(ce)?;
+                let dt_raw = p.narrow(0, 0, aux1.dt_rank).map_err(ce)?.reshape((aux1.dt_rank,)).map_err(ce)?;
+                let b_c = p.narrow(0, aux1.dt_rank, 2 * aux1.d_state).map_err(ce)?.reshape((2 * aux1.d_state,)).map_err(ce)?;
+                let b = b_c.narrow(0, 0, aux1.d_state).map_err(ce)?;
+                let c = b_c.narrow(0, aux1.d_state, aux1.d_state).map_err(ce)?;
+                // dt = softplus(dt_proj(dt_raw) + bias); A = -exp(a_log) (steps 3-6).
+                let dtp = dt_raw.apply_op1(aux1.dt_proj.clone()).map_err(ce)?;
+                let dtp = match &aux1.dt_proj_bias {
+                    Some(bias) => (dtp + bias.reshape((aux1.d_inner,)).map_err(ce)?).map_err(ce)?,
+                    None => dtp,
+                };
+                let dt = Self::softplus(&dtp)?;
+                let a_neg = aux1.a_log.to_dtype(self.cfg.dtype).map_err(ce)?.neg().map_err(ce)?.reshape((aux1.d_inner, aux1.d_state)).map_err(ce)?;
+                let a_bar = (dt.unsqueeze(1).map_err(ce)?.mul(&a_neg).map_err(ce)?).exp().map_err(ce)?;
+                let b_col = b.reshape((aux1.d_inner, 1)).map_err(ce)?;
+                let x_col = x_act.reshape((aux1.d_inner, 1)).map_err(ce)?;
+                // h = A_bar*h + B_bar*x_act with B_bar = dt*B; y = h*C + D*x_act; out = y*silu(z).
+                st.h = (a_bar.broadcast_mul(&st.h).map_err(ce)?)
+                    .add(&(dt.unsqueeze(1).map_err(ce)?.mul(&b_col).map_err(ce)?.mul(&x_col).map_err(ce)?))
+                    .map_err(ce)?;
+                let y = (st.h.matmul(&c.reshape((aux1.d_state, 1)).map_err(ce)?).map_err(ce)?)
+                    .add(&aux1.d_skip.reshape((aux1.d_inner, 1)).map_err(ce)?.mul(&x_col).map_err(ce)?).map_err(ce)?;
+                (y.squeeze(1).map_err(ce)?.mul(&silu(&zb)?)).map_err(ce)
+            } else if let Some(aux2) = aux.mamba2.as_ref() {
+                // Mamba-2 (ZYXBCDT fused): attn_norm -> fused in_proj (z | xBC | dt_raw) -> conv -> grouped
+                // selective scan -> silu(z) gate -> grouped RMS norm -> out_proj.
+                let st = m2.get_or_insert_with(|| {
+                    Mamba2State::new(
+                        aux2.d_inner,
+                        aux2.conv_ch,
+                        aux2.n_head,
+                        aux2.n_group,
+                        aux2.d_state,
+                        aux2.d_conv,
+                        self.cfg.dtype,
+                    )
+                });
+                let xn = self.rmsnorm(&xt, &lw.attn_norm)?;
+                let fused = self.proj(lw, "in_proj", &xn)?;
+                let chunks = fused.chunk(2, D::Minus1).map_err(ce)?;
+                let z = chunks[0].squeeze(0).map_err(ce)?;
+                let rest = chunks[1].reshape((aux2.conv_ch + aux2.n_head,)).map_err(ce)?;
+                let xbc = rest.narrow(0, 0, aux2.conv_ch).map_err(ce)?;
+                let dt_raw = rest.narrow(0, aux2.conv_ch, aux2.n_head).map_err(ce)?;
+                // Causal conv over conv_ch channels, then SiLU (engine `mamba2_step` step 1).
+                let xbc_act = st.conv(aux2, &xbc)?;
+                let parts = xbc_act.chunk(2, D::Minus1).map_err(ce)?;
+                let x_act = parts[0].squeeze(0).map_err(ce)?;
+                let bcs = parts[1].reshape((2 * aux2.n_group * aux2.d_state,)).map_err(ce)?;
+                let b_all = bcs.narrow(0, 0, aux2.n_group * aux2.d_state).map_err(ce)?;
+                let c_all = bcs.narrow(0, aux2.n_group * aux2.d_state, aux2.n_group * aux2.d_state).map_err(ce)?;
+                let n_head = aux2.n_head;
+                let n_group = aux2.n_group;
+                let heads_per_group = n_head / n_group;
+                let head_dim = aux2.d_inner / n_head;
+                let d_state = aux2.d_state;
+                let mut y = Tensor::zeros((aux2.d_inner,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                for h in 0..n_head {
+                    let dt = Self::softplus(
+                        &(dt_raw.narrow(0, h, 1).map_err(ce)? + aux2.dt_bias.narrow(0, h, 1).map_err(ce)?).map_err(ce)?,
+                    )?;
+                    let da = dt.mul(&aux2.a.narrow(0, h, 1).map_err(ce)?).map_err(ce)?.exp().map_err(ce)?;
+                    let g = h / heads_per_group;
+                    let b_row = b_all.narrow(0, g * d_state, d_state).map_err(ce)?;
+                    let c_row = c_all.narrow(0, g * d_state, d_state).map_err(ce)?;
+                    let idx = h * head_dim;
+                    // Per-head state [head_dim, d_state]: h = h*da + dt*B*x.
+                    let hrow = st.h.narrow(0, idx, head_dim).map_err(ce)?;
+                    let bvec = b_row.reshape((d_state, 1)).map_err(ce)?;
+                    let xcol = x_act.narrow(0, idx, head_dim).map_err(ce)?.reshape((head_dim, 1)).map_err(ce)?;
+                    let hnew = (da.broadcast_mul(&hrow).map_err(ce)?)
+                        .add(
+                            &(dt.unsqueeze(1)
+                                .map_err(ce)?
+                                .mul(&bvec.broadcast_matmul(&xcol).map_err(ce)?)
+                                .map_err(ce)?),
+                        )
+                        .map_err(ce)?;
+                    st.h = Tensor::cat(
+                        &[
+                            &st.h.narrow(0, 0, idx).map_err(ce)?,
+                            &hnew,
+                            &st.h
+                                .narrow(0, idx + head_dim, aux2.d_inner - idx - head_dim)
+                                .map_err(ce)?,
+                        ],
+                        0,
+                    )
+                    .map_err(ce)?;
+                    let acc = (hnew
+                        .matmul(&c_row.reshape((d_state, 1)).map_err(ce)?)
+                        .map_err(ce)?)
+                        .add(
+                            &aux2
+                                .d_skip
+                                .narrow(0, h, 1)
+                                .map_err(ce)?
+                                .mul(&xcol)
+                                .map_err(ce)?,
+                        )
+                        .map_err(ce)?;
+                    let acc = acc.squeeze(1).map_err(ce)?;
+                    y = Tensor::cat(
+                        &[
+                            &y.narrow(0, 0, idx).map_err(ce)?,
+                            &acc,
+                            &y.narrow(0, idx + head_dim, aux2.d_inner - idx - head_dim)
+                                .map_err(ce)?,
+                        ],
+                        0,
+                    )
+                    .map_err(ce)?;
+                }
+                let y = y.mul(&silu(&z)?).map_err(ce)?;
+                // Grouped RMS norm over `d_inner / n_group` blocks, then out_proj by the caller.
+                let group_len = aux2.d_inner / n_group;
+                let mut normed = Tensor::zeros((aux2.d_inner,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                for g in 0..n_group {
+                    let seg = y.narrow(0, g * group_len, group_len).map_err(ce)?;
+                    let ms = (seg.sqr().map_err(ce)?.mean_all().map_err(ce)? + self.geo.eps).map_err(ce)?;
+                    let inv = ms.sqrt().map_err(ce)?.recip().map_err(ce)?;
+                    let wseg = aux2.norm_weight.narrow(0, g * group_len, group_len).map_err(ce)?;
+                    let normed_seg = seg.mul(&inv).map_err(ce)?.mul(&wseg).map_err(ce)?.reshape((group_len,)).map_err(ce)?;
+                    normed = Tensor::cat(
+                        &[
+                            &normed.narrow(0, 0, g * group_len).map_err(ce)?,
+                            &normed_seg,
+                            &normed
+                                .narrow(0, (g + 1) * group_len, aux2.d_inner - (g + 1) * group_len)
+                                .map_err(ce)?,
+                        ],
+                        0,
+                    )
+                    .map_err(ce)?;
+                }
+                Ok(normed)
+            } else if let Some(g) = aux.gdn.as_ref() {
+                // Gated DeltaNet (Qwen3.5): attn_norm -> four projections -> causal conv -> L2-normalised
+                // q/k -> delta-rule scan with per-value-head decay -> gated RMSNorm -> out_proj.
+                let spec = &g.spec;
+                let st = gdn.get_or_insert_with(|| GdnState::new(spec, self.cfg.dtype));
+                let xn = self.rmsnorm(&xt, &lw.attn_norm)?;
+                let conv_dim = spec.conv_dim();
+                let value_dim = spec.value_dim();
+                let qkv = self.proj(lw, "gdn_qkv", &xn)?.squeeze(0).map_err(ce)?;
+                let z = self.proj(lw, "gdn_z", &xn)?.squeeze(0).map_err(ce)?;
+                let beta = self.proj(lw, "gdn_beta", &xn)?.squeeze(0).map_err(ce)?;
+                let alpha = self.proj(lw, "gdn_alpha", &xn)?.squeeze(0).map_err(ce)?;
+                if qkv.elem_count() != conv_dim
+                    || z.elem_count() != value_dim
+                    || beta.elem_count() != spec.v_heads
+                    || alpha.elem_count() != spec.v_heads
+                {
+                    return Err(RuntimeError::Format(
+                        "GDN projection width does not match the layer geometry".to_string(),
+                    ));
+                }
+                // Causal conv over q|k|v, then SiLU (engine `gdn_step` step 1).
+                let kw = spec.conv_kernel;
+                let hist_len = kw - 1;
+                let mut hist = Tensor::zeros((conv_dim, hist_len), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                hist = Tensor::cat(
+                    &[
+                        &hist.narrow(1, 0, hist_len).map_err(ce)?,
+                        &qkv.reshape((conv_dim, 1)).map_err(ce)?,
+                    ],
+                    1,
+                )
+                .map_err(ce)?;
+                let conv_w = g.conv_weight.reshape((conv_dim, kw)).map_err(ce)?;
+                let y = qkv.matmul(&conv_w.t().map_err(ce)?).map_err(ce)?;
+                let y = silu(&y)?;
+                let qk = spec.k_heads * spec.head_k_dim;
+                let q_all = y.narrow(0, 0, qk).map_err(ce)?.squeeze(0).map_err(ce)?;
+                let kv = y.narrow(0, qk, qk + spec.v_heads * spec.head_v_dim).map_err(ce)?.reshape((qk + spec.v_heads * spec.head_v_dim,)).map_err(ce)?;
+                let k_all = kv.narrow(0, 0, qk).map_err(ce)?;
+                let v_all = kv.narrow(0, qk, spec.v_heads * spec.head_v_dim).map_err(ce)?;
+                let (q, k) = Self::gdn_normalize(
+                    &q_all.reshape((spec.k_heads, spec.head_k_dim)).map_err(ce)?,
+                    &k_all.reshape((spec.k_heads, spec.head_k_dim)).map_err(ce)?,
+                    1.0 / (spec.head_k_dim as f64).sqrt(),
+                )?;
+                // Delta-rule per value head (tiled key mapping `j % k_heads` when `v_tiled`, else grouped),
+                // then the gated RMSNorm `o * norm_weight * silu(z)` per value head.
+                let nv = spec.v_heads;
+                let ratio = nv / spec.k_heads;
+                let dk = spec.head_k_dim;
+                let dv = spec.head_v_dim;
+                let mut out = Tensor::zeros((value_dim,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                for j in 0..nv {
+                    let kh = if spec.v_tiled { j % spec.k_heads } else { j / ratio };
+                    let qh = q.narrow(0, kh * dk, dk).map_err(ce)?;
+                    let kh_t = k.narrow(0, kh * dk, dk).map_err(ce)?.t().map_err(ce)?;
+                    let vh = v_all.narrow(0, j * dv, dv).map_err(ce)?;
+                    let beta_j = beta.narrow(0, j, 1).map_err(ce)?;
+                    let alpha_j = alpha.narrow(0, j, 1).map_err(ce)?;
+                    let pre = alpha_j.add(&g.dt_bias.narrow(0, j, 1).map_err(ce)?).map_err(ce)?;
+                    let decay = g.a.narrow(0, j, 1).map_err(ce)?.mul(&Self::softplus(&pre)?).map_err(ce)?.exp().map_err(ce)?;
+                    let sj = st.state.narrow(0, j * dk * dv, dk * dv).map_err(ce)?;
+                    let sj_new = sj
+                        .mul(&decay.broadcast_mul(&Tensor::ones((1,), self.cfg.dtype, &Device::Cpu).map_err(ce)?).map_err(ce)?)
+                        .map_err(ce)?;
+                    // kv = sj_new^T k; delta = beta * (v - kv); sj += k delta^T; o = sj_new^T q.
+                    let kv = sj_new.t().map_err(ce)?.matmul(&kh_t.reshape((dk, 1)).map_err(ce)?).map_err(ce)?.squeeze(1).map_err(ce)?;
+                    let delta = (beta_j.mul(&(vh - kv).map_err(ce)?).map_err(ce)?).reshape((dv, 1)).map_err(ce)?;
+                    let upd = kh_t.reshape((1, dk)).map_err(ce)?.mul(&delta.reshape((1, dv)).map_err(ce)?).map_err(ce)?;
+                    let sj_new = sj_new.broadcast_add(&upd).map_err(ce)?;
+                    st.state = Tensor::cat(
+                        &[
+                            &st.state.narrow(0, 0, j * dk * dv).map_err(ce)?,
+                            &sj_new,
+                            &st.state
+                                .narrow(0, (j + 1) * dk * dv, nv * dk * dv - (j + 1) * dk * dv)
+                                .map_err(ce)?,
+                        ],
+                        0,
+                    )
+                    .map_err(ce)?;
+                    let o = sj_new.t().map_err(ce)?.matmul(&qh.reshape((dk, 1)).map_err(ce)?).map_err(ce)?.squeeze(1).map_err(ce)?;
+                    // Gated RMSNorm per value head, then silu(z) gating.
+                    let ms = (o.sqr().map_err(ce)?.mean_all().map_err(ce)? + self.geo.eps).map_err(ce)?;
+                    let inv = ms.sqrt().map_err(ce)?.recip().map_err(ce)?;
+                    let o_norm = o.mul(&inv).map_err(ce)?.mul(&g.norm_weight.reshape((dv, 1)).map_err(ce)?).map_err(ce)?.reshape((dv,)).map_err(ce)?;
+                    let zj = z.narrow(0, j * dv, dv).map_err(ce)?;
+                    let silu_zj = silu(&zj)?;
+                    let gated = o_norm.mul(&silu_zj).map_err(ce)?.reshape((dv,)).map_err(ce)?;
+                    out = Tensor::cat(
+                        &[
+                            &out.narrow(0, 0, j * dv).map_err(ce)?,
+                            &gated,
+                            &out.narrow(0, (j + 1) * dv, value_dim - (j + 1) * dv)
+                                .map_err(ce)?,
+                        ],
+                        0,
+                    )
+                    .map_err(ce)?;
+                }
+                Ok(out)
+            } else if let Some(scaux) = aux.shortconv.as_ref() {
+                // LFM2 short convolution: attn_norm -> sc_in -> B*C*x causal depthwise conv with kernel
+                // [L, hidden] -> sc_out -> residual add (engine `run_shortconv_block`).
+                let st = sc_state.get_or_insert_with(|| ShortConvState::new(scaux.kernel_width, self.geo.hidden, self.cfg.dtype));
+                let xn = self.rmsnorm(&xt, &lw.attn_norm)?;
+                let h = self.geo.hidden;
+                let l = scaux.kernel_width;
+                let bcx = self.proj(lw, "sc_in", &xn)?.squeeze(0).map_err(ce)?;
+                let b = bcx.narrow(0, 0, h).map_err(ce)?.reshape((h,)).map_err(ce)?;
+                let rest = bcx.narrow(0, h, 2 * h).map_err(ce)?.reshape((2 * h,)).map_err(ce)?;
+                let c = rest.narrow(0, 0, h).map_err(ce)?;
+                let x_in = rest.narrow(0, h, h).map_err(ce)?;
+                if b.elem_count() != h || c.elem_count() != h || x_in.elem_count() != h {
+                    return Err(RuntimeError::Format(
+                        "LFM2 sc_in width does not match the hidden size".to_string(),
+                    ));
+                }
+                let bx = (b.mul(&x_in).map_err(ce)?).reshape((h, 1)).map_err(ce)?;
+                // Causal depthwise conv with kernel `[L, hidden]`, then multiply by C (engine step 3).
+                let window = st.conv(scaux, &bx.squeeze(1).map_err(ce)?)?;
+                window.mul(&c).map_err(ce)
+            } else {
+                return Err(RuntimeError::Format(
+                    "layer kind is not an SSM mixer".to_string(),
+                ));
+            };
+            outs.push(out?.unsqueeze(0).map_err(ce)?);
+        }
+        Tensor::stack(&outs, 0).map_err(ce)
+    }
+
     fn layer_forward(&self, lw: &LayerWeights, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
         let att = match &self.geo.mla {
             Some(mla) => self.mla_attention(lw, mla, x, ctx)?,

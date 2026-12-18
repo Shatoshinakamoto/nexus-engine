@@ -58,13 +58,13 @@ export function DecepticonPanel() {
         allow_active: allowActive,
         allow_exec: allowExec,
       });
-      if (!r.ok || !r.plan) {
-        toast("danger", "Could not start Decepticon session", r.error ?? "Ensure proxy is started with NEXUS_DECEPTICON=1.");
+      if (!r.ok || !r.data.plan) {
+        toast("danger", "Could not start Decepticon session", (r.ok ? r.data.error : r.error) ?? "Ensure proxy is started with NEXUS_DECEPTICON=1.");
       } else {
-        setSessionId(r.session_id ?? null);
-        setSteps(r.plan.steps);
-        setAuditValid(r.audit_valid ?? null);
-        toast("ok", "Passive security phase complete", `${r.plan.steps.length} planned step(s).`);
+        setSessionId(r.data.session_id ?? null);
+        setSteps(r.data.plan.steps);
+        setAuditValid(r.data.audit_valid ?? null);
+        toast("ok", "Passive security phase complete", `${r.data.plan.steps.length} planned step(s).`);
       }
     } catch (e) {
       toast("danger", "Decepticon request failed", e instanceof Error ? e.message : String(e));
@@ -82,12 +82,13 @@ export function DecepticonPanel() {
         step_index: stepIndex,
         decision_id: `ui-approve-${sessionId}-${stepIndex}-${Date.now()}`,
       });
-      if (!r.ok || !r.step) {
-        toast("danger", "Approval failed", r.error ?? "Unknown error");
+      if (!r.ok || !r.data.step) {
+        toast("danger", "Approval failed", (r.ok ? r.data.error : r.error) ?? "Unknown error");
       } else {
-        setSteps((prev) => prev.map((s, i) => (i === stepIndex ? r.step! : s)));
-        if (typeof r.audit_valid === "boolean") setAuditValid(r.audit_valid);
-        toast("ok", `Approved and ran ${r.step.tool_id}`);
+        const approvedStep = r.data.step;
+        setSteps((prev) => prev.map((s, i) => (i === stepIndex ? approvedStep : s)));
+        if (typeof r.data.audit_valid === "boolean") setAuditValid(r.data.audit_valid);
+        toast("ok", `Approved and ran ${approvedStep.tool_id}`);
       }
     } finally {
       setBusy(false);
@@ -101,11 +102,11 @@ export function DecepticonPanel() {
       const r = await bridge.proxy.call<{ ok: boolean; markdown?: string; audit_valid?: boolean; error?: string }>("decepticonReport", {
         session_id: sessionId,
       });
-      if (r.ok && r.markdown) {
-        setReportMd(r.markdown);
-        if (typeof r.audit_valid === "boolean") setAuditValid(r.audit_valid);
+      if (r.ok && r.data.markdown) {
+        setReportMd(r.data.markdown);
+        if (typeof r.data.audit_valid === "boolean") setAuditValid(r.data.audit_valid);
       } else {
-        toast("danger", "Could not load report", r.error ?? "Unknown error");
+        toast("danger", "Could not load report", (r.ok ? r.data.error : r.error) ?? "Unknown error");
       }
     } finally {
       setBusy(false);

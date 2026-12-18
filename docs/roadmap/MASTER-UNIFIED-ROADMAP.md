@@ -796,3 +796,5 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Building from Existing Models](../features/building-from-existing-models.md)
 - [Code Learning](../features/code-learning.md)
 - [Kali Pentest Bundle Plan](KALI-PENTEST-BUNDLE-PLAN.md)
+- [Implementation & Verification Status — 2026-12-18](../STATUS-2026-12-18.md)
+- [RustyFiles MCP, Loop Engineering, Crypto Network & P2P Sync Plan (`RLC-*`)](RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md)

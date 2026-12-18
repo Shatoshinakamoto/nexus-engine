@@ -113,7 +113,7 @@ export function AutoPlanPanel({ onApplied }: { onApplied: () => void }) {
         {plan?.env_lines ? (
           <details>
             <summary className="small muted">Env lines for settings without a config field</summary>
-            <CodeBlock>{plan.env_lines}</CodeBlock>
+            <CodeBlock code={plan.env_lines} />
           </details>
         ) : null}
       </div>
