@@ -265,10 +265,16 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "packerPreview" => EndpointCall::post("/nexus/packer/preview", Value::Object(o)),
         "decepticonStart" => EndpointCall::post("/v1/nexus/decepticon/session/start", Value::Object(o)),
         "decepticonApprove" => EndpointCall::post("/v1/nexus/decepticon/session/approve", Value::Object(o)),
-        "decepticonReport" => EndpointCall::get(format!(
-            "/v1/nexus/decepticon/session/{}/report",
-            enc(&param(o.get("session_id"), ""))?
-        )),
+        "decepticonReport" => {
+            let raw = units_lossy(&param(o.get("session_id"), "invalid-session"));
+            let ok = !raw.is_empty()
+                && raw.len() <= 128
+                && raw
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+            let safe_id = if ok { raw.as_str() } else { "invalid-session" };
+            EndpointCall::get(format!("/v1/nexus/decepticon/session/{safe_id}/report"))
+        }
         "tags" => EndpointCall::get("/api/tags"),
         "ps" => EndpointCall::get("/api/ps"),
         "show" => EndpointCall::post("/api/show", Value::Object(o)),
@@ -502,6 +508,16 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             let mut m = o;
             m.insert("apply".into(), Value::Bool(true));
             EndpointCall::post("/v1/nexus/auto-configure", Value::Object(m))
+        }
+        "autoPlan" => {
+            let mut m = o;
+            m.insert("apply".into(), Value::Bool(false));
+            EndpointCall::post("/v1/nexus/auto-plan", Value::Object(m))
+        }
+        "autoPlanApply" => {
+            let mut m = o;
+            m.insert("apply".into(), Value::Bool(true));
+            EndpointCall::post("/v1/nexus/auto-plan", Value::Object(m))
         }
         "modelsConvert" => EndpointCall::post("/v1/nexus/jobs/convert", Value::Object(o)),
         // SECURITY: the runtime validates and digests every model path; the shell confirms first (AC-3, AU-2).

@@ -481,6 +481,20 @@ const BODY_SAMPLES: unknown[] = [
 const endpointCases: unknown[] = [];
 /** Proxy & runtime actions added after frozen-electron.json was recorded (2026-11-24); their approval wording exists only in the Rust core. */
 const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
+  // Decepticon autonomous pentest & ecosystem routes (2026-12-18).
+  "decepticonStart",
+  "decepticonApprove",
+  "decepticonReport",
+  "autoPlan",
+  "autoPlanApply",
+  "uaclPolicyGet",
+  "uaclPolicySet",
+  "decentralizedDiagnosticsGet",
+  "jarvisTurn",
+  "bandwidthFitGet",
+  "privacyBrokerDraft",
+  "staffBotsList",
+  "staffBotAction",
   // 9router tab (2026-12-06): nexus-router9 under /r9 in nexus-proxy.
   "r9Status",
   "r9ConfigGet",

@@ -219,7 +219,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 162] = [
+pub const RUNTIME_ACTIONS: [&str; 164] = [
     "health",
     "models",
     "safeguardsGet",
@@ -261,6 +261,8 @@ pub const RUNTIME_ACTIONS: [&str; 162] = [
     "safeguardsEvaluate",
     "autoConfigure",
     "autoConfigureApply",
+    "autoPlan",
+    "autoPlanApply",
     "modelsConvert",
     "modelsFuse",
     "jobGet",
@@ -429,7 +431,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 61] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 62] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -461,6 +463,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 61] = [
     "compositeCreate",
     "productionRecordCreate",
     "autoConfigureApply",
+    "autoPlanApply",
     "modelsConvert",
     "modelsFuse",
     "quorumsSave",

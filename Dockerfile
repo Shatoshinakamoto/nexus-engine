@@ -19,7 +19,7 @@ COPY packages ./packages
 COPY benchmarks ./benchmarks
 RUN npm run build
 
-FROM rust:1.90-bookworm AS rust
+FROM rust:1-bookworm AS rust
 WORKDIR /build
 COPY --from=nexus-database Cargo.toml /nexus-database/Cargo.toml
 COPY --from=nexus-database crates/nxdb /nexus-database/crates/nxdb
