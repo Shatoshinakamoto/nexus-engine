@@ -123,7 +123,7 @@ impl PreparedQ8Matvec {
         let limits = device.limits();
         let max_storage = limits
             .max_buffer_size
-            .min(u64::from(limits.max_storage_buffer_binding_size));
+            .min(limits.max_storage_buffer_binding_size);
         if [layout.padded_bytes, layout.input_bytes, layout.output_bytes]
             .iter()
             .any(|&n| n as u64 > max_storage)

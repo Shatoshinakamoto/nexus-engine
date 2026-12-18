@@ -74,7 +74,7 @@ fn walk(root: &Path, lim: &Limits) -> (Vec<(String, PathBuf)>, bool) {
                 continue;
             }
             if md.is_dir() {
-                if depth + 1 <= lim.max_depth && !is_vendored(&format!("{rel}/x")) {
+                if depth < lim.max_depth && !is_vendored(&format!("{rel}/x")) {
                     stack.push((p, depth + 1));
                 }
             } else if md.is_file() {
@@ -147,7 +147,7 @@ pub fn ingest_dir(root: &Path, source: &str, rev: &str, store: &mut Store, lim: 
                     }
                     let Some(slice) = bytes.get(sym.start_byte..sym.end_byte) else { continue };
                     let lines = sym.end_line.saturating_sub(sym.start_line) + 1;
-                    if lines < 3 || lines > 400 || slice.len() > 32 * 1024 {
+                    if !(3..=400).contains(&lines) || slice.len() > 32 * 1024 {
                         continue;
                     }
                     let text = String::from_utf8_lossy(slice).into_owned();

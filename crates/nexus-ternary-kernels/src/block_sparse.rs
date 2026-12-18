@@ -41,7 +41,7 @@ fn validate_common(
     if rows == 0 || cols == 0 {
         return Err(TernaryError::ZeroDimensions { rows, cols });
     }
-    if cols % GATE_BLOCK != 0 {
+    if !cols.is_multiple_of(GATE_BLOCK) {
         return Err(TernaryError::CorruptData(format!(
             "block-masked matvec cols ({cols}) must be a multiple of {GATE_BLOCK}"
         )));
@@ -426,7 +426,7 @@ pub fn axpy_q8_0_block_major(
     if in_dim == 0 || out_dim == 0 {
         return Err(TernaryError::ZeroDimensions { rows: in_dim, cols: out_dim });
     }
-    if out_dim % GATE_BLOCK != 0 {
+    if !out_dim.is_multiple_of(GATE_BLOCK) {
         return Err(TernaryError::CorruptData(format!("input-major out_dim ({out_dim}) must be a multiple of 32")));
     }
     let out_blocks = out_dim / GATE_BLOCK;

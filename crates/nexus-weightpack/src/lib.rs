@@ -237,7 +237,7 @@ fn get_stream(data: &[u8], pos: &mut usize, count: usize) -> Result<Vec<u8>, Err
 }
 
 fn split_f16(words: &[u8], hi: &mut Vec<u8>, lo: &mut Vec<u8>) {
-    for w in words.chunks_exact(2) {
+    for w in words.as_chunks::<2>().0 {
         lo.push(w[0]);
         hi.push(w[1]);
     }
@@ -403,7 +403,7 @@ fn encode_bf16c(data: &[u8], out: &mut Vec<u8>) {
     let mut e = Vec::with_capacity(n);
     let mut hi = Vec::with_capacity(n);
     let mut lo = Vec::with_capacity(n.div_ceil(2));
-    for (i, w) in data.chunks_exact(2).enumerate() {
+    for (i, w) in data.as_chunks::<2>().0.iter().enumerate() {
         let v = u16::from_le_bytes([w[0], w[1]]);
         e.push(((v >> 7) & 0xFF) as u8);
         hi.push((((v >> 15) << 3) | ((v >> 4) & 0x7)) as u8);
@@ -498,7 +498,7 @@ pub fn encode_tile(data: &[u8], kind: Option<Kind>) -> (Codec, Vec<u8>) {
             // BF16 little-endian word w: exponent = bits 7..14, sign = bit 15, mantissa = bits 0..6.
             let n = data.len() / 2;
             let (mut e, mut sm) = (Vec::with_capacity(n), Vec::with_capacity(n));
-            for w in data.chunks_exact(2) {
+            for w in data.as_chunks::<2>().0 {
                 let v = u16::from_le_bytes([w[0], w[1]]);
                 e.push(((v >> 7) & 0xFF) as u8);
                 sm.push((((v >> 8) & 0x80) | (v & 0x7F)) as u8);
@@ -523,7 +523,7 @@ pub fn encode_tile(data: &[u8], kind: Option<Kind>) -> (Codec, Vec<u8>) {
                 Vec::with_capacity(n),
                 Vec::with_capacity(n),
             ];
-            for w in data.chunks_exact(4) {
+            for w in data.as_chunks::<4>().0 {
                 let v = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
                 s[0].push(((v >> 23) & 0xFF) as u8);
                 s[1].push((((v >> 24) & 0x80) | ((v >> 16) & 0x7F)) as u8);
@@ -615,7 +615,7 @@ const REPEAT_PROBE_PCT: usize = 3;
 fn repeat_fraction_pct(data: &[u8]) -> usize {
     let mut seen = std::collections::HashSet::with_capacity(data.len() / 128 + 1);
     let (mut n, mut dup) = (0usize, 0usize);
-    for c in data.chunks_exact(32).step_by(4) {
+    for c in data.as_chunks::<32>().0.iter().step_by(4) {
         n += 1;
         if !seen.insert(c) {
             dup += 1;
@@ -1090,7 +1090,7 @@ impl<R: Read + Seek> Reader<R> {
         src.read_exact(&mut raw)?;
         let mut index = Vec::with_capacity(count as usize);
         let (mut expect_orig, mut expect_comp) = (0u64, header_len);
-        for e in raw.chunks_exact(INDEX_ENTRY) {
+        for e in raw.as_chunks::<INDEX_ENTRY>().0 {
             let t = TileEntry {
                 orig_off: u64::from_le_bytes(e[0..8].try_into().expect("8")),
                 orig_len: u32::from_le_bytes(e[8..12].try_into().expect("4")),

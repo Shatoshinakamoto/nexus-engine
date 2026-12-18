@@ -169,7 +169,7 @@ fn check_args(
     if rows == 0 || cols == 0 {
         return Err(TernaryError::ZeroDimensions { rows, cols });
     }
-    if cols % block_elems != 0 {
+    if !cols.is_multiple_of(block_elems) {
         return Err(TernaryError::CorruptData(format!("{kind} cols ({cols}) must be a multiple of {block_elems}")));
     }
     if x.len() != cols {
@@ -206,7 +206,7 @@ fn check_args(
 
 /// Lane-reduced sum of each 32-element slice of `x` (Q4_K's min term), computed once per matvec.
 fn xsums32(x: &[f32]) -> Vec<f32> {
-    x.chunks_exact(32)
+    x.as_chunks::<32>().0.iter()
         .map(|c| {
             let mut l = [0.0f32; 8];
             for k in 0..4 {
@@ -264,7 +264,7 @@ fn q6_k_codes(b: &[u8; Q6_K_BLOCK_BYTES], q: &mut [i8; QK_K]) -> [f32; 16] {
 fn q4_k_row_portable(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
     let mut r = [0.0f32; 8];
     let mut m = 0.0f32;
-    for (bi, blk) in row.chunks_exact(Q4_K_BLOCK_BYTES).enumerate() {
+    for (bi, blk) in row.as_chunks::<Q4_K_BLOCK_BYTES>().0.iter().enumerate() {
         let blk: &[u8; Q4_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
         let sm = q4_k_scales(blk);
         let qs = &blk[16..144];
@@ -295,7 +295,7 @@ fn q5_k_row_portable(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
     let mut r = [0.0f32; 8];
     let mut m = 0.0f32;
     let mut q = [0u8; QK_K];
-    for (bi, blk) in row.chunks_exact(Q5_K_BLOCK_BYTES).enumerate() {
+    for (bi, blk) in row.as_chunks::<Q5_K_BLOCK_BYTES>().0.iter().enumerate() {
         let blk: &[u8; Q5_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
         let sm = k4_scales(&blk[..16]);
         q5_k_codes(blk, &mut q);
@@ -319,7 +319,7 @@ fn q5_k_row_portable(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
 fn q6_k_row_portable(row: &[u8], x: &[f32]) -> f32 {
     let mut r = [0.0f32; 8];
     let mut q = [0i8; QK_K];
-    for (bi, blk) in row.chunks_exact(Q6_K_BLOCK_BYTES).enumerate() {
+    for (bi, blk) in row.as_chunks::<Q6_K_BLOCK_BYTES>().0.iter().enumerate() {
         let blk: &[u8; Q6_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
         let sc = q6_k_codes(blk, &mut q);
         for (g, &dg) in sc.iter().enumerate() {
@@ -340,7 +340,7 @@ fn q6_k_row_portable(row: &[u8], x: &[f32]) -> f32 {
 
 fn bf16_row_portable(row: &[u8], x: &[f32]) -> f32 {
     let mut r = [0.0f32; 8];
-    for (wc, xc) in row.chunks_exact(16).zip(x.chunks_exact(8)) {
+    for (wc, xc) in row.as_chunks::<16>().0.iter().zip(x.chunks_exact(8)) {
         for i in 0..8 {
             r[i] += bf16_to_f32(u16::from_le_bytes([wc[2 * i], wc[2 * i + 1]])) * xc[i];
         }
@@ -372,7 +372,7 @@ mod avx2 {
         let mut r = _mm256_setzero_ps();
         let mut m = 0.0f32;
         let mut codes = [0u8; 64];
-        for (bi, blk) in row.chunks_exact(Q4_K_BLOCK_BYTES).enumerate() {
+        for (bi, blk) in row.as_chunks::<Q4_K_BLOCK_BYTES>().0.iter().enumerate() {
             let blk: &[u8; Q4_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
             let sm = q4_k_scales(blk);
             for j in 0..4 {
@@ -406,7 +406,7 @@ mod avx2 {
         let mut r = _mm256_setzero_ps();
         let mut m = 0.0f32;
         let mut q = [0u8; QK_K];
-        for (bi, blk) in row.chunks_exact(Q5_K_BLOCK_BYTES).enumerate() {
+        for (bi, blk) in row.as_chunks::<Q5_K_BLOCK_BYTES>().0.iter().enumerate() {
             let blk: &[u8; Q5_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
             let sm = k4_scales(&blk[..16]);
             q5_k_codes(blk, &mut q);
@@ -431,7 +431,7 @@ mod avx2 {
     pub(super) unsafe fn q6_k_row(row: &[u8], x: &[f32]) -> f32 {
         let mut r = _mm256_setzero_ps();
         let mut q = [0i8; QK_K];
-        for (bi, blk) in row.chunks_exact(Q6_K_BLOCK_BYTES).enumerate() {
+        for (bi, blk) in row.as_chunks::<Q6_K_BLOCK_BYTES>().0.iter().enumerate() {
             let blk: &[u8; Q6_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
             let sc = q6_k_codes(blk, &mut q);
             for (g, &dg) in sc.iter().enumerate() {
@@ -460,7 +460,7 @@ mod avx2 {
         let mut m = [0.0f32; super::MULTI_MAX];
         let mut codes = [0u8; 64];
         let mut qf = [_mm256_setzero_ps(); 8];
-        for (bi, blk) in row.chunks_exact(Q4_K_BLOCK_BYTES).enumerate() {
+        for (bi, blk) in row.as_chunks::<Q4_K_BLOCK_BYTES>().0.iter().enumerate() {
             let blk: &[u8; Q4_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
             let sm = q4_k_scales(blk);
             for j in 0..4 {
@@ -504,7 +504,7 @@ mod avx2 {
         let n = xs.len();
         let mut r = [_mm256_setzero_ps(); super::MULTI_MAX];
         let mut q = [0i8; QK_K];
-        for (bi, blk) in row.chunks_exact(Q6_K_BLOCK_BYTES).enumerate() {
+        for (bi, blk) in row.as_chunks::<Q6_K_BLOCK_BYTES>().0.iter().enumerate() {
             let blk: &[u8; Q6_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
             let sc = q6_k_codes(blk, &mut q);
             for (g, &dg) in sc.iter().enumerate() {
@@ -536,7 +536,7 @@ mod avx2 {
         let mut m = [0.0f32; super::MULTI_MAX];
         let mut q = [0u8; QK_K];
         let mut qf = [_mm256_setzero_ps(); 4];
-        for (bi, blk) in row.chunks_exact(Q5_K_BLOCK_BYTES).enumerate() {
+        for (bi, blk) in row.as_chunks::<Q5_K_BLOCK_BYTES>().0.iter().enumerate() {
             let blk: &[u8; Q5_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
             let sm = k4_scales(&blk[..16]);
             q5_k_codes(blk, &mut q);
@@ -567,7 +567,7 @@ mod avx2 {
     #[target_feature(enable = "avx2")]
     pub(super) unsafe fn bf16_row(row: &[u8], x: &[f32]) -> f32 {
         let mut r = _mm256_setzero_ps();
-        for (c, xc) in row.chunks_exact(16).zip(x.chunks_exact(8)) {
+        for (c, xc) in row.as_chunks::<16>().0.iter().zip(x.chunks_exact(8)) {
             let w16 = _mm_loadu_si128(c.as_ptr() as *const __m128i);
             let w = _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_cvtepu16_epi32(w16), 16));
             r = _mm256_add_ps(r, _mm256_mul_ps(w, _mm256_loadu_ps(xc.as_ptr())));

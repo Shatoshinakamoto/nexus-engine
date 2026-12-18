@@ -190,7 +190,7 @@ pub fn q8_with_mode(
     }
     // SECURITY: exact size checks before any unsafe read (CWE-125 / CWE-787). On any
     // mismatch the classic path runs and reports the error with its own validator.
-    if cols == 0 || cols % 32 != 0 || x.len() != cols || out.len() != rows {
+    if cols == 0 || !cols.is_multiple_of(32) || x.len() != cols || out.len() != rows {
         return None;
     }
     let row_bytes = (cols / 32).checked_mul(34)?;
@@ -319,7 +319,7 @@ pub fn q8_multi_with_mode(
         return None;
     }
     // SECURITY: exact size checks for every item before any unsafe read (CWE-125 / CWE-787).
-    if cols == 0 || cols % 32 != 0 || xs.len() != outs.len() {
+    if cols == 0 || !cols.is_multiple_of(32) || xs.len() != outs.len() {
         return None;
     }
     if xs.iter().any(|x| x.len() != cols) || outs.iter().any(|o| o.len() != rows) {
@@ -835,7 +835,7 @@ pub fn calibrate_exact_hsum(threads: usize, mib: usize) -> HsumCalibration {
         let mut data = vec![0u8; rows * row_bytes];
         // Deterministic xorshift fill; scales kept small and finite (f16 0x2000..0x23ff).
         let mut st = 0x9e37_79b9_7f4a_7c15u64;
-        for blk in data.chunks_exact_mut(34) {
+        for blk in data.as_chunks_mut::<34>().0 {
             st ^= st << 13;
             st ^= st >> 7;
             st ^= st << 17;
