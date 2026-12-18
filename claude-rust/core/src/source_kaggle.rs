@@ -4,10 +4,10 @@
 //!          variation, the frameworks offered (GGUF variations and their sizes shown first) and a link to the
 //!          model's Kaggle page.
 //!
-//!          No download: Kaggle lists no SHA-256 for model files (the file list needs a signed-in key and gives
-//!          names and sizes only, and downloads are archives), and NEXUS keeps no file from a source other than
-//!          Hugging Face without a published SHA-256 (crate::hub_downloads, NIST SI-7). The person downloads on
-//!          Kaggle, where its licence is accepted; row NTI-138 covers a token download if a hash source appears.
+//! No download: Kaggle lists no SHA-256 for model files (the file list needs a signed-in key and gives
+//! names and sizes only, and downloads are archives), and NEXUS keeps no file from a source other than
+//! Hugging Face without a published SHA-256 (crate::hub_downloads, NIST SI-7). The person downloads on
+//! Kaggle, where its licence is accepted; row NTI-138 covers a token download if a hash source appears.
 //! Inputs: search words from the window (checked by crate::hub::parse_query); Kaggle's answer (untrusted JSON).
 //! Outputs: Discover rows (source `kaggle`).
 //! Security:
