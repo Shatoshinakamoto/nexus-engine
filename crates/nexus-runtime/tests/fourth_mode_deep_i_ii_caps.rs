@@ -186,7 +186,7 @@ fn engines_auditor_and_quorum_flag_unsanitised_sinks_only() {
 fn deep_d1_t0_zero_copy() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![1861, 1886, 1911, 1936, 1961, 1986, 2011, 2036]);
 }
@@ -196,7 +196,7 @@ fn deep_d1_t0_zero_copy() {
 fn deep_d1_t0_ternary_lut() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![1862, 1887, 1912, 1937, 1962, 1987, 2012, 2037]);
 }
@@ -206,7 +206,7 @@ fn deep_d1_t0_ternary_lut() {
 fn deep_d1_t0_prefetch() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![1863, 1888, 1913, 1938, 1963, 1988, 2013, 2038]);
 }
@@ -216,7 +216,7 @@ fn deep_d1_t0_prefetch() {
 fn deep_d1_t0_ssm_coupling() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![1864, 1889, 1914, 1939, 1964, 1989, 2014, 2039]);
 }
@@ -226,7 +226,7 @@ fn deep_d1_t0_ssm_coupling() {
 fn deep_d1_t0_merkle() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![1865, 1890, 1915, 1940, 1965, 1990, 2015, 2040]);
 }
@@ -246,7 +246,7 @@ fn deep_d1_t0_cow_overlay() {
 fn deep_d1_t0_verifier_gate() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![1867, 1892, 1917, 1942, 1967, 1992, 2017, 2042]);
 }
@@ -286,7 +286,7 @@ fn deep_d1_t0_savepoint() {
 fn deep_d1_t0_divergence() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![1871, 1896, 1921, 1946, 1971, 1996, 2021, 2046]);
 }
@@ -306,7 +306,7 @@ fn deep_d1_t0_sqlite_acid() {
 fn deep_d1_t0_airlock() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![1873, 1898, 1923, 1948, 1973, 1998, 2023, 2048]);
 }
@@ -346,7 +346,7 @@ fn deep_d1_t0_novelty() {
 fn deep_d1_t0_bitemporal() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![1878, 1903, 1928, 1953, 1978, 2003, 2028, 2053]);
 }
@@ -356,7 +356,7 @@ fn deep_d1_t0_bitemporal() {
 fn deep_d1_t0_outbound_scrub() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![1879, 1904, 1929, 1954, 1979, 2004, 2029, 2054]);
 }
@@ -376,7 +376,7 @@ fn deep_d1_t0_quarantine() {
 fn deep_d1_t0_proof_receipt() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![1881, 1906, 1931, 1956, 1981, 2006, 2031, 2056]);
 }
@@ -386,7 +386,7 @@ fn deep_d1_t0_proof_receipt() {
 fn deep_d1_t0_sla() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![1882, 1907, 1932, 1957, 1982, 2007, 2032, 2057]);
 }
@@ -396,7 +396,7 @@ fn deep_d1_t0_sla() {
 fn deep_d1_t0_attribution() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![1883, 1908, 1933, 1958, 1983, 2008, 2033, 2058]);
 }
@@ -426,7 +426,7 @@ fn deep_d1_t0_telemetry() {
 fn deep_d1_t1_zero_copy() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![2061, 2086, 2111, 2136, 2161, 2186, 2211, 2236]);
 }
@@ -436,7 +436,7 @@ fn deep_d1_t1_zero_copy() {
 fn deep_d1_t1_ternary_lut() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![2062, 2087, 2112, 2137, 2162, 2187, 2212, 2237]);
 }
@@ -446,7 +446,7 @@ fn deep_d1_t1_ternary_lut() {
 fn deep_d1_t1_prefetch() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![2063, 2088, 2113, 2138, 2163, 2188, 2213, 2238]);
 }
@@ -456,7 +456,7 @@ fn deep_d1_t1_prefetch() {
 fn deep_d1_t1_ssm_coupling() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![2064, 2089, 2114, 2139, 2164, 2189, 2214, 2239]);
 }
@@ -466,7 +466,7 @@ fn deep_d1_t1_ssm_coupling() {
 fn deep_d1_t1_merkle() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![2065, 2090, 2115, 2140, 2165, 2190, 2215, 2240]);
 }
@@ -486,7 +486,7 @@ fn deep_d1_t1_cow_overlay() {
 fn deep_d1_t1_verifier_gate() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![2067, 2092, 2117, 2142, 2167, 2192, 2217, 2242]);
 }
@@ -526,7 +526,7 @@ fn deep_d1_t1_savepoint() {
 fn deep_d1_t1_divergence() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![2071, 2096, 2121, 2146, 2171, 2196, 2221, 2246]);
 }
@@ -546,7 +546,7 @@ fn deep_d1_t1_sqlite_acid() {
 fn deep_d1_t1_airlock() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![2073, 2098, 2123, 2148, 2173, 2198, 2223, 2248]);
 }
@@ -586,7 +586,7 @@ fn deep_d1_t1_novelty() {
 fn deep_d1_t1_bitemporal() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![2078, 2103, 2128, 2153, 2178, 2203, 2228, 2253]);
 }
@@ -596,7 +596,7 @@ fn deep_d1_t1_bitemporal() {
 fn deep_d1_t1_outbound_scrub() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![2079, 2104, 2129, 2154, 2179, 2204, 2229, 2254]);
 }
@@ -616,7 +616,7 @@ fn deep_d1_t1_quarantine() {
 fn deep_d1_t1_proof_receipt() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![2081, 2106, 2131, 2156, 2181, 2206, 2231, 2256]);
 }
@@ -626,7 +626,7 @@ fn deep_d1_t1_proof_receipt() {
 fn deep_d1_t1_sla() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![2082, 2107, 2132, 2157, 2182, 2207, 2232, 2257]);
 }
@@ -636,7 +636,7 @@ fn deep_d1_t1_sla() {
 fn deep_d1_t1_attribution() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![2083, 2108, 2133, 2158, 2183, 2208, 2233, 2258]);
 }
@@ -666,7 +666,7 @@ fn deep_d1_t1_telemetry() {
 fn deep_d1_t2_zero_copy() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![2261, 2286, 2311, 2336, 2361, 2386, 2411, 2436]);
 }
@@ -676,7 +676,7 @@ fn deep_d1_t2_zero_copy() {
 fn deep_d1_t2_ternary_lut() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![2262, 2287, 2312, 2337, 2362, 2387, 2412, 2437]);
 }
@@ -686,7 +686,7 @@ fn deep_d1_t2_ternary_lut() {
 fn deep_d1_t2_prefetch() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![2263, 2288, 2313, 2338, 2363, 2388, 2413, 2438]);
 }
@@ -696,7 +696,7 @@ fn deep_d1_t2_prefetch() {
 fn deep_d1_t2_ssm_coupling() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![2264, 2289, 2314, 2339, 2364, 2389, 2414, 2439]);
 }
@@ -706,7 +706,7 @@ fn deep_d1_t2_ssm_coupling() {
 fn deep_d1_t2_merkle() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![2265, 2290, 2315, 2340, 2365, 2390, 2415, 2440]);
 }
@@ -726,7 +726,7 @@ fn deep_d1_t2_cow_overlay() {
 fn deep_d1_t2_verifier_gate() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![2267, 2292, 2317, 2342, 2367, 2392, 2417, 2442]);
 }
@@ -766,7 +766,7 @@ fn deep_d1_t2_savepoint() {
 fn deep_d1_t2_divergence() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![2271, 2296, 2321, 2346, 2371, 2396, 2421, 2446]);
 }
@@ -786,7 +786,7 @@ fn deep_d1_t2_sqlite_acid() {
 fn deep_d1_t2_airlock() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![2273, 2298, 2323, 2348, 2373, 2398, 2423, 2448]);
 }
@@ -826,7 +826,7 @@ fn deep_d1_t2_novelty() {
 fn deep_d1_t2_bitemporal() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![2278, 2303, 2328, 2353, 2378, 2403, 2428, 2453]);
 }
@@ -836,7 +836,7 @@ fn deep_d1_t2_bitemporal() {
 fn deep_d1_t2_outbound_scrub() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![2279, 2304, 2329, 2354, 2379, 2404, 2429, 2454]);
 }
@@ -856,7 +856,7 @@ fn deep_d1_t2_quarantine() {
 fn deep_d1_t2_proof_receipt() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![2281, 2306, 2331, 2356, 2381, 2406, 2431, 2456]);
 }
@@ -866,7 +866,7 @@ fn deep_d1_t2_proof_receipt() {
 fn deep_d1_t2_sla() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![2282, 2307, 2332, 2357, 2382, 2407, 2432, 2457]);
 }
@@ -876,7 +876,7 @@ fn deep_d1_t2_sla() {
 fn deep_d1_t2_attribution() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![2283, 2308, 2333, 2358, 2383, 2408, 2433, 2458]);
 }
@@ -906,7 +906,7 @@ fn deep_d1_t2_telemetry() {
 fn deep_d1_t3_zero_copy() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![2461, 2486, 2511, 2536, 2561, 2586, 2611, 2636]);
 }
@@ -916,7 +916,7 @@ fn deep_d1_t3_zero_copy() {
 fn deep_d1_t3_ternary_lut() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![2462, 2487, 2512, 2537, 2562, 2587, 2612, 2637]);
 }
@@ -926,7 +926,7 @@ fn deep_d1_t3_ternary_lut() {
 fn deep_d1_t3_prefetch() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![2463, 2488, 2513, 2538, 2563, 2588, 2613, 2638]);
 }
@@ -936,7 +936,7 @@ fn deep_d1_t3_prefetch() {
 fn deep_d1_t3_ssm_coupling() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![2464, 2489, 2514, 2539, 2564, 2589, 2614, 2639]);
 }
@@ -946,7 +946,7 @@ fn deep_d1_t3_ssm_coupling() {
 fn deep_d1_t3_merkle() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![2465, 2490, 2515, 2540, 2565, 2590, 2615, 2640]);
 }
@@ -966,7 +966,7 @@ fn deep_d1_t3_cow_overlay() {
 fn deep_d1_t3_verifier_gate() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![2467, 2492, 2517, 2542, 2567, 2592, 2617, 2642]);
 }
@@ -1006,7 +1006,7 @@ fn deep_d1_t3_savepoint() {
 fn deep_d1_t3_divergence() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![2471, 2496, 2521, 2546, 2571, 2596, 2621, 2646]);
 }
@@ -1026,7 +1026,7 @@ fn deep_d1_t3_sqlite_acid() {
 fn deep_d1_t3_airlock() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![2473, 2498, 2523, 2548, 2573, 2598, 2623, 2648]);
 }
@@ -1066,7 +1066,7 @@ fn deep_d1_t3_novelty() {
 fn deep_d1_t3_bitemporal() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![2478, 2503, 2528, 2553, 2578, 2603, 2628, 2653]);
 }
@@ -1076,7 +1076,7 @@ fn deep_d1_t3_bitemporal() {
 fn deep_d1_t3_outbound_scrub() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![2479, 2504, 2529, 2554, 2579, 2604, 2629, 2654]);
 }
@@ -1096,7 +1096,7 @@ fn deep_d1_t3_quarantine() {
 fn deep_d1_t3_proof_receipt() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![2481, 2506, 2531, 2556, 2581, 2606, 2631, 2656]);
 }
@@ -1106,7 +1106,7 @@ fn deep_d1_t3_proof_receipt() {
 fn deep_d1_t3_sla() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![2482, 2507, 2532, 2557, 2582, 2607, 2632, 2657]);
 }
@@ -1116,7 +1116,7 @@ fn deep_d1_t3_sla() {
 fn deep_d1_t3_attribution() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![2483, 2508, 2533, 2558, 2583, 2608, 2633, 2658]);
 }
@@ -1146,7 +1146,7 @@ fn deep_d1_t3_telemetry() {
 fn deep_d1_t4_zero_copy() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![2661, 2686, 2711, 2736, 2761, 2786, 2811, 2836]);
 }
@@ -1156,7 +1156,7 @@ fn deep_d1_t4_zero_copy() {
 fn deep_d1_t4_ternary_lut() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![2662, 2687, 2712, 2737, 2762, 2787, 2812, 2837]);
 }
@@ -1166,7 +1166,7 @@ fn deep_d1_t4_ternary_lut() {
 fn deep_d1_t4_prefetch() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![2663, 2688, 2713, 2738, 2763, 2788, 2813, 2838]);
 }
@@ -1176,7 +1176,7 @@ fn deep_d1_t4_prefetch() {
 fn deep_d1_t4_ssm_coupling() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![2664, 2689, 2714, 2739, 2764, 2789, 2814, 2839]);
 }
@@ -1186,7 +1186,7 @@ fn deep_d1_t4_ssm_coupling() {
 fn deep_d1_t4_merkle() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![2665, 2690, 2715, 2740, 2765, 2790, 2815, 2840]);
 }
@@ -1206,7 +1206,7 @@ fn deep_d1_t4_cow_overlay() {
 fn deep_d1_t4_verifier_gate() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![2667, 2692, 2717, 2742, 2767, 2792, 2817, 2842]);
 }
@@ -1246,7 +1246,7 @@ fn deep_d1_t4_savepoint() {
 fn deep_d1_t4_divergence() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![2671, 2696, 2721, 2746, 2771, 2796, 2821, 2846]);
 }
@@ -1266,7 +1266,7 @@ fn deep_d1_t4_sqlite_acid() {
 fn deep_d1_t4_airlock() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![2673, 2698, 2723, 2748, 2773, 2798, 2823, 2848]);
 }
@@ -1306,7 +1306,7 @@ fn deep_d1_t4_novelty() {
 fn deep_d1_t4_bitemporal() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![2678, 2703, 2728, 2753, 2778, 2803, 2828, 2853]);
 }
@@ -1316,7 +1316,7 @@ fn deep_d1_t4_bitemporal() {
 fn deep_d1_t4_outbound_scrub() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![2679, 2704, 2729, 2754, 2779, 2804, 2829, 2854]);
 }
@@ -1336,7 +1336,7 @@ fn deep_d1_t4_quarantine() {
 fn deep_d1_t4_proof_receipt() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![2681, 2706, 2731, 2756, 2781, 2806, 2831, 2856]);
 }
@@ -1346,7 +1346,7 @@ fn deep_d1_t4_proof_receipt() {
 fn deep_d1_t4_sla() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![2682, 2707, 2732, 2757, 2782, 2807, 2832, 2857]);
 }
@@ -1356,7 +1356,7 @@ fn deep_d1_t4_sla() {
 fn deep_d1_t4_attribution() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![2683, 2708, 2733, 2758, 2783, 2808, 2833, 2858]);
 }
@@ -1386,7 +1386,7 @@ fn deep_d1_t4_telemetry() {
 fn deep_d2_t0_zero_copy() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![2861, 2886, 2911, 2936, 2961, 2986, 3011, 3036]);
 }
@@ -1396,7 +1396,7 @@ fn deep_d2_t0_zero_copy() {
 fn deep_d2_t0_ternary_lut() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![2862, 2887, 2912, 2937, 2962, 2987, 3012, 3037]);
 }
@@ -1406,7 +1406,7 @@ fn deep_d2_t0_ternary_lut() {
 fn deep_d2_t0_prefetch() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![2863, 2888, 2913, 2938, 2963, 2988, 3013, 3038]);
 }
@@ -1416,7 +1416,7 @@ fn deep_d2_t0_prefetch() {
 fn deep_d2_t0_ssm_coupling() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![2864, 2889, 2914, 2939, 2964, 2989, 3014, 3039]);
 }
@@ -1426,7 +1426,7 @@ fn deep_d2_t0_ssm_coupling() {
 fn deep_d2_t0_merkle() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![2865, 2890, 2915, 2940, 2965, 2990, 3015, 3040]);
 }
@@ -1446,7 +1446,7 @@ fn deep_d2_t0_cow_overlay() {
 fn deep_d2_t0_verifier_gate() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![2867, 2892, 2917, 2942, 2967, 2992, 3017, 3042]);
 }
@@ -1486,7 +1486,7 @@ fn deep_d2_t0_savepoint() {
 fn deep_d2_t0_divergence() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![2871, 2896, 2921, 2946, 2971, 2996, 3021, 3046]);
 }
@@ -1506,7 +1506,7 @@ fn deep_d2_t0_sqlite_acid() {
 fn deep_d2_t0_airlock() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![2873, 2898, 2923, 2948, 2973, 2998, 3023, 3048]);
 }
@@ -1546,7 +1546,7 @@ fn deep_d2_t0_novelty() {
 fn deep_d2_t0_bitemporal() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![2878, 2903, 2928, 2953, 2978, 3003, 3028, 3053]);
 }
@@ -1556,7 +1556,7 @@ fn deep_d2_t0_bitemporal() {
 fn deep_d2_t0_outbound_scrub() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![2879, 2904, 2929, 2954, 2979, 3004, 3029, 3054]);
 }
@@ -1576,7 +1576,7 @@ fn deep_d2_t0_quarantine() {
 fn deep_d2_t0_proof_receipt() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![2881, 2906, 2931, 2956, 2981, 3006, 3031, 3056]);
 }
@@ -1586,7 +1586,7 @@ fn deep_d2_t0_proof_receipt() {
 fn deep_d2_t0_sla() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![2882, 2907, 2932, 2957, 2982, 3007, 3032, 3057]);
 }
@@ -1596,7 +1596,7 @@ fn deep_d2_t0_sla() {
 fn deep_d2_t0_attribution() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![2883, 2908, 2933, 2958, 2983, 3008, 3033, 3058]);
 }
@@ -1626,7 +1626,7 @@ fn deep_d2_t0_telemetry() {
 fn deep_d2_t1_zero_copy() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![3061, 3086, 3111, 3136, 3161, 3186, 3211, 3236]);
 }
@@ -1636,7 +1636,7 @@ fn deep_d2_t1_zero_copy() {
 fn deep_d2_t1_ternary_lut() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![3062, 3087, 3112, 3137, 3162, 3187, 3212, 3237]);
 }
@@ -1646,7 +1646,7 @@ fn deep_d2_t1_ternary_lut() {
 fn deep_d2_t1_prefetch() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![3063, 3088, 3113, 3138, 3163, 3188, 3213, 3238]);
 }
@@ -1656,7 +1656,7 @@ fn deep_d2_t1_prefetch() {
 fn deep_d2_t1_ssm_coupling() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![3064, 3089, 3114, 3139, 3164, 3189, 3214, 3239]);
 }
@@ -1666,7 +1666,7 @@ fn deep_d2_t1_ssm_coupling() {
 fn deep_d2_t1_merkle() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![3065, 3090, 3115, 3140, 3165, 3190, 3215, 3240]);
 }
@@ -1686,7 +1686,7 @@ fn deep_d2_t1_cow_overlay() {
 fn deep_d2_t1_verifier_gate() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![3067, 3092, 3117, 3142, 3167, 3192, 3217, 3242]);
 }
@@ -1726,7 +1726,7 @@ fn deep_d2_t1_savepoint() {
 fn deep_d2_t1_divergence() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![3071, 3096, 3121, 3146, 3171, 3196, 3221, 3246]);
 }
@@ -1746,7 +1746,7 @@ fn deep_d2_t1_sqlite_acid() {
 fn deep_d2_t1_airlock() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![3073, 3098, 3123, 3148, 3173, 3198, 3223, 3248]);
 }
@@ -1786,7 +1786,7 @@ fn deep_d2_t1_novelty() {
 fn deep_d2_t1_bitemporal() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![3078, 3103, 3128, 3153, 3178, 3203, 3228, 3253]);
 }
@@ -1796,7 +1796,7 @@ fn deep_d2_t1_bitemporal() {
 fn deep_d2_t1_outbound_scrub() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![3079, 3104, 3129, 3154, 3179, 3204, 3229, 3254]);
 }
@@ -1816,7 +1816,7 @@ fn deep_d2_t1_quarantine() {
 fn deep_d2_t1_proof_receipt() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![3081, 3106, 3131, 3156, 3181, 3206, 3231, 3256]);
 }
@@ -1826,7 +1826,7 @@ fn deep_d2_t1_proof_receipt() {
 fn deep_d2_t1_sla() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![3082, 3107, 3132, 3157, 3182, 3207, 3232, 3257]);
 }
@@ -1836,7 +1836,7 @@ fn deep_d2_t1_sla() {
 fn deep_d2_t1_attribution() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![3083, 3108, 3133, 3158, 3183, 3208, 3233, 3258]);
 }
@@ -1866,7 +1866,7 @@ fn deep_d2_t1_telemetry() {
 fn deep_d2_t2_zero_copy() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![3261, 3286, 3311, 3336, 3361, 3386, 3411, 3436]);
 }
@@ -1876,7 +1876,7 @@ fn deep_d2_t2_zero_copy() {
 fn deep_d2_t2_ternary_lut() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![3262, 3287, 3312, 3337, 3362, 3387, 3412, 3437]);
 }
@@ -1886,7 +1886,7 @@ fn deep_d2_t2_ternary_lut() {
 fn deep_d2_t2_prefetch() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![3263, 3288, 3313, 3338, 3363, 3388, 3413, 3438]);
 }
@@ -1896,7 +1896,7 @@ fn deep_d2_t2_prefetch() {
 fn deep_d2_t2_ssm_coupling() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![3264, 3289, 3314, 3339, 3364, 3389, 3414, 3439]);
 }
@@ -1906,7 +1906,7 @@ fn deep_d2_t2_ssm_coupling() {
 fn deep_d2_t2_merkle() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![3265, 3290, 3315, 3340, 3365, 3390, 3415, 3440]);
 }
@@ -1926,7 +1926,7 @@ fn deep_d2_t2_cow_overlay() {
 fn deep_d2_t2_verifier_gate() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![3267, 3292, 3317, 3342, 3367, 3392, 3417, 3442]);
 }
@@ -1966,7 +1966,7 @@ fn deep_d2_t2_savepoint() {
 fn deep_d2_t2_divergence() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![3271, 3296, 3321, 3346, 3371, 3396, 3421, 3446]);
 }
@@ -1986,7 +1986,7 @@ fn deep_d2_t2_sqlite_acid() {
 fn deep_d2_t2_airlock() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![3273, 3298, 3323, 3348, 3373, 3398, 3423, 3448]);
 }
@@ -2026,7 +2026,7 @@ fn deep_d2_t2_novelty() {
 fn deep_d2_t2_bitemporal() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![3278, 3303, 3328, 3353, 3378, 3403, 3428, 3453]);
 }
@@ -2036,7 +2036,7 @@ fn deep_d2_t2_bitemporal() {
 fn deep_d2_t2_outbound_scrub() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![3279, 3304, 3329, 3354, 3379, 3404, 3429, 3454]);
 }
@@ -2056,7 +2056,7 @@ fn deep_d2_t2_quarantine() {
 fn deep_d2_t2_proof_receipt() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![3281, 3306, 3331, 3356, 3381, 3406, 3431, 3456]);
 }
@@ -2066,7 +2066,7 @@ fn deep_d2_t2_proof_receipt() {
 fn deep_d2_t2_sla() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![3282, 3307, 3332, 3357, 3382, 3407, 3432, 3457]);
 }
@@ -2076,7 +2076,7 @@ fn deep_d2_t2_sla() {
 fn deep_d2_t2_attribution() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![3283, 3308, 3333, 3358, 3383, 3408, 3433, 3458]);
 }
@@ -2106,7 +2106,7 @@ fn deep_d2_t2_telemetry() {
 fn deep_d2_t3_zero_copy() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![3461, 3486, 3511, 3536, 3561, 3586, 3611, 3636]);
 }
@@ -2116,7 +2116,7 @@ fn deep_d2_t3_zero_copy() {
 fn deep_d2_t3_ternary_lut() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![3462, 3487, 3512, 3537, 3562, 3587, 3612, 3637]);
 }
@@ -2126,7 +2126,7 @@ fn deep_d2_t3_ternary_lut() {
 fn deep_d2_t3_prefetch() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![3463, 3488, 3513, 3538, 3563, 3588, 3613, 3638]);
 }
@@ -2136,7 +2136,7 @@ fn deep_d2_t3_prefetch() {
 fn deep_d2_t3_ssm_coupling() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![3464, 3489, 3514, 3539, 3564, 3589, 3614, 3639]);
 }
@@ -2146,7 +2146,7 @@ fn deep_d2_t3_ssm_coupling() {
 fn deep_d2_t3_merkle() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![3465, 3490, 3515, 3540, 3565, 3590, 3615, 3640]);
 }
@@ -2166,7 +2166,7 @@ fn deep_d2_t3_cow_overlay() {
 fn deep_d2_t3_verifier_gate() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![3467, 3492, 3517, 3542, 3567, 3592, 3617, 3642]);
 }
@@ -2206,7 +2206,7 @@ fn deep_d2_t3_savepoint() {
 fn deep_d2_t3_divergence() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![3471, 3496, 3521, 3546, 3571, 3596, 3621, 3646]);
 }
@@ -2226,7 +2226,7 @@ fn deep_d2_t3_sqlite_acid() {
 fn deep_d2_t3_airlock() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![3473, 3498, 3523, 3548, 3573, 3598, 3623, 3648]);
 }
@@ -2266,7 +2266,7 @@ fn deep_d2_t3_novelty() {
 fn deep_d2_t3_bitemporal() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![3478, 3503, 3528, 3553, 3578, 3603, 3628, 3653]);
 }
@@ -2276,7 +2276,7 @@ fn deep_d2_t3_bitemporal() {
 fn deep_d2_t3_outbound_scrub() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![3479, 3504, 3529, 3554, 3579, 3604, 3629, 3654]);
 }
@@ -2296,7 +2296,7 @@ fn deep_d2_t3_quarantine() {
 fn deep_d2_t3_proof_receipt() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![3481, 3506, 3531, 3556, 3581, 3606, 3631, 3656]);
 }
@@ -2306,7 +2306,7 @@ fn deep_d2_t3_proof_receipt() {
 fn deep_d2_t3_sla() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![3482, 3507, 3532, 3557, 3582, 3607, 3632, 3657]);
 }
@@ -2316,7 +2316,7 @@ fn deep_d2_t3_sla() {
 fn deep_d2_t3_attribution() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![3483, 3508, 3533, 3558, 3583, 3608, 3633, 3658]);
 }
@@ -2346,7 +2346,7 @@ fn deep_d2_t3_telemetry() {
 fn deep_d2_t4_zero_copy() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_zero_copy(e, &x)
+        check_zero_copy(e, X.as_bytes())
     });
     assert_eq!(got, vec![3661, 3686, 3711, 3736, 3761, 3786, 3811, 3836]);
 }
@@ -2356,7 +2356,7 @@ fn deep_d2_t4_zero_copy() {
 fn deep_d2_t4_ternary_lut() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_ternary_lut(e, &x)
+        check_ternary_lut(e, X.as_bytes())
     });
     assert_eq!(got, vec![3662, 3687, 3712, 3737, 3762, 3787, 3812, 3837]);
 }
@@ -2366,7 +2366,7 @@ fn deep_d2_t4_ternary_lut() {
 fn deep_d2_t4_prefetch() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_prefetch(e, &x, &scratch("pf"))
+        check_prefetch(e, X.as_bytes(), &scratch("pf"))
     });
     assert_eq!(got, vec![3663, 3688, 3713, 3738, 3763, 3788, 3813, 3838]);
 }
@@ -2376,7 +2376,7 @@ fn deep_d2_t4_prefetch() {
 fn deep_d2_t4_ssm_coupling() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_ssm_coupling(e, &x)
+        check_ssm_coupling(e, X.as_bytes())
     });
     assert_eq!(got, vec![3664, 3689, 3714, 3739, 3764, 3789, 3814, 3839]);
 }
@@ -2386,7 +2386,7 @@ fn deep_d2_t4_ssm_coupling() {
 fn deep_d2_t4_merkle() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_merkle(e, &x)
+        check_merkle(e, X.as_bytes())
     });
     assert_eq!(got, vec![3665, 3690, 3715, 3740, 3765, 3790, 3815, 3840]);
 }
@@ -2406,7 +2406,7 @@ fn deep_d2_t4_cow_overlay() {
 fn deep_d2_t4_verifier_gate() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_verifier_gate(e, &x)
+        check_verifier_gate(e, X.as_bytes())
     });
     assert_eq!(got, vec![3667, 3692, 3717, 3742, 3767, 3792, 3817, 3842]);
 }
@@ -2446,7 +2446,7 @@ fn deep_d2_t4_savepoint() {
 fn deep_d2_t4_divergence() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_divergence(e, &x)
+        check_divergence(e, X.as_bytes())
     });
     assert_eq!(got, vec![3671, 3696, 3721, 3746, 3771, 3796, 3821, 3846]);
 }
@@ -2466,7 +2466,7 @@ fn deep_d2_t4_sqlite_acid() {
 fn deep_d2_t4_airlock() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_airlock_interception(e, &inputs[0], &x.repeat(24))
+        check_airlock_interception(e, &inputs[0], &X.as_bytes().repeat(24))
     });
     assert_eq!(got, vec![3673, 3698, 3723, 3748, 3773, 3798, 3823, 3848]);
 }
@@ -2506,7 +2506,7 @@ fn deep_d2_t4_novelty() {
 fn deep_d2_t4_bitemporal() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], &x)
+        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
     });
     assert_eq!(got, vec![3678, 3703, 3728, 3753, 3778, 3803, 3828, 3853]);
 }
@@ -2516,7 +2516,7 @@ fn deep_d2_t4_bitemporal() {
 fn deep_d2_t4_outbound_scrub() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_outbound_scrub(e, &x)
+        check_outbound_scrub(e, X.as_bytes())
     });
     assert_eq!(got, vec![3679, 3704, 3729, 3754, 3779, 3804, 3829, 3854]);
 }
@@ -2536,7 +2536,7 @@ fn deep_d2_t4_quarantine() {
 fn deep_d2_t4_proof_receipt() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_proof_receipt(e, &x)
+        check_proof_receipt(e, X.as_bytes())
     });
     assert_eq!(got, vec![3681, 3706, 3731, 3756, 3781, 3806, 3831, 3856]);
 }
@@ -2546,7 +2546,7 @@ fn deep_d2_t4_proof_receipt() {
 fn deep_d2_t4_sla() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_sla(e, &x)
+        check_sla(e, X.as_bytes())
     });
     assert_eq!(got, vec![3682, 3707, 3732, 3757, 3782, 3807, 3832, 3857]);
 }
@@ -2556,7 +2556,7 @@ fn deep_d2_t4_sla() {
 fn deep_d2_t4_attribution() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_attribution(e, &x)
+        check_attribution(e, X.as_bytes())
     });
     assert_eq!(got, vec![3683, 3708, 3733, 3758, 3783, 3808, 3833, 3858]);
 }
@@ -2589,7 +2589,7 @@ fn deep_d2_t4_telemetry() {
 fn deep_d1_t0_gpu_coexec() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![1877, 1902, 1927, 1952, 1977, 2002, 2027, 2052]);
 }
@@ -2600,7 +2600,7 @@ fn deep_d1_t0_gpu_coexec() {
 fn deep_d1_t1_gpu_coexec() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![2077, 2102, 2127, 2152, 2177, 2202, 2227, 2252]);
 }
@@ -2611,7 +2611,7 @@ fn deep_d1_t1_gpu_coexec() {
 fn deep_d1_t2_gpu_coexec() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![2277, 2302, 2327, 2352, 2377, 2402, 2427, 2452]);
 }
@@ -2622,7 +2622,7 @@ fn deep_d1_t2_gpu_coexec() {
 fn deep_d1_t3_gpu_coexec() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![2477, 2502, 2527, 2552, 2577, 2602, 2627, 2652]);
 }
@@ -2633,7 +2633,7 @@ fn deep_d1_t3_gpu_coexec() {
 fn deep_d1_t4_gpu_coexec() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![2677, 2702, 2727, 2752, 2777, 2802, 2827, 2852]);
 }
@@ -2644,7 +2644,7 @@ fn deep_d1_t4_gpu_coexec() {
 fn deep_d2_t0_gpu_coexec() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![2877, 2902, 2927, 2952, 2977, 3002, 3027, 3052]);
 }
@@ -2655,7 +2655,7 @@ fn deep_d2_t0_gpu_coexec() {
 fn deep_d2_t1_gpu_coexec() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![3077, 3102, 3127, 3152, 3177, 3202, 3227, 3252]);
 }
@@ -2666,7 +2666,7 @@ fn deep_d2_t1_gpu_coexec() {
 fn deep_d2_t2_gpu_coexec() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![3277, 3302, 3327, 3352, 3377, 3402, 3427, 3452]);
 }
@@ -2677,7 +2677,7 @@ fn deep_d2_t2_gpu_coexec() {
 fn deep_d2_t3_gpu_coexec() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![3477, 3502, 3527, 3552, 3577, 3602, 3627, 3652]);
 }
@@ -2688,7 +2688,7 @@ fn deep_d2_t3_gpu_coexec() {
 fn deep_d2_t4_gpu_coexec() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, x)
+        nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X.as_bytes())
     });
     assert_eq!(got, vec![3677, 3702, 3727, 3752, 3777, 3802, 3827, 3852]);
 }

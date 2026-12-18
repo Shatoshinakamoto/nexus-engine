@@ -207,6 +207,8 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    #[cfg(target_os = "linux")]
     fn listing_is_sorted_cut_and_never_follows_links() {
         let d = std::env::temp_dir().join(format!("nexus-files-unit-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);

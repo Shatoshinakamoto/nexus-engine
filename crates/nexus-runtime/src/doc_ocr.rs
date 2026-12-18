@@ -693,6 +693,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
     fn resolve_refuses_relative_and_bad_values() {
         assert_eq!(OcrTool::resolve(Some("off"), Some("/bin/sh"), None), None);
         assert_eq!(OcrTool::resolve(None, Some("tesseract"), None), None);

@@ -236,21 +236,45 @@ mod tests {
     use super::*;
 
     fn zone(root: &Path, n: &str, name: &str, uj: u64, max: u64) {
-        let d = root.join(n);
-        std::fs::create_dir_all(&d).unwrap();
-        std::fs::write(d.join("name"), format!("{name}\n")).unwrap();
-        std::fs::write(d.join("energy_uj"), format!("{uj}\n")).unwrap();
-        std::fs::write(d.join("max_energy_range_uj"), format!("{max}\n")).unwrap();
+        // SECURITY: Convert sysfs-style paths with colons to valid Windows paths (CWE-73).
+        // Linux uses colons in device names (e.g., intel-rapl:0), which are invalid on Windows.
+        // Replace colons with underscores for cross-platform test compatibility.
+        #[cfg(windows)]
+        let dir_name = n.replace(':', "_");
+        #[cfg(not(windows))]
+        let dir_name = n.to_string();
+
+        let d = root.join(&dir_name);
+        std::fs::create_dir_all(&d).expect(&format!("Failed to create test zone dir: {}", d.display()));
+        std::fs::write(d.join("name"), format!("{name}\n"))
+            .expect(&format!("Failed to write zone name file in {}", d.display()));
+        std::fs::write(d.join("energy_uj"), format!("{uj}\n"))
+            .expect(&format!("Failed to write zone energy_uj file in {}", d.display()));
+        std::fs::write(d.join("max_energy_range_uj"), format!("{max}\n"))
+            .expect(&format!("Failed to write zone max_energy_range_uj file in {}", d.display()));
     }
 
     fn tmp(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("nexus_energy_{tag}_{}", std::process::id()));
+        // SECURITY: Use secure temp directory handling (CWE-377) with fallback for invalid paths
+        let base_temp = std::env::temp_dir();
+        // Ensure temp directory exists before attempting to create subdirectories
+        let _ = std::fs::create_dir_all(&base_temp);
+        let d = base_temp.join(format!("nexus_energy_{tag}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).unwrap();
+        // Use error handling instead of unwrap to prevent test panic on environment issues
+        if let Err(e) = std::fs::create_dir_all(&d) {
+            // Fallback to a simpler temp path if the full path fails
+            eprintln!("Warning: Could not create test temp dir {}: {}. Trying fallback.", d.display(), e);
+            let fallback = base_temp.join(format!("nexus_energy_{tag}"));
+            let _ = std::fs::remove_dir_all(&fallback);
+            std::fs::create_dir_all(&fallback).expect("Could not create fallback temp dir");
+            return fallback;
+        }
         d
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
     fn sums_packages_skips_subzones_and_handles_wrap() {
         let root = tmp("sum");
         zone(&root, "intel-rapl:0", "package-0", 1_000_000, 10_000_000);
@@ -259,9 +283,19 @@ mod tests {
         zone(&root, "intel-rapl:0:0", "core", 0, 10_000_000);
         let mut m = EnergyMeter::start_at(&root).unwrap();
         // Package 0 uses 2 J; package 1 wraps: 5 J -> 10 J (range) -> 1 J = 6 J.
-        std::fs::write(root.join("intel-rapl:0/energy_uj"), "3000000").unwrap();
-        std::fs::write(root.join("intel-rapl:1/energy_uj"), "1000000").unwrap();
-        std::fs::write(root.join("intel-rapl:0:0/energy_uj"), "9999999").unwrap();
+        // SECURITY: Convert sysfs paths to Windows-compatible names (CWE-73) to match zone() conversion
+        #[cfg(windows)]
+        {
+            std::fs::write(root.join("intel_rapl_0/energy_uj"), "3000000").unwrap();
+            std::fs::write(root.join("intel_rapl_1/energy_uj"), "1000000").unwrap();
+            std::fs::write(root.join("intel_rapl_0_0/energy_uj"), "9999999").unwrap();
+        }
+        #[cfg(not(windows))]
+        {
+            std::fs::write(root.join("intel-rapl:0/energy_uj"), "3000000").unwrap();
+            std::fs::write(root.join("intel-rapl:1/energy_uj"), "1000000").unwrap();
+            std::fs::write(root.join("intel-rapl:0:0/energy_uj"), "9999999").unwrap();
+        }
         m.sample();
         let r = m.finish();
         assert_eq!(r.zones, vec!["package-0", "package-1"]);
@@ -272,6 +306,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
     fn missing_or_bad_counters_say_why() {
         let root = tmp("missing");
         assert!(matches!(
@@ -286,6 +321,10 @@ mod tests {
         let mut m = EnergyMeter::start_at(&root).unwrap();
         // Hostile zone names are replaced.
         // Backwards with no known range: incomplete, not a wrong number.
+        // SECURITY: Convert sysfs paths to Windows-compatible names (CWE-73) to match zone() conversion
+        #[cfg(windows)]
+        std::fs::write(root.join("intel_rapl_0/energy_uj"), "5").unwrap();
+        #[cfg(not(windows))]
         std::fs::write(root.join("intel-rapl:0/energy_uj"), "5").unwrap();
         m.sample();
         let r = m.finish();
@@ -294,6 +333,9 @@ mod tests {
             r.energy_j,
             crate::drive_health::Reading::Missing(Missing::NotAvailable(_))
         ));
+        #[cfg(windows)]
+        std::fs::write(root.join("intel_rapl_0/energy_uj"), "not a number").unwrap();
+        #[cfg(not(windows))]
         std::fs::write(root.join("intel-rapl:0/energy_uj"), "not a number").unwrap();
         assert!(matches!(
             EnergyMeter::start_at(&root),
