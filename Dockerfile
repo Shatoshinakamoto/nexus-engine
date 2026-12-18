@@ -26,8 +26,11 @@ COPY --from=nexus-database crates/nxdb /nexus-database/crates/nxdb
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY scripts/build ./scripts/build
-# nexus-detect compiles in five registries (include_str!, UNX-DOC-09, UNX-DET-06, UNX-DET-07); only those data files are copied.
-COPY registry/unx-formats.json registry/unx-hf-tasks.json registry/unx-features-and-roles.json registry/unx-license-flags.json registry/unx-capabilities.json registry/unx-rules-v1.json ./registry/
+# Crates compile in registry JSON, deploy option tables, and the fourth-mode evidence catalog via include_str!.
+COPY registry ./registry
+COPY deploy/volunteer/options.json ./deploy/volunteer/options.json
+COPY deploy/nexus/parity-pass-list.json ./deploy/nexus/parity-pass-list.json
+COPY docs/track2/fourth-mode-cap-evidence.json ./docs/track2/fourth-mode-cap-evidence.json
 RUN cargo build --release --workspace
 
 FROM node:22-bookworm-slim AS runtime

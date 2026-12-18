@@ -106,7 +106,12 @@ class InventoryTests(unittest.TestCase):
         keys = {i.key for i in rows}
         for expected in ('NRT-1', 'NFL-1', 'RCR-1', 'NNS-6', 'OGEC-4', 'MPI-5', 'SWM-9', 'NT-13', 'SWP-C1'):
             self.assertIn(expected, keys)
-        self.assertFalse({k for k in keys if '-G' in k or '-D' in k or '-SR' in k or '-M' in k})
+        # LAT-D<n> are real desktop tasks in LATENCY-PLAN.md (decisions there use LAT-DEC<n>).
+        self.assertFalse({
+            k for k in keys
+            if '-G' in k or '-SR' in k or '-M' in k or '-DEC' in k
+            or ('-D' in k and not k.startswith('LAT-D'))
+        })
         self.assertFalse(any(i.audit for i in rows))   # a status cell is never verification
 
     def test_unknown_status_fails_instead_of_miscounting(self):

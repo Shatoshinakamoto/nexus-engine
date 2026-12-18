@@ -1,7 +1,7 @@
 # RustyFiles MCP, Loop Engineering, Crypto Network & P2P Sync Plan (`RLC-*`)
 
 **Date:** 2026-12-18  
-**Status:** Proposed / Brainstorming & Architecture Roadmap (not yet implemented; planned for upcoming releases)  
+**Status:** Active Implementation (`RLC-01`..`RLC-06` implemented and tested in `nexus-proxy` + `claude-ui`; `RLC-07`..`RLC-10` core implemented in `nexus-p2p-network`, bundled sync/UI pending)  
 **Scope:** `nexus-engine` (`claude-ui`, `claude-rust`, `crates/nexus-runtime`, `crates/nexus-proxy`, `mcp-gateway`, bundled `nexus-p2p-network`), cross-linked with `nexus-p2p-network/docs/roadmap/POLYGLOT-ZEROTRUST-CRYPTO-RUSTYFILES-LOOP-PLAN.md`.
 
 ---
@@ -66,13 +66,13 @@ Drawing from [`cursor/plugins/ralph-loop`](https://github.com/cursor/plugins/tre
 
 | ID | Area | Milestone | Status |
 |---|---|---|---|
-| `RLC-01` | RustyFiles MCP | Bundle customized `rustyfiles` MIT fork with stdio/HTTP MCP + recursive folder permissions | Planned |
-| `RLC-02` | RustyFiles MCP | Add cross-platform native `exec` tool (Windows/macOS/Linux) replacing `windows-exec`/`exec` | Planned |
-| `RLC-03` | `claude-ui` | Add Filesystem & Exec Policy display panel in `claude-ui` MCP Studio | Planned |
-| `RLC-04` | Loop Engineering | Implement Ralph-Loop fresh-context runner + `STATE.md` checkpointing in `CWF` | Planned |
-| `RLC-05` | Loop Engineering | Add isolated Git worktree runner, LLM-Council planning, Maker/Checker split & Kanban gate | Planned |
-| `RLC-06` | Loop Engineering | Add `loop-init`, `loop-audit`, and `loop-cost` token/budget telemetry | Planned |
-| `RLC-07` | Crypto / Ledger | Integrate Agent Passport spending caps + x402/MCP payment headers in `nexus-proxy` | Planned |
+| `RLC-01` | RustyFiles MCP | Native RustyFiles MCP engine with recursive folder permissions (`Denied`/`ReadOnly`/`WriteOnly`/`ReadWrite`/`ExecAllowed`), CWE-22/CWE-367 guards, stdio/HTTP routes (`crates/nexus-proxy/src/mcp_nx/rustyfiles.rs`, `routes/rustyfiles.rs`) | Done |
+| `RLC-02` | RustyFiles MCP | Cross-platform native `exec` tool (Windows/macOS/Linux) with timeout/output caps & policy gating replacing `windows-exec`/`exec` (`crates/nexus-proxy/src/mcp_nx/rustyfiles.rs`) | Done |
+| `RLC-03` | `claude-ui` | Filesystem & Exec Policy display panel mounted in `claude-ui` Tools / MCP Studio (`claude-ui/src/components/RustyFilesPolicyPanel.tsx`, `views/Tools.tsx`) | Done |
+| `RLC-04` | Loop Engineering | Ralph-Loop fresh-context runner + `STATE.md` checkpointing (`crates/nexus-proxy/src/mcp_nx/loop_engine.rs`, `routes/loop_engine.rs`) | Done |
+| `RLC-05` | Loop Engineering | Isolated Git worktree tracking, LLM-Council planning, Maker/Checker split, Kanban human gate & payment/rate-filter modes (`loop_engine.rs`, `LoopEnginePanel.tsx` in `views/Workflows.tsx`) | Done |
+| `RLC-06` | Loop Engineering | `loop-init`, `loop-audit`, and `loop-cost` token/budget telemetry (`loop_engine.rs`, `routes/loop_engine.rs`) | Done |
+| `RLC-07` | Crypto / Ledger | Integrate Agent Passport spending caps + x402/MCP payment headers in `nexus-proxy` (core implemented in `nexus-p2p-network`; proxy forwarding open) | Partial |
 | `RLC-08` | Crypto / Ledger | Add dual-ledger (Internal Credits + 12+ chain Crypto Receipts) viewer in `claude-ui` | Planned |
 | `RLC-09` | P2P Sync | Re-sync bundled `nexus-p2p-network` once desktop/crypto/RustyFiles updates land upstream | Planned |
 | `RLC-10` | Polyglot Network | Surface polyglot zero-trust centralized & decentralized fallback ladder telemetry in `claude-ui` | Planned |
