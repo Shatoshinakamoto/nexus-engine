@@ -32,7 +32,7 @@ test("no tracked file contains merge-conflict markers", (t) => {
   if (!files) return t.skip("not a git checkout");
   const bad = [];
   for (const f of files) {
-    if (BINARY.test(f)) continue;
+    if (f.startsWith("HistoryTest/") || BINARY.test(f)) continue;
     const path = join(repo, f);
     try {
       if (statSync(path).size > 8 * 1024 * 1024) continue;

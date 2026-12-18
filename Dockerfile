@@ -21,6 +21,8 @@ RUN npm run build
 
 FROM rust:1.90-bookworm AS rust
 WORKDIR /build
+COPY --from=nexus-database Cargo.toml /nexus-database/Cargo.toml
+COPY --from=nexus-database crates/nxdb /nexus-database/crates/nxdb
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY scripts/build ./scripts/build

@@ -171,7 +171,16 @@ pub struct InFlight {
 
 impl InFlight {
     fn signal(&self, reason: u8) {
-        if self.reason.compare_exchange(0, reason, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst).is_ok() {
+        if self
+            .reason
+            .compare_exchange(
+                0,
+                reason,
+                std::sync::atomic::Ordering::SeqCst,
+                std::sync::atomic::Ordering::SeqCst,
+            )
+            .is_ok()
+        {
             *self.signalled_at.lock().unwrap() = Some(Instant::now());
             // notify_one keeps a permit, so a signal that lands before the select starts waiting is not lost.
             self.notify.notify_one();
@@ -816,7 +825,10 @@ impl LayerState {
     pub fn cancel_request(&self, namespace: &str, id: &str) -> usize {
         let list = self.inflight.lock().unwrap();
         let mut n = 0;
-        for f in list.iter().filter(|f| f.namespace == namespace && f.request_id == id) {
+        for f in list
+            .iter()
+            .filter(|f| f.namespace == namespace && f.request_id == id)
+        {
             f.signal(2);
             n += 1;
         }
@@ -1236,7 +1248,10 @@ pub async fn layer_middleware(
     let path = request.uri().path().to_string();
     // Profile rows 1809..1816 (SLA block): the header form of the contract wraps everything below, so its deadline and
     // byte bound also cover the layer's own work (receipts, hooks, history) and streamed answers.
-    if path.starts_with("/v1/nexus/") && !path.starts_with("/v1/nexus/layer/") && request.headers().contains_key(SLA_HEADER) {
+    if path.starts_with("/v1/nexus/")
+        && !path.starts_with("/v1/nexus/layer/")
+        && request.headers().contains_key(SLA_HEADER)
+    {
         return sla_header_run(st, request, next).await;
     }
     layer_dispatch(st, request, next).await
@@ -1245,7 +1260,10 @@ pub async fn layer_middleware(
 /// Epistemic propagation (profile rows 1857..1864), then priority classes and the rest of the layer.
 async fn layer_dispatch(st: Arc<LayerState>, request: Request, next: Next) -> Response {
     let path = request.uri().path();
-    if path.starts_with("/v1/nexus/") && !path.starts_with("/v1/nexus/layer/") && request.headers().contains_key(EPISTEMIC_HEADER) {
+    if path.starts_with("/v1/nexus/")
+        && !path.starts_with("/v1/nexus/layer/")
+        && request.headers().contains_key(EPISTEMIC_HEADER)
+    {
         return epistemic_run(st, request, next).await;
     }
     layer_priority(st, request, next).await
@@ -1254,14 +1272,23 @@ async fn layer_dispatch(st: Arc<LayerState>, request: Request, next: Next) -> Re
 /// Priority classes (quality 25) and then the rest of the layer.
 async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
-    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !request.headers().contains_key("x-nexus-priority") {
+    if !path.starts_with("/v1/nexus/")
+        || path.starts_with("/v1/nexus/layer/")
+        || !request.headers().contains_key("x-nexus-priority")
+    {
         return layer_inner(st, request, next).await;
     }
     // --- quality 25: priority classes, preemption and cancellation ---
     let rid = match hdr(request.headers(), "x-nexus-request-id") {
         None => rand_hex(8),
         Some(v) if token_ok(v) => v.to_string(),
-        Some(_) => return refuse(StatusCode::BAD_REQUEST, "request_id_invalid", "x-nexus-request-id must be 1..128 chars of [A-Za-z0-9._:-]"),
+        Some(_) => {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "request_id_invalid",
+                "x-nexus-request-id must be 1..128 chars of [A-Za-z0-9._:-]",
+            )
+        }
     };
     let namespace = tenant_namespace(&st, request.headers());
     match hdr(request.headers(), "x-nexus-priority") {
@@ -1286,11 +1313,21 @@ async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Re
             r
         }
         Some("background") => {
-            let flight = Arc::new(InFlight { namespace, request_id: rid.clone(), notify: tokio::sync::Notify::new(), reason: std::sync::atomic::AtomicU8::new(0), signalled_at: Mutex::new(None) });
+            let flight = Arc::new(InFlight {
+                namespace,
+                request_id: rid.clone(),
+                notify: tokio::sync::Notify::new(),
+                reason: std::sync::atomic::AtomicU8::new(0),
+                signalled_at: Mutex::new(None),
+            });
             {
                 let mut list = st.inflight.lock().unwrap();
                 if list.len() >= MAX_BACKGROUND_INFLIGHT {
-                    return refuse(StatusCode::TOO_MANY_REQUESTS, "background_full", "too many background calls in flight");
+                    return refuse(
+                        StatusCode::TOO_MANY_REQUESTS,
+                        "background_full",
+                        "too many background calls in flight",
+                    );
                 }
                 list.push(Arc::clone(&flight));
             }
@@ -1314,11 +1351,23 @@ async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Re
                 Some(r) => r,
                 None => {
                     // The layer + handler future was dropped here: async work stops at its next await point.
-                    let lat = flight.signalled_at.lock().unwrap().map_or(0, |t| t.elapsed().as_micros());
+                    let lat = flight
+                        .signalled_at
+                        .lock()
+                        .unwrap()
+                        .map_or(0, |t| t.elapsed().as_micros());
                     let mut r = if flight.reason.load(std::sync::atomic::Ordering::SeqCst) == 2 {
-                        refuse(StatusCode::CONFLICT, "cancelled", "the call was cancelled by request id")
+                        refuse(
+                            StatusCode::CONFLICT,
+                            "cancelled",
+                            "the call was cancelled by request id",
+                        )
                     } else {
-                        let mut r = refuse(StatusCode::SERVICE_UNAVAILABLE, "preempted", "an interactive call preempted this background call; retry later");
+                        let mut r = refuse(
+                            StatusCode::SERVICE_UNAVAILABLE,
+                            "preempted",
+                            "an interactive call preempted this background call; retry later",
+                        );
                         set(&mut r, "retry-after", "1");
                         r
                     };
@@ -1329,7 +1378,11 @@ async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Re
             set(&mut r, "x-nexus-request-id", &rid);
             r
         }
-        _ => refuse(StatusCode::BAD_REQUEST, "priority_invalid", "x-nexus-priority must be background or interactive"),
+        _ => refuse(
+            StatusCode::BAD_REQUEST,
+            "priority_invalid",
+            "x-nexus-priority must be background or interactive",
+        ),
     }
 }
 
@@ -1337,8 +1390,12 @@ async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Re
 fn tenant_namespace(st: &LayerState, h: &HeaderMap) -> String {
     match hdr(h, "x-nexus-tenant") {
         Some(t) if token_ok(t) => {
-            let w = hdr(h, "x-nexus-workspace").filter(|w| token_ok(w)).unwrap_or("");
-            hex::encode(&ring::hmac::sign(&st.ns_key, format!("{t}\0{w}").as_bytes()).as_ref()[..16])
+            let w = hdr(h, "x-nexus-workspace")
+                .filter(|w| token_ok(w))
+                .unwrap_or("");
+            hex::encode(
+                &ring::hmac::sign(&st.ns_key, format!("{t}\0{w}").as_bytes()).as_ref()[..16],
+            )
         }
         _ => String::new(),
     }
@@ -1750,28 +1807,46 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     // Profile row 1834: with a tenant namespace, sweep ids are scoped to `(tenant, workspace)`: the layer maps the caller's id to
     // `t-<16 hex of the namespace>-<id>` in the path and in a start/step body, so two tenants can both use `s1` and neither can see,
     // pause, steer, export or stream the other's sweep (an unknown id answers 404 as usual: no existence oracle, CWE-639).
-    let sweep_prefix = (!namespace.is_empty() && (path.starts_with("/v1/nexus/sweeps/") || path == "/v1/nexus/slices/resize-inflight")).then(|| format!("t-{}-", &namespace[..16]));
+    let sweep_prefix = (!namespace.is_empty()
+        && (path.starts_with("/v1/nexus/sweeps/") || path == "/v1/nexus/slices/resize-inflight"))
+        .then(|| format!("t-{}-", &namespace[..16]));
     let mut bytes = bytes;
     if let Some(pre) = &sweep_prefix {
         // Body ids (start, step, resize-inflight) are rewritten here; path ids are scoped by the handlers from the `TenantScope`
         // extension (the route and its path parameters are fixed before this middleware runs).
-        if let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+        if let Ok(serde_json::Value::Object(mut o)) =
+            serde_json::from_slice::<serde_json::Value>(&bytes)
+        {
             if let Some(serde_json::Value::String(id)) = o.get("sweep_id").cloned() {
                 if pre.len() + id.len() > 128 {
-                    return refuse(StatusCode::BAD_REQUEST, "tenant_sweep_id_too_long", "with a tenant, sweep_id may be at most 109 characters");
+                    return refuse(
+                        StatusCode::BAD_REQUEST,
+                        "tenant_sweep_id_too_long",
+                        "with a tenant, sweep_id may be at most 109 characters",
+                    );
                 }
-                o.insert("sweep_id".into(), serde_json::Value::String(format!("{pre}{id}")));
-                bytes = serde_json::to_vec(&serde_json::Value::Object(o)).unwrap_or_default().into();
+                o.insert(
+                    "sweep_id".into(),
+                    serde_json::Value::String(format!("{pre}{id}")),
+                );
+                bytes = serde_json::to_vec(&serde_json::Value::Object(o))
+                    .unwrap_or_default()
+                    .into();
                 parts.headers.remove(header::CONTENT_LENGTH);
             }
         }
         parts.extensions.insert(TenantScope(pre.clone()));
     } else if !namespace.is_empty()
-        && (path == "/v1/nexus/convert/stream" || (path.starts_with("/v1/nexus/convert/") && path.ends_with("/scorecard")) || path == "/v1/nexus/harvest/teacher" || path == "/v1/nexus/chimera/graft")
+        && (path == "/v1/nexus/convert/stream"
+            || (path.starts_with("/v1/nexus/convert/") && path.ends_with("/scorecard"))
+            || path == "/v1/nexus/harvest/teacher"
+            || path == "/v1/nexus/chimera/graft")
     {
         // Profile row 1837: the convert / harvest / chimera group works in the tenant's private model folder, ledger and
         // growth plane, and convert job ids are registered under the tenant prefix (crate::xiv_tenant_models).
-        parts.extensions.insert(TenantScope(format!("t-{}-", &namespace[..16])));
+        parts
+            .extensions
+            .insert(TenantScope(format!("t-{}-", &namespace[..16])));
     }
 
     let finish = |mut resp: Response, status: u16, resp_bytes: &[u8]| -> Response {
@@ -1947,17 +2022,31 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             return r;
         }
     };
-    st.handler_runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    st.handler_runs
+        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     // Qualities 14/16/17: the handler runs inside the per-call scope (attribution collector, seed, width factor).
-    let (resp, attribution) = crate::xiv_engine::scoped(call_ctx, next.run(Request::from_parts(parts, Body::from(bytes)))).await;
+    let (resp, attribution) = crate::xiv_engine::scoped(
+        call_ctx,
+        next.run(Request::from_parts(parts, Body::from(bytes))),
+    )
+    .await;
     let (mut rparts, rbody) = resp.into_parts();
     if let Some(n) = &bp_note {
-        rparts.headers.insert(HeaderName::from_static("x-nexus-proprioception"), HeaderValue::from_str(n).unwrap_or(HeaderValue::from_static("set")));
+        rparts.headers.insert(
+            HeaderName::from_static("x-nexus-proprioception"),
+            HeaderValue::from_str(n).unwrap_or(HeaderValue::from_static("set")),
+        );
     }
     if let Some(a) = &attribution {
         crate::xiv_engine::attribution_headers(&mut rparts.headers, a);
     }
-    let streaming = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream") || v.starts_with("application/octet-stream"));
+    let streaming = rparts
+        .headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map_or(false, |v| {
+            v.starts_with("text/event-stream") || v.starts_with("application/octet-stream")
+        });
     // Store-and-forward for SSE answers (grid endpoints 11 heatmap, 36 convert/stream): when the caller asked for a quality that
     // needs the whole answer (idempotent replay, scrub, Merkle etag, history, post-hook, webhook with the answer hash), the stream
     // is collected (bounded in bytes AND time) and then goes through the normal buffered path. Plain streaming calls are unchanged.
@@ -1993,11 +2082,22 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
                 Err(r) => return r,
             };
             if fail.is_some() && fail != Some("handler_error") {
-                let mut r = refuse(if eopts.fault { StatusCode::INTERNAL_SERVER_ERROR } else { StatusCode::CONFLICT }, fail.unwrap(), "the streamed call was rolled back");
+                let mut r = refuse(
+                    if eopts.fault {
+                        StatusCode::INTERNAL_SERVER_ERROR
+                    } else {
+                        StatusCode::CONFLICT
+                    },
+                    fail.unwrap(),
+                    "the streamed call was rolled back",
+                );
                 set(&mut r, "x-nexus-savepoint", &v);
                 return r;
             }
-            rparts.headers.insert(HeaderName::from_static("x-nexus-savepoint"), HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("closed")));
+            rparts.headers.insert(
+                HeaderName::from_static("x-nexus-savepoint"),
+                HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("closed")),
+            );
         }
         // SECURITY: a stream cannot be hashed or replayed without buffering it forever (CWE-400); label and pass through.
         if let Some(ck) = &cache_key {
@@ -2013,24 +2113,49 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         }
         // Profile rows 1786/1789 (binary frames) and 1802/1805 (provenance) for streamed answers: the stream is never buffered;
         // it is hashed chunk by chunk, each chunk can be framed, and a signed receipt event closes an SSE stream.
-        let is_sse = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream"));
+        let is_sse = rparts
+            .headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map_or(false, |v| v.starts_with("text/event-stream"));
         let stream_receipt = want_receipt && is_sse;
         let mut rparts = rparts;
         let ct_code = content_type_code(rparts.headers.get(header::CONTENT_TYPE));
         let rbody = if stream_receipt || want_bin {
             rparts.headers.remove(header::CONTENT_LENGTH);
-            stream_wrap(Arc::clone(&st), rbody, stream_receipt, want_bin, method.clone(), path.clone(), rparts.status.as_u16(), req_sha, ct_code)
+            stream_wrap(
+                Arc::clone(&st),
+                rbody,
+                stream_receipt,
+                want_bin,
+                method.clone(),
+                path.clone(),
+                rparts.status.as_u16(),
+                req_sha,
+                ct_code,
+            )
         } else {
             rbody
         };
         if want_bin {
-            rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/x-nexus-bin"));
-            rparts.headers.insert(HeaderName::from_static("x-nexus-bin"), HeaderValue::from_static("NXB1-stream"));
+            rparts.headers.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/x-nexus-bin"),
+            );
+            rparts.headers.insert(
+                HeaderName::from_static("x-nexus-bin"),
+                HeaderValue::from_static("NXB1-stream"),
+            );
         }
         if stream_receipt {
-            rparts.headers.insert(HeaderName::from_static("x-nexus-receipt"), HeaderValue::from_static("trailer"));
+            rparts.headers.insert(
+                HeaderName::from_static("x-nexus-receipt"),
+                HeaderValue::from_static("trailer"),
+            );
             if let Ok(v) = HeaderValue::from_str(&st.public_key_hex()) {
-                rparts.headers.insert(HeaderName::from_static("x-nexus-receipt-key"), v);
+                rparts
+                    .headers
+                    .insert(HeaderName::from_static("x-nexus-receipt-key"), v);
             }
         }
         let mut r = Response::from_parts(rparts, rbody);
@@ -2074,7 +2199,12 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     // SECURITY: a buffered stream is bounded in time as well as bytes, so a long-running SSE answer (e.g. a heatmap with many
     // events) cannot pin a worker and its memory (CWE-400, NIST SC-5); on timeout nothing is cached and the call fails closed.
     let collected = if buffer_stream {
-        match tokio::time::timeout(stream_buffer_limit(), to_bytes(rbody, MAX_LAYER_BUFFER_BYTES)).await {
+        match tokio::time::timeout(
+            stream_buffer_limit(),
+            to_bytes(rbody, MAX_LAYER_BUFFER_BYTES),
+        )
+        .await
+        {
             Ok(r) => r.map_err(|_| ()),
             Err(_) => {
                 if let Some(ck) = &cache_key {
@@ -2088,7 +2218,9 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             }
         }
     } else {
-        to_bytes(rbody, MAX_LAYER_BUFFER_BYTES).await.map_err(|_| ())
+        to_bytes(rbody, MAX_LAYER_BUFFER_BYTES)
+            .await
+            .map_err(|_| ())
     };
     let rbytes = match collected {
         Ok(b) => b,
@@ -2107,11 +2239,18 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     let mut rbytes = rbytes;
     // Row 1834: answers name the caller's own sweep id, never the scoped internal one (signed bundles keep theirs).
     if let Some(pre) = &sweep_prefix {
-        if let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice::<serde_json::Value>(&rbytes) {
+        if let Ok(serde_json::Value::Object(mut o)) =
+            serde_json::from_slice::<serde_json::Value>(&rbytes)
+        {
             if let Some(serde_json::Value::String(id)) = o.get("sweep_id").cloned() {
                 if let Some(plain) = id.strip_prefix(pre.as_str()) {
-                    o.insert("sweep_id".into(), serde_json::Value::String(plain.to_string()));
-                    rbytes = serde_json::to_vec(&serde_json::Value::Object(o)).unwrap_or_default().into();
+                    o.insert(
+                        "sweep_id".into(),
+                        serde_json::Value::String(plain.to_string()),
+                    );
+                    rbytes = serde_json::to_vec(&serde_json::Value::Object(o))
+                        .unwrap_or_default()
+                        .into();
                     rparts.headers.remove(header::CONTENT_LENGTH);
                 }
             }
@@ -2159,25 +2298,54 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
                 rparts.status = StatusCode::INTERNAL_SERVER_ERROR;
                 rbytes = serde_json::json!({"error": {"code": "fault_injected", "message": "an injected fault failed the call after the handler; its changes were rolled back"}}).to_string().into();
                 rparts.headers.remove(header::CONTENT_LENGTH);
-                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+                rparts.headers.insert(
+                    header::CONTENT_TYPE,
+                    HeaderValue::from_static("application/json"),
+                );
             }
             Some("canary_regression") | Some("canary_error") => {
-                rparts.status = if failure == Some("canary_error") { StatusCode::SERVICE_UNAVAILABLE } else { StatusCode::CONFLICT };
+                rparts.status = if failure == Some("canary_error") {
+                    StatusCode::SERVICE_UNAVAILABLE
+                } else {
+                    StatusCode::CONFLICT
+                };
                 rbytes = serde_json::json!({"error": {"code": failure.unwrap(), "message": "the canary suite gate failed after this call; its changes were rolled back"}}).to_string().into();
                 rparts.headers.remove(header::CONTENT_LENGTH);
-                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+                rparts.headers.insert(
+                    header::CONTENT_TYPE,
+                    HeaderValue::from_static("application/json"),
+                );
             }
             _ => {}
         }
         if let Some(c) = canary_note {
-            let v = format!("{};rate={:.4};baseline={:.4};prompts={};sealed={}", if c.passed { "pass" } else { "regression" }, c.pass_rate, c.baseline, c.prompts, &c.sealed_sha256[..c.sealed_sha256.len().min(16)]);
-            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("ran")));
+            let v = format!(
+                "{};rate={:.4};baseline={:.4};prompts={};sealed={}",
+                if c.passed { "pass" } else { "regression" },
+                c.pass_rate,
+                c.baseline,
+                c.prompts,
+                &c.sealed_sha256[..c.sealed_sha256.len().min(16)]
+            );
+            rparts.headers.insert(
+                HeaderName::from_static("x-nexus-canary"),
+                HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("ran")),
+            );
         } else if canary_failed {
-            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_static("error"));
+            rparts.headers.insert(
+                HeaderName::from_static("x-nexus-canary"),
+                HeaderValue::from_static("error"),
+            );
         } else if eopts.canary {
-            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_static("skipped-fault-injected"));
+            rparts.headers.insert(
+                HeaderName::from_static("x-nexus-canary"),
+                HeaderValue::from_static("skipped-fault-injected"),
+            );
         }
-        rparts.headers.insert(HeaderName::from_static("x-nexus-savepoint"), HeaderValue::from_str(&outcome).unwrap_or(HeaderValue::from_static("closed")));
+        rparts.headers.insert(
+            HeaderName::from_static("x-nexus-savepoint"),
+            HeaderValue::from_str(&outcome).unwrap_or(HeaderValue::from_static("closed")),
+        );
     }
     // --- quality 17: deterministic lock (canonical fixed-point JSON + output digest) ---
     if let Some(seed) = eopts.deterministic {
@@ -2403,16 +2571,38 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     }
     // --- quality 6: NEXUS-Wire shared-memory answer (written last, so every other column's transform is in the artifact) ---
     if eopts.wire_out {
-        let ct = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(str::to_string);
+        let ct = rparts
+            .headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
         match st.engine.wire_write(&rbytes) {
             Ok(art) => {
-                let d = crate::xiv_engine::wire_descriptor(&art, &rbytes, status.as_u16(), ct.as_deref(), &req_sha);
+                let d = crate::xiv_engine::wire_descriptor(
+                    &art,
+                    &rbytes,
+                    status.as_u16(),
+                    ct.as_deref(),
+                    &req_sha,
+                );
                 rparts.headers.remove(header::CONTENT_LENGTH);
-                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/vnd.nexus.wire+json"));
-                rparts.headers.insert(HeaderName::from_static("x-nexus-wire"), HeaderValue::from_str(&art).unwrap_or(HeaderValue::from_static("art")));
+                rparts.headers.insert(
+                    header::CONTENT_TYPE,
+                    HeaderValue::from_static("application/vnd.nexus.wire+json"),
+                );
+                rparts.headers.insert(
+                    HeaderName::from_static("x-nexus-wire"),
+                    HeaderValue::from_str(&art).unwrap_or(HeaderValue::from_static("art")),
+                );
                 rbytes = d.into();
             }
-            Err(_) => return refuse(StatusCode::INSUFFICIENT_STORAGE, "wire_write_failed", "the answer could not be written to the NEXUS-Wire folder"),
+            Err(_) => {
+                return refuse(
+                    StatusCode::INSUFFICIENT_STORAGE,
+                    "wire_write_failed",
+                    "the answer could not be written to the NEXUS-Wire folder",
+                )
+            }
         }
     }
     if buffer_stream {
@@ -2554,17 +2744,37 @@ pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
 /// `GET /v1/nexus/layer/savepoints` (management): the newest 256 rows of the quality 8 SQLite undo journal.
 pub async fn handle_savepoints(State(st): State<Arc<LayerState>>) -> Response {
     let j = serde_json::json!({"savepoints": st.engine.journal_rows(256)});
-    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
+    (
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, "application/json")],
+        j.to_string(),
+    )
+        .into_response()
 }
 
 /// `POST /v1/nexus/layer/cancel` (management): `{"request_id": "..."}` cancels background calls with that id in the caller's namespace.
-pub async fn handle_cancel(State(st): State<Arc<LayerState>>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
-    let id = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|v| v["request_id"].as_str().map(str::to_string));
+pub async fn handle_cancel(
+    State(st): State<Arc<LayerState>>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let id = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|v| v["request_id"].as_str().map(str::to_string));
     let Some(id) = id.filter(|i| token_ok(i)) else {
-        return refuse(StatusCode::BAD_REQUEST, "request_id_invalid", "body must be {\"request_id\": \"<1..128 chars of [A-Za-z0-9._:-]>\"}");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "request_id_invalid",
+            "body must be {\"request_id\": \"<1..128 chars of [A-Za-z0-9._:-]>\"}",
+        );
     };
     let n = st.cancel_request(&tenant_namespace(&st, &headers), &id);
-    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], serde_json::json!({"request_id": id, "cancelled": n}).to_string()).into_response()
+    (
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, "application/json")],
+        serde_json::json!({"request_id": id, "cancelled": n}).to_string(),
+    )
+        .into_response()
 }
 
 /// `GET /v1/nexus/layer/events` (management): the local sentinel event log with delivery state.
@@ -2719,7 +2929,17 @@ pub fn bin_chunk(flags: u8, status: u16, payload: &[u8], sha: &[u8; 32], ct: u8)
 /// over `receipt_message(method, path, status, sha256(request), sha256(stream bytes before the event))`; with `bin`, an end frame
 /// (flags 2, no payload) carries the SHA-256 of the stream bytes.
 #[allow(clippy::too_many_arguments)]
-fn stream_wrap(st: Arc<LayerState>, body: Body, receipt: bool, bin: bool, method: String, path: String, status: u16, req_sha: [u8; 32], ct: u8) -> Body {
+fn stream_wrap(
+    st: Arc<LayerState>,
+    body: Body,
+    receipt: bool,
+    bin: bool,
+    method: String,
+    path: String,
+    status: u16,
+    req_sha: [u8; 32],
+    ct: u8,
+) -> Body {
     use futures_util::StreamExt;
     let hasher = Arc::new(Mutex::new(Sha256::new()));
     let h1 = Arc::clone(&hasher);
@@ -2758,7 +2978,6 @@ fn stream_wrap(st: Arc<LayerState>, body: Body, receipt: bool, bin: bool, method
     });
     Body::from_stream(data.chain(tail))
 }
-
 
 // =====================================================================================================================
 // Profile rows CAP-1809..1816 (SLA block): `x-nexus-sla-contract` header — bounded memory and worst-case latency for
@@ -2810,7 +3029,8 @@ impl HeaderSla {
         if v.len() > SLA_HEADER_MAX {
             return Err("x-nexus-sla-contract is longer than 1024 bytes".into());
         }
-        let c: HeaderSla = serde_json::from_str(v).map_err(|e| format!("x-nexus-sla-contract: {e}"))?;
+        let c: HeaderSla =
+            serde_json::from_str(v).map_err(|e| format!("x-nexus-sla-contract: {e}"))?;
         if let Some(l) = c.max_latency_ms {
             if !(1..=3_600_000).contains(&l) {
                 return Err("max_latency_ms must be 1..=3600000".into());
@@ -2826,7 +3046,11 @@ impl HeaderSla {
                 return Err("max_response_bytes must be 1..=1073741824".into());
             }
         }
-        if c.max_latency_ms.is_none() && c.max_ram_mb.is_none() && c.max_response_bytes.is_none() && !c.require_proof_receipt {
+        if c.max_latency_ms.is_none()
+            && c.max_ram_mb.is_none()
+            && c.max_response_bytes.is_none()
+            && !c.require_proof_receipt
+        {
             return Err("x-nexus-sla-contract names no clause".into());
         }
         Ok(c)
@@ -2882,7 +3106,12 @@ pub fn header_sla_receipt(req_sha: &[u8; 32], resp_sha: &[u8; 32], report_json: 
     format!("nxsla_{}", hex::encode(h.finalize()))
 }
 
-fn sla_refuse(status: StatusCode, code: &str, msg: &str, report: Option<&HeaderSlaReport>) -> Response {
+fn sla_refuse(
+    status: StatusCode,
+    code: &str,
+    msg: &str,
+    report: Option<&HeaderSlaReport>,
+) -> Response {
     let mut r = refuse(status, code, msg);
     if let Some(rep) = report {
         if let Ok(v) = HeaderValue::from_str(&serde_json::to_string(rep).unwrap_or_default()) {
@@ -2894,28 +3123,61 @@ fn sla_refuse(status: StatusCode, code: &str, msg: &str, report: Option<&HeaderS
 }
 
 fn is_sse(h: &HeaderMap) -> bool {
-    hdr(h, "content-type").map_or(false, |v| v.trim_start().to_ascii_lowercase().starts_with("text/event-stream"))
+    hdr(h, "content-type").map_or(false, |v| {
+        v.trim_start()
+            .to_ascii_lowercase()
+            .starts_with("text/event-stream")
+    })
 }
 
 /// Runs one call under a header contract (see the section docs).
 async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Response {
-    let Some(raw) = request.headers().get(SLA_HEADER).and_then(|v| v.to_str().ok()).map(str::to_string) else {
-        return sla_refuse(StatusCode::BAD_REQUEST, "sla_contract_invalid", "x-nexus-sla-contract must be visible ASCII JSON", None);
+    let Some(raw) = request
+        .headers()
+        .get(SLA_HEADER)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string)
+    else {
+        return sla_refuse(
+            StatusCode::BAD_REQUEST,
+            "sla_contract_invalid",
+            "x-nexus-sla-contract must be visible ASCII JSON",
+            None,
+        );
     };
     let c = match HeaderSla::parse(&raw) {
         Ok(c) => c,
         Err(m) => return sla_refuse(StatusCode::BAD_REQUEST, "sla_contract_invalid", &m, None),
     };
     let started = Instant::now();
-    let deadline = c.max_latency_ms.map(|ms| tokio::time::Instant::now() + Duration::from_millis(ms));
+    let deadline = c
+        .max_latency_ms
+        .map(|ms| tokio::time::Instant::now() + Duration::from_millis(ms));
     let cap = c.max_ram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
     if let Some(cap) = cap {
         match process_ram() {
             // SECURITY: fail closed when the cap cannot be checked on this platform (NIST SI-10).
-            None => return sla_refuse(StatusCode::SERVICE_UNAVAILABLE, "sla_ram_unmeasurable", "process memory cannot be measured here", None),
+            None => {
+                return sla_refuse(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "sla_ram_unmeasurable",
+                    "process memory cannot be measured here",
+                    None,
+                )
+            }
             Some(now) if now > cap => {
-                let rep = HeaderSlaReport { verdict: "violated".into(), ram_mb_after: Some(now >> 20), violations: vec!["max_ram_mb".into()], ..Default::default() };
-                return sla_refuse(StatusCode::SERVICE_UNAVAILABLE, "sla_ram_exceeded", "process memory is already above max_ram_mb", Some(&rep));
+                let rep = HeaderSlaReport {
+                    verdict: "violated".into(),
+                    ram_mb_after: Some(now >> 20),
+                    violations: vec!["max_ram_mb".into()],
+                    ..Default::default()
+                };
+                return sla_refuse(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "sla_ram_exceeded",
+                    "process memory is already above max_ram_mb",
+                    Some(&rep),
+                );
             }
             Some(_) => {}
         }
@@ -2924,7 +3186,12 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
     let (request, req_sha) = if c.require_proof_receipt {
         let (parts, body) = request.into_parts();
         let Ok(b) = to_bytes(body, MAX_LAYER_BUFFER_BYTES).await else {
-            return sla_refuse(StatusCode::PAYLOAD_TOO_LARGE, "sla_body_too_large", "request body exceeds 16 MiB", None);
+            return sla_refuse(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "sla_body_too_large",
+                "request body exceeds 16 MiB",
+                None,
+            );
         };
         let sha: [u8; 32] = Sha256::digest(&b).into();
         (Request::from_parts(parts, Body::from(b)), sha)
@@ -2942,7 +3209,14 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
     let resp = match deadline {
         Some(d) => match tokio::time::timeout_at(d, fut).await {
             Ok(r) => r,
-            Err(_) => return sla_refuse(StatusCode::GATEWAY_TIMEOUT, "sla_latency_exceeded", "the call did not answer within max_latency_ms", Some(&late(started))),
+            Err(_) => {
+                return sla_refuse(
+                    StatusCode::GATEWAY_TIMEOUT,
+                    "sla_latency_exceeded",
+                    "the call did not answer within max_latency_ms",
+                    Some(&late(started)),
+                )
+            }
         },
         None => fut.await,
     };
@@ -2950,12 +3224,16 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
     let byte_cap = c.max_response_bytes;
     if is_sse(&parts.headers) {
         parts.headers.remove(header::CONTENT_LENGTH);
-        parts.headers.insert("x-nexus-sla-verdict", HeaderValue::from_static("trailer"));
+        parts
+            .headers
+            .insert("x-nexus-sla-verdict", HeaderValue::from_static("trailer"));
         let body = sla_stream(body, c.clone(), deadline, started, cap, req_sha);
         return Response::from_parts(parts, body);
     }
     // Buffered answer: read under the remaining deadline and the byte cap (never past 16 MiB).
-    let limit = byte_cap.map_or(MAX_LAYER_BUFFER_BYTES, |b| (b as usize).min(MAX_LAYER_BUFFER_BYTES));
+    let limit = byte_cap.map_or(MAX_LAYER_BUFFER_BYTES, |b| {
+        (b as usize).min(MAX_LAYER_BUFFER_BYTES)
+    });
     let read = async {
         use futures_util::StreamExt;
         let mut s = body.into_data_stream();
@@ -2972,20 +3250,52 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
     let bytes = match deadline {
         Some(d) => match tokio::time::timeout_at(d, read).await {
             Ok(r) => r,
-            Err(_) => return sla_refuse(StatusCode::GATEWAY_TIMEOUT, "sla_latency_exceeded", "the answer was not complete within max_latency_ms", Some(&late(started))),
+            Err(_) => {
+                return sla_refuse(
+                    StatusCode::GATEWAY_TIMEOUT,
+                    "sla_latency_exceeded",
+                    "the answer was not complete within max_latency_ms",
+                    Some(&late(started)),
+                )
+            }
         },
         None => read.await,
     };
     let bytes = match bytes {
         Ok(b) => b,
         Err("size") => {
-            let rep = HeaderSlaReport { verdict: "violated".into(), latency_ms: started.elapsed().as_millis() as u64, violations: vec!["max_response_bytes".into()], ..Default::default() };
-            let msg = if byte_cap.map_or(false, |b| b as usize <= MAX_LAYER_BUFFER_BYTES) { "the answer is larger than max_response_bytes" } else { "the answer is larger than the 16 MiB layer buffer" };
-            return sla_refuse(StatusCode::SERVICE_UNAVAILABLE, "sla_response_too_large", msg, Some(&rep));
+            let rep = HeaderSlaReport {
+                verdict: "violated".into(),
+                latency_ms: started.elapsed().as_millis() as u64,
+                violations: vec!["max_response_bytes".into()],
+                ..Default::default()
+            };
+            let msg = if byte_cap.map_or(false, |b| b as usize <= MAX_LAYER_BUFFER_BYTES) {
+                "the answer is larger than max_response_bytes"
+            } else {
+                "the answer is larger than the 16 MiB layer buffer"
+            };
+            return sla_refuse(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "sla_response_too_large",
+                msg,
+                Some(&rep),
+            );
         }
-        Err(_) => return sla_refuse(StatusCode::BAD_GATEWAY, "sla_answer_unreadable", "the answer body could not be read", None),
+        Err(_) => {
+            return sla_refuse(
+                StatusCode::BAD_GATEWAY,
+                "sla_answer_unreadable",
+                "the answer body could not be read",
+                None,
+            )
+        }
     };
-    let mut rep = HeaderSlaReport { latency_ms: started.elapsed().as_millis() as u64, response_bytes: bytes.len() as u64, ..Default::default() };
+    let mut rep = HeaderSlaReport {
+        latency_ms: started.elapsed().as_millis() as u64,
+        response_bytes: bytes.len() as u64,
+        ..Default::default()
+    };
     if let Some(cap) = cap {
         let after = process_ram();
         rep.ram_mb_after = after.map(|b| b >> 20);
@@ -2993,17 +3303,33 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
             rep.violations.push("max_ram_mb".into());
         }
     }
-    rep.verdict = if rep.violations.is_empty() { "met" } else { "violated" }.into();
+    rep.verdict = if rep.violations.is_empty() {
+        "met"
+    } else {
+        "violated"
+    }
+    .into();
     let rep_json = serde_json::to_string(&rep).unwrap_or_default();
     parts.headers.remove(header::CONTENT_LENGTH);
     let h = &mut parts.headers;
-    h.insert("x-nexus-sla-verdict", HeaderValue::from_static(if rep.violations.is_empty() { "met" } else { "violated" }));
+    h.insert(
+        "x-nexus-sla-verdict",
+        HeaderValue::from_static(if rep.violations.is_empty() {
+            "met"
+        } else {
+            "violated"
+        }),
+    );
     if let Ok(v) = HeaderValue::from_str(&rep_json) {
         h.insert("x-nexus-sla-report", v);
     }
     if c.require_proof_receipt {
         let resp_sha: [u8; 32] = Sha256::digest(&bytes).into();
-        if let Ok(v) = HeaderValue::from_str(&header_sla_receipt(&req_sha, &resp_sha, rep_json.as_bytes())) {
+        if let Ok(v) = HeaderValue::from_str(&header_sla_receipt(
+            &req_sha,
+            &resp_sha,
+            rep_json.as_bytes(),
+        )) {
             h.insert("x-nexus-sla-receipt", v);
         }
     }
@@ -3012,7 +3338,14 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
 
 /// Streams an SSE answer under the contract: chunks pass through until the deadline or byte cap is reached; the stream
 /// then ends with one `event: nexus-sla` trailer carrying the report (and receipt when asked).
-fn sla_stream(body: Body, c: HeaderSla, deadline: Option<tokio::time::Instant>, started: Instant, cap: Option<u64>, req_sha: [u8; 32]) -> Body {
+fn sla_stream(
+    body: Body,
+    c: HeaderSla,
+    deadline: Option<tokio::time::Instant>,
+    started: Instant,
+    cap: Option<u64>,
+    req_sha: [u8; 32],
+) -> Body {
     use futures_util::StreamExt;
     struct S {
         inner: axum::body::BodyDataStream,
@@ -3020,7 +3353,12 @@ fn sla_stream(body: Body, c: HeaderSla, deadline: Option<tokio::time::Instant>, 
         hasher: Sha256,
         done: bool,
     }
-    let st = S { inner: body.into_data_stream(), sent: 0, hasher: Sha256::new(), done: false };
+    let st = S {
+        inner: body.into_data_stream(),
+        sent: 0,
+        hasher: Sha256::new(),
+        done: false,
+    };
     let byte_cap = c.max_response_bytes;
     let s = futures_util::stream::unfold(st, move |mut st| {
         let c = c.clone();
@@ -3050,7 +3388,12 @@ fn sla_stream(body: Body, c: HeaderSla, deadline: Option<tokio::time::Instant>, 
                 Err(v) => Some(v),
             };
             // Stream end (natural or cut): emit the trailer once. Dropping `inner` here stops the producer.
-            let mut rep = HeaderSlaReport { latency_ms: started.elapsed().as_millis() as u64, response_bytes: st.sent, streamed: true, ..Default::default() };
+            let mut rep = HeaderSlaReport {
+                latency_ms: started.elapsed().as_millis() as u64,
+                response_bytes: st.sent,
+                streamed: true,
+                ..Default::default()
+            };
             if let Some(v) = violation {
                 rep.violations.push(v.into());
             }
@@ -3061,23 +3404,39 @@ fn sla_stream(body: Body, c: HeaderSla, deadline: Option<tokio::time::Instant>, 
                     rep.violations.push("max_ram_mb".into());
                 }
             }
-            rep.verdict = if rep.violations.is_empty() { "met" } else { "violated" }.into();
+            rep.verdict = if rep.violations.is_empty() {
+                "met"
+            } else {
+                "violated"
+            }
+            .into();
             let rep_json = serde_json::to_string(&rep).unwrap_or_default();
             let mut ev = serde_json::json!({"sla_report": serde_json::from_str::<serde_json::Value>(&rep_json).unwrap_or_default()});
             if c.require_proof_receipt {
                 let resp_sha: [u8; 32] = st.hasher.clone().finalize().into();
-                ev["sla_receipt"] = serde_json::Value::String(header_sla_receipt(&req_sha, &resp_sha, rep_json.as_bytes()));
+                ev["sla_receipt"] = serde_json::Value::String(header_sla_receipt(
+                    &req_sha,
+                    &resp_sha,
+                    rep_json.as_bytes(),
+                ));
                 ev["stream_sha256"] = serde_json::Value::String(hex::encode(resp_sha));
                 ev["report_json"] = serde_json::Value::String(rep_json.clone());
             }
             let out = format!("event: nexus-sla\ndata: {ev}\n\n");
             let empty = Body::empty().into_data_stream();
-            Some((Ok(axum::body::Bytes::from(out)), S { inner: empty, sent: st.sent, hasher: Sha256::new(), done: true }))
+            Some((
+                Ok(axum::body::Bytes::from(out)),
+                S {
+                    inner: empty,
+                    sent: st.sent,
+                    hasher: Sha256::new(),
+                    done: true,
+                },
+            ))
         }
     });
     Body::from_stream(s)
 }
-
 
 // =====================================================================================================================
 // Profile rows CAP-1857..1864 (epistemic block): cross-slice epistemic uncertainty carried across multi-hop pipelines.
@@ -3122,7 +3481,12 @@ pub struct EpistemicSlot(pub Arc<Mutex<Option<HopUncertainty>>>);
 impl EpistemicSlot {
     /// Records this hop (non-finite or negative values are refused and nothing is recorded, so the answer says `unavailable`).
     pub fn record(&self, h: HopUncertainty) {
-        if h.mean.is_finite() && h.aleatoric.is_finite() && h.epistemic.is_finite() && h.aleatoric >= 0.0 && h.epistemic >= 0.0 {
+        if h.mean.is_finite()
+            && h.aleatoric.is_finite()
+            && h.epistemic.is_finite()
+            && h.aleatoric >= 0.0
+            && h.epistemic >= 0.0
+        {
             if let Ok(mut g) = self.0.lock() {
                 *g = Some(h);
             }
@@ -3135,8 +3499,14 @@ pub fn parse_uncertainty_in(v: &str) -> Option<(f64, f64, f64)> {
     if v.len() > 256 {
         return None;
     }
-    let parts: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
-    let [m, a, e] = parts.as_slice() else { return None };
+    let parts: Vec<f64> = v
+        .split(',')
+        .map(|x| x.trim().parse::<f64>())
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let [m, a, e] = parts.as_slice() else {
+        return None;
+    };
     let ok = |x: f64| x.is_finite() && x.abs() <= EPISTEMIC_MAX_VALUE;
     (ok(*m) && ok(*a) && ok(*e) && *a >= 0.0 && *e >= 0.0).then_some((*m, *a, *e))
 }
@@ -3147,7 +3517,11 @@ fn fmt_unc(mean: f64, a: f64, e: f64) -> String {
 
 async fn epistemic_run(st: Arc<LayerState>, mut request: Request, next: Next) -> Response {
     if hdr(request.headers(), EPISTEMIC_HEADER) != Some("1") {
-        return refuse(StatusCode::BAD_REQUEST, "epistemic_header_invalid", "x-nexus-epistemic must be 1");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "epistemic_header_invalid",
+            "x-nexus-epistemic must be 1",
+        );
     }
     let input = match hdr(request.headers(), "x-nexus-uncertainty-in") {
         None => None,
@@ -3160,7 +3534,13 @@ async fn epistemic_run(st: Arc<LayerState>, mut request: Request, next: Next) ->
         None => u32::from(input.is_some()),
         Some(v) => match v.parse::<u32>() {
             Ok(n) if (1..=63).contains(&n) && input.is_some() => n,
-            _ => return refuse(StatusCode::BAD_REQUEST, "uncertainty_hops_invalid", "x-nexus-uncertainty-hops must be 1..63 and needs x-nexus-uncertainty-in"),
+            _ => {
+                return refuse(
+                    StatusCode::BAD_REQUEST,
+                    "uncertainty_hops_invalid",
+                    "x-nexus-uncertainty-hops must be 1..63 and needs x-nexus-uncertainty-in",
+                )
+            }
         },
     };
     let slot = EpistemicSlot::default();
@@ -3171,8 +3551,21 @@ async fn epistemic_run(st: Arc<LayerState>, mut request: Request, next: Next) ->
         Some(h) => {
             let (a_in, e_in) = input.map_or((0.0, 0.0), |(_, a, e)| (a, e));
             let out = fmt_unc(h.mean, a_in + h.aleatoric, e_in + h.epistemic);
-            set(&mut resp, "x-nexus-uncertainty", &format!("{out};hops={}", hops_in + 1));
-            set(&mut resp, "x-nexus-uncertainty-hop", &format!("{};slices={};model={}", fmt_unc(h.mean, h.aleatoric, h.epistemic), h.slices, h.model));
+            set(
+                &mut resp,
+                "x-nexus-uncertainty",
+                &format!("{out};hops={}", hops_in + 1),
+            );
+            set(
+                &mut resp,
+                "x-nexus-uncertainty-hop",
+                &format!(
+                    "{};slices={};model={}",
+                    fmt_unc(h.mean, h.aleatoric, h.epistemic),
+                    h.slices,
+                    h.model
+                ),
+            );
         }
         None => set(&mut resp, "x-nexus-uncertainty", "unavailable"),
     }

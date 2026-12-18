@@ -180,7 +180,9 @@ impl RustyFilesPolicy {
             if let Some(depth) = path_matches_rule(&norm, &rule_norm, rule.recursive) {
                 let replace = match best_depth {
                     None => true,
-                    Some(prev) => depth > prev || (depth == prev && rule.mode == AccessMode::Denied),
+                    Some(prev) => {
+                        depth > prev || (depth == prev && rule.mode == AccessMode::Denied)
+                    }
                 };
                 if replace {
                     best_depth = Some(depth);
@@ -383,9 +385,21 @@ mod tests {
             },
         ]);
 
-        assert_eq!(policy.resolve_access(&root.join("README.md")).unwrap().0, AccessMode::ReadOnly);
-        assert_eq!(policy.resolve_access(&rw_sub.join("main.rs")).unwrap().0, AccessMode::ReadWrite);
-        assert_eq!(policy.resolve_access(&secret_sub.join("key.txt")).unwrap().0, AccessMode::Denied);
+        assert_eq!(
+            policy.resolve_access(&root.join("README.md")).unwrap().0,
+            AccessMode::ReadOnly
+        );
+        assert_eq!(
+            policy.resolve_access(&rw_sub.join("main.rs")).unwrap().0,
+            AccessMode::ReadWrite
+        );
+        assert_eq!(
+            policy
+                .resolve_access(&secret_sub.join("key.txt"))
+                .unwrap()
+                .0,
+            AccessMode::Denied
+        );
         assert!(policy.resolve_access(&root.join("..").join("etc")).is_err());
 
         let _ = fs::remove_dir_all(&root);
@@ -421,9 +435,16 @@ mod tests {
         assert!(policy.read_file_bounded(&drop_file).is_err());
 
         let code_file = work.join("lib.rs");
-        policy.write_file_atomic(&code_file, "fn a() -> i32 { 1 }\n").unwrap();
-        policy.patch_file_structured(&code_file, "{ 1 }", "{ 42 }").unwrap();
-        assert_eq!(policy.read_file_bounded(&code_file).unwrap(), "fn a() -> i32 { 42 }\n");
+        policy
+            .write_file_atomic(&code_file, "fn a() -> i32 { 1 }\n")
+            .unwrap();
+        policy
+            .patch_file_structured(&code_file, "{ 1 }", "{ 42 }")
+            .unwrap();
+        assert_eq!(
+            policy.read_file_bounded(&code_file).unwrap(),
+            "fn a() -> i32 { 42 }\n"
+        );
 
         let _ = fs::remove_dir_all(&root);
     }
@@ -453,9 +474,15 @@ mod tests {
             },
         ]);
 
-        assert!(policy.exec_command(&ro_dir, "git", &["--version".to_string()]).is_err());
-        assert!(policy.exec_command(&ex_dir, "rm", &["-rf".to_string()]).is_err());
-        let res = policy.exec_command(&ex_dir, "git", &["--version".to_string()]).unwrap();
+        assert!(policy
+            .exec_command(&ro_dir, "git", &["--version".to_string()])
+            .is_err());
+        assert!(policy
+            .exec_command(&ex_dir, "rm", &["-rf".to_string()])
+            .is_err());
+        let res = policy
+            .exec_command(&ex_dir, "git", &["--version".to_string()])
+            .unwrap();
         assert_eq!(res.exit_code, 0);
         assert!(res.stdout.to_lowercase().contains("git version"));
 

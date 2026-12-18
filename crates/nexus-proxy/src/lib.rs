@@ -14,8 +14,8 @@
 /// Opt-in, arm's-length adapter to a developer-run ARTEX pentesting console (off by
 /// default, env-gated, authorized-use-only). No ARTEX code is vendored; see src/artex.rs.
 pub mod artex;
-pub mod decepticon;
 pub mod cache;
+pub mod decepticon;
 pub mod error;
 pub mod events;
 pub mod executor;
@@ -772,17 +772,17 @@ mod tests {
 #[path = "../../nexus-runtime/src/xiv_layer.rs"]
 pub mod xiv_layer;
 
+/// Hardware proprioception readings used by quality 16 (std-only; shared source with nexus-runtime).
+#[path = "../../nexus-runtime/src/power_budget.rs"]
+pub mod power_budget;
 /// Domain XIV API-shape columns 1 / 13 / 23 (schema validation, SSE + WebSocket progress, SDK compatibility), compiled
 /// from the runtime's source file like `xiv_layer`; the proxy registers its own grid routes (`xiv_proxy_schemas`).
 #[path = "../../nexus-runtime/src/xiv_api_shape.rs"]
 pub mod xiv_api_shape;
-pub mod xiv_proxy_schemas;
-/// Proxy savepoint participant for the Domain XIV engine column 8 (SQLite-NX database + proxy store).
-pub mod xiv_proxy_host;
 /// Domain XIV engine quality columns (6 wire, 8 savepoint, 14 attribution, 16 backpressure, 17 deterministic, 19 canary);
 /// shared source with nexus-runtime so both servers behave identically.
 #[path = "../../nexus-runtime/src/xiv_engine.rs"]
 pub mod xiv_engine;
-/// Hardware proprioception readings used by quality 16 (std-only; shared source with nexus-runtime).
-#[path = "../../nexus-runtime/src/power_budget.rs"]
-pub mod power_budget;
+/// Proxy savepoint participant for the Domain XIV engine column 8 (SQLite-NX database + proxy store).
+pub mod xiv_proxy_host;
+pub mod xiv_proxy_schemas;

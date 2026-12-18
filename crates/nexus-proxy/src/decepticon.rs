@@ -83,7 +83,9 @@ fn validate_endpoint(base: &str) -> Result<String> {
     let url = reqwest::Url::parse(trimmed)
         .map_err(|_| DecepticonError::Invalid("malformed NEXUS_DECEPTICON_ENDPOINT URL".into()))?;
     if !matches!(url.scheme(), "http" | "https") {
-        return Err(DecepticonError::Invalid("endpoint scheme must be http or https".into()));
+        return Err(DecepticonError::Invalid(
+            "endpoint scheme must be http or https".into(),
+        ));
     }
     let host = url
         .host_str()
@@ -117,7 +119,9 @@ impl DecepticonConfig {
         let base = validate_endpoint(&endpoint.into())?;
         let token = token.into().trim().to_string();
         if token.is_empty() {
-            return Err(DecepticonError::Disabled("NEXUS_DECEPTICON_TOKEN is empty".into()));
+            return Err(DecepticonError::Disabled(
+                "NEXUS_DECEPTICON_TOKEN is empty".into(),
+            ));
         }
         let authorization = authorization.into().trim().to_string();
         if authorization.is_empty() {
@@ -152,7 +156,9 @@ impl DecepticonConfig {
             Ok("1") | Ok("on") | Ok("true")
         );
         if !enabled {
-            return Err(DecepticonError::Disabled("set NEXUS_DECEPTICON=1 to enable".into()));
+            return Err(DecepticonError::Disabled(
+                "set NEXUS_DECEPTICON=1 to enable".into(),
+            ));
         }
         let ep = std::env::var(ENDPOINT_ENV)
             .map_err(|_| DecepticonError::Disabled("NEXUS_DECEPTICON_ENDPOINT not set".into()))?;
@@ -202,10 +208,14 @@ impl DecepticonOpPlan {
     /// Fail-closed validation of OPPLAN scope, roles, and human-approval requirement.
     pub fn validate(&self) -> Result<()> {
         if self.name.trim().is_empty() || self.name.len() > 128 {
-            return Err(DecepticonError::Invalid("opplan name must be 1..=128 chars".into()));
+            return Err(DecepticonError::Invalid(
+                "opplan name must be 1..=128 chars".into(),
+            ));
         }
         if self.goal.trim().is_empty() || self.goal.len() > 2000 {
-            return Err(DecepticonError::Invalid("opplan goal must be 1..=2000 chars".into()));
+            return Err(DecepticonError::Invalid(
+                "opplan goal must be 1..=2000 chars".into(),
+            ));
         }
         // SECURITY: NEXUS never forwards unattended offensive engagements.
         if !self.require_human_approval {
@@ -214,7 +224,9 @@ impl DecepticonOpPlan {
             ));
         }
         if self.scope_hosts.is_empty() || self.scope_hosts.len() > 32 {
-            return Err(DecepticonError::Invalid("scope_hosts must have 1..=32 entries".into()));
+            return Err(DecepticonError::Invalid(
+                "scope_hosts must have 1..=32 entries".into(),
+            ));
         }
         for host in &self.scope_hosts {
             let h = host.trim();
@@ -226,7 +238,9 @@ impl DecepticonOpPlan {
         }
         if let Some(ref r) = self.roe_sha256 {
             if !validate_sha256_hex(r.trim()) {
-                return Err(DecepticonError::Invalid("roe_sha256 must be 64 hex chars".into()));
+                return Err(DecepticonError::Invalid(
+                    "roe_sha256 must be 64 hex chars".into(),
+                ));
             }
         }
         Ok(())
@@ -252,10 +266,15 @@ impl DecepticonClient {
             .await
             .map_err(|_| DecepticonError::Transport("failed reading decepticon body".into()))?;
         if bytes.len() > MAX_BODY {
-            return Err(DecepticonError::Transport("response exceeded 4 MiB cap (CWE-400)".into()));
+            return Err(DecepticonError::Transport(
+                "response exceeded 4 MiB cap (CWE-400)".into(),
+            ));
         }
         if !status.is_success() {
-            return Err(DecepticonError::Transport(format!("decepticon HTTP {}", status.as_u16())));
+            return Err(DecepticonError::Transport(format!(
+                "decepticon HTTP {}",
+                status.as_u16()
+            )));
         }
         serde_json::from_slice(&bytes)
             .map_err(|_| DecepticonError::Transport("invalid JSON from decepticon".into()))
@@ -278,7 +297,13 @@ impl DecepticonClient {
     pub async fn create_engagement(&self, plan: &DecepticonOpPlan) -> Result<Value> {
         plan.validate()?;
         if let Some(pinned) = self.cfg.roe_sha256() {
-            if plan.roe_sha256.as_deref().map(|s| s.to_ascii_lowercase()).as_deref() != Some(pinned) {
+            if plan
+                .roe_sha256
+                .as_deref()
+                .map(|s| s.to_ascii_lowercase())
+                .as_deref()
+                != Some(pinned)
+            {
                 return Err(DecepticonError::Unauthorized(
                     "opplan roe_sha256 does not match pinned NEXUS_DECEPTICON_ROE_SHA256".into(),
                 ));
@@ -301,7 +326,9 @@ impl DecepticonClient {
             .json(&body)
             .send()
             .await
-            .map_err(|_| DecepticonError::Transport("failed creating decepticon engagement".into()))?;
+            .map_err(|_| {
+                DecepticonError::Transport("failed creating decepticon engagement".into())
+            })?;
         Self::read_capped_json(resp).await
     }
 

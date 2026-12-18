@@ -135,10 +135,14 @@ jobs:
 
       - name: Build fuzz targets (ASan)
         working-directory: fuzz
+        env:
+          RUSTUP_TOOLCHAIN: nightly
         run: cargo fuzz build -O --debug-assertions -s address
 
       - name: Replay hostile corpus and smoke-fuzz each parser (20s each)
         working-directory: fuzz
+        env:
+          RUSTUP_TOOLCHAIN: nightly
         run: |
           set -euo pipefail
           for t in $(ls fuzz_targets/fuzz_*.rs | xargs -n1 basename | sed 's/\.rs$//'); do
@@ -447,7 +451,7 @@ jobs:
         run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
 
       - name: Build runtime image
-        run: docker build --pull -t nexus-engine:ci .
+        run: docker build --pull --build-context nexus-database=../nexus-database -t nexus-engine:ci .
 
       - name: Start mock-mode container
         run: |

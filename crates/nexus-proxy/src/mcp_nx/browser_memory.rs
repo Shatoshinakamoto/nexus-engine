@@ -733,9 +733,12 @@ mod tests {
         let id = mem.state_id(&st).unwrap();
         let key = key_of(&Action::Extract, &st).expect("extract key should be recorded");
         mem.record(&id, &key, &id, true);
-        mem.remember("what is Plan A price?", Some(&st.url), &id).unwrap();
+        mem.remember("what is Plan A price?", Some(&st.url), &id)
+            .unwrap();
         let goal = mem.goal("what is Plan A price?", Some(&st.url)).unwrap();
-        let step = mem.next_step(&id, &goal, &st).expect("same-page extract should replay");
+        let step = mem
+            .next_step(&id, &goal, &st)
+            .expect("same-page extract should replay");
         assert!(matches!(step.action, Action::Extract));
     }
 }

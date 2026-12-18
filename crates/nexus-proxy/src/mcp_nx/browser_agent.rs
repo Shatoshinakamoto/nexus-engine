@@ -1388,7 +1388,10 @@ impl RunPages {
             .iter()
             .filter(|l| {
                 let low = l.to_ascii_lowercase();
-                low.contains("more") || low.contains("menu") || low.contains("company") || low.contains("about")
+                low.contains("more")
+                    || low.contains("menu")
+                    || low.contains("company")
+                    || low.contains("about")
             })
             .collect();
         if !menus.is_empty() {
@@ -1988,7 +1991,10 @@ pub fn run_task_with_memory(
                         mem.record(from, &step.key, &step.to, false);
                     }
                 }
-                if !ok || to.as_deref() != Some(step.to.as_str()) || matches!(step.action, Action::Extract) {
+                if !ok
+                    || to.as_deref() != Some(step.to.as_str())
+                    || matches!(step.action, Action::Extract)
+                {
                     replay_on = false;
                 }
                 run.report.replayed += 1;

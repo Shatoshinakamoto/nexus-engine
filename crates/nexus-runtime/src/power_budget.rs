@@ -88,7 +88,14 @@ fn read_capped(p: &Path) -> Option<String> {
 fn meminfo_kb(text: &str, key: &str) -> Option<u64> {
     text.lines()
         .find(|l| l.starts_with(key) && l[key.len()..].starts_with(':'))
-        .and_then(|l| l[key.len() + 1..].trim().trim_end_matches("kB").trim().parse().ok())
+        .and_then(|l| {
+            l[key.len() + 1..]
+                .trim()
+                .trim_end_matches("kB")
+                .trim()
+                .parse()
+                .ok()
+        })
 }
 
 fn milli_c(s: &str) -> Option<f32> {
@@ -111,7 +118,15 @@ pub fn read_headroom() -> Headroom {
     }
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
-        Headroom { measured: false, ram_available_mb: None, ram_total_mb: None, hottest_c: None, limit_c: None, on_battery: None, battery_pct: None }
+        Headroom {
+            measured: false,
+            ram_available_mb: None,
+            ram_total_mb: None,
+            hottest_c: None,
+            limit_c: None,
+            on_battery: None,
+            battery_pct: None,
+        }
     }
 }
 
@@ -211,28 +226,47 @@ fn read_headroom_windows() -> Headroom {
 /// Reads headroom from `root` laid out like `/` (`proc/meminfo`, `sys/class/...`). For tests.
 pub fn read_headroom_from(root: &Path) -> Headroom {
     let mem = read_capped(&root.join("proc/meminfo"));
-    let avail = mem.as_deref().and_then(|m| meminfo_kb(m, "MemAvailable")).map(|k| k / 1024);
-    let total = mem.as_deref().and_then(|m| meminfo_kb(m, "MemTotal")).map(|k| k / 1024);
+    let avail = mem
+        .as_deref()
+        .and_then(|m| meminfo_kb(m, "MemAvailable"))
+        .map(|k| k / 1024);
+    let total = mem
+        .as_deref()
+        .and_then(|m| meminfo_kb(m, "MemTotal"))
+        .map(|k| k / 1024);
 
     let mut hottest: Option<(f32, f32)> = None;
     if let Ok(rd) = std::fs::read_dir(root.join("sys/class/thermal")) {
-        let mut zones: Vec<_> = rd.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("thermal_zone")).collect();
+        let mut zones: Vec<_> = rd
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with("thermal_zone"))
+            .collect();
         zones.sort_by_key(|e| e.file_name());
         for z in zones.into_iter().take(MAX_ZONES) {
             let p = z.path();
-            let Some(t) = read_capped(&p.join("temp")).and_then(|s| milli_c(&s)) else { continue };
+            let Some(t) = read_capped(&p.join("temp")).and_then(|s| milli_c(&s)) else {
+                continue;
+            };
             let mut limit: Option<f32> = None;
             let mut critical: Option<f32> = None;
             for i in 0..16 {
-                let Some(kind) = read_capped(&p.join(format!("trip_point_{i}_type"))) else { break };
-                let Some(tc) = read_capped(&p.join(format!("trip_point_{i}_temp"))).and_then(|s| milli_c(&s)) else { continue };
+                let Some(kind) = read_capped(&p.join(format!("trip_point_{i}_type"))) else {
+                    break;
+                };
+                let Some(tc) =
+                    read_capped(&p.join(format!("trip_point_{i}_temp"))).and_then(|s| milli_c(&s))
+                else {
+                    continue;
+                };
                 match kind.trim() {
                     "passive" | "hot" => limit = Some(limit.map_or(tc, |l: f32| l.min(tc))),
                     "critical" => critical = Some(tc),
                     _ => {}
                 }
             }
-            let lim = limit.or(critical.map(|c| c - 15.0)).unwrap_or(DEFAULT_LIMIT_C);
+            let lim = limit
+                .or(critical.map(|c| c - 15.0))
+                .unwrap_or(DEFAULT_LIMIT_C);
             // Track the zone with the least headroom.
             if hottest.is_none_or(|(ht, hl)| t - lim > ht - hl) {
                 hottest = Some((t, lim));
@@ -252,7 +286,9 @@ pub fn read_headroom_from(root: &Path) -> Headroom {
             }
             let status = read_capped(&p.join("status")).unwrap_or_default();
             on_battery = Some(status.trim() == "Discharging");
-            pct = read_capped(&p.join("capacity")).and_then(|c| c.trim().parse::<u8>().ok()).filter(|c| *c <= 100);
+            pct = read_capped(&p.join("capacity"))
+                .and_then(|c| c.trim().parse::<u8>().ok())
+                .filter(|c| *c <= 100);
             break;
         }
     }
@@ -275,7 +311,15 @@ pub fn scale(h: &Headroom, cores: usize) -> PowerScale {
     if let (Some(a), Some(t)) = (h.ram_available_mb, h.ram_total_mb) {
         if t > 0 {
             let frac = a as f32 / t as f32;
-            let r = if frac < 0.10 { 0.25 } else if frac < 0.20 { 0.5 } else if frac < 0.35 { 0.75 } else { 1.0 };
+            let r = if frac < 0.10 {
+                0.25
+            } else if frac < 0.20 {
+                0.5
+            } else if frac < 0.35 {
+                0.75
+            } else {
+                1.0
+            };
             if r < 1.0 {
                 reasons.push(format!("RAM: {:.0}% free -> x{r}", frac * 100.0));
             }
@@ -283,7 +327,13 @@ pub fn scale(h: &Headroom, cores: usize) -> PowerScale {
         }
     }
     if let (Some(c), Some(l)) = (h.hottest_c, h.limit_c) {
-        let r = if c >= l { 0.25 } else if c >= l - 5.0 { 0.5 } else { 1.0 };
+        let r = if c >= l {
+            0.25
+        } else if c >= l - 5.0 {
+            0.5
+        } else {
+            1.0
+        };
         if r < 1.0 {
             reasons.push(format!("thermal: {c:.0} C vs limit {l:.0} C -> x{r}"));
         }
@@ -291,7 +341,13 @@ pub fn scale(h: &Headroom, cores: usize) -> PowerScale {
     }
     if h.on_battery == Some(true) {
         if let Some(p) = h.battery_pct {
-            let r = if p <= 10 { 0.25 } else if p <= 20 { 0.5 } else { 1.0 };
+            let r = if p <= 10 {
+                0.25
+            } else if p <= 20 {
+                0.5
+            } else {
+                1.0
+            };
             if r < 1.0 {
                 reasons.push(format!("battery: {p}% discharging -> x{r}"));
             }
@@ -299,12 +355,18 @@ pub fn scale(h: &Headroom, cores: usize) -> PowerScale {
         }
     }
     let conc = ((cores as f32 * f).floor() as usize).clamp(1, cores);
-    PowerScale { width_factor: f, max_concurrency: conc, reasons }
+    PowerScale {
+        width_factor: f,
+        max_concurrency: conc,
+        reasons,
+    }
 }
 
 /// Live scale for this machine's available parallelism.
 pub fn current_scale() -> PowerScale {
-    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let cores = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1);
     scale(&read_headroom(), cores)
 }
 
@@ -346,7 +408,10 @@ mod tests {
     #[test]
     fn windows_live_headroom_measures_ram() {
         let h = read_headroom();
-        assert!(h.measured, "Windows GlobalMemoryStatusEx must report measured=true");
+        assert!(
+            h.measured,
+            "Windows GlobalMemoryStatusEx must report measured=true"
+        );
         assert!(h.ram_total_mb.unwrap_or(0) > 1024);
         assert!(h.ram_available_mb.unwrap_or(0) > 0);
     }

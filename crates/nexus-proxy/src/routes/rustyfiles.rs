@@ -55,7 +55,12 @@ pub fn off_router(reason: String) -> Router {
     Router::new()
         .fallback(move || {
             let m = Arc::clone(&msg);
-            async move { (StatusCode::NOT_FOUND, Json(json!({ "ok": false, "error": *m }))) }
+            async move {
+                (
+                    StatusCode::NOT_FOUND,
+                    Json(json!({ "ok": false, "error": *m })),
+                )
+            }
         })
         .layer(middleware::from_fn(management_guard))
 }
@@ -101,7 +106,10 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 
 async fn handle_get_policy(State(st): State<RustyFilesState>) -> impl IntoResponse {
     let guard = st.policy.read().expect("rwlock");
-    (StatusCode::OK, Json(json!({ "ok": true, "policy": *guard })))
+    (
+        StatusCode::OK,
+        Json(json!({ "ok": true, "policy": *guard })),
+    )
 }
 
 #[derive(Deserialize)]
@@ -119,7 +127,10 @@ async fn handle_set_policy(
     if let Some(progs) = req.allowed_programs {
         guard.allowed_programs = progs;
     }
-    (StatusCode::OK, Json(json!({ "ok": true, "policy": *guard })))
+    (
+        StatusCode::OK,
+        Json(json!({ "ok": true, "policy": *guard })),
+    )
 }
 
 #[derive(Deserialize)]
@@ -175,7 +186,9 @@ mod tests {
     fn default_policy_starts_deny_by_default() {
         let st = RustyFilesState::default();
         let guard = st.policy.read().unwrap();
-        let (mode, _) = guard.resolve_access(&PathBuf::from("/some/random/file.txt")).unwrap();
+        let (mode, _) = guard
+            .resolve_access(&PathBuf::from("/some/random/file.txt"))
+            .unwrap();
         assert_eq!(mode, AccessMode::Denied);
     }
 }

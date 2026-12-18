@@ -9,52 +9,53 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 | Feature | Scope | Milestone | Primary doc | Automated tests | Refs |
 |---|---|---|---|---|---|
-| F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/RELEASE-VALIDATION.md` | `tests/e2e/run_e2e.py` | 8 |
-| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / M9 (Analytic preflight implemented; live multi-host hardware sweeps open) | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 12 |
-| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 14 |
-| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 15 |
-| F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 13 |
-| F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 11 |
-| F-07 | Built-In Virtual Tool: `capability.find` (`crates/nexus-packer` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 10 |
-| F-08 | Built-In Virtual Tool: `artifact.query` (`crates/nexus-airlock` & `crates/nexus-packer`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/tier1_f01_f10.py` | 14 |
-| F-09 | Built-In Virtual Tool: `memory.recall` (`crates/nexus-store` & `crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 12 |
-| F-10 | Built-In Virtual Tool: `task.update` & Working Memory Scrubber (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 12 |
-| F-11 | TypeScript MCP Host Pool & Tool Card Compiler (`packages/mcp-gateway`) | M4 | `docs/features/mcp-gateway.md` | `tests/e2e/tier1_f11_f20.py` | 18 |
-| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
-| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 10 |
-| F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
-| F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 9 |
-| F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/nexus-cli.md` | `tests/e2e/tier1_f11_f20.py` | 20 |
-| F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/nexus-ir.md` | `tests/e2e/harness.py` | 8 |
-| F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 8 |
-| F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 6 |
-| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md` | `tests/e2e/run_e2e.py` | 12 |
-| F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 7 |
-| F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 6 |
-| F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | M6 | `docs/features/nexus-runtime.md` | `crates/nexus-runtime/tests/runtime_integration.rs` | 8 |
-| F-24 | Live Ollama Middleware Parity & Vision/Multimodal Efficiency (`crates/nexus-proxy`, `crates/nexus-airlock`, `crates/nexus-packer`) | M7 (DONE — Fixture/E2E Verified) | `docs/features/nexus-proxy.md` | `tests/e2e/tier4_scenarios.py` | 4 |
-| F-25 | SQLite Read/Write Efficiency & MCP Gateway Bridge (`crates/nexus-store`, `crates/nexus-airlock`, `crates/nexus-proxy`, `packages/mcp-gateway`) | M7 (DONE) | `docs/features/mcp-gateway.md` | `packages/mcp-gateway/tests/mcp-gateway.test.ts` | 5 |
-| F-26 | Reproducible, Viewable Comparative Benchmarks (`benchmarks/baseline-runner`, `packages/nexus-cli`, `package.json`, `scripts/benchmark-http.py`) | M8 (Fixture-Verified; N9 hardware runs pending) | `docs/features/baseline-runner.md` | `benchmarks/baseline-runner/tests/baseline-runner.test.ts` | 4 |
-| F-27 | NexusEngineLLM Desktop Application Foundation (`deprecated/nexus-desktop`, formerly `packages/nexus-desktop`; deprecated 2026-11-24) | M8 (Core UI & Tests DONE; Tauri native GUI packaging pending) | `docs/features/desktop-app.md` | `deprecated/nexus-desktop/tests/nexus-desktop.test.ts` | 14 |
-| F-28 | In-Depth Roadmap Status, Local PC Runbook & Living Docs Sync (`docs/ROADMAP_STATUS.md`, `docs/`) | M8 (DONE) | `docs/README.md` | `tests/e2e/tier2_f11_f20.py` | 2 |
-| F-29 | Electron Desktop Command Center (`deprecated/desktop-electron`, formerly `desktop/electron`; deprecated 2026-11-24) | M8 (Electron & pure-Rust core complete; packaged installers & WebKitGTK launch pending) | `docs/features/desktop-app.md` | `deprecated/desktop-electron/test/ipc-guard.test.js` | 14 |
-| F-30 | Local Model Discovery & Source Catalog (`deprecated/desktop-electron/src/lib/model-registry.js`, `catalog.js`) | M8 | `docs/features/desktop-app.md` | `deprecated/desktop-electron/test/catalog.test.js` | 10 |
-| F-31 | Swarm Topology Editor (`deprecated/desktop-electron/src/lib/graph.js`, `graph-session.js`) | M8 | `docs/features/desktop-app.md` | `deprecated/desktop-electron/test/graph-session.test.js` | 13 |
-| F-32 | Unified `.nxm` Format Readers & Format Registry (`crates/nexus-ollama`, `crates/nexus-ir`, `registry/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 3 |
-| F-33 | Automatic Model Detection & Capability Tagging (`crates/nexus-detect`, `/v1/nexus/tags` routes) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
-| F-34 | Composite `.nxm` v2.1 Container & Unified Loader (`crates/nexus-runtime`, `crates/nexus-store`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
-| F-35 | Isolated Helper Backends, Sandboxed Conversion & Hub Lookup (`crates/nexus-runtime`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
-| F-36 | Model Production, Dataset Ledger & Consent Records (`crates/nexus-runtime`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
-| F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
-| F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 3 |
+| F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `site\README.md` | `tests\e2e\run_e2e.py` | 19 |
+| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / M9 (DONE — Preflight & Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT) | `docs\README.md` | `tests\e2e\tier1_f01_f10.py` | 19 |
+| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs\README.md` | `tests\e2e\tier1_f01_f10.py` | 23 |
+| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs\README.md` | `tests\e2e\tier1_f01_f10.py` | 21 |
+| F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs\README.md` | `tests\e2e\run_e2e.py` | 24 |
+| F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | M1 | `docs\README.md` | `tests\e2e\tier1_f01_f10.py` | 19 |
+| F-07 | Built-In Virtual Tool: `capability.find` (`crates/nexus-packer` & `crates/nexus-proxy`) | M1 | `docs\README.md` | `tests\e2e\tier1_f01_f10.py` | 18 |
+| F-08 | Built-In Virtual Tool: `artifact.query` (`crates/nexus-airlock` & `crates/nexus-packer`) | M1 | `docs\README.md` | `tests\e2e\tier1_f01_f10.py` | 22 |
+| F-09 | Built-In Virtual Tool: `memory.recall` (`crates/nexus-store` & `crates/nexus-packer`) | M1 | `docs\README.md` | `tests\e2e\tier1_f01_f10.py` | 21 |
+| F-10 | Built-In Virtual Tool: `task.update` & Working Memory Scrubber (`crates/nexus-packer`) | M1 | `docs\README.md` | `tests\e2e\tier1_f01_f10.py` | 32 |
+| F-11 | TypeScript MCP Host Pool & Tool Card Compiler (`packages/mcp-gateway`) | M4 | `docs\README.md` | `tests\e2e\tier1_f11_f20.py` | 30 |
+| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs\README.md` | `tests\e2e\tier1_f11_f20.py` | 30 |
+| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs\README.md` | `tests\e2e\tier1_f11_f20.py` | 29 |
+| F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | M2 | `docs\README.md` | `tests\e2e\tier1_f11_f20.py` | 31 |
+| F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs\README.md` | `tests\e2e\tier1_f11_f20.py` | 30 |
+| F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs\README.md` | `tests\e2e\tier1_f11_f20.py` | 45 |
+| F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs\README.md` | `tests\e2e\harness.py` | 23 |
+| F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs\project-memory\memory\unx-implementation.md` | `tests\e2e\harness.py` | 18 |
+| F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs\README.md` | `tests\e2e\tier1_f11_f20.py` | 13 |
+| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `RELEASE_CHECKLIST.md` | `tests\e2e\run_e2e.py` | 24 |
+| F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs\README.md` | `crates\nexus-ollama\tests\compiler_integration.rs` | 16 |
+| F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | M6 | `docs\README.md` | `crates\nexus-ollama\tests\compiler_integration.rs` | 14 |
+| F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | M6 | `docs\README.md` | `crates\nexus-runtime\tests\runtime_integration.rs` | 17 |
+| F-24 | Live Ollama Middleware Parity & Vision/Multimodal Efficiency (`crates/nexus-proxy`, `crates/nexus-airlock`, `crates/nexus-packer`) | M7 (DONE — Fixture/E2E Verified) | `docs\features\nexus-proxy.md` | `tests\e2e\tier4_scenarios.py` | 10 |
+| F-25 | SQLite Read/Write Efficiency & MCP Gateway Bridge (`crates/nexus-store`, `crates/nexus-airlock`, `crates/nexus-proxy`, `packages/mcp-gateway`) | M7 (DONE) | `docs\features\mcp-gateway.md` | `packages\mcp-gateway\tests\mcp-gateway.test.ts` | 11 |
+| F-26 | Reproducible, Viewable Comparative Benchmarks (`benchmarks/baseline-runner`, `packages/nexus-cli`, `package.json`, `scripts/benchmark-http.py`) | M8 / M9 (DONE — Fixture-Verified & Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT) | `docs\features\baseline-runner.md` | `benchmarks\baseline-runner\tests\baseline-runner.test.ts` | 8 |
+| F-27 | NexusEngineLLM Desktop Application Foundation (`deprecated/nexus-desktop`, formerly `packages/nexus-desktop`; deprecated 2026-11-24) | M8 (DONE — Legacy Studio Core Verified; Deprecated 2026-11-24 & Packaging Superseded by `claude-rust` + `claude-ui`) | `deprecated\README.md` | `deprecated\nexus-desktop\tests\nexus-desktop.test.ts` | 21 |
+| F-28 | In-Depth Roadmap Status, Local PC Runbook & Living Docs Sync (`docs/ROADMAP_STATUS.md`, `docs/`) | M8 (DONE) | `docs\README.md` | `tests\e2e\tier2_f11_f20.py` | 6 |
+| F-29 | Electron Desktop Command Center (`deprecated/desktop-electron`, formerly `desktop/electron`; deprecated 2026-11-24) | M8 (DONE — Legacy Electron & `desktop-rust` Core Verified; Deprecated 2026-11-24 & Packaging Superseded by `claude-rust` + `claude-ui`) | `deprecated\README.md` | `deprecated\desktop-electron\test\ipc-guard.test.js` | 26 |
+| F-30 | Local Model Discovery & Source Catalog (`deprecated/desktop-electron/src/lib/model-registry.js`, `catalog.js`) | M8 | `docs\README.md` | `deprecated\desktop-electron\test\catalog.test.js` | 18 |
+| F-31 | Swarm Topology Editor (`deprecated/desktop-electron/src/lib/graph.js`, `graph-session.js`) | M8 | `deprecated\README.md` | `deprecated\desktop-electron\test\graph-session.test.js` | 25 |
+| F-32 | Unified `.nxm` Format Readers & Format Registry (`crates/nexus-ollama`, `crates/nexus-ir`, `registry/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 12 |
+| F-33 | Automatic Model Detection & Capability Tagging (`crates/nexus-detect`, `/v1/nexus/tags` routes) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 5 |
+| F-34 | Composite `.nxm` v2.1 Container & Unified Loader (`crates/nexus-runtime`, `crates/nexus-store`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 5 |
+| F-35 | Isolated Helper Backends, Sandboxed Conversion & Hub Lookup (`crates/nexus-runtime`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 5 |
+| F-36 | Model Production, Dataset Ledger & Consent Records (`crates/nexus-runtime`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 5 |
+| F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 5 |
+| F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 13 |
 
-**Features tracked:** 38 · **HTTP routes:** 230 (`34` proxy + `196` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 538 (`68` proxy + `470` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
 | Route | Documented in proxy doc | Present on site |
 |---|---|---|
 | `GET /health` | yes | yes |
+| `POST /nexus/shutdown` | yes | yes |
 | `GET /nexus/state/summary` | yes | yes |
 | `GET /nexus/state/details` | yes | yes |
 | `POST /nexus/state/prune` | yes | yes |
@@ -73,11 +74,35 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /nexus/airlock/ingest` | yes | yes |
 | `POST /nexus/airlock/query` | yes | yes |
 | `GET /nexus/artifacts` | yes | yes |
+| `GET /nexus/artifacts/:id/slice` | yes | yes |
+| `GET /v1/nexus/artifacts/:id/slice` | yes | yes |
+| `GET /v1/nexus/artifacts/:id/exists` | yes | yes |
+| `POST /v1/nexus/context/pack` | yes | yes |
+| `POST /v1/nexus/airlock/ingest` | yes | yes |
+| `GET /v1/nexus/mcp/tools` | yes | yes |
+| `POST /v1/nexus/mcp/tools/route` | yes | yes |
+| `POST /v1/nexus/mcp/tools/pin` | yes | yes |
+| `POST /v1/nexus/mcp/tools/pipe` | yes | yes |
+| `POST /v1/nexus/mcp/wasi/synthesize` | yes | yes |
 | `GET /nexus/tools` | yes | yes |
 | `GET /nexus/tools/route` | yes | yes |
 | `POST /nexus/tools/execute` | yes | yes |
 | `POST /nexus/workflows/execute` | yes | yes |
 | `POST /api/chat` | yes | yes |
+| `POST /api/nexus/sessions/:id/inject` | yes | yes |
+| `POST /v1/nexus/sessions/:id/inject` | yes | yes |
+| `POST /api/nexus/sessions/:id/undo` | yes | yes |
+| `POST /v1/nexus/sessions/:id/undo` | yes | yes |
+| `POST /api/nexus/sessions/:id/authors` | yes | yes |
+| `POST /v1/nexus/sessions/:id/authors` | yes | yes |
+| `POST /api/nexus/authors/:author/inject` | yes | yes |
+| `POST /v1/nexus/authors/:author/inject` | yes | yes |
+| `POST /api/nexus/sessions/:id/rewind` | yes | yes |
+| `POST /v1/nexus/sessions/:id/rewind` | yes | yes |
+| `POST /api/nexus/sessions/:id/branch` | yes | yes |
+| `POST /v1/nexus/sessions/:id/branch` | yes | yes |
+| `POST /api/nexus/sessions/:id/params` | yes | yes |
+| `POST /v1/nexus/sessions/:id/params` | yes | yes |
 | `POST /api/generate` | yes | yes |
 | `POST /v1/chat/completions` | yes | yes |
 | `GET /v1/models` | yes | yes |
@@ -88,6 +113,15 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /nexus/p2p/profile` | yes | yes |
 | `GET /api/version` | yes | yes |
 | `POST /api/pull` | yes | yes |
+| `GET /v1/nexus/layer/spans` | yes | yes |
+| `GET /v1/nexus/layer/metrics` | yes | yes |
+| `GET /v1/nexus/layer/stats` | yes | yes |
+| `GET /v1/nexus/layer/events` | yes | yes |
+| `GET /v1/nexus/layer/audit/verify` | yes | yes |
+| `GET /v1/nexus/layer/savepoints` | yes | yes |
+| `GET /v1/nexus/layer/openapi.json` | yes | yes |
+| `GET /v1/nexus/layer/ws` | yes | yes |
+| `GET /v1/nexus/layer/api-shape/stats` | yes | yes |
 
 ## HTTP surface (`crates/nexus-runtime/src/server.rs`)
 
@@ -96,15 +130,68 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /health` | yes |
 | `GET /nexus/p2p/profile` | yes |
 | `GET /api/version` | yes |
+| `GET /nexus/p2p/swarm` | yes |
+| `POST /nexus/p2p/swarm/grant` | yes |
+| `POST /nexus/p2p/swarm/revoke` | yes |
+| `POST /nexus/p2p/swarm/generate` | yes |
 | `POST /api/pull` | yes |
+| `GET /v1/nexus/p2p/control` | yes |
+| `GET /v1/nexus/p2p/control/options` | yes |
+| `POST /v1/nexus/p2p/control/args` | yes |
+| `POST /v1/nexus/p2p/control/join` | yes |
+| `GET /v1/nexus/p2p/control/node` | yes |
+| `POST /v1/nexus/p2p/control/node/prepare` | yes |
+| `POST /v1/nexus/p2p/control/node/start` | yes |
+| `POST /v1/nexus/p2p/control/node/stop` | yes |
+| `GET /v1/nexus/p2p/control/gateway` | yes |
+| `GET /v1/nexus/p2p/control/gateway/nodes` | yes |
+| `POST /v1/nexus/p2p/control/gateway/nodes/approve` | yes |
+| `POST /v1/nexus/p2p/control/gateway/nodes/revoke` | yes |
+| `GET /v1/nexus/p2p/control/gateway/keys` | yes |
+| `POST /v1/nexus/p2p/control/gateway/keys/create` | yes |
+| `POST /v1/nexus/p2p/control/gateway/keys/update` | yes |
+| `POST /v1/nexus/p2p/control/gateway/keys/delete` | yes |
+| `POST /v1/nexus/p2p/control/gateway/join-file` | yes |
+| `GET /v1/nexus/p2p/control/split` | yes |
+| `GET /v1/nexus/p2p/control/files` | yes |
+| `GET /v1/nexus/p2p/control/account` | yes |
+| `POST /v1/nexus/p2p/control/account/begin` | yes |
+| `POST /v1/nexus/p2p/control/account/cancel` | yes |
+| `POST /v1/nexus/p2p/control/account/sign-out` | yes |
+| `GET /v1/nexus/p2p/control/account/sessions` | yes |
+| `POST /v1/nexus/p2p/control/account/sessions/end` | yes |
+| `GET /v1/nexus/p2p/control/tool-share` | yes |
+| `GET /v1/nexus/p2p/control/tool-share/local-tools` | yes |
+| `POST /v1/nexus/p2p/control/tool-share/start` | yes |
+| `POST /v1/nexus/p2p/control/tool-share/stop` | yes |
+| `POST /v1/nexus/p2p/control/tool-share/decide` | yes |
 | `GET /v1/models` | yes |
 | `POST /v1/chat/completions` | yes |
 | `POST /v1/completions` | yes |
+| `POST /v1/nexus/tokens/count` | yes |
 | `POST /v1/embeddings` | yes |
 | `POST /v1/rerank` | yes |
 | `GET /api/tags` | yes |
 | `POST /api/embed` | yes |
 | `GET /api/ps` | yes |
+| `GET /api/v1/models` | yes |
+| `POST /api/v1/models/load` | yes |
+| `POST /api/v1/models/unload` | yes |
+| `POST /api/v1/models/download` | yes |
+| `GET /api/v1/models/download/status/:job_id` | yes |
+| `POST /api/v1/chat` | yes |
+| `GET /llm` | yes |
+| `GET /embedding` | yes |
+| `GET /system` | yes |
+| `POST /v1/nexus/shutdown` | yes |
+| `POST /v1/nexus/sessions/:id/inject` | yes |
+| `POST /v1/nexus/sessions/:id/undo` | yes |
+| `POST /v1/nexus/sessions/:id/rewind` | yes |
+| `POST /v1/nexus/sessions/:id/branch` | yes |
+| `POST /v1/nexus/sessions/:id/authors` | yes |
+| `POST /v1/nexus/authors/:author/inject` | yes |
+| `POST /v1/nexus/sessions/:id/params` | yes |
+| `POST /v1/nexus/media/:id/inject` | yes |
 | `POST /api/show` | yes |
 | `POST /api/chat` | yes |
 | `POST /api/generate` | yes |
@@ -117,6 +204,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /nexus/models/stores` | yes |
 | `GET /nexus/generation/schema` | yes |
 | `POST /v1/nexus/adapters/validate` | yes |
+| `GET /v1/nexus/adapters/draft` | yes |
 | `GET /v1/nexus/handoff/plan` | yes |
 | `GET /v1/nexus/helpers` | yes |
 | `GET /v1/nexus/backends/catalog` | yes |
@@ -130,18 +218,25 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/documents/attach` | yes |
 | `POST /v1/nexus/documents/remember` | yes |
 | `GET /v1/nexus/documents/stats` | yes |
+| `POST /v1/nexus/documents/embed` | yes |
 | `GET /v1/nexus/dialects` | yes |
 | `POST /v1/nexus/dialects` | yes |
 | `POST /v1/messages` | yes |
 | `POST /v1/responses` | yes |
 | `POST /sdapi/v1/txt2img` | yes |
 | `POST /v1/audio/transcriptions` | yes |
+| `POST /v1/nexus/audio/vad` | yes |
+| `POST /v1/nexus/audio/voice-clone` | yes |
 | `POST /v1/audio/translations` | yes |
 | `POST /v1/audio/speech` | yes |
 | `POST /v1/nexus/voice/cascade` | yes |
 | `GET /v1/nexus/voice/cascade` | yes |
+| `POST /v1/nexus/voice/cascade/run` | yes |
 | `GET /v1/nexus/vision/contract` | yes |
 | `POST /v1/nexus/vision/zero-shot` | yes |
+| `POST /v1/nexus/vision/embed` | yes |
+| `POST /v1/nexus/ocr` | yes |
+| `POST /v1/nexus/vision/mirage` | yes |
 | `GET /v1/nexus/speech/contract` | yes |
 | `POST /v1/nexus/speech/score` | yes |
 | `GET /v1/nexus/speech/protocol` | yes |
@@ -158,6 +253,15 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/media/job-check` | yes |
 | `POST /v1/nexus/production/consent-check` | yes |
 | `POST /v1/nexus/production/consent/quarantine` | yes |
+| `POST /v1/nexus/production/text` | yes |
+| `GET /v1/nexus/production/outputs` | yes |
+| `GET /v1/nexus/production/outputs/:id` | yes |
+| `GET /v1/nexus/production/outputs/:id/c2pa` | yes |
+| `GET /v1/nexus/production/safety-status` | yes |
+| `POST /v1/nexus/production/safety-check` | yes |
+| `GET /v1/nexus/production/signing-key` | yes |
+| `POST /v1/nexus/production/verify-output` | yes |
+| `POST /v1/nexus/production/verify-file` | yes |
 | `GET /v1/nexus/tools/review` | yes |
 | `GET /v1/nexus/tools/review/licence/:tool_id` | yes |
 | `POST /v1/nexus/metadata/sanitize` | yes |
@@ -173,6 +277,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/memory/reserve` | yes |
 | `POST /v1/nexus/memory/release` | yes |
 | `GET /v1/nexus/taxonomy` | yes |
+| `GET /v1/nexus/fit` | yes |
 | `GET /v1/nexus/offline` | yes |
 | `POST /v1/nexus/hub/lookup` | yes |
 | `POST /v1/nexus/router/components` | yes |
@@ -188,11 +293,13 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/jobs` | yes |
 | `GET /v1/nexus/image/contract` | yes |
 | `POST /v1/nexus/image/generate` | yes |
+| `POST /v1/images/generations` | yes |
 | `GET /v1/nexus/video/contract` | yes |
 | `GET /v1/nexus/audio/contract` | yes |
 | `POST /v1/nexus/video/generate` | yes |
 | `POST /v1/nexus/audio/generate` | yes |
 | `POST /v1/nexus/audio/generate/stream` | yes |
+| `GET /v1/nexus/generators` | yes |
 | `POST /v1/nexus/speech/generate/stream` | yes |
 | `GET /v1/nexus/realtime/contract` | yes |
 | `POST /v1/nexus/realtime/channel` | yes |
@@ -205,6 +312,38 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/jobs/voice-finetune` | yes |
 | `POST /v1/nexus/jobs/merge` | yes |
 | `POST /v1/nexus/jobs/quant-convert` | yes |
+| `POST /v1/nexus/jobs/native` | yes |
+| `POST /v1/nexus/jobs/fuse` | yes |
+| `POST /v1/nexus/jobs/lora-train` | yes |
+| `POST /v1/nexus/updates/verify` | yes |
+| `POST /v1/nexus/jobs/aggregate` | yes |
+| `GET /v1/nexus/adapters` | yes |
+| `GET /v1/nexus/adapters/library` | yes |
+| `POST /v1/nexus/adapters/library/remove` | yes |
+| `GET /v1/nexus/adapters/generations` | yes |
+| `POST /v1/nexus/updates/inspect` | yes |
+| `POST /v1/nexus/grow/scan` | yes |
+| `POST /v1/nexus/jobs/grow` | yes |
+| `POST /v1/nexus/slices/plan` | yes |
+| `POST /v1/nexus/gpu/tensors` | yes |
+| `POST /v1/nexus/updates/pack` | yes |
+| `POST /v1/nexus/updates/unpack` | yes |
+| `GET /v1/nexus/tasks` | yes |
+| `POST /v1/nexus/tasks/slice-run` | yes |
+| `POST /v1/nexus/tasks/slice-fuse` | yes |
+| `POST /v1/nexus/tasks/slice-merge` | yes |
+| `POST /v1/nexus/tasks/gpu-check` | yes |
+| `GET /v1/nexus/gpu/adapters` | yes |
+| `GET /v1/nexus/gpu/inventory` | yes |
+| `GET /v1/nexus/gpu/placement` | yes |
+| `POST /v1/nexus/tasks/gpu-bench` | yes |
+| `POST /v1/nexus/tasks/nxu-sign` | yes |
+| `POST /v1/nexus/tasks/music` | yes |
+| `POST /v1/nexus/tasks/speech` | yes |
+| `POST /v1/nexus/tasks/image` | yes |
+| `GET /v1/nexus/tasks/:task_id` | yes |
+| `POST /v1/nexus/tasks/:task_id/cancel` | yes |
+| `GET /v1/nexus/jobs/:job_id/result` | yes |
 | `POST /v1/nexus/jobs/:job_id/limits/check` | yes |
 | `POST /v1/nexus/jobs/connector` | yes |
 | `POST /v1/nexus/composites/operate` | yes |
@@ -219,9 +358,14 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/jobs/:job_id/cancel` | yes |
 | `POST /v1/nexus/jobs/:job_id/resume` | yes |
 | `GET /v1/nexus/backends` | yes |
+| `GET /v1/nexus/supervisor` | yes |
+| `POST /v1/nexus/supervisor/start` | yes |
+| `POST /v1/nexus/supervisor/stop` | yes |
+| `POST /v1/nexus/supervisor/sweep` | yes |
 | `POST /v1/nexus/composites/prompt-help/plan` | yes |
 | `POST /v1/nexus/composites/create` | yes |
 | `POST /v1/nexus/composites/verify` | yes |
+| `POST /v1/nexus/composites/licence-pool` | yes |
 | `POST /v1/nexus/composites/add-component` | yes |
 | `POST /v1/nexus/composites/remove-component` | yes |
 | `POST /v1/nexus/composites/relink` | yes |
@@ -239,13 +383,145 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/p2p/flows/traces` | yes |
 | `GET /nexus/hardware/profile` | yes |
 | `POST /v1/nexus/slices/configure` | yes |
+| `POST /v1/nexus/sweep/run` | yes |
+| `POST /v1/nexus/sweep/stream` | yes |
+| `POST /v1/nexus/retrieval/model-defaults` | yes |
+| `GET /v1/nexus/direct-load` | yes |
+| `GET /v1/nexus/direct-load/models` | yes |
+| `GET /v1/nexus/retrieval/settings` | yes |
+| `POST /v1/nexus/retrieval/resolve` | yes |
 | `POST /v1/nexus/sweeps/start` | yes |
 | `POST /v1/nexus/sweeps/step` | yes |
 | `GET /v1/nexus/sweeps/certificates` | yes |
+| `GET /v1/nexus/mesh/config` | yes |
+| `GET /v1/nexus/mesh/peers` | yes |
+| `POST /v1/nexus/mesh/sync` | yes |
+| `POST /v1/nexus/mesh/consult` | yes |
+| `POST /v1/nexus/mesh/tombstone` | yes |
+| `GET /v1/nexus/mesh/audit` | yes |
+| `POST /v1/nexus/skills/export` | yes |
+| `POST /v1/nexus/skills/import` | yes |
+| `POST /v1/nexus/skills/inspect` | yes |
+| `POST /v1/nexus/skills/preview` | yes |
+| `POST /v1/nexus/skills/approve` | yes |
+| `GET /v1/nexus/catdb/config` | yes |
+| `GET /v1/nexus/catdb/list` | yes |
+| `GET /v1/nexus/nxdb/config` | yes |
+| `GET /v1/nexus/nxdb/list` | yes |
+| `POST /v1/nexus/nxdb/context` | yes |
+| `POST /v1/nexus/nxdb/lessons/op` | yes |
+| `POST /v1/nexus/nxdb/notebook/op` | yes |
+| `POST /v1/nexus/catdb/op` | yes |
+| `GET /v1/nexus/public/catdb/:db/manifest` | yes |
+| `GET /v1/nexus/public/catdb/:db/extent/:id` | yes |
+| `POST /v1/nexus/public/catdb/:db/query` | yes |
+| `GET /v1/nexus/embodb/config` | yes |
+| `GET /v1/nexus/embodb/status` | yes |
+| `GET /v1/nexus/embodb/tools` | yes |
+| `POST /v1/nexus/embodb/tool` | yes |
+| `GET /v1/nexus/catdb/sites` | yes |
+| `POST /v1/nexus/catdb/sites/config` | yes |
+| `POST /v1/nexus/catdb/sites/settings` | yes |
+| `POST /v1/nexus/catdb/sites/op` | yes |
+| `POST /v1/nexus/models/carve` | yes |
+| `POST /v1/nexus/models/merge-delta` | yes |
+| `GET /v1/nexus/sweeps/:id/heatmap` | yes |
+| `GET /v1/nexus/sweeps/:id/certificate` | yes |
+| `POST /v1/nexus/sweeps/:id/:action` | yes |
 | `POST /v1/nexus/state/fork` | yes |
 | `POST /v1/nexus/state/revert` | yes |
+| `POST /v1/nexus/state/checkout` | yes |
+| `POST /v1/nexus/state/workspace/enable` | yes |
+| `POST /v1/nexus/state/db/execute` | yes |
+| `POST /v1/nexus/state/db/query` | yes |
+| `POST /v1/nexus/state/context` | yes |
 | `POST /v1/nexus/state/diff` | yes |
 | `POST /v1/nexus/state/merge` | yes |
+| `POST /v1/nexus/latent/exchange` | yes |
+| `POST /v1/nexus/repro/pack` | yes |
+| `POST /v1/nexus/stream/state-patch` | yes |
+| `POST /v1/nexus/debug/breakpoint` | yes |
+| `GET /v1/nexus/debug/breakpoint/ws` | yes |
+| `POST /v1/nexus/tuner/profile` | yes |
+| `GET /v1/nexus/atlas/map` | yes |
+| `GET /v1/nexus/wire` | yes |
+| `POST /v1/assistants` | yes |
+| `GET /v1/assistants/:id` | yes |
+| `POST /v1/threads` | yes |
+| `POST /v1/threads/:id/messages` | yes |
+| `POST /v1/threads/:id/runs` | yes |
+| `GET /v1/threads/:id/runs/:run_id` | yes |
+| `POST /mcp` | yes |
+| `GET /v1/nexus/telemetry/stream` | yes |
+| `GET /v1/nexus/telemetry/recent` | yes |
+| `GET /v1/nexus/telemetry/firing` | yes |
+| `GET /v1/nexus/telemetry/firing/stream` | yes |
+| `POST /v1/nexus/telemetry/firing/capture` | yes |
+| `POST /v1/nexus/epistemic/observe` | yes |
+| `GET /v1/nexus/epistemic/calibration` | yes |
+| `POST /v1/nexus/eval/canary` | yes |
+| `POST /v1/nexus/workspaces/create` | yes |
+| `POST /v1/nexus/workspaces/put` | yes |
+| `POST /v1/nexus/workspaces/get` | yes |
+| `POST /v1/nexus/daemon/subscribe` | yes |
+| `GET /v1/nexus/daemon/events` | yes |
+| `POST /v1/nexus/pipe/slices` | yes |
+| `POST /v1/nexus/pipe/execute` | yes |
+| `POST /v1/nexus/notify/devices` | yes |
+| `POST /v1/nexus/notify/revoke` | yes |
+| `GET /v1/nexus/notify/poll` | yes |
+| `POST /v1/nexus/growth/consolidate` | yes |
+| `GET /v1/nexus/growth/schedules` | yes |
+| `POST /v1/nexus/growth/schedules/cancel` | yes |
+| `POST /v1/nexus/growth/respond` | yes |
+| `GET /v1/nexus/growth/stacktrace/:response_id` | yes |
+| `POST /v1/nexus/self-train/consolidate` | yes |
+| `GET /v1/nexus/self-train/schedules` | yes |
+| `POST /v1/nexus/self-train/schedules/cancel` | yes |
+| `POST /v1/nexus/self-train/respond` | yes |
+| `GET /v1/nexus/self-train/stacktrace/:response_id` | yes |
+| `POST /v1/nexus/engrams/build` | yes |
+| `GET /v1/nexus/layer/spans` | yes |
+| `GET /v1/nexus/layer/metrics` | yes |
+| `GET /v1/nexus/layer/stats` | yes |
+| `GET /v1/nexus/layer/events` | yes |
+| `GET /v1/nexus/layer/audit/verify` | yes |
+| `GET /v1/nexus/layer/savepoints` | yes |
+| `GET /v1/nexus/layer/openapi.json` | yes |
+| `GET /v1/nexus/layer/ws` | yes |
+| `GET /v1/nexus/layer/api-shape/stats` | yes |
+| `POST /v1/nexus/skills/compose` | yes |
+| `GET /v1/nexus/slices/telemetry` | yes |
+| `POST /v1/nexus/datasets/export-eval` | yes |
+| `POST /v1/nexus/datasets/compact` | yes |
+| `POST /v1/nexus/chimera/align-vocab` | yes |
+| `POST /v1/nexus/state/registers` | yes |
+| `POST /v1/nexus/slices/resize-inflight` | yes |
+| `POST /v1/nexus/growth/compile-rules` | yes |
+| `POST /v1/nexus/self-train/compile-rules` | yes |
+| `POST /v1/nexus/contracts/grammar` | yes |
+| `POST /v1/nexus/convert/export-legacy` | yes |
+| `POST /v1/nexus/slices/pin` | yes |
+| `POST /v1/nexus/convert/linearize-ssm` | yes |
+| `POST /v1/nexus/harvest/multi-teacher` | yes |
+| `POST /v1/nexus/state/suspend-idle` | yes |
+| `GET /v1/nexus/models/manifest` | yes |
+| `POST /v1/nexus/models/verify-merkle` | yes |
+| `POST /v1/nexus/growth/mitosis` | yes |
+| `POST /v1/nexus/growth/apoptosis` | yes |
+| `POST /v1/nexus/growth/bisect` | yes |
+| `GET /v1/nexus/growth/certificate` | yes |
+| `POST /v1/nexus/self-train/mitosis` | yes |
+| `POST /v1/nexus/self-train/apoptosis` | yes |
+| `POST /v1/nexus/self-train/bisect` | yes |
+| `GET /v1/nexus/self-train/certificate` | yes |
+| `POST /v1/nexus/harvest/teacher` | yes |
+| `POST /v1/nexus/convert/stream` | yes |
+| `GET /v1/nexus/convert/:job_id/scorecard` | yes |
+| `POST /v1/nexus/chimera/graft` | yes |
+| `POST /v1/nexus/engrams/mount` | yes |
+| `POST /v1/nexus/engrams/unmount` | yes |
+| `POST /v1/nexus/engrams/query` | yes |
 | `GET /v1/nexus/state/commits` | yes |
 | `POST /v1/nexus/state/persist` | yes |
 | `POST /v1/nexus/datasets/append` | yes |
@@ -255,7 +531,20 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/datasets/ledger-export/output` | yes |
 | `POST /v1/nexus/datasets/unlearn` | yes |
 | `POST /v1/nexus/growth/unlearn` | yes |
+| `POST /v1/nexus/self-train/unlearn` | yes |
 | `POST /v1/nexus/grow/determined-size` | yes |
+| `GET /v1/nexus/training/passive` | yes |
+| `GET /v1/nexus/training/runs` | yes |
+| `GET /v1/nexus/network/training` | yes |
+| `GET /v1/nexus/swarm/status` | yes |
+| `GET /v1/nexus/swarm/settings` | yes |
+| `POST /v1/nexus/swarm/kill` | yes |
+| `POST /v1/nexus/swarm/fetch` | yes |
+| `POST /v1/nexus/swarm/generate` | yes |
+| `POST /v1/nexus/swarm/chat/completions` | yes |
+| `GET /v1/nexus/swarm/peers` | yes |
+| `GET /v1/nexus/growth/limits` | yes |
+| `GET /v1/nexus/self-train/limits` | yes |
 | `POST /v1/nexus/ports/evaluate` | yes |
 | `POST /v1/nexus/tuner/sla` | yes |
 | `POST /v1/nexus/distributed/cluster/configure` | yes |
@@ -264,18 +553,29 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/distributed/schedule` | yes |
 | `POST /v1/nexus/distributed/prompt/execute` | yes |
 | `POST /v1/nexus/distributed/grow` | yes |
+| `GET /v1/nexus/neuro` | yes |
+| `POST /v1/nexus/neuro/set` | yes |
+| `GET /v1/nexus/diagnostics` | yes |
+| `POST /v1/nexus/diagnostics/export` | yes |
+| `POST /v1/nexus/diagnostics/delete` | yes |
+| `GET /v1/nexus/storage/reports` | yes |
 | `GET /v1/nexus/safeguards` | yes |
 | `POST /v1/nexus/safeguards/toggle` | yes |
 | `POST /v1/nexus/safeguards/profile` | yes |
 | `POST /v1/nexus/safeguards/evaluate` | yes |
 | `POST /v1/nexus/capabilities/execute` | yes |
 | `GET /v1/nexus/capabilities/checklist` | yes |
+| `GET /v1/nexus/contracts/trap` | yes |
+| `POST /v1/nexus/contracts/trap/invoke` | yes |
+| `POST /v1/nexus/verify/proof` | yes |
+| `GET /v1/nexus/verify/key` | yes |
 | `POST /v1/nexus/dispatch` | yes |
 | `POST /v1/nexus/speculative/preview` | yes |
 | `POST /v1/nexus/cogentic` | yes |
 | `GET /v1/nexus/runtime/config` | yes |
 | `POST /v1/nexus/runtime/config/reset` | yes |
 | `POST /v1/nexus/auto-configure` | yes |
+| `POST /v1/nexus/auto-plan` | yes |
 | `POST /v1/nexus/tune-for-device` | yes |
 | `GET /v1/nexus/quorums` | yes |
 | `DELETE /v1/nexus/quorums/:quorum_id` | yes |
@@ -291,6 +591,12 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/media/fetch` | yes |
 | `GET /v1/nexus/api/surface` | yes |
 | `GET /v1/nexus/isolation` | yes |
+| `GET /v1/nexus/uacl/policy` | yes |
+| `GET /v1/nexus/diagnostics/decentralized` | yes |
+| `POST /v1/nexus/jarvis/turn` | yes |
+| `GET /v1/nexus/physics/bandwidth-fit` | yes |
+| `POST /v1/nexus/privacy/broker-draft` | yes |
+| `GET /v1/nexus/staff/bots` | yes |
 
 ## CLI surface (`packages/nexus-cli/src/index.ts`)
 
@@ -312,4 +618,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 230 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 538 routes and 13 CLI commands documented.

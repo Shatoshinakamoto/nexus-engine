@@ -93,7 +93,11 @@ fn is_localhost_origin(origin: &str) -> bool {
 }
 
 async fn decepticon_guard(req: Request, next: Next) -> Response {
-    if let Some(origin) = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
+    if let Some(origin) = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+    {
         if !is_localhost_origin(origin) {
             return (
                 StatusCode::FORBIDDEN,
@@ -176,7 +180,11 @@ async fn handle_auto_scan(Json(req): Json<AutoScanReq>) -> impl IntoResponse {
     let ws = match valid_workspace(req.workspace_root.as_deref()) {
         Ok(p) => p,
         Err(why) => {
-            return (StatusCode::BAD_REQUEST, Json(json!({"ok": false, "error": why}))).into_response();
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"ok": false, "error": why})),
+            )
+                .into_response();
         }
     };
     let (languages, architectures) = nexus_codescan::pentest_catalog::detect_project_signals(&ws);
@@ -243,7 +251,10 @@ fn valid_workspace(raw: Option<&str>) -> Result<PathBuf, &'static str> {
 
 fn step_result_json(r: &StepResult) -> serde_json::Value {
     match r {
-        StepResult::Executed { audit_seq, performed } => {
+        StepResult::Executed {
+            audit_seq,
+            performed,
+        } => {
             json!({"status": "executed", "audit_seq": audit_seq, "performed": performed})
         }
         StepResult::NeedsApproval => json!({"status": "needs_approval"}),
@@ -259,7 +270,11 @@ async fn handle_start(
     let ws = match valid_workspace(req.workspace_root.as_deref()) {
         Ok(p) => p,
         Err(why) => {
-            return (StatusCode::BAD_REQUEST, Json(json!({"ok": false, "error": why}))).into_response();
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"ok": false, "error": why})),
+            )
+                .into_response();
         }
     };
     let mut profile = SafetyProfile::locked_down();
@@ -291,16 +306,17 @@ async fn handle_start(
         target_host: req.target_scope.clone(),
         allow_exec: req.allow_exec,
     };
-    let mut session = match DecepticonSession::start(&req.name, &req.authorization, profile, plan, exec) {
-        Ok(s) => s,
-        Err(e) => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Json(json!({"ok": false, "error": e.to_string()})),
-            )
-                .into_response();
-        }
-    };
+    let mut session =
+        match DecepticonSession::start(&req.name, &req.authorization, profile, plan, exec) {
+            Ok(s) => s,
+            Err(e) => {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({"ok": false, "error": e.to_string()})),
+                )
+                    .into_response();
+            }
+        };
     let passive_results = match session.run_passive_phase(now_ms()) {
         Ok(r) => r,
         Err(e) => {
@@ -429,7 +445,12 @@ mod tests {
         // 1. Catalog
         let res = app
             .clone()
-            .oneshot(Request::builder().uri("/catalog").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .uri("/catalog")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
@@ -457,7 +478,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
-        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap();
+        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20)
+            .await
+            .unwrap();
         let started: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(started["ok"], true);
         let sid = started["session_id"].as_str().unwrap().to_string();
@@ -498,9 +521,14 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
-        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap();
+        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20)
+            .await
+            .unwrap();
         let rep: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(rep["audit_valid"], true);
-        assert!(rep["markdown"].as_str().unwrap().contains("Security Operation Report"));
+        assert!(rep["markdown"]
+            .as_str()
+            .unwrap()
+            .contains("Security Operation Report"));
     }
 }

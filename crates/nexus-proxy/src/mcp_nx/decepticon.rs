@@ -101,7 +101,12 @@ impl LocalAuditExecutor {
             "cargo-audit" => Some(("cargo", vec!["audit".into()])),
             "gitleaks" => Some((
                 "gitleaks",
-                vec!["detect".into(), "--no-git".into(), "--source".into(), ".".into()],
+                vec![
+                    "detect".into(),
+                    "--no-git".into(),
+                    "--source".into(),
+                    ".".into(),
+                ],
             )),
             "semgrep" => Some((
                 "semgrep",
@@ -225,7 +230,11 @@ impl Executor for LocalAuditExecutor {
                 let snippet: String = combined.chars().take(1200).collect();
                 super::engagement::ExecOutcome {
                     performed: true,
-                    note: format!("exit={}; {}", out.status.code().unwrap_or(-1), snippet.trim()),
+                    note: format!(
+                        "exit={}; {}",
+                        out.status.code().unwrap_or(-1),
+                        snippet.trim()
+                    ),
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => super::engagement::ExecOutcome {

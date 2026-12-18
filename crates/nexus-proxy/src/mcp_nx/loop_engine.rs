@@ -209,7 +209,9 @@ impl RalphLoopSession {
             findings.push("worktree_branch must be an isolated branch (not main/master)".into());
         }
         if !has_checker_split {
-            findings.push("maker_model and checker_model must be distinct (Maker/Checker split)".into());
+            findings.push(
+                "maker_model and checker_model must be distinct (Maker/Checker split)".into(),
+            );
         }
         if !has_budget_cap {
             findings.push("loop-cost budget cap must be positive".into());
@@ -240,7 +242,11 @@ impl RalphLoopSession {
         match self.stage {
             LoopStage::CouncilPlan => {
                 let approvals = self.council_votes.iter().filter(|v| v.approved).count();
-                let unique_models: BTreeSet<&str> = self.council_votes.iter().map(|v| v.model_id.as_str()).collect();
+                let unique_models: BTreeSet<&str> = self
+                    .council_votes
+                    .iter()
+                    .map(|v| v.model_id.as_str())
+                    .collect();
                 if approvals > 0 && unique_models.len() >= 2 {
                     self.stage = LoopStage::MakerExecute;
                 }
@@ -292,18 +298,38 @@ mod tests {
         );
         assert!(s.audit().healthy);
 
-        s.council_votes.push(CouncilVote { model_id: "qwen".into(), approved: true, rationale: "good".into() });
-        s.council_votes.push(CouncilVote { model_id: "claude".into(), approved: true, rationale: "solid".into() });
-        assert_eq!(s.step_iteration(500, 1, false, None), LoopStage::MakerExecute);
-        assert_eq!(s.step_iteration(800, 1, false, None), LoopStage::CheckerVerify);
+        s.council_votes.push(CouncilVote {
+            model_id: "qwen".into(),
+            approved: true,
+            rationale: "good".into(),
+        });
+        s.council_votes.push(CouncilVote {
+            model_id: "claude".into(),
+            approved: true,
+            rationale: "solid".into(),
+        });
+        assert_eq!(
+            s.step_iteration(500, 1, false, None),
+            LoopStage::MakerExecute
+        );
+        assert_eq!(
+            s.step_iteration(800, 1, false, None),
+            LoopStage::CheckerVerify
+        );
         // Checker fails -> Ralph-Loop recovery back to MakerExecute with failure tail
         assert_eq!(
             s.step_iteration(400, 1, false, Some("cargo test failed: 1".into())),
             LoopStage::MakerExecute
         );
         assert!(s.state.to_state_markdown().contains("cargo test failed: 1"));
-        assert_eq!(s.step_iteration(700, 1, false, None), LoopStage::CheckerVerify);
-        assert_eq!(s.step_iteration(300, 1, true, None), LoopStage::KanbanReview);
+        assert_eq!(
+            s.step_iteration(700, 1, false, None),
+            LoopStage::CheckerVerify
+        );
+        assert_eq!(
+            s.step_iteration(300, 1, true, None),
+            LoopStage::KanbanReview
+        );
         s.human_approved = true;
         assert_eq!(s.step_iteration(10, 0, true, None), LoopStage::Completed);
     }

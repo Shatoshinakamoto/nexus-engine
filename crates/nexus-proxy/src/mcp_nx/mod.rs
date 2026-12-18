@@ -64,27 +64,26 @@ pub mod browser_memory;
 pub mod cards;
 pub mod catalog;
 pub mod competence;
+/// NTI-143: native Rust Decepticon-parity orchestrator (on-demand specialist workloads + structured operation-plan -> recon -> approval-gated active validation -> report).
+pub mod decepticon;
 pub mod elicit;
 /// Clean-room, guardrail-bound authorized-engagement orchestrator (plan -> intent ->
 /// gated worker -> findings). Human approval required for every active/offensive step;
 /// NEXUS ships only a dry-run executor. Opt-in; never on the default request path.
 pub mod engagement;
-/// NTI-143: native Rust Decepticon-parity orchestrator (on-demand specialist workloads + structured operation-plan -> recon -> approval-gated active validation -> report).
-pub mod decepticon;
 /// Opt-in per-call approval + destructive refusal for POST /nexus/tools/execute (NEXUS_MCP_NX_EXEC=1), HX-17.
 pub mod exec_gate;
 pub mod failure_gate;
 pub mod frame;
 pub mod gate;
 pub mod governor;
-pub mod loop_engine;
-pub mod rustyfiles;
 /// Run-level agent guardrail ("autonomy with brakes"): composes scope/argv/budget/
 /// noise/approval into one deny-by-default policy with a hash-chained audit trail.
 /// Opt-in; constructed by callers, never on the default request path.
 pub mod guardrail;
 #[cfg(windows)]
 pub mod job_windows;
+pub mod loop_engine;
 pub mod macros;
 pub mod pinning;
 pub mod pipe;
@@ -92,6 +91,7 @@ pub mod prefetch;
 pub mod proc;
 pub mod receipts;
 pub mod resource_sync;
+pub mod rustyfiles;
 pub mod saga;
 pub mod savepoint;
 pub mod schema_infer;

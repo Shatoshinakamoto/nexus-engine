@@ -61,7 +61,9 @@ test("hostile directories, ids and files are refused", () => {
   const open = path.join(d, "open");
   fs.mkdirSync(open, { mode: 0o755 });
   fs.chmodSync(open, 0o755);
-  assert.throws(() => checkRingDir(open), /mode 0700/);
+  if (process.platform !== "win32") {
+    assert.throws(() => checkRingDir(open), /mode 0700/);
+  }
   assert.throws(() => RingClient.connect(d, "../evil"), /client id/);
   assert.equal(validClientId("ok-1"), true);
   assert.equal(validClientId("Bad"), false);
@@ -71,7 +73,9 @@ test("hostile directories, ids and files are refused", () => {
   const wide = path.join(d, "wide.ring");
   RingEnd.create(wide, true, 4, 64).close();
   fs.chmodSync(wide, 0o644);
-  assert.throws(() => RingEnd.open(wide, false), /mode 0600/);
+  if (process.platform !== "win32") {
+    assert.throws(() => RingEnd.open(wide, false), /mode 0600/);
+  }
   assert.throws(() => RingEnd.create(path.join(d, "x.ring"), true, 1, 64), /slots/);
   fs.rmSync(d, { recursive: true });
 });

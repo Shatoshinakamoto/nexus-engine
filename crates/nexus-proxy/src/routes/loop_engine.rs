@@ -56,7 +56,12 @@ pub fn off_router(reason: String) -> Router {
     Router::new()
         .fallback(move || {
             let m = Arc::clone(&msg);
-            async move { (StatusCode::NOT_FOUND, Json(json!({ "ok": false, "error": *m }))) }
+            async move {
+                (
+                    StatusCode::NOT_FOUND,
+                    Json(json!({ "ok": false, "error": *m })),
+                )
+            }
         })
         .layer(middleware::from_fn(management_guard))
 }
@@ -103,7 +108,10 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 async fn handle_list(State(st): State<LoopEngineState>) -> impl IntoResponse {
     let guard = st.sessions.lock().expect("mutex");
     let items: Vec<_> = guard.values().cloned().collect();
-    (StatusCode::OK, Json(json!({ "ok": true, "sessions": items })))
+    (
+        StatusCode::OK,
+        Json(json!({ "ok": true, "sessions": items })),
+    )
 }
 
 #[derive(Deserialize)]
