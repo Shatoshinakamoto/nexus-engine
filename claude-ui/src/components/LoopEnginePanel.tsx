@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Badge, Button, Card, CodeBlock, Field, Input, TableWrap } from "./ui";
+import { Badge, Button, Card, CodeBlock, Field, Input, Select, TableWrap } from "./ui";
 
 export function LoopEnginePanel() {
   const [goal, setGoal] = useState("Implement and verify feature end-to-end");
@@ -8,6 +8,9 @@ export function LoopEnginePanel() {
   const [checkerModel, setCheckerModel] = useState("local/verifier");
   const [maxIterations, setMaxIterations] = useState("12");
   const [maxTokens, setMaxTokens] = useState("250000");
+  const [paymentMode, setPaymentMode] = useState("free");
+  const [chargingStrategy, setChargingStrategy] = useState("free");
+  const [maxToolCallMicroUsd, setMaxToolCallMicroUsd] = useState("500");
 
   const auditHealthy =
     goal.trim().length > 0 &&
@@ -57,11 +60,44 @@ export function LoopEnginePanel() {
             <Field label="Checker Model (Independent)" htmlFor="loop-checker">
               <Input id="loop-checker" value={checkerModel} onChange={(e) => setCheckerModel(e.target.value)} />
             </Field>
+          </div>
+          <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
             <Field label="Max Iterations" htmlFor="loop-iters">
               <Input id="loop-iters" value={maxIterations} onChange={(e) => setMaxIterations(e.target.value)} />
             </Field>
             <Field label="Max Token Budget" htmlFor="loop-tokens">
               <Input id="loop-tokens" value={maxTokens} onChange={(e) => setMaxTokens(e.target.value)} />
+            </Field>
+            <Field label="Orchestration Payment Mode" htmlFor="loop-pay-mode">
+              <Select
+                id="loop-pay-mode"
+                value={paymentMode}
+                onChange={(e) => setPaymentMode(e.target.value)}
+                options={[
+                  { value: "free", label: "Free Dev Orchestration (No Wallet)" },
+                  { value: "internal_credits", label: "Internal Credits" },
+                  { value: "crypto_pay", label: "Crypto (12+ Chains / Auto-Pay Batch)" },
+                ]}
+              />
+            </Field>
+            <Field label="Preferred Charging Strategy" htmlFor="loop-strategy">
+              <Select
+                id="loop-strategy"
+                value={chargingStrategy}
+                onChange={(e) => setChargingStrategy(e.target.value)}
+                options={[
+                  { value: "free", label: "Free ($0)" },
+                  { value: "per_token_linear", label: "Per Token (Input/Output)" },
+                  { value: "per_token_block", label: "Fixed Rate per N-Token Block" },
+                  { value: "per_tool_call", label: "Per Tool / Sandbox Call" },
+                  { value: "per_sandbox_second", label: "Per Sandbox Second" },
+                  { value: "flat_per_run", label: "Flat Rate per Run" },
+                  { value: "hybrid_token_and_tool", label: "Hybrid Token + Tool + Sandbox" },
+                ]}
+              />
+            </Field>
+            <Field label="Max Tool-Call Rate (micro-USD)" htmlFor="loop-tool-cap">
+              <Input id="loop-tool-cap" value={maxToolCallMicroUsd} onChange={(e) => setMaxToolCallMicroUsd(e.target.value)} />
             </Field>
           </div>
 

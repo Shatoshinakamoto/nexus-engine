@@ -111,12 +111,56 @@ pub struct LoopAuditReport {
     pub findings: Vec<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OrchestrationPaymentMode {
+    Free,
+    InternalCredits,
+    CryptoPay,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChargingStrategy {
+    Free,
+    PerTokenLinear,
+    PerTokenBlock,
+    PerToolCall,
+    PerSandboxSecond,
+    FlatPerRun,
+    HybridTokenAndTool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OrchestrationRateFilter {
+    pub payment_mode: OrchestrationPaymentMode,
+    pub allowed_strategies: Vec<ChargingStrategy>,
+    pub max_input_per_1m_micro_usd: Option<u64>,
+    pub max_output_per_1m_micro_usd: Option<u64>,
+    pub max_per_tool_call_micro_usd: Option<u64>,
+    pub allow_free_without_wallet: bool,
+}
+
+impl Default for OrchestrationRateFilter {
+    fn default() -> Self {
+        Self {
+            payment_mode: OrchestrationPaymentMode::Free,
+            allowed_strategies: vec![ChargingStrategy::Free],
+            max_input_per_1m_micro_usd: None,
+            max_output_per_1m_micro_usd: None,
+            max_per_tool_call_micro_usd: None,
+            allow_free_without_wallet: true,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RalphLoopSession {
     pub id: String,
     pub stage: LoopStage,
     pub state: StateCheckpoint,
     pub budget: LoopCostBudget,
+    pub rate_filter: OrchestrationRateFilter,
     pub council_votes: Vec<CouncilVote>,
     pub maker_model: String,
     pub checker_model: String,
@@ -137,6 +181,7 @@ impl RalphLoopSession {
                 skills_loaded: Vec::new(),
             },
             budget: LoopCostBudget::default(),
+            rate_filter: OrchestrationRateFilter::default(),
             council_votes: Vec::new(),
             maker_model: "local/coder".to_string(),
             checker_model: "local/verifier".to_string(),
