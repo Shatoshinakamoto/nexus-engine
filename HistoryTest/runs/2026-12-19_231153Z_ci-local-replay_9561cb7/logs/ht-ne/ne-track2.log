@@ -1,0 +1,39 @@
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: /tmp/ne-venv/bin/python3 -m pip install --upgrade pip
+test_describe_reports_quantizability (__main__.ReaderTests.test_describe_reports_quantizability) ... ok
+test_f32_and_f16_dequantise_exactly (__main__.ReaderTests.test_f32_and_f16_dequantise_exactly) ... ok
+test_parses_header_metadata_and_tensor_table (__main__.ReaderTests.test_parses_header_metadata_and_tensor_table) ... ok
+test_q4_0_nibble_order (__main__.ReaderTests.test_q4_0_nibble_order) ... ok
+test_q4_k_superblock_layout (__main__.ReaderTests.test_q4_k_superblock_layout) ... ok
+test_q8_0_block_scaling (__main__.ReaderTests.test_q8_0_block_scaling) ... ok
+test_rejects_non_gguf_and_truncated_files (__main__.ReaderTests.test_rejects_non_gguf_and_truncated_files) ... ok
+test_unsupported_type_is_explicit (__main__.ReaderTests.test_unsupported_type_is_explicit) ... ok
+test_absmean_thresholds_match_the_definition (__main__.TernaryTests.test_absmean_thresholds_match_the_definition) ... ok
+test_convert_file_reports_sparsity_and_skips (__main__.TernaryTests.test_convert_file_reports_sparsity_and_skips) ... ok
+test_fidelity_is_one_for_a_perfect_match (__main__.TernaryTests.test_fidelity_is_one_for_a_perfect_match) ... ok
+test_pack_unpack_round_trip (__main__.TernaryTests.test_pack_unpack_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK
+test_json_input_writes_finite_manifest_and_optional_reports (__main__.CompileWeightsCliTests.test_json_input_writes_finite_manifest_and_optional_reports) ... ok
+test_non_finite_json_weights_fail_closed (__main__.CompileWeightsCliTests.test_non_finite_json_weights_fail_closed) ... ok
+test_safetensors_input_compiles_without_calibration (__main__.CompileWeightsCliTests.test_safetensors_input_compiles_without_calibration) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.019s
+
+OK
+...............................................................s...................................s...............................sOK toolkits=21 quorums=8
+.sFAIL :: quorum 'community_ultralight_edge_duo' sets auto_enable; third-party quorums require operator review
+FAIL :: toolkit 'filesystem' arg '; whoami' contains forbidden shell metacharacters
+FAIL :: mcp-toolkits.json matched prohibited credential/private-key pattern 'gh[pousr]_[A-Za-z0-9_]{20,}'
+FAIL :: duplicate JSON object key 'schema_version'
+FAIL :: community-quorums.json contains forbidden hidden/bidi Unicode U+202E at char offset 555
+.............................................
+----------------------------------------------------------------------
+Ran 179 tests in 20.003s
+
+OK (skipped=4)

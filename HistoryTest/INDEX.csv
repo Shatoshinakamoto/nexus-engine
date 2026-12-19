@@ -2478,3 +2478,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-19_180009Z_nxdb58-12-cliche_bd9b634,2026-12-19T18:00:09Z,nxdb58-12-cliche,bd9b634,,cloud container,pass,1,0,,NXDB-58.12 cliche library retest on fitting tasks (accuracy rule)
 2026-12-19_191529Z_embodb-nxdb58-13_f455b1e,2026-12-19T19:15:29Z,embodb-nxdb58-13,f455b1e,claude/project-thread-qfx7ch (PR 504),cloud container,pass,4,0,0,NXDB-58.13: embodied routes on the NXDB body backend
 2026-12-19_200302Z_embodb-nxdb58-15_5648593,2026-12-19T20:03:02Z,embodb-nxdb58-15,5648593,,cloud container,pass,5,0,0,NXDB-58.15 swarm sharing on the NXDB backend: two-node lab + regressions
+2026-12-19_231153Z_ci-local-replay_9561cb7,2026-12-19T23:11:53Z,ci-local-replay,9561cb7,,cloud container,pass,5188,0,141,Local replay of the CI rust workspace tests (chunked) and the fuzz job before pushing

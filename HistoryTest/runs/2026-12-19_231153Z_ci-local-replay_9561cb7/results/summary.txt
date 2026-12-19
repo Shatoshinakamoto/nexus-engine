@@ -1,0 +1,11 @@
+id: 2026-12-19_231153Z_ci-local-replay_9561cb7
+verdict: pass
+verdict_reason: not recorded
+passed: 5188
+failed: 0
+skipped: 141
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9561cb7cf2e8479c49d5ee3958383b5d3e2b95fd
+machine: cloud
