@@ -31,16 +31,16 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<details class="side-group" open><summary>Configuration <span class="count">18</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html" aria-current="page">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<details class="side-group" open><summary>Configuration <span class="count">20</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html" aria-current="page">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -94,7 +94,7 @@ must come from the environment or a secrets manager. Values that look like keys 
 <td><code>{}</code></td>
 <td>≤ 128</td>
 <td>no</td>
-<td>Client model name (exact, or prefix ending in <code>*</code>) → combo or <code>provider/model</code>. E.g. <code>&quot;claude-*&quot;: &quot;local&quot;</code> for Claude Code. Longest prefix wins; up to 3 hops.</td>
+<td>Client model name (exact, or prefix ending in <code>*</code>) → combo or <code>provider/model</code>. E.g. <code>&quot;claude-*&quot;: &quot;local&quot;</code> for Claude Code, <code>&quot;gemini-*&quot;: &quot;local&quot;</code> for Gemini CLI (<code>NTI-99</code>). Longest prefix wins; up to 3 hops.</td>
 </tr>
 <tr>
 <td><code>default_model</code></td>
@@ -174,6 +174,14 @@ must come from the environment or a secrets manager. Values that look like keys 
 <td>—</td>
 <td>no</td>
 <td>Disabled providers are skipped.</td>
+</tr>
+<tr>
+<td><code>max_output_tokens</code></td>
+<td>int</td>
+<td>none</td>
+<td>≥ 1</td>
+<td>no</td>
+<td>Most output tokens this provider accepts. A client's <code>max_tokens</code> / <code>max_completion_tokens</code> (and Ollama <code>num_predict</code>) above it is lowered to it, never raised (added 2026-12-12, <code>NTI-28</code>). The shipped <code>nexus-runtime</code> entries set 4096, the native runtime's safety cap: without it Claude Code (8,172+) and Qwen Code (32,768) get a 400. Security: a lower cap bounds the cost and length of each answer (CWE-400).</td>
 </tr>
 </tbody>
 </table></div>
@@ -376,6 +384,20 @@ must come from the environment or a secrets manager. Values that look like keys 
 <td><code>true</code></td>
 <td>—</td>
 <td>Convert a whole-answer JSON tool call written as text into a real tool call, only for offered tools.</td>
+</tr>
+<tr>
+<td><code>cooldown_max_s</code></td>
+<td>int</td>
+<td>300</td>
+<td>0..3600 (0 = off)</td>
+<td>After a member answers HTTP 429 or 503 it is moved to the end of the order for the <code>Retry-After</code> seconds it sent, at most this long; it is never removed, so it stays the last resort. Added 2026-12-12 (<code>NTI-21</code>). Availability: stops every request paying a wasted round trip to a rate-limited provider.</td>
+</tr>
+<tr>
+<td><code>cooldown_default_s</code></td>
+<td>int</td>
+<td>30</td>
+<td>1..3600</td>
+<td>Cooldown when the 429/503 has no usable <code>Retry-After</code> (only delta-seconds are read; dates and long values fall back to this).</td>
 </tr>
 </tbody>
 </table></div>

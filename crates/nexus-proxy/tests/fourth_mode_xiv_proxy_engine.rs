@@ -37,7 +37,12 @@ async fn server(env: &[(&str, String)]) -> String {
     use nexus_store::NexusStore;
     let app = {
         let _g = BUILD.lock().unwrap_or_else(|p| p.into_inner());
-        for k in ["NEXUS_XIV_WIRE_DIR", "NEXUS_XIV_FAULT_INJECTION", "NEXUS_XIV_PROPRIO_ROOT", "NEXUS_XIV_BACKPRESSURE_ALWAYS"] {
+        for k in [
+            "NEXUS_XIV_WIRE_DIR",
+            "NEXUS_XIV_FAULT_INJECTION",
+            "NEXUS_XIV_PROPRIO_ROOT",
+            "NEXUS_XIV_BACKPRESSURE_ALWAYS",
+        ] {
             std::env::remove_var(k);
         }
         std::env::set_var("NEXUS_MANAGEMENT_TOKEN", TOKEN);
@@ -47,7 +52,10 @@ async fn server(env: &[(&str, String)]) -> String {
             std::env::set_var(k, v);
         }
         let state = AppState {
-            config: ProxyConfig { mock_ollama: true, ..ProxyConfig::default() },
+            config: ProxyConfig {
+                mock_ollama: true,
+                ..ProxyConfig::default()
+            },
             store: std::sync::Arc::new(NexusStore::open_in_memory().unwrap()),
             airlock: std::sync::Arc::new(Airlock::with_threshold(10)),
             cache: std::sync::Arc::new(ToolCache::new()),
@@ -76,7 +84,13 @@ struct Reply {
 async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)]) -> Reply {
     let c = nexus_tls::http_client();
     let u = format!("{base}{}", path.replace("{id}", "probe1"));
-    let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
+    let mut r = if method == "POST" {
+        c.post(u)
+            .header("content-type", "application/json")
+            .body(body.to_vec())
+    } else {
+        c.get(u)
+    };
     r = r.bearer_auth(TOKEN);
     for (k, v) in extra {
         r = r.header(*k, *v);
@@ -85,7 +99,11 @@ async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str,
     let status = r.status().as_u16();
     let headers = r.headers().clone();
     let body = r.bytes().await.unwrap().to_vec();
-    Reply { status, headers, body }
+    Reply {
+        status,
+        headers,
+        body,
+    }
 }
 
 fn h<'a>(r: &'a Reply, k: &str) -> Option<&'a str> {
@@ -93,12 +111,18 @@ fn h<'a>(r: &'a Reply, k: &str) -> Option<&'a str> {
 }
 
 fn body_for(method: &str) -> Vec<u8> {
-    if method == "POST" { b"{}".to_vec() } else { Vec::new() }
+    if method == "POST" {
+        b"{}".to_vec()
+    } else {
+        Vec::new()
+    }
 }
 
 async fn runs(base: &str) -> u64 {
     let r = call(base, "GET", "/v1/nexus/layer/stats", b"", &[]).await;
-    serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"].as_u64().unwrap()
+    serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"]
+        .as_u64()
+        .unwrap()
 }
 
 fn art(bytes: &[u8]) -> String {
@@ -106,7 +130,10 @@ fn art(bytes: &[u8]) -> String {
 }
 
 fn tmp(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("nexus_fmv_xivproxyeng_{name}_{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!(
+        "nexus_fmv_xivproxyeng_{name}_{}",
+        std::process::id()
+    ));
     let _ = std::fs::remove_dir_all(&d);
     d
 }
@@ -137,13 +164,18 @@ async fn xiv_proxy_engine_wire_every_endpoint() {
         let d: serde_json::Value = serde_json::from_slice(&r.body).unwrap_or_default();
         let name = d["art"].as_str().unwrap_or("").to_string();
         let file = std::fs::read(wire.join(&name)).unwrap_or_default();
-        let mut ok = r.status == plain.status && h(&r, "content-type") == Some("application/vnd.nexus.wire+json") && art(&file) == name
-            && d["len"].as_u64() == Some(file.len() as u64) && d["sha256"].as_str() == Some(hex::encode(Sha256::digest(&file)).as_str())
+        let mut ok = r.status == plain.status
+            && h(&r, "content-type") == Some("application/vnd.nexus.wire+json")
+            && art(&file) == name
+            && d["len"].as_u64() == Some(file.len() as u64)
+            && d["sha256"].as_str() == Some(hex::encode(Sha256::digest(&file)).as_str())
             && d["content_type"].as_str() == h(&plain, "content-type");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            ok &= std::fs::metadata(wire.join(&name)).map(|m| m.permissions().mode() & 0o777 == 0o600).unwrap_or(false);
+            ok &= std::fs::metadata(wire.join(&name))
+                .map(|m| m.permissions().mode() & 0o777 == 0o600)
+                .unwrap_or(false);
         }
         if *m == "POST" {
             ok &= d["request_sha256"].as_str() == Some(hex::encode(Sha256::digest(b"{}")).as_str());
@@ -151,13 +183,28 @@ async fn xiv_proxy_engine_wire_every_endpoint() {
             let rb = call(&base, m, p, b"", &[("x-nexus-wire-in", a_bad.as_str())]).await;
             ok &= pb.status == rb.status;
             std::fs::write(wire.join("art_000000000000"), b"{}").unwrap();
-            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_000000000000")]).await.status == 422;
-            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_111111111111")]).await.status == 404;
-            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_../../etc/x")]).await.status == 400;
-            ok &= call(&base, m, p, b"{}", &[("x-nexus-wire-in", a_json.as_str())]).await.status == 400;
+            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_000000000000")])
+                .await
+                .status
+                == 422;
+            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_111111111111")])
+                .await
+                .status
+                == 404;
+            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_../../etc/x")])
+                .await
+                .status
+                == 400;
+            ok &= call(&base, m, p, b"{}", &[("x-nexus-wire-in", a_json.as_str())])
+                .await
+                .status
+                == 400;
         }
         if !ok {
-            bad.push(format!("{idx} {m} {p}: {} vs {} {d}", r.status, plain.status));
+            bad.push(format!(
+                "{idx} {m} {p}: {} vs {} {d}",
+                r.status, plain.status
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
@@ -176,57 +223,202 @@ async fn xiv_proxy_engine_savepoint_db_endpoints() {
     let mut bad = Vec::new();
     for (idx, m, p) in ENDPOINTS {
         let before = runs(&base).await;
-        let r = call(&base, m, p, &body_for(m), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+        let r = call(
+            &base,
+            m,
+            p,
+            &body_for(m),
+            &[
+                ("x-nexus-savepoint", "1"),
+                ("x-nexus-fault", "after-handler"),
+            ],
+        )
+        .await;
         let after = runs(&base).await;
-        let ok = r.status == 500 && h(&r, "x-nexus-savepoint").map_or(false, |v| v.starts_with("rolled-back;reason=fault_injected")) && after == before + 1;
+        let ok = r.status == 500
+            && h(&r, "x-nexus-savepoint").map_or(false, |v| {
+                v.starts_with("rolled-back;reason=fault_injected")
+            })
+            && after == before + 1;
         let e = call(&base, m, p, &body_for(m), &[("x-nexus-savepoint", "1")]).await;
         let ev = h(&e, "x-nexus-savepoint").unwrap_or("");
-        let ok2 = if e.status >= 400 { ev.starts_with("rolled-back;reason=handler_error") } else { ev.starts_with("committed;") };
+        let ok2 = if e.status >= 400 {
+            ev.starts_with("rolled-back;reason=handler_error")
+        } else {
+            ev.starts_with("committed;")
+        };
         if !(ok && ok2) {
-            bad.push(format!("{idx} {m} {p}: {} {:?} | {} {ev}", r.status, h(&r, "x-nexus-savepoint"), e.status));
+            bad.push(format!(
+                "{idx} {m} {p}: {} {:?} | {} {ev}",
+                r.status,
+                h(&r, "x-nexus-savepoint"),
+                e.status
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
-    let j: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/savepoints", b"", &[]).await.body).unwrap();
+    let j: serde_json::Value = serde_json::from_slice(
+        &call(&base, "GET", "/v1/nexus/layer/savepoints", b"", &[])
+            .await
+            .body,
+    )
+    .unwrap();
     let rows = j["savepoints"].as_array().unwrap();
-    assert!(rows.iter().filter(|r| r["outcome"] == "rolled_back" && r["reason"] == "fault_injected").count() >= 8, "{j}");
-    assert!(rows.iter().all(|r| r["outcome"] != "rollback_mismatch" && r["outcome"] != "open"));
+    assert!(
+        rows.iter()
+            .filter(|r| r["outcome"] == "rolled_back" && r["reason"] == "fault_injected")
+            .count()
+            >= 8,
+        "{j}"
+    );
+    assert!(rows
+        .iter()
+        .all(|r| r["outcome"] != "rollback_mismatch" && r["outcome"] != "open"));
     // Real SQLite-NX mutation.
     let claim = json!({"tenant": "t1", "now": 1000, "claims": [{"key": "a", "subject": "svc", "predicate": "owner", "object": "alice", "valid_from": 0, "valid_until": 5000}]});
-    let r = call(&base, "POST", "/v1/nexus/db/ingest", claim.to_string().as_bytes(), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    let r = call(
+        &base,
+        "POST",
+        "/v1/nexus/db/ingest",
+        claim.to_string().as_bytes(),
+        &[
+            ("x-nexus-savepoint", "1"),
+            ("x-nexus-fault", "after-handler"),
+        ],
+    )
+    .await;
     assert_eq!(r.status, 500);
     let q = json!({"tenant": "t1", "subject": "svc", "valid_at": 100}).to_string();
-    let v: serde_json::Value = serde_json::from_slice(&call(&base, "POST", "/v1/nexus/db/bitemporal", q.as_bytes(), &[]).await.body).unwrap();
+    let v: serde_json::Value = serde_json::from_slice(
+        &call(&base, "POST", "/v1/nexus/db/bitemporal", q.as_bytes(), &[])
+            .await
+            .body,
+    )
+    .unwrap();
     assert_eq!(v["count"], 0, "the faulted ingest is rolled back: {v}");
-    let r = call(&base, "POST", "/v1/nexus/db/ingest", claim.to_string().as_bytes(), &[("x-nexus-savepoint", "1")]).await;
+    let r = call(
+        &base,
+        "POST",
+        "/v1/nexus/db/ingest",
+        claim.to_string().as_bytes(),
+        &[("x-nexus-savepoint", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200);
-    let v: serde_json::Value = serde_json::from_slice(&call(&base, "POST", "/v1/nexus/db/bitemporal", q.as_bytes(), &[]).await.body).unwrap();
+    let v: serde_json::Value = serde_json::from_slice(
+        &call(&base, "POST", "/v1/nexus/db/bitemporal", q.as_bytes(), &[])
+            .await
+            .body,
+    )
+    .unwrap();
     assert_eq!(v["count"], 1, "{v}");
     // Real proxy-store mutation (airlock archive).
-    let r = call(&base, "POST", "/v1/nexus/airlock/ingest?source=sp", b"savepoint artifact body", &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    let r = call(
+        &base,
+        "POST",
+        "/v1/nexus/airlock/ingest?source=sp",
+        b"savepoint artifact body",
+        &[
+            ("x-nexus-savepoint", "1"),
+            ("x-nexus-fault", "after-handler"),
+        ],
+    )
+    .await;
     assert_eq!(r.status, 500);
-    let r2 = call(&base, "POST", "/v1/nexus/airlock/ingest?source=sp", b"savepoint artifact body", &[]).await;
-    let id = serde_json::from_slice::<serde_json::Value>(&r2.body).unwrap()["artifact_id"].as_str().unwrap().to_string();
-    let ex: serde_json::Value = serde_json::from_slice(&call(&base, "GET", &format!("/v1/nexus/artifacts/{id}/exists"), b"", &[]).await.body).unwrap();
+    let r2 = call(
+        &base,
+        "POST",
+        "/v1/nexus/airlock/ingest?source=sp",
+        b"savepoint artifact body",
+        &[],
+    )
+    .await;
+    let id = serde_json::from_slice::<serde_json::Value>(&r2.body).unwrap()["artifact_id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let ex: serde_json::Value = serde_json::from_slice(
+        &call(
+            &base,
+            "GET",
+            &format!("/v1/nexus/artifacts/{id}/exists"),
+            b"",
+            &[],
+        )
+        .await
+        .body,
+    )
+    .unwrap();
     assert_eq!(ex["exists"], true);
     // Real MCP grid mutation (staged pipe artifact).
     let out = "savepoint pipe payload";
     let handle = format!("art_{}", &hex::encode(Sha256::digest(out.as_bytes()))[..12]);
     let stage = json!({"producer": "fs:read_file", "output": out}).to_string();
     let resolve = json!({"producer": "fs:read_file", "reference": handle}).to_string();
-    let r = call(&base, "POST", "/v1/nexus/mcp/tools/pipe", stage.as_bytes(), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    let r = call(
+        &base,
+        "POST",
+        "/v1/nexus/mcp/tools/pipe",
+        stage.as_bytes(),
+        &[
+            ("x-nexus-savepoint", "1"),
+            ("x-nexus-fault", "after-handler"),
+        ],
+    )
+    .await;
     assert_eq!(r.status, 500);
-    assert_eq!(call(&base, "POST", "/v1/nexus/mcp/tools/pipe", resolve.as_bytes(), &[]).await.status, 400, "the faulted stage is rolled back");
-    let r = call(&base, "POST", "/v1/nexus/mcp/tools/pipe", stage.as_bytes(), &[("x-nexus-savepoint", "1")]).await;
+    assert_eq!(
+        call(
+            &base,
+            "POST",
+            "/v1/nexus/mcp/tools/pipe",
+            resolve.as_bytes(),
+            &[]
+        )
+        .await
+        .status,
+        400,
+        "the faulted stage is rolled back"
+    );
+    let r = call(
+        &base,
+        "POST",
+        "/v1/nexus/mcp/tools/pipe",
+        stage.as_bytes(),
+        &[("x-nexus-savepoint", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
-    assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("committed;"));
-    assert_eq!(call(&base, "POST", "/v1/nexus/mcp/tools/pipe", resolve.as_bytes(), &[]).await.status, 200);
+    assert!(h(&r, "x-nexus-savepoint")
+        .unwrap_or("")
+        .starts_with("committed;"));
+    assert_eq!(
+        call(
+            &base,
+            "POST",
+            "/v1/nexus/mcp/tools/pipe",
+            resolve.as_bytes(),
+            &[]
+        )
+        .await
+        .status,
+        200
+    );
 }
 
-fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) -> std::path::PathBuf {
+fn fake_root(
+    dir: &std::path::Path,
+    name: &str,
+    avail_kb: u64,
+    total_kb: u64,
+) -> std::path::PathBuf {
     let r = dir.join(name);
     std::fs::create_dir_all(r.join("proc")).unwrap();
-    std::fs::write(r.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    std::fs::write(
+        r.join("proc/meminfo"),
+        format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n"),
+    )
+    .unwrap();
     r
 }
 
@@ -238,26 +430,83 @@ fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) ->
 async fn xiv_proxy_engine_backpressure_every_endpoint() {
     let d = tmp("proprio");
     let total = 16 * 1024 * 1024;
-    let healthy = server(&[("NEXUS_XIV_PROPRIO_ROOT", fake_root(&d, "h", total * 8 / 10, total).display().to_string())]).await;
-    let tight = server(&[("NEXUS_XIV_PROPRIO_ROOT", fake_root(&d, "t", total * 15 / 100, total).display().to_string())]).await;
-    let critical = server(&[("NEXUS_XIV_PROPRIO_ROOT", fake_root(&d, "c", total * 5 / 100, total).display().to_string())]).await;
+    let healthy = server(&[(
+        "NEXUS_XIV_PROPRIO_ROOT",
+        fake_root(&d, "h", total * 8 / 10, total)
+            .display()
+            .to_string(),
+    )])
+    .await;
+    let tight = server(&[(
+        "NEXUS_XIV_PROPRIO_ROOT",
+        fake_root(&d, "t", total * 15 / 100, total)
+            .display()
+            .to_string(),
+    )])
+    .await;
+    let critical = server(&[(
+        "NEXUS_XIV_PROPRIO_ROOT",
+        fake_root(&d, "c", total * 5 / 100, total)
+            .display()
+            .to_string(),
+    )])
+    .await;
     let mut bad = Vec::new();
     for (idx, m, p) in ENDPOINTS {
-        let a = call(&healthy, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
-        let mut ok = h(&a, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=1.00;level=0;ram_free=0.800"));
+        let a = call(
+            &healthy,
+            m,
+            p,
+            &body_for(m),
+            &[("x-nexus-backpressure", "1")],
+        )
+        .await;
+        let mut ok = h(&a, "x-nexus-proprioception").map_or(false, |v| {
+            v.starts_with("factor=1.00;level=0;ram_free=0.800")
+        });
         let b = call(&tight, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
-        ok &= h(&b, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=0.50;level=2;ram_free=0.150")) && b.status != 503;
+        ok &= h(&b, "x-nexus-proprioception").map_or(false, |v| {
+            v.starts_with("factor=0.50;level=2;ram_free=0.150")
+        }) && b.status != 503;
         let before = runs(&critical).await;
-        let c = call(&critical, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
+        let c = call(
+            &critical,
+            m,
+            p,
+            &body_for(m),
+            &[("x-nexus-backpressure", "1")],
+        )
+        .await;
         let after = runs(&critical).await;
         if *m == "GET" {
-            ok &= c.status != 503 && after == before + 1 && h(&c, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=0.25;level=3"));
+            ok &= c.status != 503
+                && after == before + 1
+                && h(&c, "x-nexus-proprioception")
+                    .map_or(false, |v| v.starts_with("factor=0.25;level=3"));
         } else {
-            ok &= c.status == 503 && String::from_utf8_lossy(&c.body).contains("backpressure_shed") && h(&c, "retry-after") == Some("5") && after == before;
+            ok &= c.status == 503
+                && String::from_utf8_lossy(&c.body).contains("backpressure_shed")
+                && h(&c, "retry-after") == Some("5")
+                && after == before;
         }
-        ok &= call(&healthy, m, p, &body_for(m), &[("x-nexus-backpressure", "yes")]).await.status == 400;
+        ok &= call(
+            &healthy,
+            m,
+            p,
+            &body_for(m),
+            &[("x-nexus-backpressure", "yes")],
+        )
+        .await
+        .status
+            == 400;
         if !ok {
-            bad.push(format!("{idx} {m} {p}: {:?} / {:?} {} / {}", h(&a, "x-nexus-proprioception"), h(&b, "x-nexus-proprioception"), b.status, c.status));
+            bad.push(format!(
+                "{idx} {m} {p}: {:?} / {:?} {} / {}",
+                h(&a, "x-nexus-proprioception"),
+                h(&b, "x-nexus-proprioception"),
+                b.status,
+                c.status
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
@@ -273,10 +522,16 @@ async fn xiv_proxy_engine_attribution_every_endpoint() {
     let mut bad = Vec::new();
     for (idx, m, p) in ENDPOINTS {
         let r = call(&base, m, p, &body_for(m), &[("x-nexus-attribution", "1")]).await;
-        let ok = h(&r, "x-nexus-cells") == Some("none") && h(&r, "x-nexus-engram-nodes") == Some("none")
-            && h(&r, "x-nexus-attribution").map_or(false, |v| v.starts_with("cells=0;engrams=0;truncated=false;digest="))
+        let ok = h(&r, "x-nexus-cells") == Some("none")
+            && h(&r, "x-nexus-engram-nodes") == Some("none")
+            && h(&r, "x-nexus-attribution").map_or(false, |v| {
+                v.starts_with("cells=0;engrams=0;truncated=false;digest=")
+            })
             && h(&call(&base, m, p, &body_for(m), &[]).await, "x-nexus-cells").is_none()
-            && call(&base, m, p, &body_for(m), &[("x-nexus-attribution", "2")]).await.status == 400;
+            && call(&base, m, p, &body_for(m), &[("x-nexus-attribution", "2")])
+                .await
+                .status
+                == 400;
         if !ok {
             bad.push(format!("{idx} {m} {p}"));
         }
@@ -297,11 +552,35 @@ async fn xiv_proxy_engine_deterministic_every_endpoint() {
         let a = call(&s1, m, p, &body_for(m), &hdrs).await;
         let b = call(&s2, m, p, &body_for(m), &hdrs).await;
         let dig = hex::encode(Sha256::digest(&a.body));
-        let ok = a.status == b.status && a.body == b.body && h(&a, "x-nexus-output-digest") == Some(dig.as_str())
-            && h(&b, "x-nexus-output-digest") == Some(dig.as_str()) && h(&a, "x-nexus-seed") == Some("11")
-            && call(&s1, m, p, &body_for(m), &[("x-nexus-deterministic", "1"), ("x-nexus-seed", "x")]).await.status == 400;
+        let ok = a.status == b.status
+            && a.body == b.body
+            && h(&a, "x-nexus-output-digest") == Some(dig.as_str())
+            && h(&b, "x-nexus-output-digest") == Some(dig.as_str())
+            && h(&a, "x-nexus-seed") == Some("11")
+            && call(
+                &s1,
+                m,
+                p,
+                &body_for(m),
+                &[("x-nexus-deterministic", "1"), ("x-nexus-seed", "x")],
+            )
+            .await
+            .status
+                == 400;
         if !ok {
-            bad.push(format!("{idx} {m} {p}: {} {} | {} | {}", a.status, b.status, String::from_utf8_lossy(&a.body).chars().take(160).collect::<String>(), String::from_utf8_lossy(&b.body).chars().take(160).collect::<String>()));
+            bad.push(format!(
+                "{idx} {m} {p}: {} {} | {} | {}",
+                a.status,
+                b.status,
+                String::from_utf8_lossy(&a.body)
+                    .chars()
+                    .take(160)
+                    .collect::<String>(),
+                String::from_utf8_lossy(&b.body)
+                    .chars()
+                    .take(160)
+                    .collect::<String>()
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
@@ -316,35 +595,102 @@ async fn xiv_proxy_engine_deterministic_every_endpoint() {
 async fn xiv_proxy_profile_rollback_db_group() {
     use serde_json::json;
     let base = server(&[("NEXUS_XIV_FAULT_INJECTION", "1".into())]).await;
-    let fault = [("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")];
+    let fault = [
+        ("x-nexus-savepoint", "1"),
+        ("x-nexus-fault", "after-handler"),
+    ];
     let us = |r: &Reply| -> u128 {
-        h(r, "x-nexus-savepoint").unwrap_or("").split(';').find_map(|kv| kv.strip_prefix("restore_us=")).and_then(|x| x.parse().ok()).expect("restore_us")
+        h(r, "x-nexus-savepoint")
+            .unwrap_or("")
+            .split(';')
+            .find_map(|kv| kv.strip_prefix("restore_us="))
+            .and_then(|x| x.parse().ok())
+            .expect("restore_us")
     };
     let mut times = Vec::new();
-    for p in ["/v1/nexus/db/twin/index", "/v1/nexus/db/twin/impact", "/v1/nexus/db/query"] {
+    for p in [
+        "/v1/nexus/db/twin/index",
+        "/v1/nexus/db/twin/impact",
+        "/v1/nexus/db/query",
+    ] {
         for _ in 0..5 {
             let r = call(&base, "POST", p, b"{}", &fault).await;
             assert_eq!(r.status, 500, "{p}");
-            assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("rolled-back;reason=fault_injected"), "{p}");
+            assert!(
+                h(&r, "x-nexus-savepoint")
+                    .unwrap_or("")
+                    .starts_with("rolled-back;reason=fault_injected"),
+                "{p}"
+            );
             times.push(us(&r));
         }
     }
     // A real code-twin write, faulted: rolled back.
     let sync = json!({"tenant": "t1", "files": [{"path": "src/lib.rs", "content": "pub fn savepoint_probe() -> u32 { 7 }\n"}]}).to_string();
     let impact = json!({"tenant": "t1", "name": "savepoint_probe"}).to_string();
-    let before = call(&base, "POST", "/v1/nexus/db/twin/impact", impact.as_bytes(), &[]).await.body;
+    let before = call(
+        &base,
+        "POST",
+        "/v1/nexus/db/twin/impact",
+        impact.as_bytes(),
+        &[],
+    )
+    .await
+    .body;
     for _ in 0..5 {
-        let r = call(&base, "POST", "/v1/nexus/db/twin/index", sync.as_bytes(), &fault).await;
+        let r = call(
+            &base,
+            "POST",
+            "/v1/nexus/db/twin/index",
+            sync.as_bytes(),
+            &fault,
+        )
+        .await;
         assert_eq!(r.status, 500);
-        assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("rolled-back;reason=fault_injected"));
+        assert!(h(&r, "x-nexus-savepoint")
+            .unwrap_or("")
+            .starts_with("rolled-back;reason=fault_injected"));
         times.push(us(&r));
-        assert_eq!(call(&base, "POST", "/v1/nexus/db/twin/impact", impact.as_bytes(), &[]).await.body, before, "the faulted sync is rolled back");
+        assert_eq!(
+            call(
+                &base,
+                "POST",
+                "/v1/nexus/db/twin/impact",
+                impact.as_bytes(),
+                &[]
+            )
+            .await
+            .body,
+            before,
+            "the faulted sync is rolled back"
+        );
     }
     // The same sync without the fault is kept.
-    let r = call(&base, "POST", "/v1/nexus/db/twin/index", sync.as_bytes(), &[("x-nexus-savepoint", "1")]).await;
+    let r = call(
+        &base,
+        "POST",
+        "/v1/nexus/db/twin/index",
+        sync.as_bytes(),
+        &[("x-nexus-savepoint", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
-    assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("committed;"));
-    assert_ne!(call(&base, "POST", "/v1/nexus/db/twin/impact", impact.as_bytes(), &[]).await.body, before, "the committed sync is visible");
+    assert!(h(&r, "x-nexus-savepoint")
+        .unwrap_or("")
+        .starts_with("committed;"));
+    assert_ne!(
+        call(
+            &base,
+            "POST",
+            "/v1/nexus/db/twin/impact",
+            impact.as_bytes(),
+            &[]
+        )
+        .await
+        .body,
+        before,
+        "the committed sync is visible"
+    );
     times.sort_unstable();
     let med = times[times.len() / 2];
     eprintln!("proxy db group restore_us: {times:?}");

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+C:/Users/[REDACTED:username]/.cargo/bin/cargo test -p nexus-runtime --lib test_auto_plan_returns_reasons_and_applies_safe_fields -- --nocapture

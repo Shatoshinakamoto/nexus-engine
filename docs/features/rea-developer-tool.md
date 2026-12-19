@@ -99,3 +99,16 @@ for an open-source binary (e.g. a llama.cpp release build with Ghidra) to find w
 | Native analysis says no engine | install Hopper, Ghidra, IDA or Kuna; JS and .NET need none |
 | macOS Hopper first-run dialog blocks | open Hopper once in the same user session |
 | Agent does not list REA tools | restart the agent after `setup`; check the MCP config the setup backed up |
+
+
+## How it is secure
+
+Arm's-length developer tool boundary: no third-party code is vendored, execution is opt-in and confined to local loopback/offline artifacts (`CWE-78`, `CWE-250`, `NIST SP 800-53 CM-7`, `OWASP ASVS L2`).
+
+## Dependencies
+
+- Node.js / `rea-agents` pinned locally (opt-in developer tool, not bundled in runtime binaries).
+
+## Troubleshooting
+
+- Verify `rea-agents` is pinned to the approved version and run only against local binaries or UI bundles.

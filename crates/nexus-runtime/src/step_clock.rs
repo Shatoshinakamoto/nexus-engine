@@ -87,7 +87,7 @@ thread_local! {
 fn add(part: Part, nanos: u128) {
     let n = u64::try_from(nanos).unwrap_or(u64::MAX);
     // SECURITY: saturating add on a shared counter (CWE-190).
-    let _ = NANOS[part as usize].fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
+    let _ = NANOS[part as usize].try_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
 }
 
 /// Charges the time since the last resume to the innermost open part and restarts the clock.
@@ -170,7 +170,7 @@ impl Drop for Guard {
             if let Some(t) = root {
                 STEPS.fetch_add(1, Relaxed);
                 let n = u64::try_from(now.duration_since(t).as_nanos()).unwrap_or(u64::MAX);
-                let _ = STEP_NANOS.fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
+                let _ = STEP_NANOS.try_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
             }
         });
     }

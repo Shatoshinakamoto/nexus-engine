@@ -1935,6 +1935,11 @@ impl Bridge {
         let to_save = next_value.clone();
         match blocking(move || store.save(&to_save)).await {
             Ok(saved) => {
+                // NTI-137: apply Hugging Face mirror settings without restart.
+                let _ = crate::model_sources::set_hf_mirror(
+                    saved.hf_mirror.as_deref(),
+                    saved.hf_mirror_trust_hashes,
+                );
                 if approval.is_none() {
                     // Non-sensitive saves are recorded too (NIST CM-3), with labels only, never key values.
                     let labels = changes
@@ -4603,8 +4608,15 @@ mod tests {
         assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "  "})).await), "E_BAD_REQUEST");
         assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "x", "allowNet": "yes"})).await), "E_BAD_REQUEST");
         assert_eq!(s.asked(), 0, "nothing asked for refused input");
-        // PC check 2026-12-13: on Windows (no isolating sandbox) the refusal comes BEFORE the dialog and is logged.
-        if cfg!(windows) {
+        // PC check 2026-12-13 / CI: on hosts without an isolating sandbox (Windows or Linux without bwrap),
+        // the refusal comes BEFORE the dialog and is logged without exposing the code (CWE-693, CWE-532).
+        if crate::code_runner::preflight(
+            crate::code_runner::Lang::Python,
+            crate::agent_cli::Sandbox::On,
+            false,
+        )
+        .is_err()
+        {
             let r = s
                 .ok(
                     "code.run",

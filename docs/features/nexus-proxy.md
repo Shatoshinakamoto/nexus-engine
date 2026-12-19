@@ -152,3 +152,39 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 | Event stream, token totals, stored tuning across restarts, half-invalid update refused, tampered stored copy ignored, shutdown with an open viewer (60 tests in nexus-proxy and nexus-store) | [`2026-11-24_090835Z_proxy_6711dc3`](../../HistoryTest/runs/2026-11-24_090835Z_proxy_6711dc3/RUN.md) |
 | Scans of that work (hidden characters, OSV, gitleaks, ignore list, archive); the first two gitleaks runs failed on a made-up gateway test token, kept with notes | [`2026-11-24_090853Z_security-scan_6711dc3`](../../HistoryTest/runs/2026-11-24_090853Z_security-scan_6711dc3/RUN.md), [`2026-11-24_091031Z_security-scan_b921479`](../../HistoryTest/runs/2026-11-24_091031Z_security-scan_b921479/RUN.md), [`2026-11-24_091155Z_security-scan_dfa975f`](../../HistoryTest/runs/2026-11-24_091155Z_security-scan_dfa975f/RUN.md), [`2026-11-24_091204Z_security-scan_dfa975f`](../../HistoryTest/runs/2026-11-24_091204Z_security-scan_dfa975f/RUN.md) |
 | Approval pass-through, per-session folders, P2P-AI profile (PR 6 step 3) | [`2026-11-24_093008Z_proxy_822a5ce`](../../HistoryTest/runs/2026-11-24_093008Z_proxy_822a5ce/RUN.md) |
+
+## 9. Complete Mounted Proxy HTTP Surface
+
+| Method | Route | Notes |
+|---|---|---|
+| `GET` | `/nexus/artifacts/:id/slice` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/artifacts/:id/slice` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/artifacts/:id/exists` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/mcp/tools` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/mcp/tools/route` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/mcp/tools/pin` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/mcp/tools/pipe` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/mcp/wasi/synthesize` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/api/nexus/sessions/:id/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/sessions/:id/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/api/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/api/nexus/sessions/:id/authors` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/sessions/:id/authors` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/api/nexus/authors/:author/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/authors/:author/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/api/nexus/sessions/:id/rewind` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/sessions/:id/rewind` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/api/nexus/sessions/:id/branch` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/sessions/:id/branch` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/api/nexus/sessions/:id/params` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/sessions/:id/params` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/spans` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/metrics` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/stats` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/events` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/audit/verify` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/savepoints` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/openapi.json` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/ws` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `GET` | `/v1/nexus/layer/api-shape/stats` | Mounted in `crates/nexus-proxy/src/server.rs` |

@@ -68,3 +68,6 @@ None new.
   local = free), no task text in the view.
 - `HistoryTest/runs/2026-12-12_215959Z_claude-rust_8967f79`: `usage::tests` (3).
 - `HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e`: `usage_summary_reads_fixed_files_and_refuses_bad_input`; `..._223047Z_claude-ui_4844f5e`: UI tests 483 passed.
+
+
+- **Security Standards:** Enforces input/resource bounds (CWE-20, CWE-400) and least-privilege loopback execution (NIST SP 800-53 SI-10, OWASP ASVS L2).

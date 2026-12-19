@@ -51,7 +51,7 @@ pub fn enumerate_adapters() -> Result<Vec<wgpu::Adapter>, String> {
     // MDC-7 (wgpu 30): `enumerate_adapters` returns a Future (not the Vec directly). List the adapters on a
     // current-thread runtime so this function stays synchronous and never pulls in a tokio dependency. No device
     // is created (MDC-SR-1). Panics inside the driver are caught and reported as an error.
-    match std::panic::catch_unwind(|| instance()) {
+    match std::panic::catch_unwind(instance) {
         Ok(inst) => Ok(pollster::block_on(inst.enumerate_adapters(BACKENDS))),
         Err(_) => Err("WGPU adapter enumeration panicked".to_string()),
     }

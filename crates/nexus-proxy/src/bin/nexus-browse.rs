@@ -232,6 +232,7 @@ impl Resolver for PinnedResolver {
 fn download_dir(p: &Path) -> Result<PathBuf, (u8, String)> {
     match std::fs::symlink_metadata(p) {
         Err(_) => {
+            #[allow(unused_mut)]
             let mut b = std::fs::DirBuilder::new();
             #[cfg(unix)]
             {

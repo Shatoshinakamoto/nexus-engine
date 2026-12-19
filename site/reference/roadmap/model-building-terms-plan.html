@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Names for building models from other models: merge, fuse, grow and training (MBT-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Names for building models from other models: merge, fuse, grow and training (MBT-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">48</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html" aria-current="page">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Names for building models from other models: merge, fuse, grow and training (MBT-)</span></p>
+<article class="content prose">
+<h1 id="names-for-building-models-from-other-models-merge-fuse-grow-and-training-mbt-">Names for building models from other models: merge, fuse, grow and training (<code>MBT-*</code>)</h1>
+<p>Plan only, 2026-12-13. Thread &quot;Plan names for merge, fuse and grow&quot;, from the owner's note of 2026-12-13 07:07Z in the
+thread &quot;Design the new database LLM architecture&quot;. <strong>No code, route, CLI flag or file is renamed by this page.</strong> It
+records what each feature really does today, where the current names overlap, the naming scheme NEXUS should move to,
+and the rows (<code>MBT-*</code>) that would carry out any rename later, each with aliases so nothing that works today breaks.</p>
+<p>Owner's point, in short: merge, fuse and grow are all ways of &quot;training from existing models&quot;, the new database LLM
+architecture should support all of them natively for every model type, and the terms need careful thought because
+they will get confusing. This page answers three questions:</p>
+<ol>
+<li>How does each feature work, and in what sense is it &quot;training from existing models&quot;? (sections 1 and 2)</li>
+<li>Where do the current names overlap or mislead? (section 3)</li>
+<li>What should the names be, and how do we get there safely? (sections 4 to 7)</li>
+</ol>
+<p>Judged on the owner's triangle (standing rule 2026-12-13 06:10Z): <strong>speed</strong> (how fast a person finds and runs the right
+thing, and how fast the operation is), <strong>accuracy</strong> (the name says truthfully what the result is, including whether it
+is trained), <strong>usage</strong> (tokens, clicks, resources, and the cost of migrating).</p>
+<hr>
+<h2 id="1-inventory-every-make-a-model-from-other-models-feature-in-nexus-today">1. Inventory: every &quot;make a model from other models&quot; feature in NEXUS today</h2>
+<p>Surveyed on <code>main</code> at <code>75f6a440</code> (nexus-engine) and <code>cd4f4f7</code> (nexus-database), 2026-12-13.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Today's name (UI / CLI / route)</th>
+<th>Code</th>
+<th>What it really does</th>
+<th>Params change?</th>
+<th>Needs data / gradients?</th>
+<th>Same architecture required?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Merge</strong> (Workshop step &quot;Merge&quot;, <code>POST /v1/nexus/jobs/merge</code>)</td>
+<td><code>merge_native.rs</code>, plus the mergekit path in <code>merge_backend.rs</code></td>
+<td>Blends 2 (or base + 2) same-shape safetensors checkpoints: linear, SLERP, TIES, DARE</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Fuse</strong> (Workshop step &quot;Fuse&quot;, <code>POST /v1/nexus/jobs/fuse</code>)</td>
+<td><code>fuse_native.rs</code></td>
+<td>The same arithmetic as Merge for 2..8 models, each with a weight; GGUF and sharded safetensors in. With two models it calls <code>merge_native::merge_tensor</code> and is byte-identical to Merge</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Slice fuse</strong> (<code>nexus-ollama slice-fuse</code>, <code>POST /v1/nexus/tasks/slice-fuse</code>, Workshop &quot;Big models&quot;, card subtitle &quot;Slice, load and merge&quot;)</td>
+<td><code>nexus-ollama/src/big_model.rs</code> <code>fuse_shard_sets</code></td>
+<td>Streams a linear / SLERP merge of two GGUF shard sets one tensor at a time, for models bigger than RAM (600B+)</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>LoRA merge</strong> / adapter merge (<code>NativeWork::LoraMerge</code>, <code>POST /v1/nexus/adapters/merge</code>, <code>UNX-CMP-13</code>)</td>
+<td><code>lora_native.rs</code>, <code>unx_routes.rs</code></td>
+<td>Adds a trained low-rank adapter into the base weights permanently (<code>W + (alpha/r) B A</code>)</td>
+<td>No</td>
+<td>No (the adapter was trained earlier)</td>
+<td>Yes (adapter made for that base)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Grow</strong> (Workshop &quot;Grow&quot;, <code>nexus-runtime grow</code>, <code>POST /v1/nexus/jobs/grow</code>)</td>
+<td><code>grow_native.rs</code>, <code>grow_nxm.rs</code></td>
+<td>Makes a <strong>bigger</strong> model: <code>depth</code> (stack layer ranges, SOLAR-style), <code>widen</code> (concatenate FFN neurons, Net2Net), <code>moe</code> (FFNs of several models become experts plus a router, sparse up-cycling)</td>
+<td><strong>Yes, up</strong></td>
+<td>No</td>
+<td>Same width / family</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Grow</strong> (fourth mode, <code>/v1/nexus/grow/determined-size</code>, <code>/v1/nexus/distributed/grow</code>)</td>
+<td><code>fourth_mode_domains.rs</code>, under <code>growth_limits.rs</code></td>
+<td>Sweep expansion / distributed growth sized to a target</td>
+<td>Yes, up</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Growth plane</strong> (<code>/v1/nexus/growth/consolidate</code>, <code>mitosis</code>, <code>apoptosis</code>, <code>unlearn</code>, ...)</td>
+<td><code>xiv_growth.rs</code>, <code>fourth_mode_growth.rs</code></td>
+<td>NEXUS's own micro-cell layer <strong>trains itself</strong> on verified rows; a cell that keeps failing splits into two (mitosis), weak cells are removed (apoptosis), lineage can be unlearned</td>
+<td>Yes, up or down</td>
+<td><strong>Yes</strong> (self-training)</td>
+<td>n/a (own cells)</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Train LoRA</strong> (Workshop, <code>nexus-runtime train-lora</code>, <code>POST /v1/nexus/jobs/lora-train</code>)</td>
+<td><code>lora_train.rs</code>, <code>lora_job.rs</code></td>
+<td>Gradient training of a low-rank adapter on the person's examples. The card subtitle says &quot;<strong>Teach</strong> a .nexus model&quot;</td>
+<td>Adds a small adapter</td>
+<td><strong>Yes</strong></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Train / fine-tune</strong> (<code>NativeWork::Train</code>, <code>FineTune</code>)</td>
+<td><code>train_native.rs</code></td>
+<td>CPU full or LoRA fine-tune</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Passive training</strong>, <strong>network training</strong> (<code>/v1/nexus/training/passive</code>, <code>/v1/nexus/network/training</code>)</td>
+<td><code>passive_train.rs</code>, <code>network_training.rs</code></td>
+<td>Background and opt-in peer training under growth limits; results are signed <code>.nxu</code> updates</td>
+<td>Adapter-sized</td>
+<td><strong>Yes</strong></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Aggregate</strong> / &quot;combine updates&quot; (Workshop &quot;Updates (.nxu)&quot;, <code>update aggregate</code>)</td>
+<td><code>aggregate_job.rs</code>, <code>swarm_train_agg.rs</code></td>
+<td>Robust averaging of several peers' <code>.nxu</code> updates into one (federated averaging)</td>
+<td>No</td>
+<td>No (updates were trained)</td>
+<td>Same base</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>State merge</strong> (<code>POST /v1/nexus/state/merge</code>)</td>
+<td><code>server.rs</code> <code>handle_v1_nexus_state_merge</code></td>
+<td>Fisher-weighted merge of two state commits</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Carve</strong> and <strong>merge-delta</strong> (<code>/v1/nexus/models/carve</code>, <code>/v1/nexus/models/merge-delta</code>, CAP-522/523)</td>
+<td><code>fourth_mode_api.rs</code></td>
+<td>Carve: cut a smaller model out of a parent. Merge-delta: write the cells a carved model changed back into its parent</td>
+<td>Down / none</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Assimilation</strong> / grafting / harvesting (fourth mode Domain V, CAP-161..200; <code>POST /v1/nexus/harvest/teacher</code>, CAP-535)</td>
+<td><code>fourth_mode_assimilation.rs</code>, <code>xiv_growth.rs</code></td>
+<td>Converts tensors between families, grafts parts, and has a teacher model answer probes whose verified answers train student cells (<strong>distillation</strong>)</td>
+<td>Varies</td>
+<td>Teacher harvest: <strong>yes</strong></td>
+<td>No (cross-family)</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Connector training</strong> (<code>connector_native.rs</code>)</td>
+<td></td>
+<td>Trains a projector / adapter between two models' feature spaces (e.g. a vision encoder into an LLM)</td>
+<td>Adds a connector</td>
+<td><strong>Yes</strong></td>
+<td>No (bridges two families)</td>
+</tr>
+<tr>
+<td>16</td>
+<td><strong>Compose .nxm v2.1</strong> (Workshop &quot;Compose .nxm v2.1 Bundle&quot;, <code>nexus-ollama composite-create/add/replace/...</code>)</td>
+<td><code>nexus-ollama</code> <code>composite_v21</code></td>
+<td>Puts different models (backbone, projector, LoRA, tokenizer, a grown GGUF, any family) into one container <strong>without changing any weights</strong>: NEXUS's heterogeneous / &quot;polyglot&quot; model</td>
+<td>No</td>
+<td>No</td>
+<td><strong>No</strong> (the point is mixing)</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>Convert</strong> (Workshop &quot;Convert&quot;, convert job)</td>
+<td><code>nexus-ir</code>, quant-convert</td>
+<td>Changes the format (GGUF / safetensors / Ollama -&gt; <code>.nexus</code> / <code>.nxm</code>), optionally quantises</td>
+<td>No</td>
+<td>No</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>Teach / forget</strong> (catdb, NXDB <code>store teach</code>)</td>
+<td><code>nexus-catdb</code>, nexus-database <code>store_edit.rs</code></td>
+<td>Writes or removes a document in a database store; no weights change; bit-exact and instant</td>
+<td>n/a (store grows)</td>
+<td>No gradients</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></div>
+<p>Lineage today: <code>native_work.rs</code> records the parent relation as <code>&quot;merge&quot;</code> for Merge, Fuse, LoRA merge <strong>and Grow</strong>;
+<code>&quot;adapter&quot;</code> for fine-tune, LoRA train and Aggregate; <code>&quot;finetune&quot;</code> for Train. The modification record
+(<code>modification_record.rs</code>) has <code>fine-tune | adapter | quantized | merge | distilled | converted</code>. These follow the
+Hugging Face <code>base_model_relation</code> values (<code>adapter</code>, <code>merge</code>, <code>quantized</code>, <code>finetune</code>).</p>
+<h2 id="2-how-each-family-works-and-in-what-sense-it-is-training-from-existing-models">2. How each family works, and in what sense it is &quot;training from existing models&quot;</h2>
+<p>The owner's framing is right in spirit and needs one honest split. Every feature above <strong>reuses what other models
+already learned</strong> instead of learning from scratch. That is the shared idea, and it is why they belong together. But
+only some of them <strong>train</strong> (run gradient steps on data). The others <strong>build</strong>: they do arithmetic on weights that
+were trained before, in seconds to hours, with no data. The result of a build is exactly as good as the arithmetic,
+and for new capacity (grown layers, mixed experts, a new router) that means <strong>untrained</strong> until something trains it
+(<code>model-growth.md</code> section 1 already says this, and the measured runs agree: copies stay within 1 % perplexity of the
+parent, mixed experts land between parents, stacked layers are clearly worse until trained; unrelated parents with
+weight cosine about 0.5 gave 0 / 8 answers on the PC, which is why the kinship check exists).</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/984d89d038420ec7-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/984d89d038420ec7-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/984d89d038420ec7-light.svg" title="Open the diagram at full size"><img src="../../diagrams/984d89d038420ec7-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Build</th>
+<th>Train</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What goes in</td>
+<td>trained models</td>
+<td>trained models <strong>plus</strong> data or a teacher</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>seconds to hours, bound by disk reads</td>
+<td>minutes to days, bound by compute</td>
+</tr>
+<tr>
+<td>Quality of new capacity</td>
+<td>none until trained (copies preserve, mixes approximate)</td>
+<td>learned</td>
+</tr>
+<tr>
+<td>Reversible</td>
+<td>yes (inputs untouched; output is a new file)</td>
+<td>yes (adapters, <code>.nxu</code>, new generation)</td>
+</tr>
+<tr>
+<td>Deterministic</td>
+<td>yes, byte-identical repeats (UNX-QA-11)</td>
+<td>only with fixed seeds</td>
+</tr>
+</tbody>
+</table></div>
+<p>So the plain description the owner asked for is:</p>
+<ul>
+<li><strong>Merge</strong> = &quot;average what several versions of the same model learned&quot;. Same size, instant. Works when the models
+share a parent (fine-tunes of one base). It is a cheap stand-in for multi-task training.</li>
+<li><strong>Grow</strong> = &quot;make room for more knowledge by copying what is already there&quot;. Bigger, instant, and the starting point
+for training the new room. It is the first step of growth training in the literature (Du et al. 2024, <em>Stacking Your
+Transformers</em>, NeurIPS 2024: growing a small trained model then continuing training reaches a loss target faster than
+training the big one from scratch).</li>
+<li><strong>Fuse</strong> (in the research sense, see section 3.2) = &quot;teach one model what several <em>different</em> models know&quot;. Needs
+training (distillation), because different families do not share a weight space.</li>
+<li><strong>Bundle</strong> = &quot;keep several different models side by side and route between them&quot;. No training, nothing blended.
+This is the heterogeneous / polyglot <code>.nxm</code>.</li>
+<li><strong>Train / distil / heal / self-train</strong> = actual learning, from data, from a teacher, after a build, or by the model
+itself.</li>
+</ul>
+<p>&quot;Training from existing models&quot; is therefore a good <strong>umbrella for the whole area</strong> and a misleading <strong>label on any
+single build step</strong>, because a person who clicks &quot;train&quot; expects a trained result.</p>
+<h2 id="3-where-the-current-names-overlap-or-confuse">3. Where the current names overlap or confuse</h2>
+<h3 id="31-four-names-for-one-operation">3.1 Four names for one operation</h3>
+<p>Merge (2 models), Fuse (2..8 models), Slice fuse (2 big models, streamed), State merge (Fisher, state commits) are all
+<strong>the same thing</strong>: blending same-shape weights. A person in the Workshop sees &quot;Merge&quot; and &quot;Fuse&quot; side by side and
+cannot tell from the names that the only difference is the model count (the subtitles say so, the titles do not).
+<code>fuse_native.rs</code> even delegates to the merger for two models, and the lineage writes <code>merge</code> for both.</p>
+<h3 id="32-fuse-means-the-opposite-in-the-research-literature-and-in-nexuss-own-earlier-spec">3.2 &quot;Fuse&quot; means the opposite in the research literature and in NEXUS's own earlier spec</h3>
+<ul>
+<li>In NEXUS code today, <strong>fuse = same-architecture weight blending</strong>.</li>
+<li>In the research literature, <strong>fusion</strong> means combining models of <strong>different</strong> architectures, usually by
+distillation of their output distributions into one target: FuseLLM (Wan et al., <em>Knowledge Fusion of Large Language
+Models</em>, ICLR 2024, arXiv 2401.10491), FuseChat (arXiv 2402.16107), ProFuser (arXiv 2408.04998). Those papers contrast
+fusion with merging precisely because merging needs the same architecture.</li>
+<li>NEXUS's own track-2 spec (<code>docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md</code> section 7)
+used the research meaning: Tier 1 <code>pack</code> (heterogeneous, weights unchanged), Tier 2 <code>merge</code> (&quot;homogeneous merging&quot;,
+same architecture), Tier 3 <code>fuse</code> (&quot;cross-architecture fusion&quot;: SSM + attention grafting, LLM-to-diffusion bridges,
+dense-to-MoE). The code later used &quot;fuse&quot; for Tier 2.</li>
+</ul>
+<p>This is the biggest confusion, and it matters for the owner's goal: the homogeneous / heterogeneous split is exactly
+what the database LLM must support, and today the word for &quot;heterogeneous&quot; is spent on a homogeneous operation.</p>
+<h3 id="33-grow-means-two-different-things">3.3 &quot;Grow&quot; means two different things</h3>
+<ul>
+<li>Workshop / CLI / <code>jobs/grow</code>: <strong>instant structural growth</strong> from existing models (build, no data).</li>
+<li>Fourth-mode growth plane (<code>/v1/nexus/growth/*</code>): <strong>self-training</strong> micro-cells that split and prune themselves.</li>
+</ul>
+<p>The owner already flagged this (&quot;we have the abilities to enable self training and allowing it to grow itself&quot;). Both
+are &quot;growth&quot; in the literature, but one is a build step and the other is a training loop.</p>
+<h3 id="34-teach-means-two-different-things">3.4 &quot;Teach&quot; means two different things</h3>
+<ul>
+<li>catdb / NXDB <code>teach</code>: write a document into a database store (no gradients, instant, bit-exact undo with <code>forget</code>).</li>
+<li>Workshop &quot;Train LoRA&quot; card: &quot;<strong>Teach</strong> a .nexus model from your own examples&quot; (gradient training).</li>
+</ul>
+<p>For the database LLM this overlap will get worse, because a database model can &quot;learn&quot; either way.</p>
+<h3 id="35-compose-means-two-different-things">3.5 &quot;Compose&quot; means two different things</h3>
+<ul>
+<li>Workshop &quot;Compose .nxm v2.1 Bundle&quot;: put components in a container.</li>
+<li>NXDB <code>compose</code>: build the context for one question from routed partitions.</li>
+</ul>
+<h3 id="36-lineage-loses-the-difference">3.6 Lineage loses the difference</h3>
+<p>Grow records relation <code>merge</code>. A grown 603B model and an averaged 7B model look the same in the production record,
+the licence page and the provenance view. Distillation (<code>distilled</code>) exists in the modification record but no build
+path writes it; teacher harvest and connector training record <code>adapter</code> / <code>extracted</code>.</p>
+<h3 id="37-merge-also-names-unrelated-things">3.7 &quot;Merge&quot; also names unrelated things</h3>
+<p><code>/v1/nexus/models/merge-delta</code> (write a carved model's changes back), <code>NativeWork::LoraMerge</code> (bake an adapter),
+answer merging in sliced retrieval (&quot;splits the slices and merges the answers&quot;). These are fine as plain English but
+should not be listed as model-merge methods.</p>
+<h2 id="4-options-considered">4. Options considered</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Idea</th>
+<th>Speed (find + run)</th>
+<th>Accuracy (name tells the truth)</th>
+<th>Usage (migration cost, clicks)</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Keep every name</td>
+<td>Document only</td>
+<td>Same as today</td>
+<td>Poor: 3.1 to 3.6 stay</td>
+<td>Zero</td>
+<td>Rejected: the owner asked for clarity before the database LLM adds a third meaning</td>
+</tr>
+<tr>
+<td>B. One verb &quot;Train from existing models&quot; for everything</td>
+<td>Merge, fuse, grow all become modes of &quot;train&quot;</td>
+<td>Fast to find (one place)</td>
+<td><strong>Poor</strong>: a merged or grown model is not trained, and the project's honesty rule (<code>model-growth.md</code>: &quot;always say grown capacity is untrained&quot;) would be broken on the label</td>
+<td>Big rename</td>
+<td>Rejected as a per-feature label; <strong>kept as the umbrella heading</strong></td>
+</tr>
+<tr>
+<td>C. Research-aligned verbs, two lanes (recommended)</td>
+<td>Umbrella &quot;Build and train from existing models&quot;, lane <strong>Build</strong> (merge, grow, bundle, bake, carve) and lane <strong>Train</strong> (train, distil, fuse, heal, self-train); old names stay as aliases</td>
+<td>Fast: the lane answers &quot;instant or needs data&quot; before the click; one Merge step instead of three</td>
+<td>Good: each verb matches the literature and the lineage record</td>
+<td>Moderate, spread over rows; aliases keep scripts and saved jobs working</td>
+<td><strong>Recommended</strong></td>
+</tr>
+<tr>
+<td>D. New coined brand words (e.g. &quot;forge&quot;, &quot;splice&quot;)</td>
+<td>Fresh words with no baggage</td>
+<td>Slow: nobody knows them</td>
+<td>Neutral</td>
+<td>Big</td>
+<td>Rejected: adds words instead of removing confusion</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-recommended-names">5. Recommended names</h2>
+<h3 id="51-umbrella">5.1 Umbrella</h3>
+<p><strong>&quot;Build and train from existing models&quot;</strong>: the Workshop section heading, the docs section and the database-LLM plan
+heading. Short form in menus: <strong>&quot;From existing models&quot;</strong>. This carries the owner's idea (everything reuses what other
+models learned) without claiming that a build step trains.</p>
+<h3 id="52-the-verbs">5.2 The verbs</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Canonical verb</th>
+<th>Lane</th>
+<th>Meaning (one line a person sees)</th>
+<th>Absorbs today's</th>
+<th>Lineage relation (NEXUS)</th>
+<th>HF <code>base_model_relation</code> on export</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Merge</strong></td>
+<td>Build</td>
+<td>Blend 2..8 versions of the <strong>same</strong> model into one of the same size. Methods: linear, SLERP (2 only), TIES, DARE, Fisher. &quot;Streamed&quot; when the models do not fit in memory</td>
+<td>Merge, Fuse (today's), Slice fuse, State merge</td>
+<td><code>merge</code></td>
+<td><code>merge</code></td>
+</tr>
+<tr>
+<td><strong>Grow</strong></td>
+<td>Build</td>
+<td>Make a <strong>bigger</strong> model of the same family by copying parts: Stack (depth), Widen (FFN), Experts (MoE up-cycling). New room is untrained until healed</td>
+<td>Grow (Workshop / CLI / <code>jobs/grow</code>, determined-size, distributed grow)</td>
+<td><code>grow</code> (new)</td>
+<td><code>merge</code></td>
+</tr>
+<tr>
+<td><strong>Bundle</strong></td>
+<td>Build</td>
+<td>Keep <strong>different</strong> models (any family, format or modality) side by side in one <code>.nxm</code>, weights unchanged, with routing. This is the polyglot / heterogeneous model</td>
+<td>Compose .nxm v2.1, <code>composite-*</code></td>
+<td><code>bundled</code> (new, per component)</td>
+<td>none (components keep their own)</td>
+</tr>
+<tr>
+<td><strong>Bake</strong></td>
+<td>Build</td>
+<td>Put a trained adapter into the base permanently</td>
+<td>LoRA merge, adapter merge</td>
+<td><code>merge</code> (as today)</td>
+<td><code>merge</code></td>
+</tr>
+<tr>
+<td><strong>Carve</strong> / <strong>Fold back</strong></td>
+<td>Build</td>
+<td>Cut a smaller model out of a parent / write its changes back</td>
+<td>carve, merge-delta</td>
+<td><code>extracted</code> / <code>merge</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><strong>Train</strong></td>
+<td>Train</td>
+<td>Learn from your examples (LoRA, fine-tune, passive, network)</td>
+<td>Train LoRA, fine-tune, passive, network training</td>
+<td><code>adapter</code> / <code>finetune</code> (as today)</td>
+<td>same</td>
+</tr>
+<tr>
+<td><strong>Combine updates</strong></td>
+<td>Train</td>
+<td>Robustly average signed <code>.nxu</code> updates from several people (federated averaging)</td>
+<td>Aggregate</td>
+<td><code>adapter</code></td>
+<td><code>adapter</code></td>
+</tr>
+<tr>
+<td><strong>Distil</strong></td>
+<td>Train</td>
+<td>A teacher model's verified answers train a student</td>
+<td>teacher harvest (CAP-535), future distillation jobs</td>
+<td><code>distilled</code></td>
+<td><code>finetune</code></td>
+</tr>
+<tr>
+<td><strong>Fuse</strong> (new meaning, after the transition in section 6)</td>
+<td>Train</td>
+<td>Teach one model what several <strong>different</strong> models know: multi-teacher distillation (FuseLLM style) or trained bridges between families (connectors, SSM + attention grafts, LLM to diffusion)</td>
+<td>connector training, assimilation grafting, the old track-2 &quot;Tier 3 fuse&quot;</td>
+<td><code>fused</code> (new)</td>
+<td><code>finetune</code></td>
+</tr>
+<tr>
+<td><strong>Heal</strong></td>
+<td>Train</td>
+<td>Short training right after a Merge or Grow so the new parts work (router, stacked layers)</td>
+<td>nothing yet (the track-2 spec called it <code>calibrate</code>)</td>
+<td><code>finetune</code></td>
+<td><code>finetune</code></td>
+</tr>
+<tr>
+<td><strong>Self-train</strong></td>
+<td>Train</td>
+<td>The model trains itself on verified data and may grow or prune its own cells</td>
+<td>fourth-mode growth plane (<code>/v1/nexus/growth/*</code>)</td>
+<td><code>self-trained</code> (new)</td>
+<td><code>finetune</code></td>
+</tr>
+<tr>
+<td><strong>Teach</strong> / <strong>Forget</strong></td>
+<td>Database</td>
+<td>Add or remove knowledge in a database store, instantly and exactly; no weights change</td>
+<td>catdb / NXDB teach, forget</td>
+<td>store edit log (as today)</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rules that keep the scheme stable:</p>
+<ol>
+<li><strong>Build verbs never say &quot;train&quot;; train verbs never run without data or a teacher.</strong> A screen that runs a build
+offers &quot;Heal next&quot; instead of implying the result is trained.</li>
+<li><strong>Same shape -&gt; Merge. Same family, bigger -&gt; Grow. Different families, unchanged -&gt; Bundle. Different families,
+learned into one -&gt; Fuse.</strong> This is the homogeneous / heterogeneous split the owner asked for, in four words.</li>
+<li><strong>&quot;Teach&quot; belongs to databases</strong> (knowledge written to a store). Weight learning is &quot;Train&quot;. The Train LoRA card
+subtitle changes from &quot;Teach a .nexus model&quot; to &quot;Train a .nexus model&quot;.</li>
+<li><strong>&quot;Compose&quot; belongs to NXDB context building</strong>; the container operation is &quot;Bundle&quot;.</li>
+<li><strong>&quot;Grow&quot; alone is the build step.</strong> The self-training loop is &quot;Self-train&quot;; when it adds cells, its report says
+&quot;grew N cells&quot;, which stays true because growth is one step inside it.</li>
+<li><strong>Every result says its lane</strong> in the job report and lineage (<code>lane: build | train</code>), and every build that adds
+capacity says <code>untrained_capacity: true</code> until a Heal or Train run on it passes its gate.</li>
+</ol>
+<h3 id="53-why-fuse-is-moved-rather-than-dropped">5.3 Why &quot;Fuse&quot; is moved rather than dropped</h3>
+<p>Dropping &quot;fuse&quot; removes the confusion fastest, but the owner's database LLM needs a word for &quot;combine different model
+families by learning&quot;, and both the literature and NEXUS's own track-2 spec already use &quot;fuse&quot; for exactly that. Re-using
+it with a transition period (section 6) costs one release of aliases; inventing a new word costs a new term every
+person has to learn. Judged on the triangle: accuracy (matches the literature), speed (people who read papers find it),
+usage (no new term). The one risk, an old script calling the old <code>jobs/fuse</code> and getting the new meaning, is removed by
+never re-using the old identifiers: <code>jobs/fuse</code> stays a permanent alias of Merge, and the new operation gets its own route
+id (<code>jobs/fusion</code>).</p>
+<h2 id="6-migration-rules-when-any-mbt-row-is-built">6. Migration rules (when any <code>MBT</code> row is built)</h2>
+<ul>
+<li><strong>Aliases forever for machine names, one release for screen labels.</strong> Routes, CLI subcommands, JSON fields, job
+kinds and <code>NativeWork</code> variants keep their old names as accepted aliases with no end date; reports add the canonical
+name next to the old one (<code>&quot;kind&quot;: &quot;fuse&quot;, &quot;canonical&quot;: &quot;merge&quot;</code>). Screen labels switch at once with a one-release
+hint (&quot;Merge (was Fuse)&quot;).</li>
+<li><strong>Never give an old identifier a new meaning.</strong> <code>jobs/fuse</code>, <code>slice-fuse</code>, <code>NativeWork::Fuse</code> mean Merge forever.</li>
+<li><strong>Lineage: add, never rewrite.</strong> New relations (<code>grow</code>, <code>fused</code>, <code>bundled</code>, <code>self-trained</code>) are added; old records
+stay as written (append-only provenance, NIST AU-9 / AU-10). Readers map old <code>merge</code> records that came from a grow
+job (job kind <code>grow</code> is in the record) to <code>grow</code> for display only.</li>
+<li><strong>Export stays HF-compatible.</strong> Model cards written by NEXUS keep <code>base_model_relation</code> in the four HF values; the NEXUS
+relation goes in a NEXUS field.</li>
+<li><strong>Security does not change with a name.</strong> Every alias goes through the same validation, caps, growth limits, kinship
+check, licence inheritance (D31) and management-token gate as the canonical route; the rename rows add tests that the
+alias and the canonical route refuse the same hostile inputs (CWE-20, CWE-306).</li>
+<li><strong>Docs first.</strong> Each row updates the feature page, command page, <code>docs/CHANGELOG.md</code> and this page's row status.</li>
+</ul>
+<h2 id="7-database-llm-nxdb-what-it-needs-for-each-verb">7. Database LLM (NXDB): what it needs for each verb</h2>
+<p>The database LLM keeps knowledge and weights in partitions. Each verb above has a natural database form, which is why
+the owner's &quot;database models that can quickly be trained from existing models&quot; works: most of it is a <strong>build</strong>, so it is
+fast, and the training parts can run per partition.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Verb</th>
+<th>Database form</th>
+<th>Why it is fast</th>
+<th>Status in the NXDB plan (<code>nexus-database</code> <code>docs/roadmap/NXDB-ARCHITECTURE-PLAN.md</code>, read 2026-12-13)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Import / Convert</td>
+<td>An existing model's weights become partitions (<code>nxdb gguf import</code>, TwIL-8B <code>.dbrt</code>)</td>
+<td>Copy plus checksum</td>
+<td>Built for GGUF import and TwIL</td>
+</tr>
+<tr>
+<td>Merge</td>
+<td>A merged layer is written as a new partition generation; parents stay as older generations, so undo is free</td>
+<td>Per-partition, only changed partitions are rewritten</td>
+<td><strong>Not in the plan</strong></td>
+</tr>
+<tr>
+<td>Grow (Experts)</td>
+<td>Each source model's FFN becomes an <strong>expert partition</strong>; the router reads only top-k experts per token, so a grown model costs disk, not RAM</td>
+<td>Reuses NXDB-11 MoE placement</td>
+<td>Placement (NXDB-11) only; <strong>building experts from several models is not in the plan</strong></td>
+</tr>
+<tr>
+<td>Bundle</td>
+<td>Different model families as sibling partition groups with a routing table: the polyglot <code>.nxm</code> idea inside a store</td>
+<td>No weights change</td>
+<td><strong>Not in the plan</strong> (NXDB-10 chose its own partition format instead of <code>.nxm</code>; no row for bundling families)</td>
+</tr>
+<tr>
+<td>Fuse</td>
+<td>A trained bridge partition (connector) between two families' partition groups</td>
+<td>Only the small bridge trains</td>
+<td><strong>Not in the plan</strong></td>
+</tr>
+<tr>
+<td>Distil / Teach</td>
+<td>A teacher's verified answers are written as knowledge partitions (teach) or train a student partition</td>
+<td>Teach is instant and exact (NXDB-35)</td>
+<td>Teach / forget built (NXDB-35/37); distil not in the plan</td>
+</tr>
+<tr>
+<td>Heal / Train</td>
+<td>Train only the partitions a build touched (router, new experts)</td>
+<td>Bounded by the touched partitions</td>
+<td>Consolidation loop NXDB-30 (episodic, not weights); <strong>no weight-training row</strong></td>
+</tr>
+<tr>
+<td>Self-train</td>
+<td>Consolidation loop plus wear budget</td>
+<td>Writes bounded by NXDB-25</td>
+<td>NXDB-30, not started</td>
+</tr>
+</tbody>
+</table></div>
+<p>Families the owner listed and the plan's family table (section 2.5) as read on 2026-12-13: dense, MoE, Mamba / SSM,
+ternary, ONNX, graph, diffusion (image), audio, embeddings, decision models and agentic are there. <strong>Vision-language
+models, video generation and tool-capable models as a family are not named</strong>, and the plan never mentions merge, fuse,
+grow, bundling, <code>.nxm</code> composites / polyglot, or the dynamic sliced full-audit sweep as model-building inputs. These gaps
+are passed to the thread &quot;Design the new database LLM architecture&quot;, which owns that plan; rows <code>MBT-12</code>..<code>MBT-14</code> below
+hold them for nexus-engine until that thread takes them.</p>
+<p><strong>Update 2026-12-13 07:12Z.</strong> That thread reports a new section 2.10 in the NXDB plan with rows under today's words:
+<code>NXDB-47</code> &quot;merge, fuse and grow with the store&quot; (lineage records; grown or merged models kept by reference so unchanged
+tensors are shared by partition root and only new parts are written), <code>NXDB-48</code> &quot;self-training and self-growth&quot; under
+both growth caps, and <code>NXDB-49</code> &quot;train from existing models&quot; (working name: pick or merge per-category experts and
+adapters from existing models, keep a teacher's checked answers as store pages, then one short training round). Mapped
+to this page's names: <code>NXDB-47</code> = <strong>Merge / Grow / Bundle with the store</strong>, <code>NXDB-48</code> = <strong>Self-train</strong>, <code>NXDB-49</code> =
+<strong>Build and train from existing models</strong> (its last step is <strong>Heal</strong>, its teacher step is <strong>Distil</strong> + <strong>Teach</strong>). The
+table above is as read at <code>cd4f4f7</code>, before those rows.</p>
+<h2 id="8-rows">8. Rows</h2>
+<p>All rows are <strong>not started</strong> unless a status says otherwise. Each rename row is gated on the migration rules in
+section 6 and on the alias tests passing.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Item</th>
+<th>Status</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MBT-0</td>
+<td>This plan: inventory, overlaps, recommended names, migration rules, NXDB needs</td>
+<td><strong>done 2026-12-13</strong></td>
+<td>This page on main</td>
+</tr>
+<tr>
+<td>MBT-1</td>
+<td>Workshop: one <strong>Merge</strong> step (2..8 models, method list incl. streamed for big models) replacing the separate Merge and Fuse steps; &quot;Big models&quot; keeps slicing and links to streamed Merge; label hint &quot;Merge (was Fuse)&quot; for one release</td>
+<td>done 2026-12-16 (<code>ModelWorkshop.tsx</code> unified Merge step + Big models link)</td>
+<td>Click-through: same jobs submitted as before; old saved Fuse settings open in Merge</td>
+</tr>
+<tr>
+<td>MBT-2</td>
+<td>Workshop grouping: section heading &quot;Build and train from existing models&quot;, two lanes Build (Merge, Grow, Bundle) and Train (Train, Combine updates, Passive), Heal shown as the next step after a build</td>
+<td>done 2026-12-16 (<code>ModelWorkshop.tsx</code> heading, Build/Train lanes, Heal next-step hint)</td>
+<td>Click-through; every step reachable in at most the same clicks as today</td>
+</tr>
+<tr>
+<td>MBT-3</td>
+<td>Canonical route and CLI aliases: <code>jobs/merge</code> accepts 2..8 models; <code>jobs/fuse</code> and <code>slice-fuse</code> stay permanent aliases; reports carry <code>canonical</code>; <code>nexus-ollama slice-merge</code> alias for <code>slice-fuse</code></td>
+<td>done 2026-12-16 (<code>/v1/nexus/jobs/merge</code>, <code>/v1/nexus/jobs/fuse</code>, <code>/v1/nexus/tasks/slice-merge</code> alias in <code>server.rs</code>)</td>
+<td>Alias and canonical routes return identical results and identical refusals (hostile-input test, CWE-20 / CWE-306)</td>
+</tr>
+<tr>
+<td>MBT-4</td>
+<td>Lineage: add relations <code>grow</code>, <code>fused</code>, <code>bundled</code>, <code>self-trained</code>; Grow writes <code>grow</code> instead of <code>merge</code>; add <code>lane</code> and <code>untrained_capacity</code> to job reports; HF export keeps the four HF values</td>
+<td>done 2026-12-16 (<code>NativeWork::Grow =&gt; &quot;grow&quot;</code> in <code>native_work.rs</code>; <code>hf_export_relation</code> in <code>production.rs</code>)</td>
+<td>Unit tests on <code>native_work.rs</code> relation mapping; old records read unchanged</td>
+</tr>
+<tr>
+<td>MBT-5</td>
+<td>Train LoRA card subtitle &quot;Teach&quot; -&gt; &quot;Train&quot;; Compose card -&gt; &quot;Bundle .nxm&quot; (CLI <code>composite-*</code> unchanged)</td>
+<td>done 2026-12-16 (<code>ModelWorkshop.tsx</code> card title/tab/subtitle updated)</td>
+<td>UI string test</td>
+</tr>
+<tr>
+<td>MBT-6</td>
+<td>Fourth-mode growth plane named &quot;Self-train&quot; in docs and UI; <code>/v1/nexus/self-train/*</code> aliases for <code>/v1/nexus/growth/*</code> (old routes kept)</td>
+<td>done 2026-12-16 (<code>/v1/nexus/self-train/*</code> aliases and management guards in <code>server.rs</code>)</td>
+<td>Alias tests; docs updated</td>
+</tr>
+<tr>
+<td>MBT-7</td>
+<td><strong>Heal</strong> job: short LoRA or router training run right after a Grow or Merge, on a small set, with a before / after LiveCodeBench-style score (owner's main test method, 2026-12-12)</td>
+<td>done 2026-12-16 (<code>run_heal_job</code> in <code>crates/nexus-runtime/src/heal_distil.rs</code>; <code>mbt7_heal_job_improves_grown_model_score_and_verifies_nxu</code> passed)</td>
+<td>Measured: healed grown model scores above the unhealed one on the same set</td>
+</tr>
+<tr>
+<td>MBT-8</td>
+<td><strong>Distil</strong> job: teacher answers (CAP-535 harvest path) train a student adapter for any loaded native model, lineage <code>distilled</code></td>
+<td>done 2026-12-16 (<code>run_distil_job</code> in <code>crates/nexus-runtime/src/heal_distil.rs</code>; <code>mbt8_distil_job_improves_heldout_score_with_distilled_lineage</code> passed)</td>
+<td>Measured score gain on a held-out set</td>
+</tr>
+<tr>
+<td>MBT-9</td>
+<td><strong>Fuse</strong> (new meaning) design: multi-teacher distillation across different families (FuseLLM style) and trained bridges (connectors) in one job kind <code>jobs/fusion</code>; study first, build only with a measured gain (accuracy counts, owner rule 2026-12-13)</td>
+<td>not started (study)</td>
+<td>Study page with a measured result on two different-family teachers</td>
+</tr>
+<tr>
+<td>MBT-10</td>
+<td>Docs: <code>model-growth.md</code>, <code>native-production-backends.md</code> section 4a, <code>big-model-slicing.md</code>, <code>docs/commands/grow.md</code> point to this page and use the canonical verbs with old names in brackets</td>
+<td>done 2026-12-16</td>
+<td>Docs review</td>
+</tr>
+<tr>
+<td>MBT-11</td>
+<td>Glossary page <code>docs/features/building-from-existing-models.md</code>: one page that explains every verb with the lane table, for people and for the <code>nexus</code> CLI agent's help</td>
+<td>done 2026-12-16 (<a href="../features/building-from-existing-models.html"><code>docs/features/building-from-existing-models.md</code></a>)</td>
+<td>Linked from docs README and the Workshop help</td>
+</tr>
+<tr>
+<td>MBT-12</td>
+<td>NXDB: Merge, Grow (experts from several models) and Bundle as partition-generation operations</td>
+<td><strong>owned by nexus-database NXDB-47 / NXDB-49</strong> (renamed to these verbs 2026-12-13 07:13Z)</td>
+<td>Built and measured there</td>
+</tr>
+<tr>
+<td>MBT-13</td>
+<td>NXDB family table: vision-language, video / image generation and tool-capable models</td>
+<td><strong>owned by NXDB-41 (video and image generation), NXDB-42 (vision-language), NXDB-43 (tool-capable)</strong> (2026-12-13)</td>
+<td>Built and measured there</td>
+</tr>
+<tr>
+<td>MBT-14</td>
+<td>NXDB: heterogeneous / polyglot bundles and sliced full-audit sweeps over bundled families</td>
+<td><strong>owned by NXDB-44 (declared polyglot .nxm / .nexus), NXDB-45 (homogeneous and heterogeneous Bundle stores), NXDB-46 (sliced full-audit sweeps, each slice to its family executor)</strong>; NXDB-48 = Self-train (2026-12-13)</td>
+<td>Built and measured there</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-how-it-is-secure">9. How it is secure</h2>
+<p>This page changes no code. The rules that keep any later rename safe are in section 6: aliases share one validated code
+path (no second, weaker route; CWE-20, NIST SI-10), management routes keep the token and cross-origin checks (CWE-306,
+CWE-352), provenance stays append-only (NIST AU-9, AU-10), and licence inheritance (D31: a grown or merged model carries
+the licence of every source) applies to every verb, including the new Fuse and Distil, so a restrictive teacher or donor
+is never laundered through a new name (CWE-863, NIST AC-3). A name that says &quot;trained&quot; when nothing was trained is an
+integrity problem for the person relying on it (CWE-345 spirit: the report must carry measured truth), which is why rule
+5.2 (1) and <code>untrained_capacity</code> exist.</p>
+<h2 id="10-sources">10. Sources</h2>
+<ul>
+<li>Wan et al., <em>Knowledge Fusion of Large Language Models</em> (FuseLLM), ICLR 2024: <a href="https://arxiv.org/abs/2401.10491" rel="noopener noreferrer" class="ext">https://arxiv.org/abs/2401.10491</a></li>
+<li>FuseChat: <a href="https://arxiv.org/abs/2402.16107" rel="noopener noreferrer" class="ext">https://arxiv.org/abs/2402.16107</a>; ProFuser: <a href="https://arxiv.org/abs/2408.04998" rel="noopener noreferrer" class="ext">https://arxiv.org/abs/2408.04998</a></li>
+<li>Du et al., <em>Stacking Your Transformers: A Closer Look at Model Growth for Efficient LLM Pre-Training</em>, NeurIPS 2024:
+<a href="https://arxiv.org/abs/2405.15319" rel="noopener noreferrer" class="ext">https://arxiv.org/abs/2405.15319</a></li>
+<li>Methods already cited in the code: SOLAR depth up-scaling (Kim et al. 2023), Net2Net (Chen et al. 2016), Sparse
+Upcycling (Komatsuzaki et al. 2023), TIES, DARE, SLERP (mergekit definitions).</li>
+<li>NEXUS sources read: <code>crates/nexus-runtime/src/{merge_native,fuse_native,grow_native,grow_nxm,native_work,xiv_growth, fourth_mode_growth,fourth_mode_assimilation,modification_record}.rs</code>, <code>crates/nexus-ollama/src/big_model.rs</code>,
+<code>claude-ui/src/views/ModelWorkshop.tsx</code>, <code>docs/features/{model-growth,native-production-backends,big-model-slicing}.md</code>,
+<code>docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md</code> section 7, nexus-database
+<code>docs/roadmap/NXDB-ARCHITECTURE-PLAN.md</code>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md"><code>docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/multi-device-compute-plan.html"><span>Previous</span>Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a><a class="pager-next" href="../../reference/roadmap/native-format-loading-plan.html"><span>Next</span>Native loading of other model formats</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-inventory-every-make-a-model-from-other-models-feature-in-nexus-today">1. Inventory: every "make a model from other models" feature in NEXUS today</a></li><li class="toc-l2"><a href="#2-how-each-family-works-and-in-what-sense-it-is-training-from-existing-models">2. How each family works, and in what sense it is "training from existing models"</a></li><li class="toc-l2"><a href="#3-where-the-current-names-overlap-or-confuse">3. Where the current names overlap or confuse</a></li><li class="toc-l3"><a href="#31-four-names-for-one-operation">3.1 Four names for one operation</a></li><li class="toc-l3"><a href="#32-fuse-means-the-opposite-in-the-research-literature-and-in-nexuss-own-earlier-spec">3.2 "Fuse" means the opposite in the research literature and in NEXUS's own earlier spec</a></li><li class="toc-l3"><a href="#33-grow-means-two-different-things">3.3 "Grow" means two different things</a></li><li class="toc-l3"><a href="#34-teach-means-two-different-things">3.4 "Teach" means two different things</a></li><li class="toc-l3"><a href="#35-compose-means-two-different-things">3.5 "Compose" means two different things</a></li><li class="toc-l3"><a href="#36-lineage-loses-the-difference">3.6 Lineage loses the difference</a></li><li class="toc-l3"><a href="#37-merge-also-names-unrelated-things">3.7 "Merge" also names unrelated things</a></li><li class="toc-l2"><a href="#4-options-considered">4. Options considered</a></li><li class="toc-l2"><a href="#5-recommended-names">5. Recommended names</a></li><li class="toc-l3"><a href="#51-umbrella">5.1 Umbrella</a></li><li class="toc-l3"><a href="#52-the-verbs">5.2 The verbs</a></li><li class="toc-l3"><a href="#53-why-fuse-is-moved-rather-than-dropped">5.3 Why "Fuse" is moved rather than dropped</a></li><li class="toc-l2"><a href="#6-migration-rules-when-any-mbt-row-is-built">6. Migration rules (when any MBT row is built)</a></li><li class="toc-l2"><a href="#7-database-llm-nxdb-what-it-needs-for-each-verb">7. Database LLM (NXDB): what it needs for each verb</a></li><li class="toc-l2"><a href="#8-rows">8. Rows</a></li><li class="toc-l2"><a href="#9-how-it-is-secure">9. How it is secure</a></li><li class="toc-l2"><a href="#10-sources">10. Sources</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

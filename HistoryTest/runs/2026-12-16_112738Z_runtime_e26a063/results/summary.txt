@@ -1,0 +1,11 @@
+id: 2026-12-16_112738Z_runtime_e26a063
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.2
+commit: e26a06393e9dae5e555ccfe95fbb46024791f77d
+machine: other

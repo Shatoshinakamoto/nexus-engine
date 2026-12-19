@@ -96,29 +96,49 @@ pub async fn handle(sl: &mut SiteLearner, o: &McpOptions, msg: &Value) -> Option
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let args = params.get("arguments").cloned().unwrap_or(json!({}));
             let Some(args) = args.as_object() else {
-                return Some(reply(&id, tool_text("arguments must be an object".into(), true)));
+                return Some(reply(
+                    &id,
+                    tool_text("arguments must be an object".into(), true),
+                ));
             };
             match name {
                 "site_status" => reply(&id, status(sl, args.get("url").and_then(Value::as_str))),
                 // SECURITY: not offered without --allow-learn; refused the same way if called anyway (AC-6).
                 "learn_site" if o.allow_learn => {
-                    let extra = args.keys().any(|k| !matches!(k.as_str(), "url" | "catdb" | "category"));
+                    let extra = args
+                        .keys()
+                        .any(|k| !matches!(k.as_str(), "url" | "catdb" | "category"));
                     let url = args.get("url").and_then(Value::as_str).unwrap_or("");
-                    let catdb = args.get("catdb").and_then(Value::as_str).map(str::to_string).or_else(|| o.default_catdb.clone());
+                    let catdb = args
+                        .get("catdb")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                        .or_else(|| o.default_catdb.clone());
                     match (extra, catdb) {
                         (true, _) => reply(&id, tool_text("unknown argument".into(), true)),
-                        (_, None) => reply(&id, tool_text("name a catdb database (catdb)".into(), true)),
+                        (_, None) => {
+                            reply(&id, tool_text("name a catdb database (catdb)".into(), true))
+                        }
                         (false, Some(catdb)) => {
                             let req = LearnRequest {
                                 url: url.to_string(),
                                 // SECURITY: the requester is the owner's label, never the model's (CWE-639).
                                 requested_by: o.requester.clone(),
                                 catdb,
-                                category: args.get("category").and_then(Value::as_str).map(str::to_string),
+                                category: args
+                                    .get("category")
+                                    .and_then(Value::as_str)
+                                    .map(str::to_string),
                                 ..Default::default()
                             };
                             match sl.request(&req).await {
-                                Ok(out) => reply(&id, tool_text(serde_json::to_string(&out).unwrap_or_default(), false)),
+                                Ok(out) => reply(
+                                    &id,
+                                    tool_text(
+                                        serde_json::to_string(&out).unwrap_or_default(),
+                                        false,
+                                    ),
+                                ),
                                 Err(e) => reply(&id, tool_text(format!("refused: {}", e.0), true)),
                             }
                         }
@@ -127,7 +147,9 @@ pub async fn handle(sl: &mut SiteLearner, o: &McpOptions, msg: &Value) -> Option
                 _ => reply(&id, tool_text("unknown tool".into(), true)),
             }
         }
-        _ => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": "method not found"}}),
+        _ => {
+            json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": "method not found"}})
+        }
     })
 }
 
@@ -146,15 +168,24 @@ fn status(sl: &SiteLearner, url: Option<&str>) -> Value {
             if let Some(r) = &l.refused {
                 return tool_text(json!({"url": l.url, "refused": r}).to_string(), false);
             }
-            let known = l.scope.as_ref().and_then(|k| sl.ledger().site_id(k).ok().flatten()).and_then(|id| sl.ledger().site(id).ok());
+            let known = l
+                .scope
+                .as_ref()
+                .and_then(|k| sl.ledger().site_id(k).ok().flatten())
+                .and_then(|id| sl.ledger().site(id).ok());
             let v = match known {
                 Some(s) => json!({"url": l.url, "learned": s.status == "idle", "site": row(&s)}),
-                None => json!({"url": l.url, "learned": false, "scope": l.scope, "category": l.category}),
+                None => {
+                    json!({"url": l.url, "learned": false, "scope": l.scope, "category": l.category})
+                }
             };
             tool_text(v.to_string(), false)
         }
         None => match sl.ledger().sites() {
-            Ok(sites) => tool_text(json!({"sites": sites.iter().take(50).map(row).collect::<Vec<_>>()}).to_string(), false),
+            Ok(sites) => tool_text(
+                json!({"sites": sites.iter().take(50).map(row).collect::<Vec<_>>()}).to_string(),
+                false,
+            ),
             Err(e) => tool_text(format!("error: {}", e.0), true),
         },
     }
@@ -166,7 +197,10 @@ mod tests {
     use crate::config::SiteLearnConfig;
 
     fn learner(dir: &std::path::Path) -> SiteLearner {
-        let cfg = SiteLearnConfig { enabled: true, ..Default::default() };
+        let cfg = SiteLearnConfig {
+            enabled: true,
+            ..Default::default()
+        };
         SiteLearner::open(cfg, dir).unwrap()
     }
 
@@ -176,37 +210,98 @@ mod tests {
 
     #[tokio::test]
     async fn learn_tool_is_off_by_default_and_validates() {
-        let dir = std::env::temp_dir().join(format!("sitelearn-mcp-{}-{}", std::process::id(), crate::now_ms()));
+        let dir = std::env::temp_dir().join(format!(
+            "sitelearn-mcp-{}-{}",
+            std::process::id(),
+            crate::now_ms()
+        ));
         std::fs::create_dir_all(&dir).unwrap();
         let mut sl = learner(&dir);
-        let off = McpOptions { allow_learn: false, requester: "agent".into(), default_catdb: Some("kb".into()) };
-        let l = handle(&mut sl, &off, &json!({"jsonrpc":"2.0","id":1,"method":"tools/list"})).await.unwrap();
-        let names: Vec<_> = l["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
+        let off = McpOptions {
+            allow_learn: false,
+            requester: "agent".into(),
+            default_catdb: Some("kb".into()),
+        };
+        let l = handle(
+            &mut sl,
+            &off,
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}),
+        )
+        .await
+        .unwrap();
+        let names: Vec<_> = l["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap().to_string())
+            .collect();
         assert_eq!(names, vec!["site_status"]);
-        let r = handle(&mut sl, &off, &call("learn_site", json!({"url": "https://example.org/"}))).await.unwrap();
+        let r = handle(
+            &mut sl,
+            &off,
+            &call("learn_site", json!({"url": "https://example.org/"})),
+        )
+        .await
+        .unwrap();
         assert_eq!(r["result"]["isError"], true);
         assert!(sl.ledger().sites().unwrap().is_empty());
 
-        let on = McpOptions { allow_learn: true, ..off };
+        let on = McpOptions {
+            allow_learn: true,
+            ..off
+        };
         // SSRF and unknown-argument refusals; the model cannot set the requester.
         for (args, want) in [
             (json!({"url": "https://10.0.0.1/"}), "refused"),
             (json!({"url": "https://localhost/"}), "refused"),
-            (json!({"url": "https://example.org/", "requested_by": "victim"}), "unknown argument"),
+            (
+                json!({"url": "https://example.org/", "requested_by": "victim"}),
+                "unknown argument",
+            ),
             (json!({"url": "file:///etc/passwd"}), "refused"),
         ] {
-            let r = handle(&mut sl, &on, &call("learn_site", args.clone())).await.unwrap();
+            let r = handle(&mut sl, &on, &call("learn_site", args.clone()))
+                .await
+                .unwrap();
             assert_eq!(r["result"]["isError"], true, "{args}");
-            assert!(r["result"]["content"][0]["text"].as_str().unwrap().starts_with(want), "{r}");
+            assert!(
+                r["result"]["content"][0]["text"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with(want),
+                "{r}"
+            );
         }
         assert!(sl.ledger().sites().unwrap().is_empty());
         // Notifications get no answer; unknown methods an error.
-        assert!(handle(&mut sl, &on, &json!({"jsonrpc":"2.0","method":"notifications/initialized"})).await.is_none());
-        let r = handle(&mut sl, &on, &json!({"jsonrpc":"2.0","id":2,"method":"resources/list"})).await.unwrap();
+        assert!(handle(
+            &mut sl,
+            &on,
+            &json!({"jsonrpc":"2.0","method":"notifications/initialized"})
+        )
+        .await
+        .is_none());
+        let r = handle(
+            &mut sl,
+            &on,
+            &json!({"jsonrpc":"2.0","id":2,"method":"resources/list"}),
+        )
+        .await
+        .unwrap();
         assert_eq!(r["error"]["code"], -32601);
         // Status of an unknown, allowed link: not learned, nothing fetched.
-        let r = handle(&mut sl, &on, &call("site_status", json!({"url": "https://docs.example.org/guide/"}))).await.unwrap();
-        let v: Value = serde_json::from_str(r["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        let r = handle(
+            &mut sl,
+            &on,
+            &call(
+                "site_status",
+                json!({"url": "https://docs.example.org/guide/"}),
+            ),
+        )
+        .await
+        .unwrap();
+        let v: Value =
+            serde_json::from_str(r["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
         assert_eq!(v["learned"], false);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -66,11 +66,12 @@ pub const TEXT_ARCHITECTURES: &[&str] = &[
     "gemma3",
     "mistral3",
     "nomic-bert",
+    "nomic-bert-moe",
     "jina-bert-v2",
 ];
 
 /// Architectures that produce embeddings directly (pooling models).
-pub const EMBEDDING_ARCHITECTURES: &[&str] = &["nomic-bert", "jina-bert-v2"];
+pub const EMBEDDING_ARCHITECTURES: &[&str] = &["nomic-bert", "nomic-bert-moe", "jina-bert-v2"];
 
 // =============================================================================
 // 1. Declared features and the conformance matrix (BR-17, BR-18, BR-36)

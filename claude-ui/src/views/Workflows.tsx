@@ -26,6 +26,7 @@ import { newId, toast, useAsync } from "../lib/store";
 import { redact } from "../shared/redact";
 import type { Bridge } from "../bridge/types";
 import { ToolResultCard } from "../components/ToolCards";
+import { LoopEnginePanel } from "../components/LoopEnginePanel";
 import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
 import { desktopRecording, macroGraph, parseMacro, pinnableFromCard, runMacro, sealMacro, type Json, type Macro, type MacroStepRun } from "../shared/macros";
 import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
@@ -105,6 +106,8 @@ interface WorkflowsVault {
   missions?: Mission[];
   /** Sealed nxmacro/1 JSON texts (CAP-320); older saves have none. */
   macros?: string[];
+  /** Sandboxed mission runs toggle (PRC-67); older saves default to false. */
+  sandboxedRuns?: boolean;
 }
 
 const TEMPLATES: { name: string; description: string; needs?: string; steps: { tool_name: string; args: Record<string, unknown> }[] }[] = [
@@ -338,9 +341,10 @@ export async function executeWorkflow(
   name: string,
   sessionId: string,
   steps: { tool_name: string; args: Record<string, unknown> }[],
+  sandboxed = false,
 ): Promise<{ ok: true; record: RunRecord } | { ok: false; error: string; declined?: boolean }> {
   const started = performance.now();
-  const r = await bridge.proxy.call<WorkflowResponse>("workflowsExecute", { session_id: sessionId, steps });
+  const r = await bridge.proxy.call<WorkflowResponse>("workflowsExecute", { session_id: sessionId, steps, sandboxed });
   if (!r.ok) return { ok: false, error: r.error, declined: r.declined };
   const res = r.data;
   return {
@@ -541,8 +545,9 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
     const wf = store.items.find((w) => w.id === m.workflowId);
     if (!wf) return toast("danger", "The workflow of this mission was deleted");
     setBusy(m.id);
+    const sandboxed = Boolean(store.sandboxedRuns);
     // SECURITY: the run goes through the shell's confirmation like any workflow run (CWE-862).
-    const r = await executeWorkflow(bridge, wf.name, wf.sessionId, wf.steps);
+    const r = await executeWorkflow(bridge, wf.name, wf.sessionId, wf.steps, sandboxed);
     setBusy(null);
     if (!r.ok) {
       if (r.declined) toast("info", "Cancelled", "You declined the confirmation.");
@@ -595,10 +600,20 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
             </div>
           )}
         </Card>
-        <Card title="Sandboxed runs" subtitle="Run a mission's tools in an isolated sandbox instead of on this computer (plan P23)." actions={<Badge tone="neutral">Off</Badge>}>
+        <Card
+          title="Sandboxed runs"
+          subtitle="Run a mission's tools with sandbox confinement (read-only steps only; write/destructive actions blocked)."
+          actions={<Badge tone={store.sandboxedRuns ? "ok" : "neutral"}>{store.sandboxedRuns ? "On" : "Off"}</Badge>}
+        >
           <div className="stack">
-            <Switch label="Run missions in a sandbox" checked={false} disabled onChange={() => undefined} />
-            <Callout tone="info">Off until a sandbox adapter exists. Missions run their tools through the proxy and the MCP gateway, with the same confirmations and policies as any workflow.</Callout>
+            <Switch
+              label="Run missions in a sandbox"
+              checked={Boolean(store.sandboxedRuns)}
+              onChange={(checked) => save({ ...store, sandboxedRuns: checked })}
+            />
+            <Callout tone="info">
+              When enabled, mission workflows run with <code>sandboxed=true</code>: the proxy blocks write and destructive tool steps while keeping standard confirmations and audits.
+            </Callout>
           </div>
         </Card>
       </div>
@@ -778,7 +793,7 @@ function Macros({ store, save }: WorkflowStore) {
 }
 
 export function WorkflowsView() {
-  const [tab, setTab] = useState<"build" | "saved" | "templates" | "missions" | "macros" | "history">("build");
+  const [tab, setTab] = useState<"build" | "saved" | "templates" | "missions" | "macros" | "loop" | "history">("build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
   const { store, save } = useWorkflowStore();
   const open = (wf: SavedWorkflow) => {
@@ -806,6 +821,7 @@ export function WorkflowsView() {
           { value: "templates", label: "Templates", count: TEMPLATES.length },
           { value: "missions", label: "Missions", count: store.missions?.length ?? 0 },
           { value: "macros", label: "Macros", count: store.macros?.length ?? 0 },
+          { value: "loop", label: "Loop Engineering" },
           { value: "history", label: "History", count: store.runs.length },
         ]}
       />
@@ -839,6 +855,7 @@ export function WorkflowsView() {
       ) : null}
       {tab === "missions" ? <Missions store={store} save={save} onRun={() => undefined} /> : null}
       {tab === "macros" ? <Macros store={store} save={save} /> : null}
+      {tab === "loop" ? <LoopEnginePanel /> : null}
       {tab === "history" ? <History store={store} save={save} /> : null}
     </Page>
   );

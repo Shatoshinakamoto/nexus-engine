@@ -28,6 +28,8 @@ pub mod big_model;
 pub mod drive_health;
 pub mod energy;
 pub mod gpu_telemetry;
+pub mod iq_dequant;
+pub mod moe_engram_converter;
 pub mod hot_cache;
 pub mod integrity_watch;
 pub mod paging_guard;
@@ -60,6 +62,7 @@ pub mod gemma3n_audio;
 pub mod licence_pool;
 pub mod lmstudio;
 pub mod nexus_format;
+pub mod nfl_formats;
 pub mod ollama;
 pub mod dbrt;
 pub mod dbrt_moe;
@@ -98,7 +101,7 @@ pub use dbrt::{
     DBRT_NEXUS_KIND,
 };
 pub use direct::{
-    direct_source_files, open_direct, open_gguf_direct, open_ollama_direct, open_safetensors_direct, sniff_direct_source,
+    direct_source_files, open_direct, open_gguf_direct, open_nxdb_parts_direct, open_ollama_direct, open_safetensors_direct, sniff_direct_source,
     DirectLoadOptions, DirectSourceKind,
 };
 pub use error::{Error, Result};

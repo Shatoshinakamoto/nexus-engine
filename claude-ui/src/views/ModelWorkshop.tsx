@@ -478,7 +478,7 @@ function Compose({ models }: { models: LocalModel[] }) {
   };
 
   return (
-    <Card title="Compose .nxm v2.1 Bundle" subtitle="Bundle multi-modal components (backbone + projector / LoRA / tokenizer) with RFC 6962 Merkle roots">
+    <Card title="Bundle .nxm v2.1" subtitle="Bundle multi-modal components (backbone + projector / LoRA / tokenizer) with RFC 6962 Merkle roots">
       <div className="stack">
         <Field label="Container name" htmlFor="ws-cname"><Input id="ws-cname" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Segmented label="Payload mode" value={mode} onChange={setMode} options={[{ value: "linked", label: "Linked (zero copy)" }, { value: "packed", label: "Packed (single file)" }]} />
@@ -810,7 +810,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   const report = (job.result?.report ?? null) as Record<string, unknown> | null;
   const gate = (job.result?.gate ?? null) as { verdict?: string; reason?: string | null } | null;
   return (
-    <Card title="Train LoRA" subtitle="Teach a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
+    <Card title="Train LoRA" subtitle="Train a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
       {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to train.</Callout> : null}
       <div className="grid cols-2">
         <Field label="Model (.nexus)" hint={nexus.length ? "Models found in your model folders" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
@@ -1363,22 +1363,29 @@ export function ModelWorkshop() {
   const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval" | "catdb" | "nxdb">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
+  const activeStep = step === "fuse" ? "merge" : step;
   return (
     <div className="stack">
+      <div className="stack" style={{ gap: 6 }}>
+        <div style={{ fontWeight: 600 }}>Build and train from existing models</div>
+        <div style={{ fontSize: 12, opacity: 0.8 }}>
+          <strong>Build:</strong> Merge, Grow, Bundle .nxm (follow with <strong>Heal</strong> after a Merge or Grow) ·{" "}
+          <strong>Train:</strong> Train LoRA, Updates (.nxu), Passive training
+        </div>
+      </div>
       <Segmented
         label="Workshop step"
-        value={step}
+        value={activeStep}
         onChange={setStep}
         options={[
           { value: "convert", label: "Convert" },
-          { value: "merge", label: "Merge" },
-          { value: "fuse", label: "Fuse" },
+          { value: "merge", label: "Merge (was Fuse)" },
           { value: "big", label: "Big models" },
           { value: "grow", label: "Grow" },
           { value: "train", label: "Train LoRA" },
           { value: "passive", label: "Passive training" },
           { value: "updates", label: "Updates (.nxu)" },
-          { value: "compose", label: "Compose .nxm v2.1" },
+          { value: "compose", label: "Bundle .nxm" },
           { value: "provenance", label: "Provenance & License" },
           { value: "limits", label: "Growth limits" },
           // SWP-C6: per-model retrieval (sweep) defaults, written into a new model file.
@@ -1389,17 +1396,27 @@ export function ModelWorkshop() {
           { value: "nxdb", label: "NXDB stores" },
         ]}
       />
-      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "big" ? <BigModelTools models={models} /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? (
+      {activeStep === "convert" ? <Convert models={models} /> : activeStep === "merge" ? <Fuse key="merge" models={models} mode="fuse" /> : activeStep === "big" ? (
+        <div className="stack">
+          <div style={{ fontSize: 12, opacity: 0.85 }}>
+            Slicing and streamed merging for big models. For 2–8 model merges,{" "}
+            <button type="button" className="link" onClick={() => setStep("merge")} style={{ textDecoration: "underline", background: "none", border: "none", padding: 0, cursor: "pointer", color: "inherit" }}>
+              open Merge (was Fuse)
+            </button>.
+          </div>
+          <BigModelTools models={models} />
+        </div>
+      ) : activeStep === "grow" ? <Grow models={models} /> : activeStep === "train" ? <TrainLora models={models} /> : activeStep === "passive" ? (
         <>
           <PassiveTraining />
           <AdapterGenerations />
         </>
-      ) : step === "updates" ? (
+      ) : activeStep === "updates" ? (
         <>
           <UpdateTools models={models} />
           <UpdatePackaging />
         </>
-      ) : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : step === "retrieval" ? <ModelDefaultsCard /> : step === "catdb" ? <CategoryDatabase models={models} /> : step === "nxdb" ? <NxdbStores models={models} /> : <Provenance />}
+      ) : activeStep === "compose" ? <Compose models={models} /> : activeStep === "limits" ? <GrowthLimitsCard /> : activeStep === "retrieval" ? <ModelDefaultsCard /> : activeStep === "catdb" ? <CategoryDatabase models={models} /> : activeStep === "nxdb" ? <NxdbStores models={models} /> : <Provenance />}
     </div>
   );
 }

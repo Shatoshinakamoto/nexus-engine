@@ -722,7 +722,7 @@ pub fn detect_model_licence(vocab: &Vocabulary, path: &Path, limits: &Limits) ->
         Err(_) => notes.push("path not readable".to_string()),
     }
     let mut d = resolve_evidence(vocab, ev);
-    notes.extend(d.notes.drain(..));
+    notes.append(&mut d.notes);
     d.notes = notes;
     d
 }
@@ -835,7 +835,7 @@ pub fn detect_project_licence(vocab: &Vocabulary, dir: &Path, limits: &Limits) -
         }
     }
     let mut d = resolve_evidence(vocab, ev);
-    notes.extend(d.notes.drain(..));
+    notes.append(&mut d.notes);
     d.notes = notes;
     d
 }

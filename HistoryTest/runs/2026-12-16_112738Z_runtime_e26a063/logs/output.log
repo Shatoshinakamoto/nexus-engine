@@ -1,0 +1,59 @@
+warning: variable does not need to be mutable
+   --> crates\nexus-catdb\src\skill_export.rs:148:9
+    |
+148 |     let mut b = std::fs::DirBuilder::new();
+    |         ----^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nexus-catdb` (lib) generated 1 warning (run `cargo fix --lib -p nexus-catdb` to apply 1 suggestion)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> crates\nexus-runtime\src\idle_suspend.rs:74:27
+   |
+74 |         let _ = IN_FLIGHT.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)));
+   |                           ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+74 -         let _ = IN_FLIGHT.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)));
+74 +         let _ = IN_FLIGHT.try_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)));
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> crates\nexus-runtime\src\step_clock.rs:90:34
+   |
+90 |     let _ = NANOS[part as usize].fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
+   |                                  ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+90 -     let _ = NANOS[part as usize].fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
+90 +     let _ = NANOS[part as usize].try_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates\nexus-runtime\src\step_clock.rs:173:36
+    |
+173 |                 let _ = STEP_NANOS.fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
+    |                                    ^^^^^^^^^^^^
+    |
+help: replace the use of the deprecated method
+    |
+173 -                 let _ = STEP_NANOS.fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
+173 +                 let _ = STEP_NANOS.try_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));
+    |
+
+warning: `nexus-runtime` (lib) generated 3 warnings (run `cargo fix --lib -p nexus-runtime` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.08s
+     Running tests\nxdb_direct_load.rs (target\debug\deps\nxdb_direct_load-363e4c3927accd10.exe)
+
+running 3 tests
+test non_model_folder_is_refused ... ok
+test open_if_direct_accepts_nxdb_model_folder ... ok
+test nxdb_model_folder_loads_bit_identical_to_source_gguf ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+

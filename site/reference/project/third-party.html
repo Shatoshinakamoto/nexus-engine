@@ -31,16 +31,16 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -51,7 +51,13 @@
 <article class="content prose">
 <h1 id="third_party">third_party/</h1>
 <p>Licence texts of upstream projects whose code NEXUS Engine reimplements or
-includes. Nothing in this folder is compiled or read by the product; it exists
+includes, and (since 2026-12-12) the vendored fast-anything fork in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/third_party/fast-anything" rel="noopener noreferrer" class="src-link"><code>fast-anything/</code></a>, pinned in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/fast-anything.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>fast-anything.UPSTREAM.json</code></a> and excluded from the
+root Cargo workspace, and the pinned agency-agents roster in <code>agency-agents/</code>
+(Markdown agent files read as data by <code>nexus-catdb roles import</code>, pinned in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/agency-agents.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>agency-agents.UPSTREAM.json</code></a>). Nothing else in this
+folder is compiled or read by the product; the licence texts exist
 so that the licence conditions (for example the MIT condition that &quot;the above
 copyright notice and this permission notice shall be included&quot;) travel with the
 source and with every release archive.</p>
@@ -79,6 +85,34 @@ source and with every release archive.</p>
 <td>MIT</td>
 <td><code>crates/nexus-router9</code> reimplements 9router's routing (combos, fallback, round robin, smart switch, fusion, format translation) in Rust, and <code>registry/router9-providers.json</code> is derived from its provider list (see <code>NOTICE</code>, <code>CREDITS.md</code> §3)</td>
 <td>2026-12-06</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/fast-anything-MIT.txt" rel="noopener noreferrer" class="src-link"><code>licenses/fast-anything-MIT.txt</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/fast-anything-Apache-2.0.txt" rel="noopener noreferrer" class="src-link"><code>licenses/fast-anything-Apache-2.0.txt</code></a></td>
+<td><a href="https://github.com/EL4CTEO/fast-anything" rel="noopener noreferrer" class="ext">https://github.com/EL4CTEO/fast-anything</a> (<code>LICENSE-MIT</code>, <code>LICENSE-APACHE</code> at commit <code>b72f9e1</code>, v1.8.2, fetched 2026-12-12, unchanged)</td>
+<td>MIT OR Apache-2.0</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/third_party/fast-anything" rel="noopener noreferrer" class="src-link"><code>fast-anything/</code></a> is a vendored, pinned fork of the whole upstream tree (owner 2026-12-12: include it natively, keep a constant fork); the same texts also sit unchanged inside that folder. Synced by <code>scripts/vendor/fast_anything_sync.py</code> (see <code>NOTICE</code>, <code>CREDITS.md</code> §5)</td>
+<td>2026-12-12</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/agency-agents-MIT.txt" rel="noopener noreferrer" class="src-link"><code>licenses/agency-agents-MIT.txt</code></a></td>
+<td><a href="https://github.com/msitarzewski/agency-agents" rel="noopener noreferrer" class="ext">https://github.com/msitarzewski/agency-agents</a> (<code>LICENSE</code> at commit <code>dca2ec4</code>, fetched 2026-12-12, unchanged)</td>
+<td>MIT</td>
+<td><code>agency-agents/</code> is a pinned, unmodified copy of the agent files, <code>divisions.json</code> and <code>LICENSE</code> (NTI-12), imported as role profiles; the same text also sits inside that folder. Synced by <code>scripts/vendor/agency_agents_sync.py</code> (see <code>NOTICE</code>, <code>CREDITS.md</code> §5)</td>
+<td>2026-12-12</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/basalt-MIT.txt" rel="noopener noreferrer" class="src-link"><code>licenses/basalt-MIT.txt</code></a></td>
+<td><a href="https://github.com/jesdga95/basalt" rel="noopener noreferrer" class="ext">https://github.com/jesdga95/basalt</a> (<code>LICENSE</code> at commit <code>2b9ba7f</code>, fetched 2026-12-12, unchanged; SHA-256 <code>93e7240a…</code> matches the pin)</td>
+<td>MIT</td>
+<td>BSL-1/2 suffix drafter + draft policy (<code>crates/nexus-runtime/src/spec_suffix.rs</code>) and BSL-5 epoch claims (<code>spin_pool_epoch.rs</code>) reimplement Basalt designs in Rust (see <code>NOTICE</code>, <code>CREDITS.md</code> §2)</td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/basalt.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>basalt.UPSTREAM.json</code></a></td>
+<td><a href="https://github.com/jesdga95/basalt" rel="noopener noreferrer" class="ext">https://github.com/jesdga95/basalt</a> (commit <code>2b9ba7f</code>, checked 2026-12-12)</td>
+<td>MIT</td>
+<td>Tracking record (no Basalt code is vendored; BSL-1/2/5 designs reimplemented 2026-12-13, licence text in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/basalt-MIT.txt" rel="noopener noreferrer" class="src-link"><code>licenses/basalt-MIT.txt</code></a>): pinned commit, licence hashes, watched paths per <code>BSL</code> item and the <code>taken</code> list for <a href="../roadmap/basalt-optimizations-plan.html"><code>docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md</code></a>. Checked by <code>scripts/upstream/basalt_upstream.py</code>.</td>
+<td>2026-12-12</td>
 </tr>
 </tbody>
 </table></div>

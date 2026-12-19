@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Item 09: orchestration and method kits compared with NEXUS (NTI-13) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Item 09: orchestration and method kits compared with NEXUS (NTI-13)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.png" type="image/png">
+<link rel="icon" href="../../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../../reference/research/index.html">Research: overview</a></li><li><a href="../../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../../reference/research/nti-items/09-orchestration-comparison.html" aria-current="page">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/research/index.html">Research</a><span class="sep">/</span><span>Item 09: orchestration and method kits compared with NEXUS (NTI-13)</span></p>
+<article class="content prose">
+<h1 id="item-09-orchestration-and-method-kits-compared-with-nexus-nti-13">Item 09: orchestration and method kits compared with NEXUS (<code>NTI-13</code>)</h1>
+<p>Owner list (2026-12-12): agentic-flow, oh-my-claudecode, and the video's &quot;productivity&quot; kits superpowers, spec-kit,
+BMAD, Taskmaster, planning-with-files, gstack and deja-vu. Plan row <code>NTI-13</code>: a written comparison (feature → NEXUS
+equivalent → gap), then one measured study. Read from shallow read-only clones on 2026-12-12; no code is copied, ideas
+are credited, and claims are the projects' own unless this page says it measured them.</p>
+<h2 id="1-what-was-read">1. What was read</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Commit read</th>
+<th>Licence</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ruvnet/agentic-flow</code></td>
+<td><code>5b23c74</code></td>
+<td>MIT in <code>package.json</code> only, no LICENSE file: treat as all rights reserved (item 06 rule)</td>
+<td>agent framework: semantic router, &quot;self-learning&quot; hooks, 66 agents, MCP tools</td>
+</tr>
+<tr>
+<td><code>Yeachan-Heo/oh-my-claudecode</code></td>
+<td><code>a1ae209</code></td>
+<td>MIT</td>
+<td>multi-agent layer on Claude Code: Team pipeline, tmux workers that are other CLIs, autopilot/&quot;ralph&quot; loops</td>
+</tr>
+<tr>
+<td><code>obra/superpowers</code></td>
+<td><code>522986d</code></td>
+<td>MIT</td>
+<td>skill set enforcing a method: brainstorm → plan → worktree → subagent per task → TDD → review → finish</td>
+</tr>
+<tr>
+<td><code>github/spec-kit</code></td>
+<td><code>425e9b1</code></td>
+<td>MIT</td>
+<td>spec-driven development: constitution → specify → plan → tasks → implement → converge; extensions, presets, catalogs</td>
+</tr>
+<tr>
+<td><code>bmad-code-org/BMAD-METHOD</code></td>
+<td><code>5b9138e</code></td>
+<td>MIT</td>
+<td>&quot;chief of staff&quot; agent, named specialist agents, fast lane vs full depth planning</td>
+</tr>
+<tr>
+<td><code>eyaltoledano/claude-task-master</code></td>
+<td><code>c0c98d3</code></td>
+<td>MIT <strong>with Commons Clause</strong> (not open source: no selling)</td>
+<td>PRD → task graph with dependencies, complexity analysis, expand, next task, research</td>
+</tr>
+<tr>
+<td><code>OthmanAdi/planning-with-files</code></td>
+<td><code>0873f1d</code></td>
+<td>MIT</td>
+<td>three Markdown files (plan, findings, progress) reloaded by hooks after a context reset</td>
+</tr>
+<tr>
+<td><code>garrytan/gstack</code></td>
+<td><code>2359c02</code></td>
+<td>MIT</td>
+<td>slash-command roles (<code>/review</code>, <code>/qa</code>, <code>/gstack-ship</code>), destructive-command guard, edit freeze, published evals</td>
+</tr>
+<tr>
+<td><code>vshulcz/deja-vu</code></td>
+<td><code>1e23e03</code></td>
+<td>MIT</td>
+<td>search across 53 agents' local transcripts, cross-agent handoff, recovery packet after compaction, edit-span restore</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-feature--nexus-equivalent--gap">2. Feature → NEXUS equivalent → gap</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature (source)</th>
+<th>NEXUS today</th>
+<th>Gap</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Staged team pipeline plan → PRD → exec → verify → fix loop (oh-my-claudecode Team; BMAD; superpowers)</td>
+<td>Coordinator workflows (<code>CWF</code>): coordinator + worker threads, messages, PC queue, decisions, directives; Develop board with Plan/Ask/Auto modes and subthreads</td>
+<td>none in kind; NEXUS's loop is thread-based instead of fixed stages</td>
+<td>covered</td>
+</tr>
+<tr>
+<td>Workers that are other CLIs in tmux panes (oh-my-claudecode)</td>
+<td>fast-anything agent spec; <code>NTI-62</code> study</td>
+<td>already planned</td>
+<td><code>NTI-62</code></td>
+</tr>
+<tr>
+<td>&quot;Keep going until verified&quot; loop (oh-my-claudecode <code>ralph</code>)</td>
+<td>CWF standing rules; Develop Auto mode; &quot;a model's done without passing checks goes to review&quot;</td>
+<td>none</td>
+<td>covered</td>
+</tr>
+<tr>
+<td>Verification before completion: no success claim without a fresh check (superpowers)</td>
+<td>Develop queue rule above; HistoryTest rule &quot;never report a test as passed without archived evidence&quot;</td>
+<td>none</td>
+<td>covered</td>
+</tr>
+<tr>
+<td>Systematic debugging: hypothesis, minimal repro, then fix (superpowers)</td>
+<td><code>CAP-420</code> scientific-method gate in <code>nexus-store</code> coordination (<code>HYPOTHESIS_FORMULATED → MINIMAL_REPRO_TEST_RUN → HYPOTHESIS_CONFIRMED</code> before a mutation lease)</td>
+<td>none</td>
+<td>covered</td>
+</tr>
+<tr>
+<td>Test-first enforcement, delete code written before its test (superpowers)</td>
+<td>checks attached per project; no test-first rule</td>
+<td>small: an optional board rule &quot;a task's test must fail before its change&quot;</td>
+<td>folded into <code>NTI-82</code> (a converge check can ask for the failing test)</td>
+</tr>
+<tr>
+<td>Isolated git worktree per task (superpowers)</td>
+<td><code>CAP-419</code> leases on worktree paths; no automatic worktree per task</td>
+<td>small</td>
+<td>not now (leases already stop collisions)</td>
+</tr>
+<tr>
+<td>Spec → plan → tasks → implement → <strong>converge</strong>: compare the code with the spec and append unbuilt work as tasks (spec-kit)</td>
+<td>Develop Brainstorm/Plan sections, board items with <code>dependsOn</code>, Plan mode lists board changes</td>
+<td><strong>converge</strong> step is missing: nothing compares the finished code with the plan and adds what is left</td>
+<td><strong>new <code>NTI-82</code></strong></td>
+</tr>
+<tr>
+<td>Planning depth by change size: fast lane vs full depth (BMAD)</td>
+<td>the person picks Ask/Plan/Auto</td>
+<td>the board does not suggest the depth</td>
+<td>folded into <code>NTI-82</code> (converge reports size; the person picks)</td>
+</tr>
+<tr>
+<td>PRD → task graph, complexity score, expand a complex task, &quot;next task&quot; (Taskmaster)</td>
+<td>board items, <code>dependsOn</code> with loop refusal, &quot;Today's focus&quot; queue</td>
+<td>no complexity score or automatic split</td>
+<td>folded into <code>NTI-82</code>; ideas only (Commons Clause)</td>
+</tr>
+<tr>
+<td>Context reset recovery: plan/findings/progress files reloaded by hooks (planning-with-files); bounded &quot;recovery packet&quot; with goal, decisions, files, last checks after compaction (deja-vu)</td>
+<td>Develop <strong>Compact</strong> (model summary) and the compacted summary in the context window; CWF memory export</td>
+<td>the summary is free text: settled decisions, touched files and the last check can be lost</td>
+<td><strong>new <code>NTI-83</code></strong> (study first)</td>
+</tr>
+<tr>
+<td>Search over other agents' transcripts, cross-agent handoff, edit-span restore, blame by agent session (deja-vu)</td>
+<td>catdb lessons (<code>LRN</code>), CWF memory, EMB task ledger</td>
+<td>NEXUS cannot read other tools' local histories</td>
+<td><strong>new <code>NTI-84</code></strong> (opt-in importer, privacy rules first)</td>
+</tr>
+<tr>
+<td>Destructive-command guard on the shell tool: HIGH deny, MEDIUM ask by command families incl. PowerShell, fail closed on unreadable input (gstack <code>careful</code>/<code>guard</code>; their replay of 254,322 agent commands: 930 of 948 destructive caught)</td>
+<td>risk is per <strong>tool</strong> (<code>readonly</code>/<code>write</code>/<code>destructive</code>, missing = destructive); the <code>nexus</code> agent runs argv only (shells, privilege raisers and inline code refused by <code>develop::bypass_refusal</code>) and asks for every new command; StickyApprover (<code>NTI-68</code>) remembers refusals</td>
+<td>every card looks the same, so a tired yes to <code>git push -f</code> or <code>rm -r</code> reads like a yes to <code>ls</code>; nothing is refused for its content</td>
+<td><strong>new <code>NTI-81</code></strong> (measured)</td>
+</tr>
+<tr>
+<td>Directory-scoped edit freeze (gstack <code>freeze</code>)</td>
+<td>guardrail scope + leases</td>
+<td>none</td>
+<td>covered</td>
+</tr>
+<tr>
+<td>Review panel: several focused passes plus a second model, versus one plain read (gstack: 78.9% vs 42.2% of planted bugs found on their PRs)</td>
+<td>no review action in Develop; reviews are human or ad hoc</td>
+<td><strong>no review action and no measurement for local models</strong></td>
+<td><strong>new <code>NTI-80</code>: the measured study for this row</strong></td>
+</tr>
+<tr>
+<td>Real-browser QA that reproduces a bug and adds a test (gstack <code>/qa</code>)</td>
+<td><code>NTI-10</code> browser agent + <code>nexus-browse</code></td>
+<td>the QA flow on top (reproduce → fix → test)</td>
+<td>after <code>NTI-10</code>'s gate; noted in <code>NTI-78</code> wiring</td>
+</tr>
+<tr>
+<td>PR that carries its own evidence (gstack <code>/gstack-ship</code>)</td>
+<td>HistoryTest runs linked from every report</td>
+<td>none</td>
+<td>covered</td>
+</tr>
+<tr>
+<td>&quot;We delete what loses&quot; after a controlled eval (gstack)</td>
+<td>owner rule 2026-12-06: build only what measures better</td>
+<td>none</td>
+<td>covered</td>
+</tr>
+<tr>
+<td>Semantic router: embed the task, nearest agent intent, top-k with confidence (agentic-flow <code>SemanticRouter</code>)</td>
+<td><code>nexus-catdb roles</code> suggestions (<code>NTI-12</code>, 64% top-1, gate 80% open)</td>
+<td>same idea; NEXUS already measured it below its gate</td>
+<td><code>NTI-76</code></td>
+</tr>
+<tr>
+<td>Learning from outcomes: trajectories with rewards feed routing (agentic-flow &quot;SONA&quot;, claimed +55% quality)</td>
+<td><code>LRN</code> lessons from failures; no outcome-weighted routing</td>
+<td>claims not reproduced; no outcome data yet</td>
+<td>after <code>NTI-76</code> (needs routed outcomes to learn from)</td>
+</tr>
+<tr>
+<td>Extensions, presets, workflow overlays, self-hosted and air-gapped catalogs (spec-kit)</td>
+<td>MCP gateway catalog, Develop connectors, skill library (<code>NTI-26</code>)</td>
+<td>none in kind</td>
+<td>covered</td>
+</tr>
+<tr>
+<td>Session diagnosis: read the transcript, report what went wrong with line evidence (superpowers <code>diagnosing-superpowers</code>)</td>
+<td>Quality hub audits code, not sessions</td>
+<td>small</td>
+<td>noted for <code>NTI-83</code> (the packet's evidence lines)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-the-measured-study-review-panel-versus-one-read-nti-80">3. The measured study: review panel versus one read (<code>NTI-80</code>)</h2>
+<p>Why this one: it is the clearest gap (no review action at all), the claim is measurable with NEXUS's own models, and
+it fits the owner's LiveCodeBench-style method (one greedy sample per item, scored pass/fail).</p>
+<ul>
+<li><strong>Items.</strong> Solutions that pass all of their problem's tests: accepted answers from the LiveCodeBench harness runs
+(<code>scripts/lcb</code>; its problem set ships tests but no reference solutions), topped up from a public set that ships
+reference solutions with tests. Each gets one planted bug from fixed mutation operators (off-by-one, flipped
+comparison, wrong variable, dropped edge case, swapped arguments), plus the same number of unmutated controls. A
+mutant is kept only if the problem's own tests fail on it, so every planted bug is real. Tests run in the LCB
+harness sandbox.</li>
+<li><strong>Arms.</strong> (a) one read: &quot;review this function; is there a bug, where?&quot;; (b) panel: three focused passes
+(correctness against the statement, edge cases, data flow) and a final merge; (c) panel plus a second local model
+for the merge. Same models in every arm: Qwen2.5-Coder 1.5B and 7B on the native runtime.</li>
+<li><strong>Score.</strong> Found = the answer names the mutated line (± 1 line); false alarm = a bug claimed on a control. Paired
+bootstrap intervals per arm.</li>
+<li><strong>Gate.</strong> Build a Develop <strong>Review</strong> action only if the panel finds at least 10 points more planted bugs than one
+read at no more than 5 points more false alarms, on both model sizes.</li>
+</ul>
+<h2 id="4-new-rows">4. New rows</h2>
+<p><code>NTI-80</code> review-panel study (above). <code>NTI-81</code> command-content risk tiers on the <code>nexus</code> agent's RUN approval cards,
+measured by replay. <code>NTI-82</code> converge step on the Develop board. <code>NTI-83</code> recovery-packet study. <code>NTI-84</code> opt-in importer for
+other agents' local transcripts. Full rows are in the plan's status table.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti-items/09-orchestration-comparison.md"><code>docs/research/nti-items/09-orchestration-comparison.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/research/nti-items/07-debate-and-angles.html"><span>Previous</span>Item 07: lessons from the model debate, and the plan seen from …</a><a class="pager-next" href="../../../reference/research/nti-items/11-router-feature-diff.html"><span>Next</span>Item 11: model routers and free-API tools vs nexus-router9</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-was-read">1. What was read</a></li><li class="toc-l2"><a href="#2-feature--nexus-equivalent--gap">2. Feature → NEXUS equivalent → gap</a></li><li class="toc-l2"><a href="#3-the-measured-study-review-panel-versus-one-read-nti-80">3. The measured study: review panel versus one read (NTI-80)</a></li><li class="toc-l2"><a href="#4-new-rows">4. New rows</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory archive</a><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

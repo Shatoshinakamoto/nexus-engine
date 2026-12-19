@@ -899,6 +899,152 @@ pub fn self_imprison(target: IsolationTarget) {
     }
 }
 
+
+/// Runs an untrusted binary under OS confinement (`IsolationTarget::CpuParser` rlimits/seccomp/no-new-privs
+/// via [`pre_exec_hardening`], its own process group killed on timeout, `env_clear`, private temp cwd,
+/// null stdin, and capped stdout/stderr) and returns a [`nexus_sitelearn::code_learn::RunOutcome`]
+/// compatible with `nexus_sitelearn::code_learn::really_ran`.
+///
+/// # Security
+/// - CWE-426: requires an absolute path to an existing regular file before clearing `PATH`.
+/// - CWE-250 / CWE-400 / CWE-770: Unix `setpgid(0, 0)` + `-pid` `SIGKILL` ensures grandchildren are
+///   also terminated when `timeout` expires; `pre_exec_hardening(CpuParser)` caps memory/fds/fsize/cpu.
+pub fn run_jailed_isolated(
+    program: &std::path::Path,
+    args: &[&std::ffi::OsStr],
+    timeout: std::time::Duration,
+) -> std::io::Result<nexus_sitelearn::code_learn::RunOutcome> {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+
+    if !program.is_absolute() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "program must be an absolute path (PATH is not consulted under env_clear)",
+        ));
+    }
+    let meta = std::fs::metadata(program)?;
+    if !meta.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "program is not a regular file",
+        ));
+    }
+
+    let cwd = nexus_sitelearn::code_learn::make_temp_dir("isolated-run")
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+    struct CwdGuard(std::path::PathBuf);
+    impl Drop for CwdGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let _cwd_guard = CwdGuard(cwd.clone());
+
+    let mut cmd = Command::new(program);
+    cmd.args(args)
+        .current_dir(&cwd)
+        .env_clear()
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let plan = pre_exec_plan(IsolationTarget::CpuParser);
+        // SAFETY: `pre_exec` runs async-signal-safe `setpgid` + `pre_exec_hardening` before `exec`.
+        unsafe {
+            cmd.pre_exec(move || {
+                if libc::setpgid(0, 0) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                pre_exec_hardening(&plan)
+            });
+        }
+    }
+
+    let mut child = cmd.spawn()?;
+    #[cfg_attr(not(unix), allow(unused_variables))]
+    let child_pid = child.id();
+    let out = child
+        .stdout
+        .take()
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::Other, "missing stdout pipe"))?;
+    let err = child
+        .stderr
+        .take()
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::Other, "missing stderr pipe"))?;
+
+    const MAX_OUT: usize = 256 * 1024;
+    fn read_cap<R: Read>(mut r: R, cap: usize) -> (Vec<u8>, bool) {
+        let mut buf = Vec::new();
+        let mut chunk = [0u8; 8192];
+        let mut capped = false;
+        loop {
+            match r.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(n) => {
+                    if buf.len() + n > cap {
+                        buf.extend_from_slice(&chunk[..cap - buf.len()]);
+                        capped = true;
+                        while matches!(r.read(&mut chunk), Ok(k) if k > 0) {}
+                        break;
+                    }
+                    buf.extend_from_slice(&chunk[..n]);
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => break,
+            }
+        }
+        (buf, capped)
+    }
+
+    let out_handle = std::thread::spawn(move || read_cap(out, MAX_OUT));
+    let err_handle = std::thread::spawn(move || read_cap(err, MAX_OUT));
+
+    let start = std::time::Instant::now();
+    let mut timed_out = false;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break Some(s),
+            Ok(None) if start.elapsed() > timeout => {
+                timed_out = true;
+                #[cfg(unix)]
+                unsafe {
+                    libc::kill(-(child_pid as libc::pid_t), libc::SIGKILL);
+                }
+                let _ = child.kill();
+                break child.wait().ok();
+            }
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(10)),
+            Err(_) => break None,
+        }
+    };
+
+    let (stdout, stdout_capped) = out_handle.join().unwrap_or_default();
+    let (stderr, stderr_capped) = err_handle.join().unwrap_or_default();
+    let elapsed_ms = start.elapsed().as_millis() as u64;
+
+    match status {
+        Some(s) => Ok(nexus_sitelearn::code_learn::RunOutcome {
+            status_code: s.code().unwrap_or(-1),
+            success: s.success(),
+            stdout,
+            stderr,
+            stdout_capped,
+            stderr_capped,
+            elapsed_ms,
+            timed_out,
+            signaled: !timed_out && s.code().is_none(),
+        }),
+        None => Err(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            "child did not report a status",
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1245,4 +1391,32 @@ mod tests {
             .iter()
             .any(|&(r, c, _)| r == 0 && c == 600));
     }
+
+    #[test]
+    fn isolated_runner_rejects_relative_and_kills_timed_out_group() {
+        let err = run_jailed_isolated(
+            std::path::Path::new("sh"),
+            &[],
+            std::time::Duration::from_millis(50),
+        )
+        .unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
+
+        #[cfg(unix)]
+        {
+            let sh = std::path::Path::new("/bin/sh");
+            if sh.is_file() {
+                let out = run_jailed_isolated(
+                    sh,
+                    &[std::ffi::OsStr::new("-c"), std::ffi::OsStr::new("sleep 5")],
+                    std::time::Duration::from_millis(80),
+                )
+                .unwrap();
+                assert!(out.timed_out);
+                assert!(!out.signaled);
+                assert!(!out.success);
+            }
+        }
+    }
+
 }

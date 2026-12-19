@@ -1,0 +1,11 @@
+id: 2026-12-16_004415Z_cpp-distributed_52a2fe4
+verdict: pass
+verdict_reason: not recorded
+passed: 61
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 52a2fe413
+machine: cloud

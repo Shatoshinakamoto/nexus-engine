@@ -158,6 +158,13 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
     path: `/nexus/graph?session_id=${enc(param(obj(b).session_id, "default-session"))}`,
   }),
   packerPreview: (b) => ({ method: "POST", path: "/nexus/packer/preview", body: obj(b) }),
+  decepticonStart: (b) => ({ method: "POST", path: "/v1/nexus/decepticon/session/start", body: obj(b) }),
+  decepticonApprove: (b) => ({ method: "POST", path: "/v1/nexus/decepticon/session/approve", body: obj(b) }),
+  decepticonReport: (b) => {
+    const raw = param(obj(b).session_id, "invalid-session");
+    const safeId = /^[A-Za-z0-9_-]{1,128}$/.test(raw) ? raw : "invalid-session";
+    return { method: "GET", path: `/v1/nexus/decepticon/session/${safeId}/report` };
+  },
   tags: () => ({ method: "GET", path: "/api/tags" }),
   ps: () => ({ method: "GET", path: "/api/ps" }),
   show: (b) => ({ method: "POST", path: "/api/show", body: obj(b) }),
@@ -341,6 +348,10 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // SECURITY: the preview can never mutate stored runtime tuning; applying goes through autoConfigureApply.
   autoConfigure: (b) => ({ method: "POST", path: "/v1/nexus/auto-configure", body: { ...obj(b), apply: false } }),
   autoConfigureApply: (b) => ({ method: "POST", path: "/v1/nexus/auto-configure", body: { ...obj(b), apply: true } }),
+  // RTM-16 desktop Auto switch: reasoned settings from measured machine facts + three knobs (0..1).
+  // SECURITY: preview never mutates; apply touches only named runtime-config fields (CWE-20, CWE-915, NIST AC-3).
+  autoPlan: (b) => ({ method: "POST", path: "/v1/nexus/auto-plan", body: { ...obj(b), apply: false } }),
+  autoPlanApply: (b) => ({ method: "POST", path: "/v1/nexus/auto-plan", body: { ...obj(b), apply: true } }),
   modelsConvert: (b) => ({ method: "POST", path: "/v1/nexus/jobs/convert", body: obj(b) }),
   // SECURITY: the runtime validates every model path (absolute, no "..", no symlink, allowed suffix) and digests
   // each input; the shell confirms the job natively before it is sent (sensitive action, NIST AC-3 / AU-2).
@@ -647,6 +658,15 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   nxdbConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/config", body: nxdbConfigBody(b) }),
   nxdbList: () => ({ method: "GET", path: "/v1/nexus/nxdb/list" }),
   nxdbContext: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/context", body: pick(obj(b), ["store", "question"]) }),
+  // Ecosystem full-stack routes: strict documented-key projection (CWE-915).
+  uaclPolicyGet: () => ({ method: "GET", path: "/v1/nexus/uacl/policy" }),
+  uaclPolicySet: (b) => ({ method: "POST", path: "/v1/nexus/uacl/policy", body: pick(obj(b), ["opt_in_all", "reset", "grant_scopes", "revoke_scopes", "fine_grained"]) }),
+  decentralizedDiagnosticsGet: () => ({ method: "GET", path: "/v1/nexus/diagnostics/decentralized" }),
+  jarvisTurn: (b) => ({ method: "POST", path: "/v1/nexus/jarvis/turn", body: pick(obj(b), ["transcript", "screen_hash", "dy", "pinch_distance", "irreversible_action", "user_confirmed"]) }),
+  bandwidthFitGet: () => ({ method: "GET", path: "/v1/nexus/physics/bandwidth-fit" }),
+  privacyBrokerDraft: (b) => ({ method: "POST", path: "/v1/nexus/privacy/broker-draft", body: pick(obj(b), ["broker_id", "name", "privacy_email", "jurisdiction", "requester_name", "requester_location", "user_confirmed_send"]) }),
+  staffBotsList: () => ({ method: "GET", path: "/v1/nexus/staff/bots" }),
+  staffBotAction: (b) => ({ method: "POST", path: "/v1/nexus/staff/bots", body: pick(obj(b), ["action", "bot_id", "role", "provider_flavor", "tier", "task"]) }),
 };
 
 /**

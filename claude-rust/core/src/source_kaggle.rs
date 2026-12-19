@@ -4,10 +4,10 @@
 //!          variation, the frameworks offered (GGUF variations and their sizes shown first) and a link to the
 //!          model's Kaggle page.
 //!
-//!          No download: Kaggle lists no SHA-256 for model files (the file list needs a signed-in key and gives
-//!          names and sizes only, and downloads are archives), and NEXUS keeps no file from a source other than
-//!          Hugging Face without a published SHA-256 (crate::hub_downloads, NIST SI-7). The person downloads on
-//!          Kaggle, where its licence is accepted; row NTI-138 covers a token download if a hash source appears.
+//! No download: Kaggle lists no SHA-256 for model files (the file list needs a signed-in key and gives
+//! names and sizes only, and downloads are archives), and NEXUS keeps no file from a source other than
+//! Hugging Face without a published SHA-256 (crate::hub_downloads, NIST SI-7). The person downloads on
+//! Kaggle, where its licence is accepted; row NTI-138 covers a token download if a hash source appears.
 //! Inputs: search words from the window (checked by crate::hub::parse_query); Kaggle's answer (untrusted JSON).
 //! Outputs: Discover rows (source `kaggle`).
 //! Security:
@@ -159,6 +159,128 @@ pub fn normalize(answer: &Value) -> Vec<Value> {
     rows
 }
 
+/// NTI-138: Redacting wrapper for a Kaggle API token (never printed in Debug/Display/logs).
+#[derive(Clone)]
+pub struct KaggleToken(String);
+
+impl KaggleToken {
+    pub fn new(raw: impl Into<String>) -> Result<Self, &'static str> {
+        let s = raw.into();
+        let t = s.trim();
+        if t.is_empty() || t.len() > 512 || t.chars().any(|c| c.is_control()) {
+            return Err("bad_token");
+        }
+        Ok(Self(t.to_string()))
+    }
+
+    fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for KaggleToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("KaggleToken([REDACTED])")
+    }
+}
+
+impl std::fmt::Display for KaggleToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[REDACTED]")
+    }
+}
+
+/// NTI-138: Checked specification for a SHA-256-verified Kaggle model download.
+#[derive(Debug, Clone)]
+pub struct KaggleDownloadSpec {
+    pub model_ref: String,
+    pub framework: String,
+    pub variation: String,
+    pub version: u32,
+    pub expected_sha256: String,
+    pub licence_accepted: bool,
+}
+
+/// NTI-138: Receipt emitted after verifying SHA-256 and writing the model file (never contains the token).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KaggleDownloadReceipt {
+    pub model_ref: String,
+    pub sha256: String,
+    pub bytes: usize,
+    pub dest_path: std::path::PathBuf,
+}
+
+fn check_slug_part(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 80
+        && !s.contains("..")
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// Builds the fixed `https://www.kaggle.com/api/v1/models/.../download` URL after checking
+/// `licence_accepted`, `model_ref`, `framework`, `variation`, and `expected_sha256`.
+pub fn download_url(spec: &KaggleDownloadSpec) -> Result<String, &'static str> {
+    if !spec.licence_accepted {
+        return Err("licence_not_accepted");
+    }
+    let mref = check_ref(&spec.model_ref).ok_or("bad_model_ref")?;
+    if !check_slug_part(&spec.framework) || !check_slug_part(&spec.variation) || spec.version == 0 {
+        return Err("bad_variation");
+    }
+    if !crate::lean_check::is_sha256(&spec.expected_sha256) {
+        return Err("missing_or_bad_sha256");
+    }
+    Ok(format!(
+        "https://www.kaggle.com/api/v1/models/{mref}/{}/{}/{}/download",
+        spec.framework, spec.variation, spec.version
+    ))
+}
+
+/// Returns the Authorization header ONLY when `target_url` is strictly `https://www.kaggle.com/...`.
+/// Refuses any other host or scheme so the token never leaks off-origin (CWE-522 / CWE-200).
+pub fn build_auth_header(target_url: &str, token: &KaggleToken) -> Result<String, &'static str> {
+    let parsed = url::Url::parse(target_url).map_err(|_| "bad_url")?;
+    if parsed.scheme() != "https" || parsed.host_str() != Some("www.kaggle.com") {
+        return Err("untrusted_host");
+    }
+    Ok(format!("Bearer {}", token.as_str()))
+}
+
+/// Verifies `bytes` against `spec.expected_sha256` (fail-closed) and writes to `dest_path`
+/// only when `licence_accepted == true` and the SHA-256 matches byte-for-byte.
+pub fn verify_and_write_download(
+    spec: &KaggleDownloadSpec,
+    token: &KaggleToken,
+    bytes: &[u8],
+    dest_path: &std::path::Path,
+) -> Result<KaggleDownloadReceipt, &'static str> {
+    let url = download_url(spec)?;
+    let _auth = build_auth_header(&url, token)?;
+
+    let actual = crate::lean_check::sha256_hex(bytes);
+    if actual != spec.expected_sha256 {
+        return Err("sha256_mismatch");
+    }
+
+    if let Some(parent) = dest_path.parent() {
+        std::fs::create_dir_all(parent).map_err(|_| "io_error")?;
+    }
+    std::fs::write(dest_path, bytes).map_err(|_| "io_error")?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(dest_path, std::fs::Permissions::from_mode(0o600));
+    }
+
+    Ok(KaggleDownloadReceipt {
+        model_ref: spec.model_ref.clone(),
+        sha256: actual,
+        bytes: bytes.len(),
+        dest_path: dest_path.to_path_buf(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -263,5 +385,82 @@ mod tests {
                 "first": rows.iter().take(3).map(|r| json!({"id": r["id"], "licences": r["licences"], "frameworks": r["frameworks"], "gguf": r["gguf"]})).collect::<Vec<_>>()}));
         }
         println!("NTI123_SUMMARY {}", serde_json::to_string(&summary).unwrap());
+    }
+
+    #[test]
+    fn nti138_stub_token_download_verifies_sha256_and_refuses_tampered_bytes() {
+        let token = KaggleToken::new("kg_stub_secret_token_do_not_leak").expect("token");
+        let payload = b"gguf-model-bytes-v1";
+        let expected_sha = crate::lean_check::sha256_hex(payload);
+
+        let spec = KaggleDownloadSpec {
+            model_ref: "google/gemma-3".into(),
+            framework: "gguf".into(),
+            variation: "2b-it-q4".into(),
+            version: 1,
+            expected_sha256: expected_sha.clone(),
+            licence_accepted: true,
+        };
+
+        let mut dest = std::env::temp_dir();
+        dest.push(format!("nexus_nti138_test_{}.gguf", std::process::id()));
+        let _ = std::fs::remove_file(&dest);
+
+        let receipt =
+            verify_and_write_download(&spec, &token, payload, &dest).expect("verified write");
+        assert_eq!(receipt.sha256, expected_sha);
+        assert_eq!(receipt.bytes, payload.len());
+        assert_eq!(std::fs::read(&dest).unwrap(), payload);
+
+        // Tampered byte must be refused and must not overwrite or create a file.
+        let bad_dest = std::env::temp_dir().join(format!("nexus_nti138_bad_{}.gguf", std::process::id()));
+        let _ = std::fs::remove_file(&bad_dest);
+        let mut tampered = payload.to_vec();
+        tampered[0] ^= 0xff;
+        assert_eq!(
+            verify_and_write_download(&spec, &token, &tampered, &bad_dest).unwrap_err(),
+            "sha256_mismatch"
+        );
+        assert!(!bad_dest.exists());
+
+        let _ = std::fs::remove_file(&dest);
+    }
+
+    #[test]
+    fn nti138_token_never_leaks_and_is_host_pinned() {
+        let raw = "kg_stub_9999_never_log";
+        let token = KaggleToken::new(raw).expect("token");
+        assert!(!format!("{token:?}").contains(raw));
+        assert!(!format!("{token}").contains(raw));
+
+        assert!(build_auth_header("https://www.kaggle.com/api/v1/models/a/b/download", &token).is_ok());
+        assert_eq!(
+            build_auth_header("https://evil.example/api/v1/models/a/b/download", &token).unwrap_err(),
+            "untrusted_host"
+        );
+        assert_eq!(
+            build_auth_header("http://www.kaggle.com/api/v1/models/a/b/download", &token).unwrap_err(),
+            "untrusted_host"
+        );
+    }
+
+    #[test]
+    fn nti138_refuses_unaccepted_licence_or_missing_sha256() {
+        let spec_no_licence = KaggleDownloadSpec {
+            model_ref: "google/gemma-3".into(),
+            framework: "gguf".into(),
+            variation: "2b-it-q4".into(),
+            version: 1,
+            expected_sha256: "a".repeat(64),
+            licence_accepted: false,
+        };
+        assert_eq!(download_url(&spec_no_licence).unwrap_err(), "licence_not_accepted");
+
+        let spec_no_hash = KaggleDownloadSpec {
+            licence_accepted: true,
+            expected_sha256: "not-a-sha256".into(),
+            ..spec_no_licence
+        };
+        assert_eq!(download_url(&spec_no_hash).unwrap_err(), "missing_or_bad_sha256");
     }
 }

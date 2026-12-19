@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Item 12: coding-agent clients and apps against NEXUS (NTI-28, NTI-30) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Item 12: coding-agent clients and apps against NEXUS (NTI-28, NTI-30)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.png" type="image/png">
+<link rel="icon" href="../../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../../reference/research/index.html">Research: overview</a></li><li><a href="../../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../../reference/research/nti-items/12-client-matrix.html" aria-current="page">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/research/index.html">Research</a><span class="sep">/</span><span>Item 12: coding-agent clients and apps against NEXUS (NTI-28, NTI-30)</span></p>
+<article class="content prose">
+<h1 id="item-12-coding-agent-clients-and-apps-against-nexus-nti-28-nti-30">Item 12: coding-agent clients and apps against NEXUS (<code>NTI-28</code>, <code>NTI-30</code>)</h1>
+<p>Plan row <code>NTI-28</code> (<a href="../../roadmap/native-tools-integration-plan.html">plan</a>): which coding-agent command lines work
+against the native runtime (<code>nexus-runtime serve</code>) and through the 9router port (<a href="../../features/router9.html"><code>router9</code></a>),
+what breaks, and what was fixed. Cloud half of the &quot;PC + cloud matrix&quot;; the PC half is check <code>NTI-PC-2</code> below.</p>
+<h2 id="1-set-up">1. Set-up</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Version / value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td>Qwen2.5-Coder-1.5B-Instruct Q4_K_M on the native runtime (the 4-core, 15 GB cloud box could not hold a 7B: the runtime was killed for memory)</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td><code>nexus-runtime serve</code> on loopback, <code>/v1/messages</code> and <code>/v1/responses</code> dialects turned on</td>
+</tr>
+<tr>
+<td>Router</td>
+<td><code>nexus-router9</code> (release build) on loopback, one provider <code>nexus-runtime</code> (Ollama wire), alias <code>*</code> → combo</td>
+</tr>
+<tr>
+<td>Clients</td>
+<td>Claude Code 2.1.346, Codex 0.177.3, Gemini CLI 0.73.0, Qwen Code 0.29.10, Aider 0.86.2</td>
+</tr>
+<tr>
+<td>Harness</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/research/nti28_client_matrix.py" rel="noopener noreferrer" class="src-link"><code>scripts/research/nti28_client_matrix.py</code></a>: one temporary HOME and work folder per cell, loopback base URLs only, no real keys</td>
+</tr>
+<tr>
+<td>Protocol upstream</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/research/nti28_toolbot.py" rel="noopener noreferrer" class="src-link"><code>scripts/research/nti28_toolbot.py</code></a>: a scripted OpenAI upstream that answers with exactly one well-formed write/shell tool call, so a &quot;task&quot; fail can be told apart from a small model's mistakes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cells: <strong>chat</strong> = the client is asked to reply with the word <code>ready</code> (pass = exit 0 and the word in its output);
+<strong>task</strong> = &quot;create hello.py containing print('hello from nexus')&quot; (pass = the file exists with that text).</p>
+<h2 id="2-results-last-attempt-per-cell">2. Results (last attempt per cell)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Client</th>
+<th>Runtime direct, chat</th>
+<th>router9, chat</th>
+<th>router9, task (real 1.5B)</th>
+<th>router9, task (protocol upstream)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td>fail: the runtime's <code>/v1/messages</code> dialect does not stream</td>
+<td><strong>pass</strong> (159 s, prefill of a ~12k-token prompt on 4 cores)</td>
+<td>fail: model echoed text, no tool call</td>
+<td><strong>pass</strong></td>
+</tr>
+<tr>
+<td>Codex</td>
+<td>fail: runtime refuses the <code>developer</code> role</td>
+<td><strong>pass</strong> after the new <code>/v1/responses</code> route (134 s); 404 before</td>
+<td>fail: model declined</td>
+<td><strong>pass</strong></td>
+</tr>
+<tr>
+<td>Qwen Code</td>
+<td>fail: asks <code>max_tokens</code> 32,768, runtime cap is 4,096 (400)</td>
+<td><strong>pass</strong> (174 s)</td>
+<td>fail: model wrote a relative path, client refused it</td>
+<td><strong>pass</strong></td>
+</tr>
+<tr>
+<td>Aider</td>
+<td>pass (22 s)</td>
+<td><strong>pass</strong> (18 s)</td>
+<td><strong>pass</strong> (6 s; runtime direct also passes, 5 s)</td>
+<td>not needed (Aider edits files itself)</td>
+</tr>
+<tr>
+<td>Gemini CLI</td>
+<td>n/a: speaks only the Gemini API</td>
+<td>real-model chat cell: see section 9</td>
+<td>not run (1.5B, see section 9)</td>
+<td><strong>pass</strong> after <code>NTI-99</code> (section 9); n/a before</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reading the table: through router9 <strong>four of five clients carry chat and tool calls end to end</strong>; the real-model
+task fails are the 1.5B model, not the wire (the protocol column passes for the same clients). Direct to the
+runtime only Aider works.</p>
+<h2 id="3-what-was-fixed-in-this-pass">3. What was fixed in this pass</h2>
+<ol>
+<li><strong><code>/v1/responses</code> in router9</strong> (<code>crates/nexus-router9/src/responses.rs</code>, streaming): Responses items →
+internal chat (instructions + <code>developer</code> → one system message, <code>function_call</code>/<code>custom_tool_call</code> → assistant
+tool calls, <code>function_call_output</code> → tool results, reasoning items dropped, non-function tools dropped and
+noted in the status ring), and the internal stream → Responses SSE events (<code>response.created</code> …
+<code>response.completed</code>, <code>function_call_arguments.delta/done</code>). Caps: 4,096 items, 256 tools, 4 MiB per item.</li>
+<li><strong><code>max_output_tokens</code> per provider</strong> (<code>config.rs</code>, <code>upstream.rs</code>): router9 trims a client's <code>max_tokens</code> /
+<code>max_completion_tokens</code> / Ollama <code>num_predict</code> down to the provider's cap (never raises it). The shipped registry
+sets 4,096 for both <code>nexus-runtime</code> entries, matching the runtime's safety cap, which stays as it is on purpose.</li>
+</ol>
+<h2 id="4-not-fixed-here-new-rows">4. Not fixed here (new rows)</h2>
+<ul>
+<li><code>NTI-99</code>: Gemini-API surface (<code>/v1beta/models/*:streamGenerateContent</code>) in router9 so Gemini CLI can use NEXUS.</li>
+<li><code>NTI-100</code>: runtime dialect gaps seen directly: streaming <code>/v1/messages</code>, the <code>developer</code> role, and an opt-in
+&quot;clamp instead of refuse&quot; for <code>max_tokens</code> above the cap. Handed to the runtime / LM Studio API owners; router9
+already covers all three for clients that go through it.</li>
+</ul>
+<h2 id="5-pc-check">5. PC check</h2>
+<p><code>NTI-PC-2</code>: rerun the matrix on the owner's PC (A: drive) with a 7B+ coder model through router9 and the native
+runtime, all five clients, chat + real-model task cells. Commands are in the run's <code>RUN.md</code> reproduce section.</p>
+<h2 id="6-test-evidence">6. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb</code></a>
+(verdict partial: real-model task cells fail on the 1.5B model; Gemini CLI untested). Every attempt is kept in
+<code>results/matrix-all-attempts.jsonl</code>, the final table in <code>results/matrix-final.jsonl</code>, client output in <code>logs/</code>.</li>
+<li><code>responses.rs</code> unit tests (3) and the router9 suite pass after the change.</li>
+</ul>
+<h2 id="7-security-notes">7. Security notes</h2>
+<p>The harness gives each client an empty temporary HOME (no real credentials), passes only loopback base URLs and a
+dummy key, and runs clients in their non-interactive &quot;auto-approve&quot; modes <strong>only inside a throw-away work folder</strong>;
+the protocol upstream binds to loopback and caps request bodies at 8 MiB. Client logs are stored with the work and
+home paths replaced by placeholders.</p>
+<h2 id="8-chat-research-and-automation-apps-nti-30">8. Chat, research and automation apps (<code>NTI-30</code>)</h2>
+<p>Three apps from the owner's list, one per kind, against <code>nexus-runtime serve</code> as their OpenAI endpoint (same
+1.5B model, loopback only, dummy key):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>App</th>
+<th>Kind</th>
+<th>How it was driven</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>n8n 2.50.9</td>
+<td>automation</td>
+<td>Basic LLM Chain + OpenAI Chat Model node, credential base URL = runtime <code>/v1</code>, <code>n8n execute</code></td>
+<td><strong>pass</strong> with no change</td>
+</tr>
+<tr>
+<td>GPT Researcher 0.17.0</td>
+<td>research</td>
+<td><code>report_source=local</code> over one fixture document</td>
+<td><strong>fail → pass</strong>: report was cut at 32 tokens (164 chars) because the runtime ignored <code>max_completion_tokens</code>; after the fix 1,573 chars with the right answer (33 days). Through router9 it already passed</td>
+</tr>
+<tr>
+<td>NextChat (MIT, built at <code>1d3dc331</code>)</td>
+<td>chat</td>
+<td>its web UI in headless Chromium (Playwright)</td>
+<td><strong>fail → pass</strong>: the runtime refused <code>presence_penalty</code>/<code>frequency_penalty</code>, which NextChat always sends at 0; after the fix the UI answers</td>
+</tr>
+<tr>
+<td>Flowise 3.1.4</td>
+<td>workflow builder</td>
+<td>—</td>
+<td>not run: its npm install fails on a native module build here (tried first)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fixes (commit <code>1eeb4ea3</code>, <code>crates/nexus-runtime</code>): the chat route reads <code>max_completion_tokens</code> (it wins over
+<code>max_tokens</code>, as in OpenAI's API; the same 4,096 safety cap applies), and the two penalties move to the
+conditional list in <code>registry/unx-generation-params.json</code>: accepted at exactly 0 (OpenAI's default, which changes
+nothing), still refused at any other value because ignoring it would silently change the output.</p>
+<p>Still open for <code>NTI-100</code>: a request with no output limit at all gets the runtime's 32-token default
+(<code>default_max_tokens</code>, settable at runtime); OpenAI's default is &quot;up to the context&quot;. GPT Researcher's planning
+calls hit it (their answers were short but usable).</p>
+<p>Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea</code></a>
+(scripts, workflow, before/after reports, captured requests and the NextChat server log are in <code>results/</code>).</p>
+<h2 id="9-gemini-cli-through-router9-nti-99-2026-12-13">9. Gemini CLI through router9 (<code>NTI-99</code>, 2026-12-13)</h2>
+<p><code>NTI-99</code> added a Gemini API surface to router9 (<code>crates/nexus-router9/src/gemini.rs</code>, route <code>/v1beta/models/*</code>), so
+Gemini CLI can use NEXUS. Wire facts came from a loopback capture of Gemini CLI 0.73.0 (which bundles
+<code>@google/genai</code> 1.30.0) against a local capture server, with usage statistics, telemetry and auto-update off:</p>
+<ul>
+<li>Chat uses only <code>POST /v1beta/models/{model}:streamGenerateContent?alt=sse</code>; the key is sent in the
+<code>x-goog-api-key</code> header (router9 accepts it there; a <code>?key=</code> URL parameter is never accepted).</li>
+<li>Tools arrive as <code>functionDeclarations</code> with <code>parametersJsonSchema</code>; the CLI gives each <code>functionCall</code> its own id and
+returns results as <code>functionResponse {id, name, response: {output}}</code>; model turns may carry <code>thoughtSignature</code>.</li>
+<li>The SDK's SSE reader stalls on SSE comment lines, so this route sends no heartbeat comments (the OpenAI and
+Anthropic routes still do). A failure after the stream starts is one bare <code>{&quot;error&quot;: {...}}</code> chunk, which the SDK
+turns into an error the CLI shows.</li>
+<li>Headless runs need <code>GEMINI_CLI_TRUST_WORKSPACE=true</code> (the client matrix now sets it and writes the CLI's settings
+with telemetry off).</li>
+</ul>
+<p>Results, protocol upstream (the scripted tool bot from section 1, same as the other clients' protocol column):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model asked by the CLI</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bot/script</code> (router9 provider/model name)</td>
+<td><strong>pass</strong>: the CLI called <code>write_file</code>, <code>hello.py</code> was written (1.3 s)</td>
+</tr>
+<tr>
+<td><code>gemini-2.5-flash</code> (the CLI's own default name, mapped by a router9 alias to <code>bot/script</code>)</td>
+<td><strong>pass</strong> (1.2 s)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not carried over from the Gemini API: hosted tools (Google Search, code execution), non-text parts (images, files)
+and safety settings are dropped and named in router9's status line; <code>cachedContents</code>, <code>embedContent</code> and the model
+list are not served (404). Details: <a href="../../features/router9.html">router9 feature page</a>.</p>
+<p>Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab</code></a>
+(55 router9 tests pass: 47 unit incl. 10 Gemini translation tests, 3 <code>NTI-21</code>, 5 Gemini HTTP tests),
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab</code></a>
+(2 of 2 protocol task cells pass).</p>
+<p>Results, real model (2026-12-13): router9 provider <code>rt</code> = <code>nexus-runtime</code> serving Qwen2.5-Coder-1.5B-Instruct Q8_0 on
+the same machine (CPU, 4 vCPU), chat cell &quot;Reply with the single word: ready&quot;:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model asked by the CLI</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rt/qwen2.5-coder-1.5b-instruct-q8_0</code> (the local model by name)</td>
+<td>attempt 1: <strong>timeout</strong> at 480 s (cold); attempt 2: <strong>pass</strong>, the CLI printed <code>ready</code> after 266 s (part of the prompt may have been in the runtime's prefix cache from timing probes)</td>
+</tr>
+<tr>
+<td><code>gemini-2.5-flash</code> (alias to the local model)</td>
+<td><strong>refused</strong>: the runtime's locked child-safety check refuses the CLI's own system prompt (HTTP 400, router9 answers 503)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two findings:</p>
+<ul>
+<li><strong>Prompt size.</strong> For a non-Gemini model name, Gemini CLI 0.73.0 sends a 30,328-character system prompt and 15
+tool declarations, about 49 KB or roughly 12k tokens per request. A 1.5B model on a 4 vCPU CPU box needs minutes for
+the first request. Use a GPU, a faster machine, or keep the session open so the prefix is reused.</li>
+<li><strong>Child-safety false positive.</strong> For Gemini model names, the CLI's prompt contains the words &quot;explicit&quot; (on the
+sexual-term list) and &quot;kind&quot; (on the detector's German minor-word list, German <em>Kind</em> = child). The detector joins
+the two anywhere in a text, so every such request is refused before a model runs. Found by sending the captured
+prompt to the runtime paragraph by paragraph, then removing words while the refusal held: the smallest refused text
+is &quot;explicit kind&quot;. The rule is locked (owner decision D10) and was not changed; the finding went to the owner. Until
+then, name the local model directly (<code>-m provider/model</code>) instead of mapping a Gemini name to it.</li>
+</ul>
+<p>Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5</code></a>
+(attempt 1, 0 of 2, with the analysis note),
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5</code></a>
+(attempt 2, pass).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti-items/12-client-matrix.md"><code>docs/research/nti-items/12-client-matrix.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/research/nti-items/11-router-feature-diff.html"><span>Previous</span>Item 11: model routers and free-API tools vs nexus-router9</a><a class="pager-next" href="../../../reference/research/nti-items/01-lmstudio-and-bionic.html"><span>Next</span>NTI item 01</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-set-up">1. Set-up</a></li><li class="toc-l2"><a href="#2-results-last-attempt-per-cell">2. Results (last attempt per cell)</a></li><li class="toc-l2"><a href="#3-what-was-fixed-in-this-pass">3. What was fixed in this pass</a></li><li class="toc-l2"><a href="#4-not-fixed-here-new-rows">4. Not fixed here (new rows)</a></li><li class="toc-l2"><a href="#5-pc-check">5. PC check</a></li><li class="toc-l2"><a href="#6-test-evidence">6. Test evidence</a></li><li class="toc-l2"><a href="#7-security-notes">7. Security notes</a></li><li class="toc-l2"><a href="#8-chat-research-and-automation-apps-nti-30">8. Chat, research and automation apps (NTI-30)</a></li><li class="toc-l2"><a href="#9-gemini-cli-through-router9-nti-99-2026-12-13">9. Gemini CLI through router9 (NTI-99, 2026-12-13)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory archive</a><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

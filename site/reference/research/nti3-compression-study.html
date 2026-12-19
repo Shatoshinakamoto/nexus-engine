@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTI-3 study: LLMLingua-2 prompt compression on NEXUS's local model · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NTI-3 study: LLMLingua-2 prompt compression on NEXUS&#39;s local model">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html" aria-current="page">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NTI-3 study: LLMLingua-2 prompt compression on NEXUS's local model</span></p>
+<article class="content prose">
+<h1 id="nti-3-study-llmlingua-2-prompt-compression-on-nexuss-local-model">NTI-3 study: LLMLingua-2 prompt compression on NEXUS's local model</h1>
+<p>Date: 2026-12-12. Plan row: <code>NTI-3</code> (and <code>NTI-4</code>, which depends on it) in
+<a href="../roadmap/native-tools-integration-plan.html"><code>NATIVE-TOOLS-INTEGRATION-PLAN.md</code></a> section 5.3.
+Script: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/research/nti3_compression_study.py" rel="noopener noreferrer" class="src-link"><code>scripts/research/nti3_compression_study.py</code></a>.
+Evidence: the HistoryTest run named in the plan row (scores, ids and question hashes only; see &quot;Licence&quot; below).</p>
+<h2 id="question">Question</h2>
+<p>NEXUS already removes most token waste by structure: the Airlock replaces tool dumps with a concept map and the
+Packer budgets working memory. What is left is prose: retrieved passages, catdb routed context and long documents.
+LLMLingua-2 is a small encoder that labels each token keep or drop. Does compressing that prose let a local model
+answer as well with far fewer prompt tokens?</p>
+<p><strong>Pass rule (set before the run):</strong> at least 30% fewer prompt tokens with at most 1 point accuracy loss on every
+set. Owner rule for study rows: build the native version (<code>NTI-4</code>) only if the measurement shows a real gain.</p>
+<h2 id="method">Method</h2>
+<ul>
+<li><strong>Model and runtime.</strong> Qwen2.5-1.5B-Instruct Q4_K_M on the native <code>nexus-runtime serve</code> (CPU, 4 vCPU cloud box),
+through <code>/v1/chat/completions</code>. Greedy decoding (temperature 0), one sample per item, at most 32 answer tokens: the
+same single-sample discipline as the LiveCodeBench method.</li>
+<li><strong>Compressor.</strong> <code>microsoft/llmlingua-2-xlm-roberta-large-meetingbank</code> (revision <code>ebaba9b0</code>), <code>llmlingua</code> 0.2.2,
+torch 2.15 CPU, in a throwaway virtualenv with telemetry and network off (<code>HF_HUB_OFFLINE=1</code>). Only the context is
+compressed. The question and the instructions are never compressed (the plan's rule for <code>NTI-4</code>).</li>
+<li><strong>Conditions.</strong> <code>full</code> (context as it is), <code>ll2-large-2x</code> (rate 0.5), <code>ll2-large-4x</code> (rate 0.25).</li>
+<li><strong>Sets</strong> (60 items each, seed 0, built by the script's <code>prepare</code> step from pinned parquet files):
+<ul>
+<li><code>hotpot</code>: HotpotQA distractor validation. Ten paragraphs per question, 2 relevant and 8 distractors, like catdb
+routed context. Parquet SHA-256 <code>c20b638c...c7c6</code> (dataset revision <code>1908d6af</code>).</li>
+<li><code>squad-long</code>: SQuAD v1.1 validation. Questions asked against the whole article, cut at 1,200 words (about 1.6k
+tokens), not the single paragraph. Parquet SHA-256 <code>8c6646d3...69f7</code> (dataset revision <code>7b6d24c4</code>).</li>
+</ul>
+</li>
+<li><strong>Scoring.</strong> SQuAD exact match and F1 against all gold answers. The change against <code>full</code> is a paired mean with a
+95% paired bootstrap interval (10,000 resamples).</li>
+<li><strong>Refusals.</strong> Some requests got HTTP 400 from the runtime's locked child-safety rule on benign Wikipedia text
+(21 of 360 requests). That rule is locked by owner decision D10 and was not changed for the study. An item refused
+in any condition is left out of every condition, so a refusal cannot help or hurt one side. The
+&quot;errors as wrong&quot; numbers next to them count each refusal as a wrong answer.</li>
+</ul>
+<h2 id="results">Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Set</th>
+<th>Condition</th>
+<th class="ta-right">Items</th>
+<th class="ta-right">EM</th>
+<th class="ta-right">F1</th>
+<th>F1 change (95% interval)</th>
+<th class="ta-right">Prompt tokens</th>
+<th class="ta-right">Fewer tokens</th>
+<th class="ta-right">Answer s</th>
+<th class="ta-right">Compress s</th>
+<th class="ta-right">End to end s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hotpot</td>
+<td>full</td>
+<td class="ta-right">53</td>
+<td class="ta-right">20.75</td>
+<td class="ta-right">34.09</td>
+<td>—</td>
+<td class="ta-right">1,409</td>
+<td class="ta-right">—</td>
+<td class="ta-right">56.0</td>
+<td class="ta-right">0</td>
+<td class="ta-right">56.0</td>
+</tr>
+<tr>
+<td>hotpot</td>
+<td>2x</td>
+<td class="ta-right">53</td>
+<td class="ta-right">22.64</td>
+<td class="ta-right">36.03</td>
+<td>+1.95 (-9.21 to +13.38)</td>
+<td class="ta-right">556</td>
+<td class="ta-right">60.5%</td>
+<td class="ta-right">21.1</td>
+<td class="ta-right">21.2</td>
+<td class="ta-right">42.2</td>
+</tr>
+<tr>
+<td>hotpot</td>
+<td>4x</td>
+<td class="ta-right">53</td>
+<td class="ta-right">20.75</td>
+<td class="ta-right">31.74</td>
+<td>-2.35 (-13.44 to +8.41)</td>
+<td class="ta-right">287</td>
+<td class="ta-right">79.6%</td>
+<td class="ta-right">7.8</td>
+<td class="ta-right">36.6</td>
+<td class="ta-right">44.4</td>
+</tr>
+<tr>
+<td>squad-long</td>
+<td>full</td>
+<td class="ta-right">55</td>
+<td class="ta-right">49.09</td>
+<td class="ta-right">68.19</td>
+<td>—</td>
+<td class="ta-right">1,628</td>
+<td class="ta-right">—</td>
+<td class="ta-right">63.2</td>
+<td class="ta-right">0</td>
+<td class="ta-right">63.2</td>
+</tr>
+<tr>
+<td>squad-long</td>
+<td>2x</td>
+<td class="ta-right">55</td>
+<td class="ta-right">29.09</td>
+<td class="ta-right">37.95</td>
+<td><strong>-30.24 (-44.53 to -15.12)</strong></td>
+<td class="ta-right">633</td>
+<td class="ta-right">61.1%</td>
+<td class="ta-right">23.4</td>
+<td class="ta-right">25.3</td>
+<td class="ta-right">48.7</td>
+</tr>
+<tr>
+<td>squad-long</td>
+<td>4x</td>
+<td class="ta-right">55</td>
+<td class="ta-right">18.18</td>
+<td class="ta-right">25.29</td>
+<td><strong>-42.90 (-55.41 to -29.83)</strong></td>
+<td class="ta-right">314</td>
+<td class="ta-right">80.7%</td>
+<td class="ta-right">11.6</td>
+<td class="ta-right">36.5</td>
+<td class="ta-right">48.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>With refusals counted as wrong (60 items per set): hotpot 2x +1.72 (-8.04 to +11.53), 4x -0.41; squad-long 2x
+-27.44 (-40.91 to -13.81), 4x -37.51. Same picture.</p>
+<p>Refusals by condition (child-safety false positives on benign text): <code>full</code> 12, <code>2x</code> 6, <code>4x</code> 3. Shorter prompts were
+refused less often, which is a finding about the guard, not about compression.</p>
+<h2 id="verdict-gate-not-met-nti-4-is-not-built">Verdict: gate not met; <code>NTI-4</code> is not built</h2>
+<ul>
+<li><strong>Long documents lose badly.</strong> On <code>squad-long</code> compression costs 30 F1 points at 2x and 43 at 4x, and the whole
+95% interval is far below the 1-point limit. The answer is usually one phrase in a long article; dropping 50-75% of
+the tokens drops that phrase too often.</li>
+<li><strong>Distractor-heavy retrieval is a tie.</strong> On <code>hotpot</code> (8 of 10 paragraphs are distractors) the change is within
+noise at both rates. The interval is wide (about ±11 points at 53 items), so it neither proves a gain nor meets the
+&quot;at most 1 point loss&quot; bar.</li>
+<li><strong>Speed is not a win on CPU either.</strong> Answers get 2.6-7x faster because the prompt is shorter, but the
+compressor itself (xlm-roberta-large, PyTorch on CPU) takes 21-37 s per item, so end to end is only 13-25% faster.
+A native encoder would be faster, but the quality loss on long documents is the blocker, not speed.</li>
+</ul>
+<p>The gate needs every set to pass, so the failed long-document set decides it: no native compressor (<code>NTI-4</code>). The
+catdb/dbrt sets from arena-nexus-engine and the CLI agent set in the plan were not run, because no result on them
+could change that verdict.</p>
+<h2 id="what-would-change-the-answer">What would change the answer</h2>
+<ul>
+<li>A compressor that keeps sentences that match the question (question-aware selection) instead of a
+question-blind token classifier. That is a retrieval problem the catdb router already works on, so it belongs in
+<code>NXDB</code>/catdb work, not in a new compressor.</li>
+<li>A larger answering model that tolerates broken prose better. Re-run with the 7B model on the PC if a later plan
+needs compression; the script and item sets are reproducible.</li>
+</ul>
+<h2 id="licence">Licence</h2>
+<p>HotpotQA and SQuAD are CC BY-SA 4.0. The evidence archive keeps item ids, SHA-256 hashes of the questions, per-item
+scores, token counts and timings (the script's <code>export</code> step), never question, context, gold answer or model
+answer text.</p>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Study virtualenv (throwaway, never shipped): pyarrow, llmlingua==0.2.2, torch CPU, transformers.</span>
+S=scripts/research/nti3_compression_study.py
+python3 -I <span class="hljs-variable">$S</span> prepare --hotpot HOTPOT.parquet --squad SQUAD.parquet --n 60 --seed 0 --out items.jsonl
+HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 python3 -I <span class="hljs-variable">$S</span> compress --items items.jsonl --model-path LLMLINGUA2_DIR \
+  --rate 0.5 --condition ll2-large-2x --out comp_l50.jsonl
+HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 python3 -I <span class="hljs-variable">$S</span> compress --items items.jsonl --model-path LLMLINGUA2_DIR \
+  --rate 0.25 --condition ll2-large-4x --out comp_l25.jsonl
+target/release/nexus-runtime serve --models-dir MODELS --port 11510 &amp;
+python3 -I <span class="hljs-variable">$S</span> gen --items items.jsonl --compressed comp_l50.jsonl --compressed comp_l25.jsonl \
+  --endpoint http://127.0.0.1:11510 --model qwen2.5-1.5b-instruct-q4_k_m --out answers.jsonl
+python3 -I <span class="hljs-variable">$S</span> score --items items.jsonl --answers answers.jsonl &gt; score.json
+python3 -I <span class="hljs-variable">$S</span> <span class="hljs-built_in">export</span> --items items.jsonl --answers answers.jsonl --out numbers.jsonl</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti3-compression-study.md"><code>docs/research/nti3-compression-study.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nti25-media-candidates.html"><span>Previous</span>NTI-25 and NTI-50</a><a class="pager-next" href="../../reference/research/nti47-ocr-study.html"><span>Next</span>NTI-47 study: OCR for scanned PDFs (CPU first)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#question">Question</a></li><li class="toc-l2"><a href="#method">Method</a></li><li class="toc-l2"><a href="#results">Results</a></li><li class="toc-l2"><a href="#verdict-gate-not-met-nti-4-is-not-built">Verdict: gate not met; NTI-4 is not built</a></li><li class="toc-l2"><a href="#what-would-change-the-answer">What would change the answer</a></li><li class="toc-l2"><a href="#licence">Licence</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

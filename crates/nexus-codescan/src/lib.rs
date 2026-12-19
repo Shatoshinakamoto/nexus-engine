@@ -24,6 +24,7 @@
 
 pub mod explain;
 pub mod explain_view;
+pub mod pentest_catalog;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};

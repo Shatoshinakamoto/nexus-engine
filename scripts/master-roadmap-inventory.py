@@ -194,7 +194,7 @@ def reachable(root: Path) -> list[Path]:
             target = safe_target(root, p, match.group(1))
             if target is not None and target not in seen:
                 todo.append(target)
-    return sorted(seen)
+    return sorted(seen, key=lambda p: p.as_posix())
 
 
 def visible_lines(text: str):
@@ -554,7 +554,7 @@ def main() -> int:
                 print(f'STALE: {path}; regenerate with python3 -I scripts/master-roadmap-inventory.py')
                 return 1
         else:
-            target.write_text(content, encoding='utf-8')
+            target.write_text(content, encoding='utf-8', newline='\n')
     print(f'PASS: {len(paths)} reachable Markdown documents, {len(items)} source entries')
     return 0
 

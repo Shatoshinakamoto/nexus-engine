@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basalt optimizations plan (BSL-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Basalt optimizations plan (BSL-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">48</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html" aria-current="page">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Basalt optimizations plan (BSL-)</span></p>
+<article class="content prose">
+<h1 id="basalt-optimizations-plan-bsl-">Basalt optimizations plan (<code>BSL-*</code>)</h1>
+<ul>
+<li><strong>Status:</strong> plan only (2026-12-12). No runtime code changed yet. Implementation starts after the threads running on
+2026-12-12 finish, as the owner asked.</li>
+<li><strong>Upstream:</strong> <a href="https://github.com/jesdga95/basalt" rel="noopener noreferrer" class="ext">jesdga95/basalt</a>, MIT, pinned at commit
+<code>2b9ba7fdab2bb7a40b72f200caa8006355ed7b76</code> (2026-12-12T19:15:49Z). Pin record:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/basalt.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>third_party/basalt.UPSTREAM.json</code></a>. Upstream check:
+<a href="../commands/basalt-upstream.html"><code>docs/commands/basalt-upstream.md</code></a>.</li>
+<li><strong>Owner rules that apply:</strong>
+<ul>
+<li>Build only items whose measured benchmarks show a real improvement. List them first, test, then build.</li>
+<li>LiveCodeBench-style testing (<a href="../qa/livecodebench-method.html"><code>docs/qa/livecodebench-method.md</code></a>) is the main
+model-test method.</li>
+<li>New or unstable code goes in separate opt-in files.</li>
+<li>GPU work follows <a href="../security/gpu-safety-rules.html"><code>docs/security/gpu-safety-rules.md</code></a>.</li>
+<li>Every borrowed idea or line of code is credited (<a href="../project/credits.html"><code>CREDITS.md</code></a>, <code>NOTICE</code>, <code>CITATION.cff</code>,
+<code>references.bib</code>).</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="1-what-basalt-is">1. What Basalt is</h2>
+<p>Basalt is a local LLM inference engine by Jesús Gulfo and contributors. It is written in C++20 and CUDA, with a Python
+server that speaks the OpenAI and Anthropic APIs. It targets NVIDIA Blackwell GPUs (sm_120 / sm_121). Its main idea
+is running large mixture-of-experts (MoE) models on one consumer card: attention and the hottest experts stay in
+VRAM, and the remaining experts are computed on the CPU from RAM or straight from the model file. On top of that it
+adds speculative decoding (MTP, block drafters, suffix lookup), batched slots, and a conversation cache in RAM and on
+disk.</p>
+<p>The repository is about 1,400 source files and about 343,000 lines (C++/CUDA/Python, tests excluded), with about
+6,400 commits since 2026-09-24. It changes daily, which is why section 6 sets up tracking.</p>
+<p>NEXUS is a different shape: a Rust runtime, CPU first, with GPU work only through <code>wgpu</code> under <code>gpu_safety</code>. Most of
+Basalt's CUDA kernels cannot be ported directly. Its <strong>core</strong> (<code>src/core</code>, <code>src/spec</code>, <code>src/kernels/cpu</code>,
+<code>src/platform</code>) is mostly CPU and host code, though, and that is where most of the value for NEXUS is.</p>
+<h2 id="2-licence-and-what-reuse-it-allows">2. Licence and what reuse it allows</h2>
+<p>Checked at the pinned commit on 2026-12-12 (file hashes are in the pin record).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part of Basalt</th>
+<th>Licence</th>
+<th>What NEXUS may do</th>
+<th>What NEXUS must do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Basalt itself (<code>LICENSE</code>, © 2026 Jesús Gulfo)</td>
+<td>MIT</td>
+<td>Copy, adapt, translate to Rust, relicense the combined work as MIT OR Apache-2.0</td>
+<td>Keep the copyright line and MIT text with any substantial portion (NOTICE + <code>third_party/licenses/basalt-MIT.txt</code>)</td>
+</tr>
+<tr>
+<td>Code Basalt took from <strong>Strata</strong> (Niko1221, the project Basalt forks)</td>
+<td>MIT</td>
+<td>Same</td>
+<td>Also keep Strata's copyright line</td>
+</tr>
+<tr>
+<td>ggml / llama.cpp parts (<code>include/basalt/ggml/</code>, <code>src/kernels/cpu/ggml/</code>, <code>src/prefill/mmq/</code>, kernels adapted from it)</td>
+<td>MIT</td>
+<td>Same</td>
+<td>ggml's notice, already in NEXUS's <code>NOTICE</code></td>
+</tr>
+<tr>
+<td>Files adapted from <strong>Infernix</strong>, <strong>NInfer</strong>, <strong>ingine-batch</strong> (for example <code>head_topk.cu</code>, <code>moe_fp4_gemm.cuh</code>, <code>nvfp4_grouped_mma.cuh</code>)</td>
+<td>Apache-2.0</td>
+<td>Same, compatible with NEXUS's dual licence</td>
+<td>Keep their copyright and NOTICE text, state changes (Apache-2.0 §4)</td>
+</tr>
+<tr>
+<td>EXL3 / sushi format readers, Project Maya cache rows</td>
+<td>MIT</td>
+<td>Same</td>
+<td>Their copyright lines</td>
+</tr>
+<tr>
+<td>Model packs on Hugging Face, chat encodings, <code>stb_image.h</code>, <code>marked.js</code>, FFmpeg declarations</td>
+<td>Various (model licences, MIT, public domain)</td>
+<td><strong>Not taken.</strong> Out of scope</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rule for every <code>BSL</code> item that ports code:</strong> before copying, read the header of every source file involved. If it
+says &quot;Adapted from X&quot;, the X licence applies too and is added to <code>NOTICE</code> and <code>third_party/licenses/</code>. The full table
+of Basalt's own third parties is its <code>THIRD_PARTY_LICENSES</code> (hash pinned). Ideas without code (most items below) are
+credited in <code>CREDITS.md</code> §2 and need no licence text.</p>
+<h2 id="3-starting-point-in-nexus-what-already-exists">3. Starting point in NEXUS (what already exists)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>NEXUS today</th>
+<th>Measured facts we already have</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prompt-lookup drafting</td>
+<td><code>crates/nexus-runtime/src/speculative.rs</code> (<code>PromptLookupDrafter</code>: one 6-gram key, most recent earlier match, linear scan); <code>spec_adaptive.rs</code> (RTM-6, one acceptance rate, opt-in); <code>spec_auto_off.rs</code> (AR-10); <code>auto_plan.rs</code> (drafting only when eta &gt;= 0.65)</td>
+<td>PC 5900X lookup k4 never below 1.0x, up to 1.42x; cloud with drafting 0.94-0.97x (memory <code>runtime-methods</code>)</td>
+</tr>
+<tr>
+<td>CPU thread pool</td>
+<td><code>spin_pool.rs</code> (LAT-5, spin then park), <code>matvec_pool.rs</code>, <code>cpu_topology.rs</code> (physical cores known)</td>
+<td>Rayon dispatch was 47-97 us; spin pool 1.35-2.16x PC decode (LAT round 1)</td>
+</tr>
+<tr>
+<td>CPU kernels</td>
+<td><code>crates/nexus-ternary-kernels/src/{fast_kernels,kquant,simd}.rs</code>, batched multi kernel (RTM-7)</td>
+<td>Cloud decode is kernel-bound (eta about 0.21); PC is memory-bound (eta 0.71-0.75)</td>
+</tr>
+<tr>
+<td>MoE experts</td>
+<td><code>engine.rs</code> <code>batch_moe_block</code>, DRV-5 hot expert RAM copies (<code>enable_hot_expert_cache</code>), NNS-9 elastic precision, <code>residency.rs</code> (RTM-9), <code>swarm_experts.rs</code></td>
+<td>No VRAM expert tier; no expert profile; no measured hit rates</td>
+</tr>
+<tr>
+<td>Model file reads</td>
+<td><code>ordered_reader.rs</code> (<code>MADV_WILLNEED</code>), <code>direct_load.rs</code>, <code>native_io.rs</code></td>
+<td>671B .nxm sliced loads work; native generation from 671B not yet</td>
+</tr>
+<tr>
+<td>KV cache</td>
+<td><code>paged_kv.rs</code>, <code>kv_store.rs</code> (opt-in FP16 / int8 with centered keys), in-RAM prefix cache in <code>engine.rs</code></td>
+<td>No disk tier for conversations</td>
+</tr>
+<tr>
+<td>Batching</td>
+<td><code>batch.rs</code> (CB-01), <code>batch_width.rs</code></td>
+<td>No batch-identity check tool</td>
+</tr>
+<tr>
+<td>Quality and tests</td>
+<td><code>scripts/lcb/nexus_lcb.py</code> (pass@1, Wilson CI, paired bootstrap), <code>fidelity_gate.rs</code>, <code>qa_eval_gate.rs</code></td>
+<td>First LCB smoke: Qwen2.5-Coder-1.5B Q4_K_M 5/20</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-techniques-found-mapped-to-nexus-code">4. Techniques found, mapped to NEXUS code</h2>
+<p>Each row is a candidate only. <strong>Kind:</strong> <em>exact</em> = same greedy tokens as before; <em>lossy</em> = output may change and needs
+a quality gate. <strong>Where:</strong> C = can be measured in the cloud; PC = needs the owner's Windows PC (Ryzen 9 5900X, SMT,
+AVX2, NVMe on A:); GPU = GPU work, owner-approved only under <code>gpu_safety</code>.</p>
+<h3 id="41-speculative-decoding-core-srcspec">4.1 Speculative decoding (core: <code>src/spec</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Basalt technique (source at the pin)</th>
+<th>NEXUS code it would change</th>
+<th>Kind</th>
+<th>Where</th>
+<th>Why it may help</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BSL-1</strong></td>
+<td><strong>Indexed suffix drafter</strong>: every trigram and every 8-gram of the history maps to its 8 most recent end positions in two open-addressing hash tables that double as the history grows; a proposal checks both tables' candidates, extends each match backwards, and takes the longest (most recent on ties). Amortized O(1) appends, microsecond proposals. <code>include/basalt/spec/suffix_drafter.hpp</code>, <code>src/spec/suffix_drafter.cpp</code></td>
+<td><code>speculative.rs</code> <code>PromptLookupDrafter</code> (new opt-in file <code>spec_suffix.rs</code>, chosen by <code>NEXUS_SPECULATIVE=suffix</code>)</td>
+<td>exact</td>
+<td>C, then PC</td>
+<td>Longer and more matches than one fixed 6-gram; code edits and refactors (LiveCodeBench, the <code>nexus</code> CLI agent) quote their input a lot</td>
+</tr>
+<tr>
+<td><strong>BSL-2</strong></td>
+<td><strong>Cost-aware draft policy</strong>: per round, maximize expected committed tokens per millisecond. Acceptance is learned per match-length bucket (4 buckets, decayed counts, prior from match length). Round cost is a fast scale times a slow per-window-size base, with unmeasured sizes inferred from measured ones. Drafting is used only when it beats plain decode by a margin (5 %). <code>timed = false</code> gives a deterministic, clock-free mode. <code>include/basalt/spec/draft_policy.hpp</code>, <code>controller.hpp</code></td>
+<td><code>spec_adaptive.rs</code> (RTM-6 has a single acceptance rate), <code>spec_auto_off.rs</code>, <code>auto_plan.rs</code></td>
+<td>exact</td>
+<td>C, then PC</td>
+<td>Fixes the cloud case where drafting cost 3-6 %; the per-bucket model turns drafting off for short weak matches instead of for the whole session</td>
+</tr>
+<tr>
+<td><strong>BSL-3</strong></td>
+<td><strong>Chance-binned windows</strong> for drafters that state each draft's chance (block drafters with a confidence head): pick the window after the drafts are known, from E(t) per millisecond. <code>draft_policy.hpp</code> (<code>kChanceBins = 9</code>)</td>
+<td><code>tree_spec.rs</code>, <code>speculative.rs</code></td>
+<td>exact</td>
+<td>C</td>
+<td>Only useful once NEXUS has such a drafter (BSL-4). Parked behind BSL-4</td>
+</tr>
+<tr>
+<td><strong>BSL-4</strong></td>
+<td><strong>Native MTP / next-n drafter</strong> (Qwen3.x, DeepSeek, GLM MTP layers are run as the drafter; per-position acceptance learned)</td>
+<td><code>engine.rs</code> (load the <code>nextn</code>/MTP tensors that <code>fit_facts.rs</code> now skips), <code>speculative.rs</code></td>
+<td>exact</td>
+<td>C (small Qwen3 with MTP), PC</td>
+<td>Self-drafting with no second model. Larger build; study item until BSL-1/2 results are in</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-cpu-execution-core-srckernelscpu-srccorespin_waithpp-srcplatform">4.2 CPU execution (core: <code>src/kernels/cpu</code>, <code>src/core/spin_wait.hpp</code>, <code>src/platform</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Basalt technique</th>
+<th>NEXUS code</th>
+<th>Kind</th>
+<th>Where</th>
+<th>Why it may help</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BSL-5</strong></td>
+<td><strong>Epoch-tagged flat job batch</strong>: <code>head</code> is one 64-bit word (epoch, jobs, index); a claim is a CAS that only works for the epoch the worker woke for, so a batch ends with its last job, not with its slowest worker returning to the park. <strong>Spin, then yield</strong> (<code>spin_wait.hpp</code>: pause first, then <code>yield</code> on every check) instead of spin, then park. <code>include/basalt/kernels/cpu/pool.hpp</code>, <code>src/kernels/cpu/pool.cpp</code></td>
+<td><code>spin_pool.rs</code></td>
+<td>exact</td>
+<td>C, then PC</td>
+<td>A descheduled worker no longer holds up the token; yielding returns the core to the thread being woken</td>
+</tr>
+<tr>
+<td><strong>BSL-6</strong></td>
+<td><strong>One worker per physical core</strong> (never two workers on SMT siblings; <code>--pool-affinity all/auto/p-cores</code>) and <strong>cgroup CPU quota</strong> as the thread cap (<code>cpu_quota.hpp</code>: v2 <code>cpu.max</code>, v1 CFS)</td>
+<td><code>cpu_topology.rs</code> (already knows physical cores), <code>matvec_pool.rs</code> thread count, <code>NEXUS_MATVEC_THREADS</code></td>
+<td>exact</td>
+<td>PC (12 cores / 24 threads), C (container quota)</td>
+<td>LAT round 1 found 12 threads slower than the default on the PC; sibling pairs halve bandwidth per worker. The quota stops oversubscription in containers (the cloud measured 0.4x at 8 threads on 4 vCPU)</td>
+</tr>
+<tr>
+<td><strong>BSL-7</strong></td>
+<td><strong>Multi-token row kernels</strong>: one read of a weight row serves every token of a verify window or batch, and each token's result is bitwise the single-token kernel's. Float vector accumulator per row, reduced once at the end. AVX2 paths for NVFP4, MXFP4, IQ-quants, Q2 (VNNI/AVX-512 paths exist too, but the 5900X has neither). <code>src/kernels/cpu/{nvfp4,mxfp4,iq,q2}_avx2*.cpp</code>, <code>expert.hpp</code></td>
+<td><code>nexus-ternary-kernels</code> <code>fast_kernels.rs</code> (batched multi kernel, RTM-7), <code>kquant.rs</code>; NFL K-quant kernels</td>
+<td>exact</td>
+<td>C, then PC</td>
+<td>Makes speculative verify and batching cheaper on memory-bound machines. New formats (MXFP4 for gpt-oss, NVFP4) feed the native-format-loading plan</td>
+</tr>
+<tr>
+<td><strong>BSL-8</strong></td>
+<td><strong>Per-window time parts</strong>: header-only timers split a decode window's host time into gpu_wait, cpu_offload, launch, and &quot;side&quot; work done outside any window. <code>include/basalt/core/window_clock.hpp</code></td>
+<td><code>telemetry_bus.rs</code>, <code>latency_lab</code> example, <code>/api/ps</code> stats</td>
+<td>n/a (measurement)</td>
+<td>C</td>
+<td>Tells every later item where the time went, so a speed claim has a cause</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-moe-expert-tiers-and-model-file-io-core-srccoreexpert_-file_reads-tier_policy">4.3 MoE expert tiers and model-file I/O (core: <code>src/core/expert_*</code>, <code>file_reads</code>, <code>tier_policy</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Basalt technique</th>
+<th>NEXUS code</th>
+<th>Kind</th>
+<th>Where</th>
+<th>Why it may help</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BSL-9</strong></td>
+<td><strong>Expert tier policy</strong>: a per-layer LRU of hot experts; an expert earns a faster tier after <code>kPromoteUses = 12</code> CPU uses, with counts halving every 128 tokens; adaptive rounds between windows swap the most-routed experts in for the least-routed ones (decay 0.85, 96 swaps a round). The policy is CUDA-free (<code>tier_policy.hpp</code>) and tested with synthetic id streams.</td>
+<td>DRV-5 hot expert cache in <code>engine.rs</code> (<code>enable_hot_expert_cache</code>: copy on the n-th read, no decay), <code>residency.rs</code>, NNS-9 elastic precision</td>
+<td>exact (placement only)</td>
+<td>C (OLMoE / Qwen1.5-MoE), PC (Qwen3-30B-A3B, DeepSeek 671B slices)</td>
+<td>Half-life counts follow topic changes; DRV-5 never forgets. Same tier logic later serves a GPU tier</td>
+</tr>
+<tr>
+<td><strong>BSL-10</strong></td>
+<td><strong>Expert profile</strong>: (layer, expert) pairs ranked by routing frequency over a whole trace, saved in the model file's <code>profile</code> section (<code>--expert-profile-save</code>), used to fill the tier at start instead of &quot;first experts routed&quot;</td>
+<td><code>.nxm</code> metadata (new optional section), <code>fit_card.rs</code>, <code>nexus-fit</code></td>
+<td>exact</td>
+<td>C, PC</td>
+<td>Warm start: the first tokens find their experts resident</td>
+</tr>
+<tr>
+<td><strong>BSL-11</strong></td>
+<td><strong>Direct expert reads</strong>: experts that live only in the file are read whole into RAM-tier places with unbuffered I/O (<code>O_DIRECT</code> / <code>FILE_FLAG_NO_BUFFERING</code>), aligned straight into the slot, misaligned through a staging buffer, off the compute thread, so the OS file cache does not compete with the tier. Windows: one <code>PrefetchVirtualMemory</code> call for all ranges in bounded batches. <code>file_reads.hpp</code>, <code>src/platform/direct_file.cpp</code>, <code>memory_advise.cpp</code></td>
+<td><code>ordered_reader.rs</code>, <code>direct_load.rs</code>, <code>native_io.rs</code>, 600B sliced loads</td>
+<td>exact</td>
+<td>PC (NVMe A:, 671B)</td>
+<td>No page-fault-at-a-time reads, no double caching of a 700 GB file</td>
+</tr>
+<tr>
+<td><strong>BSL-12</strong></td>
+<td><strong>MoE batch union cap</strong>: R rows touch about <code>E (1 - (1 - k/E)^R)</code> distinct experts a layer, so batching spilled-MoE slots costs close to linear; cap slots by that curve</td>
+<td><code>batch_width.rs</code>, <code>batch.rs</code></td>
+<td>exact</td>
+<td>C</td>
+<td>Avoids batch sizes that are slower than running turns in sequence</td>
+</tr>
+<tr>
+<td><strong>BSL-13</strong></td>
+<td><strong>Lossy route tail skip</strong> (opt-in in Basalt too): drop a routed expert only when it is not resident and every entry naming it ranks in its token's tail by router weight</td>
+<td><code>neuro_gate.rs</code> expert mass (NNS-SR-2)</td>
+<td>lossy</td>
+<td>C, PC</td>
+<td>Saves file reads for 600B-class models. Needs the LCB + KLD gate; only switchable, never default</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="44-kv-cache-and-conversations-core-srccoreconversation_-kv_">4.4 KV cache and conversations (core: <code>src/core/conversation_*</code>, <code>kv_*</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Basalt technique</th>
+<th>NEXUS code</th>
+<th>Kind</th>
+<th>Where</th>
+<th>Why it may help</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BSL-14</strong></td>
+<td><strong>Conversation store on disk</strong> under the RAM cache: a parked conversation is one file for its tokens and live state, plus shared content-addressed files, one per block of K/V cells and one per checkpoint, each named by its token prefix and bytes. A later turn writes only its new blocks. Every name binds the model file and every setting that changes the bytes. Reads fail closed (header, section table and every 1 MiB of payload hashed). LRU byte budget, always leaves 4 GiB free. Restore by longest stored prefix, also after a restart. <code>conversation_store.hpp</code>, <code>conversation_cache.hpp</code>, <code>docs/running.md</code></td>
+<td><code>engine.rs</code> prefix cache, <code>paged_kv.rs</code>, <code>kv_store.rs</code>, <code>serving.rs</code> (new opt-in file <code>kv_disk_store.rs</code>)</td>
+<td>exact</td>
+<td>C, PC</td>
+<td>Agent sessions (<code>nexus</code> CLI, Develop tab) resend long prefixes; time to first token drops to a file read</td>
+</tr>
+<tr>
+<td><strong>BSL-15</strong></td>
+<td><strong>Page-locked parked conversations</strong>: K/V parked in RAM is locked (<code>mlock</code> / <code>VirtualLock</code>) while parked, so the OS does not page it out first</td>
+<td><code>engine.rs</code> prefix cache, <code>xiv_pin_os.rs</code> (mlock already wrapped)</td>
+<td>exact</td>
+<td>PC</td>
+<td>Removes the burst of major faults on a conversation switch</td>
+</tr>
+<tr>
+<td><strong>BSL-16</strong></td>
+<td><strong>K8V5 KV format</strong>: keys as Q8_0, values as Q5_1, on Hadamard-rotated channels. <code>include/basalt/kernels/kv_k8v5.cuh</code></td>
+<td><code>kv_store.rs</code> (<code>NEXUS_KV_DTYPE</code>, today f32 / fp16 / int8)</td>
+<td>lossy</td>
+<td>C</td>
+<td>About 1.7x smaller than int8 V; long-context decode is KV-read bound</td>
+</tr>
+<tr>
+<td><strong>BSL-17</strong></td>
+<td><strong>Media checkpoint</strong>: also checkpoint right before a prompt's last image block, so a changed question reuses the projected image rows</td>
+<td><code>vision*.rs</code>, prefix cache</td>
+<td>exact</td>
+<td>C</td>
+<td>Saves an image encode on follow-up questions</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="45-lm-head-and-sampling">4.5 LM head and sampling</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Basalt technique</th>
+<th>NEXUS code</th>
+<th>Kind</th>
+<th>Where</th>
+<th>Why it may help</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BSL-18</strong></td>
+<td><strong>Screened head argmax</strong>: a 2-bit copy of every head row scores all rows cheaply; only rows near the best are rescored exactly. In Basalt it is a draft head. Note: upstream reverted its proxy head for DeepSeek's verifier in 0.7.3 (it cost 6-8 % decode). NEXUS variant to test: keep it <strong>exact</strong> by rescoring every row whose proxy score plus a computed error bound can reach the best exact score. <code>q80_screen.hpp</code>, <code>head_proxy.cuh</code></td>
+<td><code>engine.rs</code> LM head (<code>lm_head_rows</code>, <code>linear</code>), <code>sampler.rs</code> (greedy path)</td>
+<td>exact (bound version)</td>
+<td>C</td>
+<td>The head is a large share of small-model decode (Qwen2.5-0.5B: about 136M of 494M weights). Bound check makes it safe</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="46-method-and-test-practice">4.6 Method and test practice</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Basalt technique</th>
+<th>NEXUS code</th>
+<th>Kind</th>
+<th>Where</th>
+<th>Why it may help</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BSL-0</strong></td>
+<td>(enabler, NEXUS-own) <strong>LCB speed mode</strong>: <code>nexus_lcb.py gen</code> also records completion tokens, wall time and tokens/s per sample, and <code>compare</code> adds a greedy token-identity check between two runs</td>
+<td><code>scripts/lcb/nexus_lcb.py</code></td>
+<td>n/a</td>
+<td>C</td>
+<td>Every exact item needs &quot;same tokens, faster&quot; measured on the main test set</td>
+</tr>
+<tr>
+<td><strong>BSL-19</strong></td>
+<td><strong>Row invariance and batch identity</strong>: a row's bits never depend on how many rows share its call; tools check each session alone vs batched in order, reversed and in pairs, bitwise (<code>docs/architecture/batching.md</code>, <code>tools/batch_identity.py</code>, <code>greedy_identity.py</code>)</td>
+<td><code>batch.rs</code> tests, new <code>tests/batch_identity.rs</code></td>
+<td>n/a</td>
+<td>C</td>
+<td>Lets BSL-5/7/12 claim &quot;exact&quot; with proof</td>
+</tr>
+<tr>
+<td><strong>BSL-20</strong></td>
+<td><strong>Quality suite</strong> for lossy items: mean KLD, top-1 agreement and PPL ratio against a stored reference, assistant rows only, bootstrap by whole conversation, paired A/B (<code>docs/precision/quality-suite.md</code>)</td>
+<td><code>fidelity_gate.rs</code>, <code>qa_eval_gate.rs</code>, LCB <code>compare</code></td>
+<td>n/a</td>
+<td>C</td>
+<td>Second gate next to LCB pass@1 for BSL-13/16</td>
+</tr>
+<tr>
+<td><strong>BSL-21</strong></td>
+<td><strong>AVX-VNNI integer dot products</strong> (upstream <code>1a6de9db</code>, 2026-12-13 UTC, after the pin): <code>vpdpbusd</code> / <code>vpdpwssd</code> replace <code>vpmaddubsw</code> + <code>vpmaddwd</code> + <code>vpaddd</code> in the EXL3 CPU rows, bit-exact because the sums provably never saturate. <code>src/kernels/cpu/exl3_avx2_rows.inc</code>, <code>exl3_avx2_vnni.cpp</code> (MIT, no Apache header)</td>
+<td><code>nexus-ternary-kernels</code> integer matvec (Q8_0 / K-quant / ternary), runtime-detected</td>
+<td>exact (needs the same no-saturation proof per kernel)</td>
+<td>C</td>
+<td>Added 2026-12-13 from the upstream check. Cloud Xeon has AVX-VNNI; the owner's 5900X (Zen 3) does not, so the gain would be cloud and newer CPUs only. Study, not built</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="47-studied-and-not-planned-for-now">4.7 Studied and not planned (for now)</h3>
+<ul>
+<li><strong>CUDA kernels</strong> (NVFP4 / MXFP8 grouped expert GEMM, tensor-core attention, CUDA graphs, PDL, persistent kernels,
+fused head top-k): NEXUS uses <code>wgpu</code>, and multi-device GPU work (MDC-5..19) is parked. Ideas are recorded for a later
+GPU expert tier (BSL-9 reuses the same policy), only with the owner's yes and under <code>gpu_safety</code>.</li>
+<li><strong>Elastic KV reservoir, VRAM lending, peer-card expert copies, layer split pipelines:</strong> GPU memory management;
+revisit with the GPU tier.</li>
+<li><strong>SSD-streamed n-gram embedding table</strong> (<code>ple_reader.hpp</code>, model-specific), <strong>STQ-Trellis / EXL3 formats</strong>
+(belong to the native-format-loading plan, not to speed), <strong><code>.basalt</code> pack format, Python server, web console,
+vision encoder:</strong> not taken.</li>
+</ul>
+<h2 id="5-benchmark-gated-rollout">5. Benchmark-gated rollout</h2>
+<h3 id="51-gates">5.1 Gates</h3>
+<p>Every item starts as an <strong>opt-in lab</strong> (an <code>examples/bsl_*.rs</code> harness or an opt-in file behind a <code>NEXUS_BSL_*</code>
+variable, default off). It becomes default only when its gate passes and the result is archived in <code>HistoryTest/</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Gate to ship (all required)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>exact</td>
+<td>1. <strong>Same greedy tokens</strong> as main on the LCB standard set (v6, 100 problems, seed 0), checked with BSL-0. 2. <strong>Faster:</strong> median of 3 reps at least <strong>+5 % decode tokens/s</strong> (or -5 % TTFT for BSL-14/15/17), on the cloud box <strong>and</strong> on the PC; the cloud alone is not enough because single cloud runs vary about 25 %. 3. <strong>No loss elsewhere:</strong> no other bench in <code>latency_lab</code> / <code>nexus-fit --bench</code> slower by more than 2 %.</td>
+</tr>
+<tr>
+<td>lossy</td>
+<td>Exact gates 2 and 3, plus: 4. LCB pass@1 paired delta (bootstrap 95 % interval) not below zero by more than 1 point, and 5. BSL-20 mean KLD under the threshold set at the item's start. Lossy items never become defaults; they stay switchable.</td>
+</tr>
+<tr>
+<td>measurement / tests</td>
+<td>Merged when their own tests pass; they change no output.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A failed item is recorded as &quot;measured, no gain&quot; in this file with its run folder, and its lab code stays opt-in or is
+removed. That follows the owner's 2026-12-06 rule and the latency thread's practice.</p>
+<h3 id="52-order">5.2 Order</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Items</th>
+<th>Why first</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>BSL-0, BSL-8, BSL-19</td>
+<td>The measuring tools every other wave uses</td>
+<td>Cloud</td>
+</tr>
+<tr>
+<td>1</td>
+<td>BSL-1, BSL-2, BSL-18, BSL-5</td>
+<td>Exact, CPU only, cloud-measurable, small code, aimed at decode tokens/s</td>
+<td>Cloud, then one PC slot</td>
+</tr>
+<tr>
+<td>2</td>
+<td>BSL-6, BSL-7</td>
+<td>Need the PC's SMT and memory-bound behaviour to show</td>
+<td>PC slot</td>
+</tr>
+<tr>
+<td>3</td>
+<td>BSL-9, BSL-10, BSL-11, BSL-12</td>
+<td>MoE and big-model work; depends on small MoE test models and the A: drive</td>
+<td>Cloud (small MoE), PC (A:)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>BSL-14, BSL-15, BSL-17</td>
+<td>Conversation reuse; larger code with integrity and disk rules</td>
+<td>Cloud, PC</td>
+</tr>
+<tr>
+<td>5</td>
+<td>BSL-4, BSL-3, BSL-13, BSL-16</td>
+<td>Larger builds or lossy items</td>
+<td>Cloud, PC</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="53-test-models-and-runs">5.3 Test models and runs</h3>
+<ul>
+<li>Cloud: SmolLM2, Qwen2.5-0.5B/1.5B, Qwen2.5-Coder-1.5B Q4_K_M (the LCB smoke baseline), and for MoE a small model such
+as OLMoE-1B-7B (models from <code>scripts/real/fetch_models.py</code>, pinned by revision and SHA-256).</li>
+<li>PC: the same, plus Qwen3-30B-A3B and the 671B DeepSeek slices on A:, following the PC recipe in memory
+<code>runtime-methods</code> (worktree on A:, never touch <code>D:\Github\nexus-engine</code>).</li>
+<li>Every run is archived with <code>scripts/history_test.py</code> (<code>--kind bench</code> or <code>eval</code>) and linked from this file.</li>
+</ul>
+<h3 id="54-pc-checks-for-the-pc-queue">5.4 PC checks (for the PC queue)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BSL-PC-1</td>
+<td>Wave 1 items: LCB standard set tokens/s and token identity, 3 reps, against main. Also (BSL-OSUB): <code>NEXUS_POOL_YIELD</code> <code>all</code> vs <code>0</code> on the 5900X idle, with two runtimes at once, and beside a cargo build</td>
+</tr>
+<tr>
+<td>BSL-PC-2</td>
+<td>BSL-6 affinity modes (all / one per physical core) and BSL-7 multi-token kernels, <code>latency_lab</code> + LCB</td>
+</tr>
+<tr>
+<td>BSL-PC-3</td>
+<td>BSL-9/10/11 on Qwen3-30B-A3B and the 671B slices on A: (drive safeguards DRV-* apply)</td>
+</tr>
+<tr>
+<td>BSL-PC-4</td>
+<td>BSL-14/15 conversation store: TTFT on a multi-turn agent trace, disk budget and 4 GiB floor honoured</td>
+</tr>
+<tr>
+<td>BSL-PC-5</td>
+<td>BSL-4: Qwen3.5 (0.8B and 9B/27B if on A:) on the 5900X, LCB standard set, 3 reps: base vs <code>NEXUS_SPECULATIVE=mtp</code> (k 1/2/3, with and without <code>NEXUS_MTP_VOCAB=32768</code>) vs suffix + bucket + <code>NEXUS_SPEC_RECURRENT=1</code>; same tokens and tok/s. Also <code>bsl4_verify_cost</code> (is a 2-token verify near 1x one token there?) and the 709-token prefill A/B (<code>NEXUS_BATCHED_FORWARD=0/1</code>). BSL-3 (added 2026-12-13): the same matrix with <code>NEXUS_SPEC_POLICY=chance</code> at <code>NEXUS_SPEC_DRAFT</code> 3 and 6 (does the policy draft longer windows where verify is cheap, and beat the best fixed k?)</td>
+</tr>
+<tr>
+<td>BSL-PC-6</td>
+<td>BSL-16: <code>NEXUS_KV_DTYPE</code> f32 vs int8c vs k8v5 on the 5900X, Qwen2.5-Coder-1.5B Q8_0 and one 7B, LCB standard set: pass@1 (paired <code>compare</code>), tok/s (<code>speed</code>), plus <code>examples/bsl16_kv_fidelity</code> at 4K prefix (long contexts are where KV size and read speed matter)</td>
+</tr>
+<tr>
+<td>BSL-PC-7</td>
+<td>BSL-13: a MoE larger than free RAM on the 5900X (Qwen3-30B-A3B with a memory limit, or the 671B DeepSeek slices on A:): <code>NEXUS_ROUTE_TAIL_SKIP</code> off / <code>on</code> / R = k/2 with <code>NEXUS_EXPERT_TIER=1 NEXUS_ROUTE_TAIL_RESIDENCY=tier</code> (Windows): tok/s, <code>route_tail</code> counters, LCB smoke paired <code>compare</code> against off</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-upstream-tracking">6. Upstream tracking</h2>
+<ul>
+<li><strong>Pin record:</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/basalt.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>third_party/basalt.UPSTREAM.json</code></a>: pinned commit, its
+date, the SHA-256 of <code>LICENSE</code> and <code>THIRD_PARTY_LICENSES</code>, the upstream paths each <code>BSL</code> item watches, and a <code>taken</code>
+list (empty until code or a design is ported; each entry then names the item, the upstream files and commit, the
+NEXUS files and the licence).</li>
+<li><strong>Check for new improvements:</strong> <code>python3 scripts/upstream/basalt_upstream.py status</code> compares the pin with upstream
+<code>main</code>, and for each <code>BSL</code> item lists the upstream commits since the pin that touched its watched paths. It also lists
+new release notes (<code>docs/changelog/*.md</code>) and fails if <code>LICENSE</code> or <code>THIRD_PARTY_LICENSES</code> changed, so a licence
+change is never missed. It changes no files.</li>
+<li><strong>After review:</strong> <code>python3 scripts/upstream/basalt_upstream.py pin --commit &lt;sha&gt;</code> moves the pin and records the
+date. Then update this plan (new rows or new ideas for existing rows), <code>CREDITS.md</code> if something new is taken, and
+the project memory note <code>basalt-upstream</code>.</li>
+<li><strong>When:</strong> at the start of each wave, and before porting any code (port from the newest reviewed commit).</li>
+</ul>
+<h2 id="7-security-notes-for-the-build-phase">7. Security notes for the build phase</h2>
+<ul>
+<li>Ported code is reimplemented in safe Rust where possible; any <code>unsafe</code> (SIMD intrinsics, <code>mlock</code>, unbuffered I/O)
+gets a <code>SECURITY:</code> comment and bounds checks (CWE-119, CWE-787).</li>
+<li>BSL-14 reads files the engine wrote earlier but that could be altered on disk: treat them as untrusted (CWE-502,
+CWE-345). Hash every section, bind names to the model and settings, cap sizes and counts (CWE-400), refuse links
+(CWE-59), keep the store inside the model's cache folder (CWE-22), and never store prompts in clear in file names.</li>
+<li>BSL-1 hash tables grow with the history: cap their bytes per token and in total (CWE-400).</li>
+<li>BSL-11 unbuffered I/O needs aligned buffers; misaligned reads go through a staging buffer, never an unchecked
+pointer cast.</li>
+<li>BSL-13 and BSL-16 change output, so they stay switchable and never on by default.</li>
+<li>The upstream check runs <code>git</code> as an argument vector (no shell, CWE-78), with a constant URL, TLS verification on, and
+no credentials (<code>GIT_TERMINAL_PROMPT=0</code>).</li>
+</ul>
+<h2 id="8-credits">8. Credits</h2>
+<p>Basalt is credited in <a href="../project/credits.html"><code>CREDITS.md</code></a> §2 (&quot;Basalt (study and planned port, 2026-12-12)&quot;),
+<code>CITATION.cff</code> and <code>docs/references/references.bib</code> (<code>gulfo2026basalt</code>). Since the first designs landed (2026-12-13,
+BSL-1/2/5) Basalt's MIT text is in <code>third_party/licenses/basalt-MIT.txt</code>, <code>NOTICE</code> names the NEXUS files, each file has
+an <code>Attribution:</code> header line, and the pin's <code>taken</code> list records item, upstream files and commit. Any Apache-2.0
+notice an upstream file header requires is added with the item that uses that file (none so far: the three files used
+are Basalt's own MIT code).</p>
+<h2 id="9-build-status">9. Build status</h2>
+<p>Updated 2026-12-13 (owner: &quot;Start building the plan and implementing&quot;). Upstream re-checked first: 33 commits past the
+pin, none touch a wave 0/1 path (BSL-4 and BSL-14/15 only), so the pin stays at <code>2b9ba7f</code> for wave 1.</p>
+<p>Cloud matrix: Qwen2.5-Coder-1.5B-Instruct Q8_0, native <code>nexus-runtime serve</code>, LCB v6 smoke set first 8 problems,
+temperature 0, 768 tokens, fresh server per config, 3 reps (order base, lookup, suffix, suffix+policy, epoch in each
+rep). Archive: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d</code></a>. Ratios are total completion
+tokens per wall second (prefill included), B over A, per rep; &quot;vs lookup&quot; compares with the existing prompt-lookup
+drafter in the same rep, which removes most of the base run's first-in-rep slowness.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Status</th>
+<th>Same tokens</th>
+<th>vs base, reps 1/2/3 (median)</th>
+<th>vs lookup, reps 1/2/3</th>
+<th>Next</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BSL-0</td>
+<td><strong>done</strong> (<code>nexus_lcb.py speed</code>, 1 new test, 26/26)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>none</td>
+</tr>
+<tr>
+<td>BSL-1</td>
+<td><strong>built, opt-in</strong> (<code>NEXUS_SPECULATIVE=suffix</code>, <code>spec_suffix.rs</code>, 10 unit tests)</td>
+<td>24/24</td>
+<td>1.049 / 1.025 / 1.107 (1.049)</td>
+<td>1.000 / 1.006 / 1.000</td>
+<td>Same as prompt lookup on this set; BSL-PC-1</td>
+</tr>
+<tr>
+<td>BSL-2</td>
+<td><strong>built, opt-in</strong> (<code>NEXUS_SPEC_POLICY=bucket</code>)</td>
+<td>24/24</td>
+<td>1.108 / 1.085 / 1.300 (<strong>1.108</strong>)</td>
+<td><strong>1.057 / 1.065 / 1.175</strong></td>
+<td>Passes the cloud +5 % bar on the smoke subset; needs the LCB standard set and BSL-PC-1 before it can be a default</td>
+</tr>
+<tr>
+<td>BSL-5</td>
+<td><strong>built, opt-in</strong> (<code>NEXUS_MATVEC_POOL=epoch</code>, <code>spin_pool_epoch.rs</code>, 3 unit tests)</td>
+<td>24/24</td>
+<td>1.048 / 0.986 / 1.107 (1.048)</td>
+<td>0.999 / 0.968 / 1.000</td>
+<td>No measured gain on the idle 4-vCPU box (expected: the gain is from descheduled workers). Kept as a switch; BSL-PC-1 on the 5900X</td>
+</tr>
+<tr>
+<td>BSL-18</td>
+<td><strong>studied, exact form: measured, no gain</strong></td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Qwen2.5-0.5B Q8_0 head, 256 greedy steps on 4 LCB prompts: the Cauchy-Schwarz bound (row and block level) never rules out a row (151,936 of 151,936 kept). Lossy top-K rescore: top-16 finds the argmax in 248/256 steps, top-64 in 256/256. New lossy candidate <strong>BSL-18b</strong> (switch only, never default; needs LCB delta + KLD). Study tool <code>crates/nexus-runtime/examples/bsl18_logit_dump.rs</code></td>
+</tr>
+<tr>
+<td>BSL-8</td>
+<td><strong>done, opt-in</strong> (<code>NEXUS_STEP_CLOCK=1</code>, <code>step_clock.rs</code>, parts in <code>/api/ps</code>)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Qwen2.5-Coder-1.5B Q8_0, 4 LCB problems: matvec 80.5 %, head 12.9 %, attention 3.2 %, other 3.2 %, sample 0.2 %, 113 ms/step. The head's 13 % backs BSL-18b as the next lossy candidate</td>
+</tr>
+<tr>
+<td>BSL-19</td>
+<td><strong>done</strong>, archive <code>HistoryTest/runs/2026-12-13_121307Z_basalt-wave0_20130a9</code> (<code>tests/bsl19_batch_identity.rs</code>, <code>scripts/research/bsl19_serve_identity.py</code>)</td>
+<td>yes</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>SmolLM2-135M Q8, Qwen2.5-0.5B Q8 and Q4_K_M, Qwen2.5-Coder-1.5B Q8 + synthetic dense, MoE, Gemma 2, Qwen3-MoE: every logit row bit-identical alone, in order, reversed and in pairs, with the spin and the epoch pool. Served: 8/8 replies identical one at a time vs 8 at once (both orders), <code>NEXUS_BATCHING=1</code>, peak 8 running</td>
+</tr>
+<tr>
+<td>BSL-OSUB</td>
+<td><strong>done, default</strong>, archive <code>HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8</code> (coordinator finding 2026-12-13: a 100-question chat eval crawled for over an hour while the CPU was shared; <code>rayon</code> finished normally, run <code>2026-12-13_100600Z_runtime_83884e5</code>). The default spin pool's waits now spin 50 µs, then yield (<code>NEXUS_POOL_YIELD=all</code>, BSL-5's wait, ported to <code>spin_pool.rs</code>)</td>
+<td>yes (scheduling only)</td>
+<td>idle 29.3 vs 29.2 tok/s (no change)</td>
+<td>n/a</td>
+<td>Two runtimes on 4 vCPU: pure spin 19 tok/s total, rayon 27-32, yield 37, epoch 32. Beside 4 busy loops: pure spin 11-13, yield 7, rayon 5 (the busy programs get that CPU: a usage gain, a speed loss for NEXUS). <code>NEXUS_POOL_YIELD=0</code> keeps the old pure spin. PC check added to BSL-PC-1</td>
+</tr>
+<tr>
+<td>BSL-6</td>
+<td><strong>built, opt-in</strong> (<code>NEXUS_POOL_AFFINITY=physical</code>, <code>pool_affinity.rs</code>, 2 unit tests; Windows part compile- and clippy-checked for <code>x86_64-pc-windows-gnu</code>). CPU-quota half needs no code: <code>std::thread::available_parallelism</code> (the default thread count) already honours cgroup v1/v2 quotas</td>
+<td>yes (placement only)</td>
+<td>cloud 27.6 / 27.6 vs 30.0 / 26.2 tok/s unpinned (noise; the cloud box has no SMT)</td>
+<td>n/a</td>
+<td>Workers verified pinned to CPUs 1, 2, 3. Gain expected only on SMT machines: BSL-PC-2 on the 5900X (<code>NEXUS_MATVEC_THREADS</code> 8 / 12 / <code>topology</code>, affinity on and off)</td>
+</tr>
+<tr>
+<td>BSL-7</td>
+<td>archive <code>HistoryTest/runs/2026-12-13_141953Z_basalt-wave2_b1dc3c7</code>; <strong>built, on inside the opt-in native K-quant path</strong> (<code>NEXUS_KQUANT_NATIVE=1</code>; <code>NEXUS_KQUANT_MULTI=0</code> for A/B): AVX2 multi-input Q4_K and Q6_K row kernels in <code>nexus-ternary-kernels/src/kquant.rs</code> (<code>try_matvec_k_multi</code>), used by <code>matvec_tensor_batch</code>. Q8_0 and Q4_0 already had this (RTM-7, NRT-4). MXFP4/NVFP4/IQ/Q2 kernels need those formats in NEXUS first</td>
+<td>yes: unit test bit-identical for 2..8 inputs; Qwen2.5-Coder-1.5B Q4_K_M served replies identical on/off; batch identity test on Q4_K_M</td>
+<td>kernel (4864 x 1024, 1 thread): Q4_K 1.35x / 1.86x / 2.02x, Q6_K 1.54x / 1.86x / 2.19x for 2 / 4 / 8 inputs. Prompt of 914 tokens: 36.5 / 36.8 / 43.8 s vs 46.0 / 55.1 / 59.4 s (median 1.50x)</td>
+<td>n/a</td>
+<td>Decode with drafting: 62-68 s vs 67-81 s for 160 tokens (noise too high to call). The native K path itself is slower than the default Q8_0 transcode on 4 vCPU (prompt 26.5 s), so the gain matters where RAM is short (native Q4_K is about half the bytes). BSL-PC-2 on the PC</td>
+</tr>
+<tr>
+<td>BSL-9</td>
+<td>archive <code>HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a</code>; <strong>built, opt-in</strong> (<code>NEXUS_EXPERT_TIER=1</code>, <a href="../features/expert-tier.html">feature page</a>): <code>expert_tier.rs</code> decaying per-layer tier (promote after N uses, counts halve every H routing steps, victim = fewest lookups then oldest, never busy), pages outside it handed back (file-backed only). NEXUS defaults promote 1 / half-life 32 (Basalt 12 / 128) from the replay</td>
+<td>yes: 80 tokens identical with tier + profile + releases on (Granite 4 Tiny); 7 unit tests</td>
+<td>trace replay (<code>examples/bsl9_tier_replay.rs</code>, 8 prompts): vs DRV-5 +30 to +36 points hit rate; vs LRU +1.3 to +2.7 on one 950-token answer, -1 to -4.5 over four short answers. Wall time in a 2,500 MB cgroup: on/off within noise (3.47-4.10 tok/s), major faults within 6 %</td>
+<td>n/a</td>
+<td>No cloud speed gain: on Linux <code>MADV_DONTNEED</code> only unmaps, the page cache keeps its own LRU. Kept as switch (owner rule); BSL-PC-3 on the PC (Windows <code>VirtualUnlock</code>, model larger than RAM)</td>
+</tr>
+<tr>
+<td>BSL-10</td>
+<td>same run; <strong>built, opt-in</strong>: <code>NEXUS_EXPERT_TRACE</code> (routing trace) + <code>scripts/research/bsl10_profile.py</code> (<a href="../commands/bsl10-profile.html">command page</a>) + <code>NEXUS_EXPERT_PROFILE</code> seeding the tier at load. Profile is a separate JSON file, not a new <code>.nxm</code> section (no format change)</td>
+<td>yes (same check)</td>
+<td>held-out profile: +0.0 to +0.3 points at NEXUS defaults, +5 to +8 at Basalt values</td>
+<td>n/a</td>
+<td>Warm start matters most when admission is slow; with promote 1 the tier fills on its own within a few tokens</td>
+</tr>
+<tr>
+<td>BSL-12</td>
+<td>same run; <strong>built as estimator</strong>: <code>batch_width::moe_union_experts</code> and <code>moe_spilled_batch_cap</code> (pure, unit-tested). Not wired into the batching scheduler</td>
+<td>n/a (no runtime change)</td>
+<td>real unions 5-10 % below the formula (Granite, R = 8: 31.2 vs 34.9), so the formula is an upper bound. Cap at 3 % gain per row: Granite 26, DeepSeek (256 experts, top-8) 1</td>
+<td>n/a</td>
+<td>Wiring needs a spilled MoE served with batching (PC, BSL-PC-3)</td>
+</tr>
+<tr>
+<td>BSL-14</td>
+<td>archive <code>HistoryTest/runs/2026-12-13_155225Z_basalt-wave4_b00a920</code>; <strong>built inside the existing NXDB-32 prefix disk store</strong> (<code>prefix_disk.rs</code>, opt-in <code>NEXUS_PREFIX_DISK_DIR</code>; <a href="../features/prefix-disk-cache.html">feature page</a>), which already gave restore-by-longest-prefix after a restart, SHA-256 checks and an LRU byte cap. Added: <strong>14a</strong> free-space floor <code>NEXUS_PREFIX_DISK_FLOOR_MIB</code> (default 4 GiB, as Basalt); <strong>14b</strong> chained files (<code>nxkv-prefix-v2-chain</code>): a later turn writes only its new rows, chain loads check every file, leaf-only eviction, cascade on reject (<code>NEXUS_PREFIX_DISK_CHAIN=0</code> for whole files). Not taken: per-block files, per-1 MiB hashing, parked SSM/live state</td>
+<td>yes: same reply after a restart served from a chained 1,376-token prefix; 7 unit + 3 integration tests</td>
+<td>8-turn chat (Qwen2.5-0.5B Q8_0): bytes written 194.7 MB -&gt; 33.9 MB (-83 %); restart first token median 1.43 s chained vs 1.26 s whole (3 restarts each, ranges overlap)</td>
+<td>n/a</td>
+<td>Usage win (drive writes, store capacity) at a small load-time cost. TTFT gate vs cold prefill is NXDB-32's; BSL-PC-4 on the PC</td>
+</tr>
+<tr>
+<td>BSL-4</td>
+<td>archives <code>HistoryTest/runs/2026-12-13_162102Z_basalt-wave5_1ad973d</code> and <code>HistoryTest/runs/2026-12-13_180115Z_basalt-wave5_8996655</code>; <a href="../features/mtp-drafter.html">feature page</a>. <strong>Step 1 built, on (exact):</strong> batched Gated DeltaNet + Qwen3.5 gated attention on the batched pass. <strong>Step 2a built, opt-in</strong> (<code>NEXUS_SPEC_RECURRENT=1</code>): per-position recurrent snapshots let drafters run on Qwen3.5. <strong>Step 2b built, opt-in</strong> (<code>NEXUS_SPECULATIVE=mtp</code>): the GGUF <code>nextn</code> block kept as <code>mtp.*</code>, run as drafter with its own KV history; <code>NEXUS_MTP_VOCAB</code> draft vocabulary</td>
+<td>yes: bit-identical logits (chain vs token path, 4 batch arrangements); LCB 8/8 identical (lookup, suffix); MTP same 400 ids for k 1/2/3</td>
+<td>prefill 709 tokens 30.7 -&gt; 11.2 s (2.74x). Decode in the cloud: MTP 0.76-0.85x (k=1 accepts 91 %, k=2 80 %), lookup 0.69x, suffix + bucket 1.07x</td>
+<td>n/a</td>
+<td>Cloud box is kernel-bound: a 2-token verify costs 1.8-2.2x one token (also on Qwen2.5-0.5B), so no drafter can win there. Kept as switches (owner rule); BSL-PC-5. Follow-ups: batched MTP history, <code>qwen35moe</code> MTP block, chunked recurrence</td>
+</tr>
+<tr>
+<td>BSL-16</td>
+<td>archive <code>HistoryTest/runs/2026-12-13_201735Z_basalt-wave5_5d59a55</code>; <strong>built, opt-in, lossy</strong> (<code>NEXUS_KV_DTYPE=k8v5</code>, <a href="../features/kv-store.html">feature page</a>): Hadamard-rotated heads, keys Q8_0 and values Q5_1 with f16 scales (24 % of f32 KV), keys centred like int8c (Basalt rotates raw keys; on Qwen2.5 that was worse than int8c: KL 0.011 vs 0.003). Decode reads in the rotated space (query and output turned once per head)</td>
+<td>no (lossy): LCB smoke 20 same pass@1 30 % on the same 6 problems, 17/20 completions identical</td>
+<td>0.97x of f32 (CI 0.92-1.02); first row-by-row build 0.75x</td>
+<td>n/a</td>
+<td>Fidelity vs f32 (1,024 + 128 tokens): Qwen2.5-0.5B KL 0.0015 (int8c 0.0031), Coder-1.5B 0.00039 (int8c 0.00013). Never default; long-context check BSL-PC-6</td>
+</tr>
+<tr>
+<td>BSL-13</td>
+<td>archive <code>HistoryTest/runs/2026-12-13_212103Z_basalt-wave5_410fced</code>; <strong>built, opt-in, lossy</strong> (`NEXUS_ROUTE_TAIL_SKIP=on</td>
+<td>R<code>, </code>NEXUS_ROUTE_TAIL_RESIDENCY=os</td>
+<td>tier</td>
+<td>none<code>, </code>route_tail.rs<code>, [feature page](../features/route-tail-skip.md)): single-token decode steps only; residency by </code>mincore` (Unix) or BSL-9 tier (Windows)</td>
+<td>no (lossy). Worst case (<code>none</code>), Granite 4.0 H Tiny k=6: LCB smoke 8 pass@1 62.5 -&gt; 50.0 % (<code>on</code> and R=4); KL 0.016 (<code>on</code>), 0.049 (R=4), 0.130 (R=3)</td>
+</tr>
+<tr>
+<td>BSL-15</td>
+<td>not built: parked K/V lives in the RAM prefix cache; locking it (<code>mlock</code> / <code>VirtualLock</code>) only matters under paging, which the cloud box cannot show (no swap). PC only (BSL-PC-4)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>BSL-3</td>
+<td>archive <code>HistoryTest/runs/2026-12-13_233701Z_basalt-wave5_0f17d7e</code>; <strong>built, opt-in</strong> (<code>NEXUS_SPEC_POLICY=chance</code> with <code>NEXUS_SPECULATIVE=mtp</code>, <code>spec_chance.rs</code>, <a href="../features/mtp-drafter.html">feature page</a>): each MTP guess states its chance (softmax of its pick); 9 decayed bins (Basalt's edges, decay, prior) learn the real acceptance; window = most E(t) per ms. NEXUS additions: the drafts' own time is part of a round's cost, guessing stops early, and a round decodes plainly when no window wins at the learned mean rate (Basalt's best-rate bound made the cloud pay for a dropped first guess almost every round)</td>
+<td>yes: CLI 12/12 same 400 ids; LCB 8/8 identical (base, fixed k=3, chance)</td>
+<td>CLI median 15.70 tok/s (ch3) vs 16.11 plain (0.97x) vs 12.55 fixed k=3 (0.78x); LCB 0.97x vs fixed 0.91x</td>
+<td>n/a</td>
+<td>On this box a 2-token verify costs 2.3x a plain step and a guess a third of one, so the policy learns to draft rarely (3-8 rounds per 400 tokens) and recovers most of fixed MTP's loss. The gain case (cheap verify) is BSL-PC-5</td>
+</tr>
+<tr>
+<td>BSL-17</td>
+<td>archive <code>HistoryTest/runs/2026-12-13_233709Z_basalt-wave5_0f17d7e</code>; <strong>built, opt-in</strong> (<code>NEXUS_PREFIX_MEDIA=1</code>, <code>prefix_media.rs</code>, <a href="../features/prefix-media.html">feature page</a>): prompts with pictures go into the prefix cache under a key that hashes each picture's content (SHA-256 of embeddings, grid, DeepStack) per position; a reuse never ends inside a picture; media entries keep every row (copy-on-write pages) and never go to disk. The picture encoder's output was already reused (NNS-4)</td>
+<td>yes: logits after prefill bit-identical on the synthetic model (4 cases); SmolVLM-256M 18/18 replies identical</td>
+<td>SmolVLM-256M follow-up questions: first token median 267 -&gt; 14.5 ms, whole request 1,950 -&gt; 1,671 ms (24 tokens)</td>
+<td>n/a</td>
+<td>Late lookup / prefix flights / disk store still skip picture prompts (follow-ups). Bigger pictures and models gain more; no PC check needed beyond the general vision pass</td>
+</tr>
+</tbody>
+</table></div>
+<p>LCB pass@1 of the base run on these 8 problems: 25.0 % (Wilson 95 % 7.2-59.1). Every candidate gave byte-identical
+completions, so its pass@1 is the same.</p>
+<p>Per the owner's 2026-12-13 rule (speed, accuracy, usage), nothing here is dropped: BSL-1 and BSL-5 stay as switches
+until the PC result is in. PC check BSL-PC-1 now covers: base, <code>prompt-lookup</code>, <code>suffix</code>, <code>suffix</code> + <code>bucket</code>, <code>epoch</code>
+on the LCB standard set (100 problems), 3 reps, Qwen2.5-Coder-1.5B Q8_0 and one 7B, with <code>nexus_lcb.py speed</code> against
+base.</p>
+<p>PC results 2026-12-13 (relayed by the coordinator; archives on the PC pass side):</p>
+<ul>
+<li><strong>BSL-PC-1</strong> (Qwen2.5-Coder-1.5B Q8_0, LCB 100 problems, 3 reps, fixed order, PC busy): 1,200/1,200 completions
+identical. Medians vs base: prompt lookup 1.116, suffix 1.068, suffix + bucket 1.223, epoch 1.081. Not proven: in
+rep 1 suffix + bucket was 0.948 and base drifted between 8.1 and 10.1 tok/s. Needs a quiet re-run with rotated order
+before any default changes. All stay switches.</li>
+<li><strong>BSL-PC-2, affinity half</strong> (5900X, rotated order, steady within 1 %): 300/300 identical. Vs 8 unpinned threads: 8
+physical about 0.80, 12 unpinned about 0.905, 12 physical about 0.89, <code>topology</code> unpinned about 0.917, <code>topology</code>
+physical about 0.89. Prompt of 1,440 tokens: 14-16 s unpinned vs 20-22 s pinned. <strong><code>NEXUS_POOL_AFFINITY=physical</code>
+loses everywhere</strong>, likely because 8 pins split across the two CCDs (6 + 2) and cross the L3 boundary. Kept as a
+switch (owner rule); follow-up idea BSL-6b: pin within one CCD / L3 domain first. K-quant half (BSL-7) still running.</li>
+<li><strong>BSL-PC-2, K-quant half</strong> (7B Q4_K_M, 5900X, rotated order): multi-input kernels vs <code>NEXUS_KQUANT_MULTI=0</code> same
+tokens 20/20, ratio 1.42; prompts of about 740 tokens 77-87 s -&gt; 44 s, about 1,440 tokens 155 s -&gt; 89 s. The
+default Q8_0 transcode is still faster (30 s / 63 s); native K-quant matched it on 18/20 per rep (2 differing
+replies not investigated yet).</li>
+<li><strong>BSL-PC-5 interim</strong> (Qwen3.5-0.8B, reps 1-2, 360/360 identical), vs base: MTP k1 0.97 (with
+<code>NEXUS_MTP_VOCAB=32768</code> 1.07), k2 0.976 (1.13), k3 0.96 (<strong>1.16</strong>), suffix + bucket + recurrent 1.06, chance d3
+0.98, chance d6 0.968. Verify cost: width 1 27.0 ms, 2 38.3 (1.42x), 3 46.4 (1.72x), 4 52.3 (1.94x). Batched
+prefill about 3.1x (735 tokens 14.2 -&gt; 4.6 s). Reading: on the PC the full 248k-row LM head makes each MTP guess
+dear, so the draft vocabulary is the main lever; chance without it beats fixed k at the same vocabulary (0.98 vs
+0.96-0.976) but not the best fixed k with it. Chance + <code>NEXUS_MTP_VOCAB=32768</code> rows were added to the PC run.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md"><code>docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/peer-swarm-plan.html"><span>Previous</span>Automatic peering and model slice swarms</a><a class="pager-next" href="../../reference/roadmap/coordinator-workflows-plan.html"><span>Next</span>Coordinator workflows plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-basalt-is">1. What Basalt is</a></li><li class="toc-l2"><a href="#2-licence-and-what-reuse-it-allows">2. Licence and what reuse it allows</a></li><li class="toc-l2"><a href="#3-starting-point-in-nexus-what-already-exists">3. Starting point in NEXUS (what already exists)</a></li><li class="toc-l2"><a href="#4-techniques-found-mapped-to-nexus-code">4. Techniques found, mapped to NEXUS code</a></li><li class="toc-l3"><a href="#41-speculative-decoding-core-srcspec">4.1 Speculative decoding (core: src/spec)</a></li><li class="toc-l3"><a href="#42-cpu-execution-core-srckernelscpu-srccorespin_waithpp-srcplatform">4.2 CPU execution (core: src/kernels/cpu, src/core/spin_wait.hpp, src/platform)</a></li><li class="toc-l3"><a href="#43-moe-expert-tiers-and-model-file-io-core-srccoreexpert_-file_reads-tier_policy">4.3 MoE expert tiers and model-file I/O (core: src/core/expert_*, file_reads, tier_policy)</a></li><li class="toc-l3"><a href="#44-kv-cache-and-conversations-core-srccoreconversation_-kv_">4.4 KV cache and conversations (core: src/core/conversation_*, kv_*)</a></li><li class="toc-l3"><a href="#45-lm-head-and-sampling">4.5 LM head and sampling</a></li><li class="toc-l3"><a href="#46-method-and-test-practice">4.6 Method and test practice</a></li><li class="toc-l3"><a href="#47-studied-and-not-planned-for-now">4.7 Studied and not planned (for now)</a></li><li class="toc-l2"><a href="#5-benchmark-gated-rollout">5. Benchmark-gated rollout</a></li><li class="toc-l3"><a href="#51-gates">5.1 Gates</a></li><li class="toc-l3"><a href="#52-order">5.2 Order</a></li><li class="toc-l3"><a href="#53-test-models-and-runs">5.3 Test models and runs</a></li><li class="toc-l3"><a href="#54-pc-checks-for-the-pc-queue">5.4 PC checks (for the PC queue)</a></li><li class="toc-l2"><a href="#6-upstream-tracking">6. Upstream tracking</a></li><li class="toc-l2"><a href="#7-security-notes-for-the-build-phase">7. Security notes for the build phase</a></li><li class="toc-l2"><a href="#8-credits">8. Credits</a></li><li class="toc-l2"><a href="#9-build-status">9. Build status</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

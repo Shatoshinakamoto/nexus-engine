@@ -191,6 +191,41 @@ export function checkModelLibraryDir(v: unknown): { ok: true; path: string | nul
   }
 }
 
+/**
+ * NTI-137: checks the optional Hugging Face mirror URL with the same rules as `HF_ENDPOINT`.
+ * Empty or null means use `huggingface.co`.
+ */
+function hfMirror(v: unknown): string | null {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string" || v.length > 1024) fail("hfMirror", "must be text up to 1024 characters");
+  const trimmed = v.trim();
+  if (trimmed === "") return null;
+  for (const ch of trimmed) if (isHiddenOrControl(ch.codePointAt(0) ?? 0)) fail("hfMirror", "must not contain control or invisible characters");
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    fail("hfMirror", "must be a valid https:// URL");
+  }
+  if (url.protocol !== "https:") fail("hfMirror", "must use https://");
+  if (url.username || url.password || url.search || url.hash) fail("hfMirror", "must not contain credentials, query parameters, or fragments");
+  const host = url.hostname.toLowerCase();
+  if (!host || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) fail("hfMirror", "must be a public host");
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith("[")) fail("hfMirror", "must be a domain name, not an IP address");
+  if (host === "huggingface.co" || host.endsWith(".huggingface.co")) fail("hfMirror", "is already huggingface.co; leave empty for the default");
+  if (host === "lmstudio.ai" || host.endsWith(".lmstudio.ai")) fail("hfMirror", "LM Studio's proxy is not allowed");
+  return url.toString().replace(/\/+$/, "");
+}
+
+export function checkHfMirror(v: unknown): { ok: true; url: string | null } | { ok: false; error: string } {
+  try {
+    return { ok: true, url: hfMirror(v) };
+  } catch (error) {
+    if (error instanceof ConfigError) return { ok: false, error: error.message };
+    throw error;
+  }
+}
+
 /** Accelerator syntax accepted for the optional global shortcut (e.g. "CommandOrControl+Shift+Space"). */
 const SHORTCUT_PATTERN = /^(?:(?:CommandOrControl|CmdOrCtrl|Control|Ctrl|Alt|Option|Shift|Super|Meta)\+){1,3}[A-Za-z0-9]$|^(?:(?:CommandOrControl|CmdOrCtrl|Control|Ctrl|Alt|Option|Shift|Super|Meta)\+){1,3}(?:Space|F[1-9]|F1[0-2])$/;
 
@@ -432,6 +467,9 @@ export function validateConfig(input: unknown): ValidateResult {
     };
     const libraryDir = modelLibraryDir(input.modelLibraryDir);
     if (libraryDir !== null) config.modelLibraryDir = libraryDir;
+    const mirror = hfMirror(input.hfMirror);
+    if (mirror !== null) config.hfMirror = mirror;
+    if (bool(input.hfMirrorTrustHashes, "hfMirrorTrustHashes", false)) config.hfMirrorTrustHashes = true;
     return { ok: true, config };
   } catch (error) {
     if (error instanceof ConfigError) return { ok: false, error: error.message };

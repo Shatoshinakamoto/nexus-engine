@@ -4,7 +4,83 @@
   recall of facts improves with the packet (changed-files F1 0.79 to 1.0) but the agent's NEXT ACTION stays wrong in
   every arm on the 1.5B (0/12) and almost always on the 7B (0-1/5), so the row is not built. The failure is the
   "Give your first step." framing of the first turn, not missing memory (the 7B read the right file only with a
-  resume line); a resume-line change is a new row, NTI-139. Run `2026-12-14_061429Z_recovery-packet-nti83_847be0b` (partial 7B: 5 of 6 sessions).
+  resume line); a resume-line change is a new row, NTI-144. Run `2026-12-14_061429Z_recovery-packet-nti83_847be0b` (partial 7B: 5 of 6 sessions).
+## 2026-12-18 - RustyFiles MCP, Loop Engineering, Decepticon & Crypto-Aware Dev Orchestrations (`RLC-*`)
+### Added
+- **RustyFiles MCP & Cross-Platform Exec (`mcp_nx::rustyfiles`, `routes::rustyfiles`)**: Recursive per-folder capability policy (`Denied`, `ReadOnly`, `WriteOnly`, `ReadWrite`, `ExecAllowed`), CWE-22 traversal guards, atomic temp-file writes, structured single-match file patching, and allowlisted cross-platform command execution under `/v1/nexus/rustyfiles/*` (`NEXUS_RUSTYFILES=1`), plus `RustyFilesPolicyPanel` in `claude-ui` (`Tools` view).
+- **Loop Engineering & Ralph-Loop (`mcp_nx::loop_engine`, `routes::loop_engine`)**: Fresh-context `RalphLoopSession` with `STATE.md` checkpointing, `LoopCostBudget`, `CouncilVote` planning, `loop-audit` worktree/Maker-Checker checks, and `OrchestrationRateFilter` supporting both free dev orchestrations and paid/rate-filtered runs under `/v1/nexus/loop/*` (`NEXUS_LOOP_ENGINE=1`), plus `LoopEnginePanel` in `claude-ui` (`Workflows` view).
+- **Roadmap**: Added `docs/roadmap/RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md` and linked `docs/STATUS-2026-12-18.md` in `MASTER-UNIFIED-ROADMAP.md` (`master-roadmap-check.py` 662/662 PASS).
+
+### Fixed
+- `crates/nexus-runtime/src/lora_train.rs`: Fixed 42 Candle tensor/error compile errors and unused variable warning; `cargo check -p nexus-runtime` clean (`EXIT:0`).
+- `claude-ui/src/components/DecepticonPanel.tsx` & `RuntimeStudioPanels.tsx`: Fixed `CallResult<T>` `.data` unwrapping and `CodeBlock` `code` prop TypeScript errors.
+
+## 2026-12-16 - NTI-131 step 3: code-intelligence ingest into NXDB (clone, classify, license, symbols, temp-prune)
+### Added
+- **NTI-131 (NXDB-50/60 step 3, engine slice)**: `nexus-sitelearn::code_learn` learns a code repository into the
+  **nexus-database (NXDB)** as the primary store per owner direction ("use the nexus-database not just catdb"). A
+  repo (local folder or `https://` clone) is scanned into GitHub-style language percentages (bytes by language:
+  rust/python/js/go/other); the license is detected from allow-listed markers (MIT/Apache-2.0/GPL-2.0/3.0/LGPL-2.1/
+  MPL-2.0/BSD-2/3/ISC/Unlicense, else `UNKNOWN`); symbols are extracted with `nexus-codescan` (same scanners as
+  EMB-3 / `nexus pack`). The tree is indexed into `nexus_nxdb::body_code::CodeGraph` (keyed-block, SHA-256 guarded,
+  answers by symbol not whole files) with a graph path resolved next to the catdb path or a caller-supplied path;
+  an optional NXDB corpus store (`nxdb::store::build`, sketch-routed query format) is built from scrubbed passages
+  when a `.nxdb` folder output is requested. A `nexus-catdb` routing mirror is written when a catdb path is given
+  (default `Store::Both`: NXDB primary + catdb mirror; `Store::Catdb` keeps legacy catdb-only routing). Secret-shaped
+  strings are scrubbed before storage (`scrub::scrub`, CWE-200). HTTPS clones run as a fixed argv
+  (`git clone --depth 1 --single-branch --`, no shell), with prompts/credentials disabled, no `@` userinfo, and a
+  bounded timeout; the clone lives in an owner-only `nexus-codelearn-*` temp dir under a `TempDirGuard` that removes
+  it on every exit path (success/error/panic) and only ever deletes that prefixed temp dir. The "really ran" binary
+  gate is implemented (`really_ran`: warmup window + observable output or clean exit, not a fast start-and-stop error)
+  and the `run_jailed` helper enforces fixed argv + `env_clear` + temp cwd + null stdin + capped output + hard timeout
+  + absolute-program requirement; OS confinement (rlimits/AppContainer/Job Object) is the remaining runtime wiring
+  (see SECURITY-LOG / feature doc). [Feature page](features/code-learning.md).
+- **Docs**: added `docs/features/code-learning.md` and linked it from `docs/README.md`.
+
+### Tests
+- Local run (to be archived): `cargo check -p nexus-sitelearn` clean; `cargo test -p nexus-sitelearn --lib code_learn`
+  10 passed / 0 failed (includes `nxdb_code_graph_indexes_and_answers` + `nxdb_corpus_store_builds_and_opens`);
+  `cargo test -p nexus-sitelearn --lib` 48 passed / 0 failed. No live `cargo audit` / network clone run archived for
+  this slice (see Security Notes).
+
+## 2026-12-16 - NXDB-50/60 step 1: load an .nxdb model folder in the engine (bit-identical GGUF logits)
+### Added
+- **NXDB-50/60 (step 1, partial)**: `nexus-runtime` can open a NEXUS Database model folder
+  (`model.nxdbp` + per-block/layer partitions, written by `nxdb model import`) directly. The loader
+  (`direct_load::open_nxdb_model` / `is_nxdb_model_folder`) verifies the folder through
+  `nexus_nxdb::model::Model::open` (strict schema, allow-listed partition paths, per-chunk SHA-256),
+  rebuilds the verified source GGUF bytes (`Model::export_gguf`, SHA-256 + size checked, NIST SI-7),
+  and loads those exact bytes through the proven GGUF direct-load path (`open_gguf_direct`). Because the
+  rebuilt GGUF is byte-identical to the recorded source and the same GGUF loader is used, the resulting
+  tensors/manifest and logits are bit-identical to loading the source GGUF directly (proven on a
+  synthetic GGUF fixture). NXDB model folders are also detected by `open_if_direct`, listed by the
+  direct-model scanner, and reported by `/api/show` (source digest = recorded source SHA-256). New
+  workspace re-export crate `crates/nexus-nxdb` binds the engine to the authoritative `nxdb` schema
+  crate (path dep into `nexus-database`, no new third-party deps). [Feature page](features/direct-model-loading.md).
+- Scope note (honest): this proves the NXDB-60 GGUF-sourced model-folder path for the engine's GGUF
+  direct loader. It does **not** yet claim every family/dtype/quant variant, MoE per-token expert-only
+  reads, safetensors/ONNX/diffuser-sourced NXDB models, or both-way convert with every format (remaining
+  NXDB-50/60 work).
+
+### Tests
+- `HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063` (pass: `cargo test -p nexus-runtime --test nxdb_direct_load`,
+  3 passed / 0 failed: bit-identical logits vs source GGUF, `open_if_direct` accepts folder, non-model folder refused).
+  Pre-existing `direct_load` suite regression check: 14 passed / 1 failed (`split_sets_are_listed_once...` fails
+  identically with changes stashed on this machine because local HF cache entries are listed; not a regression).
+
+## 2026-12-16 - Runtime Auto switch: POST /v1/nexus/auto-plan (PRC-50, RTM-16)
+### Added
+- **PRC-50 desktop Auto switch**: `POST /v1/nexus/auto-plan` runs `auto_plan::plan` on the desktop's own measured
+  facts and returns a fully explained set of runtime settings. Preview (`apply: false`) returns the settings and
+  reasons without touching the config; apply (`apply: true`) maps only the safe, named fields into the running
+  config (`NEXUS_MATVEC_THREADS` → `cfg.threads`, `NEXUS_SPECULATIVE` → `cfg.speculative_decoding`), persists via
+  `persist_fourth_mode_state()`, and reports `applied_fields` plus a shell-safe `env_lines` block (CWE-78: no shell
+  or env execution). Every `AutoSetting` carries a non-empty `reason` (NIST SI-10 explainability). Out-of-range
+  knobs are refused (`CWE-20`). UI: `AutoPlanPanel` in `claude-ui` (three 0..1 knobs, Preview/Apply, reasons
+  table, `env_lines` block, inline error). [Feature page](features/nexus-runtime.md).
+### Tests
+- `HistoryTest/runs/2026-12-16_092637Z_runtime_2d7e1bd` (pass: `cargo test -p nexus-runtime --lib
+  test_auto_plan_returns_reasons_and_applies_safe_fields`, 1 passed / 0 failed).
 ## 2026-12-14 - Discover: Kaggle Models search (NTI-123)
 ### Added
 - Discover source **Kaggle (search only)**: anonymous search of Kaggle's public model list with licences, frameworks

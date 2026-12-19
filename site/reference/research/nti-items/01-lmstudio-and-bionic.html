@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTI item 01: LM Studio and LM Studio Bionic, screen by screen · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NTI item 01: LM Studio and LM Studio Bionic, screen by screen">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.png" type="image/png">
+<link rel="icon" href="../../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../../reference/research/index.html">Research: overview</a></li><li><a href="../../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../../reference/research/nti-items/01-lmstudio-and-bionic.html" aria-current="page">NTI item 01</a></li><li><a href="../../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/research/index.html">Research</a><span class="sep">/</span><span>NTI item 01: LM Studio and LM Studio Bionic, screen by screen</span></p>
+<article class="content prose">
+<h1 id="nti-item-01-lm-studio-and-lm-studio-bionic-screen-by-screen">NTI item 01: LM Studio and LM Studio Bionic, screen by screen</h1>
+<p>Part of the one-item-at-a-time review asked for on 2026-12-12 (plan:
+<a href="../../roadmap/native-tools-integration-plan.html">NATIVE-TOOLS-INTEGRATION-PLAN.md</a>, rows <code>NTI-14</code>, <code>NTI-15</code>, and the
+new rows <code>NTI-31</code>..<code>NTI-38</code> below). Owner direction: where a product cannot be reverse engineered, look at it as a
+user would: every screen, button, layout and feature it offers, and decide how NEXUS can offer the same.</p>
+<h2 id="1-what-is-open-and-what-is-not-checked-2026-12-12">1. What is open and what is not (checked 2026-12-12)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Open?</th>
+<th>Licence</th>
+<th>Use in NEXUS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LM Studio desktop app</td>
+<td><strong>No public source</strong> (no <code>lmstudio-ai</code> app repository)</td>
+<td>proprietary</td>
+<td>visual/feature breakdown only (this page)</td>
+</tr>
+<tr>
+<td>LM Studio Bionic app</td>
+<td><strong>No public source</strong></td>
+<td>proprietary</td>
+<td>visual/feature breakdown only</td>
+</tr>
+<tr>
+<td><code>lms</code> CLI (<code>lmstudio-ai/lms</code>)</td>
+<td>yes</td>
+<td>MIT</td>
+<td>read the source; command shapes for <code>NTI-14</code></td>
+</tr>
+<tr>
+<td><code>lmstudio-js</code> SDK, <code>lmstudio-python</code> SDK</td>
+<td>yes</td>
+<td>MIT</td>
+<td>read the source; API shapes for <code>NTI-14</code></td>
+</tr>
+<tr>
+<td><code>mlx-engine</code> (Apple MLX engine)</td>
+<td>yes</td>
+<td>MIT</td>
+<td>reference only (NEXUS is native Rust)</td>
+</tr>
+</tbody>
+</table></div>
+<p>So &quot;LM Studio is open source&quot; is true for the CLI, SDKs and MLX engine, not for the two apps. Everything below
+about the apps comes from their public docs (<code>lmstudio.ai/llms-full.txt</code>), changelogs, blog posts and official
+screenshots. Nothing was decompiled.</p>
+<h2 id="2-lm-studio-screen-by-screen">2. LM Studio, screen by screen</h2>
+<h3 id="21-app-shell">2.1 App shell</h3>
+<ul>
+<li><strong>Left rail</strong> of icons, each with a number badge and shortcut: Chat (<code>Ctrl/⌘+1</code>), Discover (<code>+2</code>), My Models (<code>+3</code>),
+Developer/server, and folders; Settings gear at the bottom. 0.4.0 slimmed it to a few icons with a download icon and
+a panel toggle in the title bar.</li>
+<li><strong>Bottom status bar</strong> (0.3.x): app version, a <strong>User / Power User / Developer</strong> mode switch, and a live
+<strong>System resources usage</strong> readout (RAM GB, CPU %).</li>
+<li><strong>Modes:</strong> <em>User</em> shows only chat and auto-configures everything; <em>Developer</em> unlocks load/inference parameters,
+keyboard shortcuts, and &quot;insert, edit and continue&quot; on any message.</li>
+<li><strong>Command palette style shortcuts:</strong> theme picker <code>Ctrl/⌘+K</code> then <code>T</code>; settings <code>Ctrl/⌘+,</code>; runtimes manager
+<code>Ctrl/⌘+Shift+R</code>; new chat <code>+N</code>; new folder <code>+Shift+N</code>. Localised UI (community translations).</li>
+</ul>
+<h3 id="22-discover-model-search-and-download--the-part-the-owner-singled-out">2.2 Discover (model search and download) — the part the owner singled out</h3>
+<p>Layout (official screenshot, <code>search.webp</code>): two panes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Element</th>
+<th>What it shows / does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Search bar</td>
+<td>Keyword (<code>gemma</code>), an exact <code>user/model</code>, or a <strong>pasted full Hugging Face URL</strong></td>
+</tr>
+<tr>
+<td>Format filter</td>
+<td>Checkbox per format (GGUF; MLX on Macs) with a help icon</td>
+</tr>
+<tr>
+<td>Sort</td>
+<td><code>Best Match</code>, plus likes / downloads / recently updated; ascending/descending toggle</td>
+</tr>
+<tr>
+<td>Result count</td>
+<td>&quot;Showing 1349 GGUF models from Hugging Face Hub&quot;</td>
+</tr>
+<tr>
+<td>Result card (left)</td>
+<td>repo name chip, <strong>likes</strong>, <strong>downloads</strong>, publisher, &quot;Last updated: July 16, 2024 (51 days ago)&quot;</td>
+</tr>
+<tr>
+<td>Detail header (right)</td>
+<td>link icon + <code>owner/repo</code> (copyable), <strong>Model Card ↗</strong> button</td>
+</tr>
+<tr>
+<td>&quot;Choose a download option&quot;</td>
+<td>&quot;6 Options Available&quot;; each option row = quant chip (<code>Q4_K_M</code>), model name, <strong>fit badge</strong> (green &quot;Full GPU Offload Possible&quot;; also partial-offload and &quot;likely too large&quot; states), a <strong>thumbs-up &quot;recommended&quot; mark</strong>, file size, and an expander listing every variant</td>
+</tr>
+<tr>
+<td>Download button</td>
+<td>big green &quot;Download 5.76 GB&quot; (size of the selected variant)</td>
+</tr>
+<tr>
+<td>Hugging Face Stats table</td>
+<td>repository (copy), downloads, likes, last updated</td>
+</tr>
+<tr>
+<td>README</td>
+<td>the repository's model card rendered in a collapsible panel</td>
+</tr>
+<tr>
+<td>Landing view</td>
+<td><strong>&quot;New &amp; Noteworthy — a curated playlist of LLMs&quot;</strong> with a refresh button and a filter box (staff picks); a built-in snapshot of the catalog ships with each release so the page works before the network answers</td>
+</tr>
+<tr>
+<td>Downloads panel</td>
+<td>download icon (bottom-left in 0.3, title bar in 0.4) opens the queue with progress</td>
+</tr>
+</tbody>
+</table></div>
+<p>Behaviour notes from the docs: search needs the internet, everything else works offline; you can change the models
+folder in My Models; models obtained elsewhere can be <strong>sideloaded</strong> (<code>lms import</code> moves or copies a file into the
+expected <code>publisher/model/file</code> layout, with a dry-run flag).</p>
+<h3 id="23-my-models">2.3 My Models</h3>
+<p>Official screenshot (Bionic blog, same design as LM Studio 0.4): &quot;My Models&quot;, a <strong>Filter models…</strong> box, three square
+buttons (<strong>download</strong>, <strong>open folder</strong>, <strong>add</strong>), &quot;Showing 14 local models&quot;, a <strong>sort</strong> select (<code>Latest</code>).
+Each row: publisher icon, model name, size chip (with a device icon when it runs on another device), <strong>format chips
+(GGUF, MLX)</strong>, <strong>capability icons (eye = vision, hammer = tools, brain = reasoning)</strong>, then <strong>Load</strong> or <strong>Eject</strong>,
+and a <code>•••</code> menu. A <strong>gear</strong> per model edits its <em>default load settings</em>, which are then used everywhere the model
+loads (app, <code>lms load</code>, API).</p>
+<h3 id="24-model-loader">2.4 Model loader</h3>
+<p>Opened from the chat's model picker. &quot;Manually choose model load parameters&quot; reveals: <strong>GPU offload</strong> (layers or
+0–1/max), <strong>context length</strong>, flash attention, <strong>Max Concurrent Predictions</strong> (continuous batching, default 4),
+idle <strong>TTL</strong> and <strong>auto-evict</strong>, and &quot;remember as default for this model&quot;. The CLI shows a <strong>resource estimate</strong>
+before loading (<code>lms load --estimate-only</code>: estimated GPU and total memory, honouring context length, GPU share,
+flash attention and vision).</p>
+<h3 id="25-chat">2.5 Chat</h3>
+<ul>
+<li>Threads in <strong>folders</strong>, drag and drop, duplicate, &quot;Reveal in Finder&quot;, stored as JSON.</li>
+<li><strong>Split view</strong>: two chats side by side (drag a tab to a half), each with its own model; parallel requests run
+through continuous batching.</li>
+<li>Message: model id label, collapsible <strong>&quot;Thought for 12.24 seconds&quot;</strong> reasoning, and an action row: <strong>stats
+(timer)</strong>, <strong>regenerate</strong>, <strong>branch</strong>, <strong>copy</strong>, <strong>edit</strong>, <strong>delete</strong>.</li>
+<li>Composer: &quot;Send a message to the model…&quot;, model picker chip with <strong>eject</strong> and <strong>settings</strong> icons, <strong>+</strong> (attach
+files), <strong>hammer</strong> (tools/MCP), send.</li>
+<li><strong>Chat with documents:</strong> a short file is placed in context whole; a long one switches to retrieval (RAG); all
+local.</li>
+<li><strong>Presets:</strong> system prompt + inference settings saved per use case; import from file/URL; <strong>publish to the LM
+Studio Hub</strong>; pull updates of presets you downloaded.</li>
+<li><strong>Prompt template override</strong> per model (Jinja or manual).</li>
+<li><strong>Speculative decoding</strong> with a draft-model picker that lists compatible drafts.</li>
+</ul>
+<h3 id="26-developer--local-server">2.6 Developer / local server</h3>
+<p>Start/stop server, port, <strong>CORS</strong>, bind to the network, live logs (<code>lms log stream</code> for server and model), <strong>JIT
+model loading</strong> for API requests, idle TTL, auto-evict of JIT-loaded models, <strong>API tokens with permissions</strong>,
+endpoints: OpenAI-compatible <code>/v1/*</code> (incl. <code>/v1/responses</code>), <strong>Anthropic-compatible <code>/v1/messages</code></strong> (so Claude
+Code can use local models), and the native REST API <code>/api/v1/*</code> (stateful chats, MCP via API, <strong>download / load /
+unload</strong>). Headless: <strong>llmster</strong> daemon (systemd service, start on login).</p>
+<h3 id="27-runtimes-mcp-plugins-lm-link">2.7 Runtimes, MCP, plugins, LM Link</h3>
+<ul>
+<li><strong>LM Runtimes</strong> manager: download and hot-swap engines (llama.cpp CPU/CUDA/Vulkan builds, MLX).</li>
+<li><strong>MCP host:</strong> <code>mcp.json</code>, restrict tool access, and a one-click <strong>&quot;Add to LM Studio&quot; deeplink</strong>
+(<code>lmstudio://add_mcp?name=…&amp;config=&lt;base64 JSON&gt;</code>) with a generator page and a &quot;be cautious&quot; warning.</li>
+<li><strong>Plugins</strong> (TypeScript SDK): tool providers, prompt preprocessors, generators; dev mode, publish to Hub.</li>
+<li><strong>LM Link:</strong> your devices find each other (Tailscale-based end-to-end encrypted tunnels; the Hub only does
+discovery), remote models appear in the model list, a <strong>preferred device</strong> can be set.</li>
+<li><strong>model.yaml:</strong> an open description of a model with variants, used for catalog entries.</li>
+</ul>
+<h2 id="3-bionic-screen-by-screen">3. Bionic, screen by screen</h2>
+<p>Official screenshots (coding workspace, documents with PowerPoint, model picker, My Models) plus the Bionic docs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What is on screen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left sidebar</td>
+<td><strong>Workspace</strong> selector; <strong>Projects</strong> list, each expandable into its <strong>sessions</strong>; a spinner on a session that is running in the background and a <strong>blue dot</strong> for unread results; &quot;Show more&quot;; Settings at the bottom</td>
+</tr>
+<tr>
+<td>Tabs</td>
+<td>each session opens as a tab; tabs can be placed <strong>side by side</strong></td>
+</tr>
+<tr>
+<td>Message area</td>
+<td>long answers with code blocks (language label + <strong>Copy</strong>), headings, a &quot;Worked for 2m 38s ›&quot; line, copy and branch actions, a floating <strong>&quot;↓ Latest&quot;</strong> button</td>
+</tr>
+<tr>
+<td>Composer</td>
+<td>&quot;Ask Bionic to do something&quot;, <strong>+</strong> attach, <strong>model chip with cloud ☁ or on-device icon and reasoning level</strong> (&quot;GLM 5.2 High ⌃⌄&quot;), <strong>microphone</strong> (local Voxtral dictation), send</td>
+</tr>
+<tr>
+<td>Footer under composer</td>
+<td><code>project • git branch • agent role</code> (e.g. <em>git • master • Bionic Coder</em>, <em>My First Project • Bionic Researcher</em>) and <strong>Context: 9.3K</strong> token count</td>
+</tr>
+<tr>
+<td>Right sidebar</td>
+<td><strong>Files</strong> tree of the working directory (and a globe tab for web), branch shown at the bottom (<code>git:master</code>); <strong>Project files</strong> vs <strong>External files</strong></td>
+</tr>
+<tr>
+<td>Model picker</td>
+<td>grouped Cloud (GLM 5.2, Kimi K2.6) and Local (Qwen3.6 27B, Gemma 4 12B) with a <strong>Reasoning: High ›</strong> submenu</td>
+</tr>
+<tr>
+<td>Coding projects</td>
+<td><strong>Allow coding</strong> toggle + &quot;Choose a folder&quot;; indexes the folder; inspect → confirm → edit → test → review <strong>inline diffs</strong>; <strong>sub-sessions</strong> investigate in parallel; automatic <strong>checkpoints</strong> with roll-back</td>
+</tr>
+<tr>
+<td>Work projects</td>
+<td>managed <strong>sandbox</strong>; makes decks, reports, spreadsheets; <strong>file previews</strong> with &quot;Open with Microsoft PowerPoint&quot;; web search toggle in Settings → General</td>
+</tr>
+<tr>
+<td>Skills</td>
+<td>standard <code>SKILL.md</code>; <strong><code>@</code> palette</strong> to pick a file or skill; &quot;Create a skill based on what we just did&quot;; install from a URL; <strong>use skills found in other apps</strong> (Claude Code, Codex) with per-skill enable</td>
+</tr>
+<tr>
+<td>Local models</td>
+<td>Settings → Local Models → <strong>Explore</strong> (search, <strong>format filters</strong>, <strong>device-fit</strong> info) → choose <strong>destination device</strong> (LM Link) → variant → download with <strong>pause / resume / cancel / retry</strong>; <strong>Library</strong> lists indexed models</td>
+</tr>
+<tr>
+<td>Defaults and usage</td>
+<td><strong>Root model</strong> for new sessions; usage view and credits for cloud models</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-nexus-today-vs-these-features">4. NEXUS today vs. these features</h2>
+<p>Checked against nexus-engine main on 2026-12-12 (<code>claude-ui/src/views/Models.tsx</code>, <code>components/DirectLoad.tsx</code>,
+feature pages). &quot;Partial&quot; means a related piece exists but not the user-facing behaviour.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>NEXUS today</th>
+<th>Gap</th>
+<th>Row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In-app Hugging Face search</td>
+<td>Models › &quot;Search Hugging Face&quot; lists title, description, downloads; <strong>results open in the browser</strong></td>
+<td>no in-app detail pane, no file/variant list, no download</td>
+<td><code>NTI-31</code></td>
+</tr>
+<tr>
+<td>Variant list with fit badge</td>
+<td>&quot;Will it fit?&quot; calculator (<code>DR-06</code>), <code>nexus-fit</code> predictor (<code>RTM-1</code>)</td>
+<td>not shown per variant in search results</td>
+<td><code>NTI-31</code></td>
+</tr>
+<tr>
+<td>Direct download from Hugging Face</td>
+<td>only Ollama pull (with progress queue)</td>
+<td>download with resume, pause, retry, SHA-256 check against the Hub's file hash, free-space check</td>
+<td><code>NTI-32</code></td>
+</tr>
+<tr>
+<td>Curated shelf (&quot;New &amp; Noteworthy&quot;)</td>
+<td>none</td>
+<td>a signed curated list + &quot;recommended for this PC&quot; from the fit predictor</td>
+<td><code>NTI-33</code></td>
+</tr>
+<tr>
+<td>Paste a Hugging Face URL</td>
+<td>no</td>
+<td>parse <code>huggingface.co/&lt;owner&gt;/&lt;repo&gt;[/blob/…/&lt;file&gt;]</code> strictly</td>
+<td><code>NTI-31</code></td>
+</tr>
+<tr>
+<td>My Models list with capability chips</td>
+<td>Models view: Ollama + local scan with capability chips (<code>DR-02</code>)</td>
+<td>Load/Eject buttons per row, size + format chips, sort, filter</td>
+<td><code>NTI-34</code></td>
+</tr>
+<tr>
+<td>Per-model default load settings</td>
+<td>direct-load settings are global (policy, RAM cap)</td>
+<td>per-model defaults (context, threads, residency pin)</td>
+<td><code>NTI-34</code></td>
+</tr>
+<tr>
+<td>Resource estimate before load</td>
+<td><code>nexus-fit</code> (separate binary)</td>
+<td>show the estimate in the loader</td>
+<td><code>NTI-34</code></td>
+</tr>
+<tr>
+<td>Idle TTL / auto-evict</td>
+<td>residency budget (<code>RTM-9</code>), idle suspension</td>
+<td>per-model TTL in the UI</td>
+<td><code>NTI-34</code></td>
+</tr>
+<tr>
+<td>Split view chats</td>
+<td>Develop panels side by side</td>
+<td>same in plain Chat with two models</td>
+<td><code>NTI-35</code></td>
+</tr>
+<tr>
+<td>Message actions (stats, regenerate, branch, edit)</td>
+<td>regenerate exists in Chat</td>
+<td>branch and edit-and-continue, per-message stats</td>
+<td><code>NTI-35</code></td>
+</tr>
+<tr>
+<td>Presets (prompt + settings)</td>
+<td>provider/studio presets</td>
+<td>chat presets with import/export (share code via settings export)</td>
+<td><code>NTI-35</code></td>
+</tr>
+<tr>
+<td>Mode switch (User / Power / Developer)</td>
+<td>none</td>
+<td>three experience levels hiding advanced panels</td>
+<td><code>NTI-36</code></td>
+</tr>
+<tr>
+<td>Live RAM/CPU status bar</td>
+<td>none in the shell</td>
+<td>status bar readout</td>
+<td><code>NTI-36</code></td>
+</tr>
+<tr>
+<td>Anthropic <code>/v1/messages</code> + OpenAI <code>/v1/responses</code></td>
+<td>OpenAI-compatible proxy; router9 serves Claude Code</td>
+<td>check what is missing for direct Claude Code use</td>
+<td><code>NTI-14</code></td>
+</tr>
+<tr>
+<td>LM Studio native REST + SDK compatibility</td>
+<td>none</td>
+<td><code>NTI-14</code></td>
+<td></td>
+</tr>
+<tr>
+<td>MCP one-click install link</td>
+<td>MCP gateway configured by env/config</td>
+<td><code>nexus://add_mcp</code> link that always opens a confirmation card</td>
+<td><code>NTI-37</code></td>
+</tr>
+<tr>
+<td>Remote models from your other devices</td>
+<td>peer swarm / P2P-AI</td>
+<td>show remote models in the picker with a device chip</td>
+<td><code>NTI-15</code></td>
+</tr>
+<tr>
+<td>Projects → sessions sidebar with background/unread markers</td>
+<td>Develop board + threads</td>
+<td>unread dot and running spinner per thread</td>
+<td><code>NTI-38</code></td>
+</tr>
+<tr>
+<td>Footer: project · branch · role · context count</td>
+<td>Develop context ring</td>
+<td>branch + role in the footer</td>
+<td><code>NTI-38</code></td>
+</tr>
+<tr>
+<td>Skills <code>@</code> palette, &quot;create skill from this session&quot;, use other apps' skills</td>
+<td>skill library (<code>EMB-5</code>), Develop slash commands</td>
+<td><code>@</code> palette, skill-from-session, read <code>~/.claude/skills</code> with per-skill enable</td>
+<td><code>NTI-38</code>, <code>NTI-26</code></td>
+</tr>
+<tr>
+<td>Voice dictation</td>
+<td>Develop dictation (2026-12-06)</td>
+<td>—</td>
+<td>done</td>
+</tr>
+<tr>
+<td>Checkpoints / inline diffs</td>
+<td>Develop Changes review / keep (2026-12-07)</td>
+<td>—</td>
+<td>done</td>
+</tr>
+<tr>
+<td>File previews (pptx/docx/xlsx)</td>
+<td>none</td>
+<td>previews after <code>NTI-1</code> conversion</td>
+<td><code>NTI-38</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-plan-rows-added-by-this-review">5. Plan rows added by this review</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NTI-31</code></td>
+<td><strong>Model Discover page</strong>: Hugging Face search inside the app (keyword, <code>owner/repo</code>, pasted URL), format filter (GGUF / safetensors / <code>.nxm</code>), sort, result cards with likes/downloads/updated, detail pane with variant list, per-variant fit badge from <code>nexus-fit</code>, recommended mark, model card rendered as text</td>
+<td>Hugging Face public API through the runtime (one allow-listed host, no token needed for public repos; optional token from the OS keychain for gated repos)</td>
+</tr>
+<tr>
+<td><code>NTI-32</code></td>
+<td><strong>Download manager</strong>: resumable HTTP range downloads, pause/resume/cancel/retry, per-file SHA-256 checked against the Hub's LFS hash, disk-space and drive-safeguard checks (<code>DRV</code>), writes into the NEXUS models folder; then optional &quot;convert to <code>.nxm</code>&quot;</td>
+<td>runs in the runtime, not the UI; same confirmation + audit as other sensitive actions</td>
+</tr>
+<tr>
+<td><code>NTI-33</code></td>
+<td><strong>Curated shelf + recommendations</strong>: a signed JSON list maintained in the repo, plus &quot;Recommended for this PC&quot; from <code>nexus-fit</code></td>
+<td>no network needed for the shelf itself</td>
+</tr>
+<tr>
+<td><code>NTI-34</code></td>
+<td><strong>My Models upgrade</strong>: Load/Eject per row, size/format/capability chips, sort/filter, per-model default load settings, resource estimate before load, per-model TTL</td>
+<td>builds on <code>DirectLoad</code>, residency budget</td>
+</tr>
+<tr>
+<td><code>NTI-35</code></td>
+<td><strong>Chat upgrades</strong>: two-model split view, branch, edit-and-continue, per-message stats, chat presets with share codes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>NTI-36</code></td>
+<td><strong>Experience levels + status bar</strong>: Simple / Power / Developer, live RAM/CPU/GPU memory readout</td>
+<td></td>
+</tr>
+<tr>
+<td><code>NTI-37</code></td>
+<td><strong>&quot;Add to NEXUS&quot; MCP link</strong> (<code>nexus://add_mcp?…</code>) that always shows the full server command and asks before saving</td>
+<td>protects against drive-by MCP installs (CWE-94, CWE-352-style link abuse)</td>
+</tr>
+<tr>
+<td><code>NTI-38</code></td>
+<td><strong>Bionic-style project view</strong>: running/unread markers, footer with branch + role + context, <code>@</code> skill/file palette, skill-from-session, other apps' skills, file previews</td>
+<td>most pieces sit in the Develop tab</td>
+</tr>
+</tbody>
+</table></div>
+<p>Suggested order: <code>NTI-31</code> + <code>NTI-32</code> together (the owner's first ask), then <code>NTI-34</code>, <code>NTI-33</code>, <code>NTI-37</code>, <code>NTI-35</code>,
+<code>NTI-36</code>, <code>NTI-38</code>.</p>
+<h2 id="6-security-notes-for-the-model-search-and-download-rows">6. Security notes for the model search and download rows</h2>
+<ul>
+<li>One allow-listed host (<code>huggingface.co</code> and its LFS CDN redirect targets, checked after each redirect) — SSRF
+guard (CWE-918). Repo ids and file names validated with an allow-list pattern; no path from the network is used
+as a file path (CWE-22).</li>
+<li>Downloads verified by SHA-256 before the file is moved into the models folder; partial files live in a temp
+folder and are deleted on cancel (CWE-494).</li>
+<li>Model cards and READMEs are rendered as plain text/sanitised Markdown, never as HTML (CWE-79).</li>
+<li>Pickle-based files (<code>.bin</code>, <code>.pt</code>, <code>.ckpt</code>) are listed but marked &quot;not loadable&quot; — NEXUS never unpickles (CWE-502).</li>
+<li>Gated-repo tokens, if used, come from the OS keychain, are never logged and are sent only to <code>huggingface.co</code>
+(CWE-522, CWE-532).</li>
+</ul>
+<h2 id="7-sources-read-2026-12-12">7. Sources (read 2026-12-12)</h2>
+<p>LM Studio docs bundle <code>https://www.lmstudio.ai/llms-full.txt</code>; Discover screenshots
+<code>/assets/marketing/docs/discover.png</code> and <code>search.webp</code>; LM Studio 0.4.0 blog (<code>app-screen.png</code>); Bionic launch post
+and its five screenshots; Bionic docs (projects, sessions, coding, documents, skills, models, voice); GitHub
+licences of <code>lmstudio-ai/lms</code>, <code>lmstudio-js</code>, <code>lmstudio-python</code>, <code>mlx-engine</code> (MIT).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti-items/01-lmstudio-and-bionic.md"><code>docs/research/nti-items/01-lmstudio-and-bionic.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/research/nti-items/12-client-matrix.html"><span>Previous</span>Item 12: coding-agent clients and apps against NEXUS</a><a class="pager-next" href="../../../reference/research/nti-items/08-lmstudio-sdk-protocol.html"><span>Next</span>NTI item 08: the LM Studio SDK protocol</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-is-open-and-what-is-not-checked-2026-12-12">1. What is open and what is not (checked 2026-12-12)</a></li><li class="toc-l2"><a href="#2-lm-studio-screen-by-screen">2. LM Studio, screen by screen</a></li><li class="toc-l3"><a href="#21-app-shell">2.1 App shell</a></li><li class="toc-l3"><a href="#22-discover-model-search-and-download--the-part-the-owner-singled-out">2.2 Discover (model search and download) — the part the owner singled out</a></li><li class="toc-l3"><a href="#23-my-models">2.3 My Models</a></li><li class="toc-l3"><a href="#24-model-loader">2.4 Model loader</a></li><li class="toc-l3"><a href="#25-chat">2.5 Chat</a></li><li class="toc-l3"><a href="#26-developer--local-server">2.6 Developer / local server</a></li><li class="toc-l3"><a href="#27-runtimes-mcp-plugins-lm-link">2.7 Runtimes, MCP, plugins, LM Link</a></li><li class="toc-l2"><a href="#3-bionic-screen-by-screen">3. Bionic, screen by screen</a></li><li class="toc-l2"><a href="#4-nexus-today-vs-these-features">4. NEXUS today vs. these features</a></li><li class="toc-l2"><a href="#5-plan-rows-added-by-this-review">5. Plan rows added by this review</a></li><li class="toc-l2"><a href="#6-security-notes-for-the-model-search-and-download-rows">6. Security notes for the model search and download rows</a></li><li class="toc-l2"><a href="#7-sources-read-2026-12-12">7. Sources (read 2026-12-12)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory archive</a><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

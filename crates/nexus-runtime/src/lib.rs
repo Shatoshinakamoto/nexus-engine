@@ -28,6 +28,18 @@ pub mod adapters;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
+pub mod bandwidth_vs_capacity_physics;
+pub mod colibri_northpole_scheduler;
+pub mod dynamic_slicing_and_tokens;
+pub mod ecosystem_interop_and_mesh;
+pub mod inkling2_looped;
+pub mod jarvis_opensky_assistant;
+pub mod northpole_colibri_v2;
+pub mod openbot_nubobot_staff;
+pub mod polyglot_p2p_and_dreaming;
+pub mod privacy_broker_optout;
+pub mod rewind_fork_repair;
+pub mod uacl_opt_in;
 pub mod av;
 /// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.
 pub mod video_frames;
@@ -44,6 +56,13 @@ pub mod batch;
 pub mod batch_width;
 pub mod capability_graph;
 pub mod capability_router;
+pub mod classical_quantum_math;
+pub mod speculative_branch;
+/// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
+pub mod universal_matrix;
+/// Full-stack Axum HTTP endpoints & atomic disk persistence for UACL, decentralized diagnostics,
+/// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
+pub mod fullstack_ecosystem_routes;
 pub mod cogentic;
 pub mod connector_native;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
@@ -473,6 +492,10 @@ pub mod convert_repack;
 pub mod catdb_routes;
 /// DBA-11: opt-in read-only public snapshot endpoints (`/v1/nexus/public/catdb/*`).
 pub mod catdb_snapshot_routes;
+/// DBA-9 & DBA-10: per-category LoRA adapters and research-cache learning as signed `.nxu` deltas.
+pub mod category_adapters;
+/// MBT-7 & MBT-8: post-Grow/Merge Heal job and teacher-to-student Distil job.
+pub mod heal_distil;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
 /// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).

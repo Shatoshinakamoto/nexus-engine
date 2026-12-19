@@ -40,6 +40,9 @@ jobs:
           # Dispatch builds must use the requested tag, not the default branch head.
           ref: ${{ inputs.tag || github.ref }}
 
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
@@ -108,4 +111,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
-        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes --title "NEXUS Engine $TAG"
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY" || gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --prerelease --generate-notes --title "NEXUS Engine $TAG"

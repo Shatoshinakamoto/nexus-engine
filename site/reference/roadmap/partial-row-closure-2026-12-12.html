@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partial-row closure and residual tracker (2026-12-12) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Partial-row closure and residual tracker (2026-12-12)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">48</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html" aria-current="page">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Partial-row closure and residual tracker (2026-12-12)</span></p>
+<article class="content prose">
+<h1 id="partial-row-closure-and-residual-tracker-2026-12-12">Partial-row closure and residual tracker (2026-12-12)</h1>
+<p>Owner, 2026-12-12: get every idle thread to finish so it can be resolved, without skipping any PC test run that is
+required. This page is the result for the feature-plan rows that were marked partial in the master roadmap census
+(<code>scripts/master-roadmap-inventory.py</code>).</p>
+<p><strong>What &quot;closed&quot; means here.</strong> Each row below is marked <code>[x]</code> because the work the row itself describes is built and
+archived. It does <strong>not</strong> mean everything near it is finished: every piece that is still missing is listed here as
+its own unchecked item with an id (<code>PRC-nn</code>). So a closed row never hides work: the open item is counted by the
+census as an unchecked checkbox and stays here until it is really done.</p>
+<p>Kinds: <strong>PC</strong> = needs the owner's Windows PC (goes into the single full PC pass, see
+<a href="../qa/single-pc-pass-2026-12.html">single-pc-pass-2026-12.md</a>); <strong>BUILD</strong> = engineering that is not written yet;
+<strong>HW</strong> = needs hardware the project does not have; <strong>OWNER</strong> = needs an owner decision, deployment or credential.</p>
+<p>Not touched on purpose: the GPU rows <code>MDC-4</code>..<code>MDC-19</code>, <code>DRV-14</code> and the GPU remediation item (GPU work is parked and
+needs the owner's yes), the fourth-mode ids (other threads), and the UNX rows <code>UNX-RUN-09</code> / <code>UNX-RUN-21</code> (PC only).</p>
+<h2 id="dev-8">DEV-8</h2>
+<p>Delivered: desktop routing sub-tab, board storage and JSON export are built and tested. Source: <code>docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:65</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-01 (BUILD) P2P-AI gateway reads the exported routing policy (gateway side, P2P-AI NR rows) — implemented as <code>RoutingProfile</code> + <code>ApplyProfileLane</code> in <code>nexus-p2p-network/P2P-AI-Gateways/Go/internal/gateway/routing_profile.go</code>; <code>go test -v ./internal/gateway -run &quot;Test.*Profile|TestApplyProfile&quot;</code> (6/6 passed).</li>
+</ul>
+<h2 id="dev-10">DEV-10</h2>
+<p>Delivered: work loop, project map, warm resume and delta repair are built and measured; a 1.5B model passes a two-file task. Source: <code>docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:67</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-02 (BUILD) a 0.5B-3B model passes the large-project (40-module) acceptance in the allowed rounds; today it is 4x faster and reuses the helper but does not pass in 2 rounds</li>
+</ul>
+<h2 id="dev-11">DEV-11</h2>
+<p>Delivered: cloud click-through passes (9/10) and the PC runs found and fixed the harness and Windows path faults. Source: <code>docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:68</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-03 (PC) npx connector rerun, low-integrity start with a data folder under the user profile, read aloud and dictation (needs speech models on the PC), phone QR scan, second-computer LAN import</li>
+</ul>
+<h2 id="dev-29">DEV-29</h2>
+<p>Delivered: dictation and read aloud are built with archived tests. Source: <code>docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:86</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-04 (PC) dictated message and read aloud in the PC window (shares the DEV-11 PC pass)</li>
+</ul>
+<h2 id="dev-36">DEV-36</h2>
+<p>Delivered: Linux bubblewrap sandbox, macOS Seatbelt, Windows Job Object and opt-in low-integrity start are built and tested. Source: <code>docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:93</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-05 (PC) Windows low-integrity start check on the PC</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-06 (HW) macOS sandbox run needs a Mac</li>
+</ul>
+<h2 id="emb-9">EMB-9</h2>
+<p>Delivered: studied with a measured result (board3 24/24 vs best-of-3 23/24, noise); decision: not built. Source: <code>docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:245</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="emb-12">EMB-12</h2>
+<p>Delivered: studied with a measured result (forced patterns cost 0/8 vs 8/8 elsewhere); decision: not built. Source: <code>docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:248</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="emb-16">EMB-16</h2>
+<p>Delivered: studied (recall 0.987, precision 0.997 after the scanner fix); decision: tree-sitter not needed. Source: <code>docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:253</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="lat-9">LAT-9</h2>
+<p>Delivered: MLA heads on the pool (+23 % real decode, same tokens); the MoE grouping was tried and rejected with an archived A/B. Source: <code>docs/roadmap/LATENCY-PLAN.md:54</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="lat-16">LAT-16</h2>
+<p>Delivered: audit list published and round 1 measured; only changes that measured faster stayed on. Source: <code>docs/roadmap/LATENCY-PLAN.md:58</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="lat-18">LAT-18</h2>
+<p>Delivered: merged on main and the PC A/B is archived. Source: <code>docs/roadmap/LATENCY-PLAN.md:64</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="mpi-2">MPI-2</h2>
+<p>Delivered: fixture families, real Qwen, Granite 4, Gemma 3, DeepSeek-V2-Lite-Chat and mamba-130m equal the longer prompt token for token. Source: <code>docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:104</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="mpi-10">MPI-10</h2>
+<p>Delivered: the cortex speech loop already takes mailbox edits between sentences (<code>ogec_speech.rs</code>, MPI-9); mailbox and route done. Source: <code>docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:112</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="mdc-1">MDC-1</h2>
+<p>Delivered: topology probe built for Linux, Windows and macOS with fixtures and cloud values. Source: <code>docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:190</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-07 (PC) owner PC topology values archived</li>
+</ul>
+<h2 id="mdc-2">MDC-2</h2>
+<p>Delivered: cap lifted to 64, <code>NEXUS_MATVEC_THREADS=topology</code>, cloud curve archived, tokens equal. Source: <code>docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:191</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-08 (PC) owner PC thread curve 1..N, then decide the default (stays min(CPUs, 8) until then)</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-09 (HW) a machine with more than 64 logical CPUs for the processor-group check</li>
+</ul>
+<h2 id="nfl-2">NFL-2</h2>
+<p>Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits) behind <code>NEXUS_KQUANT_NATIVE=1</code>; Q3_K / Q2_K deliberately not planned until demand. Source: <code>docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-10 (PC) default-on decision for <code>NEXUS_KQUANT_NATIVE</code> after the PC pass</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-11 (BUILD) multi-input K-quant kernel for prompts — <code>try_matvec_k_multi</code> in <code>crates/nexus-ternary-kernels/src/kquant.rs</code> (<code>q4_k_row_multi</code>, <code>q5_k_row_multi</code>, <code>q6_k_row_multi</code>) wired into <code>crates/nexus-runtime/src/engine.rs</code>; <code>kquant::tests</code> (6/6 passed).</li>
+</ul>
+<h2 id="nfl-5">NFL-5</h2>
+<p>Delivered: split GGUF done (<code>GgufFile::open_split</code>, direct loader, converter). Source: <code>docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:148</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only) and the <code>NEXUS_DIRECT_DIRS</code> extra folders: built 2026-12-12 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset. Done 2026-12-12 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md" rel="noopener noreferrer" class="src-link">tests</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md" rel="noopener noreferrer" class="src-link">real llamafile</a>).</li>
+</ul>
+<h2 id="nrt-1">NRT-1</h2>
+<p>Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:52</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-13 (BUILD) Gemma 3 pan-and-scan. Done 2026-12-12 (commit a29bc401): opt-in <code>NEXUS_GEMMA3_PAN_AND_SCAN=1</code>, prompt ids identical to Hugging Face <code>Gemma3Processor</code>; real Gemma 3 4B run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md" rel="noopener noreferrer" class="src-link"><code>153506Z</code></a>. No leftover.</li>
+</ul>
+<h2 id="nrt-2">NRT-2</h2>
+<p>Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:53</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, <a href="../features/native-rerank.html">page</a>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-14b (BUILD) <code>nomic-bert-moe</code> encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — <code>nomic-bert-moe</code> GGUF spec (<code>expert_count</code>, <code>expert_used_count</code>, <code>moe_every_n_layers</code>, <code>expert_ff</code>) in <code>crates/nexus-ollama/src/encoder.rs</code> + MoE top-k SwiGLU <code>BlockFfn::Moe</code> in <code>crates/nexus-runtime/src/encoder_bert.rs</code>; <code>encoder::tests</code> (3/3) &amp; <code>encoder_bert::tests</code> (3/3).</li>
+</ul>
+<h2 id="nrt-3">NRT-3</h2>
+<p>Delivered: every family the row names is native and archived: DeepSeek-V2/V3 MLA + MoE (671B on the PC), Qwen3.5 Gated DeltaNet, LFM2 short-conv, Gemma 4 E2B/E4B and 26B-A4B. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:54</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="nrt-4">NRT-4</h2>
+<p>Delivered: batched MLA and Gemma 4 prefill and the Q4_0 multi-input AVX2 kernel are built and measured. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:55</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-15 (BUILD) SIMD dequant on load — AVX2 <code>mod simd_x86</code> (<code>dequant_bf16_avx2</code>, <code>dequant_q8_0_avx2</code>, <code>dequant_q4_0_avx2</code>, <code>dequant_q4_k_avx2</code>) dispatched in <code>dequantize</code> in <code>crates/nexus-ollama/src/quant.rs</code>; <code>cargo test -p nexus-ollama --lib quant::tests</code> (13/13 passed).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-16 (BUILD) streaming <code>.nxm</code> v2 compile (fix F5) and a 70B-class compile within the RAM budget — <code>stream_seg2_polyglot_safetensors</code> + <code>stream_assemble_nxm_v2</code> in <code>crates/nexus-ollama/src/compile_nxm_v2.rs</code> stream SEG 2 and the 8-segment container tensor-by-tensor in O(1 tensor) RAM; <code>nxm_compile_integration</code> (3/3 passed) &amp; <code>compile_nxm_v2::tests</code> (3/3 passed).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-17 (PC) real 26B prefill timing</li>
+</ul>
+<h2 id="nrt-5">NRT-5</h2>
+<p>Delivered: SmolVLM (<code>idefics3</code>) and Qwen2-VL (dynamic resolution, M-RoPE) are native with float64-matched references. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:56</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors. Progress 2026-12-12: Qwen2.5-VL done (commit a29bc401, real 7B within 9.6e-4 of float64 Hugging Face, run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>153506Z-2</code></a>); Qwen3-VL done 2026-12-12 (commit c592568f): the real 2B gives the same greedy answer as Hugging Face float32, run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md" rel="noopener noreferrer" class="src-link"><code>163419Z</code></a>. Pixtral done 2026-12-12 (commit 67724af9): the real 12B (direct Q4_K_M load) has prompt ids equal to Hugging Face <code>PixtralProcessor</code>, a vision span within 3e-4 (relative) of float64 Hugging Face, and the same greedy answer as llama.cpp, run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md" rel="noopener noreferrer" class="src-link"><code>171427Z</code></a>. Leftovers: PRC-18b (BUILD) Ministral 3 / Mistral Small 3.1 (Pixtral tower + a 2 x 2 patch merger + llama.cpp's <code>mistral3</code> text architecture; the Ministral 3 3B GGUF should fit the cloud box once its licence is checked, while Mistral Small 3.1 24B (Apache-2.0, ~14 GB at Q4) is a PC run); PRC-18c (OWNER) LLaVA 1.5, whose weights are under the Llama 2 licence, which is not on the accepted list (owner opt-in needed).
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-18b (BUILD) Ministral 3 / Mistral Small 3.1 vision. Done 2026-12-12 (commit 7cfac756). On the real Ministral 3 3B, text logits are within 1e-6 of float64 Hugging Face, also past 16384 positions where the attention temperature acts. The picture span is within 3e-4 of float64 Hugging Face, and the greedy picture answer equals llama.cpp's. Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md" rel="noopener noreferrer" class="src-link"><code>175042Z</code></a>. Leftover: PRC-18d (PC) a Mistral Small 3.1 24B real run, which is the same layout but needs a check of whether its mmproj has projector biases.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-18d (PC) Mistral Small 3.1 24B (Apache-2.0, ~14 GB at Q4) through the Ministral 3 path on the owner's PC.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-18c (OWNER) LLaVA 1.5: Llama 2 licence opt-in needed before any fetch.</li>
+</ul>
+</li>
+</ul>
+<h2 id="nrt-6">NRT-6</h2>
+<p>Delivered: native call parsing for all four syntaxes, OpenAI tool-loop history and Hermes / Mistral rendering; task set run on four families. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:57</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-19 (PC) Llama 3.x, Mistral 7B and gpt-oss tool scores (PC pass item 6)</li>
+</ul>
+<h2 id="nrt-7">NRT-7</h2>
+<p>Delivered: SD 2.1-base multi-step schedulers wired into the image routes; LoRA for SD 2.1 shipped with UNX-RUN-09 (<code>image_lora.rs</code>). Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:58</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-20 (BUILD) SDXL schedulers (candle lacks the add-embedding step); SD 1.5 stays off the licence allow-list Scoping note 2026-12-12 (thread &quot;Add more native model families&quot;): confirmed in candle-transformers 0.11.1 that <code>UNet2DConditionModel</code> has no <code>addition_embed_type = &quot;text_time&quot;</code> path (no <code>add_time_proj</code> / <code>add_embedding</code>), so SDXL ignores the pooled text embedding and the six size/crop ids. The build needs a NEXUS-owned U-Net (copy of candle's <code>unet_2d.rs</code> plus the sinusoidal time-id projection, the 2816 -&gt; 1280 add-embedding MLP added to the time embedding) and the second CLIP's pooled <code>text_projection</code> output. Verification: a one-step U-Net comparison at a small latent against diffusers float32; the full 2.6B U-Net in float32 is ~10 GB, so the reference and a full 1024 x 1024 run are a PC job, while a 512 x 512 smoke run fits the cloud box (~7 GB download). Licence: SDXL base is CreativeML Open RAIL++-M, the same family as the SD 2.1 base already in use; confirm it on the allow-list before fetching. DONE 2026-12-12 (thread &quot;Add SDXL image generation natively&quot;, commits 63da68db, 4885b550): NEXUS-owned SDXL U-Net with the text_time add-embedding, both CLIP encoders, Euler/DDIM/UniPC, streaming loader, low-memory mode, opt-in route <code>NEXUS_SDXL=1</code> (<a href="../features/native-sdxl.html">feature page</a>). The float32 reference fit the cloud box after all (run one side at a time): real SDXL text 2.6e-7, one U-Net pass 5.1e-7 of range, 512 x 512 20-step pixels max 1/255 vs diffusers float32 (runs <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_184210Z_runtime-diffusion_4885b55/RUN.md" rel="noopener noreferrer" class="src-link"><code>184210Z</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_184306Z_runtime-diffusion_4885b55/RUN.md" rel="noopener noreferrer" class="src-link"><code>184306Z</code></a>); live route <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_185229Z_runtime-diffusion_4885b55</code></a>. Leftover PRC-20b below.
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-20b (PC) SDXL at 1024 x 1024: full-pipeline parity vs diffusers float32, resident mode (<code>fullres</code>) pixels equal to low-memory mode, timing; CPU only (steps sent to the coordinator 2026-12-12) Speed follow-up 2026-12-12 (same thread): NEXUS fast CPU kernels for the SDXL U-Net and VAE (<code>sd_blocks/fast.rs</code>, switch <code>NEXUS_SDXL_FAST_KERNELS=0</code>) plus AVX-512 gemm: 512 x 512 U-Net pass 18.3 -&gt; 9.2 s, VAE decode 35.2 -&gt; 10.7 s, whole 20-step run 412 -&gt; 231 s (diffusers ~150 s), parity unchanged (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_212819Z_runtime-diffusion_d71c241/RUN.md" rel="noopener noreferrer" class="src-link"><code>212819Z</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md" rel="noopener noreferrer" class="src-link"><code>211533Z</code></a>). The PC run now covers the fast kernels too; add a <code>NEXUS_SDXL_FAST_KERNELS=0</code> timing for comparison.</li>
+</ul>
+</li>
+</ul>
+<h2 id="nrt-8">NRT-8</h2>
+<p>Delivered: Voxtral Mini 3B listens natively (<code>input_audio</code>, <code>run --audio</code>). Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:59</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats. Note 2026-12-12: non-WAV chat audio is already done (2026-12-08, <code>audio_decode.rs</code>); Ultravox uses the Llama licence (owner opt-in needed); Qwen2-Audio DONE 2026-12-12 (commit 437b3ed1, real 7B prompt ids equal Hugging Face, soft tokens cosine 0.999986 vs float64, run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md" rel="noopener noreferrer" class="src-link"><code>161227Z</code></a>). Open: Gemma 3n audio (PRC-21b below); Ultravox needs owner licence opt-in (PRC-21c).
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-21b (BUILD) Gemma 3n audio. DONE 2026-12-12 (commits a2064205 text, 1a6f9e29 audio; <a href="../features/native-gemma3n.html">native-gemma3n.md</a>): text graph native from the GGUF, 31/31 + 691/691 same argmax vs float64 Hugging Face (run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_180611Z_runtime-gemma3n_a206420/RUN.md" rel="noopener noreferrer" class="src-link"><code>180611Z</code></a>); USM Conformer audio tower native, bf16 weights read from the Hugging Face checkpoint beside the GGUF (no public gemma3na mmproj; llama.cpp has no Gemma 3n audio graph), soft vectors 9.5e-6 of float64 Hugging Face, logits same argmax, JFK clip transcribed word for word (run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2/RUN.md" rel="noopener noreferrer" class="src-link"><code>192628Z</code></a>). Also fixed: Gemma GGUF tokenizer used greedy longest match instead of SentencePiece merges. LiveCodeBench smoke 12/20 (run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_181500Z_lcb_a206420/RUN.md" rel="noopener noreferrer" class="src-link"><code>181500Z</code></a>). Leftovers: Gemma 3n vision (MobileNet-V5) not built; E4B unrun. Original scoping note 2026-12-12: NEXUS has no <code>gemma3n</code> text architecture yet (AltUp streams, Laurel blocks, per-layer embeddings, gaussian top-k activation sparsity, KV sharing; PLE and KV sharing already exist for Gemma 4 E2B), and the audio side is llama.cpp's <code>gemma3na</code> projector (a USM Conformer encoder, <code>tools/mtmd/models/conformer.cpp</code>). Two builds: the text architecture first (checked against float64 Hugging Face <code>Gemma3nForCausalLM</code>), then the Conformer audio tower. Gemma 3n E2B fits the cloud box; Gemma terms are accepted for testing (2026-11-29 decision).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-21c (OWNER) Ultravox: Llama licence opt-in needed before any fetch.</li>
+</ul>
+</li>
+</ul>
+<h2 id="nrt-9">NRT-9</h2>
+<p>Delivered: dense models and DeepSeek-V2/V3 train natively with archived runs. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:60</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-22 (BUILD) backward pass for other MoE families and Gemma layers. Done 2026-12-12 (commit 522b63f0): Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE, Gemma / Gemma 2 / Gemma 3; runs <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md" rel="noopener noreferrer" class="src-link"><code>140950Z</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md" rel="noopener noreferrer" class="src-link"><code>141018Z</code></a> (real Gemma 3 270M). Leftover PRC-22b.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-22b (PC) real MoE training check: a real Qwen3-MoE / Mixtral-class GGUF (Qwen3-30B-A3B Q4_K_M) trainer logits vs engine, swept, on the owner's PC; plus Gemma 4 / SSM layers in the trainer (BUILD)</li>
+</ul>
+<h2 id="nrt-10">NRT-10</h2>
+<p>Delivered: one machine trains an adapter on Qwen 2.5 7B under a 2.8 GB heap; the two-node split training runs are archived under SWM-19. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:61</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-23 (PC) two-node slice-swept pipeline run on a model larger than free RAM</li>
+</ul>
+<h2 id="nt-10">NT-10</h2>
+<p>Delivered: Sybil controls, proof-of-work on adverts, trusted-signers mode and the adversarial lab are built and archived; cloud + PC dual run done. Source: <code>docs/roadmap/NETWORK-TRAINING-ROADMAP.md:24</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-24 (OWNER) project directory entry: needs the public rendezvous server deployed (server step)</li>
+</ul>
+<h2 id="nns-8">NNS-8</h2>
+<p>Delivered: <code>ThalamusMux</code> with typed packets and a full-duplex voice test on real models. Source: <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md:219</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-25 (BUILD) wire the mux into the realtime socket route: done 2026-12-12, <code>realtime_thalamus.rs</code>, opt-in <code>NEXUS_REALTIME_THALAMUS=1</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-25b (PC) live realtime voice run with <code>NEXUS_REALTIME_THALAMUS=1</code> (<code>tests/real/production/live_realtime_voice.py</code>; needs the speech models)</li>
+</ul>
+<h2 id="nns-9">NNS-9</h2>
+<p>Delivered: 4-bit and 2-bit copies, <code>.q2a</code> sidecar, faster 2-bit kernel and opt-in cold start built and measured. Source: <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md:220</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-26 (PC) 671B timing on its new <code>.nexus</code> file (section 7.20)</li>
+</ul>
+<h2 id="nns-10">NNS-10</h2>
+<p>Delivered: prompt-lookup drafts and early-exit self-speculation exist; fused kernels measured at most 3 % so not built. Source: <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md:221</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="nns-11">NNS-11</h2>
+<p>Delivered: frame reuse and streaming audio window reuse built and measured; patch-level reuse measured negative. Source: <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md:222</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="nns-13">NNS-13</h2>
+<p>Delivered: runtime routes and the Speed tab are built. Source: <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md:224</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-27 (PC) desktop click-through of the gate level and <code>.nxn</code> profile (section 7.20)</li>
+</ul>
+<h2 id="ogec-5">OGEC-5</h2>
+<p>Delivered: barge-in end to end measured over 20 trials (section 9.9); the realtime socket exists (<code>realtime_ws.rs</code>) and the desktop side is OGEC-14. Source: <code>docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:179</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="ogec-9">OGEC-9</h2>
+<p>Delivered: video loop built and measured (clips 7.7x, pan 2.3x, steadier than per-frame). Source: <code>docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:185</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-28 (PC) video loop run on A:</li>
+</ul>
+<h2 id="ogec-9b">OGEC-9b</h2>
+<p>Delivered: occlusion-aware loop built; refine boxes cut the trail (14.8 -&gt; 17.6 dB). Source: <code>docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:186</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone</li>
+</ul>
+<h2 id="ogec-14">OGEC-14</h2>
+<p>Delivered: Studio speech, barge-in and the Quick preview / Full quality toggle are built in the cloud. Source: <code>docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:191</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-30 (PC) desktop click-through (section 9.18)</li>
+</ul>
+<h2 id="swm-11">SWM-11</h2>
+<p>Delivered: stage protocol, split generation, batched stage rows, chat route, desktop form and failover are built; same tokens as local on real Qwen3-0.6B. Source: <code>docs/roadmap/PEER-SWARM-PLAN.md:173</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-31 (PC) two machines with a real model (section 8a)</li>
+</ul>
+<h2 id="swm-13">SWM-13</h2>
+<p>Delivered: cloud and PC runs archived: relayed 676 MB GGUF byte-identical, two-NAT run, desktop click-through 3 of 3. Source: <code>docs/roadmap/PEER-SWARM-PLAN.md:175</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-32 (HW) a run between two separate sites or routers (true cross-internet hole punching)</li>
+</ul>
+<h2 id="swm-16">SWM-16</h2>
+<p>Delivered: stage failover, slow-peer re-placement and shared stage peers built with archived runs. Source: <code>docs/roadmap/PEER-SWARM-PLAN.md:178</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-33 (BUILD) ring scheduler that interleaves many sessions' tiles per peer. Built 2026-12-12 (<code>nexus_swarm::ring</code>, <code>StagedGeneration::set_ring</code>, <code>NEXUS_SWARM_RING=1</code> on the split routes); run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_130839Z_swarm_ca1a408</code></a>.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-34 (PC) throughput per extra peer on real separate machines</li>
+</ul>
+<h2 id="swm-17">SWM-17</h2>
+<p>Delivered: profile sharing, gated stages and per-state <code>profile=&lt;id&gt;</code> gates built; real Qwen3-0.6B split equals one profiled node. Source: <code>docs/roadmap/PEER-SWARM-PLAN.md:179</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-35 (BUILD) ask only the peers a gate needs (needs expert-sharded MoE stages). Built 2026-12-12 (stage type 44, <code>ExpertOffload</code>, <code>swarm_experts</code>); run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_130839Z_swarm_ca1a408</code></a>.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-35b (PC) expert shards of a real MoE model across two real machines (<code>PEER-SWARM-PLAN.md</code> section 8a item 14)</li>
+</ul>
+<h2 id="swm-18">SWM-18</h2>
+<p>Delivered: gate prompts are refused before any peer is dialed, answers are checked, and media generator stages open on the swarm card. Source: <code>docs/roadmap/PEER-SWARM-PLAN.md:180</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-36 (PC) media stages across two real machines (shares the SWM-11 two-machine pass)</li>
+</ul>
+<h2 id="swm-19">SWM-19</h2>
+<p>Delivered: training stages (type 43) built; split loss and peer adapters equal one node on real Qwen2.5-0.5B and Qwen3-0.6B. Source: <code>docs/roadmap/PEER-SWARM-PLAN.md:181</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-37 (BUILD) robust per-target aggregation of several trainers. Built 2026-12-12 (<code>swarm_train_agg::aggregate_slice</code>); run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_130839Z_swarm_ca1a408</code></a>.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-37b (PC) several trainers on separate machines share signed slice <code>.nxu</code> and one combines them (section 8a item 15)</li>
+</ul>
+<h2 id="rcr-2">RCR-2</h2>
+<p>Delivered: cube scheduler part 1 merged; benchmark shows no single-socket gain so serving wiring is folded into RCR-4. Source: <code>docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:84</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="rcr-3">RCR-3</h2>
+<p>Delivered: batched MoE, Gemma 2/3/4, Phi, Granite variants, NNS gate on batched prefill and image blocks through layer slices are done. Source: <code>docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:85</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="rcr-11">RCR-11</h2>
+<p>Delivered: measured (1.12-1.13x for two guided requests, bit-identical) and parked as below the bar for a single-user desktop; step-boundary prompt switch done (MPI-7). Source: <code>docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:93</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="rtm-1">RTM-1</h2>
+<p>Delivered: bandwidth probe and knee rule built and unit-tested; cloud 38.9 GB/s knee 4 of 4. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:47</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-38 (PC) PC bandwidth value archived</li>
+</ul>
+<h2 id="rtm-2">RTM-2</h2>
+<p>Delivered: bar met for GGUF: resident and KV bytes equal the engine on 9 files. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:48</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-39 (BUILD) same facts for <code>.nexus</code>, <code>.nxm</code> and safetensors, and move the function into <code>nexus-detect</code>. Done 2026-12-12 for safetensors and <code>.nexus</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); the move was decided against (crate cycle: <code>nexus-ollama</code> depends on <code>nexus-detect</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-39b (BUILD) header facts for <code>.nxm</code> v2 containers without an embedded card (read the SEG 6 <code>.nexus</code> manifest; today they fall back to file size). Done 2026-12-13: basis <code>nxm-manifest</code>; real SmolLM2-135M <code>.nxm</code> equals its <code>.nexus</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md" rel="noopener noreferrer" class="src-link">tests</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md" rel="noopener noreferrer" class="src-link">real run</a>)</li>
+</ul>
+<h2 id="rtm-3">RTM-3</h2>
+<p>Delivered: posterior, recommender and frozen confirmation built; cloud 19/21 inside the 80 % interval; PC eta calibration within 5.2 %. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:49</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-40 (PC) pick-equals-best check on 8 models x 3 knob settings</li>
+</ul>
+<h2 id="rtm-4">RTM-4</h2>
+<p>Delivered: fit cards (<code>--card</code>, <code>--sign</code>, <code>--verify-card</code>), schema and tamper refusal built with 6 tests. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:50</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-41 (PC) a PC-made card verifies in the cloud. Done 2026-12-13: machine + model cards signed on the PC (key <code>fe08ecbf134dbb07</code>) verify in the cloud and edited copies are refused (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md" rel="noopener noreferrer" class="src-link">cloud run</a>; PC half passed the same day: tampered card refused, exit 1)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-42 (BUILD) <code>.nxm</code> model card. Done 2026-12-12: <code>nexus-ollama compile-nxm --fit-card</code>, <code>fit_card::nxm_model_card</code>, <code>nexus-fit --verify-card model.nxm</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md" rel="noopener noreferrer" class="src-link">tests</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md" rel="noopener noreferrer" class="src-link">CLI run</a>).</li>
+</ul>
+<h2 id="rtm-5">RTM-5</h2>
+<p>Delivered: exact kernel 1.03-1.48x, opt-in <code>fast</code> 1.55x with identical tokens, per-machine pick <code>auto</code> built. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:51</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-43 (PC) <code>NEXUS_EXACT_TRANSPOSED_HSUM=auto</code> pick on the PC and the <code>fast</code> default decision</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-44 (BUILD) NEON / VNNI kernels — AVX-VNNI (<code>q8_int8_vnni</code>, <code>q8_int8_vnni_multi</code> via <code>_mm256_dpbusd_avx_epi32</code>) and AArch64 NEON (<code>q8_int8_neon</code>, <code>q8_int8_neon_multi</code> via <code>neon_dot32_s8</code>) in <code>crates/nexus-ternary-kernels/src/fast_kernels.rs</code>, alongside existing NEON attention &amp; block-sparse kernels (<code>attention_fast.rs</code>, <code>block_sparse.rs</code>, <code>simd.rs</code>); <code>fast_kernels::tests</code> (9/9 passed).</li>
+</ul>
+<h2 id="rtm-6">RTM-6</h2>
+<p>Delivered: batched Q8_0 kernel and the adaptive draft scheduler (<code>NEXUS_SPEC_ADAPTIVE=1</code>, 1.28-1.36x) built. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:52</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-45 (BUILD) keep the measured <code>c(W)</code> per loaded model so new sessions start from it: done 2026-12-12 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-45b (BUILD) write the <code>c(W)</code> table into the fit card on disk, and choose batch width for parallel chats (Fibonacci search on measured throughput). Done 2026-12-12 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md" rel="noopener noreferrer" class="src-link">tests</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md" rel="noopener noreferrer" class="src-link">cloud run</a>: search pick 81-84 % of the exhaustive best with 6-7 of 16 measurements on a flat, noisy 4 vCPU curve)</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-45c (PC) <code>nexus-fit --batch-width --model &lt;Qwen2.5 0.5B Q8_0&gt; --max-batch 32 --exhaustive --json</code> on 12 cores, then 8 parallel chats with <code>serve --max-sessions &lt;pick&gt;</code> vs <code>--max-sessions 1</code>: throughput with the pick &gt;= the fixed-width baseline</li>
+</ul>
+<h2 id="rtm-9">RTM-9</h2>
+<p>Delivered: residency manager with budget, LRU idle unload and pins built with integration tests. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:55</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-46 (PC) RSS versus budget on real models</li>
+</ul>
+<h2 id="rtm-11">RTM-11</h2>
+<p>Delivered: gate lab done on SmolLM2-135M (KL 0.055 at 1.02 bits per delta weight). Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:57</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-47 (BUILD) same check on a 0.5-1.5B pair, then the loader overlay if it holds</li>
+</ul>
+<h2 id="rtm-12">RTM-12</h2>
+<p>Delivered: measured 3.0 % identical across the cloud catalog; below the 5 % bar so loader dedup is deliberately not built. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:58</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-48 (PC) dedup ratio over the owner's model folders; build only if above 5 %</li>
+</ul>
+<h2 id="rtm-14">RTM-14</h2>
+<p>Delivered: powercap reader, <code>bench</code> energy fields and <code>NEXUS_ECO=1</code> built. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:60</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-49 (PC) PC curve (Windows energy counter needs a driver IOCTL)</li>
+</ul>
+<h2 id="rtm-16">RTM-16</h2>
+<p>Delivered: CLI <code>nexus-fit --auto</code> built with reasons; cloud A/B 0.99-1.20x same tokens. Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:62</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-50 (BUILD) desktop Auto switch — built 2026-12-16: <code>POST /v1/nexus/auto-plan</code> runs <code>auto_plan::plan</code> on the desktop's own measured facts (topology, cached bandwidth knee when probed, RAM) and the three 0..1 knobs; settings with a config mapping (<code>NEXUS_MATVEC_THREADS</code> → <code>threads</code>, <code>NEXUS_SPECULATIVE</code> → <code>speculative_decoding</code>) apply and persist only when <code>apply=true</code>; the rest are reported with reasons plus <code>env_lines</code> (never executed). <code>AutoPlanPanel</code> in the Runtime view has the switch, preview/apply, and a reasons table (CWE-20 knobs, NIST AC-3/AU-2 sensitive-action confirm, CWE-78 no shell). PRC-51 (PC A/B) still open below.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-51 (PC) PC A/B</li>
+</ul>
+<h2 id="rtm-19">RTM-19</h2>
+<p>Delivered: NEXUS swarm side built (signed <code>fit</code> key in adverts, heavy/light rank). Source: <code>docs/roadmap/RUNTIME-METHODS-PLAN.md:65</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-52 (BUILD) send the fit key from <code>manager.rs</code> behind a setting: done 2026-12-12, setting <code>advert_fit</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread) — implemented as <code>NR-15</code> (<code>GATEWAY_FIT_ROUTING</code>, <code>fit_card</code> parsing &amp; <code>GET /v1/admin/fit</code>) in <code>nexus-p2p-network/P2P-AI-Gateways/Go/internal/gateway/fit_routing.go</code>; <code>go test ./internal/gateway -run TestFit</code> passed.</li>
+</ul>
+<h2 id="bench-6">BENCH-6</h2>
+<p>Delivered: checklist written in <code>HistoryTest/benchmarks/README.md</code>; nothing left to build in the cloud. Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:36</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-54 (PC) first two uses: PC-DRV-5 and PC-DRV-6 comparisons</li>
+</ul>
+<h2 id="drv-5">DRV-5</h2>
+<p>Delivered: hot expert cache built (<code>NEXUS_HOT_EXPERT_CACHE</code>); hot slices for sweeps dropped on purpose. Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:50</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-55 (PC) PC-DRV-5: 671B decode reads at least 30 % fewer bytes per token. 2026-12-09 run (<code>HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2</code>) was not exercised: the DRV-9 guard refused every copy because Windows counts mapped-file pages as used RAM; fixed 2026-12-12 (<code>paging_guard::room_without_paging</code>); repeat with that build</li>
+</ul>
+<h2 id="drv-6">DRV-6</h2>
+<p>Delivered: ordered reader built (<code>NEXUS_ORDERED_READER</code>). Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:51</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-56 (PC) 671B time to first token timing. 2026-12-09 single run was 1017 s on vs 165 s off with the drive already slow; repeat off/on/off</li>
+</ul>
+<h2 id="drv-9">DRV-9</h2>
+<p>Delivered: paging guard built, on by default. Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:54</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-57 (PC) the 30B &quot;page file too small&quot; case fails early or fits</li>
+</ul>
+<h2 id="drv-13">DRV-13</h2>
+<p>Delivered: throttle code and tests done; read half run on the PC. Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:58</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-58 (PC) PC-DRV-13: fuse half, speed holding where DRV-12 collapsed</li>
+</ul>
+<h2 id="drv-16">DRV-16</h2>
+<p>Delivered: cause investigated on the PC with archived runs; the reader is cleared and <code>determinism_rechecks</code> separates one-off from changed reads. Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:61</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-59 (OWNER) settle the memory suspicion: overnight MemTest86 / TestMem5, or one 4-worker run with XMP off</li>
+</ul>
+<p>2026-12-12 PC finding: the 4 TB NVMe holding A: and C: reports healthy but paused I/O for about 5 s (reads) and 7 s
+(writes), against 0.02 s on the other SSD, and the day's 0xBE crash dump failed to write to it (file systems on A:,
+C:, E: clean). That fits the stalled sweep (~11 MB/s, 2026-12-07) and makes the drive or its path (firmware, power
+states, PCIe link, driver) a second suspect next to RAM: the wrong reads were never proven to be RAM. New tools
+(<code>HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775</code>): <code>nexus-ollama drive-latency</code> (per-read time and SHA-256, stalls re-read, <code>--compare</code>
+splits wrong blocks into with-stall and without-stall) and <code>nexus-ollama mem-soak</code> (RAM-only pattern check, same
+buffer sizes as slice-run).</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-63 (PC) PC-DRV-16b: <code>drive-latency</code> twice over the 671B shards on A: with <code>--compare</code>, <code>mem-soak</code> at slice-run's load, and the NVMe stornvme/disk events (129 reset, 153 retried I/O) for the same hours. Wrong blocks only with stalls = drive path; wrong blocks at normal speed or soak errors = RAM</li>
+</ul>
+<h2 id="diag-2">DIAG-2</h2>
+<p>Delivered: Linux RAPL energy, drive temperature via DRV-8; each sensor reports not available or not permitted plainly. Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:80</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-60 (HW) Windows CPU energy needs a driver IOCTL (or the owner's wall meter, PRC-61). GPU power done 2026-12-12 (<code>gpu_telemetry.rs</code>, <code>nexus-ollama gpu-read</code>; driver counters only); AMD and Intel GPUs on Windows expose no power counter</li>
+</ul>
+<h2 id="diag-3">DIAG-3</h2>
+<p>Delivered: <code>energy-measure</code>, <code>bench_archive.py</code> units and <code>--energy</code> wall-meter entry built. Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:81</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-61 (PC) PC-DIAG-3: two archived benchmarks with energy</li>
+</ul>
+<h2 id="diag-5">DIAG-5</h2>
+<p>Delivered: Diagnostics page built with claude-ui tests. Source: <code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:83</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-62 (PC) real-window run in the full PC pass</li>
+</ul>
+<h2 id="swp-r9">SWP-R9</h2>
+<p>Delivered: rule router shipped opt-in (SWP-C8). Source: <code>docs/roadmap/SWEEP-MODES-ROADMAP.md:67</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-63 (BUILD) learned router: needs labelled questions from the B4 runs first — implemented <code>LearnedSweepRouter</code> + <code>SweepRouteClass</code> + <code>extract_router_features</code> (trained 3-class softmax classifier with confidence-gated fallback to <code>auto_profile</code>) in <code>crates/nexus-runtime/src/sweep_plus.rs</code>; <code>sweep_plus::tests</code> (17/17 passed).</li>
+</ul>
+<h2 id="swp-w4">SWP-W4</h2>
+<p>Delivered: hot-expert RAM copies are DRV-5 and cold experts NNS-9. Source: <code>docs/roadmap/SWEEP-MODES-ROADMAP.md:94</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-64 (BUILD) LRU eviction needs ref-counted handouts first. DONE 2026-12-16: <code>nexus_ollama::hot_cache::{LruHotCache, HotSlice}</code> provides <code>Arc</code>-based ref-counted tensor handouts that evict LRU unpinned slots within budget while keeping active in-flight handouts pinned (<code>hot_cache::tests</code> 4/4 pass).</li>
+</ul>
+<h2 id="redesign-phase-5">redesign phase 5</h2>
+<p>Delivered: unsigned installers with bundled services, fuses, SBOM and the release workflow are built; NSIS and MSI recorded on the PC. Source: <code>docs/architecture/claude-desktop-redesign-plan.md:948</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-65 (OWNER) CI build part: GitHub Actions is ignored by owner decision 2026-12-07; optional local CI on the PC during the PC pass</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-66 (OWNER) signing certificates (see N4)</li>
+</ul>
+<h2 id="redesign-phase-9">redesign phase 9</h2>
+<p>Delivered: Missions with acceptance checks are done (<code>84c67bb</code>). Source: <code>docs/architecture/claude-desktop-redesign-plan.md:977</code>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-67 (BUILD) Sandboxed runs card stays off until a sandbox adapter exists (<code>Workflows.tsx</code>) — added <code>sandboxed: bool</code> confinement to <code>WorkflowRequest</code> / <code>WorkflowResponse</code> in <code>crates/nexus-proxy/src/workflows.rs</code> and <code>routes/workflows.rs</code> (<code>allow_write=false</code>, <code>allow_destructive=false</code>, non-readonly steps paused) and enabled <code>Sandboxed runs</code> <code>&lt;Switch&gt;</code> in <code>claude-ui/src/views/Workflows.tsx</code>; <code>cargo test -p nexus-proxy --lib</code> (151/151 passed).</li>
+</ul>
+<h2 id="redesign-n2">redesign N2</h2>
+<p>Delivered: bundle id, program name and settings import built and tested on Linux. Source: <code>docs/architecture/claude-desktop-redesign-plan.md:1018</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-68 (PC) Windows import check (PC pass list)</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-69 (OWNER) vault import, when the owner asks for it</li>
+</ul>
+<h2 id="redesign-n3">redesign N3</h2>
+<p>Delivered: Windows NSIS and MSI recorded on the owner's PC. Source: <code>docs/architecture/claude-desktop-redesign-plan.md:1019</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-70 (HW) macOS installer needs a Mac</li>
+</ul>
+<h2 id="redesign-n4">redesign N4</h2>
+<p>Delivered: signing (<code>signing.mjs</code>) and the updater (<code>update-signing.mjs</code>) built and tested with throwaway keys. Source: <code>docs/architecture/claude-desktop-redesign-plan.md:1020</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-71 (OWNER) release certificate and the update feed host</li>
+</ul>
+<h2 id="redesign-u2">redesign U2</h2>
+<p>Delivered: same scope as N2: id, settings import built; see N2. Source: <code>docs/architecture/claude-desktop-redesign-plan.md:1081</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-72 (PC) Windows import check (see N2)</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-73 (OWNER) vault import, when the owner asks for it</li>
+</ul>
+<h2 id="remediation-item-8">remediation item 8</h2>
+<p>Delivered: Gemma 4 dense runs natively, unsupported variants are refused and per-layer reference tests exist; the remaining families are the NRT rows and their own residuals (PRC items under NRT-1..NRT-10). Source: <code>docs/reports/20261120-remediation-brainstorm-and-build-plan.md:171</code>.</p>
+<ul>
+<li>No remaining work.</li>
+</ul>
+<h2 id="remediation-item-10">remediation item 10</h2>
+<p>Delivered: gateway approvals, management token, AppContainer / S2 sandboxes and confined workspaces exist. Source: <code>docs/reports/20261120-remediation-brainstorm-and-build-plan.md:173</code>.</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>PRC-74 (OWNER) principal-scoped multi-user authorization (AUD-NEX-05): the design is single-user today; owner decides whether multi-user is wanted</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md"><code>docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/omnimodal-generative-cortex-plan.html"><span>Previous</span>Omnimodal Generative Efferent Cortex (OGEC)</a><a class="pager-next" href="../../reference/roadmap/network-training-roadmap.html"><span>Next</span>Passive and network training roadmap (NT)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#dev-8">DEV-8</a></li><li class="toc-l2"><a href="#dev-10">DEV-10</a></li><li class="toc-l2"><a href="#dev-11">DEV-11</a></li><li class="toc-l2"><a href="#dev-29">DEV-29</a></li><li class="toc-l2"><a href="#dev-36">DEV-36</a></li><li class="toc-l2"><a href="#emb-9">EMB-9</a></li><li class="toc-l2"><a href="#emb-12">EMB-12</a></li><li class="toc-l2"><a href="#emb-16">EMB-16</a></li><li class="toc-l2"><a href="#lat-9">LAT-9</a></li><li class="toc-l2"><a href="#lat-16">LAT-16</a></li><li class="toc-l2"><a href="#lat-18">LAT-18</a></li><li class="toc-l2"><a href="#mpi-2">MPI-2</a></li><li class="toc-l2"><a href="#mpi-10">MPI-10</a></li><li class="toc-l2"><a href="#mdc-1">MDC-1</a></li><li class="toc-l2"><a href="#mdc-2">MDC-2</a></li><li class="toc-l2"><a href="#nfl-2">NFL-2</a></li><li class="toc-l2"><a href="#nfl-5">NFL-5</a></li><li class="toc-l2"><a href="#nrt-1">NRT-1</a></li><li class="toc-l2"><a href="#nrt-2">NRT-2</a></li><li class="toc-l2"><a href="#nrt-3">NRT-3</a></li><li class="toc-l2"><a href="#nrt-4">NRT-4</a></li><li class="toc-l2"><a href="#nrt-5">NRT-5</a></li><li class="toc-l2"><a href="#nrt-6">NRT-6</a></li><li class="toc-l2"><a href="#nrt-7">NRT-7</a></li><li class="toc-l2"><a href="#nrt-8">NRT-8</a></li><li class="toc-l2"><a href="#nrt-9">NRT-9</a></li><li class="toc-l2"><a href="#nrt-10">NRT-10</a></li><li class="toc-l2"><a href="#nt-10">NT-10</a></li><li class="toc-l2"><a href="#nns-8">NNS-8</a></li><li class="toc-l2"><a href="#nns-9">NNS-9</a></li><li class="toc-l2"><a href="#nns-10">NNS-10</a></li><li class="toc-l2"><a href="#nns-11">NNS-11</a></li><li class="toc-l2"><a href="#nns-13">NNS-13</a></li><li class="toc-l2"><a href="#ogec-5">OGEC-5</a></li><li class="toc-l2"><a href="#ogec-9">OGEC-9</a></li><li class="toc-l2"><a href="#ogec-9b">OGEC-9b</a></li><li class="toc-l2"><a href="#ogec-14">OGEC-14</a></li><li class="toc-l2"><a href="#swm-11">SWM-11</a></li><li class="toc-l2"><a href="#swm-13">SWM-13</a></li><li class="toc-l2"><a href="#swm-16">SWM-16</a></li><li class="toc-l2"><a href="#swm-17">SWM-17</a></li><li class="toc-l2"><a href="#swm-18">SWM-18</a></li><li class="toc-l2"><a href="#swm-19">SWM-19</a></li><li class="toc-l2"><a href="#rcr-2">RCR-2</a></li><li class="toc-l2"><a href="#rcr-3">RCR-3</a></li><li class="toc-l2"><a href="#rcr-11">RCR-11</a></li><li class="toc-l2"><a href="#rtm-1">RTM-1</a></li><li class="toc-l2"><a href="#rtm-2">RTM-2</a></li><li class="toc-l2"><a href="#rtm-3">RTM-3</a></li><li class="toc-l2"><a href="#rtm-4">RTM-4</a></li><li class="toc-l2"><a href="#rtm-5">RTM-5</a></li><li class="toc-l2"><a href="#rtm-6">RTM-6</a></li><li class="toc-l2"><a href="#rtm-9">RTM-9</a></li><li class="toc-l2"><a href="#rtm-11">RTM-11</a></li><li class="toc-l2"><a href="#rtm-12">RTM-12</a></li><li class="toc-l2"><a href="#rtm-14">RTM-14</a></li><li class="toc-l2"><a href="#rtm-16">RTM-16</a></li><li class="toc-l2"><a href="#rtm-19">RTM-19</a></li><li class="toc-l2"><a href="#bench-6">BENCH-6</a></li><li class="toc-l2"><a href="#drv-5">DRV-5</a></li><li class="toc-l2"><a href="#drv-6">DRV-6</a></li><li class="toc-l2"><a href="#drv-9">DRV-9</a></li><li class="toc-l2"><a href="#drv-13">DRV-13</a></li><li class="toc-l2"><a href="#drv-16">DRV-16</a></li><li class="toc-l2"><a href="#diag-2">DIAG-2</a></li><li class="toc-l2"><a href="#diag-3">DIAG-3</a></li><li class="toc-l2"><a href="#diag-5">DIAG-5</a></li><li class="toc-l2"><a href="#swp-r9">SWP-R9</a></li><li class="toc-l2"><a href="#swp-w4">SWP-W4</a></li><li class="toc-l2"><a href="#redesign-phase-5">redesign phase 5</a></li><li class="toc-l2"><a href="#redesign-phase-9">redesign phase 9</a></li><li class="toc-l2"><a href="#redesign-n2">redesign N2</a></li><li class="toc-l2"><a href="#redesign-n3">redesign N3</a></li><li class="toc-l2"><a href="#redesign-n4">redesign N4</a></li><li class="toc-l2"><a href="#redesign-u2">redesign U2</a></li><li class="toc-l2"><a href="#remediation-item-8">remediation item 8</a></li><li class="toc-l2"><a href="#remediation-item-10">remediation item 10</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

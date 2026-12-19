@@ -46,12 +46,13 @@
 </div>
 </div>
 <div class="stats">
-<p><span class="stat"><b>516</b> HTTP routes, read from the source</span>
+<p><span class="stat"><b>580</b> HTTP routes, read from the source</span>
 <span class="stat"><b>27</b> interactive 3D scenes</span>
 <span class="stat"><b>19</b> tutorials with real recorded runs</span>
 <span class="stat"><b>12</b> example apps and scripts</span>
-<span class="stat"><b>1943</b> archived test runs</span>
-<span class="stat"><b>430</b> documents published</span></p>
+<span class="stat"><b>2466</b> archived test runs</span>
+<span class="stat"><b>575</b> documents published</span>
+<span class="stat"><b>1,652,200</b> Universal Expansion goals (<code>8,261,000</code> across 5 repos)</span></p>
 </div>
 <aside class="callout plain"><p class="callout-title">What this is, in plain English</p><div class="callout-body">
 <p>NEXUS lets your own computer run AI models, privately. Nothing you type leaves the machine unless you switch on a
@@ -65,9 +66,9 @@ already downloaded for Ollama or LM Studio without converting them.</p>
 <a class="card" href="api/index.html"><span class="card-kicker">Integrator</span><span class="card-title">HTTP API</span><span class="card-text">Every route of the runtime and the proxy, its request fields and limits, generated from the Rust source at build time.</span></a>
 <a class="card" href="learn/index.html"><span class="card-kicker">Curious</span><span class="card-title">Learn how it works</span><span class="card-text">Each part explained in plain English and in full technical detail, with the math and the measured numbers.</span></a>
 <a class="card" href="lab/index.html"><span class="card-kicker">Visual</span><span class="card-title">Visual Lab (27 3D scenes)</span><span class="card-text">Step through Rubik's Cube flow topologies, dynamic slicing, cycle modes, backported runtimes, ternary kernels, <code>.dbrt</code>/database architectures, OS sandboxes and swarms in Three.js — with live Claude vs Gemini visualizer switching.</span></a>
-<a class="card" href="benchmarks/index.html"><span class="card-kicker">Measured</span><span class="card-title">Benchmarks (83 runs)</span><span class="card-text">Inspect real concurrent batching throughput (RCR-14), dynamic size-ladder slicing under RAM ceilings, native CPU/HTTP trials, and N9/N10 hardware rooflines.</span></a>
-<a class="card" href="test-history/index.html"><span class="card-kicker">Evidence</span><span class="card-title">TestHistory (1943 runs)</span><span class="card-text">Search and filter the complete archived HistoryTest ledger by commit, area, verdict, or task ID across all 470 subsystems.</span></a>
-<a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap</span><span class="card-text">What is verified, tested, partial and planned across all 14 feature plans, M1–M10 milestones, UIP-01..13 desktop parity and the Universal .nxm backlog.</span></a></p>
+<a class="card" href="benchmarks/index.html"><span class="card-kicker">Measured</span><span class="card-title">Benchmarks (87 runs)</span><span class="card-text">Inspect real concurrent batching throughput (RCR-14), dynamic size-ladder slicing under RAM ceilings, native CPU/HTTP trials, and N9/N10 hardware rooflines.</span></a>
+<a class="card" href="test-history/index.html"><span class="card-kicker">Evidence</span><span class="card-title">TestHistory (2466 runs)</span><span class="card-text">Search and filter the complete archived HistoryTest ledger by commit, area, verdict, or task ID across all 630 subsystems.</span></a>
+<a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap (1,652,200 Universal goals)</span><span class="card-text">What is verified, tested, partial and planned across all 14 feature plans, M1–M10 milestones, UIP-01..13 desktop parity, Universal .nxm, and Waves 1–5 (8,261,000 ecosystem goals).</span></a></p>
 </div>
 <h2 id="what-makes-nexus-different">What makes NEXUS different</h2>
 <div class="table-wrap"><table>
@@ -126,7 +127,7 @@ curl -s http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quo
 });
 <span class="hljs-keyword">const</span> answer = (<span class="hljs-keyword">await</span> r.<span class="hljs-title function_">json</span>()).<span class="hljs-property">choices</span>[<span class="hljs-number">0</span>].<span class="hljs-property">message</span>.<span class="hljs-property">content</span>;</code></pre></div>
 <aside class="callout honest"><p class="callout-title">About the numbers on this site</p><div class="callout-body">
-<p>Every count above is computed from the repository when the site is built (commit <code>5f03958f</code>, 2026-12-10).
+<p>Every count above is computed from the repository when the site is built (commit <code>d46209561</code>, 2026-12-17).
 Every &quot;recorded from a real run&quot; block came from a real engine and says which model, when and at which commit.
 Gallery screenshots are captured from live local desktop and runtime runs with mock mode off; throughput, model size and GPU numbers come from archived benchmark runs.</p>
 </div></aside>
@@ -181,6 +182,7 @@ Gallery screenshots are captured from live local desktop and runtime runs with m
 </main>
 
 </div>
+<section class="endpoint-grid" style="max-width:1100px;margin:1.5rem auto;padding:0 1.25rem;"><details><summary>NEXUS Proxy HTTP Endpoint Grid (66 routes)</summary><ul><li><code>GET /health</code></li><li><code>POST /nexus/shutdown</code></li><li><code>GET /nexus/state/summary</code></li><li><code>GET /nexus/state/details</code></li><li><code>POST /nexus/state/prune</code></li><li><code>GET /nexus/memories</code></li><li><code>POST /nexus/memories/delete</code></li><li><code>GET /nexus/failures</code></li><li><code>POST /nexus/failures/clear</code></li><li><code>GET /nexus/graph</code></li><li><code>POST /nexus/packer/preview</code></li><li><code>GET /nexus/config</code></li><li><code>POST /nexus/config/reset</code></li><li><code>GET /nexus/offline</code></li><li><code>GET /nexus/events</code></li><li><code>GET /nexus/metrics/tokens</code></li><li><code>GET /nexus/sessions/fs-root</code></li><li><code>POST /nexus/airlock/ingest</code></li><li><code>POST /nexus/airlock/query</code></li><li><code>GET /nexus/artifacts</code></li><li><code>GET /nexus/artifacts/:id/slice</code></li><li><code>GET /v1/nexus/artifacts/:id/slice</code></li><li><code>GET /v1/nexus/artifacts/:id/exists</code></li><li><code>POST /v1/nexus/context/pack</code></li><li><code>POST /v1/nexus/airlock/ingest</code></li><li><code>GET /v1/nexus/mcp/tools</code></li><li><code>POST /v1/nexus/mcp/tools/route</code></li><li><code>POST /v1/nexus/mcp/tools/pin</code></li><li><code>POST /v1/nexus/mcp/tools/pipe</code></li><li><code>POST /v1/nexus/mcp/wasi/synthesize</code></li><li><code>GET /nexus/tools</code></li><li><code>GET /nexus/tools/route</code></li><li><code>POST /nexus/tools/execute</code></li><li><code>POST /nexus/workflows/execute</code></li><li><code>POST /api/nexus/sessions/:id/inject</code></li><li><code>POST /v1/nexus/sessions/:id/inject</code></li><li><code>POST /api/nexus/sessions/:id/undo</code></li><li><code>POST /v1/nexus/sessions/:id/undo</code></li><li><code>POST /api/nexus/sessions/:id/authors</code></li><li><code>POST /v1/nexus/sessions/:id/authors</code></li><li><code>POST /api/nexus/authors/:author/inject</code></li><li><code>POST /v1/nexus/authors/:author/inject</code></li><li><code>POST /api/nexus/sessions/:id/rewind</code></li><li><code>POST /v1/nexus/sessions/:id/rewind</code></li><li><code>POST /api/nexus/sessions/:id/branch</code></li><li><code>POST /v1/nexus/sessions/:id/branch</code></li><li><code>POST /api/nexus/sessions/:id/params</code></li><li><code>POST /v1/nexus/sessions/:id/params</code></li><li><code>POST /api/generate</code></li><li><code>GET /v1/models</code></li><li><code>POST /api/embed</code></li><li><code>GET /api/tags</code></li><li><code>POST /api/show</code></li><li><code>GET /api/ps</code></li><li><code>GET /nexus/p2p/profile</code></li><li><code>GET /api/version</code></li><li><code>POST /api/pull</code></li><li><code>GET /v1/nexus/layer/spans</code></li><li><code>GET /v1/nexus/layer/metrics</code></li><li><code>GET /v1/nexus/layer/stats</code></li><li><code>GET /v1/nexus/layer/events</code></li><li><code>GET /v1/nexus/layer/audit/verify</code></li><li><code>GET /v1/nexus/layer/savepoints</code></li><li><code>GET /v1/nexus/layer/openapi.json</code></li><li><code>GET /v1/nexus/layer/ws</code></li><li><code>GET /v1/nexus/layer/api-shape/stats</code></li></ul></details></section>
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-col"><p class="foot-brand"><img src="assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>

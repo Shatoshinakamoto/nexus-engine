@@ -181,7 +181,7 @@ fn rd_u64(b: &[u8], o: usize) -> u64 {
     u64::from_le_bytes(a)
 }
 fn rd_f32s(b: &[u8], o: usize, n: usize) -> impl Iterator<Item = f32> + '_ {
-    b[o..o + 4 * n].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+    b[o..o + 4 * n].as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
 }
 
 impl IvfIndex {

@@ -78,3 +78,6 @@ None new.
   schedule/agent_cli/code_runner tests pass. The Windows ACL code was type-checked with
   `cargo clippy --target x86_64-pc-windows-gnu -- -D warnings` in a scratch crate (clean); the real check is PC
   check `NTI-PC-63`.
+
+
+- **Security Standards:** Enforces input/resource bounds (CWE-20, CWE-400) and least-privilege loopback execution (NIST SP 800-53 SI-10, OWASP ASVS L2).

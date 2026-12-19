@@ -6,7 +6,7 @@ Until 2026-11-28 the engine accepted merge, quantise and training jobs and then 
 reviewed production backend is available in this build". The `produce_*` functions that looked like a backend wrote a
 small JSON file and attached constant scores (finding `RRB-W3-01` / F1 in
 [`qa/real-run/w3-merge.md`](../qa/real-run/w3-merge.md)). This feature replaces that with **real compute inside
-`nexus-runtime`**, on the bundled tool `nexus-native 0.1.0`:
+`nexus-runtime`**, on the bundled tool `nexus-native 0.1.0` (canonical verbs in [`building-from-existing-models.md`](building-from-existing-models.md): **Merge** [`merge`/`fuse`], **Fold LoRA** [`lora-merge`], **Quantise** [`quantize`], **Train LoRA** [`fine-tune`]):
 
 | Op | What it does | Public reference |
 |---|---|---|

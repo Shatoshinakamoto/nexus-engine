@@ -31,16 +31,16 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -297,6 +297,23 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 </tr>
 </tbody>
 </table></div>
+<h3 id="repomix-idea-for-nexus-pack-2026-12-12">Repomix (idea for <code>nexus pack</code>, 2026-12-12)</h3>
+<p><code>nexus pack</code> (<code>claude-rust/core/src/pack.rs</code>, plan row <code>NTI-5</code>) follows the idea of
+<a href="https://github.com/yamadashy/repomix" rel="noopener noreferrer" class="ext">Repomix</a> by Kazuki Yamada and contributors (MIT): one AI-friendly file of a
+repository with a file list, token counts, <code>.gitignore</code> handling, a <code>repomix.config.json</code> and a &quot;compress&quot; mode.
+NEXUS reads the same config keys. Only the idea and the config key names were taken; no Repomix code was read into
+or copied into NEXUS. Repomix 1.19.0 was run once, outside the product, as a comparison tool
+(<code>scripts/research/nti5_pack_compare.py</code>).</p>
+<h3 id="basalt-study-and-planned-port-2026-12-12">Basalt (study and planned port, 2026-12-12)</h3>
+<p>The <code>BSL</code> speed plan (<a href="../roadmap/basalt-optimizations-plan.html"><code>docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md</code></a>) studies
+<a href="https://github.com/jesdga95/basalt" rel="noopener noreferrer" class="ext">Basalt</a>, a local LLM inference engine by Jesús Gulfo and contributors (MIT,
+checked at commit <code>2b9ba7f</code> on 2026-12-12), and the projects it builds on: <a href="https://github.com/Niko1221/Strata" rel="noopener noreferrer" class="ext">Strata</a>
+(MIT), which Basalt forks, and the Apache-2.0 kernels it adapts from Infernix, NInfer and ingine-batch. Ideas planned for
+NEXUS include its suffix-lookup drafter, cost-aware draft policy, CPU expert pool, expert tier policy, direct expert
+reads, conversation store and screened head argmax. On 2026-12-13 three designs were reimplemented in Rust (no code
+copied): the suffix drafter and draft policy (<code>crates/nexus-runtime/src/spec_suffix.rs</code>, BSL-1/2) and the epoch-tagged
+job claims with spin-then-yield waits (<code>crates/nexus-runtime/src/spin_pool_epoch.rs</code>, BSL-5). Basalt's MIT text is in
+<code>third_party/licenses/basalt-MIT.txt</code>, with a <code>NOTICE</code> entry and an <code>Attribution:</code> header line in each file. Upstream pin and what was taken: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/basalt.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>third_party/basalt.UPSTREAM.json</code></a>.</p>
 <h2 id="3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -477,6 +494,33 @@ npm <span class="hljs-built_in">ls</span> --all --json</code></pre></div>
 <hr>
 <p>Missed someone? Open an issue or a pull request against this file. Credits are
 added, never removed, except to correct a mistake.</p>
+<h3 id="anydoc-and-pdf-inspector-document-conversion-dependency-2026-12-12">anydoc and pdf-inspector (document conversion dependency, 2026-12-12)</h3>
+<p><a href="https://github.com/firecrawl/anydoc" rel="noopener noreferrer" class="ext">anydoc</a> and <a href="https://github.com/firecrawl/pdf-inspector" rel="noopener noreferrer" class="ext">pdf-inspector</a> by
+Firecrawl (both MIT) convert office files, e-books and PDF text layers to Markdown inside NEXUS's isolated
+<code>nexus-docconv</code> helper (<code>NTI-45</code>, <a href="../features/document-conversion.html"><code>docs/features/document-conversion.md</code></a>).
+They are crates.io dependencies (exact pin <code>anydoc =0.2.5</code>, feature <code>docconv</code>), not copied code. pdf-inspector uses
+<a href="https://github.com/J-F-Liu/lopdf" rel="noopener noreferrer" class="ext">lopdf</a> (MIT) for PDF objects. Microsoft's
+<a href="https://github.com/microsoft/markitdown" rel="noopener noreferrer" class="ext">MarkItDown</a> (MIT) was the idea and the comparison baseline; none of its
+code is used.</p>
+<h3 id="fast-anything-vendored-upstream-fork-2026-12-12">fast-anything (vendored upstream fork, 2026-12-12)</h3>
+<p><a href="https://github.com/EL4CTEO/fast-anything" rel="noopener noreferrer" class="ext">fast-anything</a> by EL4CTEO (MIT OR Apache-2.0) is included as a pinned,
+unmodified fork in <code>third_party/fast-anything/</code> (only its <code>Cargo.lock</code> carries a recorded security bump). NEXUS adds
+<code>nexus fast</code> and lets the local NEXUS model act as its porting agent; see
+<a href="../features/fast-anything.html"><code>docs/features/fast-anything.md</code></a>. Licence texts:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/fast-anything-MIT.txt" rel="noopener noreferrer" class="src-link"><code>third_party/licenses/fast-anything-MIT.txt</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/fast-anything-Apache-2.0.txt" rel="noopener noreferrer" class="src-link"><code>third_party/licenses/fast-anything-Apache-2.0.txt</code></a>.</p>
+<h3 id="agency-agents-pinned-agent-roster-imported-as-data-2026-12-12">agency-agents (pinned agent roster, imported as data, 2026-12-12)</h3>
+<p><a href="https://github.com/msitarzewski/agency-agents" rel="noopener noreferrer" class="ext">agency-agents</a> by AgentLand Contributors (MIT) is included as a
+pinned copy of its agent files (<code>third_party/agency-agents/</code>: the division folders, <code>divisions.json</code> and <code>LICENSE</code>,
+unmodified, commit <code>dca2ec4</code>), plus its playbook text (<code>strategy/</code> runbooks, phase playbooks, handoff templates and
+activation prompts, <code>examples/</code>), read by the runbook team templates (<code>nexus team</code>, NTI-55). NEXUS imports the files as text into role categories (<code>nexus-catdb roles</code>); none of
+upstream's code is copied or run. See <a href="../features/agent-roster.html"><code>docs/features/agent-roster.md</code></a>. Licence text:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/agency-agents-MIT.txt" rel="noopener noreferrer" class="src-link"><code>third_party/licenses/agency-agents-MIT.txt</code></a>.</p>
+<h3 id="planning-with-files-and-agent-skills-ideas-and-formats-2026-12-12">planning-with-files and Agent Skills (ideas and formats, 2026-12-12)</h3>
+<p><code>nexus --plan-files</code> (NTI-49) follows the planning-with-files pattern (keep a plan, progress and findings file on disk
+so an agent picks up after a context reset); idea only, no code used. <code>nexus-catdb skills import</code> (NTI-26) reads the
+Agent Skills <code>SKILL.md</code> format (Anthropic, open format); skill collections are read where the person keeps them and
+are not vendored.</p>
 <h3 id="artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</h3>
 <p>NEXUS's run-level <strong>agent guardrail</strong> (<code>crates/nexus-proxy/src/mcp_nx/guardrail.rs</code>:
 deny-by-default scope, argv-prefix rules, per-run turn/token/side-effect budgets, a
@@ -538,7 +582,7 @@ repository; operators download them under Apache-2.0, and every result names the
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CREDITS.md"><code>CREDITS.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/coverage.html"><span>Previous</span>Coverage matrix</a><a class="pager-next" href="../../reference/project/documentation-index.html"><span>Next</span>Documentation index</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ai-development-tools">1. AI development tools</a></li><li class="toc-l2"><a href="#2-research-and-designs-followed">2. Research and designs followed</a></li><li class="toc-l3"><a href="#cogentic-google-research">Cogentic (Google Research)</a></li><li class="toc-l3"><a href="#sandbox-design-openai-codex-and-opencode">Sandbox design: OpenAI Codex and OpenCode</a></li><li class="toc-l3"><a href="#develop-tab-and-nexus-cli-plan-designs-followed-2026-12-05">Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)</a></li><li class="toc-l2"><a href="#3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</a></li><li class="toc-l2"><a href="#4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</a></li><li class="toc-l2"><a href="#5-software-dependencies">5. Software dependencies</a></li><li class="toc-l3"><a href="#artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</a></li><li class="toc-l3"><a href="#mirage-vision-model-cactus-compute-native-reimplementation--arms-length-official-engine-2026-12-08">Mirage vision model (Cactus Compute; native reimplementation + arm's-length official engine, 2026-12-08)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ai-development-tools">1. AI development tools</a></li><li class="toc-l2"><a href="#2-research-and-designs-followed">2. Research and designs followed</a></li><li class="toc-l3"><a href="#cogentic-google-research">Cogentic (Google Research)</a></li><li class="toc-l3"><a href="#sandbox-design-openai-codex-and-opencode">Sandbox design: OpenAI Codex and OpenCode</a></li><li class="toc-l3"><a href="#develop-tab-and-nexus-cli-plan-designs-followed-2026-12-05">Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)</a></li><li class="toc-l3"><a href="#repomix-idea-for-nexus-pack-2026-12-12">Repomix (idea for nexus pack, 2026-12-12)</a></li><li class="toc-l3"><a href="#basalt-study-and-planned-port-2026-12-12">Basalt (study and planned port, 2026-12-12)</a></li><li class="toc-l2"><a href="#3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</a></li><li class="toc-l2"><a href="#4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</a></li><li class="toc-l2"><a href="#5-software-dependencies">5. Software dependencies</a></li><li class="toc-l3"><a href="#anydoc-and-pdf-inspector-document-conversion-dependency-2026-12-12">anydoc and pdf-inspector (document conversion dependency, 2026-12-12)</a></li><li class="toc-l3"><a href="#fast-anything-vendored-upstream-fork-2026-12-12">fast-anything (vendored upstream fork, 2026-12-12)</a></li><li class="toc-l3"><a href="#agency-agents-pinned-agent-roster-imported-as-data-2026-12-12">agency-agents (pinned agent roster, imported as data, 2026-12-12)</a></li><li class="toc-l3"><a href="#planning-with-files-and-agent-skills-ideas-and-formats-2026-12-12">planning-with-files and Agent Skills (ideas and formats, 2026-12-12)</a></li><li class="toc-l3"><a href="#artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</a></li><li class="toc-l3"><a href="#mirage-vision-model-cactus-compute-native-reimplementation--arms-length-official-engine-2026-12-08">Mirage vision model (Cactus Compute; native reimplementation + arm's-length official engine, 2026-12-08)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

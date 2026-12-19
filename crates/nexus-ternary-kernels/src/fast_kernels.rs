@@ -107,6 +107,18 @@ pub fn features_ok() -> bool {
     }
 }
 
+/// True when AVX-VNNI (`vpdpbusd` on 256-bit YMM registers) is available alongside AVX2/FMA/F16C.
+pub fn has_avx_vnni() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        features_ok() && std::arch::is_x86_feature_detected!("avxvnni")
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        false
+    }
+}
+
 /// Converts IEEE 754 half-precision bit patterns to `f32` with the hardware F16C instruction (8 per step).
 ///
 /// Used by compressed KV pages (`nexus-runtime` `kv_store`, `NEXUS_KV_DTYPE=f16`). Half-to-float is exact for
@@ -178,7 +190,7 @@ pub fn q8_with_mode(
     }
     // SECURITY: exact size checks before any unsafe read (CWE-125 / CWE-787). On any
     // mismatch the classic path runs and reports the error with its own validator.
-    if cols == 0 || cols % 32 != 0 || x.len() != cols || out.len() != rows {
+    if cols == 0 || !cols.is_multiple_of(32) || x.len() != cols || out.len() != rows {
         return None;
     }
     let row_bytes = (cols / 32).checked_mul(34)?;
@@ -202,14 +214,31 @@ pub fn q8_with_mode(
                     let mut b = buf.borrow_mut();
                     let (scales, quants) = &mut *b;
                     quantize_x_q8(x, scales, quants);
-                    q8_int8(rows, cols / 32, row_bytes, data, scales, quants, out)
+                    if has_avx_vnni() {
+                        q8_int8_vnni(rows, cols / 32, row_bytes, data, scales, quants, out)
+                    } else {
+                        q8_int8(rows, cols / 32, row_bytes, data, scales, quants, out)
+                    }
                 }),
                 CpuKernelMode::Classic => return None,
             }
         }
         Some(Ok(()))
     }
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(target_arch = "aarch64")]
+    {
+        if mode == CpuKernelMode::Int8 && crate::simd::has_neon() {
+            INT8_X.with(|buf| {
+                let mut b = buf.borrow_mut();
+                let (scales, quants) = &mut *b;
+                quantize_x_q8(x, scales, quants);
+                unsafe { q8_int8_neon(rows, cols / 32, row_bytes, data, scales, quants, out) };
+            });
+            return Some(Ok(()));
+        }
+        None
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         let _ = (rows, data, x, out);
         None
@@ -290,7 +319,7 @@ pub fn q8_multi_with_mode(
         return None;
     }
     // SECURITY: exact size checks for every item before any unsafe read (CWE-125 / CWE-787).
-    if cols == 0 || cols % 32 != 0 || xs.len() != outs.len() {
+    if cols == 0 || !cols.is_multiple_of(32) || xs.len() != outs.len() {
         return None;
     }
     if xs.iter().any(|x| x.len() != cols) || outs.iter().any(|o| o.len() != rows) {
@@ -318,7 +347,11 @@ pub fn q8_multi_with_mode(
                         for (x, (sc, q)) in xg.iter().zip(b.iter_mut()) {
                             quantize_x_q8(x, sc, q);
                         }
-                        q8_int8_multi(rows, bpr, row_bytes, data, &b[..xg.len()], og)
+                        if has_avx_vnni() {
+                            q8_int8_vnni_multi(rows, bpr, row_bytes, data, &b[..xg.len()], og)
+                        } else {
+                            q8_int8_multi(rows, bpr, row_bytes, data, &b[..xg.len()], og)
+                        }
                     }),
                     CpuKernelMode::Classic => return None,
                 }
@@ -326,7 +359,26 @@ pub fn q8_multi_with_mode(
         }
         Some(Ok(()))
     }
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(target_arch = "aarch64")]
+    {
+        if mode == CpuKernelMode::Int8 && crate::simd::has_neon() {
+            let bpr = cols / 32;
+            let row_bytes = bpr * 34;
+            for (xg, og) in xs.chunks(MULTI).zip(outs.chunks_mut(MULTI)) {
+                INT8_MULTI.with(|buf| {
+                    let mut b = buf.borrow_mut();
+                    b.resize_with(xg.len(), Default::default);
+                    for (x, (sc, q)) in xg.iter().zip(b.iter_mut()) {
+                        quantize_x_q8(x, sc, q);
+                    }
+                    unsafe { q8_int8_neon_multi(rows, bpr, row_bytes, data, &b[..xg.len()], og) };
+                });
+            }
+            return Some(Ok(()));
+        }
+        None
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         let _ = (rows, data, xs, outs);
         None
@@ -450,6 +502,143 @@ unsafe fn q8_int8_multi(
         }
         for j in 0..n {
             *outs.get_unchecked_mut(j).get_unchecked_mut(r) = hsum(acc[j]);
+        }
+    }
+}
+
+/// PRC-44: AVX-VNNI (`vpdpbusd`) single-input Q8_0 int8 dot product, replacing `maddubs_epi16 + madd_epi16` with
+/// one `_mm256_dpbusd_avx_epi32` instruction per 32-weight block.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,avxvnni,fma,f16c")]
+unsafe fn q8_int8_vnni(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xs: &[f32],
+    xq: &[i8],
+    out: &mut [f32],
+) {
+    use std::arch::x86_64::*;
+    let zero = _mm256_setzero_si256();
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = _mm256_setzero_ps();
+        for b in 0..bpr {
+            let blk = row_ptr.add(b * 34);
+            let d = _mm256_set1_ps(half(blk) * *xs.get_unchecked(b));
+            let w = _mm256_loadu_si256(blk.add(2) as *const __m256i);
+            let a = _mm256_loadu_si256(xq.as_ptr().add(b * 32) as *const __m256i);
+            let p32 = _mm256_dpbusd_avx_epi32(zero, _mm256_sign_epi8(w, w), _mm256_sign_epi8(a, w));
+            acc = _mm256_fmadd_ps(_mm256_cvtepi32_ps(p32), d, acc);
+        }
+        *out.get_unchecked_mut(r) = hsum(acc);
+    }
+}
+
+/// PRC-44: AVX-VNNI (`vpdpbusd`) batched Q8_0 int8 kernel for up to `MULTI` inputs.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,avxvnni,fma,f16c")]
+unsafe fn q8_int8_vnni_multi(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xq: &[(Vec<f32>, Vec<i8>)],
+    outs: &mut [&mut [f32]],
+) {
+    use std::arch::x86_64::*;
+    let n = xq.len();
+    let zero = _mm256_setzero_si256();
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = [_mm256_setzero_ps(); MULTI];
+        for b in 0..bpr {
+            let blk = row_ptr.add(b * 34);
+            let dw = half(blk);
+            let w = _mm256_loadu_si256(blk.add(2) as *const __m256i);
+            let aw = _mm256_sign_epi8(w, w);
+            for j in 0..n {
+                let (xs, q) = xq.get_unchecked(j);
+                let d = _mm256_set1_ps(dw * *xs.get_unchecked(b));
+                let a = _mm256_loadu_si256(q.as_ptr().add(b * 32) as *const __m256i);
+                let p32 = _mm256_dpbusd_avx_epi32(zero, aw, _mm256_sign_epi8(a, w));
+                acc[j] = _mm256_fmadd_ps(_mm256_cvtepi32_ps(p32), d, acc[j]);
+            }
+        }
+        for j in 0..n {
+            *outs.get_unchecked_mut(j).get_unchecked_mut(r) = hsum(acc[j]);
+        }
+    }
+}
+
+/// PRC-44: AArch64 NEON Q8_0 int8 block dot product (32 `i8` weights * 32 `i8` activations).
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+#[inline]
+unsafe fn neon_dot32_s8(w_ptr: *const i8, a_ptr: *const i8) -> i32 {
+    use std::arch::aarch64::*;
+    let w0 = vld1q_s8(w_ptr);
+    let w1 = vld1q_s8(w_ptr.add(16));
+    let a0 = vld1q_s8(a_ptr);
+    let a1 = vld1q_s8(a_ptr.add(16));
+    let p0 = vmlal_high_s8(vmull_s8(vget_low_s8(w0), vget_low_s8(a0)), w0, a0);
+    let p1 = vmlal_high_s8(vmull_s8(vget_low_s8(w1), vget_low_s8(a1)), w1, a1);
+    vaddvq_s32(vaddq_s32(vpaddlq_s16(p0), vpaddlq_s16(p1)))
+}
+
+/// PRC-44: AArch64 NEON single-input Q8_0 int8 kernel.
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+unsafe fn q8_int8_neon(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xs: &[f32],
+    xq: &[i8],
+    out: &mut [f32],
+) {
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = 0.0f32;
+        for b in 0..bpr {
+            let blk = row_ptr.add(b * 34);
+            let dw = crate::ops::f16_to_f32(u16::from_le_bytes([*blk, *blk.add(1)]));
+            let isum = neon_dot32_s8(blk.add(2) as *const i8, xq.as_ptr().add(b * 32));
+            acc += (dw * *xs.get_unchecked(b)) * (isum as f32);
+        }
+        *out.get_unchecked_mut(r) = acc;
+    }
+}
+
+/// PRC-44: AArch64 NEON batched Q8_0 int8 kernel.
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+unsafe fn q8_int8_neon_multi(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xq: &[(Vec<f32>, Vec<i8>)],
+    outs: &mut [&mut [f32]],
+) {
+    let n = xq.len();
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = [0.0f32; MULTI];
+        for b in 0..bpr {
+            let blk = row_ptr.add(b * 34);
+            let dw = crate::ops::f16_to_f32(u16::from_le_bytes([*blk, *blk.add(1)]));
+            let w_ptr = blk.add(2) as *const i8;
+            for j in 0..n {
+                let (xs, q) = xq.get_unchecked(j);
+                let isum = neon_dot32_s8(w_ptr, q.as_ptr().add(b * 32));
+                acc[j] += (dw * *xs.get_unchecked(b)) * (isum as f32);
+            }
+        }
+        for j in 0..n {
+            *outs.get_unchecked_mut(j).get_unchecked_mut(r) = acc[j];
         }
     }
 }
@@ -646,7 +835,7 @@ pub fn calibrate_exact_hsum(threads: usize, mib: usize) -> HsumCalibration {
         let mut data = vec![0u8; rows * row_bytes];
         // Deterministic xorshift fill; scales kept small and finite (f16 0x2000..0x23ff).
         let mut st = 0x9e37_79b9_7f4a_7c15u64;
-        for blk in data.chunks_exact_mut(34) {
+        for blk in data.as_chunks_mut::<34>().0 {
             st ^= st << 13;
             st ^= st >> 7;
             st ^= st << 17;

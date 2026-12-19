@@ -110,13 +110,26 @@ pub struct Attribution {
 impl Attribution {
     fn push(&mut self, cell: bool, id: &str) {
         // SECURITY: ids are bounded and allow-listed before they can reach a header (CWE-113 header injection).
-        if id.is_empty() || id.len() > 128 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:-#".contains(&b)) {
+        if id.is_empty()
+            || id.len() > 128
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._:-#".contains(&b))
+        {
             return;
         }
-        if self.seen.len() >= 4096 || !self.seen.insert(format!("{}{id}", if cell { 'c' } else { 'e' })) {
+        if self.seen.len() >= 4096
+            || !self
+                .seen
+                .insert(format!("{}{id}", if cell { 'c' } else { 'e' }))
+        {
             return;
         }
-        if cell { self.cells.push(id.to_string()) } else { self.engrams.push(id.to_string()) }
+        if cell {
+            self.cells.push(id.to_string())
+        } else {
+            self.engrams.push(id.to_string())
+        }
     }
 }
 
@@ -131,7 +144,12 @@ pub struct CallCtx {
 
 impl Default for CallCtx {
     fn default() -> Self {
-        Self { attribution: None, seed: None, width_factor: 1.0, avail_mb: None }
+        Self {
+            attribution: None,
+            seed: None,
+            width_factor: 1.0,
+            avail_mb: None,
+        }
     }
 }
 
@@ -184,7 +202,9 @@ pub fn touch_engram(id: &str) {
     let tagged = format!("seg4:{id}");
     with_ctx(|c| {
         if let Some(a) = &c.attribution {
-            a.lock().unwrap_or_else(|p| p.into_inner()).push(false, &tagged);
+            a.lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push(false, &tagged);
         }
     });
 }
@@ -232,15 +252,31 @@ pub struct Opts {
 impl Opts {
     /// True when any engine quality is requested (or the operator turned backpressure on for every call).
     pub fn any(&self) -> bool {
-        self.wire_out || self.wire_in.is_some() || self.savepoint || self.fault || self.attribution || self.backpressure || self.deterministic.is_some() || self.canary
+        self.wire_out
+            || self.wire_in.is_some()
+            || self.savepoint
+            || self.fault
+            || self.attribution
+            || self.backpressure
+            || self.deterministic.is_some()
+            || self.canary
     }
 }
 
 /// Request headers that make the layer engage for these columns.
 pub fn wants(h: &HeaderMap) -> bool {
-    ["x-nexus-wire", "x-nexus-wire-in", "x-nexus-savepoint", "x-nexus-fault", "x-nexus-attribution", "x-nexus-backpressure", "x-nexus-deterministic", "x-nexus-canary"]
-        .iter()
-        .any(|k| h.contains_key(*k))
+    [
+        "x-nexus-wire",
+        "x-nexus-wire-in",
+        "x-nexus-savepoint",
+        "x-nexus-fault",
+        "x-nexus-attribution",
+        "x-nexus-backpressure",
+        "x-nexus-deterministic",
+        "x-nexus-canary",
+    ]
+    .iter()
+    .any(|k| h.contains_key(*k))
 }
 
 fn hv<'a>(h: &'a HeaderMap, k: &str) -> Option<&'a str> {
@@ -250,7 +286,12 @@ fn hv<'a>(h: &'a HeaderMap, k: &str) -> Option<&'a str> {
 /// Machine-readable refusal in the layer's error shape.
 pub fn refuse(status: StatusCode, code: &str, msg: &str) -> Response {
     let body = serde_json::json!({"error": {"code": code, "message": msg}}).to_string();
-    (status, [(axum::http::header::CONTENT_TYPE, "application/json")], body).into_response()
+    (
+        status,
+        [(axum::http::header::CONTENT_TYPE, "application/json")],
+        body,
+    )
+        .into_response()
 }
 
 fn set(h: &mut HeaderMap, k: &'static str, v: &str) {
@@ -261,7 +302,11 @@ fn set(h: &mut HeaderMap, k: &'static str, v: &str) {
 
 /// Valid NEXUS-Wire artifact name (`art_` + 12 lower-case hex).
 pub fn art_name_ok(n: &str) -> bool {
-    n.len() == 16 && n.starts_with("art_") && n[4..].bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    n.len() == 16
+        && n.starts_with("art_")
+        && n[4..]
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Content-addressed artifact name for `bytes`.
@@ -303,10 +348,22 @@ impl EngineState {
             host: Mutex::new(None),
             gate: Arc::new(tokio::sync::Mutex::new(())),
             journal: Mutex::new(None),
-            fault_injection: AtomicBool::new(std::env::var("NEXUS_XIV_FAULT_INJECTION").map_or(false, |v| v == "1")),
-            proprio_root: Mutex::new(std::env::var("NEXUS_XIV_PROPRIO_ROOT").ok().map(PathBuf::from)),
-            cores: AtomicUsize::new(std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)),
-            backpressure_always: AtomicBool::new(std::env::var("NEXUS_XIV_BACKPRESSURE_ALWAYS").map_or(false, |v| v == "1")),
+            fault_injection: AtomicBool::new(
+                std::env::var("NEXUS_XIV_FAULT_INJECTION").map_or(false, |v| v == "1"),
+            ),
+            proprio_root: Mutex::new(
+                std::env::var("NEXUS_XIV_PROPRIO_ROOT")
+                    .ok()
+                    .map(PathBuf::from),
+            ),
+            cores: AtomicUsize::new(
+                std::thread::available_parallelism()
+                    .map(|n| n.get())
+                    .unwrap_or(1),
+            ),
+            backpressure_always: AtomicBool::new(
+                std::env::var("NEXUS_XIV_BACKPRESSURE_ALWAYS").map_or(false, |v| v == "1"),
+            ),
             bp_inflight: Arc::new(AtomicUsize::new(0)),
             canary: Mutex::new(None),
         };
@@ -330,7 +387,8 @@ impl EngineState {
         {
             use std::os::unix::fs::PermissionsExt;
             // SECURITY: owner-only folder so other local users cannot read or plant artifacts (CWE-276, CWE-732).
-            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).map_err(|_| "cannot restrict the wire folder".to_string())?;
+            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+                .map_err(|_| "cannot restrict the wire folder".to_string())?;
         }
         *self.wire_dir.lock().unwrap() = Some(dir.to_path_buf());
         Ok(())
@@ -354,7 +412,8 @@ impl EngineState {
 
     /// Operator: opens (or creates) the SQLite undo journal; without one an in-memory journal is used.
     pub fn open_journal(&self, path: &Path) -> Result<(), String> {
-        let c = rusqlite::Connection::open(path).map_err(|_| "cannot open the savepoint journal".to_string())?;
+        let c = rusqlite::Connection::open(path)
+            .map_err(|_| "cannot open the savepoint journal".to_string())?;
         Self::init_journal(&c)?;
         *self.journal.lock().unwrap() = Some(c);
         Ok(())
@@ -425,50 +484,99 @@ impl EngineState {
             match hv(h, k) {
                 None => Ok(false),
                 Some("1") => Ok(true),
-                Some(_) => Err(refuse(StatusCode::BAD_REQUEST, code, &format!("{k} must be 1"))),
+                Some(_) => Err(refuse(
+                    StatusCode::BAD_REQUEST,
+                    code,
+                    &format!("{k} must be 1"),
+                )),
             }
         };
         o.wire_out = match hv(h, "x-nexus-wire") {
             None => false,
             Some("shm") => true,
-            Some(_) => return Err(refuse(StatusCode::BAD_REQUEST, "wire_header_invalid", "x-nexus-wire must be shm")),
+            Some(_) => {
+                return Err(refuse(
+                    StatusCode::BAD_REQUEST,
+                    "wire_header_invalid",
+                    "x-nexus-wire must be shm",
+                ))
+            }
         };
         if let Some(n) = hv(h, "x-nexus-wire-in") {
             if !art_name_ok(n) {
-                return Err(refuse(StatusCode::BAD_REQUEST, "wire_in_invalid", "x-nexus-wire-in must be art_ followed by 12 lower-case hex digits"));
+                return Err(refuse(
+                    StatusCode::BAD_REQUEST,
+                    "wire_in_invalid",
+                    "x-nexus-wire-in must be art_ followed by 12 lower-case hex digits",
+                ));
             }
             if method != "POST" {
-                return Err(refuse(StatusCode::BAD_REQUEST, "wire_in_invalid", "x-nexus-wire-in needs a POST"));
+                return Err(refuse(
+                    StatusCode::BAD_REQUEST,
+                    "wire_in_invalid",
+                    "x-nexus-wire-in needs a POST",
+                ));
             }
             o.wire_in = Some(n.to_string());
         }
         if (o.wire_out || o.wire_in.is_some()) && self.wire_dir().is_none() {
-            return Err(refuse(StatusCode::NOT_IMPLEMENTED, "wire_not_configured", "no NEXUS-Wire shared-memory folder is configured on this server"));
+            return Err(refuse(
+                StatusCode::NOT_IMPLEMENTED,
+                "wire_not_configured",
+                "no NEXUS-Wire shared-memory folder is configured on this server",
+            ));
         }
         o.savepoint = flag("x-nexus-savepoint", "savepoint_header_invalid")?;
         o.fault = match hv(h, "x-nexus-fault") {
             None => false,
             Some("after-handler") if self.fault_injection.load(Ordering::SeqCst) => true,
-            Some("after-handler") => return Err(refuse(StatusCode::FORBIDDEN, "fault_injection_disabled", "fault injection is not enabled on this server")),
-            Some(_) => return Err(refuse(StatusCode::BAD_REQUEST, "fault_header_invalid", "x-nexus-fault must be after-handler")),
+            Some("after-handler") => {
+                return Err(refuse(
+                    StatusCode::FORBIDDEN,
+                    "fault_injection_disabled",
+                    "fault injection is not enabled on this server",
+                ))
+            }
+            Some(_) => {
+                return Err(refuse(
+                    StatusCode::BAD_REQUEST,
+                    "fault_header_invalid",
+                    "x-nexus-fault must be after-handler",
+                ))
+            }
         };
         o.attribution = flag("x-nexus-attribution", "attribution_header_invalid")?;
-        o.backpressure = flag("x-nexus-backpressure", "backpressure_header_invalid")? || self.always();
+        o.backpressure =
+            flag("x-nexus-backpressure", "backpressure_header_invalid")? || self.always();
         let det = flag("x-nexus-deterministic", "deterministic_header_invalid")?;
         let seed = match hv(h, "x-nexus-seed") {
             None => 0,
             Some(s) => match s.parse::<u64>() {
                 Ok(v) if s.len() <= 20 && s.bytes().all(|b| b.is_ascii_digit()) => v,
-                _ => return Err(refuse(StatusCode::BAD_REQUEST, "seed_invalid", "x-nexus-seed must be a decimal u64")),
+                _ => {
+                    return Err(refuse(
+                        StatusCode::BAD_REQUEST,
+                        "seed_invalid",
+                        "x-nexus-seed must be a decimal u64",
+                    ))
+                }
             },
         };
         o.deterministic = det.then_some(seed);
         o.canary = flag("x-nexus-canary", "canary_header_invalid")?;
         if (o.savepoint || o.canary) && self.host.lock().unwrap().is_none() {
-            return Err(refuse(StatusCode::NOT_IMPLEMENTED, "savepoint_not_configured", "this server has no savepoint participant"));
+            return Err(refuse(
+                StatusCode::NOT_IMPLEMENTED,
+                "savepoint_not_configured",
+                "this server has no savepoint participant",
+            ));
         }
         if o.canary && self.canary.lock().unwrap().is_none() {
-            return Err(refuse(StatusCode::NOT_IMPLEMENTED, "canary_not_configured", "no sealed canary suite is installed on this server"));
+            return Err(refuse(
+                StatusCode::NOT_IMPLEMENTED,
+                "canary_not_configured",
+                "no sealed canary suite is installed on this server",
+            ));
         }
         Ok(o)
     }
@@ -478,8 +586,15 @@ impl EngineState {
     // -----------------------------------------------------------------------------------------------------------------
 
     /// Admission under backpressure. Returns the in-flight guard and the per-call context, or a `503` shed answer.
-    pub fn admit(&self, o: &Opts, method: &str) -> Result<(Option<InflightGuard>, CallCtx, Option<String>), Response> {
-        let mut ctx = CallCtx { seed: o.deterministic, ..CallCtx::default() };
+    pub fn admit(
+        &self,
+        o: &Opts,
+        method: &str,
+    ) -> Result<(Option<InflightGuard>, CallCtx, Option<String>), Response> {
+        let mut ctx = CallCtx {
+            seed: o.deterministic,
+            ..CallCtx::default()
+        };
         if o.attribution {
             ctx.attribution = Some(Arc::new(Mutex::new(Attribution::default())));
         }
@@ -492,27 +607,46 @@ impl EngineState {
             None => crate::power_budget::read_headroom(),
         };
         let sc = crate::power_budget::scale(&head, self.cores.load(Ordering::SeqCst));
-        let level = if sc.width_factor >= 1.0 { 0 } else if sc.width_factor >= 0.75 { 1 } else if sc.width_factor >= 0.5 { 2 } else { 3 };
+        let level = if sc.width_factor >= 1.0 {
+            0
+        } else if sc.width_factor >= 0.75 {
+            1
+        } else if sc.width_factor >= 0.5 {
+            2
+        } else {
+            3
+        };
         let free = match (head.ram_available_mb, head.ram_total_mb) {
             (Some(a), Some(t)) if t > 0 => format!("{:.3}", a as f64 / t as f64),
             _ => "unknown".into(),
         };
-        let note = format!("factor={:.2};level={level};ram_free={free};concurrency={};measured={}", sc.width_factor, sc.max_concurrency, head.measured);
+        let note = format!(
+            "factor={:.2};level={level};ram_free={free};concurrency={};measured={}",
+            sc.width_factor, sc.max_concurrency, head.measured
+        );
         let shed = |why: &str| {
             let mut r = refuse(StatusCode::SERVICE_UNAVAILABLE, "backpressure_shed", why);
-            set(r.headers_mut(), "retry-after", if level >= 3 { "5" } else { "1" });
+            set(
+                r.headers_mut(),
+                "retry-after",
+                if level >= 3 { "5" } else { "1" },
+            );
             set(r.headers_mut(), "x-nexus-proprioception", &note);
             r
         };
         // SECURITY: at the critical level a state-changing call is shed rather than risking an OOM kill (CWE-400, NIST SC-5, SC-6).
         if level >= 3 && method != "GET" {
-            return Err(shed("the machine is at critical memory, thermal or battery headroom; retry later"));
+            return Err(shed(
+                "the machine is at critical memory, thermal or battery headroom; retry later",
+            ));
         }
         let n = self.bp_inflight.fetch_add(1, Ordering::SeqCst) + 1;
         let guard = InflightGuard(Arc::clone(&self.bp_inflight));
         if n > sc.max_concurrency {
             drop(guard);
-            return Err(shed("too many calls in flight for the current headroom; retry later"));
+            return Err(shed(
+                "too many calls in flight for the current headroom; retry later",
+            ));
         }
         ctx.width_factor = sc.width_factor;
         ctx.avail_mb = head.ram_available_mb.map(|v| v as f64);
@@ -526,19 +660,49 @@ impl EngineState {
     /// Reads the request body from a wire artifact (the HTTP body must be empty).
     pub fn wire_in(&self, name: &str, http_body_len: usize) -> Result<Vec<u8>, Response> {
         if http_body_len != 0 {
-            return Err(refuse(StatusCode::BAD_REQUEST, "wire_in_with_body", "send either a body or x-nexus-wire-in, not both"));
+            return Err(refuse(
+                StatusCode::BAD_REQUEST,
+                "wire_in_with_body",
+                "send either a body or x-nexus-wire-in, not both",
+            ));
         }
-        let dir = self.wire_dir().ok_or_else(|| refuse(StatusCode::NOT_IMPLEMENTED, "wire_not_configured", "no NEXUS-Wire folder"))?;
+        let dir = self.wire_dir().ok_or_else(|| {
+            refuse(
+                StatusCode::NOT_IMPLEMENTED,
+                "wire_not_configured",
+                "no NEXUS-Wire folder",
+            )
+        })?;
         let p = dir.join(name);
         // SECURITY: no symlinks or special files (CWE-59); bounded size (CWE-400).
-        let md = std::fs::symlink_metadata(&p).map_err(|_| refuse(StatusCode::NOT_FOUND, "wire_artifact_missing", "no such artifact in the wire folder"))?;
+        let md = std::fs::symlink_metadata(&p).map_err(|_| {
+            refuse(
+                StatusCode::NOT_FOUND,
+                "wire_artifact_missing",
+                "no such artifact in the wire folder",
+            )
+        })?;
         if !md.file_type().is_file() || md.len() as usize > MAX_WIRE_BYTES {
-            return Err(refuse(StatusCode::BAD_REQUEST, "wire_artifact_invalid", "the artifact is not a regular file of at most 16 MiB"));
+            return Err(refuse(
+                StatusCode::BAD_REQUEST,
+                "wire_artifact_invalid",
+                "the artifact is not a regular file of at most 16 MiB",
+            ));
         }
-        let b = std::fs::read(&p).map_err(|_| refuse(StatusCode::NOT_FOUND, "wire_artifact_missing", "the artifact could not be read"))?;
+        let b = std::fs::read(&p).map_err(|_| {
+            refuse(
+                StatusCode::NOT_FOUND,
+                "wire_artifact_missing",
+                "the artifact could not be read",
+            )
+        })?;
         // SECURITY: content addressing: the name must match the bytes (CWE-345).
         if art_name(&b) != name {
-            return Err(refuse(StatusCode::UNPROCESSABLE_ENTITY, "wire_artifact_tampered", "the artifact bytes do not match its name"));
+            return Err(refuse(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "wire_artifact_tampered",
+                "the artifact bytes do not match its name",
+            ));
         }
         Ok(b)
     }
@@ -566,7 +730,8 @@ impl EngineState {
                 oo.mode(0o600);
             }
             let mut f = oo.open(&tmp).map_err(|_| "cannot create the artifact")?;
-            f.write_all(bytes).map_err(|_| "cannot write the artifact")?;
+            f.write_all(bytes)
+                .map_err(|_| "cannot write the artifact")?;
             f.sync_data().ok();
         }
         // Atomic publish: a reader never sees a half-written artifact.
@@ -586,15 +751,38 @@ impl EngineState {
     // -----------------------------------------------------------------------------------------------------------------
 
     /// Opens a savepoint when columns 8 or 19 ask for one (serialises savepoint calls with the gate).
-    pub async fn begin(&self, o: &Opts, method: &str, path: &str) -> Result<Option<Savepoint>, Response> {
+    pub async fn begin(
+        &self,
+        o: &Opts,
+        method: &str,
+        path: &str,
+    ) -> Result<Option<Savepoint>, Response> {
         if !(o.savepoint || o.canary) {
             return Ok(None);
         }
-        let host = self.host.lock().unwrap().clone().ok_or_else(|| refuse(StatusCode::NOT_IMPLEMENTED, "savepoint_not_configured", "no savepoint participant"))?;
+        let host = self.host.lock().unwrap().clone().ok_or_else(|| {
+            refuse(
+                StatusCode::NOT_IMPLEMENTED,
+                "savepoint_not_configured",
+                "no savepoint participant",
+            )
+        })?;
         let guard = Arc::clone(&self.gate).lock_owned().await;
-        let (snap, digest) = host.snapshot().await.map_err(|_| refuse(StatusCode::SERVICE_UNAVAILABLE, "savepoint_failed", "the state could not be captured; nothing was run"))?;
+        let (snap, digest) = host.snapshot().await.map_err(|_| {
+            refuse(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "savepoint_failed",
+                "the state could not be captured; nothing was run",
+            )
+        })?;
         let row = self.journal_open(method, path, &digest);
-        Ok(Some(Savepoint { _guard: guard, host, snap: Some(snap), before: digest, row }))
+        Ok(Some(Savepoint {
+            _guard: guard,
+            host,
+            snap: Some(snap),
+            before: digest,
+            row,
+        }))
     }
 
     fn with_journal<T>(&self, f: impl FnOnce(&mut rusqlite::Connection) -> Option<T>) -> Option<T> {
@@ -608,7 +796,10 @@ impl EngineState {
     }
 
     fn journal_open(&self, method: &str, path: &str, before: &str) -> Option<i64> {
-        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+        let at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as i64)
+            .unwrap_or(0);
         self.with_journal(|c| {
             // SECURITY: parameterised statements only (CWE-89). The open row is committed before the handler runs, so a crash
             // mid-call leaves an `open` row naming the pre-image digest (undo journal).
@@ -637,12 +828,19 @@ impl EngineState {
 
     /// Closes a savepoint: commit when `failure` is None, else restore the snapshot (`cognitive_revert`).
     /// Returns the header value describing the outcome, or an error answer when the restore itself failed.
-    pub async fn close(&self, mut sp: Savepoint, failure: Option<&str>) -> Result<String, Response> {
+    pub async fn close(
+        &self,
+        mut sp: Savepoint,
+        failure: Option<&str>,
+    ) -> Result<String, Response> {
         match failure {
             None => {
                 let after = sp.host.digest().await;
                 self.journal_close(sp.row, "committed", &after, None);
-                Ok(format!("committed;before={};after={after}", short(&sp.before)))
+                Ok(format!(
+                    "committed;before={};after={after}",
+                    short(&sp.before)
+                ))
             }
             Some(why) => {
                 let snap = sp.snap.take().expect("snapshot taken once");
@@ -653,15 +851,35 @@ impl EngineState {
                         let restore_us = t_restore.elapsed().as_micros();
                         let after = sp.host.digest().await;
                         let ok = after == sp.before;
-                        self.journal_close(sp.row, if ok { "rolled_back" } else { "rollback_mismatch" }, &after, Some(why));
+                        self.journal_close(
+                            sp.row,
+                            if ok {
+                                "rolled_back"
+                            } else {
+                                "rollback_mismatch"
+                            },
+                            &after,
+                            Some(why),
+                        );
                         if !ok {
-                            return Err(refuse(StatusCode::INTERNAL_SERVER_ERROR, "savepoint_restore_failed", "the state could not be restored exactly"));
+                            return Err(refuse(
+                                StatusCode::INTERNAL_SERVER_ERROR,
+                                "savepoint_restore_failed",
+                                "the state could not be restored exactly",
+                            ));
                         }
-                        Ok(format!("rolled-back;reason={why};state={};restore_us={restore_us}", short(&after)))
+                        Ok(format!(
+                            "rolled-back;reason={why};state={};restore_us={restore_us}",
+                            short(&after)
+                        ))
                     }
                     Err(_) => {
                         self.journal_close(sp.row, "restore_failed", "", Some(why));
-                        Err(refuse(StatusCode::INTERNAL_SERVER_ERROR, "savepoint_restore_failed", "the state could not be restored"))
+                        Err(refuse(
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "savepoint_restore_failed",
+                            "the state could not be restored",
+                        ))
                     }
                 }
             }
@@ -696,12 +914,25 @@ pub struct Savepoint {
 pub async fn scoped<F: Future>(ctx: CallCtx, fut: F) -> (F::Output, Option<Attribution>) {
     let a = ctx.attribution.clone();
     let out = CTX.scope(ctx, fut).await;
-    (out, a.map(|a| a.lock().unwrap_or_else(|p| p.into_inner()).clone()))
+    (
+        out,
+        a.map(|a| a.lock().unwrap_or_else(|p| p.into_inner()).clone()),
+    )
 }
 
 /// Writes the attribution footer headers (column 14).
 pub fn attribution_headers(h: &mut HeaderMap, a: &Attribution) {
-    let list = |v: &[String]| if v.is_empty() { "none".to_string() } else { v.iter().take(MAX_ATTRIBUTION_LIST).cloned().collect::<Vec<_>>().join(",") };
+    let list = |v: &[String]| {
+        if v.is_empty() {
+            "none".to_string()
+        } else {
+            v.iter()
+                .take(MAX_ATTRIBUTION_LIST)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(",")
+        }
+    };
     set(h, "x-nexus-cells", &list(&a.cells));
     set(h, "x-nexus-engram-nodes", &list(&a.engrams));
     let mut d = Sha256::new();
@@ -715,7 +946,16 @@ pub fn attribution_headers(h: &mut HeaderMap, a: &Attribution) {
         d.update(b"\n");
     }
     let trunc = a.cells.len() > MAX_ATTRIBUTION_LIST || a.engrams.len() > MAX_ATTRIBUTION_LIST;
-    set(h, "x-nexus-attribution", &format!("cells={};engrams={};truncated={trunc};digest={}", a.cells.len(), a.engrams.len(), &hex::encode(d.finalize())[..16]));
+    set(
+        h,
+        "x-nexus-attribution",
+        &format!(
+            "cells={};engrams={};truncated={trunc};digest={}",
+            a.cells.len(),
+            a.engrams.len(),
+            &hex::encode(d.finalize())[..16]
+        ),
+    );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -731,7 +971,11 @@ pub fn fixed_decimal(q: i128) -> String {
     let frac = a % one;
     // frac / 2^24 = frac * 5^24 / 10^24: an exact 24-digit decimal fraction.
     let digits = frac * 5u128.pow(FIXED_FRAC_BITS);
-    let mut s = if neg && a != 0 { format!("-{whole}") } else { whole.to_string() };
+    let mut s = if neg && a != 0 {
+        format!("-{whole}")
+    } else {
+        whole.to_string()
+    };
     if digits != 0 {
         let f = format!("{digits:024}");
         s.push('.');
@@ -765,7 +1009,9 @@ fn canon_into(v: &serde_json::Value, out: &mut String) {
                 }
             }
         }
-        Value::String(s) => out.push_str(&serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())),
+        Value::String(s) => {
+            out.push_str(&serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into()))
+        }
         Value::Array(a) => {
             out.push('[');
             for (i, x) in a.iter().enumerate() {
@@ -813,11 +1059,21 @@ pub fn lock_answer(h: &mut HeaderMap, body: &mut Vec<u8>, seed: u64) {
     };
     set(h, "x-nexus-deterministic", kind);
     set(h, "x-nexus-seed", &seed.to_string());
-    set(h, "x-nexus-output-digest", &hex::encode(Sha256::digest(&body[..])));
+    set(
+        h,
+        "x-nexus-output-digest",
+        &hex::encode(Sha256::digest(&body[..])),
+    );
 }
 
 /// Builds the NEXUS-Wire descriptor answer for an answer already written as `art`.
-pub fn wire_descriptor(art: &str, bytes: &[u8], status: u16, content_type: Option<&str>, req_sha: &[u8; 32]) -> Vec<u8> {
+pub fn wire_descriptor(
+    art: &str,
+    bytes: &[u8],
+    status: u16,
+    content_type: Option<&str>,
+    req_sha: &[u8; 32],
+) -> Vec<u8> {
     serde_json::json!({
         "wire": "nexus-wire-v1", "transport": "shm-file", "art": art, "len": bytes.len(),
         "sha256": hex::encode(Sha256::digest(bytes)), "status": status, "content_type": content_type,
@@ -835,11 +1091,17 @@ mod tests {
     fn fixed_point_is_exact_and_platform_free() {
         assert_eq!(fixed_decimal(to_fixed(1.0).unwrap()), "1");
         assert_eq!(fixed_decimal(to_fixed(-0.5).unwrap()), "-0.5");
-        assert_eq!(fixed_decimal(to_fixed(0.1).unwrap()), "0.100000023841857910156250".trim_end_matches('0'));
+        assert_eq!(
+            fixed_decimal(to_fixed(0.1).unwrap()),
+            "0.100000023841857910156250".trim_end_matches('0')
+        );
         // One ulp of noise around 1.0 collapses to the same bytes.
         assert_eq!(to_fixed(1.0), to_fixed(1.0 + f64::EPSILON));
         assert_eq!(to_fixed(1.0), to_fixed(1.0 - f64::EPSILON / 2.0));
-        assert_eq!(canonical_json(br#"{"b":1.0000000000000002,"a":[2,0.5]}"#).unwrap(), br#"{"a":[2,0.5],"b":1}"#.to_vec());
+        assert_eq!(
+            canonical_json(br#"{"b":1.0000000000000002,"a":[2,0.5]}"#).unwrap(),
+            br#"{"a":[2,0.5],"b":1}"#.to_vec()
+        );
     }
 
     #[test]

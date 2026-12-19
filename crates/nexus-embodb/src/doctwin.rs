@@ -623,7 +623,7 @@ impl DocTwin {
                 if ft.is_dir() {
                     if !name.starts_with('.')
                         && !SKIP_DIRS.contains(&name.as_str())
-                        && depth + 1 <= MAX_DEPTH
+                        && depth < MAX_DEPTH
                     {
                         stack.push((e.path(), r, depth + 1));
                     }

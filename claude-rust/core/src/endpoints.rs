@@ -263,6 +263,18 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             enc(&param(o.get("session_id"), "default-session"))?
         )),
         "packerPreview" => EndpointCall::post("/nexus/packer/preview", Value::Object(o)),
+        "decepticonStart" => EndpointCall::post("/v1/nexus/decepticon/session/start", Value::Object(o)),
+        "decepticonApprove" => EndpointCall::post("/v1/nexus/decepticon/session/approve", Value::Object(o)),
+        "decepticonReport" => {
+            let raw = units_lossy(&param(o.get("session_id"), "invalid-session"));
+            let ok = !raw.is_empty()
+                && raw.len() <= 128
+                && raw
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+            let safe_id = if ok { raw.as_str() } else { "invalid-session" };
+            EndpointCall::get(format!("/v1/nexus/decepticon/session/{safe_id}/report"))
+        }
         "tags" => EndpointCall::get("/api/tags"),
         "ps" => EndpointCall::get("/api/ps"),
         "show" => EndpointCall::post("/api/show", Value::Object(o)),
@@ -496,6 +508,16 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             let mut m = o;
             m.insert("apply".into(), Value::Bool(true));
             EndpointCall::post("/v1/nexus/auto-configure", Value::Object(m))
+        }
+        "autoPlan" => {
+            let mut m = o;
+            m.insert("apply".into(), Value::Bool(false));
+            EndpointCall::post("/v1/nexus/auto-plan", Value::Object(m))
+        }
+        "autoPlanApply" => {
+            let mut m = o;
+            m.insert("apply".into(), Value::Bool(true));
+            EndpointCall::post("/v1/nexus/auto-plan", Value::Object(m))
         }
         "modelsConvert" => EndpointCall::post("/v1/nexus/jobs/convert", Value::Object(o)),
         // SECURITY: the runtime validates and digests every model path; the shell confirms first (AC-3, AU-2).
@@ -790,6 +812,26 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "nxdbContext" => {
             EndpointCall::post("/v1/nexus/nxdb/context", Value::Object(pick_keys(&o, &["store", "question"])))
         }
+        "uaclPolicyGet" => EndpointCall::get("/v1/nexus/uacl/policy"),
+        "uaclPolicySet" => EndpointCall::post(
+            "/v1/nexus/uacl/policy",
+            Value::Object(pick_keys(&o, &["opt_in_all", "reset", "grant_scopes", "revoke_scopes", "fine_grained"])),
+        ),
+        "decentralizedDiagnosticsGet" => EndpointCall::get("/v1/nexus/diagnostics/decentralized"),
+        "jarvisTurn" => EndpointCall::post(
+            "/v1/nexus/jarvis/turn",
+            Value::Object(pick_keys(&o, &["transcript", "screen_hash", "dy", "pinch_distance", "irreversible_action", "user_confirmed"])),
+        ),
+        "bandwidthFitGet" => EndpointCall::get("/v1/nexus/physics/bandwidth-fit"),
+        "privacyBrokerDraft" => EndpointCall::post(
+            "/v1/nexus/privacy/broker-draft",
+            Value::Object(pick_keys(&o, &["broker_id", "name", "privacy_email", "jurisdiction", "requester_name", "requester_location", "user_confirmed_send"])),
+        ),
+        "staffBotsList" => EndpointCall::get("/v1/nexus/staff/bots"),
+        "staffBotAction" => EndpointCall::post(
+            "/v1/nexus/staff/bots",
+            Value::Object(pick_keys(&o, &["action", "bot_id", "role", "provider_flavor", "tier", "task"])),
+        ),
         "sitesList" => EndpointCall::get("/v1/nexus/catdb/sites"),
         "sitesSettingsSet" => EndpointCall::post(
             "/v1/nexus/catdb/sites/settings",

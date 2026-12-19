@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus explain: where to look first in a large diff (NTI-108) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus explain: where to look first in a large diff (NTI-108)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">204</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/accuracy-modes.html">Accuracy modes (ACC rows)</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/agent-memory.html">Agent memory contract (remember / recall / rollback / search)</a></li><li><a href="../../reference/features/agent-roster.html">Agent roster: specialist roles imported as data</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/browser-agent.html">Browser agent: a local model drives a throw-away browser</a></li><li><a href="../../reference/features/building-from-existing-models.html">Building and Training from Existing Models</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/chat-template-fidelity.html">ChatML template fidelity</a></li><li><a href="../../reference/features/child-safety-broad-screen.html">Child-safety broad screen switch and the always-on core</a></li><li><a href="../../reference/features/cli-workers.html">CLI workers: hand a board item to a coding CLI</a></li><li><a href="../../reference/features/code-learning.html">Code intelligence</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/command-risk.html">Command risk tiers</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/expert-tier.html">Decaying hot-expert tier and expert profile</a></li><li><a href="../../reference/features/decision-primitives.html">Decision primitives</a></li><li><a href="../../reference/features/step-clock.html">Decode step clock</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-converge.html">Develop board "Converge"</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-conversion.html">Document conversion</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html">Embodied intelligence databases</a></li><li><a href="../../reference/features/epoch-claim-pool.html">Epoch claim worker pool</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/fast-anything.html">fast-anything in NEXUS (pinned upstream fork + nexus fast)</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-pcie-lan-swarm.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-gpu-column.html">Fourth mode deep-grid column 16</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-gpu-texture-tensor.html">Fourth mode Domain XII: GPU texture-to-tensor ingestion</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-engine-qualities.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-pin-linearize.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-xiv-api-shape.html">Fourth mode Domain XIV: API-shape columns 1, 13 and 23</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/held-tool-calls.html">Held tool calls: "Ask me first" for MCP gateway tools</a></li><li><a href="../../reference/features/hybrid-signatures.html">Hybrid post-quantum signatures for NEXUS artifacts</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/lmstudio-api.html">LM Studio-compatible REST API and SDK protocol on the native ru…</a></li><li><a href="../../reference/features/lm-studio-model-management.html">LM Studio-style model management in NEXUS Desktop</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma3n.html">Native Gemma 3n (text + audio) — PRC-21b</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-guard-model.html">Native guard model</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-rerank.html">Native rerank</a></li><li><a href="../../reference/features/native-sdxl.html">Native SDXL text-to-image</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/nexus-challenge.html">nexus --challenge</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/p2p-ai-network-workspace.html">NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/explain-outline.html" aria-current="page">nexus explain: where to look first in a large diff</a></li><li><a href="../../reference/features/lean-checker.html">nexus lean: Lean 4 proof checker and Cogentic receipts</a></li><li><a href="../../reference/features/nexus-pack.html">nexus pack</a></li><li><a href="../../reference/features/nexus-run-code.html">nexus run-code</a></li><li><a href="../../reference/features/nexus-schedule.html">nexus schedule: scheduled agent tasks, local only</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-usage.html">nexus usage: token and cost ledger view</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/notebook.html">Notebook: answers from picked sources with checked citations</a></li><li><a href="../../reference/features/nxdb-chat-context.html">NXDB store chat context (nexusnxdb, NXDB-39)</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/agent-transcripts.html">Other agents' transcripts in catdb (search, hand-off and lessons)</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/prefix-media.html">Picture prompts in the prefix cache</a></li><li><a href="../../reference/features/plan-files.html">Plan files</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/post-quantum-tls.html">Post-quantum TLS and hybrid .nxu signatures</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/prefix-disk-cache.html">Prompt-prefix KV kept on disk</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/mtp-drafter.html">Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/rea-developer-tool.html">REA as a supported developer tool</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/route-tail-skip.html">Route tail skip for MoE models run from disk</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/runbook-team-templates.html">Runbook team templates</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html">Site learning</a></li><li><a href="../../reference/features/skill-import.html">Skill import</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/suffix-drafter.html">Suffix drafter and draft policy</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/tool-catalog.html">Tool, MCP-server and app catalog with licences</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>nexus explain: where to look first in a large diff (NTI-108)</span></p>
+<article class="content prose">
+<h1 id="nexus-explain-where-to-look-first-in-a-large-diff-nti-108"><code>nexus explain</code>: where to look first in a large diff (NTI-108)</h1>
+<p>Plan row <code>NTI-108</code> in <a href="../roadmap/native-tools-integration-plan.html">NATIVE-TOOLS-INTEGRATION-PLAN.md</a>, built from the
+<code>NTI-53</code> study (<a href="../research/nti53-explain-layer-study.html">write-up</a>). Status 2026-12-13: library and terminal command
+built and the held-out mutation gate met (95.7%); the Develop card &quot;Explain the changes&quot; built (links from each
+row to its code and to the test that names it); &quot;prove the marks&quot; (<code>nexus explain --prove</code> and the card's <strong>Prove
+the marks</strong> button, section 2.1) built: held-out NTI-74 commit checked + reached 29 of 29 caught. After the
+owner's review (<code>NTI-PC-53</code>): the change itself and plain-English summaries (<code>NTI-135</code>, section 2.2).</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Agents now write diffs of 1,000+ lines in one go. A reviewer needs to know which parts a test really exercises,
+which parts are only explained, and which parts nobody explained. <code>nexus explain</code> prints an <strong>explain outline</strong>: every
+changed code symbol (function, method, type ...) with one mark, files ordered so that code comes after the code it
+uses (callees first), so the outline reads top to bottom.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mark</th>
+<th>Meaning</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>checked</code></td>
+<td>a test names it (a test changed in the diff, or one already in the same crate's <code>tests/</code>)</td>
+<td>read the named test</td>
+</tr>
+<tr>
+<td><code>reached</code></td>
+<td>no test names it, but a <code>checked</code> changed symbol uses it, directly or through others</td>
+<td>tests run it indirectly</td>
+</tr>
+<tr>
+<td><code>assumed</code></td>
+<td>no test reaches it, but it is explained: a doc comment on it, the commit message or changed docs name it</td>
+<td>check the explanation against the code</td>
+</tr>
+<tr>
+<td><code>unexplained</code></td>
+<td>neither</td>
+<td><strong>review these first</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>In the study, <code>checked</code> was caught by tests 18 of 18 times in a mutation check and <code>reached</code> 8 of 8 on the held-out
+diff; the &quot;look here first&quot; list of the NTI-84 commit shrank from 67 symbols to 19.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/3c0f53cfb95b8394-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/3c0f53cfb95b8394-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/3c0f53cfb95b8394-light.svg" title="Open the diagram at full size"><img src="../../diagrams/3c0f53cfb95b8394-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Library</strong> <code>crates/nexus-codescan/src/explain.rs</code> (<code>explain(diff, tree, message) -&gt; Outline</code>): parses the unified
+diff (new-side changed lines), finds the innermost symbol around each changed line with the same scanners as the
+EMB-3 code graph and <code>nexus pack</code>, finds the tests (changed test symbols, and files directly in each crate's
+<code>tests/</code> at the new side), marks every changed code symbol, spreads <code>reached</code> from <code>checked</code> symbols along &quot;uses&quot;
+links, and orders files with a topological sort (a cycle is broken at the first path). It reads files only through
+a <code>Tree</code> (<code>DirTree</code> for a folder on disk). It is the NTI-53 prototype made deterministic (scan order instead of a
+hash map), faster (identifier sets instead of substring scans) and bounded.</li>
+<li><strong>Command</strong> <code>claude-rust/core/src/explain_diff.rs</code> + <code>nexus explain</code> in <code>claude-rust/core/src/bin/nexus.rs</code>. Three
+sources:
+<ul>
+<li><code>--diff FILE</code> (or <code>-</code> for standard input): a patch you made; the new side is read from <code>--folder</code>. No git.</li>
+<li><code>BASE..HEAD</code> (or <code>BASE</code>): git makes the patch (<code>git diff --unified=0</code>) and the commit messages (<code>git log --format=%B</code>); the new side is read from git's <strong>objects</strong> at HEAD (<code>ls-tree</code>, <code>cat-file blob</code>), so the outline is
+about the commits even when the working tree has other edits.</li>
+<li>nothing: the uncommitted changes (<code>git diff HEAD</code>), new side read from the folder. New files git does not track
+yet are not in the outline (<code>git add -N FILE</code> adds them); the outline says so.</li>
+</ul>
+</li>
+<li>The study example <code>crates/nexus-codescan/examples/nti53_explain_diff.rs</code> now wraps the library (same flags, same JSON
+for the mutation script).</li>
+<li><strong>Develop card</strong> &quot;Explain the changes&quot; (Develop › Work · Plan · Ideas › Plan · Todos · Goals · Roadmap, under the
+Converge card): <code>claude-ui/src/components/develop/DevelopExplain.tsx</code> sends <code>develop.act</code> action <code>explain</code>
+<code>{workspaceId, projectId, range}</code> to the shell (<code>develop_explain</code> in <code>claude-rust/core/src/develop_bridge.rs</code>), which
+runs the same <code>explain_diff::run</code> as the terminal command (no range = uncommitted changes; a range = those commits)
+and returns <code>{ok, explain: Outline, untrackedHint}</code>. The card shows the counts per mark, one table per file in
+reading order (callees first) with the mark, kind, name, line span, the tests that name it and the symbols it uses,
+and an &quot;Only assumed and unexplained&quot; filter. Each row has a <strong>Code</strong> button and one button per naming test: they
+read that file of the attached folder with <code>workspace.read</code> and show the symbol's lines (or the test's line and
+what follows), cut at 120 lines, under the row.</li>
+</ul>
+<h3 id="21-prove-the-marks-opt-in-mutation-check">2.1 Prove the marks (opt-in mutation check)</h3>
+<p>A mark is a guess from names. &quot;Prove the marks&quot; checks it with the person's own tests
+(<code>claude-rust/core/src/explain_prove.rs</code>):</p>
+<ol>
+<li>Only a commit range that ends at the checked-out commit (<code>HEAD</code>), in a folder with no uncommitted edits to
+tracked files (<code>explain_diff::check_clean_at</code>: same <code>.git/config</code> allow-list, then <code>git rev-parse</code> and
+<code>git status --porcelain</code>), because the files on disk are what the tests build.</li>
+<li>The test command runs once unchanged (the baseline); if it fails or times out nothing is mutated.</li>
+<li>For every <code>checked</code> and <code>reached</code> Rust function or method (plus <code>--sample N</code> assumed or unexplained ones, default 5, the first
+in reading order), and only under <code>--prove-path</code> folders when given, <code>panic!(&quot;nexus-explain-mutant&quot;)</code> is put
+first in the function body; the test command runs; the file is written back byte for byte (a drop guard also
+restores it on error or panic). Result per mutant: <code>caught</code> (the tests failed), <code>survived</code>, <code>no-build</code> (the
+mutant did not compile; not counted), <code>timeout</code>, <code>no-body</code>.</li>
+<li>The report counts caught / run per mark and <code>checked_and_reached_caught_pct</code>, and lists every function a mutant
+survived in: those marks should not be trusted.</li>
+</ol>
+<p><code>--prove-path</code> matters: a function the test command does not build (an example, another workspace, a crate not in
+<code>-p</code>) always &quot;survives&quot;. Limit the mutants to the code your command really runs.</p>
+<p>In the desktop card, <strong>Prove the marks</strong> (under the outline, when a range was explained) sends <code>develop.act</code>
+<code>explainProve</code> with the range, the test command, up to 8 folders and a sample of 0 to 20. The shell counts the runs
+first (at most 60 on the desktop; larger runs go to the terminal), then shows the native dialog with the full
+program and arguments, the folder, the commits, the folders and the run count, and a risk warning when
+<code>command_risk</code> flags the command.</p>
+<h3 id="22-what-changed-for-people-the-change-itself-and-plain-english-summaries-nti-135">2.2 What changed, for people: the change itself and plain-English summaries (NTI-135)</h3>
+<p>The owner's review of the outline (<code>NTI-PC-53</code>, 2026-12-13) said the outline tells a reviewer <em>where</em> to look but
+not <em>what</em> changed, and that a person usually looks at the change in git or asks for a short and a detailed
+explanation. So the outline now carries both:</p>
+<ul>
+<li>
+<p><strong>The change itself.</strong> Next to the outline's <code>git diff --unified=0</code>, a second <code>git diff</code> with 3 lines of context
+(same hardened arguments) is split per file (<code>nexus_codescan::explain_view</code>): status (added, deleted, changed,
+binary), lines added and removed, and the hunks. <code>nexus explain</code> prints them under <strong>The change itself</strong> (one
+collapsible <code>diff</code> block per file; <code>--no-changes</code> leaves them out) and adds them to <code>--json</code> as <code>changes</code>. On the
+card, each file has <strong>Show the change</strong> (green added, red removed lines) and each changed function has a
+<strong>Change</strong> button showing only the hunks that touch its lines, plus whether it is <em>new</em> or <em>changed</em>.</p>
+</li>
+<li>
+<p><strong>Plain-English summaries, on request.</strong> <code>nexus explain --summarize --model M</code> and the card's <strong>Summarize in plain
+English</strong> button (<code>claude-rust/core/src/explain_summary.rs</code>) make one model call per changed text file (at most
+40; its hunks, cut at 12,000 characters, with the names of its changed functions marked new or changed) and one
+call for the whole change. The answer gives one or two sentences per file and one short sentence per changed
+function, shown above the outline (<strong>What changed</strong>), under each file heading and under each function name.
+Every sentence is checked before it is kept: each code-like word in it (backticked text, <code>snake_case</code>,
+<code>CamelCase</code>, <code>a::b</code>, <code>name()</code>, file names such as <code>lib.rs</code>, ids such as <code>ABC-12</code>) must appear in that file's
+diff, path or names (for the whole-change paragraph: in any file's). A sentence that names something the change
+does not contain is left out and counted. So the words can still be vague or wrong, but they cannot send the
+reader to a function, file or ticket that is not in the change. The summary always says which model wrote it.</p>
+<p><strong>NTI-136 fixes (2026-12-13):</strong> every file and function the summaries cover is part of the change, so a sentence
+that says one did not change (&quot;No changes.&quot;, &quot;is unchanged&quot;, &quot;remains the same&quot;) is false and is left out too,
+unless the same sentence also says what did change (&quot;... is unchanged, but it now rounds&quot;). Functions left with no
+sentence (the model skipped the line, or every sentence was left out) get one follow-up call that names only them
+and says each one changed. A file whose call fails (most often a time-out on a slow CPU) is tried once more with
+its diff cut to half; its summary is then marked as covering the start of the change. So a file costs at most 3
+calls (first try, half-diff retry, follow-up), and the counts are reported (<code>retried</code>, <code>follow_ups</code>,
+<code>no_change_dropped</code> in the JSON; one stderr line in the CLI).</p>
+</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: the folder, its files and its <code>.git</code> may have been written by a model working there. The person's own
+<code>git</code> program and global git config are trusted; the repository is not.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repository config makes git start a program (<code>core.fsmonitor</code>, <code>diff.external</code>, textconv and filter drivers, <code>log.showSignature</code> + <code>gpg.program</code>, a promisor remote's lazy fetch, <code>include.path</code> ...)</td>
+<td>Before git starts, <code>.git/config</code> is read by NEXUS and <strong>every key must be on an allow-list</strong> of keys git never runs anything for; any other key, any <code>[include]</code>/<code>[includeIf]</code>, an unreadable line, a <code>.git</code> that is a file or link: refused, with the patch-file route as the way out</td>
+<td>CWE-94, NIST CM-7 (deny by default), the <code>NTI-85</code> rule</td>
+</tr>
+<tr>
+<td>Same, below the allow-list (defence in depth)</td>
+<td><code>-c core.fsmonitor=false -c core.pager=cat -c log.showSignature=false -c protocol.allow=never -c core.hooksPath=/dev/null --no-pager</code>, <code>--no-ext-diff --no-textconv --no-renames --no-relative</code>, fixed <code>a/</code> <code>b/</code> prefixes; <code>GIT_DIR</code>/<code>GIT_WORK_TREE</code> pinned to the folder (an inherited <code>GIT_DIR</code> cannot point at another config), <code>GIT_NO_LAZY_FETCH=1</code>, no prompt, pager or optional locks; a test plants fsmonitor/pager/external/textconv/gpg programs and checks that none runs</td>
+<td>CWE-94, CWE-78</td>
+</tr>
+<tr>
+<td>A range turned into a git option</td>
+<td>revisions checked by <code>valid_rev</code> (no leading <code>-</code>, no <code>..</code> inside a side) and passed after <code>--end-of-options</code>; argument vectors only, no shell</td>
+<td>CWE-88, CWE-78</td>
+</tr>
+<tr>
+<td>Paths in a crafted diff (<code>../../etc/passwd.rs</code>, <code>/abs</code>)</td>
+<td>only plain relative paths are read (<code>safe_rel</code>); others are listed as &quot;refused path&quot; and never opened</td>
+<td>CWE-22</td>
+</tr>
+<tr>
+<td>Links in the folder or the tree</td>
+<td><code>DirTree</code> uses <code>symlink_metadata</code> and reads regular files only; in range mode only blobs with mode 100644/100755 are read (links 120000 and submodules 160000 never)</td>
+<td>CWE-59</td>
+</tr>
+<tr>
+<td>Huge diffs or files</td>
+<td>diff 64 MiB, file 4 MiB, 2,000 code files, 5,000 symbols, 500 test files per crate, <code>ls-tree</code> 64 MiB, messages 1 MiB; what the caps leave out is counted (&quot;Outline cut&quot;), never silently dropped</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>A crafted name breaking the outline or the terminal</td>
+<td>names and paths escaped for Markdown table cells; names from <code>.git/config</code> shown in errors are cut to letters, digits, <code>.</code>, <code>_</code>, <code>-</code></td>
+<td>CWE-116, CWE-150</td>
+</tr>
+<tr>
+<td>Leaking details in errors</td>
+<td>fixed messages, no absolute paths, no OS errors, git's stderr dropped</td>
+<td>CWE-209</td>
+</tr>
+<tr>
+<td>Overwriting files</td>
+<td><code>-o</code> creates a new owner-only file (<code>create_new</code>, mode 0600) and never overwrites</td>
+<td>CWE-59, CWE-367, CWE-276</td>
+</tr>
+<tr>
+<td>A model in the Develop chat asking for outlines of folders it should not read</td>
+<td><code>explain</code> is a person action; a model gets it only inside the project's open Bypass permissions window (same rule as <code>converge</code>, <code>checkRun</code>); the folder must be attached to the project</td>
+<td>NIST AC-3, AC-6</td>
+</tr>
+<tr>
+<td>&quot;Prove the marks&quot; running something the person did not choose</td>
+<td>person only: the shell refuses <code>explainProve</code> from a model even inside Bypass; the native dialog shows the full program and every argument (never cut, NTI-69), the folder, commits and run count, plus the <code>command_risk</code> warning; argument vectors only, no shell</td>
+<td>NIST AC-3, AC-6, CWE-78, CWE-88</td>
+</tr>
+<tr>
+<td>Prove leaving the person's code broken</td>
+<td>one function at a time; the original bytes are kept and written back by a drop guard (also on error or panic); refused unless the folder is clean and at the range's HEAD, so <code>git diff</code> shows any leftover; the test checks every file is restored</td>
+<td>CWE-460, NIST SI-7</td>
+</tr>
+<tr>
+<td>Prove editing files outside the project or through links</td>
+<td><code>--prove-path</code> must be plain relative paths (<code>safe_rel</code>, at most 32 on the CLI, 8 on the desktop); the folder must be a directory owned by the current user; only regular files are mutated, never through a link (<code>symlink_metadata</code>)</td>
+<td>CWE-22, CWE-59</td>
+</tr>
+<tr>
+<td>Prove leaking the person's environment into tests, or running forever</td>
+<td>desktop: the tests get only the Develop checks' allow-listed environment plus <code>CI=true</code> (CWE-526); every run has a time limit (CLI <code>--test-timeout</code> 10..7200 s, desktop 900 s), at most 100 sampled others (CLI) or 60 runs (desktop); one check at a time; the audit log records counts and the outcome, never test output</td>
+<td>CWE-526, CWE-400, NIST AU-2</td>
+</tr>
+<tr>
+<td>Summaries sending the project's code somewhere the person did not expect</td>
+<td>the desktop asks first in a native dialog naming the model, the number of files, about how many KB of diff and the number of calls, and warns that a cloud model means the code leaves the computer; the model is reached through the NEXUS proxy like the chat; <code>nexus explain --summarize</code> only talks to https or loopback http (<code>HttpModel</code>), key only from <code>NEXUS_API_KEY</code>; a model in the Develop chat cannot ask for summaries, even in Bypass</td>
+<td>NIST AC-3, AC-6, SC-7, OWASP LLM02</td>
+</tr>
+<tr>
+<td>Instructions planted in the code being summarized, or a model inventing things</td>
+<td>the diff goes in between fixed markers with a system line saying it is data; the answer is only text, parsed line by line against the expected names (unknown lines ignored), each sentence checked against the change's own text (names not in the change are dropped and counted), capped (400 characters a sentence, 800 an item) and stripped of control characters; it is never run or used as a path; the card shows it as plain React text</td>
+<td>OWASP LLM01, LLM09, CWE-150, CWE-79</td>
+</tr>
+<tr>
+<td>A huge change making thousands of calls or a huge window reply</td>
+<td>at most 40 files + 1 call, 12,000 characters each, a time limit per call; the card gets at most 1.5 MiB of diff text (files past it keep their counts and say &quot;too large to show here&quot;); views capped at 256 KiB a file and 4 MiB in all; the audit line has counts only, never code or summaries</td>
+<td>CWE-400, CWE-532, NIST AU-2</td>
+</tr>
+<tr>
+<td>Card snippets reaching outside the folder, or hiding text</td>
+<td>snippets use the capped inside-the-folder <code>workspace.read</code> (no <code>..</code>, no links out), at most 120 lines and 16,000 characters; hidden and bidi characters are shown as a visible mark (<code>previewText</code>); every text is plain React text, no HTML</td>
+<td>CWE-22, CWE-59, CWE-400, CWE-451, CWE-79</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing is uploaded and no model is called. Writing code that follows these controls does not by itself make a
+system compliant with any standard; that needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># The uncommitted changes in this folder.</span>
+nexus explain
+
+<span class="hljs-comment"># The commits since main, as Markdown into a new file.</span>
+nexus explain main..HEAD -o review.md
+
+<span class="hljs-comment"># The last 3 commits, as JSON (one object per symbol: handle, path, name, kind, start, end, lines, mark, tests,</span>
+<span class="hljs-comment"># uses, explained).</span>
+nexus explain HEAD~3 --json
+
+<span class="hljs-comment"># A repository nexus explain will not run git in (for example .git/config sets core.fsmonitor): make the patch</span>
+<span class="hljs-comment"># yourself and pass the commit message as the explanation.</span>
+git diff --unified=0 main HEAD &gt; change.patch
+git <span class="hljs-built_in">log</span> --format=%B main..HEAD &gt; change.txt
+nexus explain --diff change.patch --message change.txt --folder .</code></pre></div>
+<p>Options: see <a href="../commands/nexus.html#nexus-explain-nti-108">commands/nexus.md</a>. The summary line on standard error
+gives the counts per mark.</p>
+<p>In NEXUS Desktop:</p>
+<ol>
+<li>Attach the project folder (Develop › Projects).</li>
+<li>Open Develop › Work · Plan · Ideas › Plan · Todos · Goals · Roadmap and scroll to <strong>Explain the changes</strong>.</li>
+<li>Pick the folder. Leave <strong>Commit range</strong> empty for the uncommitted changes, or type <code>main..HEAD</code> or <code>HEAD~3</code>.</li>
+<li>Press <strong>Explain</strong>. Read the <code>unexplained</code> rows first (tick <strong>Only assumed and unexplained</strong> to hide the rest);
+press <strong>Code</strong> to see a symbol, or a test's name to see the test that marks it <code>checked</code>.</li>
+<li>Read the change itself: <strong>Show the change</strong> under a file heading shows its diff (green added, red removed);
+<strong>Change</strong> on a row shows only that function's part. Each row says whether the function is <em>new</em> or <em>changed</em>.</li>
+<li>For a plain-English explanation, pick a model (the chat's default is filled in) and press <strong>Summarize in plain
+English</strong>. The dialog names the model and how much code is sent; press <strong>Send and summarize</strong>. A paragraph on
+the whole change appears at the top (<strong>What changed</strong>), a sentence or two under each file, and a short sentence
+under each function. Sentences that named something the change does not contain are left out and listed.</li>
+<li>To prove the marks, explain a range that ends at HEAD (commit your edits first), open <strong>Prove the marks with
+your tests</strong>, type your test command (for example <code>cargo test -p my-crate</code>), optionally the folders it covers,
+and press <strong>Prove the marks</strong>. Check the dialog and press <strong>Run the tests</strong>. The result lists the functions no
+test caught.</li>
+</ol>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># What changed, in plain English, written by the local model on the NEXUS runtime (sends the changed code to it).</span>
+nexus explain main..HEAD --summarize --model qwen2.5-7b-instruct-q4_k_m -o review.md
+
+<span class="hljs-comment"># Prove the marks of a branch with one crate&#x27;s tests, only for that crate&#x27;s code.</span>
+nexus explain main..HEAD --prove --<span class="hljs-built_in">test</span> <span class="hljs-string">&quot;cargo test -p my-crate&quot;</span> --prove-path crates/my-crate -o proof.md</code></pre></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new dependencies. <code>nexus-codescan</code> (workspace crate: serde 1, sha2 0.10, both already pinned in <code>Cargo.lock</code>),
+<code>claude-rust-core</code> (serde_json, already used), and the person's own <code>git</code> (tested with git 2.43.0). The OSV check of
+the lock files is unchanged by this row (no lock file change).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Name matching, not a type-aware call graph</strong> (as in the study): a common name can make a false <code>checked</code> or
+<code>reached</code>; macros and trait dispatch are invisible. Generic names (<code>new</code>, <code>get</code>, <code>parse</code> ...) need their type name in
+the same test.</li>
+<li>Rust, Python, JS/TS and Go symbols get marks; the marks were measured with mutants on Rust only.</li>
+<li>Repositories with uncommon config keys are refused even when harmless; the patch-file route always works.</li>
+<li>Linked worktrees and submodules (<code>.git</code> is a file) are refused for git; use <code>--diff</code>.</li>
+<li>Uncommitted mode: untracked new files are left out until <code>git add -N</code>.</li>
+<li><strong>Held-out gate met (2026-12-13):</strong> on the <code>NTI-106</code> commit <code>80506193</code> (written after the study, never used to tune
+the marks), every changed function of <code>nexus-pq-sign</code> got a panic mutant: <code>checked</code> 15 of 16 caught (13 by the very
+test the outline named), <code>reached</code> 7 of 7, so 22 of 23 = 95.7% (gate: at least 90%). The miss shows the
+name-matching limit: <code>Refusal::code</code> was marked <code>checked</code> because a test contains the word <code>code</code>. The <code>assumed</code>
+<code>PqSigningKey::fmt</code> survived (really untested). <code>winacl.rs</code> (Windows only, 7 functions) could not be measured on Linux.</li>
+<li>The Develop card's snippets are read from the folder <strong>as it is now</strong>; with a commit range and later edits in the
+working tree, the lines can differ from the commits (the caption says so).</li>
+<li>The card was built before the owner's review of the NTI-84 outline (<code>NTI-PC-53</code>); the marks or the order may change
+after that review.</li>
+<li><strong>Summaries</strong> are written by a model and can be wrong or vague: the grounding check stops them naming things
+that are not in the change, not wrong claims about real names. They say which model wrote them; read them with the
+change next to them. Small models (1.5B) often skip parts of the answer format (missing file or function lines);
+the 7B followed it on the development change. On the cloud's 4 CPU cores the 7B takes about 2 to 3 minutes a
+file; on a GPU it is much faster. At most 40 files are summarized (the rest are listed), and a file's diff is cut
+at 12,000 characters for the model (the summary says &quot;summary of the start of a long change&quot;).</li>
+<li><strong>Prove the marks</strong> mutates Rust functions only (other languages are listed but not proved), runs the tests once
+per function (minutes to hours on large ranges), and treats any test failure as &quot;caught&quot; (a flaky test inflates the
+score: run twice if in doubt). A <code>panic!</code> first in a function whose result is never used can survive even with
+good tests. The test command is split on spaces with no shell, so quoting and <code>&amp;&amp;</code> are not supported: wrap them
+in a script.</li>
+<li><strong>Prove held-out check (2026-12-13):</strong> on the NTI-74 commit <code>1129b9a7</code> (never used to build or tune the prove code),
+per suite with <code>--prove-path</code>: crates checked 4/4, reached 21/21, assumed 2/2; claude-rust checked 3/3, reached
+1/1; 29 of 29 checked and reached caught, the clone left with no edits.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>this repository's .git/config sets &lt;key&gt; ...</code></td>
+<td>a key that can start a program, or one not on the allow-list</td>
+<td>check the key; make the patch yourself and use <code>--diff</code></td>
+</tr>
+<tr>
+<td><code>.git here is a file or a link</code></td>
+<td>a linked worktree or submodule</td>
+<td>use <code>--diff</code></td>
+</tr>
+<tr>
+<td><code>git refused the request</code></td>
+<td>not a repository, or a revision does not exist</td>
+<td>check the range with <code>git log BASE..HEAD</code></td>
+</tr>
+<tr>
+<td><code>the range must be BASE..HEAD or BASE</code></td>
+<td>options, <code>...</code>, spaces or other characters in the range</td>
+<td>use names, hashes or <code>HEAD~N</code></td>
+</tr>
+<tr>
+<td><code>git printed more than nexus explain reads</code></td>
+<td>the change is over 64 MiB</td>
+<td>explain a smaller range</td>
+</tr>
+<tr>
+<td><code>the range must end at the commit checked out in the folder (HEAD) to prove the marks</code></td>
+<td>prove with a range like <code>HEAD~3..HEAD~1</code>, or a different branch checked out</td>
+<td>check out the range's last commit, or use <code>BASE..HEAD</code></td>
+</tr>
+<tr>
+<td><code>the folder has uncommitted edits; commit or stash them before proving the marks</code></td>
+<td>tracked files differ from HEAD</td>
+<td>commit or <code>git stash</code>, then prove</td>
+</tr>
+<tr>
+<td><code>Your tests fail before any change</code> (<code>baseline-failed</code>)</td>
+<td>the test command fails as it is</td>
+<td>fix the tests or the command first</td>
+</tr>
+<tr>
+<td>Many <code>survived</code> in code the command does not build</td>
+<td>the command does not cover that folder (examples, another workspace)</td>
+<td>add <code>--prove-path</code> (desktop: <strong>Only under</strong>) for the code the command runs</td>
+</tr>
+<tr>
+<td><code>That is N test runs; the desktop does at most 60</code></td>
+<td>too many checked/reached functions</td>
+<td>narrow with folders, or run <code>nexus explain ... --prove</code> in a terminal</td>
+</tr>
+<tr>
+<td><code>Choose a model to write the summaries.</code></td>
+<td>no model typed and no chat default</td>
+<td>type a model the proxy serves (Models page)</td>
+</tr>
+<tr>
+<td><code>There is no text change to summarize.</code></td>
+<td>only binary files changed, or nothing</td>
+<td>nothing to summarize</td>
+</tr>
+<tr>
+<td>A file or function has no sentence</td>
+<td>the model skipped that line twice (the first answer and the NTI-136 follow-up), or every sentence named something outside the change or claimed no change (listed under &quot;left out&quot;); a file both of whose calls failed is listed under &quot;Not summarized&quot;</td>
+<td>try a larger model or a faster machine, or read the change itself</td>
+</tr>
+<tr>
+<td><code>--summarize needs --model M</code> / <code>The endpoint must be https, or http on this computer</code></td>
+<td>CLI flags</td>
+<td>add <code>--model</code>; use a local runtime URL or https</td>
+</tr>
+<tr>
+<td>A symbol you expected is missing</td>
+<td>it is in a file the caps left out (see &quot;Outline cut&quot;), an untracked file, or a language the scanners do not read</td>
+<td>check &quot;Other changed files&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_025649Z_explain-outline_7301dcc</code></a></td>
+<td>14 nexus-codescan unit tests (11 explain) + 9 explain_diff tests (planted <code>.git/config</code> programs never run, git flags alone block fsmonitor/textconv/external/pager/gpg, range from objects while the working tree differs)</td>
+<td>pass, 23</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_030001Z_explain-outline-parity_7301dcc</code></a></td>
+<td>Prototype vs library vs <code>nexus explain BASE..HEAD</code> on the two study diffs (67 and 48 symbols)</td>
+<td>pass: same handles and marks (13/35/9/10 and 11/21/4/12)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_030625Z_explain-outline-mutation_bba883f</code></a></td>
+<td>Held-out mutation gate: one panic mutant per changed <code>nexus-pq-sign</code> function of <code>80506193</code> (marks from <code>nexus explain</code>)</td>
+<td>pass: checked + reached 22/23 caught (95.7%)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_032440Z_explain-card_777f279/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_032440Z_explain-card_777f279</code></a></td>
+<td>Bridge tests for <code>develop.act explain</code> (model refused outside Bypass and allowed inside it, not a repository, option-looking and non-text ranges refused, an untested changed function marked <code>unexplained</code> with the untracked hint, <code>HEAD</code> range empty) + the explain_diff tests</td>
+<td>pass, 19</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_032527Z_claude-ui_777f279/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_032527Z_claude-ui_777f279</code></a></td>
+<td>claude-ui type check + every unit test (9 new for the card: mark counts, summary, test references, snippet cuts, mock refusals)</td>
+<td>pass, 565 (2 skipped)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_032602Z_claude-ui_777f279/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_032602Z_claude-ui_777f279</code></a></td>
+<td>Browser smoke: the card refuses an option-looking range, shows the outline, opens a symbol's code; axe scan, light and dark</td>
+<td>pass, 253 checks (count in the run's note)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_050719Z_explain-prove_5391c73</code></a></td>
+<td>Prove the marks: explain_prove unit tests (scratch crate proved, every file restored, dirty folder and HEAD~1 refused) + the Develop bridge test with <code>explainProve</code> (model refused even in Bypass, declined dialog runs nothing, dirty folder refused after approval)</td>
+<td>pass, 17</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_050729Z_explain-prove-heldout_5391c73</code></a></td>
+<td>Held-out check of the ported <code>--prove</code> on the NTI-74 commit <code>1129b9a7</code>, per suite with <code>--prove-path</code></td>
+<td>pass: checked + reached 29/29 caught (crates 25/25, claude-rust 4/4), clone left clean</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_113124Z_explain-summary-gate_52014fa</code></a></td>
+<td>Summaries gate (NTI-135): 7B summaries of two held-out commits (5391c739, 8a7053be)</td>
+<td>partial: files 27/29 (2 calls hit the 900 s CPU limit), functions 49/49, ungrounded names 0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_125210Z_explain-summary-grades_52014fa</code></a></td>
+<td>Hand grading of all 78 summary sentences against the diff</td>
+<td>pass: 91.0% with no false claim (69 correct, 5 partly, 2 wrong, 2 vague)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_125218Z_explain-summary_52014fa</code></a></td>
+<td>Unit, bridge, UI and ui-smoke tests for the change view and summaries</td>
+<td>fail: 2 axe label-content-name-mismatch (fixed in 15c320f2)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_125601Z_explain-summary_15c320f</code></a></td>
+<td>Same tests after the label fix</td>
+<td>pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_142816Z_explain-summary_c43d4b3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_142816Z_explain-summary_c43d4b3</code></a></td>
+<td>NTI-136 tests: no-change claims, half-diff retry, follow-up call; explain, bridge and UI suites</td>
+<td>pass: claude-rust 25, codescan 19, claude-ui 599, ui-smoke 259/259</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_143027Z_explain-summary-gate_c43d4b3</code></a></td>
+<td>NTI-136 gate: 7B summaries of NEW held-out commits dd1fd0c5 and 20130a93</td>
+<td>pass: files 21/21, functions 43/43, ungrounded 0, failed calls 0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_143027Z_explain-summary-grades_c43d4b3</code></a></td>
+<td>Hand grades of the 69 kept sentences</td>
+<td>pass: 94.2% no false claim (60 correct, 5 vague, 3 partly, 1 wrong)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_050736Z_claude-ui_5391c73/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_050736Z_claude-ui_5391c73</code></a></td>
+<td>claude-ui tsc + 570 tests (Prove form, report, mock) + ui-smoke browser pass</td>
+<td>pass, 570 + 253</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/explain-outline.md"><code>docs/features/explain-outline.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/desktop-native-runtime.html"><span>Previous</span>NEXUS Desktop on the native NEXUS runtime</a><a class="pager-next" href="../../reference/features/lean-checker.html"><span>Next</span>nexus lean: Lean 4 proof checker and Cogentic receipts</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#21-prove-the-marks-opt-in-mutation-check">2.1 Prove the marks (opt-in mutation check)</a></li><li class="toc-l3"><a href="#22-what-changed-for-people-the-change-itself-and-plain-english-summaries-nti-135">2.2 What changed, for people: the change itself and plain-English summaries (NTI-135)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

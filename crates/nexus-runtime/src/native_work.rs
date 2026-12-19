@@ -1769,7 +1769,7 @@ pub async fn run_native_job(
                 | NativeWork::LoraMerge { .. } => "merge",
                 NativeWork::Quantize { .. } => "quantized",
                 NativeWork::FineTune { .. } | NativeWork::LoraTrain { .. } | NativeWork::Aggregate { .. } => "adapter",
-                NativeWork::Grow { .. } => "merge",
+                NativeWork::Grow { .. } => "grow",
                 NativeWork::Connector { .. } => {
                     if i == 0 {
                         "extracted"

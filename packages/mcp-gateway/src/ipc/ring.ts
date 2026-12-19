@@ -37,7 +37,10 @@ export function validClientId(id: string): boolean {
 /** The directory must be a real directory, ours, mode 0700. */
 export function checkRingDir(dir: string): void {
   const st = fs.lstatSync(dir);
-  if (!st.isDirectory() || st.uid !== process.getuid!() || (st.mode & 0o077) !== 0) {
+  if (!st.isDirectory()) {
+    throw new Error("ring directory must be a real directory owned by this user with mode 0700");
+  }
+  if (typeof process.getuid === "function" && (st.uid !== process.getuid() || (st.mode & 0o077) !== 0)) {
     throw new Error("ring directory must be a real directory owned by this user with mode 0700");
   }
 }
@@ -81,7 +84,10 @@ export class RingEnd {
 
   static open(file: string, producer: boolean): RingEnd {
     const st = fs.lstatSync(file);
-    if (!st.isFile() || st.uid !== process.getuid!() || (st.mode & 0o077) !== 0) {
+    if (!st.isFile()) {
+      throw new Error("ring file must be a regular file owned by this user with mode 0600");
+    }
+    if (typeof process.getuid === "function" && (st.uid !== process.getuid() || (st.mode & 0o077) !== 0)) {
       throw new Error("ring file must be a regular file owned by this user with mode 0600");
     }
     const fd = fs.openSync(file, "r+");

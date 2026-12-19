@@ -56,12 +56,16 @@ members = [
     "crates/nexus-embodb",
     # Code scanners shared by the EMB-3 code graph and `nexus pack` signatures (NTI-74).
     "crates/nexus-codescan",
+    "crates/nexus-codeingest",
     "crates/nexus-redact",
     # One TLS crypto provider for the workspace (aws-lc-rs, post-quantum hybrid first; NTI-92): docs/features/post-quantum-tls.md
     "crates/nexus-tls",
     # Hybrid Ed25519 + ML-DSA-65 signatures shared by every signed NEXUS artifact (NTI-91 module, NTI-106):
     # docs/features/hybrid-signatures.md
     "crates/nexus-pq-sign",
+    # NXDB-50/60: NEXUS Database native model schema runtime binding (nexus-database is the authoritative
+    # source; docs/features/nxdb-model-runtime.md):
+    "crates/nexus-nxdb",
 ]
 
 [workspace.package]
@@ -162,6 +166,8 @@ rustls = { version = "=0.23.46", default-features = false, features = ["aws_lc_r
 aws-lc-rs = { version = "=1.20.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 # Workspace TLS provider crate (NTI-92): docs/features/post-quantum-tls.md
 nexus-tls = { path = "crates/nexus-tls" }
+# NXDB-50/60: native model schema binding (path dep to sibling nexus-database).
+nexus-nxdb = { path = "crates/nexus-nxdb" }
 # LAN discovery (SWM-7): SO_REUSEADDR before bind so several NEXUS processes can listen on the swarm multicast port.
 # Already in Cargo.lock (tokio, quinn-udp); exact pin; OSV 2026-12-01: no advisories for 0.6.5.
 socket2 = "=0.6.5"

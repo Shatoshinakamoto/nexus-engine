@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main test method) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main test method)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<details class="side-group" open><summary>Commands <span class="count">101</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agencyagentssync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fastanythingsync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128importgate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/nexus-lcb.html" aria-current="page">scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main tes…</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10profile.py - build an expert profile from…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19serveidentity.py - served-answer identity…</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124localaicollection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33shelfbuild.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basaltupstream.py - track the Basalt upstream …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdbchateval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main test method)</span></p>
+<article class="content prose">
+<h1 id="scriptslcbnexus_lcbpy---livecodebench-harness-nexus-main-test-method"><code>scripts/lcb/nexus_lcb.py</code> - LiveCodeBench harness (NEXUS main test method)</h1>
+<p><strong>Purpose.</strong> Runs the LiveCodeBench method against any OpenAI-compatible endpoint (the native <code>nexus-runtime serve</code>
+first) and scores the result with confidence intervals. Why and when: <a href="../qa/livecodebench-method.html">LiveCodeBench method</a>.
+<strong>Privileges:</strong> normal user. Grading uses <code>unshare -rn</code> (an unprivileged user + network namespace); no root needed.
+If the kernel refuses unprivileged user namespaces, <code>eval</code> prints a warning and runs <strong>without network isolation</strong>
+(the other limits still apply). Only grade on a machine where that is acceptable.
+<strong>Dependencies:</strong> Python 3.11+ standard library only.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/lcb/nexus_lcb.py fetch   --file test6.jsonl --out-dir DIR
+python3 -I scripts/lcb/nexus_lcb.py select  --release FILE [FILE...] --out problems.jsonl [--start-date D] [--end-date D]
+                                            [--platform atcoder|leetcode|codeforces ...] [--difficulty easy|medium|hard ...]
+                                            [--count N] [--seed S]
+python3 -I scripts/lcb/nexus_lcb.py gen     --problems problems.jsonl --out samples.jsonl --endpoint URL --model NAME
+                                            [--api-key-env VAR] [--n N] [--temperature T] [--top-p P] [--max-tokens M]
+                                            [--seed S] [--request-timeout SEC]
+python3 -I scripts/lcb/nexus_lcb.py eval    --problems problems.jsonl --samples samples.jsonl --out results.jsonl [--timeout SEC]
+python3 -I scripts/lcb/nexus_lcb.py score   --results results.jsonl [--k 1 5 ...] [--out summary.json]
+python3 -I scripts/lcb/nexus_lcb.py compare --a results_a.jsonl --b results_b.jsonl [--bootstrap N] [--seed S]
+python3 -I scripts/lcb/nexus_lcb.py speed   --a samples_a.jsonl --b samples_b.jsonl [--bootstrap N] [--seed S]</code></pre></div>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subcommand</th>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fetch</td>
+<td><code>--file</code></td>
+<td>name</td>
+<td>required</td>
+<td><code>test.jsonl</code>, <code>test2.jsonl</code> .. <code>test6.jsonl</code></td>
+<td>Release file to download from <code>livecodebench/code_generation_lite</code></td>
+</tr>
+<tr>
+<td>fetch</td>
+<td><code>--out-dir</code></td>
+<td>path</td>
+<td>required</td>
+<td></td>
+<td>Folder for the file and its <code>.meta.json</code> (size, SHA-256, time)</td>
+</tr>
+<tr>
+<td>select</td>
+<td><code>--release</code></td>
+<td>paths</td>
+<td>required</td>
+<td>release files</td>
+<td>Files to read</td>
+</tr>
+<tr>
+<td>select</td>
+<td><code>--start-date</code>, <code>--end-date</code></td>
+<td><code>YYYY-MM-DD</code></td>
+<td>none</td>
+<td></td>
+<td>Contest date window (contamination control)</td>
+</tr>
+<tr>
+<td>select</td>
+<td><code>--platform</code></td>
+<td>names</td>
+<td>all</td>
+<td><code>atcoder</code>, <code>leetcode</code>, <code>codeforces</code></td>
+<td>Filter</td>
+</tr>
+<tr>
+<td>select</td>
+<td><code>--difficulty</code></td>
+<td>names</td>
+<td>all</td>
+<td><code>easy</code>, <code>medium</code>, <code>hard</code></td>
+<td>Filter</td>
+</tr>
+<tr>
+<td>select</td>
+<td><code>--count</code></td>
+<td>int</td>
+<td>0 (all)</td>
+<td>&gt;= 0</td>
+<td>Stratified sample size</td>
+</tr>
+<tr>
+<td>select</td>
+<td><code>--seed</code></td>
+<td>int</td>
+<td>0</td>
+<td></td>
+<td>Sampling seed (fixes the problem set)</td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--endpoint</code></td>
+<td>URL</td>
+<td>required</td>
+<td>http(s)</td>
+<td>Base URL; <code>/v1/chat/completions</code> is appended</td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--model</code></td>
+<td>string</td>
+<td>required</td>
+<td></td>
+<td>Model id the endpoint knows</td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--api-key-env</code></td>
+<td>env var name</td>
+<td>none</td>
+<td></td>
+<td>Name of the environment variable holding an API key; the key is never printed or written</td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--n</code></td>
+<td>int</td>
+<td>1</td>
+<td>&gt;= 1</td>
+<td>Samples per problem</td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--temperature</code></td>
+<td>float</td>
+<td>0.2</td>
+<td></td>
+<td>LiveCodeBench default; use the model's recommended value for model comparisons</td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--top-p</code></td>
+<td>float</td>
+<td>0.95</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--max-tokens</code></td>
+<td>int</td>
+<td>2000</td>
+<td>&gt;= 1</td>
+<td>Output budget; reasoning models need ~32k</td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--seed</code></td>
+<td>int</td>
+<td>0</td>
+<td></td>
+<td>Sample <code>s</code> uses seed + s</td>
+</tr>
+<tr>
+<td>gen</td>
+<td><code>--request-timeout</code></td>
+<td>seconds</td>
+<td>7200</td>
+<td></td>
+<td>Per request</td>
+</tr>
+<tr>
+<td>eval</td>
+<td><code>--timeout</code></td>
+<td>seconds</td>
+<td>6</td>
+<td></td>
+<td>Per test case (LiveCodeBench default)</td>
+</tr>
+<tr>
+<td>score</td>
+<td><code>--k</code></td>
+<td>ints</td>
+<td>1</td>
+<td>&lt;= n</td>
+<td>pass@k values (unbiased estimator), Wilson 95% interval</td>
+</tr>
+<tr>
+<td>compare</td>
+<td><code>--bootstrap</code></td>
+<td>int</td>
+<td>2000</td>
+<td></td>
+<td>Paired bootstrap resamples for the pass@1 delta interval</td>
+</tr>
+<tr>
+<td>speed</td>
+<td><code>--a</code>, <code>--b</code></td>
+<td>paths</td>
+<td>required</td>
+<td><code>gen</code> output files</td>
+<td>Baseline (A) and candidate (B) samples of the same problems (BSL-0, 2026-12-13)</td>
+</tr>
+<tr>
+<td>speed</td>
+<td><code>--bootstrap</code>, <code>--seed</code></td>
+<td>int</td>
+<td>2000, 0</td>
+<td></td>
+<td>Resamples and seed for the 95 % interval of the throughput ratio</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Security implications.</strong> <code>gen --endpoint</code> with <code>http://</code> sends prompts in clear text: use loopback for local
+runtimes and <code>https://</code> for remote APIs. <code>eval</code> executes untrusted code; on hosts without user namespaces it prints a
+WARNING and runs without network isolation (rlimits still apply): do not run <code>eval</code> there on untrusted samples.</p>
+<p><strong>Environment variables.</strong> Only the one named by <code>--api-key-env</code>. <strong>Exit codes:</strong> 0 ok, 1 error, 2 usage.
+<strong>Output:</strong> JSONL per sample / result, JSON summaries on stdout; progress on stderr.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># smoke set on the native runtime</span>
+python3 -I scripts/lcb/nexus_lcb.py fetch --file test6.jsonl --out-dir ~/lcb-data
+python3 -I scripts/lcb/nexus_lcb.py <span class="hljs-keyword">select</span> --release ~/lcb-data/test6.jsonl --difficulty easy --count 20 --seed 1 --out smoke.jsonl
+nexus-runtime serve --models-dir ~/models --host 127.0.0.1 --port 11500 &amp;
+python3 -I scripts/lcb/nexus_lcb.py gen --problems smoke.jsonl --out s.jsonl --endpoint http://127.0.0.1:11500 --model my-model
+python3 -I scripts/lcb/nexus_lcb.py <span class="hljs-built_in">eval</span> --problems smoke.jsonl --samples s.jsonl --out r.jsonl
+python3 -I scripts/lcb/nexus_lcb.py score --results r.jsonl
+
+<span class="hljs-comment"># speed-up check for an exact (lossless) change: same greedy completions, tokens/s ratio with a 95 % interval</span>
+python3 -I scripts/lcb/nexus_lcb.py gen --problems smoke.jsonl --out base.jsonl --endpoint http://127.0.0.1:11500 --model my-model --temperature 0
+<span class="hljs-comment">#   ... restart the runtime with the switch on (for example NEXUS_SPECULATIVE=suffix), then:</span>
+python3 -I scripts/lcb/nexus_lcb.py gen --problems smoke.jsonl --out cand.jsonl --endpoint http://127.0.0.1:11500 --model my-model --temperature 0
+python3 -I scripts/lcb/nexus_lcb.py speed --a base.jsonl --b cand.jsonl
+
+<span class="hljs-comment"># format parity: same model as GGUF and as .dbrt</span>
+python3 -I scripts/lcb/nexus_lcb.py compare --a r_gguf.jsonl --b r_dbrt.jsonl
+
+<span class="hljs-comment"># comparison column from a remote API (key only from the environment)</span>
+python3 -I scripts/lcb/nexus_lcb.py gen --problems standard.jsonl --out opus.jsonl --endpoint https://api.example \
+  --model MODEL --api-key-env MY_API_KEY --temperature 1.0 --max-tokens 32000</code></pre></div>
+<p><code>speed</code> output (JSON): <code>pairs</code>, <code>identical_completions</code>, <code>all_identical</code>, <code>differing</code> (first 20 ids), <code>a_tok_per_s</code>,
+<code>b_tok_per_s</code>, <code>throughput_ratio</code> (B/A over all completion tokens and wall seconds, prefill included),
+<code>throughput_ratio_ci95</code>, <code>median_request_ratio</code>, token and second totals. Samples with an error or no timing are
+skipped. Identity compares the completion text byte for byte, so it only proves &quot;same tokens&quot; for greedy runs.</p>
+<p>Tests: <code>python3 -I -m unittest discover -s scripts/lcb</code> (26 tests: safe decoding, extraction, grading pass/wrong/
+timeout/runtime error, forged-result refusal, network refusal, pass@k and Wilson maths, plus the accuracy modes below).</p>
+<p><code>select</code> writes <code>n_public</code> per problem (2026-12-13): the first <code>n_public</code> entries of <code>tests</code> are the examples printed in
+the problem statement. Older problem files lack it and are refused by <code>accuracy_modes.py</code>.</p>
+<h2 id="accuracy-modes-scriptslcbaccuracy_modespy-acc-rows">Accuracy modes: <code>scripts/lcb/accuracy_modes.py</code> (ACC rows)</h2>
+<p>Owner rule 2026-12-13: an accuracy gain counts even when it is slower; every mode reports Speed, Accuracy and Usage.
+Results and verdicts: <a href="../research/accuracy-retest-dropped-items.html">accuracy retest</a>. Each subcommand writes a
+samples file (one sample per problem) for <code>nexus_lcb.py eval</code>, plus a stats JSON (model seconds, calls, tokens).</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/lcb/accuracy_modes.py bestof   --problems P --samples S [S2 ...] --n N --out OUT --stats STATS
+python3 -I scripts/lcb/accuracy_modes.py repair   --problems P --samples S --out OUT --stats STATS [--rounds R]
+                                                  --endpoint URL --model NAME [--api-key-env VAR] [--temperature T]
+                                                  [--top-p P] [--max-tokens N] [--seed S] [--request-timeout SEC]
+                                                  [--extra-instruction TEXT]
+python3 -I scripts/lcb/accuracy_modes.py escalate --problems P --small S_SMALL --big S_BIG --out OUT --stats STATS</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subcommand</th>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all</td>
+<td><code>--problems</code></td>
+<td>path</td>
+<td>required</td>
+<td>file from <code>select</code> with <code>n_public</code></td>
+<td>Problems; refused without <code>n_public</code> (fail closed)</td>
+</tr>
+<tr>
+<td>all</td>
+<td><code>--out</code>, <code>--stats</code></td>
+<td>paths</td>
+<td>required</td>
+<td></td>
+<td>Samples file for <code>eval</code>; stats JSON</td>
+</tr>
+<tr>
+<td>bestof</td>
+<td><code>--samples</code></td>
+<td>paths</td>
+<td>required</td>
+<td><code>gen</code> outputs</td>
+<td>Candidates per problem, tried in file order then sample order</td>
+</tr>
+<tr>
+<td>bestof</td>
+<td><code>--n</code></td>
+<td>int</td>
+<td>required</td>
+<td>1..16</td>
+<td>Candidates considered; the first that passes the public tests is kept, else sample 0</td>
+</tr>
+<tr>
+<td>repair</td>
+<td><code>--samples</code></td>
+<td>path</td>
+<td>required</td>
+<td><code>gen</code> output</td>
+<td>Sample 0 of each problem is the starting answer</td>
+</tr>
+<tr>
+<td>repair</td>
+<td><code>--rounds</code></td>
+<td>int</td>
+<td>2</td>
+<td>1..5</td>
+<td>Repair turns while the public tests fail</td>
+</tr>
+<tr>
+<td>repair</td>
+<td><code>--endpoint</code>, <code>--model</code>, <code>--api-key-env</code>, <code>--temperature</code> (0), <code>--top-p</code> (0.95), <code>--max-tokens</code> (1000), <code>--seed</code> (0), <code>--request-timeout</code> (7200), <code>--extra-instruction</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td>Same meaning as in <code>gen</code></td>
+</tr>
+<tr>
+<td>escalate</td>
+<td><code>--small</code>, <code>--big</code></td>
+<td>paths</td>
+<td>required</td>
+<td><code>gen</code> outputs</td>
+<td>Keep the small answer when it passes the public tests, else take the big one</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Security implications.</strong> Modes only ever grade on PUBLIC tests (the examples printed in the statement); private
+tests are used only by the final <code>eval</code>, so a mode cannot select on the answer key (CWE-345). Model code runs only
+inside the same sandboxed grader as <code>eval</code> (CWE-94, NIST SC-7). <code>repair</code> shows the model its own program's output for
+a public input (capped at 600 characters per field by the grader's detail mode, CWE-400) inside a fenced block
+labelled as program output. <code>--endpoint</code> with <code>http://</code> should stay on loopback.</p>
+<p><strong>Exit codes:</strong> 0 ok, 1 error, 2 usage. <strong>Output:</strong> JSONL samples with <code>acc_*</code> fields; stats JSON.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># ACC-1 adaptive best-of-4: greedy first, 3 extra samples only where greedy fails its public tests</span>
+python3 -I scripts/lcb/nexus_lcb.py gen --problems P --out g.jsonl --endpoint E --model M --temperature 0
+python3 -I scripts/lcb/nexus_lcb.py gen --problems fails.jsonl --out s.jsonl --endpoint E --model M --n 3 --temperature 0.8 --seed 100
+python3 -I scripts/lcb/accuracy_modes.py bestof --problems P --samples g.jsonl s.jsonl --n 4 --out b.jsonl --stats b.json
+<span class="hljs-comment"># ACC-2 two repair rounds</span>
+python3 -I scripts/lcb/accuracy_modes.py repair --problems P --samples g.jsonl --rounds 2 --endpoint E --model M --out r.jsonl --stats r.json
+<span class="hljs-comment"># ACC-3 escalate small -&gt; big</span>
+python3 -I scripts/lcb/accuracy_modes.py escalate --problems P --small g_small.jsonl --big g_big.jsonl --out e.jsonl --stats e.json
+python3 -I scripts/lcb/nexus_lcb.py <span class="hljs-built_in">eval</span> --problems P --samples e.jsonl --out e-eval.jsonl</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-lcb.md"><code>docs/commands/nexus-lcb.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/history-test.html"><span>Previous</span>scripts/historytest.py - record and check test runs in HistoryT…</a><a class="pager-next" href="../../reference/commands/p2p-desktop-gateway-e2e.html"><span>Next</span>scripts/p2p-desktop-gateway-e2e.py</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#accuracy-modes-scriptslcbaccuracy_modespy-acc-rows">Accuracy modes: scripts/lcb/accuracy_modes.py (ACC rows)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

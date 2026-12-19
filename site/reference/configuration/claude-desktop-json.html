@@ -31,16 +31,16 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<details class="side-group" open><summary>Configuration <span class="count">18</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html" aria-current="page">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<details class="side-group" open><summary>Configuration <span class="count">20</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html" aria-current="page">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -130,6 +130,14 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <td></td>
 <td>no</td>
 <td>Starts nexus-proxy with <code>--mock-ollama</code>: answers come from a built-in deterministic mock, so the app works without a model. Turn off to use Ollama.</td>
+</tr>
+<tr>
+<td><code>modelLibraryDir</code></td>
+<td>string (left out when not set)</td>
+<td>not set</td>
+<td>an absolute folder path (<code>/…</code> or <code>X:\…</code>), at most 1,024 characters, without <code>..</code> and without control, bidirectional or zero-width characters; empty means not set</td>
+<td>no</td>
+<td>Settings › Models › Model downloads folder (added 2026-12-13, PC finding). Folder for Discover downloads (<code>&lt;dir&gt;/hf</code>, <code>&lt;dir&gt;/&lt;source&gt;</code>), imported files (<code>&lt;dir&gt;/imported</code>) and the runtime's model library (passed as <code>NEXUS_LIBRARY_DIR</code>). Not set: <code>~/.cache/nexus/models</code>. Written last in the file and only when set. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are and stay listed (the runtime lists the chosen folder and the default one).</td>
 </tr>
 <tr>
 <td><code>engineStatePath</code></td>
@@ -381,6 +389,13 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <td></td>
 <td>Settings › Privacy › Check for updates. When on, Settings › Privacy › Check now asks the app's update feed once (no background checks); the app asks again before it downloads or installs anything. Off: <code>updates.check</code> and <code>updates.install</code> are refused and nothing is contacted. A build made without <code>--update-pubkey</code> has no feed and refuses both either way. Secure value: <code>false</code> unless the person wants in-app updates (NIST AC-21).</td>
 </tr>
+<tr>
+<td><code>allowMatureModels</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td></td>
+<td>Settings › Privacy › Show mature (18+) models (added 2026-12-13, owner decision D10: mature content is a switchable safe default). On: Models › Discover lists Civitai models rated above PG. Content that sexualises minors, models marked <code>minor</code> or <code>poi</code> (a real person's likeness) and young-people words on mature models stay hidden whatever this says (child-safety lock). Secure value: <code>false</code> unless the person wants mature models.</td>
+</tr>
 </tbody>
 </table></div>
 <h3 id="shortcuts"><code>shortcuts</code></h3>
@@ -478,6 +493,13 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <td><code>{}</code></td>
 <td><code>readonly</code>, <code>write</code>, <code>destructive</code> per allowed tool; missing means <code>destructive</code></td>
 <td>Risk level per tool, passed to the proxy and the gateway (<code>NEXUS_MCP_TOOL_POLICIES</code>) for their workflow policy. A tool run started from the app always asks first, and the dialog states the risk level.</td>
+</tr>
+<tr>
+<td><code>approvalTools</code></td>
+<td>string[]</td>
+<td>omitted (none)</td>
+<td>at most 512 entries, 193 characters each; only ids that are in <code>allowedTools</code> are kept, in <code>allowedTools</code> order; the key is left out when the list is empty</td>
+<td>&quot;Ask me first&quot; (NTI-86). The gateway holds each call of these tools (<code>NEXUS_MCP_APPROVAL_TOOLS</code>) until you approve it in the native dialog from Activity › Held tool calls. A <code>destructive</code> tool on this list is also granted to the proxy (<code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code>), because each of its calls now waits for you; destructive tools off this list stay refused. Restart the gateway and the proxy to apply.</td>
 </tr>
 </tbody>
 </table></div>
@@ -643,6 +665,12 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <td>Yes for a new file; going back to the app's own file does not ask</td>
 </tr>
 <tr>
+<td><code>modelLibraryDir</code></td>
+<td>Decides where model files are written and which files the runtime lists and loads; a folder others can write could feed the runtime planted model files</td>
+<td>A folder only you can write (your own drive or folder). Choosing one is confirmed in the native dialog; going back to the default does not ask (CWE-22, CWE-73, NIST CM-5)</td>
+<td>Yes for a new folder</td>
+</tr>
+<tr>
 <td><code>setupDone</code></td>
 <td><code>false</code>: nothing starts by itself, so a program found on <code>PATH</code> that you have not seen is never run unasked (CWE-427, CWE-829)</td>
 <td>Let the wizard set it</td>
@@ -665,6 +693,12 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <td>Lets the model call tools; lower risk levels skip per-run questions</td>
 <td>Allow few tools; keep <code>destructive</code> unless sure</td>
 <td>Yes for a newly allowed tool or a lowered risk level</td>
+</tr>
+<tr>
+<td><code>mcp.approvalTools</code></td>
+<td>On: each call waits for your yes in the native dialog, and a <code>destructive</code> tool becomes callable (one approved call at a time). Removing a <code>write</code> tool lets its calls run without asking; a <code>destructive</code> one goes back to refused</td>
+<td>Switch it on for every tool that changes or deletes things; approve only after reading the whole arguments in the dialog (CWE-862, CWE-451, NIST AC-3)</td>
+<td>Yes when a tool stops asking; switching it on does not ask</td>
 </tr>
 <tr>
 <td><code>tuning.system_instructions_override</code></td>
@@ -707,16 +741,18 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
   <span class="hljs-attr">&quot;modelRoots&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;~/models&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;/data/models&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;appearance&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;theme&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;system&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;density&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;comfortable&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;reduceMotion&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;chat&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;defaultModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;llama3.2&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;temperature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.7</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;showReceipts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;keepHistory&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;privacy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;allowCatalogSearch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;allowUpdateChecks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;privacy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;allowCatalogSearch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;allowUpdateChecks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;allowMatureModels&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;shortcuts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;quickAsk&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;CommandOrControl+Shift+Space&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;mcp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
     <span class="hljs-attr">&quot;servers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
       <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;files&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;stdio&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;command&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/usr/local/bin/mcp-files&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;--root&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;/data/shared&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;env&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;FILES_TOKEN&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;${secret:files-token}&quot;</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span>
     <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;allowedTools&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;files:read_file&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;toolPolicies&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;files:read_file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;readonly&quot;</span> <span class="hljs-punctuation">}</span>
+    <span class="hljs-attr">&quot;allowedTools&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;files:read_file&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;files:delete_file&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;toolPolicies&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;files:read_file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;readonly&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;files:delete_file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;destructive&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;approvalTools&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;files:delete_file&quot;</span><span class="hljs-punctuation">]</span>
   <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;tuning&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;token_budget&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4096</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;failure_loop_guard&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-attr">&quot;tuning&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;token_budget&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4096</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;failure_loop_guard&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;modelLibraryDir&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/data/nexus-models&quot;</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
 <p><code>${secret:files-token}</code> names a key saved in Settings › Keys; the shell resolves it only when it starts the server
 and never writes the value to disk or logs.</p>

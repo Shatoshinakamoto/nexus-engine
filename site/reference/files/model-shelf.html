@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI-33) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI-33)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">35</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html" aria-current="page">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">thirdparty/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI-33)</span></p>
+<article class="content prose">
+<h1 id="model-shelf-claude-rustcoremodel-shelfmodel-shelfjson-nti-33">Model shelf (<code>claude-rust/core/model-shelf/model-shelf.json</code>, <code>NTI-33</code>)</h1>
+<h2 id="what-it-is">What it is</h2>
+<p>The curated list of models NEXUS Desktop shows in Models › Discover › Shelf, also with no network. Each entry names
+one exact file (or split GGUF set) of a public, non-gated Hugging Face repository <strong>at a pinned commit</strong>, with every
+file's size and the Hub's SHA-256. A download started from the shelf is checked against these fixed hashes.</p>
+<ul>
+<li><strong>Read by:</strong> <code>claude-rust/core/src/hub_shelf.rs</code> (compiled in with <code>include_str!</code>; <code>hub.shelf</code> and
+<code>hub.download {shelf}</code> bridge methods).</li>
+<li><strong>Integrity:</strong> the file's SHA-256 is pinned in <code>MODEL_SHELF_SHA256</code>; the shell refuses a shelf whose digest
+differs (fail closed, NIST SI-7). The shelf's trust is therefore the app's own code signature.</li>
+<li><strong>Written by:</strong> <code>scripts/research/nti33_shelf_build.py</code> (see <a href="../commands/nti33-shelf-build.html">command page</a>);
+never edited by hand.</li>
+</ul>
+<h2 id="format">Format</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;about&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fixed notice&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;built&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;YYYY-MM-DD&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;entries&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;owner/name:LABEL&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;repo&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;owner/name&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;revision&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;40-hex commit&gt;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Q4_K_M&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;task&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chat | code | embedding&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;family&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;paramsB&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;license&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;apache-2.0 | mit&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;why&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;one line&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sizeBytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">123</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;files&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;file.gguf&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">123</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="entries-added-2026-12-12-by-the-thread-building-nti-3137-reason-in-the-why-column">Entries (added 2026-12-12 by the thread building NTI-31..37; reason in the &quot;why&quot; column)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Licence</th>
+<th>Task</th>
+<th>Size</th>
+<th>Commit</th>
+<th>Why it is on the shelf</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>0.49 GB</td>
+<td><code>9217f5db79a2</code></td>
+<td>Smallest useful chat model; runs on any PC.</td>
+</tr>
+<tr>
+<td><code>HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>1.06 GB</td>
+<td><code>2d4a76a30b4a</code></td>
+<td>Small, fully open chat model.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>1.12 GB</td>
+<td><code>91cad51170dc</code></td>
+<td>Fast everyday chat on laptops.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>code</td>
+<td>1.12 GB</td>
+<td><code>f86cb2c1fa58</code></td>
+<td>Small coding helper.</td>
+</tr>
+<tr>
+<td><code>unsloth/Phi-4-mini-instruct-GGUF:Q4_K_M</code></td>
+<td>mit</td>
+<td>chat</td>
+<td>2.49 GB</td>
+<td><code>78eb92a46fc3</code></td>
+<td>MIT-licensed reasoning-focused small model.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen3-4B-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>2.50 GB</td>
+<td><code>bc640142c66e</code></td>
+<td>Thinking and non-thinking modes in 4B.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>code</td>
+<td>4.68 GB</td>
+<td><code>13fb94bfda8c</code></td>
+<td>Strong local coding model for 16 GB PCs.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen2.5-7B-Instruct-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>4.68 GB</td>
+<td><code>bb5d59e06d95</code></td>
+<td>General 7B chat; split GGUF set.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen3-8B-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>5.03 GB</td>
+<td><code>7c41481f57cb</code></td>
+<td>General 8B with thinking mode.</td>
+</tr>
+<tr>
+<td><code>ibm-granite/granite-3.3-8b-instruct-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>4.94 GB</td>
+<td><code>e40e9dd739c7</code></td>
+<td>Apache-licensed 8B tuned for tools and RAG.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen3-14B-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>9.00 GB</td>
+<td><code>530227a7d994</code></td>
+<td>Higher quality for 32 GB PCs.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen2.5-Coder-14B-Instruct-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>code</td>
+<td>8.99 GB</td>
+<td><code>d0a692ef765e</code></td>
+<td>Best coding quality for 32 GB PCs.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen3-30B-A3B-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>18.56 GB</td>
+<td><code>e4d4bafdfb96</code></td>
+<td>Mixture of experts: 3B active, fast for its size.</td>
+</tr>
+<tr>
+<td><code>Qwen/Qwen3-32B-GGUF:Q4_K_M</code></td>
+<td>apache-2.0</td>
+<td>chat</td>
+<td>19.76 GB</td>
+<td><code>938a7432affa</code></td>
+<td>Large dense model for 64 GB PCs.</td>
+</tr>
+<tr>
+<td><code>nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0</code></td>
+<td>apache-2.0</td>
+<td>embedding</td>
+<td>0.15 GB</td>
+<td><code>0188c9bf4097</code></td>
+<td>Embeddings for search and catdb.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-to-change-it">How to change it</h2>
+<ol>
+<li>Edit the <code>ENTRIES</code> list in <code>scripts/research/nti33_shelf_build.py</code> (Apache-2.0 or MIT, not gated, GGUF).</li>
+<li>Run it; it pins each repository's current commit, reads file sizes and SHA-256s at that commit from the Hub, and
+prints the new digest.</li>
+<li>Put the digest in <code>MODEL_SHELF_SHA256</code> (<code>hub_shelf.rs</code>), run <code>cargo test -p claude-rust-core hub_shelf</code>.</li>
+<li>Review the diff of the JSON (commit, sizes, hashes) like code; a maintainer approves.</li>
+</ol>
+<h2 id="risks-of-misconfiguring-it">Risks of misconfiguring it</h2>
+<ul>
+<li>An entry with a non-permissive licence would be offered without the licence routing check: the builder refuses
+anything but Apache-2.0 / MIT.</li>
+<li>A wrong hash makes the download fail closed (deleted on mismatch), never keeps a bad file.</li>
+<li>Forgetting to update the pinned digest makes the shelf refuse to load (shows an error, never an unchecked list).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/model-shelf.md"><code>docs/files/model-shelf.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/claude-desktop-entitlements.html"><span>Previous</span>macOS entitlements of NEXUS Desktop</a><a class="pager-next" href="../../reference/files/claude-desktop-allowlists.html"><span>Next</span>NEXUS Desktop (redesign): allow-lists and deny-lists</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-it-is">What it is</a></li><li class="toc-l2"><a href="#format">Format</a></li><li class="toc-l2"><a href="#entries-added-2026-12-12-by-the-thread-building-nti-3137-reason-in-the-why-column">Entries (added 2026-12-12 by the thread building NTI-31..37; reason in the "why" column)</a></li><li class="toc-l2"><a href="#how-to-change-it">How to change it</a></li><li class="toc-l2"><a href="#risks-of-misconfiguring-it">Risks of misconfiguring it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

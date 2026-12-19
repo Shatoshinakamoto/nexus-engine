@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTI item 13: every model source for Discover, beyond LM Studio (2026-12-13) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NTI item 13: every model source for Discover, beyond LM Studio (2026-12-13)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.png" type="image/png">
+<link rel="icon" href="../../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<details class="side-group" open><summary>Research <span class="count">50</span></summary><ul><li><a href="../../../reference/research/index.html">Research: overview</a></li><li><a href="../../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../../reference/research/nti-items/13-model-sources.html" aria-current="page">NTI item 13</a></li><li><a href="../../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/research/index.html">Research</a><span class="sep">/</span><span>NTI item 13: every model source for Discover, beyond LM Studio (2026-12-13)</span></p>
+<article class="content prose">
+<h1 id="nti-item-13-every-model-source-for-discover-beyond-lm-studio-2026-12-13">NTI item 13: every model source for Discover, beyond LM Studio (2026-12-13)</h1>
+<p>Owner asked (2026-12-13, 00:55 and 01:01 New York time): look at every model discovery source LM Studio offers and
+bring it into NEXUS natively, then plan more providers and richer filters than LM Studio has, for all the formats
+NEXUS loads, each searchable from Discover and downloadable for real.</p>
+<p>This page records what was checked (live API probes and terms, 2026-12-13), the decision for each source, the
+filter set, the shared design, and the plan rows (<code>NTI-116</code>..<code>NTI-130</code> in the
+<a href="../../roadmap/native-tools-integration-plan.html">native tools plan</a>).</p>
+<h2 id="1-what-lm-studio-offers-public-docs-and-the-mit-lms-cli-only-nothing-reverse-engineered">1. What LM Studio offers (public docs and the MIT <code>lms</code> CLI only; nothing reverse engineered)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>LM Studio source</th>
+<th>What it is</th>
+<th>NEXUS today</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hugging Face search (Discover, <code>lms get &lt;words&gt;</code>)</td>
+<td>keyword, <code>user/model</code>, pasted URL; GGUF / MLX filter; sort</td>
+<td>Discover (<code>NTI-31</code>)</td>
+<td>done; extended by <code>NTI-116</code></td>
+</tr>
+<tr>
+<td>LM Studio Hub catalog <code>lmstudio.ai/models</code> (staff picks, model.yaml artifacts, presets, plugins)</td>
+<td>LM Studio's own service</td>
+<td>not used</td>
+<td><strong>out</strong>: Hub terms (version 2026-08-23) s2.2 &quot;You can only use the Hub together with our Software&quot; and s2.3 no integration except official interfaces. Its curated account on Hugging Face (<code>lmstudio-community</code>) is reachable as a publisher pick instead (<code>NTI-116</code>)</td>
+</tr>
+<tr>
+<td><code>model.yaml</code> (open standard, MIT, <code>modelyaml/modelyaml</code>)</td>
+<td>model id + Hugging Face sources + metadata + sampling hints</td>
+<td>not read</td>
+<td><strong>build</strong> <code>NTI-117</code>: open a model.yaml file; its Hugging Face sources open in Discover</td>
+</tr>
+<tr>
+<td><code>lms import</code> (sideload a file into <code>publisher/model/</code>)</td>
+<td>local files</td>
+<td>Model Workshop intake only</td>
+<td><strong>build</strong> <code>NTI-128</code></td>
+</tr>
+<tr>
+<td><code>lms get</code> (CLI search + download)</td>
+<td>terminal</td>
+<td>none</td>
+<td><strong>build</strong> <code>NTI-129</code> <code>nexus get</code></td>
+</tr>
+<tr>
+<td>&quot;Use LM Studio's Hugging Face proxy&quot; setting</td>
+<td>LM Studio's server relays Hugging Face</td>
+<td>none</td>
+<td><strong>build our own equivalent</strong> <code>NTI-126</code>: person-set Hugging Face mirror / compatible hub, never LM Studio's server</td>
+</tr>
+<tr>
+<td>Old public catalog <code>lmstudio-ai/model-catalog</code> (Apache-2.0)</td>
+<td>19 entries, last commit 2024-08-01</td>
+<td>none</td>
+<td>skip (stale)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-other-model-sources-probed-live-2026-12-13">2. Other model sources (probed live 2026-12-13)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Public API (no key)</th>
+<th>Integrity data</th>
+<th>Formats</th>
+<th>Terms check</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ModelScope</strong> (<code>modelscope.cn</code>)</td>
+<td>yes: published OpenAPI (<code>/openapi/v1/models?search=</code>), file list <code>/api/v1/models/&lt;o&gt;/&lt;r&gt;/repo/files</code></td>
+<td>SHA-256 per file</td>
+<td>GGUF, safetensors, MLX, ONNX, GPTQ/AWQ</td>
+<td>OpenAPI spec published by the site (Apache-2.0 doc licence)</td>
+<td><strong>build</strong> <code>NTI-119</code></td>
+</tr>
+<tr>
+<td><strong>Docker Hub <code>ai/</code> namespace</strong> (Docker Model Runner)</td>
+<td>yes: <code>hub.docker.com/v2/namespaces/ai/repositories</code>, tags; registry with anonymous token</td>
+<td>OCI digests (SHA-256)</td>
+<td>GGUF layers, safetensors</td>
+<td>public Hub API, anonymous pulls rate-limited</td>
+<td><strong>build</strong> <code>NTI-121</code></td>
+</tr>
+<tr>
+<td><strong>Ollama library</strong></td>
+<td>registry manifests yes (<code>registry.ollama.ai/v2/...</code>, the protocol Ollama's MIT client uses); <strong>no search API</strong></td>
+<td>OCI digests</td>
+<td>GGUF</td>
+<td>ollama.com terms (Aug 2026) s4: no &quot;automated means to access our services without permission&quot; -&gt; no scraping of ollama.com search</td>
+<td><strong>build pull-by-name only</strong> <code>NTI-120</code> (registry, digest-checked); names come from the person, the shelf, or a local Ollama</td>
+</tr>
+<tr>
+<td><strong>Civitai</strong></td>
+<td>yes: documented REST <code>/api/v1/models</code> (query, types, sort, tag, username, nsfw, licence filters)</td>
+<td>SHA-256 (also BLAKE3) per file, pickle and virus scan result</td>
+<td>safetensors checkpoints, LoRA, embeddings (diffusion)</td>
+<td>developer docs invite third-party use; some downloads need the person's API key</td>
+<td><strong>build</strong> <code>NTI-122</code>, mature content always filtered and locked (child-safety lock, D10)</td>
+</tr>
+<tr>
+<td><strong>Kaggle Models</strong></td>
+<td>listing yes (<code>/api/v1/models/list</code>); download needs the person's Kaggle token and licence consent</td>
+<td>archive digests</td>
+<td>various (Gemma, TF, PyTorch, GGUF)</td>
+<td>documented API (Apache-2.0 CLI)</td>
+<td><strong>build</strong> <code>NTI-123</code> (search anonymous, download with the person's token)</td>
+</tr>
+<tr>
+<td><strong>LocalAI gallery</strong> (MIT, <code>gallery/models/index.yaml</code>)</td>
+<td>static file</td>
+<td>SHA-256 per file</td>
+<td>GGUF and others, pointing at Hugging Face</td>
+<td>MIT</td>
+<td><strong>build</strong> <code>NTI-124</code> as a curated collection (pinned copy, reviewed like the shelf)</td>
+</tr>
+<tr>
+<td><strong>GPT4All model list</strong> (MIT)</td>
+<td>static JSON (moved URL)</td>
+<td>MD5 only</td>
+<td>GGUF on Hugging Face</td>
+<td>MIT</td>
+<td><strong>study</strong> inside <code>NTI-124</code>: use only entries whose Hugging Face file has a SHA-256</td>
+</tr>
+<tr>
+<td><strong>OpenRouter models</strong></td>
+<td>yes: <code>openrouter.ai/api/v1/models</code></td>
+<td>n/a (cloud)</td>
+<td>cloud models (open- and closed-weight; <code>hugging_face_id</code> links open weights)</td>
+<td>public API</td>
+<td><strong>build</strong> <code>NTI-125</code>: &quot;Cloud&quot; tab, use through a Connection; open-weight rows link to their local download</td>
+</tr>
+<tr>
+<td><strong>NVIDIA NGC catalog</strong></td>
+<td>search yes</td>
+<td>n/a</td>
+<td>NIM containers, NeMo checkpoints</td>
+<td>NVIDIA terms per model</td>
+<td><strong>study</strong> <code>NTI-130</code>: listing + link out; no container pulls</td>
+</tr>
+<tr>
+<td>Hugging Face-compatible hubs (hf-mirror.com, OpenCSG/CSGHub, self-hosted)</td>
+<td>same API as Hugging Face</td>
+<td>SHA-256 (LFS oid)</td>
+<td>all</td>
+<td>per host</td>
+<td><strong>build</strong> <code>NTI-126</code> (person adds the https base; same checks)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-filters-what-discover-will-offer-lm-studio-has-format-sort-and-a-search-box">3. Filters: what Discover will offer (LM Studio has format, sort, and a search box)</h2>
+<ul>
+<li><strong>Source</strong> chips (Hugging Face, ModelScope, Docker Hub, Ollama, Civitai, Kaggle, curated collections, Cloud), one
+search across the ticked ones, merged and de-duplicated by base model (Hugging Face id when a source names it).</li>
+<li><strong>Format</strong>: GGUF, safetensors, MLX, GPTQ, AWQ, FP8, ONNX, Ollama, <code>.nxm</code>, diffusion checkpoint, LoRA.</li>
+<li><strong>Task / modality</strong>: chat, code, vision, embedding, rerank, speech-to-text, text-to-speech, image generation,
+video; tool use and reasoning (tagged, best effort).</li>
+<li><strong>Size</strong>: parameter range, download size range, quant type (Q2..Q8, IQ, F16/BF16).</li>
+<li><strong>Fits this PC</strong>: fits / tight / any, at a chosen context, using the <code>NTI-97</code> header fit where a header is
+readable.</li>
+<li><strong>Licence</strong>: only licences in the person's accepted-licence pool (LIC plan), commercial use allowed, no gated
+(login) models.</li>
+<li><strong>Publisher</strong> picks and free publisher name; <strong>sort</strong> by downloads, likes, trending, newest, smallest.</li>
+<li><strong>Saved searches</strong> and &quot;new since my last visit&quot;.</li>
+</ul>
+<h2 id="4-shared-design-nti-118">4. Shared design (<code>NTI-118</code>)</h2>
+<ul>
+<li>One <code>ModelSource</code> trait in <code>claude-rust-core</code> (<code>search</code>, <code>detail</code>, <code>variants</code>, <code>files</code> with digests), one module
+per source, each with a <strong>fixed host allow-list</strong> checked right before every request (CWE-918) and bounded,
+normalised answers (CWE-400).</li>
+<li>The download manager (<code>hub_downloads.rs</code>) takes a per-job source: allowed hosts for the file and its redirects,
+and the digest kind (SHA-256 or OCI <code>sha256:</code> digest). No file is kept without a matching digest; sources without
+one are refused (CWE-494).</li>
+<li>Every download still needs the native dialog (source, size, licence, folder) and an audit entry; Offline Mode
+and the catalog-search privacy switch apply to every source.</li>
+<li>Keys for sources that need them (Civitai, Kaggle) live in the vault and are sent only to that source's host.</li>
+</ul>
+<h2 id="5-plan-rows">5. Plan rows</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What</th>
+<th>Order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NTI-116</code></td>
+<td>Discover publisher picks (incl. <code>lmstudio-community</code>) + capability filter</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>NTI-117</code></td>
+<td>Open <code>model.yaml</code> files (open standard)</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>NTI-118</code></td>
+<td>Multi-source core: source trait, per-source hosts + digests in downloads, source chips, merged results</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>NTI-119</code></td>
+<td>ModelScope source</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>NTI-127</code></td>
+<td>Filters beyond LM Studio (section 3)</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>NTI-121</code></td>
+<td>Docker Hub <code>ai/</code> source (OCI)</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>NTI-120</code></td>
+<td>Ollama library pull by name (registry, digests; no search)</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>NTI-122</code></td>
+<td>Civitai source (diffusion; mature content locked off)</td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>NTI-124</code></td>
+<td>Curated collections: LocalAI gallery (+ GPT4All study)</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>NTI-125</code></td>
+<td>Cloud tab: OpenRouter catalog through Connections</td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>NTI-128</code></td>
+<td>Import local model files (sideload) — done 2026-12-13</td>
+<td>11</td>
+</tr>
+<tr>
+<td><code>NTI-129</code></td>
+<td><code>nexus get</code> CLI over every source</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>NTI-126</code></td>
+<td>Hugging Face mirror and compatible hubs</td>
+<td>13</td>
+</tr>
+<tr>
+<td><code>NTI-123</code></td>
+<td>Kaggle Models (person's token)</td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>NTI-130</code></td>
+<td>NGC study (listing + link only)</td>
+<td>15</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gate for each source row: a real search returns results in Discover, and one real small file downloads with its
+digest checked (recorded in HistoryTest), plus hostile-answer unit tests.</p>
+<h2 id="5a-gpt4all-model-list-study-nti-124-2026-12-13">5a. GPT4All model list study (<code>NTI-124</code>, 2026-12-13)</h2>
+<p><code>nomic-ai/gpt4all</code> <code>gpt4all-chat/metadata/models3.json</code> at commit <code>b666d16db5ae</code> (MIT): 32 entries. 20 files are
+served from <code>gpt4all.io</code> and 12 from Hugging Face (<code>resolve/main</code>, unpinned). 28 entries carry only an MD5 sum and 4
+(embedding models) a SHA-256. MD5 is not accepted for integrity (project rule), so <code>gpt4all.io</code> files cannot be
+checked; the 12 Hugging Face files are already reachable through the normal Hugging Face search, which checks the
+Hub's own SHA-256. Decision: no GPT4All collection; the LocalAI gallery (SHA-256 per file) is the curated
+collection.</p>
+<h2 id="5a-kaggle-models-decision-nti-123-2026-12-14">5a. Kaggle Models decision (<code>NTI-123</code>, 2026-12-14)</h2>
+<p>Built as <strong>search and link out</strong>, not download. Anonymous probes (2026-12-14): <code>/api/v1/models/list</code> answers 200
+with <code>{models, nextPageToken, totalResults}</code>; each model lists instances with <code>framework</code> (gguf, pyTorch, keras,
+transformers, ...), <code>slug</code>, <code>licenseName</code> and <code>totalUncompressedBytes</code>. The per-instance files endpoint answers 403
+without a Kaggle token, files come as archives, and no per-file SHA-256 is published, so the project's download rule
+(every non-Hugging Face file needs a source-published SHA-256) cannot be met. Real search run
+<code>HistoryTest/runs/2026-12-14_052247Z_kaggle-nti123_a2cf0aa</code>: &quot;gemma&quot; 20 rows (5 with GGUF), &quot;llama gguf&quot; 20 rows (15 with GGUF), every row has a
+licence. Follow-up row <code>NTI-138</code> (token download if a per-file hash source appears, or by owner decision).</p>
+<h2 id="5b-nvidia-ngc-catalog-study-nti-130-2026-12-14">5b. NVIDIA NGC catalog study (<code>NTI-130</code>, 2026-12-14)</h2>
+<p>Question: should Discover list NGC models in the app, or only link out to the NGC catalog?</p>
+<p>Facts (run <code>HistoryTest/runs/2026-12-14_045852Z_ngc-study-nti130_f709a52</code>, script
+<code>scripts/research/nti130_ngc_census.py</code>):</p>
+<ul>
+<li>The public catalog holds 906 models. Only <strong>3</strong> carry a GGUF label. The rest are NeMo / PyTorch / TAO / Riva /
+TensorFlow checkpoints (largest groups: &quot;Other&quot; 311, PyTorch 168, NeMo 108, PyTorch with NeMo 73, TLT 69, TAO 47).
+NEXUS can load almost none of them directly.</li>
+<li>NVIDIA documents no public search REST API. The NGC Catalog User Guide (<code>docs.nvidia.com/ngc/gpu-cloud/ ngc-catalog-user-guide</code>) describes the web catalog, the NGC CLI and the NGC SDK. The JSON search the web page uses
+answers anonymously, but it is undocumented and has no stability promise.</li>
+<li>Many entries need their governing terms accepted on NGC (once per organisation per entity), and downloads with
+the CLI or API use the person's NGC API key. Public entries can be downloaded by guests from a direct URL.</li>
+</ul>
+<p>Decision: <strong>link out only.</strong> Discover gets no NGC listing and no NGC download path. A &quot;Search on NGC&quot; link opens
+<code>https://catalog.ngc.nvidia.com/search?query=&lt;words&gt;</code> in the person's browser, where NVIDIA shows its own terms.
+No container pulls (unchanged). Reasons: almost nothing there runs in NEXUS without conversion, the search is not a
+documented API, and the terms flow belongs on NVIDIA's site. Revisit if NVIDIA publishes a documented search API
+or the GGUF count grows past a few dozen. Speed / accuracy / usage: no measurable gain from an in-app listing.</p>
+<h2 id="6-sources-read-2026-12-13">6. Sources (read 2026-12-13)</h2>
+<ul>
+<li>LM Studio: <code>lmstudio.ai/docs/cli/local-models/get</code>, <code>lmstudio.ai/llms-full.txt</code>, Hub terms <code>lmstudio.ai/hub-terms</code>,
+app terms <code>lmstudio.ai/terms</code> (both version 2026-08-23), <code>github.com/modelyaml/modelyaml</code> (MIT),
+<code>github.com/lmstudio-ai/model-catalog</code> (Apache-2.0).</li>
+<li>ModelScope OpenAPI <code>www.modelscope.cn/.well-known/openapi.json</code>; Civitai <code>developer.civitai.com/docs/api/public-rest</code>;
+Docker <code>docs.docker.com/ai/model-runner/</code>; Ollama terms <code>ollama.com/terms</code>; OpenRouter <code>openrouter.ai/api/v1/models</code>;
+Kaggle <code>www.kaggle.com/api/v1/models/list</code>; NGC <code>api.ngc.nvidia.com/v2/search/catalog/resources/MODEL</code>;
+LocalAI <code>github.com/mudler/LocalAI</code> <code>gallery/index.yaml</code>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nti-items/13-model-sources.md"><code>docs/research/nti-items/13-model-sources.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/research/nti-items/10-bionic-parity-map.html"><span>Previous</span>NTI item 10: Bionic feature parity map</a><a class="pager-next" href="../../../reference/research/nti-items/readme.html"><span>Next</span>NTI item reviews, one tool at a time</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-lm-studio-offers-public-docs-and-the-mit-lms-cli-only-nothing-reverse-engineered">1. What LM Studio offers (public docs and the MIT lms CLI only; nothing reverse engineered)</a></li><li class="toc-l2"><a href="#2-other-model-sources-probed-live-2026-12-13">2. Other model sources (probed live 2026-12-13)</a></li><li class="toc-l2"><a href="#3-filters-what-discover-will-offer-lm-studio-has-format-sort-and-a-search-box">3. Filters: what Discover will offer (LM Studio has format, sort, and a search box)</a></li><li class="toc-l2"><a href="#4-shared-design-nti-118">4. Shared design (NTI-118)</a></li><li class="toc-l2"><a href="#5-plan-rows">5. Plan rows</a></li><li class="toc-l2"><a href="#5a-gpt4all-model-list-study-nti-124-2026-12-13">5a. GPT4All model list study (NTI-124, 2026-12-13)</a></li><li class="toc-l2"><a href="#5a-kaggle-models-decision-nti-123-2026-12-14">5a. Kaggle Models decision (NTI-123, 2026-12-14)</a></li><li class="toc-l2"><a href="#5b-nvidia-ngc-catalog-study-nti-130-2026-12-14">5b. NVIDIA NGC catalog study (NTI-130, 2026-12-14)</a></li><li class="toc-l2"><a href="#6-sources-read-2026-12-13">6. Sources (read 2026-12-13)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../benchmarks/index.html">Benchmarks</a><a href="../../../test-history/index.html">TestHistory archive</a><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

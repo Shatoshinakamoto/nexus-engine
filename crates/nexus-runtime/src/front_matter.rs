@@ -330,6 +330,114 @@ fn norm(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// NTI-113: strips common academic/professional honorifics before grounding an author name.
+pub fn strip_honorific(name: &str) -> String {
+    let mut s = name.trim();
+    loop {
+        let lower = s.to_ascii_lowercase();
+        let prefix = [
+            "dipl.-ing.", "dipl.-ing", "prof.", "prof", "arch.", "arch", "dr.", "dr", "mr.",
+            "mr", "mrs.", "mrs", "ms.", "ms", "mx.", "mx", "ing.", "ing",
+        ]
+        .iter()
+        .find(|p| {
+            lower.starts_with(*p)
+                && s[p.len()..].chars().next().is_some_and(|c| c.is_whitespace())
+        });
+        if let Some(p) = prefix {
+            s = s[p.len()..].trim_start();
+        } else {
+            break;
+        }
+    }
+    s.trim().to_string()
+}
+
+/// NTI-113: keeps companies, agencies, and organisations out of author names.
+pub fn looks_like_company(name: &str, org: Option<&str>) -> bool {
+    let n = norm(name);
+    if n.is_empty() {
+        return true;
+    }
+    if org.is_some_and(|o| !o.is_empty() && norm(o) == n) {
+        return true;
+    }
+    let company_tokens = [
+        "inc",
+        "ltd",
+        "llc",
+        "gmbh",
+        "corp",
+        "corporation",
+        "company",
+        "university",
+        "college",
+        "institute",
+        "foundation",
+        "agency",
+        "department",
+        "ministry",
+        "press",
+        "labs",
+        "technologies",
+        "group",
+        "associates",
+    ];
+    n.split(|c: char| !c.is_alphanumeric())
+        .any(|w| company_tokens.contains(&w))
+}
+
+/// NTI-113: extracts signers from signature and contact lines when the model missed them.
+pub fn signature_and_contact_authors(markdown: &str, org: Option<&str>) -> Vec<String> {
+    let mut out = Vec::new();
+    let lines: Vec<&str> = markdown.lines().collect();
+    let mut push_candidate = |raw: &str| {
+        for part in raw.split([',', ';', '|']) {
+            let clean = strip_honorific(
+                part.trim()
+                    .trim_matches(|c: char| matches!(c, '*' | '_' | '"' | '\'')),
+            );
+            let wc = clean.split_whitespace().count();
+            if (2..=4).contains(&wc)
+                && clean
+                    .split_whitespace()
+                    .all(|w| w.chars().next().is_some_and(|c| c.is_uppercase()))
+                && !looks_like_company(&clean, org)
+                && !out.contains(&clean)
+            {
+                out.push(clean);
+            }
+        }
+    };
+    for (i, line) in lines.iter().enumerate() {
+        let t = line.trim();
+        let lower = t.to_ascii_lowercase();
+        for prefix in [
+            "media contact:",
+            "press contact:",
+            "contact:",
+            "signed:",
+            "prepared by:",
+            "author:",
+            "authors:",
+            "from:",
+        ] {
+            if lower.starts_with(prefix) {
+                push_candidate(&t[prefix.len()..]);
+            }
+        }
+        if matches!(
+            lower.trim_end_matches(','),
+            "sincerely" | "regards" | "best regards" | "yours sincerely" | "kind regards"
+        ) {
+            if let Some(next) = lines.get(i + 1) {
+                push_candidate(next);
+            }
+        }
+    }
+    out
+}
+
 /// Keeps only values the document supports; the others are moved to `dropped`.
 pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     let body = norm(markdown);
@@ -346,10 +454,23 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
         fm.dropped.push("organization".into());
     }
     let before = fm.authors.len();
-    fm.authors.retain(|a| says(a));
-    if fm.authors.len() < before {
+    let org_ref = fm.organization.clone();
+    let mut kept = Vec::new();
+    for raw in fm.authors.drain(..) {
+        let clean = strip_honorific(&raw);
+        if !looks_like_company(&clean, org_ref.as_deref()) && (says(&clean) || says(&raw)) {
+            if !kept.contains(&clean) {
+                kept.push(clean);
+            }
+        }
+    }
+    if kept.len() < before {
         fm.dropped.push("authors".into());
     }
+    if kept.is_empty() {
+        kept = signature_and_contact_authors(markdown, org_ref.as_deref());
+    }
+    fm.authors = kept;
     if let Some(d) = &fm.date {
         if !dates_in(markdown).contains(d) {
             fm.date = None;
@@ -597,5 +718,33 @@ mod tests {
         }
         assert!(valid_model("qwen2.5-1.5b-instruct-q4_k_m"));
         assert!(!valid_model("a b") && !valid_model("") && !valid_model("x\"y"));
+    }
+
+    #[test]
+    fn nti113_authors_strip_honorifics_keep_companies_out_and_read_signers() {
+        let doc = "# Press Release\nAcme Labs Corp. announces widget.\n\nSincerely,\nDr. Jane Doe\nMedia Contact: Prof. Alan Turing\n";
+        let fm = FrontMatter {
+            authors: vec![
+                "Dr. Jane Doe".into(),
+                "Acme Labs Corp.".into(),
+                "Arch. Ghost Author".into(),
+            ],
+            organization: Some("Acme Labs Corp.".into()),
+            ..Default::default()
+        };
+        let grounded = ground(fm, doc);
+        assert_eq!(grounded.authors, vec!["Jane Doe".to_string()]);
+        assert!(grounded.dropped.contains(&"authors".to_string()));
+
+        // Fallback to signature & contact lines when model returned no authors:
+        let empty = FrontMatter {
+            organization: Some("Acme Labs Corp.".into()),
+            ..Default::default()
+        };
+        let from_signers = ground(empty, doc);
+        assert_eq!(
+            from_signers.authors,
+            vec!["Jane Doe".to_string(), "Alan Turing".to_string()]
+        );
     }
 }

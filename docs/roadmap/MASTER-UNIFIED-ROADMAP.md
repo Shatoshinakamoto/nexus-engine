@@ -558,6 +558,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [NT-12 research: secure aggregation for network training (measured, 2026-12-06)](../research/nt12-secure-aggregation.md)
 - [NT-12 research: verifiable training by replay (measured, 2026-12-07)](../research/nt12-verifiable-training.md)
 - [NT-12 research: network-training adapters for vision and audio models (measured, 2026-12-07)](../research/nt12-vision-audio-adapters.md)
+- [MDC-17 research: data-centre accelerators (TPU, Inferentia/Trainium, Gaudi) and very large RAM / CXL memory tiers (2026-12-11)](MDC-17-DATACENTER-ACCELERATORS-RESEARCH.md)
 
 ## Universal NXM roadmap (this roadmap's backbone)
 
@@ -754,6 +755,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Real measurement scripts (2026-12-07)](../commands/real-measurement-scripts.md)
 - [tensor_dedup example tool (RTM-12)](../commands/tensor-dedup.md)
 - [Universal NXM parity map status (generated)](./universal-nxm/07-parity-status.md)
+- [MDC-18 decision card: the hardware gaps that block verification, with cost/rental paths (2026-12-11)](MDC-18-HARDWARE-GAPS.md)
 - **Commands (EMB / Mirage / Sitelearn / E2E)**: [`nexus-embodb`](../commands/nexus-embodb.md), [`nexus-mirage`](../commands/nexus-mirage.md), [`nexus-sitelearn`](../commands/nexus-sitelearn.md), [`p2p-desktop-gateway-e2e`](../commands/p2p-desktop-gateway-e2e.md)
 - **Configurations**: [`embodb.json`](../configuration/embodb-json.md), [`sitelearn.json`](../configuration/sitelearn-json.md)
 - **Features**: [`branding`](../features/branding.md), [`c2pa-content-credentials`](../features/c2pa-content-credentials.md), [`document-embedding`](../features/document-embedding.md), [`draft-model-speculation`](../features/draft-model-speculation.md), [`federation`](../features/federation.md), [`fourth-mode-domain-xiv-quality-layer`](../features/fourth-mode-domain-xiv-quality-layer.md), [`fourth-mode-ring-ipc`](../features/fourth-mode-ring-ipc.md), [`fourth-mode-xi-deep`](../features/fourth-mode-xi-deep.md), [`mirage-vision`](../features/mirage-vision.md), [`native-clip-vision`](../features/native-clip-vision.md), [`native-image-editing-and-adapters`](../features/native-image-editing-and-adapters.md), [`native-ocr`](../features/native-ocr.md), [`native-prequant-safetensors`](../features/native-prequant-safetensors.md), [`native-video-generation`](../features/native-video-generation.md), [`realtime-voice`](../features/realtime-voice.md), [`site-learning`](../features/site-learning.md), [`tool-share-connector`](../features/tool-share-connector.md), [`video-input`](../features/video-input.md)
@@ -773,3 +775,26 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - Research pages are linked as research: a claim becomes "shipped" only when the parity map row and
   the ledger say so, with the code path named.
 
+
+## Universal Expansions, Decepticon, NFL & Hardware Research (2026-12-17)
+
+- [Decepticon Security Pentesting Integration Plan (`DCP-1`..`DCP-6`)](DECEPTICON-INTEGRATION-PLAN.md)
+- [Universal Ecosystem & GUI Expansion Plan (`UEG-1`..`UEG-12`, `GUI-EXP-1`..`GUI-EXP-10`)](UNIVERSAL-ECOSYSTEM-AND-GUI-EXPANSION-PLAN.md)
+- [Universal 10K Expansion Matrix (`UEG-10K-00001`..`10200`)](UNIVERSAL-10K-EXPANSION-MATRIX.md)
+- [Universal 100K Expansion Index (`UEG-100K-000001`..`102000`)](UNIVERSAL-100K-EXPANSION-INDEX.md): [D01](universal-100k/D01.md), [D02](universal-100k/D02.md), [D03](universal-100k/D03.md), [D04](universal-100k/D04.md), [D05](universal-100k/D05.md), [D06](universal-100k/D06.md), [D07](universal-100k/D07.md), [D08](universal-100k/D08.md), [D09](universal-100k/D09.md), [D10](universal-100k/D10.md), [D11](universal-100k/D11.md), [D12](universal-100k/D12.md)
+- [Universal 500K Expansion Index (`UEG-500K-000001`..`510000`)](UNIVERSAL-500K-EXPANSION-INDEX.md)
+- [Universal Wave-2 500K Ecosystem Interop & Decentralized Failsafe Index (`UEG2-500K-000001`..`510000`)](UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md)
+- [Universal Wave-3 500K Polyglot P2P, LAN Mesh & TandemForge Dreaming/Autopilot Index (`UEG3-500K-000001`..`510000`)](UNIVERSAL-500K-WAVE3-POLYGLOT-TANDEM-INDEX.md)
+- [Bandwidth-Over-Capacity Physics & 10-Wave Architecture Plan (`BW10-ENG-0001`..`5000`)](BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md)
+- [Round-2 Deep Optimization 10-Wave Plan (`R2BW-ENG-0001`..`5000`)](BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md)
+- [Dense-to-MoE & 3-Tier Colibri/Engram Model Conversion Plan (`26oVpZpUFmg`)](MOE-ENGRAM-MODEL-CONVERSION-PLAN.md)
+- [Universal Roadmap Source-Code Traceability (`D01..D12`)](UNIVERSAL-SOURCE-TRACEABILITY.md)
+- [Research: Data-Centre Accelerators and CXL (`MDC-17`)](../research/mdc17-accelerators-and-cxl.md)
+- [Research: Test Hardware Gaps & Short-Rental Decision Card (`MDC-18`)](../research/mdc18-hardware-gaps.md)
+- [Engine Protocol v1 Specification (`ALR-1`)](../specs/engine-protocol-v1.md)
+- [Alternative Engines Contributor Guide (`ALR-12`)](../guides/alternative-engines-guide.md)
+- [Building from Existing Models](../features/building-from-existing-models.md)
+- [Code Learning](../features/code-learning.md)
+- [Kali Pentest Bundle Plan](KALI-PENTEST-BUNDLE-PLAN.md)
+- [Implementation & Verification Status — 2026-12-18](../STATUS-2026-12-18.md)
+- [RustyFiles MCP, Loop Engineering, Crypto Network & P2P Sync Plan (`RLC-*`)](RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md)

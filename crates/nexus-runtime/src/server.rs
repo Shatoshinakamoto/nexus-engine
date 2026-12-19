@@ -1384,6 +1384,7 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/convert/",
     // SECURITY: the growth certificate lists mounted cell ids (CWE-200).
     "/v1/nexus/growth/certificate",
+    "/v1/nexus/self-train/",
     // SECURITY: the cell manifest of a carved model lists its cell digests and licences (CWE-200).
     "/v1/nexus/models/manifest",
     // SECURITY: spans, metrics and receipt-key stats describe this runtime's traffic (CWE-200).
@@ -1479,6 +1480,12 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/catdb/",
     // SECURITY: NXDB config registers store folders and switches chat context on (NXDB-39, CWE-306).
     "/v1/nexus/nxdb/",
+    // SECURITY: UACL Master Gateway opt-in, JARVIS turns, privacy broker drafts, and OpenBot staff
+    // change persisted consent/assistant/workstation state (CWE-306).
+    "/v1/nexus/uacl/",
+    "/v1/nexus/jarvis/",
+    "/v1/nexus/privacy/",
+    "/v1/nexus/staff/",
     // SECURITY: embodied database config and tool calls change plans, skills and app maps (EMB-13, CWE-306).
     "/v1/nexus/embodb/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
@@ -1535,6 +1542,7 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/chimera/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
+    "/v1/nexus/self-train/",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
     // SECURITY: joining a model to network training changes what this machine receives and shares (CWE-306, NT-08).
@@ -2616,6 +2624,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/tasks", get(desktop_task_routes::handle_tasks_list))
         .route("/v1/nexus/tasks/slice-run", post(desktop_task_routes::handle_task_slice_run))
         .route("/v1/nexus/tasks/slice-fuse", post(desktop_task_routes::handle_task_slice_fuse))
+        .route("/v1/nexus/tasks/slice-merge", post(desktop_task_routes::handle_task_slice_fuse))
         .route("/v1/nexus/tasks/gpu-check", post(desktop_task_routes::handle_task_gpu_check))
         .route("/v1/nexus/gpu/adapters", get(desktop_task_routes::handle_gpu_adapters))
         // MDC-6: read-only device inventory (no device created, no kernel run).
@@ -2825,6 +2834,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/nxdb/list", get(crate::nxdb_routes::handle_list))
         .route("/v1/nexus/nxdb/context", post(crate::nxdb_routes::handle_context))
+        .route("/v1/nexus/nxdb/lessons/op", post(crate::nxdb_routes::handle_lessons_op))
+        .route("/v1/nexus/nxdb/notebook/op", post(crate::nxdb_routes::handle_notebook_op))
         .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
         // DBA-11: opt-in read-only public category snapshots (never under /v1/nexus/catdb/* management guard; denies by default).
         .route("/v1/nexus/public/catdb/:db/manifest", get(crate::catdb_snapshot_routes::handle_public_manifest))
@@ -2916,6 +2927,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
         .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
         .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
+        // MBT-6: canonical /v1/nexus/self-train/* aliases for /v1/nexus/growth/* (old routes kept).
+        .route("/v1/nexus/self-train/consolidate", post(crate::xiv_growth::handle_consolidate))
+        .route("/v1/nexus/self-train/schedules", get(crate::xiv_growth::handle_schedules))
+        .route("/v1/nexus/self-train/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
+        .route("/v1/nexus/self-train/respond", post(crate::xiv_growth::handle_respond))
+        .route("/v1/nexus/self-train/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
         .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
         .merge(
             Router::new()
@@ -2945,6 +2962,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/state/registers", post(crate::xiv_routes3::handle_registers))
         .route("/v1/nexus/slices/resize-inflight", post(crate::xiv_routes4::handle_resize_inflight))
         .route("/v1/nexus/growth/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
+        .route("/v1/nexus/self-train/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
         .route("/v1/nexus/contracts/grammar", post(crate::xiv_routes4::handle_grammar))
         .route("/v1/nexus/convert/export-legacy", post(crate::xiv_models::handle_export_legacy))
         // Grid endpoints 3 and 39 (2026-12-12): DRAM pinning of Micro-Cell clusters; attention -> O(1) SSM distillation.
@@ -2958,6 +2976,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/apoptosis", post(crate::xiv_growth::handle_apoptosis))
         .route("/v1/nexus/growth/bisect", post(crate::xiv_growth::handle_bisect))
         .route("/v1/nexus/growth/certificate", get(crate::xiv_growth::handle_certificate))
+        .route("/v1/nexus/self-train/mitosis", post(crate::xiv_growth::handle_mitosis))
+        .route("/v1/nexus/self-train/apoptosis", post(crate::xiv_growth::handle_apoptosis))
+        .route("/v1/nexus/self-train/bisect", post(crate::xiv_growth::handle_bisect))
+        .route("/v1/nexus/self-train/certificate", get(crate::xiv_growth::handle_certificate))
         // CAP-534 / CAP-535 / CAP-536.
         .route("/v1/nexus/harvest/teacher", post(crate::xiv_growth::handle_harvest))
         .route("/v1/nexus/convert/stream", post(crate::xiv_models::handle_convert_stream))
@@ -3005,6 +3027,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::xiv_growth::handle_unlearn),
         )
         .route(
+            "/v1/nexus/self-train/unlearn",
+            post(crate::xiv_growth::handle_unlearn),
+        )
+        .route(
             "/v1/nexus/grow/determined-size",
             post(handle_v1_nexus_grow_determined_size),
         )
@@ -3036,6 +3062,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
         .route(
             "/v1/nexus/growth/limits",
+            get(handle_v1_nexus_growth_limits_get).post(handle_v1_nexus_growth_limits_post),
+        )
+        .route(
+            "/v1/nexus/self-train/limits",
             get(handle_v1_nexus_growth_limits_get).post(handle_v1_nexus_growth_limits_post),
         )
         .route(
@@ -3135,6 +3165,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_v1_nexus_auto_configure),
         )
         .route(
+            "/v1/nexus/auto-plan",
+            post(handle_v1_nexus_auto_plan),
+        )
+        .route(
             "/v1/nexus/tune-for-device",
             post(handle_v1_nexus_tune_for_device),
         )
@@ -3196,6 +3230,34 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/isolation",
             get(crate::unx_routes::handle_v1_nexus_isolation),
+        )
+        // Full-stack ecosystem routes: UACL Master Gateway opt-in, decentralized public diagnostics,
+        // JARVIS/OpenSky turns, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
+        .route(
+            "/v1/nexus/uacl/policy",
+            get(crate::fullstack_ecosystem_routes::handle_uacl_policy_get)
+                .post(crate::fullstack_ecosystem_routes::handle_uacl_policy_post),
+        )
+        .route(
+            "/v1/nexus/diagnostics/decentralized",
+            get(crate::fullstack_ecosystem_routes::handle_decentralized_diagnostics_get),
+        )
+        .route(
+            "/v1/nexus/jarvis/turn",
+            post(crate::fullstack_ecosystem_routes::handle_jarvis_turn_post),
+        )
+        .route(
+            "/v1/nexus/physics/bandwidth-fit",
+            get(crate::fullstack_ecosystem_routes::handle_physics_bandwidth_fit_get),
+        )
+        .route(
+            "/v1/nexus/privacy/broker-draft",
+            post(crate::fullstack_ecosystem_routes::handle_privacy_broker_draft_post),
+        )
+        .route(
+            "/v1/nexus/staff/bots",
+            get(crate::fullstack_ecosystem_routes::handle_staff_bots_get)
+                .post(crate::fullstack_ecosystem_routes::handle_staff_bots_post),
         )
         // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
@@ -11959,6 +12021,95 @@ struct AutoConfigureRequest {
     apply: Option<bool>,
 }
 
+#[derive(Debug, Deserialize)]
+struct AutoPlanRequest {
+    quality: f64,
+    speed: f64,
+    memory: f64,
+    #[serde(default)]
+    apply: Option<bool>,
+}
+
+/// RTM-16 desktop Auto switch: returns reasoned runtime settings from measured machine facts and the three
+/// user knobs (quality/speed/memory, each 0..1). When `apply` is true, the allow-listed settings that map
+/// onto the persisted runtime config are applied (threads; speculative_decoding for prompt-lookup) and the
+/// state is persisted. Settings that have no runtime-config field (e.g. residency budget, exact-kernel pick)
+/// are reported with their reason and `env_line` so the user/launcher can set them; nothing is guessed.
+///
+/// # Security
+/// - NIST SP 800-53 SI-10 / CWE-20: knobs are finite 0..1 (validated by `auto_plan::plan`); apply touches only
+///   named runtime-config fields, never arbitrary env or shell (CWE-78, CWE-915).
+/// - NIST AC-3: mutation happens only when `apply` is explicitly true.
+/// - Read-only hardware facts only; no model files read, no GPU work (owner rule 2026-12-01).
+async fn handle_v1_nexus_auto_plan(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<AutoPlanRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let knobs = crate::fit_recommend::Knobs {
+        quality: req.quality,
+        speed: req.speed,
+        memory: req.memory,
+    };
+    let bw = state.hardware.mem_bandwidth.clone().or_else(|| {
+        crate::mem_bandwidth::env_enabled().then(|| crate::mem_bandwidth::cached().clone())
+    });
+    let (physical_cores, logical_cpus) = state
+        .hardware
+        .cpu_topology
+        .as_ref()
+        .map(|t| (t.physical_cores.max(1), t.logical_cpus.max(1)))
+        .unwrap_or((state.hardware.cpu_logical_cores.max(1), state.hardware.cpu_logical_cores.max(1)));
+    let facts = crate::auto_plan::AutoFacts {
+        physical_cores,
+        logical_cpus,
+        knee_threads: bw.as_ref().filter(|b| b.peak_mb_s > 0).map(|b| b.knee_threads),
+        peak_mb_s: bw.as_ref().filter(|b| b.peak_mb_s > 0).map(|b| b.peak_mb_s),
+        ram_total_bytes: state.hardware.total_ram_bytes,
+        kernel_pick: None, // not timed here; the reason tells the user to use `nexus-fit --kernel-pick`
+        eta: None,         // no measured fit cards in this request; drafting stays off until known to pay
+    };
+    let settings = crate::auto_plan::plan(&facts, knobs)
+        .map_err(|e| RuntimeError::InvalidInput(format!("auto plan: {e}")))?;
+    let env_lines = crate::auto_plan::env_lines(&settings);
+    let apply = req.apply.unwrap_or(false);
+    let mut applied_fields: Vec<&str> = Vec::new();
+    if apply {
+        let mut cfg = state.runtime_config.write().await;
+        for s in &settings {
+            match (s.name.as_str(), s.value.as_deref()) {
+                ("NEXUS_MATVEC_THREADS", Some(v)) => {
+                    if let Ok(n) = v.parse::<usize>() {
+                        if (1..=512).contains(&n) { cfg.threads = n; applied_fields.push("threads"); }
+                    }
+                }
+                ("NEXUS_SPECULATIVE", Some("prompt-lookup")) => {
+                    cfg.speculative_decoding = true;
+                    applied_fields.push("speculative_decoding");
+                }
+                ("NEXUS_SPECULATIVE", None) => {
+                    cfg.speculative_decoding = false;
+                    applied_fields.push("speculative_decoding");
+                }
+                _ => {} // reported only; no safe runtime-config mapping
+            }
+        }
+        drop(cfg);
+    }
+    let persisted = if apply { state.persist_fourth_mode_state().await?.is_some() } else { false };
+    let current = state.runtime_config.read().await.clone();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "applied": apply,
+        "persisted": persisted,
+        "facts": facts,
+        "knobs": knobs,
+        "settings": settings,
+        "applied_fields": applied_fields,
+        "env_lines": env_lines,
+        "runtime_config": current,
+    })))
+}
+
 async fn handle_v1_nexus_auto_configure(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<AutoConfigureRequest>,
@@ -13609,6 +13760,72 @@ mod tests {
                 .unwrap_or(0)
                 > 0
         );
+
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_auto_plan_returns_reasons_and_applies_safe_fields() {
+        // SECURITY: the Auto switch must explain every choice and apply only named config fields on explicit
+        // request (RTM-16, NIST SI-10/CWE-20 knobs, NIST AC-3 apply gate, CWE-78 no shell/env execution).
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_runtime_autoplan_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&base_dir).unwrap();
+        let snap_path = base_dir.join("runtime-autoplan-state.json");
+        let state = Arc::new(RuntimeAppState::with_persistence(
+            &base_dir,
+            Some(4096),
+            Some(snap_path.clone()),
+        ));
+
+        // Preview (apply=false): returns settings with reasons; must NOT mutate config.
+        let before = state.runtime_config.read().await.clone();
+        let Json(preview) = handle_v1_nexus_auto_plan(
+            State(Arc::clone(&state)),
+            Json(AutoPlanRequest { quality: 0.6, speed: 0.8, memory: 0.2, apply: Some(false) }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(preview["ok"], serde_json::json!(true));
+        assert_eq!(preview["applied"], serde_json::json!(false));
+        let settings = preview["settings"].as_array().expect("settings array");
+        assert!(settings.iter().any(|s| s["name"] == "NEXUS_MATVEC_THREADS"));
+        assert!(settings.iter().all(|s| s["reason"].as_str().map(|r| !r.is_empty()).unwrap_or(false)));
+        assert!(preview["env_lines"].as_str().unwrap_or("").contains("NEXUS_MATVEC_THREADS"));
+        let after_preview = state.runtime_config.read().await.clone();
+        assert_eq!(before.threads, after_preview.threads);
+        assert_eq!(before.speculative_decoding, after_preview.speculative_decoding);
+
+        // Apply with a fast speed so NEXUS_MATVEC_THREADS gets a concrete value
+        // (speed >= 0.5 selects physical cores); the apply gate must then
+        // reach cfg.threads. RTM-16.
+        let Json(applied) = handle_v1_nexus_auto_plan(
+            State(Arc::clone(&state)),
+            Json(AutoPlanRequest { quality: 0.6, speed: 0.8, memory: 0.2, apply: Some(true) }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(applied["ok"], serde_json::json!(true));
+        assert_eq!(applied["applied"], serde_json::json!(true));
+        let applied_fields = applied["applied_fields"].as_array().expect("applied_fields");
+        assert!(applied_fields.iter().any(|v| v == "threads"));
+        let cfg = state.runtime_config.read().await.clone();
+        assert!((1..=512).contains(&cfg.threads));
+
+        // Out-of-range knob refused (CWE-20).
+        let bad = handle_v1_nexus_auto_plan(
+            State(Arc::clone(&state)),
+            Json(AutoPlanRequest { quality: 2.0, speed: 0.5, memory: 0.5, apply: Some(false) }),
+        )
+        .await;
+        assert!(bad.is_err());
 
         let _ = fs::remove_dir_all(&base_dir);
     }

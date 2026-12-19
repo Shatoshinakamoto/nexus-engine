@@ -627,7 +627,7 @@ async fn xiv_engine_canary_every_endpoint() {
         let plain = call(base, m, p, &body_for(m), &[]).await;
         let r = call(base, m, p, &body_for(m), &[("x-nexus-canary", "1")]).await;
         let v = h(&r, "x-nexus-canary").unwrap_or("");
-        let ok = (v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some());
+        let ok = v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some();
         if !ok {
             bad.push(format!("pass {idx} {m} {p}: {} vs {} {v}", r.status, plain.status));
         }

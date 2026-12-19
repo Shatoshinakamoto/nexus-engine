@@ -839,6 +839,19 @@ export function createMockBridge(): Bridge {
       case "nxdbConfigSet":
       case "nxdbContext":
         return { ok: false, error: "NXDB stores are read by the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
+      case "uaclPolicyGet":
+        return ok({ granted_scopes: [], fine_grained: {}, warnings: [], available_scopes: [] });
+      case "decentralizedDiagnosticsGet":
+        return { ok: false, error: "Decentralized diagnostics opt-in is off in browser preview.", status: 404, code: "E_UPSTREAM" };
+      case "bandwidthFitGet":
+        return ok({ measured_local_ram_gb_s: 0, hot_gb: 3.5, warm_gb: 4.5, cold_gb: 0.05, batch_users: 1, predicted_single_stream_tok_per_sec: 0, predicted_northpole_batched_tok_per_sec: 0 });
+      case "staffBotsList":
+        return ok({ bots: {} });
+      case "uaclPolicySet":
+      case "jarvisTurn":
+      case "privacyBrokerDraft":
+      case "staffBotAction":
+        return { ok: false, error: "Ecosystem actions run in the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "embodbConfigSet":
         return { ok: false, error: "Embodied memory runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "sitesList":
@@ -1232,6 +1245,28 @@ export function createMockBridge(): Bridge {
           runtime_config: rt.runtimeConfig.runtime_config,
           matrix: rt.runtimeConfig.auto_matrix,
         });
+      }
+      case "autoPlan":
+      case "autoPlanApply": {
+        const quality = Math.max(0, Math.min(1, Number(b.quality ?? 0.5)));
+        const speed = Math.max(0, Math.min(1, Number(b.speed ?? 0.5)));
+        const memory = Math.max(0, Math.min(1, Number(b.memory ?? 0.5)));
+        const apply = action === "autoPlanApply";
+        const threads = speed >= 0.5 ? 8 : 4;
+        const settings = [
+          { name: "NEXUS_MATVEC_THREADS", value: String(threads), reason: speed >= 0.5 ? "speed first: use physical cores" : "calmer: use the measured bandwidth knee" },
+          { name: "NEXUS_EXACT_TRANSPOSED_HSUM", value: null, reason: "kernel not timed in preview: engine default (1)" },
+          { name: "NEXUS_SPECULATIVE", value: null, reason: "decode efficiency not measured (give measured fit cards): drafting off until it is known to pay" },
+          { name: "NEXUS_RESIDENCY_BUDGET_MB", value: memory >= 0.5 ? "24576" : null, reason: memory >= 0.5 ? "share 60% of RAM; idle models unload first" : "memory below 0.5: no shared budget" },
+        ];
+        const applied_fields: string[] = [];
+        if (apply) {
+          rt.runtimeConfig.runtime_config.threads = threads;
+          rt.runtimeConfig.runtime_config.speculative_decoding = false;
+          applied_fields.push("threads", "speculative_decoding");
+        }
+        const env_lines = settings.map((s) => s.value ? `# ${s.reason}\n${s.name}=${s.value}` : `# ${s.name} left at default: ${s.reason}`).join("\n") + "\n";
+        return ok({ ok: true, applied: apply, persisted: apply, knobs: { quality, speed, memory }, settings, applied_fields, env_lines, runtime_config: rt.runtimeConfig.runtime_config, facts: { physical_cores: 8, logical_cpus: 16, knee_threads: 4, peak_mb_s: 45000, ram_total_bytes: 64 * 1024 * 1024 * 1024, kernel_pick: null, eta: null } });
       }
       case "modelsConvert": {
         const outName = String(b.output_name ?? "converted-model").replace(/[^A-Za-z0-9._-]/g, "-");

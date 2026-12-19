@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "28c0ba65e50accbc9802935b6879ed97f182a9a53db3e830653ebbf736d80fda",
+   "size": 1746
+  },
+  "command.txt": {
+   "sha256": "69b75754c8c9d2547906a4b3113d62cb24a0cd63d03b73e58c666ed285ab905b",
+   "size": 207
+  },
+  "environment.md": {
+   "sha256": "862f41deaecbabe975ad93629608d109d736b3f7fef43c80d81e74b2ff830d12",
+   "size": 166
+  },
+  "logs/output.log": {
+   "sha256": "ea3257fb91c338bbf5a5142b5574023a9608ce5e91758f77d296513910201ee2",
+   "size": 3490
+  },
+  "results/summary.txt": {
+   "sha256": "642bcbec6c0aaacc34a554ecd06afe480ed2326be4a165d4dec496c408c9c81b",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "422a3b18be8893e2368ee787ef56f0e323cce894eb5df2c1f8021350a6832edd",
+  "run_id": "2026-12-16_004415Z_cpp-distributed_52a2fe4"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2d7e1bd83bb710c1caa2606fdd38295a06af7d98",
+  "count_unit": "tests",
+  "date_utc": "2026-12-16T09:26:37Z",
+  "dirty": true,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-16_092637Z_runtime_2d7e1bd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-50 auto switch",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-50 auto-plan returns reasons and applies safe fields",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

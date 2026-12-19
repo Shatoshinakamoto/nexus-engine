@@ -25,17 +25,29 @@ pub struct ProxySavepointHost {
 
 impl ProxySavepointHost {
     /// `db` is the SQLite-NX engine when `NEXUS_SQLITE_NX=1`, `store` the proxy store.
-    pub fn new(db: Option<Arc<nexus_store::sqlite_nx::SqliteNx>>, store: Arc<nexus_store::NexusStore>) -> Self {
+    pub fn new(
+        db: Option<Arc<nexus_store::sqlite_nx::SqliteNx>>,
+        store: Arc<nexus_store::NexusStore>,
+    ) -> Self {
         Self { db, store }
     }
 
     fn digest_now(&self) -> Result<String, String> {
         let mut h = Sha256::new();
         if let Some(db) = &self.db {
-            h.update(db.savepoint_digest().map_err(|_| "database digest failed")?.as_bytes());
+            h.update(
+                db.savepoint_digest()
+                    .map_err(|_| "database digest failed")?
+                    .as_bytes(),
+            );
         }
         h.update(b"|");
-        h.update(self.store.savepoint_digest().map_err(|_| "store digest failed")?.as_bytes());
+        h.update(
+            self.store
+                .savepoint_digest()
+                .map_err(|_| "store digest failed")?
+                .as_bytes(),
+        );
         h.update(b"|");
         h.update(crate::routes::mcp_nx_grid::grid_digest().as_bytes());
         Ok(hex::encode(h.finalize()))
@@ -53,10 +65,16 @@ impl SavepointHost for ProxySavepointHost {
     fn snapshot(&self) -> BoxFut<'_, Result<(Snapshot, String), String>> {
         Box::pin(async move {
             let db = match &self.db {
-                Some(d) => Some(d.savepoint_capture().map_err(|_| "database capture failed")?),
+                Some(d) => Some(
+                    d.savepoint_capture()
+                        .map_err(|_| "database capture failed")?,
+                ),
                 None => None,
             };
-            let store = self.store.savepoint_capture().map_err(|_| "store capture failed")?;
+            let store = self
+                .store
+                .savepoint_capture()
+                .map_err(|_| "store capture failed")?;
             let mut h = Sha256::new();
             if let Some(i) = &db {
                 h.update(i.digest().as_bytes());
@@ -66,17 +84,25 @@ impl SavepointHost for ProxySavepointHost {
             let grid = crate::routes::mcp_nx_grid::grid_capture();
             h.update(b"|");
             h.update(crate::routes::mcp_nx_grid::grid_digest_of(&grid).as_bytes());
-            Ok((Box::new(ProxySnap { db, store, grid }) as Snapshot, hex::encode(h.finalize())))
+            Ok((
+                Box::new(ProxySnap { db, store, grid }) as Snapshot,
+                hex::encode(h.finalize()),
+            ))
         })
     }
 
     fn restore(&self, snap: Snapshot) -> BoxFut<'_, Result<(), String>> {
         Box::pin(async move {
-            let s = *snap.downcast::<ProxySnap>().map_err(|_| "foreign snapshot")?;
+            let s = *snap
+                .downcast::<ProxySnap>()
+                .map_err(|_| "foreign snapshot")?;
             if let (Some(d), Some(i)) = (&self.db, &s.db) {
-                d.savepoint_restore(i).map_err(|_| "database restore failed")?;
+                d.savepoint_restore(i)
+                    .map_err(|_| "database restore failed")?;
             }
-            self.store.savepoint_restore(&s.store).map_err(|_| "store restore failed")?;
+            self.store
+                .savepoint_restore(&s.store)
+                .map_err(|_| "store restore failed")?;
             crate::routes::mcp_nx_grid::grid_restore(s.grid);
             Ok(())
         })

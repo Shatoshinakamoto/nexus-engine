@@ -31,16 +31,16 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<details class="side-group" open><summary>Configuration <span class="count">18</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<details class="side-group" open><summary>Configuration <span class="count">20</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -117,6 +117,21 @@ Gateway security settings are constructor options, not process environment varia
 <td><code>NEXUS_AIRLOCK_THRESHOLD</code></td>
 <td><code>250</code></td>
 <td>Tool output threshold above which the Airlock archives the payload.</td>
+</tr>
+<tr>
+<td><code>NEXUS_AIRLOCK_FOLD</code></td>
+<td>unset (off)</td>
+<td><code>1</code> turns on query-aware folding (<code>NTI-8</code>): an intercepted tool output is shown as the lines matching the ask (250-token budget) instead of the Concept Map; the raw output is still archived. See <a href="../features/nexus-airlock.html#query-aware-folding-opt-in-nti-8-added-2026-12-12">nexus-airlock</a>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_RUNTIME_CLAMP_MAX_TOKENS</code></td>
+<td>unset (off)</td>
+<td><code>1</code> or <code>true</code>: <code>nexus-runtime</code> serves a request that asks for more than the 4,096-token safety cap with the cap instead of answering 400 (<code>NTI-100</code>; Qwen Code and Claude Code ask for 32,000+). Read per request. The cap never moves; leave it off when callers must learn that they got less than they asked for. See <a href="../features/nexus-runtime.html">nexus-runtime</a>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_SAMPLER_ENTROPY_CAP</code></td>
+<td>unset (off)</td>
+<td>ACC-5 &quot;Focus&quot; study switch (2026-12-13): a number of nats from <code>0.05</code> to <code>8</code>. On each sampled (temperature &gt; 0) step, <code>nexus-runtime</code> lowers that step's temperature until the entropy of the top-k candidates (at most 256) is at or below the cap. Greedy steps never change. Read once at start; any other value is ignored with a warning. Off reproduces earlier answers token for token. <strong>Measured worse</strong> at cap 1.0 with Qwen2.5-Coder-1.5B (-7.5 points per sample, -11.25 best-of-4): leave it unset outside studies. Results: <a href="../research/accuracy-retest-dropped-items.html">accuracy retest</a>.</td>
 </tr>
 <tr>
 <td><code>NEXUS_TOP_K_TOOLS</code></td>
@@ -495,10 +510,52 @@ variables in this version.</p>
 <td>2&gt;]` (<a href="../features/neuro-synaptic-step-cache.html">step cache page</a>)</td>
 </tr>
 <tr>
+<td><code>NEXUS_SDXL</code></td>
+<td>nexus-runtime, per <code>/v1/nexus/image/generate</code> text-to-image request</td>
+<td>unset (off)</td>
+<td><code>1</code> = on; anything else off</td>
+<td>Lets the image route use an installed <code>sdxl*</code> folder (native SDXL, PRC-20) for plain text-to-image. A PC-sized load (~14 GB of f32 weights); off by default so it never starts by surprise (CWE-400). <a href="../features/native-sdxl.html">Feature page</a>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_SDXL_LOW_MEMORY</code></td>
+<td>same, SDXL backend only</td>
+<td>unset (off)</td>
+<td><code>1</code> = on; anything else off</td>
+<td>Loads the SDXL text encoders, U-Net and VAE one after the other per request (peak ~10.5 GB instead of ~14 GB resident; slower).</td>
+</tr>
+<tr>
+<td><code>NEXUS_SDXL_FAST_KERNELS</code></td>
+<td>same, SDXL U-Net and VAE load</td>
+<td>unset (on)</td>
+<td><code>0</code> = off; anything else on</td>
+<td><code>0</code> builds the SDXL U-Net and VAE with candle's CPU kernels instead of NEXUS's (<code>sd_blocks/fast.rs</code>: im2col conv, layout-preserving attention, fused GEGLU). Same maths up to rounding; about 2x slower. No security effect. <a href="../features/native-sdxl.html">Feature page</a>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MIRAGE_OFFICIAL</code></td>
+<td>nexus-runtime, per <code>POST /v1/nexus/vision/mirage</code> request</td>
+<td>unset (off)</td>
+<td><code>1</code> = on; anything else off</td>
+<td>Lets the Mirage route use `engine: official</td>
+</tr>
+<tr>
+<td><code>NEXUS_MIRAGE_PYTHON</code></td>
+<td><code>nexus-mirage</code> and the Mirage route, official engine only</td>
+<td><code>python3</code> (<code>python</code> on Windows) from PATH</td>
+<td>absolute path to an existing interpreter (relative paths ignored)</td>
+<td>Interpreter for the official engine; always run in isolated mode <code>-I</code>.</td>
+</tr>
+<tr>
+<td><code>CACTUS_TELEMETRY</code> / <code>DO_NOT_TRACK</code> / <code>CACTUS_TELEMETRY_URL</code></td>
+<td>set by NEXUS for the Mirage official child process only</td>
+<td>forced <code>0</code> / <code>1</code> / removed</td>
+<td>not configurable</td>
+<td>cactus-compute sends usage telemetry by default; NEXUS always turns it off for the children it starts (2026-12-12).</td>
+</tr>
+<tr>
 <td><code>NEXUS_NNS_ELASTIC</code></td>
 <td>nexus-runtime, when a model loads</td>
 <td>unset (off)</td>
-<td><code>off</code>, or <code>budget=&lt;GiB&gt;</code> 0.001..4096 with optional <code>,bits=4</code> (default) or <code>,bits=2</code> (<a href="../roadmap/neuro-synaptic-plan.html">plan 7.17</a>)</td>
+<td><code>off</code>, or <code>budget=&lt;GiB&gt;</code> 0.001..4096 with optional <code>,bits=4</code> (default), <code>,bits=2</code> or <code>,bits=3</code> (<code>CQ3</code> copies, MRG-R1) (<a href="../roadmap/neuro-synaptic-plan.html">plan 7.17</a>)</td>
 <td>MoE models with <code>Q8_0</code> or <code>Q4_0</code> experts: the most used routed experts stay full precision within half the budget; the others run from <code>Q4_0</code> copies (<code>bits=2</code>, or <code>Q4_0</code> experts: 2-bit <code>Q2A</code> copies) in RAM within the other half, and their file pages are handed back to the OS. Lowers resident memory, changes the answers slightly and runs slower when the budget is tight. Invalid values leave it off with one warning.</td>
 </tr>
 <tr>
@@ -533,8 +590,8 @@ variables in this version.</p>
 <td><code>NEXUS_MATVEC_POOL</code></td>
 <td>nexus-runtime, first sharded matvec or long attention step</td>
 <td><code>spin</code> (since 2026-12-06, <code>LAT-5</code>)</td>
-<td><code>spin</code>; <code>rayon</code> (also <code>on</code>/<code>1</code>); <code>off</code>/<code>0</code></td>
-<td>Which worker pool runs row-sharded matvecs and head-split attention. <code>spin</code>: workers spin up to <code>NEXUS_POOL_SPIN_US</code> after each job and the caller takes tasks too (dispatch in 2 to 3 µs); a busy or nested call falls back to <code>rayon</code>. <code>rayon</code>: the NNS-10 pool that parks between jobs (47 to 97 µs per dispatch measured). <code>off</code>: new threads per matvec. Results are identical in every mode; unknown values keep the default with one warning. See <a href="../features/latency-fast-paths.html">latency fast paths</a>.</td>
+<td><code>spin</code>; <code>epoch</code> (BSL-5, opt-in since 2026-12-13); <code>rayon</code> (also <code>on</code>/<code>1</code>); <code>off</code>/<code>0</code></td>
+<td>Which worker pool runs row-sharded matvecs and head-split attention. <code>spin</code>: workers spin up to <code>NEXUS_POOL_SPIN_US</code> after each job and the caller takes tasks too (dispatch in 2 to 3 µs); a busy or nested call falls back to <code>rayon</code>. <code>rayon</code>: the NNS-10 pool that parks between jobs (47 to 97 µs per dispatch measured). <code>off</code>: new threads per matvec. <code>epoch</code>: Basalt-style epoch-tagged claims (one 64-bit head word; a worker can only claim a job of the batch it woke for; the caller waits for the last job, not for workers to return) and spin-then-yield waits after 50 µs (<a href="../features/epoch-claim-pool.html">epoch claim pool</a>). Results are identical in every mode; unknown values keep the default with one warning. See <a href="../features/latency-fast-paths.html">latency fast paths</a>.</td>
 </tr>
 <tr>
 <td><code>NEXUS_POOL_SPIN_US</code></td>
@@ -542,6 +599,27 @@ variables in this version.</p>
 <td>2000</td>
 <td>0..20000 (larger values are clamped)</td>
 <td>Microseconds an idle spin-pool worker keeps polling for the next job before it parks. Lower saves idle CPU on battery; 0 parks at once (dispatch then costs a wake-up again). Security: bounded so a worker can never busy-wait without limit (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_POOL_YIELD</code></td>
+<td>nexus-runtime, spin pool (read once)</td>
+<td><code>all</code> (since 2026-12-13, BSL-OSUB)</td>
+<td><code>all</code>; <code>idle</code> (only idle workers yield); <code>0</code>/<code>off</code> (pure spin, the old behaviour)</td>
+<td>Spin-pool waits spin for <code>NEXUS_POOL_YIELD_US</code>, then <code>yield_now</code> on every check, so a runtime sharing cores with another runtime no longer starves the thread it waits for. Measured on 4 vCPU: idle machine unchanged; two runtimes 19 -&gt; 37 tok/s in total; beside busy non-NEXUS processes 11-13 -&gt; 7 tok/s (those processes get the CPU; rayon 5). Results unchanged in every mode</td>
+</tr>
+<tr>
+<td><code>NEXUS_POOL_YIELD_US</code></td>
+<td>nexus-runtime, spin pool (read once)</td>
+<td>50</td>
+<td>0..20000 (clamped)</td>
+<td>Microseconds a wait spins before it starts yielding (sweep: 300 / 1000 / 3000 gave 27 / 23 / 18 tok/s with two runtimes)</td>
+</tr>
+<tr>
+<td><code>NEXUS_POOL_AFFINITY</code></td>
+<td>nexus-runtime, spin and epoch pool start (read once)</td>
+<td>off</td>
+<td><code>physical</code></td>
+<td>BSL-6: pins pool worker k to the first allowed hardware thread of physical core k (Linux <code>sched_setaffinity</code>, Windows <code>SetThreadGroupAffinity</code>; macOS: no pinning), so no two workers share an SMT core. Use with <code>NEXUS_MATVEC_THREADS=topology</code>. Results unchanged. Cloud (no SMT): no change; PC check BSL-PC-2</td>
 </tr>
 <tr>
 <td><code>NEXUS_MATVEC_PARALLEL_MIN_ELEMS</code></td>
@@ -584,6 +662,55 @@ variables in this version.</p>
 <td>512</td>
 <td>16..=65536 (clamped)</td>
 <td><code>LC-40</code>: cap on the cached prefixes' bytes, counted as f32 keys and values; a prefix bigger than the cap is not cached (CWE-400, CWE-770).</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_DISK_DIR</code></td>
+<td>nexus-runtime server, when a model with the prefix cache on is loaded</td>
+<td>unset (off)</td>
+<td>a folder path (created owner-only 0700; symlinks refused)</td>
+<td>NXDB-32: keep reused prompt prefixes' KV on disk so the first request after a restart reads it instead of recomputing it (<a href="../features/prefix-disk-cache.html">prefix-disk-cache.md</a>). Files hold prompt token ids and KV derived from prompts: no encryption at rest, use an encrypted volume (CWE-312). Refused in <code>--profile p2p-ai</code> (CWE-208).</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_DISK_MIB</code></td>
+<td>same</td>
+<td>4096</td>
+<td>64..=1048576 (clamped)</td>
+<td>NXDB-32: cap on the folder's prefix files for one model; oldest file evicted first (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_DISK_MIN_TOKENS</code></td>
+<td>same</td>
+<td>256</td>
+<td>16..=1048576 (clamped)</td>
+<td>NXDB-32: shortest prefix written to disk.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_DISK_WRITE_MIB_DAY</code></td>
+<td>same</td>
+<td>4096</td>
+<td>16..=1048576 (clamped)</td>
+<td>NXDB-32: daily write budget (drive wear), tracked in <code>write-ledger.json</code> in the folder; over budget a write is skipped and counted (<code>skipped_budget</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_DISK_ADMIT</code></td>
+<td>same</td>
+<td><code>reuse</code></td>
+<td><code>always</code>; anything else = reuse</td>
+<td>NXDB-32: <code>reuse</code> writes a prefix after the RAM cache served it once (one-off prompts never touch the disk); <code>always</code> writes at the first insert.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_DISK_CHAIN</code></td>
+<td>same</td>
+<td>on</td>
+<td><code>0</code>/<code>off</code>/<code>false</code> = whole files only</td>
+<td>BSL-14b: a prefix that extends one on disk stores only its new rows and names its parent (a growing chat writes each token once; -83 % bytes in an 8-turn test). Loads check every file of the chain</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_DISK_FLOOR_MIB</code></td>
+<td>same</td>
+<td>4096</td>
+<td>0..=16777216 MiB</td>
+<td>BSL-14a: skip a write when the volume would keep less than this free (<code>skipped_floor</code>)</td>
 </tr>
 <tr>
 <td><code>NEXUS_ATTN_SHARED_TILES</code></td>
@@ -670,6 +797,83 @@ variables in this version.</p>
 <td>Keeps GGUF <code>Q4_K</code>, <code>Q6_K</code> and <code>BF16</code> tensors in place and runs them on native kernels instead of transcoding them to Q8_0 at load (<a href="../features/native-kquant-kernels.html">feature page</a>, plan <code>NFL-2</code>). A <code>.nexus</code> written with it on uses dtypes older runtimes refuse.</td>
 </tr>
 <tr>
+<td><code>NEXUS_KQUANT_MULTI</code></td>
+<td>nexus-runtime batched matvecs on native K-quant tensors (read once)</td>
+<td>on</td>
+<td><code>0</code>/<code>off</code> = one matvec per input (A/B only)</td>
+<td>BSL-7: with <code>NEXUS_KQUANT_NATIVE=1</code>, Q4_K and Q6_K rows are decoded once for up to 8 inputs (prefill chunks, speculative verify windows, batched decode); each input gets the bits of the one-input kernel. Kernel 1.35-2.2x; Qwen2.5-Coder-1.5B Q4_K_M prompt of 914 tokens 55 s -&gt; 37 s on 4 vCPU</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_TIER</code></td>
+<td>nexus-runtime MoE routing (BSL-9)</td>
+<td>off</td>
+<td><code>1</code>/<code>on</code>/<code>true</code></td>
+<td>Keeps a decaying set of hot experts per layer and hands back the pages of other experts after use (placement only, same results). Refused beside DRV-5 / NNS-9. <a href="../features/expert-tier.html">Feature page</a></td>
+</tr>
+<tr>
+<td><code>NEXUS_ROUTE_TAIL_SKIP</code></td>
+<td>nexus-runtime MoE routing, single-token decode steps (BSL-13)</td>
+<td>off</td>
+<td><code>off</code>/<code>0</code>, <code>on</code> (drop only the last of the token's k experts), integer R 1..15 (drop ranks R..k-1)</td>
+<td><strong>Lossy.</strong> Leaves out a routed expert ranked R or lower by router weight when it is not resident (see <code>NEXUS_ROUTE_TAIL_RESIDENCY</code>); other weights unchanged. Never applied to prompts or multi-token chains. <a href="../features/route-tail-skip.html">Feature page</a></td>
+</tr>
+<tr>
+<td><code>NEXUS_ROUTE_TAIL_RESIDENCY</code></td>
+<td>same</td>
+<td><code>os</code> on Unix, <code>tier</code> elsewhere</td>
+<td><code>os</code> (OS page cache, <code>mincore</code>), <code>tier</code> (BSL-9 tier members; with the tier off nothing is missing), <code>none</code> (every expert missing: worst-case study)</td>
+<td>Where &quot;resident&quot; comes from for <code>NEXUS_ROUTE_TAIL_SKIP</code></td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_MEDIA</code></td>
+<td>nexus-runtime, each session with pictures (BSL-17, read at session start)</td>
+<td>off</td>
+<td><code>1</code>/<code>on</code>/<code>true</code> = on; anything else off</td>
+<td>Caches prompts with pictures in the prefix cache under a key that hashes each picture's content (SHA-256 of its embeddings, grid, DeepStack rows): a follow-up about the same picture reuses the picture rows; a changed last picture reuses everything before it; never part of a picture. Needs the prefix cache on. Output unchanged. <a href="../features/prefix-media.html">Feature page</a></td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_TIER_MB</code></td>
+<td>BSL-9 tier</td>
+<td>a quarter of RAM</td>
+<td>64..=16777216</td>
+<td>Expert bytes kept across all MoE layers (split evenly per layer)</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_TIER_PROMOTE</code></td>
+<td>BSL-9 tier</td>
+<td>1</td>
+<td>1..=1000</td>
+<td>Uses that earn an expert a place (Basalt uses 12; the replay was best at 1)</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_TIER_HALF_LIFE</code></td>
+<td>BSL-9 tier</td>
+<td>32</td>
+<td>0..=1000000 (0 = never)</td>
+<td>Routing steps of a layer after which use counts halve</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_TIER_RELEASE</code></td>
+<td>BSL-9 tier</td>
+<td><code>cold</code></td>
+<td><code>cold</code>, <code>0</code>/<code>off</code></td>
+<td><code>0</code> keeps only the counters (A/B)</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_PROFILE</code></td>
+<td>BSL-10</td>
+<td>unset</td>
+<td>path to a <code>nexus-expert-profile-v1</code> file</td>
+<td>Seeds the tier with each layer's most routed experts at load (<code>scripts/research/bsl10_profile.py</code>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_TRACE</code></td>
+<td>BSL-9/10 study</td>
+<td>unset</td>
+<td>path of a NEW file</td>
+<td>Writes one line per MoE routing step (<code>layer e1 e2 ...</code>), at most 20 M lines</td>
+</tr>
+<tr>
 <td><code>NEXUS_KQUANT_PORTABLE</code></td>
 <td>nexus-runtime (any program using <code>nexus-ternary-kernels</code>), each K-quant matvec</td>
 <td>off</td>
@@ -726,11 +930,102 @@ variables in this version.</p>
 <td>allow-list (CWE-20)</td>
 </tr>
 <tr>
+<td><code>NEXUS_REALTIME_THALAMUS</code></td>
+<td>nexus-runtime server, first realtime socket</td>
+<td>unset (off)</td>
+<td><code>1</code> gives each realtime voice socket one <code>ThalamusMux</code> session carrying its audio and barge-in signals (NNS-8, <a href="../features/neuro-synaptic-thalamus.html">feature page</a>)</td>
+<td>off by default; sessions capped at the realtime channel limit (CWE-400)</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_DIRS</code></td>
+<td>nexus-runtime direct loader</td>
+<td>unset</td>
+<td>Up to 8 extra model folders in path-list syntax, listed as <code>dir--&lt;name&gt;</code> (NFL-5, <a href="../features/direct-model-loading.html">feature page</a>)</td>
+<td>entries must resolve inside their folder (CWE-22, CWE-59)</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_HF_CACHE</code></td>
+<td>nexus-runtime direct loader</td>
+<td>unset (off)</td>
+<td><code>1</code> lists Hugging Face hub snapshots (<code>HF_HUB_CACHE</code>, <code>HF_HOME/hub</code>, <code>~/.cache/huggingface/hub</code>) as <code>hf--&lt;org&gt;__&lt;name&gt;__&lt;rev8&gt;</code> (NFL-5)</td>
+<td>blob links followed only inside the cache root (CWE-59)</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_LIBRARY</code></td>
+<td>nexus-runtime direct loader</td>
+<td>on</td>
+<td><code>0</code>/<code>false</code>/<code>off</code> stops listing the NEXUS library <code>~/.cache/nexus/models/&lt;area&gt;/&lt;owner&gt;/&lt;name&gt;/</code> (Discover downloads and <code>models.import</code>, NTI-128) as <code>&lt;area&gt;--&lt;owner&gt;--&lt;name&gt;</code></td>
+<td>entries must resolve inside the library; link folders skipped (CWE-59, CWE-22)</td>
+</tr>
+<tr>
+<td><code>NEXUS_LIBRARY_DIR</code></td>
+<td>nexus-runtime direct loader, <code>nexus get</code></td>
+<td>unset (<code>~/.cache/nexus/models</code>)</td>
+<td>An absolute folder: the NEXUS model library (Discover downloads, imports). NEXUS Desktop sets it from Settings › Models › Model downloads folder (<code>modelLibraryDir</code>). Listed first; the default folder is still listed after it</td>
+<td>a relative or <code>..</code> value is ignored by the runtime and refused by <code>nexus get</code> (exit 2) (CWE-22)</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_LLAMAFILE</code></td>
+<td>nexus-runtime direct loader</td>
+<td>unset (off)</td>
+<td><code>1</code>/<code>true</code>/<code>on</code> lists <code>*.llamafile</code> files in the models folder (and extra folders) as <code>&lt;stem&gt;</code>; their stored GGUF member is mapped in place (PRC-12b)</td>
+<td>the program part is never executed; ZIP offsets bounds-checked (CWE-125)</td>
+</tr>
+<tr>
 <td><code>NEXUS_SPEC_ADAPTIVE</code></td>
 <td>nexus-runtime generation sessions with <code>NEXUS_SPECULATIVE=prompt-lookup</code></td>
 <td>off</td>
 <td><code>1</code>/<code>on</code>/<code>true</code> picks the draft length per round from live acceptance and measured pass time (<code>NEXUS_SPEC_DRAFT</code> is the upper bound); output unchanged (<a href="../features/serving-runtime.html">serving runtime</a>)</td>
 <td>none; compared with an allow-list, bounded table (CWE-20, CWE-129)</td>
+</tr>
+<tr>
+<td><code>NEXUS_SPECULATIVE=suffix</code></td>
+<td>nexus-runtime generation sessions (greedy requests only)</td>
+<td>off</td>
+<td><code>suffix</code> (this value; <code>prompt-lookup</code>, <code>early-exit</code> are the older drafters)</td>
+<td>BSL-1: drafts come from the indexed suffix drafter (trigram and 8-gram tables over the whole history, longest match wins, most recent on ties) instead of the fixed 6-gram scan. <code>NEXUS_SPEC_DRAFT</code> bounds the draft (default 10). Output unchanged; see <a href="../features/suffix-drafter.html">suffix drafter</a></td>
+</tr>
+<tr>
+<td><code>NEXUS_SPECULATIVE=mtp</code></td>
+<td>nexus-runtime generation sessions (greedy requests only)</td>
+<td>off</td>
+<td><code>mtp</code></td>
+<td>BSL-4 step 2b: the model's own multi-token-prediction block drafts (Qwen3.5 GGUF with <code>nextn_predict_layers</code>); implies <code>NEXUS_MTP=1</code> and <code>NEXUS_SPEC_RECURRENT=1</code>. <code>NEXUS_SPEC_DRAFT</code> = guesses per round (default 2). Output unchanged. <a href="../features/mtp-drafter.html">Feature page</a></td>
+</tr>
+<tr>
+<td><code>NEXUS_MTP</code></td>
+<td>GGUF load / compile (nexus-ollama)</td>
+<td>off</td>
+<td><code>1</code></td>
+<td>Keeps the first <code>nextn</code> block as <code>mtp.*</code> tensors outside the layer list (needed by the MTP drafter)</td>
+</tr>
+<tr>
+<td><code>NEXUS_MTP_VOCAB</code></td>
+<td>MTP drafter</td>
+<td>all rows</td>
+<td>integer &gt;= 1024 (smaller = ignored)</td>
+<td>Scores only the first N LM-head rows per guess (draft vocabulary); output unchanged</td>
+</tr>
+<tr>
+<td><code>NEXUS_SPEC_RECURRENT</code></td>
+<td>nexus-runtime generation sessions</td>
+<td>off</td>
+<td><code>1</code>/<code>on</code>/<code>true</code></td>
+<td>BSL-4 step 2a: lets drafters run on models whose only recurrent layers are Gated DeltaNet (Qwen3.5) by snapshotting the recurrent state per drafted position and restoring it on a rejection. Output unchanged</td>
+</tr>
+<tr>
+<td><code>NEXUS_SPEC_POLICY</code></td>
+<td>nexus-runtime sessions with <code>NEXUS_SPECULATIVE=suffix</code> (<code>bucket</code>) or <code>mtp</code> (<code>chance</code>)</td>
+<td>off</td>
+<td><code>bucket</code>, <code>chance</code></td>
+<td>BSL-2 <code>bucket</code>: learns draft acceptance per match-length bucket (&lt;6, &lt;12, &lt;24, longer; decayed counts with priors) and drafts only when the expected tokens per millisecond beat plain decode by 5 %, else decodes one token. BSL-3 <code>chance</code>: each MTP guess's stated chance picks one of 9 learned bins; each round drafts the window with the most expected tokens per ms (verify width cost plus measured draft time), stops guessing early, and decodes plainly when no window can win (<a href="../features/mtp-drafter.html">feature page</a>). Output unchanged</td>
+</tr>
+<tr>
+<td><code>NEXUS_STEP_CLOCK</code></td>
+<td>nexus-runtime, read once</td>
+<td>off</td>
+<td><code>1</code>/<code>on</code>/<code>true</code></td>
+<td>BSL-8: splits each decode step's wall time into matvec, attention, head, sample, draft and other, shown in <code>GET /api/ps</code> under <code>nexus_serving.step_clock</code> (<a href="../features/step-clock.html">step clock</a>)</td>
 </tr>
 <tr>
 <td><code>NEXUS_ASR_SKIP_SILENT</code></td>
@@ -824,6 +1119,20 @@ variables in this version.</p>
 <td><strong>INSECURE — DEV ONLY</strong> (SWM-13, 2026-12-07). Lets the key-pinned <code>rendezvous</code> and <code>relays</code> entries of <code>swarm.json</code> sit at private LAN addresses (RFC 1918, link-local, unique-local; never loopback) so two nodes behind different NATs of one machine or site can meet. Public STUN and peer dials stay public-only. Environment only (a <code>swarm.json</code> or route writer cannot turn it on, CWE-918); each start with it on logs the security event <code>private-servers-on</code> and status shows <code>private_servers: true</code>. Keep it unset in real use.</td>
 </tr>
 <tr>
+<td><code>NEXUS_SWARM_RING</code></td>
+<td>runtime server split routes (<code>/v1/nexus/swarm/generate</code>, <code>.../chat/completions</code>)</td>
+<td>unset (off)</td>
+<td><code>1</code> = on; anything else = off</td>
+<td>PRC-33 (<code>SWM-16</code>, 2026-12-12): every split run of this node joins one ring scheduler, so concurrent runs take turns tile by tile on shared stage peers (one tile per peer at a time, FIFO). Bounds: 256 sessions, 64 peers (CWE-400). Answers carry <code>ring</code> statistics (counts and times only).</td>
+</tr>
+<tr>
+<td><code>NEXUS_SWARM_RING_TILE</code></td>
+<td>same, with <code>NEXUS_SWARM_RING=1</code></td>
+<td><code>64</code></td>
+<td>integer 1 to 512 (out of range or not a number = 64)</td>
+<td>rows per tile: smaller tiles share peers more evenly during long prompts, larger tiles need fewer round trips.</td>
+</tr>
+<tr>
 <td><code>NEXUS_SWARM_NETWORK</code></td>
 <td>runtime server (<code>serve</code>) swarm manager</td>
 <td>unset (follow <code>swarm.json</code>)</td>
@@ -855,8 +1164,8 @@ variables in this version.</p>
 <td><code>NEXUS_KV_DTYPE</code></td>
 <td>nexus-runtime, when an engine loads (new sessions use it; <code>NexusEngine::set_kv_store</code> changes it at run time)</td>
 <td><code>f32</code></td>
-<td><code>f32</code> (exact), <code>f16</code> (half the KV memory), <code>int8c</code> (about 27%, keys centered; <a href="../features/kv-store.html">feature page</a>)</td>
-<td><code>f16</code> and <code>int8c</code> change stored values, so answers can differ from <code>f32</code> (measured: f16 kept every greedy token on 12 real prompts; int8c kept long prompts, drifted on some short ones). Unknown values use <code>f32</code> with one fixed warning (the value is not echoed). Secure default: <code>f32</code>.</td>
+<td><code>f32</code> (exact), <code>f16</code> (half the KV memory), <code>int8c</code> (about 27%, keys centered; <a href="../features/kv-store.html">feature page</a>), <code>k8v5</code> (BSL-16: about 24%, Hadamard-rotated heads, keys Q8_0 and values Q5_1; layers whose head size is not a power of two of at least 32 use <code>f16</code>)</td>
+<td><code>f16</code>, <code>int8c</code> and <code>k8v5</code> change stored values, so answers can differ from <code>f32</code> (measured: f16 kept every greedy token on 12 real prompts; int8c kept long prompts, drifted on some short ones). Unknown values use <code>f32</code> with one fixed warning (the value is not echoed). Secure default: <code>f32</code>.</td>
 </tr>
 <tr>
 <td><code>NEXUS_PREFIX_FLIGHTS</code></td>
@@ -909,12 +1218,147 @@ variables in this version.</p>
 </tr>
 </tbody>
 </table></div>
+<h2 id="added-2026-12-12-lm-studio-compatible-api-nti-14">Added 2026-12-12 (LM Studio-compatible API, <code>NTI-14</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_LMSTUDIO_API</code></td>
+<td>nexus-runtime <code>/api/v1/*</code> routes and the <code>/llm</code>, <code>/embedding</code>, <code>/system</code> WebSocket namespaces (read on every request and upgrade)</td>
+<td>unset (off: every route answers 404 <code>not_enabled</code>)</td>
+<td><code>1</code> = on; anything else off</td>
+<td>Turns on LM Studio's REST shape and the LM Studio SDK WebSocket subset (NTI-79) next to the OpenAI and Ollama routes (NIST CM-7: off unless asked). On the sockets, a browser <code>Origin</code> that is not local is refused (CWE-1385) and, with <code>NEXUS_MANAGEMENT_TOKEN</code> set, the SDK must send it as <code>clientPasskey</code> or as an <code>sk-lm-&lt;8&gt;:&lt;20&gt;</code> <code>apiToken</code> (CWE-306). Load, unload and download stay management routes (token, local Host and same-origin checks, CWE-306); chat is inference like <code>/v1/chat/completions</code>. Client-named MCP servers are refused (CWE-918). Stateful chats are kept in memory only, bounded and expiring. Secure default: unset. <a href="../features/lmstudio-api.html">feature page</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-12-site-learning-render-javascript-nti-11">Added 2026-12-12 (site learning &quot;render JavaScript&quot;, <code>NTI-11</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_RENDER_BIN</code></td>
+<td>nexus-runtime site learning and <code>nexus-sitelearn</code> (when the learner opens)</td>
+<td>unset: <code>nexus-render</code> next to the running program</td>
+<td>absolute path of the <code>nexus-render</code> helper (<a href="../commands/nexus-render.html">command</a>)</td>
+<td>A relative value is ignored; <code>PATH</code> is never searched (CWE-426)</td>
+</tr>
+<tr>
+<td><code>NEXUS_CHROMIUM</code></td>
+<td>same</td>
+<td>unset: &quot;render JavaScript&quot; unavailable (<code>render_unavailable</code>)</td>
+<td>absolute path of Chromium, Chrome or chrome-headless-shell</td>
+<td>The browser runs the site's scripts in its own sandbox, behind the broker's egress proxy (allow-list + public addresses only) with writes refused; point it only at a browser build you trust</td>
+</tr>
+<tr>
+<td><code>NEXUS_RENDER_NO_SANDBOX</code></td>
+<td>same</td>
+<td>unset</td>
+<td><code>1</code> = ask for Chromium without its sandbox</td>
+<td>SECURITY-WARNING: INSECURE — DEV ONLY. The helper honours it only when it runs as root (throw-away containers, where Chromium will not start otherwise); as any other user the render is refused (<code>render-no-sandbox-refused</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-13-nexus-desktop-browser-agent-nti-78">Added 2026-12-13 (NEXUS Desktop browser agent, <code>NTI-78</code>)</h2>
+<p>Read by the NEXUS Desktop core (<code>claude-rust/core/src/browse_bridge.rs</code>) when Tools › Browser agent starts a run.
+None of them reaches the <code>nexus-browse</code> program: it starts with a cleared environment and gets its values as flags.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_BROWSE_BIN</code></td>
+<td>NEXUS Desktop, <code>browse.start</code></td>
+<td>unset: <code>nexus-browse</code> next to the app, in its <code>bin/</code> folder, or in absolute <code>PATH</code> folders</td>
+<td>absolute path of <code>nexus-browse</code></td>
+<td>A relative value or a path that is not a file finds nothing (CWE-426); point it only at a build you trust, because the program gets the person's task and sites (<a href="../features/browser-agent.html#desktop-tools--browser-agent-nti-78">feature page</a>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_CHROMIUM</code></td>
+<td>NEXUS Desktop, <code>browse.start</code> (also <code>nexus-browse</code>, site learning; see above)</td>
+<td>unset: <code>chromium</code>, <code>chromium-browser</code>, <code>google-chrome</code> or <code>chrome-headless-shell</code> in absolute <code>PATH</code> folders</td>
+<td>absolute path of Chromium, Chrome or chrome-headless-shell</td>
+<td>Set but unusable = no browser (the desktop does not fall back to <code>PATH</code>); use a current build, the browser is the main attack surface</td>
+</tr>
+<tr>
+<td><code>NEXUS_BROWSE_NO_SANDBOX</code></td>
+<td>NEXUS Desktop, <code>browse.start</code></td>
+<td>unset</td>
+<td><code>1</code> = pass <code>--insecure-no-sandbox</code></td>
+<td>SECURITY-WARNING: INSECURE — DEV ONLY. Honoured only when the desktop runs as root (a throw-away container, where Chromium will not start otherwise); ignored for any other user</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-13-hybrid-post-quantum-signatures-nti-106">Added 2026-12-13 (hybrid post-quantum signatures, <code>NTI-106</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_REQUIRE_PQ</code></td>
+<td>every verifier of lesson bundles, <code>.dbar</code> archives, catdb snapshot manifests, site bundles and embodied packs (<code>nexus_pq_sign::Policy::from_env</code>, read on each verification): nexus-runtime, nexus-catdb, nexus-sitelearn, nexus-embodb</td>
+<td>unset (off)</td>
+<td><code>1</code>, <code>true</code>, <code>yes</code>, <code>on</code> = on; unset, empty, <code>0</code>, <code>false</code>, <code>no</code>, <code>off</code> = off; <strong>any other value = on</strong> (fail closed)</td>
+<td>On: Ed25519-only (v1) files are refused with <code>pq_required</code>, so only hybrid Ed25519 + ML-DSA-65 files are accepted (FIPS 204, CWE-757). Recommended: on once every peer runs a build from 2026-12-13 or later. A swarm peer that still sends v1 files is ignored, not struck. <code>.nxu</code> updates use their own <code>require_pq</code> setting (<a href="../features/post-quantum-tls.html">post-quantum-tls</a>). <a href="../features/hybrid-signatures.html">Feature page</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-13-child-safety-broad-screen-switch">Added 2026-12-13 (child-safety broad screen switch)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_CHILD_SAFETY_BROAD_SCREEN</code></td>
+<td>nexus-runtime, once at start (<code>MediaSafetyState::from_env</code>)</td>
+<td>unset (broad screen <strong>on</strong>)</td>
+<td><code>off</code> (trimmed, any case) = the broad screen starts off; <strong>anything else, including <code>0</code> or <code>false</code>, leaves it on</strong> (fail safe)</td>
+<td>Switches only the broad child-safety word screen (<code>ms-child-safety-broad-screen</code>), which still false-flags ordinary text. The always-on core (<code>ms-child-safety-block</code>: a clear minor word with a clear sexual word in one sentence) <strong>cannot</strong> be switched off by this or any other setting. Starting with it off writes one line with the disclaimer to the runtime log (NIST AU-2). The desktop card and <code>POST /v1/nexus/media/safeguards/toggle</code> change it while the runtime runs. Recommended: unset. <a href="../features/child-safety-broad-screen.html">Feature page</a>.</td>
+</tr>
+</tbody>
+</table></div>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/environment-variables.md"><code>docs/configuration/environment-variables.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/mcp-servers.html"><span>Previous</span>Configuration Reference</a><a class="pager-next" href="../../reference/configuration/direct-load-json.html"><span>Next</span>direct-load.json (direct model loading setting)</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-05-loader-licence-gate-lic-6">Added 2026-12-05 (loader licence gate, LIC-6)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li><li class="toc-l2"><a href="#added-2026-12-06-compressed-kv-pages-rtm-8--ar-21">Added 2026-12-06 (compressed KV pages, RTM-8 / AR-21)</a></li><li class="toc-l2"><a href="#added-2026-12-07-sweep-folder-source-swp-c3">Added 2026-12-07 (sweep folder source, SWP-C3)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-05-loader-licence-gate-lic-6">Added 2026-12-05 (loader licence gate, LIC-6)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li><li class="toc-l2"><a href="#added-2026-12-06-compressed-kv-pages-rtm-8--ar-21">Added 2026-12-06 (compressed KV pages, RTM-8 / AR-21)</a></li><li class="toc-l2"><a href="#added-2026-12-07-sweep-folder-source-swp-c3">Added 2026-12-07 (sweep folder source, SWP-C3)</a></li><li class="toc-l2"><a href="#added-2026-12-12-lm-studio-compatible-api-nti-14">Added 2026-12-12 (LM Studio-compatible API, NTI-14)</a></li><li class="toc-l2"><a href="#added-2026-12-12-site-learning-render-javascript-nti-11">Added 2026-12-12 (site learning "render JavaScript", NTI-11)</a></li><li class="toc-l2"><a href="#added-2026-12-13-nexus-desktop-browser-agent-nti-78">Added 2026-12-13 (NEXUS Desktop browser agent, NTI-78)</a></li><li class="toc-l2"><a href="#added-2026-12-13-hybrid-post-quantum-signatures-nti-106">Added 2026-12-13 (hybrid post-quantum signatures, NTI-106)</a></li><li class="toc-l2"><a href="#added-2026-12-13-child-safety-broad-screen-switch">Added 2026-12-13 (child-safety broad screen switch)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

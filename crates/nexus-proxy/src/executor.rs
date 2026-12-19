@@ -31,7 +31,9 @@ pub const AIRLOCK_FOLD_BUDGET_TOKENS: usize = 250;
 
 /// `NTI-8`: query-aware folding is opt-in (`NEXUS_AIRLOCK_FOLD=1`); the Concept Map stays the default.
 fn airlock_fold_enabled() -> bool {
-    std::env::var("NEXUS_AIRLOCK_FOLD").map(|v| v == "1").unwrap_or(false)
+    std::env::var("NEXUS_AIRLOCK_FOLD")
+        .map(|v| v == "1")
+        .unwrap_or(false)
 }
 
 /// `NTI-8`: the text the fold ranks lines by: the agent's ask, else the call's string arguments.
@@ -1400,15 +1402,39 @@ mod nti8_fold_tests {
 
     #[test]
     fn ask_wins_then_args_stand_in_and_length_is_capped() {
-        assert_eq!(fold_ask(Some("why did x fail"), &json!({"path": "a.rs"})), "why did x fail");
-        assert_eq!(fold_ask(None, &json!({"pattern": "fn main", "opts": {"path": "src"}})).len(), "fn main src".len());
+        assert_eq!(
+            fold_ask(Some("why did x fail"), &json!({"path": "a.rs"})),
+            "why did x fail"
+        );
+        assert_eq!(
+            fold_ask(
+                None,
+                &json!({"pattern": "fn main", "opts": {"path": "src"}})
+            )
+            .len(),
+            "fn main src".len()
+        );
         assert_eq!(fold_ask(Some(&"é".repeat(3000)), &json!({})).len(), 2000);
     }
 
     #[test]
     fn folded_view_keeps_the_answer_line_byte_exact() {
-        let raw = (0..400).map(|i| if i == 200 { "thread 'slots' panicked at events.rs:365:9".to_string() } else { format!("line {i} ok") }).collect::<Vec<_>>().join("\n");
-        let v = nexus_airlock::fold::fold_for_query(&raw, &fold_ask(Some("why does slots fail"), &json!({})), AIRLOCK_FOLD_BUDGET_TOKENS, "id1");
+        let raw = (0..400)
+            .map(|i| {
+                if i == 200 {
+                    "thread 'slots' panicked at events.rs:365:9".to_string()
+                } else {
+                    format!("line {i} ok")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        let v = nexus_airlock::fold::fold_for_query(
+            &raw,
+            &fold_ask(Some("why does slots fail"), &json!({})),
+            AIRLOCK_FOLD_BUDGET_TOKENS,
+            "id1",
+        );
         assert!(v.contains("thread 'slots' panicked at events.rs:365:9"));
         assert!(v.starts_with("[AIRLOCK fold artifact_id=id1"));
     }

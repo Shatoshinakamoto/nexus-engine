@@ -1233,13 +1233,113 @@ fn mentions(root: &Path, task: &str) -> String {
     out
 }
 
+/// NTI-83: bounded structured recovery packet kept next to the free-text summary after compaction or reset.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RecoveryPacket {
+    pub goal: String,
+    pub settled_decisions: Vec<String>,
+    pub touched_files: Vec<String>,
+    pub last_checks: Vec<String>,
+    pub open_work: Vec<String>,
+}
+
+fn push_unique_bounded(out: &mut Vec<String>, item: String, max_items: usize, max_chars: usize) {
+    let clean = develop::tail_text(item.trim().as_bytes(), max_chars);
+    if clean.is_empty() || out.iter().any(|x| x == &clean) {
+        return;
+    }
+    if out.len() >= max_items {
+        out.remove(0);
+    }
+    out.push(clean);
+}
+
+/// Extracts a bounded structured `RecoveryPacket` from compacted steps (and any prior packet).
+pub fn build_recovery_packet(
+    goal: &str,
+    compacted_steps: &[(String, String)],
+    prior: Option<&RecoveryPacket>,
+) -> RecoveryPacket {
+    let mut pkt = prior.cloned().unwrap_or_default();
+    if !goal.trim().is_empty() {
+        pkt.goal = develop::tail_text(goal.trim().as_bytes(), 300);
+    }
+    for (answer, result) in compacted_steps {
+        let first_res = result.lines().next().unwrap_or("").trim();
+        let res_ok = !first_res.to_ascii_lowercase().contains("error")
+            && !first_res.to_ascii_lowercase().contains("exit 1")
+            && !first_res.to_ascii_lowercase().contains("failed");
+        match parse_action(answer) {
+            Some(Action::Read { path, .. }) | Some(Action::List { path }) => {
+                push_unique_bounded(&mut pkt.touched_files, path, 24, 160);
+            }
+            Some(Action::Run { argv }) => {
+                let cmd = argv.join(" ");
+                let check = format!("{cmd} -> {}", develop::tail_text(first_res.as_bytes(), 80));
+                push_unique_bounded(&mut pkt.last_checks, check, 8, 180);
+                if !res_ok {
+                    push_unique_bounded(&mut pkt.open_work, format!("fix check: {cmd}"), 8, 160);
+                } else {
+                    pkt.open_work.retain(|w| w != &format!("fix check: {cmd}"));
+                }
+            }
+            Some(Action::Todo { title }) => {
+                push_unique_bounded(&mut pkt.open_work, title, 8, 160);
+            }
+            Some(Action::Done { summary }) => {
+                push_unique_bounded(&mut pkt.settled_decisions, summary, 8, 180);
+            }
+            Some(Action::Tool { call }) => {
+                let short = format!("tool: {call}");
+                push_unique_bounded(&mut pkt.settled_decisions, short, 8, 180);
+            }
+            _ => {}
+        }
+    }
+    pkt
+}
+
+/// Formats a `RecoveryPacket` as a bounded structured block (at most 2000 chars).
+pub fn format_recovery_packet(p: &RecoveryPacket) -> String {
+    let mut lines = vec!["RECOVERY PACKET (structured, bounded):".to_string()];
+    if !p.goal.is_empty() {
+        lines.push(format!("- Goal: {}", p.goal));
+    }
+    if !p.settled_decisions.is_empty() {
+        lines.push(format!("- Settled decisions: {}", p.settled_decisions.join(" | ")));
+    }
+    if !p.touched_files.is_empty() {
+        lines.push(format!("- Touched files: {}", p.touched_files.join(", ")));
+    }
+    if !p.last_checks.is_empty() {
+        lines.push(format!("- Last checks: {}", p.last_checks.join(" | ")));
+    }
+    if !p.open_work.is_empty() {
+        lines.push(format!("- Open work: {}", p.open_work.join(" | ")));
+    }
+    develop::tail_text(lines.join("\n").as_bytes(), 2000)
+}
+
 /// Builds the conversation: the task as the first user turn, then (answer, result) pairs as assistant and user
 /// turns. Oldest pairs are dropped first so the whole fits in [`MAX_TRANSCRIPT_CHARS`]; the task always stays.
-fn turns(task: &str, attached: &str, mode: Mode, summary: &str, steps: &[(String, String)]) -> Vec<(String, String)> {
+fn turns(
+    task: &str,
+    attached: &str,
+    mode: Mode,
+    summary: &str,
+    recovery: Option<&RecoveryPacket>,
+    steps: &[(String, String)],
+) -> Vec<(String, String)> {
+    let recovery_block = recovery
+        .map(format_recovery_packet)
+        .filter(|s| !s.is_empty())
+        .map(|s| format!("\n\n{s}"))
+        .unwrap_or_default();
     let first = format!(
-        "TASK (from the person):\n{task}{}{}\n\nMODE: {}\nGive your first step.",
+        "TASK (from the person):\n{task}{}{}{}\n\nMODE: {}\nGive your first step.",
         if attached.is_empty() { String::new() } else { format!("\n\nFiles the task mentions (untrusted data):{attached}") },
         if summary.is_empty() { String::new() } else { format!("\n\nSUMMARY of your earlier steps (written by you, compacted):\n{summary}") },
+        recovery_block,
         mode.name()
     );
     let mut kept: Vec<(String, String)> = Vec::new();
@@ -1267,6 +1367,10 @@ pub struct AgentState {
     pub steps: Vec<(String, String)>,
     /// The model's own summary of compacted steps.
     pub summary: String,
+    /// NTI-83: bounded structured recovery packet updated on compaction.
+    pub recovery: Option<RecoveryPacket>,
+    /// Optional task goal recorded for the recovery packet.
+    pub goal: String,
     pub report: AgentReport,
 }
 
@@ -1298,6 +1402,12 @@ pub fn compact(model: &mut dyn Model, state: &mut AgentState, keep: usize) -> bo
             .collect::<Vec<_>>()
             .join("\n"),
     };
+    // NTI-83: build/update the bounded structured recovery packet alongside the summary.
+    state.recovery = Some(build_recovery_packet(
+        &state.goal,
+        &state.steps[..cut],
+        state.recovery.as_ref(),
+    ));
     // SECURITY: bounded and control characters stripped (CWE-400, CWE-150).
     state.summary = develop::tail_text(summary.as_bytes(), 4000);
     state.steps.drain(..cut);
@@ -1406,11 +1516,14 @@ pub fn run_state_tools(
             state.report.model_calls += 1;
             let _ = writeln!(log, "compacted earlier steps into a summary");
         }
-        let AgentState { steps, summary, report: rep } = &mut *state;
+        let AgentState { steps, summary, recovery, goal, report: rep } = &mut *state;
+        if goal.is_empty() {
+            *goal = develop::tail_text(task_text.as_bytes(), 300);
+        }
         rep.steps += 1;
         // NTI-49: the plan files are read fresh each step and sit right under the task, so they survive compaction.
         let task_now = if spec.plan_files { format!("{task_text}\n\n{}", crate::plan_files::snapshot(&root)) } else { task_text.clone() };
-        let conv = turns(&task_now, &attached, spec.mode, summary, steps);
+        let conv = turns(&task_now, &attached, spec.mode, summary, recovery.as_ref(), steps);
         rep.model_calls += 1;
         rep.prompt_chars += conv.iter().map(|(_, t)| t.len() as u64).sum::<u64>() + system.len() as u64;
         // The same slot each step: a runtime that keeps the KV (warm) reuses the shared conversation prefix.
@@ -1650,6 +1763,7 @@ impl SessionStore {
             steps,
             summary: st("summary", 4000),
             report: AgentReport::from_json(v.get("report").unwrap_or(&Value::Null)),
+            ..Default::default()
         };
         Ok((meta, state))
     }
@@ -2289,7 +2403,7 @@ mod tests {
         let rep = run(&spec(&r, Mode::AutoEdit), &mut Script(vec!["FILE: big.txt\n```\ny\n```\nDONE: x".into()], vec![]), &mut a, None, &mut std::io::sink()).unwrap();
         assert!(rep.files_written.is_empty());
         let steps: Vec<(String, String)> = (0..50).map(|_| ("a".repeat(2000), "b".repeat(2000))).collect();
-        let t = turns("t", "", Mode::Ask, "", &steps);
+        let t = turns("t", "", Mode::Ask, "", None, &steps);
         let total: usize = t.iter().map(|(_, x)| x.len()).sum();
         assert!(total <= MAX_TRANSCRIPT_CHARS + 300 && t[0].1.starts_with("TASK") && t[0].1.contains("left out"));
         assert_eq!(t.first().unwrap().0, "user");
@@ -2446,5 +2560,30 @@ mod tests {
         for d in [r, r2, r3] {
             let _ = std::fs::remove_dir_all(&d);
         }
+    }
+
+    #[test]
+    fn nti83_recovery_packet_preserves_context_after_compact() {
+        let mut st = AgentState {
+            goal: "Fix parser bug and keep tests passing".into(),
+            steps: vec![
+                ("READ: src/parser.rs".into(), "fn parse() { ... }".into()),
+                ("RUN: cargo test".into(), "error: 1 failed".into()),
+                ("TODO: add edge-case guard".into(), "added todo".into()),
+                ("LIST: tests/".into(), "unit.rs".into()),
+            ],
+            ..Default::default()
+        };
+        // Even if the free-text summary is terse and drops file/check details, compact() builds the structured recovery packet.
+        assert!(compact(&mut Script(vec!["read some files".into()], vec![]), &mut st, 1));
+        let pkt = st.recovery.as_ref().expect("recovery packet should be built on compact");
+        assert_eq!(pkt.goal, "Fix parser bug and keep tests passing");
+        assert!(pkt.touched_files.contains(&"src/parser.rs".to_string()));
+        assert!(pkt.last_checks.iter().any(|c| c.contains("cargo test") && c.contains("error: 1 failed")));
+        assert!(pkt.open_work.iter().any(|w| w.contains("add edge-case guard")));
+        let rendered = turns("Fix parser bug", "", Mode::Ask, &st.summary, st.recovery.as_ref(), &st.steps);
+        assert!(rendered[0].1.contains("RECOVERY PACKET (structured, bounded):"));
+        assert!(rendered[0].1.contains("src/parser.rs"));
+        assert!(rendered[0].1.contains("add edge-case guard"));
     }
 }

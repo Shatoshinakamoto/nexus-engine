@@ -60,6 +60,8 @@ pub mod skills;
 pub mod skill_export;
 pub mod research;
 pub mod routing;
+/// NTI-142: NXDB + CatDB security knowledge pack (Kali tool flags, CWE patterns, language audit rules).
+pub mod security_pack;
 pub mod text;
 // NTI-84 / NTI-46: opt-in, read-only import of other agents' local transcripts (search + lessons).
 pub mod transcripts;

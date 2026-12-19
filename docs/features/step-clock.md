@@ -27,6 +27,9 @@ attention 3.2 %, other 3.2 %, sample 0.2 %, 113 ms per step.
 
 ## How it is secure
 
+- **Security Standards:** Enforces input/resource bounds (CWE-20, CWE-400) and least-privilege loopback execution (NIST SP 800-53 SI-10, OWASP ASVS L2).
+
+
 | Threat | Control | Reference |
 |---|---|---|
 | Leaking prompts through metrics | Counters hold numbers only: no tokens, prompts or paths | CWE-200, CWE-532 |

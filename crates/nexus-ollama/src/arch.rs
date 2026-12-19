@@ -2222,9 +2222,8 @@ fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
                     .into(),
             )
         }
-        // `bert` and `nomic-bert` run on the native encoder graph (NRT-2b, `crate::encoder`), reached before this.
-        "nomic-bert-moe" | "jina-bert-v2" | "jina-bert-v3" | "modern-bert" | "neo-bert"
-        | "t5encoder" | "gemma-embedding" => {
+        // `bert`, `nomic-bert`, `nomic-bert-moe`, `jina-bert-v2`, `modern-bert` run on the native encoder graph.
+        "jina-bert-v3" | "neo-bert" | "t5encoder" | "gemma-embedding" => {
             return Some(format!(
                 "'{family}' is an embedding model: it turns text into vectors and cannot generate text, so it is not \
                  converted into a chat model"

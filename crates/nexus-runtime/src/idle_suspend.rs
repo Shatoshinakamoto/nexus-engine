@@ -71,7 +71,7 @@ impl Drop for BusyGuard {
         // The idle period starts when the work ENDS, not when the request arrived.
         note_activity();
         // Saturating: never wraps below zero even if guards were mismatched (CWE-191).
-        let _ = IN_FLIGHT.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)));
+        let _ = IN_FLIGHT.try_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)));
     }
 }
 

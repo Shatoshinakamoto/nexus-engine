@@ -33,6 +33,17 @@ path = "src/bin/nexus_sitelearn.rs"
 nexus-tls.workspace = true
 # The category database the learned pages go into (research cache = per-link provenance).
 nexus-catdb.workspace = true
+# NTI-131 (2026-12-16): the codescan scanner shared with the EMB-3 code graph
+# and `nexus pack` (NATIVE-TOOLS-INTEGRATION-PLAN.md sec 8; NTI-74) — language
+# detection in `code_learn` needs the same source-language set the code graph
+# indexes (rust / python / js / go). No new third-party crate (workspace dep).
+nexus-codescan.workspace = true
+# Licence fingerprints (SPDX ids, `LICENSE-MIT` style names, AGPL/LGPL/BSD variants) and the conservative reuse rule.
+nexus-codeingest = { path = "../nexus-codeingest" }
+# NTI-131 (2026-12-16): NXDB is the primary code-intelligence store (code graph
+# index + content partitions) per owner direction "use nexus-database not just
+# catdb". Re-exported as nexus_nxdb from the authoritative nexus-database crate.
+nexus-nxdb.workspace = true
 # Ledger of sites, crawl frontier, hosts and usage (workspace pin, bundled SQLite; CWE-89 safe binding).
 rusqlite.workspace = true
 serde.workspace = true

@@ -94,6 +94,9 @@ export const PROXY_ACTIONS = [
   "airlockIngest",
   "graphGet",
   "packerPreview",
+  "decepticonStart",
+  "decepticonApprove",
+  "decepticonReport",
   "tags",
   "ps",
   "show",
@@ -183,6 +186,8 @@ export const RUNTIME_ACTIONS = [
   "safeguardsEvaluate",
   "autoConfigure",
   "autoConfigureApply",
+  "autoPlan",
+  "autoPlanApply",
   "modelsConvert",
   // Real N-model fuse job and job polling (mock audit MA-05).
   "modelsFuse",
@@ -318,6 +323,16 @@ export const RUNTIME_ACTIONS = [
   "nxdbConfigSet",
   "nxdbList",
   "nxdbContext",
+  // Ecosystem full-stack routes: UACL Master Gateway, decentralized diagnostics, JARVIS/OpenSky, bandwidth physics,
+  // privacy broker opt-out, and OpenBot/NuboBot isolated staff workstations.
+  "uaclPolicyGet",
+  "uaclPolicySet",
+  "decentralizedDiagnosticsGet",
+  "jarvisTurn",
+  "bandwidthFitGet",
+  "privacyBrokerDraft",
+  "staffBotsList",
+  "staffBotAction",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -380,6 +395,7 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "compositeCreate",
   "productionRecordCreate",
   "autoConfigureApply",
+  "autoPlanApply",
   "modelsConvert",
   "modelsFuse",
   "quorumsSave",
@@ -429,6 +445,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "embodbConfigSet",
   // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
   "nxdbConfigSet",
+  // Ecosystem sensitive actions: UACL Master Gateway opt-in changes, CCPA/GDPR broker opt-out drafts, and spawning/delegating bot workstations.
+  "uaclPolicySet",
+  "privacyBrokerDraft",
+  "staffBotAction",
 ];
 
 /**
@@ -624,6 +644,10 @@ export interface DesktopConfig {
    * `~/.cache/nexus/models`. Takes effect the next time NEXUS Desktop starts.
    */
   modelLibraryDir?: string;
+  /** NTI-137: optional Hugging Face mirror base URL (`https://...`), applied without restart. */
+  hfMirror?: string;
+  /** NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co. */
+  hfMirrorTrustHashes?: boolean;
 }
 
 /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */

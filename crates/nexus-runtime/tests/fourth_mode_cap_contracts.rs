@@ -3785,15 +3785,18 @@ fn xi_dream_data() -> (nexus_runtime::dreaming::MicroCell, Vec<nexus_runtime::dr
     (MicroCell { name: "cell.l3".into(), rows: 3, cols: 4, weights: vec![0.0; 12] }, episodes, canaries)
 }
 
+#[allow(dead_code)]
 fn xi_verifier() -> nexus_runtime::dreaming::SandboxVerifier {
     nexus_runtime::dreaming::SandboxVerifier::new(std::path::Path::new(env!("CARGO_BIN_EXE_nexus-runtime")), std::time::Duration::from_secs(60))
 }
 
+#[allow(dead_code)]
 fn xi_dream_policy() -> nexus_runtime::dreaming::DreamPolicy {
     nexus_runtime::dreaming::DreamPolicy { authorized: true, min_idle_ms: 1_000, max_episodes: 8, variants: 3, ..Default::default() }
 }
 
 /// Independent MSE (f64 loops).
+#[allow(dead_code)]
 fn xi_mse(w: &[f32], eps: &[nexus_runtime::dreaming::Episode]) -> f64 {
     let mut s = 0f64;
     for e in eps {
@@ -3895,6 +3898,7 @@ fn cap410_sleep_cycle_dreaming() {
     assert_eq!(child.wait().unwrap().code(), Some(2));
 }
 
+#[allow(dead_code)]
 fn xi_dream_store_after_cycle() -> nexus_runtime::dreaming::DreamStore {
     let (cell, eps, can) = xi_dream_data();
     let mut st = nexus_runtime::dreaming::DreamStore::new(cell, eps).unwrap();

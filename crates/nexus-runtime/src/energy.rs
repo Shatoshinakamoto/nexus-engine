@@ -140,9 +140,12 @@ pub fn eco_threads() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::fs;
 
+    #[cfg(unix)]
     struct Scratch(PathBuf);
+    #[cfg(unix)]
     impl Scratch {
         fn new(tag: &str) -> Self {
             let p = std::env::temp_dir().join(format!("nexus-energy-{tag}-{}", std::process::id()));
@@ -151,12 +154,14 @@ mod tests {
             Self(p)
         }
     }
+    #[cfg(unix)]
     impl Drop for Scratch {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
     }
 
+    #[cfg(unix)]
     fn zone(root: &Path, dir: &str, name: &str, uj: u64, range: Option<u64>) {
         let z = root.join(dir);
         fs::create_dir_all(&z).unwrap();

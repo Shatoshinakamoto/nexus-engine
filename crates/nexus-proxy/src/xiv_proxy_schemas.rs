@@ -27,21 +27,36 @@ pub fn proxy_routes() -> Vec<RouteSpec> {
     use crate::routes::{airlock, db, mcp_nx_grid as mcp};
     vec![
         post::<db::TwinIndexBody>("/v1/nexus/db/twin/index", "index a code twin"), // 53
-        post::<db::TwinNameBody>("/v1/nexus/db/twin/impact", "impact of a change in a code twin"), // 54
-        post::<db::QueryBody>("/v1/nexus/db/query", "read-only SQL query"), // 55
+        post::<db::TwinNameBody>(
+            "/v1/nexus/db/twin/impact",
+            "impact of a change in a code twin",
+        ), // 54
+        post::<db::QueryBody>("/v1/nexus/db/query", "read-only SQL query"),        // 55
         post::<db::BitemporalBody>("/v1/nexus/db/bitemporal", "bitemporal point-in-time read"), // 56
         post::<db::MigrateDryrunBody>("/v1/nexus/db/migrate-dryrun", "dry-run a migration"), // 57
         RouteSpec {
             query: Some(crate::xiv_api_shape::trace_schema::<airlock::RawIngestQuery>),
             raw_check: Some(raw_nonempty),
             body: None,
-            ..post::<airlock::RawIngestQuery>("/v1/nexus/airlock/ingest", "losslessly archive a raw payload")
+            ..post::<airlock::RawIngestQuery>(
+                "/v1/nexus/airlock/ingest",
+                "losslessly archive a raw payload",
+            )
         }, // 58
-        get_q::<airlock::ArtifactSliceQuery>("/v1/nexus/artifacts/:id/slice", "query slice of an archived artifact"), // 59
-        get("/v1/nexus/artifacts/:id/exists", "does an archived artifact exist"), // 60
-        post::<mcp::RouteBody>("/v1/nexus/mcp/tools/route", "route a request to a tool"), // 61
-        post::<mcp::PinBody>("/v1/nexus/mcp/tools/pin", "pin a tool"), // 62
-        post::<mcp::PipeBody>("/v1/nexus/mcp/tools/pipe", "pipe tools"), // 63
-        post::<mcp::SynthBody>("/v1/nexus/mcp/wasi/synthesize", "synthesize a WASI micro-tool"), // 64
+        get_q::<airlock::ArtifactSliceQuery>(
+            "/v1/nexus/artifacts/:id/slice",
+            "query slice of an archived artifact",
+        ), // 59
+        get(
+            "/v1/nexus/artifacts/:id/exists",
+            "does an archived artifact exist",
+        ), // 60
+        post::<mcp::RouteBody>("/v1/nexus/mcp/tools/route", "route a request to a tool"),    // 61
+        post::<mcp::PinBody>("/v1/nexus/mcp/tools/pin", "pin a tool"),                       // 62
+        post::<mcp::PipeBody>("/v1/nexus/mcp/tools/pipe", "pipe tools"),                     // 63
+        post::<mcp::SynthBody>(
+            "/v1/nexus/mcp/wasi/synthesize",
+            "synthesize a WASI micro-tool",
+        ), // 64
     ]
 }

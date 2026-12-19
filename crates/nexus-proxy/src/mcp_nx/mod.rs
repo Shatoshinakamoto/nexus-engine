@@ -64,6 +64,8 @@ pub mod browser_memory;
 pub mod cards;
 pub mod catalog;
 pub mod competence;
+/// NTI-143: native Rust Decepticon-parity orchestrator (on-demand specialist workloads + structured operation-plan -> recon -> approval-gated active validation -> report).
+pub mod decepticon;
 pub mod elicit;
 /// Clean-room, guardrail-bound authorized-engagement orchestrator (plan -> intent ->
 /// gated worker -> findings). Human approval required for every active/offensive step;
@@ -81,6 +83,7 @@ pub mod governor;
 pub mod guardrail;
 #[cfg(windows)]
 pub mod job_windows;
+pub mod loop_engine;
 pub mod macros;
 pub mod pinning;
 pub mod pipe;
@@ -88,6 +91,7 @@ pub mod prefetch;
 pub mod proc;
 pub mod receipts;
 pub mod resource_sync;
+pub mod rustyfiles;
 pub mod saga;
 pub mod savepoint;
 pub mod schema_infer;

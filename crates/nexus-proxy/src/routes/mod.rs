@@ -13,13 +13,19 @@ pub mod chat;
 pub mod context_pack;
 /// SQLite-NX database routes under /v1/nexus/db (opt-in, NEXUS_SQLITE_NX=1).
 pub mod db;
+/// Opt-in native Rust Decepticon-parity security console routes under /v1/nexus/decepticon (NEXUS_DECEPTICON=1).
+pub mod decepticon;
 pub mod embed;
 pub mod health;
 pub mod inject;
+/// Opt-in Loop Engineering / Ralph-Loop routes under /v1/nexus/loop (NEXUS_LOOP_ENGINE=1).
+pub mod loop_engine;
 /// Opt-in read-only MCP-NX tool listing GET /v1/nexus/mcp/tools (NEXUS_MCP_NX=1).
 pub mod mcp_nx;
 pub mod mcp_nx_grid;
 pub mod offline;
+/// Opt-in RustyFiles MCP policy & exec routes under /v1/nexus/rustyfiles (NEXUS_RUSTYFILES=1).
+pub mod rustyfiles;
 pub mod state;
 pub mod swarm;
 pub mod tags;

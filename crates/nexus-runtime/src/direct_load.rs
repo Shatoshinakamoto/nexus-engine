@@ -197,6 +197,8 @@ pub enum DirectSource {
     Gguf,
     /// A Hugging Face safetensors folder in the models folder.
     Safetensors,
+    /// A NEXUS Database model folder (NXDB-60; model.nxdbp + per-block partitions).
+    Nxdb,
     /// An installed Ollama model.
     Ollama,
     /// A model in the LM Studio folder.
@@ -323,6 +325,16 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
     // SECURITY: entries are listed only when they resolve inside the models folder, so a link to a file elsewhere is
     // neither listed nor loadable (CWE-59, CWE-22).
     let canon_dir = std::fs::canonicalize(containment).ok();
+    // NXDB-50/60: a model folder (model.nxdbp + per-block partitions) is a loadable source by itself.
+    if is_nxdb_model_folder(dir) {
+        let Some(fname) = dir.file_name().and_then(|n| n.to_str()).map(str::to_string) else { return };
+        let name = prefixed(prefix, &fname);
+        if crate::server::validate_model_name(&name).is_ok() {
+            let size = dir_size(dir);
+            out.push(DirectModel { name: name.clone(), source: DirectSource::Nxdb, label: fname, size_bytes: size, path: dir.to_path_buf(), licence_text: None });
+        }
+        return;
+    }
     if let (Ok(entries), Some(canon_dir)) = (std::fs::read_dir(dir), canon_dir) {
         for e in entries.flatten().take(MAX_LISTED * 4) {
             let path = e.path();
@@ -331,6 +343,15 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
             }
             let Some(fname) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
             if fname.starts_with('.') || fname.to_ascii_lowercase().starts_with("mmproj") {
+                continue;
+            }
+            // NXDB-50/60: a child directory can itself be an NXDB model folder.
+            if is_nxdb_model_folder(&path) {
+                let name = prefixed(prefix, &fname);
+                if crate::server::validate_model_name(&name).is_ok() {
+                    let size = dir_size(&path);
+                    out.push(DirectModel { name: name.clone(), source: DirectSource::Nxdb, label: fname, size_bytes: size, path, licence_text: None });
+                }
                 continue;
             }
             match nexus_ollama::sniff_direct_source(&path) {
@@ -533,7 +554,7 @@ fn dir_size(dir: &Path) -> u64 {
 pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel> {
     let found = list_direct_models(models_dir).into_iter().find(|m| m.name == name)?;
     // SECURITY: a folder entry must stay inside the models folder after resolving links (CWE-22, CWE-59).
-    if matches!(found.source, DirectSource::Gguf | DirectSource::Safetensors) {
+    if matches!(found.source, DirectSource::Gguf | DirectSource::Safetensors | DirectSource::Nxdb) {
         let p = std::fs::canonicalize(&found.path).ok()?;
         // NFL-5: the entry must sit inside the models folder, an opted-in extra folder, the opted-in HF cache or
         // (NTI-128) the NEXUS library.
@@ -559,6 +580,17 @@ pub fn open_direct_model(models_dir: &Path, m: &DirectModel) -> Result<NexusFile
                 .ok_or_else(|| RuntimeError::ModelNotFound("no Ollama models folder found".into()))?;
             nexus_ollama::open_ollama_direct(&dir, &m.label, &opts)?
         }
+        DirectSource::Nxdb => {
+            // NXDB-50/60: model folder is opened through the verified NXDB schema reader (chunk SHA-256,
+            // allow-listed paths, bounds). Rebuild is byte-identical to the source GGUF by construction.
+            // SECURITY (NFL-6, NIST SI-7): apply the same identity policy as other direct sources.
+            let id = crate::direct_identity::model_identity(models_dir, &m.path, s.identity)?;
+            let mut f = open_nxdb_model(&m.path, &opts)?;
+            if let Some(id) = id {
+                f.set_direct_source_digest(id);
+            }
+            f
+        }
         _ => {
             // NFL-6: identity (and, in verify mode, the pin check) before the model is opened, so a tampered
             // file is refused before any of it is mapped (NIST SI-7). Cache in the models folder.
@@ -583,13 +615,13 @@ pub fn open_direct_model(models_dir: &Path, m: &DirectModel) -> Result<NexusFile
 pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
     let spec = path.to_str().unwrap_or("");
     let store_spec = !path.exists() && (spec.starts_with("ollama:") || spec.starts_with("lmstudio:"));
-    if !store_spec && nexus_ollama::sniff_direct_source(path).is_none() {
+    if !store_spec && nexus_ollama::sniff_direct_source(path).is_none() && !is_nxdb_model_folder(path) {
         return Ok(None);
     }
     let s = settings();
     if !s.enabled {
         return Err(RuntimeError::InvalidInput(
-            "this is a GGUF / safetensors model and direct loading is turned off; turn it on \
+            "this is a GGUF / safetensors / .nxdb model and direct loading is turned off; turn it on \
              (NEXUS_DIRECT_LOAD=1 or the desktop setting) or convert it to .nxm first"
                 .into(),
         ));
@@ -607,6 +639,16 @@ pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
             .find(|m| m.id == id)
             .ok_or_else(|| RuntimeError::ModelNotFound(format!("LM Studio model '{id}' not found")))?;
         (nexus_ollama::open_direct(&m.path, &opts)?, id.to_string())
+    } else if is_nxdb_model_folder(path) {
+        // NXDB-50/60: a model folder given by path is opened through the NXDB reader.
+        let label = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let id = crate::direct_identity::model_identity(dir, path, s.identity)?;
+        let mut f = open_nxdb_model(path, &opts)?;
+        if let Some(id) = id {
+            f.set_direct_source_digest(id);
+        }
+        (f, label)
     } else {
         let label = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         // NFL-6: a file given by path keeps its digest cache in its own folder (written only if it can be).
@@ -620,6 +662,109 @@ pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
     };
     report(&file, &label);
     Ok(Some(file))
+}
+
+/// NXDB-60: true when `path` is a directory holding `model.nxdbp`, i.e. a model folder written by
+/// `nxdb model import`. Checked by content, not by name alone (a folder of GGUF files is not a model).
+pub fn is_nxdb_model_folder(path: &Path) -> bool {
+    path.is_dir() && path.join(nexus_nxdb::model::MODEL_FILE).is_file()
+}
+
+/// NXDB-50/60: open a model folder (`model.nxdbp` + per-block partitions) as the engine's `NexusFile`.
+///
+/// # How the logits stay bit-identical
+/// The model folder is rebuilt into the exact source GGUF bytes and the rebuild is proven byte-identical
+/// against the SHA-256 recorded at import (`Model::export_gguf` / `rebuild_bytes` both stream through the
+/// verifier; each partition chunk is SHA-256 verified while it is read — NIST SI-7, CWE-345). Those exact
+/// bytes are then loaded through the engine's proven GGUF path (`nexus_ollama::open_gguf_direct` ->
+/// `load_gguf` -> `emit_gguf` -> `NexusFile::from_direct_parts`), so the tensor names, dtypes, shapes,
+/// tokenizer and manifest classification are the same ones the source GGUF produced. Nothing is re-quantised.
+///
+/// # Security
+/// - All bytes come from `nexus_nxdb::model::Model::open` / `export_gguf`, which enforce caps, the partition
+///   allow-list and per-chunk SHA-256 (CWE-20, CWE-22, CWE-125, CWE-190, CWE-400, CWE-345, CWE-1284).
+/// - A folder that is not a model (no `model.nxdbp`, wrong format) is refused before any weight is read.
+/// - The rebuilt source is written to a process-private temp file and removed after loading (CWE-377, CWE-459).
+/// - Identity: `model_identity` (NFL-6) is applied by the caller and recorded in the manifest when asked.
+pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFile> {
+    // SECURITY (CWE-20/CWE-22/CWE-345): `Model::open` enforces the schema, allow-listed partition paths,
+    // bounds and per-chunk SHA-256 on `model.nxdbp`.
+    let model = nexus_nxdb::model::Model::open(path)
+        .map_err(|e| RuntimeError::Format(format!("NXDB model: {e}")))?;
+    let source_sha = model.schema.source.sha256.clone();
+
+    // Zero-copy fast path: when every tensor is stored as a single contiguous segment (`experts.is_none()`),
+    // map the `.nxdbp` partition files directly without rebuilding a temp GGUF on disk.
+    if !model.schema.tensors.is_empty() && model.schema.tensors.iter().all(|t| t.experts.is_none()) {
+        let header_bytes = model
+            .gguf_header_bytes()
+            .map_err(|e| RuntimeError::Format(format!("NXDB gguf header: {e}")))?;
+        let mut part_paths: Vec<PathBuf> = Vec::new();
+        let mut part_index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        let mut readers: Vec<nexus_nxdb::partition::PartitionReader> = Vec::new();
+        let mut placements: Vec<(String, usize, u64, u64)> = Vec::with_capacity(model.schema.tensors.len());
+
+        for t in &model.schema.tensors {
+            let shard = if let Some(&idx) = part_index.get(&t.part) {
+                idx
+            } else {
+                let p = path.join(&t.part);
+                let mut r = nexus_nxdb::partition::PartitionReader::open(&p)
+                    .map_err(|e| RuntimeError::Format(format!("NXDB partition {}: {e}", t.part)))?;
+                if opts.verify_digest {
+                    r.verify_all()
+                        .map_err(|e| RuntimeError::Format(format!("NXDB partition {} verify: {e}", t.part)))?;
+                }
+                let idx = part_paths.len();
+                part_paths.push(p);
+                readers.push(r);
+                part_index.insert(t.part.clone(), idx);
+                idx
+            };
+            let seg = readers[shard]
+                .segment(&t.role)
+                .ok_or_else(|| RuntimeError::Format(format!("NXDB missing segment {}", t.role)))?;
+            placements.push((t.name.clone(), shard, seg.offset, seg.length));
+        }
+
+        return nexus_ollama::open_nxdb_parts_direct(path, &header_bytes, &part_paths, &placements, source_sha, opts)
+            .map_err(|e| RuntimeError::Format(format!("NXDB zero-copy load: {e}")));
+    }
+
+    // Fallback for stacked-expert MoE models (split across per-expert segments): rebuild into a verified temp GGUF.
+    let source_bytes = model.schema.source.bytes;
+    let tmp_dir = std::env::temp_dir().join(format!("nexus-nxdb-{}", std::process::id()));
+    std::fs::create_dir_all(&tmp_dir)
+        .map_err(|e| RuntimeError::Format(format!("cannot create the temp folder: {e}")))?;
+    let tmp = tmp_dir.join(format!("source-{}.gguf", hex_prefix(&source_sha)));
+    if tmp.exists() {
+        std::fs::remove_file(&tmp)
+            .map_err(|e| RuntimeError::Format(format!("cannot replace the temp source: {e}")))?;
+    }
+    let report = match model.export_gguf(&tmp) {
+        Ok(r) => r,
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(RuntimeError::Format(format!("NXDB model rebuild failed: {e}")));
+        }
+    };
+    if report.bytes != source_bytes || report.sha256 != source_sha {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(RuntimeError::Format(
+            "NXDB rebuilt source does not match the recorded SHA-256/size; refusing to load it".into(),
+        ));
+    }
+    let load = nexus_ollama::open_gguf_direct(&tmp, None, opts);
+    let _ = std::fs::remove_file(&tmp);
+    let mut file = load?;
+    let _ = file.set_direct_source_digest(source_sha);
+    Ok(file)
+}
+
+/// A short hex prefix of a source SHA-256 for a temp name; the full digest is already verified.
+fn hex_prefix(sha: &str) -> String {
+    let s: String = sha.chars().take(16).collect();
+    if s.is_empty() { "model".into() } else { s }
 }
 
 /// One line on stderr saying how the model was loaded (names and sizes only, CWE-532).

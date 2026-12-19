@@ -477,7 +477,7 @@ impl QuantizedTernaryMatrix {
         let output_size = self.rows.checked_mul(4).ok_or("Output size overflow")?;
         let max_buffer = limits
             .max_buffer_size
-            .min(u64::from(limits.max_storage_buffer_binding_size));
+            .min(limits.max_storage_buffer_binding_size);
         if [packed_size, input_size, output_size]
             .iter()
             .any(|&n| n as u64 > max_buffer)
@@ -501,7 +501,7 @@ impl QuantizedTernaryMatrix {
         let device_limits = device.limits();
         let max_buffer = device_limits
             .max_buffer_size
-            .min(u64::from(device_limits.max_storage_buffer_binding_size));
+            .min(device_limits.max_storage_buffer_binding_size);
         if [packed_size, input_size, output_size]
             .iter()
             .any(|&n| n as u64 > max_buffer)

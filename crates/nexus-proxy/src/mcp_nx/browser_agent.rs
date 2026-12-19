@@ -1383,6 +1383,24 @@ impl RunPages {
             s.push_str(l);
             s.push('\n');
         }
+        let mut menus: Vec<&String> = self
+            .start_links
+            .iter()
+            .filter(|l| {
+                let low = l.to_ascii_lowercase();
+                low.contains("more")
+                    || low.contains("menu")
+                    || low.contains("company")
+                    || low.contains("about")
+            })
+            .collect();
+        if !menus.is_empty() {
+            s.push_str("Top-level menu / More links:\n");
+            for m in menus.drain(..).take(8) {
+                s.push_str(m);
+                s.push('\n');
+            }
+        }
         s
     }
 }
@@ -1973,7 +1991,10 @@ pub fn run_task_with_memory(
                         mem.record(from, &step.key, &step.to, false);
                     }
                 }
-                if !ok || to.as_deref() != Some(step.to.as_str()) {
+                if !ok
+                    || to.as_deref() != Some(step.to.as_str())
+                    || matches!(step.action, Action::Extract)
+                {
                     replay_on = false;
                 }
                 run.report.replayed += 1;

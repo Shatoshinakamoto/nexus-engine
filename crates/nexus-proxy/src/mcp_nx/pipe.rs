@@ -86,11 +86,13 @@ impl PipeBroker {
     pub fn state_digest(&self) -> String {
         let mut line = String::new();
         for (h, a) in &self.artifacts {
-            line.push_str(&format!("{h}\t{}\t{}\t{}\n", a.sha256, a.untrusted, a.producer));
+            line.push_str(&format!(
+                "{h}\t{}\t{}\t{}\n",
+                a.sha256, a.untrusted, a.producer
+            ));
         }
         sha256_hex(line.as_bytes())
     }
-
 
     /// Empty broker.
     pub fn new() -> Self {

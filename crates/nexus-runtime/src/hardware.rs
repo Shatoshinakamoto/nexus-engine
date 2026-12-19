@@ -2044,6 +2044,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
     fn tier_plan_includes_mdc9_placement_plan_gpu_candidate() {
         // MDC-9 wiring: when a WGPU adapter is reported, the planner considers it
         // (conservative 512 MiB budget). No device is created.

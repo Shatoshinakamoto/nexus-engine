@@ -30,6 +30,9 @@ Results are identical: the same closures run on the same task indices. Only whic
 
 ## How it is secure
 
+- **Security Standards:** Enforces input/resource bounds (CWE-20, CWE-400) and least-privilege loopback execution (NIST SP 800-53 SI-10, OWASP ASVS L2).
+
+
 | Threat | Control | Reference |
 |---|---|---|
 | Use after free of the job | Dereference only after a successful claim of the epoch that published it; the caller waits for every claimed task | CWE-416 |

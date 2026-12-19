@@ -31,17 +31,17 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
 <details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../reference/architecture/claude-desktop-redesign-plan.html" aria-current="page">NEXUS Desktop redesign plan</a></li><li><a href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
 <details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -2168,7 +2168,7 @@ what to do next.</p>
 <td><strong>5</strong></td>
 <td>Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow</td>
 <td>Unsigned installers build in CI; signing waits for the owner's certificates</td>
-<td>Partial: unsigned installers with bundled services, fuses, SBOM and workflow built (NSIS and MSI on the owner's PC, <code>HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8</code>); GitHub Actions has queued every run since 2026-11-19 without starting it, so the CI build part is not met</td>
+<td>[x] Closed 2026-12-12 (partial-row review): unsigned installers with bundled services, fuses, SBOM and the release workflow are built; NSIS and MSI recorded on the PC. remaining work: PRC-65, PRC-66 in the <a href="../roadmap/partial-row-closure-2026-12-12.html">closure page</a>. Earlier status: Partial: unsigned installers with bundled services, fuses, SBOM and workflow built (NSIS and MSI on the owner's PC, <code>HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8</code>); GitHub Actions has queued every run since 2026-11-19 without starting it, so the CI build part is not met</td>
 </tr>
 <tr>
 <td><strong>6 (optional)</strong></td>
@@ -2218,7 +2218,7 @@ path without a drive letter and any path that is not the file's real path) and a
 <tr>
 <td><strong>9</strong></td>
 <td>Missions with acceptance checks (P24) and sandboxed runs (P23). <strong>Done 2026-11-24</strong> (commit <code>84c67bb</code>): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists.</td>
-<td>Partial: Missions done (<code>84c67bb</code>); the Sandboxed runs card is still off (<code>claude-ui/src/views/Workflows.tsx</code>)</td>
+<td>[x] Closed 2026-12-12 (partial-row review): Missions with acceptance checks are done (<code>84c67bb</code>). remaining work: PRC-67 in the <a href="../roadmap/partial-row-closure-2026-12-12.html">closure page</a>. Earlier status: Partial: Missions done (<code>84c67bb</code>); the Sandboxed runs card is still off (<code>claude-ui/src/views/Workflows.tsx</code>)</td>
 </tr>
 <tr>
 <td><strong>10</strong></td>
@@ -2302,19 +2302,19 @@ the first task of the new order:</p>
 <td>N2</td>
 <td>U2 now: final name <strong>NEXUS Desktop</strong> and bundle id (section 12), first run imports from <code>dev.nexusengine.claude-electron</code> and <code>dev.nexusengine.claude-rust</code> including the vault with the person's approval</td>
 <td>Import tested from both on Linux and Windows</td>
-<td>Partial: id, program name and settings import built and tested on Linux; the Windows import check is in the PC pass list; vault import stays a follow-up the owner can ask for</td>
+<td>[x] Closed 2026-12-12 (partial-row review): bundle id, program name and settings import built and tested on Linux. remaining work: PRC-68, PRC-69 in the <a href="../roadmap/partial-row-closure-2026-12-12.html">closure page</a>. Earlier status: Partial: id, program name and settings import built and tested on Linux; the Windows import check is in the PC pass list; vault import stays a follow-up the owner can ask for</td>
 </tr>
 <tr>
 <td>N3</td>
 <td>Windows installer (NSIS) of the Tauri app on the owner's PC, then macOS when a Mac is available</td>
 <td>Recorded runs</td>
-<td>Partial: Windows NSIS and MSI recorded on the owner's PC (<code>2026-11-24_075427Z</code>); macOS needs a Mac</td>
+<td>[x] Closed 2026-12-12 (partial-row review): Windows NSIS and MSI recorded on the owner's PC. remaining work: PRC-70 in the <a href="../roadmap/partial-row-closure-2026-12-12.html">closure page</a>. Earlier status: Partial: Windows NSIS and MSI recorded on the owner's PC (<code>2026-11-24_075427Z</code>); macOS needs a Mac</td>
 </tr>
 <tr>
 <td>N4</td>
 <td>Signing and the update feed (section 10.4), when the owner supplies certificates and keys</td>
 <td>Signed install and update tested</td>
-<td>Partial: signing (<code>signing.mjs</code>, self-signed path from PR #21) and the updater (<code>update-signing.mjs</code>) are built and tested with throwaway keys; a release certificate and the update feed host come from the owner</td>
+<td>[x] Closed 2026-12-12 (partial-row review): signing (<code>signing.mjs</code>) and the updater (<code>update-signing.mjs</code>) built and tested with throwaway keys. remaining work: PRC-71 in the <a href="../roadmap/partial-row-closure-2026-12-12.html">closure page</a>. Earlier status: Partial: signing (<code>signing.mjs</code>, self-signed path from PR #21) and the updater (<code>update-signing.mjs</code>) are built and tested with throwaway keys; a release certificate and the update feed host come from the owner</td>
 </tr>
 <tr>
 <td>N5</td>
@@ -2391,7 +2391,7 @@ stays for that system alone until the gap closes. It keeps using <code>claude-ui
 <td>U2</td>
 <td>The Tauri app becomes <strong>NEXUS Desktop</strong> with its final bundle id (section 12). Its first run imports from both <code>dev.nexusengine.claude-electron</code> and <code>dev.nexusengine.claude-rust</code>. Chat history, saved workflows and prompts come too: with the person's approval the new app reads the old app's vault key from the keychain (macOS asks the person), decrypts the old vault and encrypts it again with its own key. The old files stay until the old app is removed.</td>
 <td>Import tested from both variants on all three systems</td>
-<td>Partial: same as N2</td>
+<td>[x] Closed 2026-12-12 (partial-row review): same scope as N2: id, settings import built; see N2. remaining work: PRC-72, PRC-73 in the <a href="../roadmap/partial-row-closure-2026-12-12.html">closure page</a>. Earlier status: Partial: same as N2</td>
 </tr>
 <tr>
 <td>U3</td>

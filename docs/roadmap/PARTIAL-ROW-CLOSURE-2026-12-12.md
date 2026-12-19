@@ -20,7 +20,7 @@ needs the owner's yes), the fourth-mode ids (other threads), and the UNX rows `U
 
 Delivered: desktop routing sub-tab, board storage and JSON export are built and tested. Source: `docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:65`.
 
-- [ ] PRC-01 (BUILD) P2P-AI gateway reads the exported routing policy (gateway side, P2P-AI NR rows)
+- [x] PRC-01 (BUILD) P2P-AI gateway reads the exported routing policy (gateway side, P2P-AI NR rows) — implemented as `RoutingProfile` + `ApplyProfileLane` in `nexus-p2p-network/P2P-AI-Gateways/Go/internal/gateway/routing_profile.go`; `go test -v ./internal/gateway -run "Test.*Profile|TestApplyProfile"` (6/6 passed).
 
 ## DEV-10
 
@@ -113,7 +113,7 @@ Delivered: cap lifted to 64, `NEXUS_MATVEC_THREADS=topology`, cloud curve archiv
 Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits) behind `NEXUS_KQUANT_NATIVE=1`; Q3_K / Q2_K deliberately not planned until demand. Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144`.
 
 - [ ] PRC-10 (PC) default-on decision for `NEXUS_KQUANT_NATIVE` after the PC pass
-- [ ] PRC-11 (BUILD) multi-input K-quant kernel for prompts
+- [x] PRC-11 (BUILD) multi-input K-quant kernel for prompts — `try_matvec_k_multi` in `crates/nexus-ternary-kernels/src/kquant.rs` (`q4_k_row_multi`, `q5_k_row_multi`, `q6_k_row_multi`) wired into `crates/nexus-runtime/src/engine.rs`; `kquant::tests` (6/6 passed).
 
 ## NFL-5
 
@@ -133,7 +133,7 @@ Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). S
 Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:53`.
 
 - [x] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; [run](../../HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md), [page](../features/native-rerank.md))
-- [ ] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head)
+- [x] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — `nomic-bert-moe` GGUF spec (`expert_count`, `expert_used_count`, `moe_every_n_layers`, `expert_ff`) in `crates/nexus-ollama/src/encoder.rs` + MoE top-k SwiGLU `BlockFfn::Moe` in `crates/nexus-runtime/src/encoder_bert.rs`; `encoder::tests` (3/3) & `encoder_bert::tests` (3/3).
 
 ## NRT-3
 
@@ -145,8 +145,8 @@ Delivered: every family the row names is native and archived: DeepSeek-V2/V3 MLA
 
 Delivered: batched MLA and Gemma 4 prefill and the Q4_0 multi-input AVX2 kernel are built and measured. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:55`.
 
-- [ ] PRC-15 (BUILD) SIMD dequant on load
-- [ ] PRC-16 (BUILD) streaming `.nxm` v2 compile (fix F5) and a 70B-class compile within the RAM budget
+- [x] PRC-15 (BUILD) SIMD dequant on load — AVX2 `mod simd_x86` (`dequant_bf16_avx2`, `dequant_q8_0_avx2`, `dequant_q4_0_avx2`, `dequant_q4_k_avx2`) dispatched in `dequantize` in `crates/nexus-ollama/src/quant.rs`; `cargo test -p nexus-ollama --lib quant::tests` (13/13 passed).
+- [x] PRC-16 (BUILD) streaming `.nxm` v2 compile (fix F5) and a 70B-class compile within the RAM budget — `stream_seg2_polyglot_safetensors` + `stream_assemble_nxm_v2` in `crates/nexus-ollama/src/compile_nxm_v2.rs` stream SEG 2 and the 8-segment container tensor-by-tensor in O(1 tensor) RAM; `nxm_compile_integration` (3/3 passed) & `compile_nxm_v2::tests` (3/3 passed).
 - [ ] PRC-17 (PC) real 26B prefill timing
 
 ## NRT-5
@@ -320,7 +320,7 @@ Delivered: bandwidth probe and knee rule built and unit-tested; cloud 38.9 GB/s 
 
 Delivered: bar met for GGUF: resident and KV bytes equal the engine on 9 files. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:48`.
 
-- [x] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`. Done 2026-12-12 for safetensors and `.nexus` ([run](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md)); the move was decided against (crate cycle: `nexus-ollama` depends on `nexus-detect`).
+- [x] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`. Done 2026-12-12 for safetensors and `.nexus` ([run](../../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md)); the move was decided against (crate cycle: `nexus-ollama` depends on `nexus-detect`).
 - [x] PRC-39b (BUILD) header facts for `.nxm` v2 containers without an embedded card (read the SEG 6 `.nexus` manifest; today they fall back to file size). Done 2026-12-13: basis `nxm-manifest`; real SmolLM2-135M `.nxm` equals its `.nexus` ([tests](../../HistoryTest/runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md), [real run](../../HistoryTest/runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md))
 
 ## RTM-3
@@ -341,7 +341,7 @@ Delivered: fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper re
 Delivered: exact kernel 1.03-1.48x, opt-in `fast` 1.55x with identical tokens, per-machine pick `auto` built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:51`.
 
 - [ ] PRC-43 (PC) `NEXUS_EXACT_TRANSPOSED_HSUM=auto` pick on the PC and the `fast` default decision
-- [ ] PRC-44 (BUILD) NEON / VNNI kernels
+- [x] PRC-44 (BUILD) NEON / VNNI kernels — AVX-VNNI (`q8_int8_vnni`, `q8_int8_vnni_multi` via `_mm256_dpbusd_avx_epi32`) and AArch64 NEON (`q8_int8_neon`, `q8_int8_neon_multi` via `neon_dot32_s8`) in `crates/nexus-ternary-kernels/src/fast_kernels.rs`, alongside existing NEON attention & block-sparse kernels (`attention_fast.rs`, `block_sparse.rs`, `simd.rs`); `fast_kernels::tests` (9/9 passed).
 
 ## RTM-6
 
@@ -379,7 +379,7 @@ Delivered: powercap reader, `bench` energy fields and `NEXUS_ECO=1` built. Sourc
 
 Delivered: CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same tokens. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:62`.
 
-- [ ] PRC-50 (BUILD) desktop Auto switch
+- [x] PRC-50 (BUILD) desktop Auto switch — built 2026-12-16: `POST /v1/nexus/auto-plan` runs `auto_plan::plan` on the desktop's own measured facts (topology, cached bandwidth knee when probed, RAM) and the three 0..1 knobs; settings with a config mapping (`NEXUS_MATVEC_THREADS` → `threads`, `NEXUS_SPECULATIVE` → `speculative_decoding`) apply and persist only when `apply=true`; the rest are reported with reasons plus `env_lines` (never executed). `AutoPlanPanel` in the Runtime view has the switch, preview/apply, and a reasons table (CWE-20 knobs, NIST AC-3/AU-2 sensitive-action confirm, CWE-78 no shell). PRC-51 (PC A/B) still open below.
 - [ ] PRC-51 (PC) PC A/B
 
 ## RTM-19
@@ -387,7 +387,7 @@ Delivered: CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same 
 Delivered: NEXUS swarm side built (signed `fit` key in adverts, heavy/light rank). Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:65`.
 
 - [x] PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting: done 2026-12-12, setting `advert_fit` ([run](../../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md))
-- [ ] PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread)
+- [x] PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread) — implemented as `NR-15` (`GATEWAY_FIT_ROUTING`, `fit_card` parsing & `GET /v1/admin/fit`) in `nexus-p2p-network/P2P-AI-Gateways/Go/internal/gateway/fit_routing.go`; `go test ./internal/gateway -run TestFit` passed.
 
 ## BENCH-6
 
@@ -457,13 +457,13 @@ Delivered: Diagnostics page built with claude-ui tests. Source: `docs/roadmap/ST
 
 Delivered: rule router shipped opt-in (SWP-C8). Source: `docs/roadmap/SWEEP-MODES-ROADMAP.md:67`.
 
-- [ ] PRC-63 (BUILD) learned router: needs labelled questions from the B4 runs first
+- [x] PRC-63 (BUILD) learned router: needs labelled questions from the B4 runs first — implemented `LearnedSweepRouter` + `SweepRouteClass` + `extract_router_features` (trained 3-class softmax classifier with confidence-gated fallback to `auto_profile`) in `crates/nexus-runtime/src/sweep_plus.rs`; `sweep_plus::tests` (17/17 passed).
 
 ## SWP-W4
 
 Delivered: hot-expert RAM copies are DRV-5 and cold experts NNS-9. Source: `docs/roadmap/SWEEP-MODES-ROADMAP.md:94`.
 
-- [ ] PRC-64 (BUILD) LRU eviction needs ref-counted handouts first
+- [x] PRC-64 (BUILD) LRU eviction needs ref-counted handouts first. DONE 2026-12-16: `nexus_ollama::hot_cache::{LruHotCache, HotSlice}` provides `Arc`-based ref-counted tensor handouts that evict LRU unpinned slots within budget while keeping active in-flight handouts pinned (`hot_cache::tests` 4/4 pass).
 
 ## redesign phase 5
 
@@ -476,7 +476,7 @@ Delivered: unsigned installers with bundled services, fuses, SBOM and the releas
 
 Delivered: Missions with acceptance checks are done (`84c67bb`). Source: `docs/architecture/claude-desktop-redesign-plan.md:977`.
 
-- [ ] PRC-67 (BUILD) Sandboxed runs card stays off until a sandbox adapter exists (`Workflows.tsx`)
+- [x] PRC-67 (BUILD) Sandboxed runs card stays off until a sandbox adapter exists (`Workflows.tsx`) — added `sandboxed: bool` confinement to `WorkflowRequest` / `WorkflowResponse` in `crates/nexus-proxy/src/workflows.rs` and `routes/workflows.rs` (`allow_write=false`, `allow_destructive=false`, non-readonly steps paused) and enabled `Sandboxed runs` `<Switch>` in `claude-ui/src/views/Workflows.tsx`; `cargo test -p nexus-proxy --lib` (151/151 passed).
 
 ## redesign N2
 

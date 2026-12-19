@@ -61,7 +61,8 @@ pub const MAX_WS_INFLIGHT: usize = 16;
 /// Largest WebSocket frame accepted.
 pub const MAX_WS_FRAME_BYTES: usize = 1024 * 1024;
 /// MCP protocol revisions the compatibility layer accepts in `MCP-Protocol-Version` (published spec revisions).
-pub const MCP_PROTOCOL_VERSIONS: &[&str] = &["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
+pub const MCP_PROTOCOL_VERSIONS: &[&str] =
+    &["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 /// The `openai-version` value OpenAI's API sends and its SDKs expect.
 pub const OPENAI_VERSION: &str = "2020-10-01";
 
@@ -99,32 +100,63 @@ pub struct RouteSpec {
 
 /// [`BodySpec::check`] for any serde type.
 pub fn check_json<T: DeserializeOwned>(b: &[u8]) -> Result<(), String> {
-    serde_json::from_slice::<T>(b).map(|_| ()).map_err(|e| e.to_string())
+    serde_json::from_slice::<T>(b)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 /// A [`BodySpec`] for request type `T`.
 pub fn body_of<T: DeserializeOwned>() -> BodySpec {
-    BodySpec { check: check_json::<T>, schema: trace_schema::<T>, optional: false }
+    BodySpec {
+        check: check_json::<T>,
+        schema: trace_schema::<T>,
+        optional: false,
+    }
 }
 
 /// A [`BodySpec`] for an optional body of type `T`.
 pub fn optional_body_of<T: DeserializeOwned>() -> BodySpec {
-    BodySpec { check: check_json::<T>, schema: trace_schema::<T>, optional: true }
+    BodySpec {
+        check: check_json::<T>,
+        schema: trace_schema::<T>,
+        optional: true,
+    }
 }
 
 /// A POST route with JSON body type `T`.
 pub fn post<T: DeserializeOwned>(pattern: &'static str, summary: &'static str) -> RouteSpec {
-    RouteSpec { method: "POST", pattern, body: Some(body_of::<T>()), query: None, raw_check: None, summary }
+    RouteSpec {
+        method: "POST",
+        pattern,
+        body: Some(body_of::<T>()),
+        query: None,
+        raw_check: None,
+        summary,
+    }
 }
 
 /// A GET route with no query parameters.
 pub fn get(pattern: &'static str, summary: &'static str) -> RouteSpec {
-    RouteSpec { method: "GET", pattern, body: None, query: None, raw_check: None, summary }
+    RouteSpec {
+        method: "GET",
+        pattern,
+        body: None,
+        query: None,
+        raw_check: None,
+        summary,
+    }
 }
 
 /// A GET route with query type `Q`.
 pub fn get_q<Q: DeserializeOwned>(pattern: &'static str, summary: &'static str) -> RouteSpec {
-    RouteSpec { method: "GET", pattern, body: None, query: Some(trace_schema::<Q>), raw_check: None, summary }
+    RouteSpec {
+        method: "GET",
+        pattern,
+        body: None,
+        query: Some(trace_schema::<Q>),
+        raw_check: None,
+        summary,
+    }
 }
 
 fn pattern_matches(pattern: &str, path: &str) -> bool {
@@ -168,7 +200,9 @@ impl ApiShapeState {
         Arc::new(Self {
             routes: RwLock::new(Vec::new()),
             traced: Mutex::new(HashMap::new()),
-            schema_always: AtomicBool::new(std::env::var("NEXUS_XIV_SCHEMA_ALWAYS").map_or(false, |v| v == "1")),
+            schema_always: AtomicBool::new(
+                std::env::var("NEXUS_XIV_SCHEMA_ALWAYS").map_or(false, |v| v == "1"),
+            ),
             bases: Mutex::new((HashMap::new(), VecDeque::new())),
             router: OnceLock::new(),
             schema_refusals: AtomicU64::new(0),
@@ -188,7 +222,12 @@ impl ApiShapeState {
     }
 
     fn find(&self, method: &str, path: &str) -> Option<RouteSpec> {
-        self.routes.read().unwrap().iter().find(|r| r.method == method && pattern_matches(r.pattern, path)).copied()
+        self.routes
+            .read()
+            .unwrap()
+            .iter()
+            .find(|r| r.method == method && pattern_matches(r.pattern, path))
+            .copied()
     }
 
     /// The traced body (POST) or query (GET) schema of a route, cached after the first trace.
@@ -243,7 +282,10 @@ impl ApiShapeState {
 /// `{}` (any value) at that point, so validation never refuses something the handler would accept.
 pub fn trace_schema<T: DeserializeOwned>() -> Value {
     let mut out = Value::Null;
-    let r = T::deserialize(tracer::Tracer { out: &mut out, depth: 0 });
+    let r = T::deserialize(tracer::Tracer {
+        out: &mut out,
+        depth: 0,
+    });
     if r.is_err() {
         if let Value::Object(m) = &mut out {
             m.insert("x-nexus-trace".into(), json!("partial"));
@@ -254,7 +296,10 @@ pub fn trace_schema<T: DeserializeOwned>() -> Value {
 
 mod tracer {
     use super::*;
-    use serde::de::{self, DeserializeSeed, EnumAccess, IntoDeserializer, MapAccess, SeqAccess, VariantAccess, Visitor};
+    use serde::de::{
+        self, DeserializeSeed, EnumAccess, IntoDeserializer, MapAccess, SeqAccess, VariantAccess,
+        Visitor,
+    };
 
     #[derive(Debug)]
     pub struct E(pub String);
@@ -293,77 +338,181 @@ mod tracer {
             *self.out = json!({});
             v.visit_str("a")
         }
-        prim!(deserialize_bool, json!({"type": "boolean"}), visit_bool, false);
+        prim!(
+            deserialize_bool,
+            json!({"type": "boolean"}),
+            visit_bool,
+            false
+        );
         prim!(deserialize_i8, json!({"type": "integer"}), visit_i64, 1);
         prim!(deserialize_i16, json!({"type": "integer"}), visit_i64, 1);
         prim!(deserialize_i32, json!({"type": "integer"}), visit_i64, 1);
         prim!(deserialize_i64, json!({"type": "integer"}), visit_i64, 1);
         prim!(deserialize_i128, json!({"type": "integer"}), visit_i128, 1);
-        prim!(deserialize_u8, json!({"type": "integer", "minimum": 0}), visit_u64, 1);
-        prim!(deserialize_u16, json!({"type": "integer", "minimum": 0}), visit_u64, 1);
-        prim!(deserialize_u32, json!({"type": "integer", "minimum": 0}), visit_u64, 1);
-        prim!(deserialize_u64, json!({"type": "integer", "minimum": 0}), visit_u64, 1);
-        prim!(deserialize_u128, json!({"type": "integer", "minimum": 0}), visit_u128, 1);
+        prim!(
+            deserialize_u8,
+            json!({"type": "integer", "minimum": 0}),
+            visit_u64,
+            1
+        );
+        prim!(
+            deserialize_u16,
+            json!({"type": "integer", "minimum": 0}),
+            visit_u64,
+            1
+        );
+        prim!(
+            deserialize_u32,
+            json!({"type": "integer", "minimum": 0}),
+            visit_u64,
+            1
+        );
+        prim!(
+            deserialize_u64,
+            json!({"type": "integer", "minimum": 0}),
+            visit_u64,
+            1
+        );
+        prim!(
+            deserialize_u128,
+            json!({"type": "integer", "minimum": 0}),
+            visit_u128,
+            1
+        );
         prim!(deserialize_f32, json!({"type": "number"}), visit_f64, 1.0);
         prim!(deserialize_f64, json!({"type": "number"}), visit_f64, 1.0);
-        prim!(deserialize_char, json!({"type": "string", "minLength": 1, "maxLength": 1}), visit_char, 'a');
+        prim!(
+            deserialize_char,
+            json!({"type": "string", "minLength": 1, "maxLength": 1}),
+            visit_char,
+            'a'
+        );
         prim!(deserialize_str, json!({"type": "string"}), visit_str, "a");
-        prim!(deserialize_string, json!({"type": "string"}), visit_str, "a");
-        prim!(deserialize_bytes, json!({"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}}), visit_bytes, b"");
-        prim!(deserialize_byte_buf, json!({"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}}), visit_bytes, b"");
+        prim!(
+            deserialize_string,
+            json!({"type": "string"}),
+            visit_str,
+            "a"
+        );
+        prim!(
+            deserialize_bytes,
+            json!({"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}}),
+            visit_bytes,
+            b""
+        );
+        prim!(
+            deserialize_byte_buf,
+            json!({"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}}),
+            visit_bytes,
+            b""
+        );
         fn deserialize_unit<V: Visitor<'de>>(self, v: V) -> Result<V::Value, E> {
             *self.out = json!({"type": "null"});
             v.visit_unit()
         }
-        prim!(deserialize_identifier, json!({"type": "string"}), visit_str, "a");
+        prim!(
+            deserialize_identifier,
+            json!({"type": "string"}),
+            visit_str,
+            "a"
+        );
         fn deserialize_ignored_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, E> {
             *self.out = json!({});
             v.visit_unit()
         }
-        fn deserialize_unit_struct<V: Visitor<'de>>(self, _n: &'static str, v: V) -> Result<V::Value, E> {
+        fn deserialize_unit_struct<V: Visitor<'de>>(
+            self,
+            _n: &'static str,
+            v: V,
+        ) -> Result<V::Value, E> {
             *self.out = json!({"type": "null"});
             v.visit_unit()
         }
         fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, E> {
             let mut inner = Value::Null;
-            let r = v.visit_some(Tracer { out: &mut inner, depth: self.depth });
-            *self.out = if inner == json!({}) { json!({}) } else { json!({"anyOf": [inner, {"type": "null"}]}) };
+            let r = v.visit_some(Tracer {
+                out: &mut inner,
+                depth: self.depth,
+            });
+            *self.out = if inner == json!({}) {
+                json!({})
+            } else {
+                json!({"anyOf": [inner, {"type": "null"}]})
+            };
             r
         }
-        fn deserialize_newtype_struct<V: Visitor<'de>>(self, _n: &'static str, v: V) -> Result<V::Value, E> {
+        fn deserialize_newtype_struct<V: Visitor<'de>>(
+            self,
+            _n: &'static str,
+            v: V,
+        ) -> Result<V::Value, E> {
             v.visit_newtype_struct(self)
         }
         fn deserialize_seq<V: Visitor<'de>>(self, v: V) -> Result<V::Value, E> {
             let mut items = json!({});
             let r = if self.depth >= MAX_SCHEMA_DEPTH {
-                v.visit_seq(Elements { outs: Vec::new(), n: 0, i: 0, depth: self.depth })
+                v.visit_seq(Elements {
+                    outs: Vec::new(),
+                    n: 0,
+                    i: 0,
+                    depth: self.depth,
+                })
             } else {
-                v.visit_seq(One { out: &mut items, done: false, depth: self.depth + 1 })
+                v.visit_seq(One {
+                    out: &mut items,
+                    done: false,
+                    depth: self.depth + 1,
+                })
             };
             *self.out = json!({"type": "array", "items": items});
             r
         }
         fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, E> {
             let mut outs = vec![json!({}); len];
-            let r = v.visit_seq(Elements { outs: outs.iter_mut().collect(), n: len, i: 0, depth: self.depth + 1 });
-            *self.out = json!({"type": "array", "prefixItems": outs, "minItems": len, "maxItems": len});
+            let r = v.visit_seq(Elements {
+                outs: outs.iter_mut().collect(),
+                n: len,
+                i: 0,
+                depth: self.depth + 1,
+            });
+            *self.out =
+                json!({"type": "array", "prefixItems": outs, "minItems": len, "maxItems": len});
             r
         }
-        fn deserialize_tuple_struct<V: Visitor<'de>>(self, _n: &'static str, len: usize, v: V) -> Result<V::Value, E> {
+        fn deserialize_tuple_struct<V: Visitor<'de>>(
+            self,
+            _n: &'static str,
+            len: usize,
+            v: V,
+        ) -> Result<V::Value, E> {
             self.deserialize_tuple(len, v)
         }
         fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, E> {
             let mut val = json!({});
             let r = if self.depth >= MAX_SCHEMA_DEPTH {
-                v.visit_map(Fields { fields: &[], i: 0, props: &mut Map::new(), depth: self.depth })
+                v.visit_map(Fields {
+                    fields: &[],
+                    i: 0,
+                    props: &mut Map::new(),
+                    depth: self.depth,
+                })
             } else {
-                v.visit_map(OneEntry { val: &mut val, state: 0, depth: self.depth + 1 })
+                v.visit_map(OneEntry {
+                    val: &mut val,
+                    state: 0,
+                    depth: self.depth + 1,
+                })
             };
             // A map (or a struct with `#[serde(flatten)]`, which serde also reads as a map) is open: any key is allowed.
             *self.out = json!({"type": "object", "additionalProperties": val});
             r
         }
-        fn deserialize_struct<V: Visitor<'de>>(self, _n: &'static str, fields: &'static [&'static str], v: V) -> Result<V::Value, E> {
+        fn deserialize_struct<V: Visitor<'de>>(
+            self,
+            _n: &'static str,
+            fields: &'static [&'static str],
+            v: V,
+        ) -> Result<V::Value, E> {
             // Every declared field is listed first, so even a trace cut short by a validating type keeps the full allow-list.
             let mut props = Map::new();
             for f in fields {
@@ -372,19 +521,35 @@ mod tracer {
             let r = if self.depth >= MAX_SCHEMA_DEPTH {
                 Err(E("depth".into()))
             } else {
-                v.visit_map(Fields { fields, i: 0, props: &mut props, depth: self.depth + 1 })
+                v.visit_map(Fields {
+                    fields,
+                    i: 0,
+                    props: &mut props,
+                    depth: self.depth + 1,
+                })
             };
-            *self.out = json!({"type": "object", "properties": props, "additionalProperties": false});
+            *self.out =
+                json!({"type": "object", "properties": props, "additionalProperties": false});
             r
         }
-        fn deserialize_enum<V: Visitor<'de>>(self, _n: &'static str, variants: &'static [&'static str], v: V) -> Result<V::Value, E> {
+        fn deserialize_enum<V: Visitor<'de>>(
+            self,
+            _n: &'static str,
+            variants: &'static [&'static str],
+            v: V,
+        ) -> Result<V::Value, E> {
             // Externally tagged (serde's default): a unit variant is a string, any other is a one-key object.
             *self.out = json!({"anyOf": [
                 {"type": "string", "enum": variants},
                 {"type": "object", "minProperties": 1, "maxProperties": 1, "propertyNames": {"enum": variants}}
             ]});
-            let Some(first) = variants.first() else { return Err(E("empty enum".into())) };
-            v.visit_enum(Variant { name: *first, depth: self.depth + 1 })
+            let Some(first) = variants.first() else {
+                return Err(E("empty enum".into()));
+            };
+            v.visit_enum(Variant {
+                name: *first,
+                depth: self.depth + 1,
+            })
         }
         fn is_human_readable(&self) -> bool {
             true
@@ -398,12 +563,19 @@ mod tracer {
     }
     impl<'de, 'b> SeqAccess<'de> for One<'b> {
         type Error = E;
-        fn next_element_seed<S: DeserializeSeed<'de>>(&mut self, seed: S) -> Result<Option<S::Value>, E> {
+        fn next_element_seed<S: DeserializeSeed<'de>>(
+            &mut self,
+            seed: S,
+        ) -> Result<Option<S::Value>, E> {
             if self.done {
                 return Ok(None);
             }
             self.done = true;
-            seed.deserialize(Tracer { out: &mut *self.out, depth: self.depth }).map(Some)
+            seed.deserialize(Tracer {
+                out: &mut *self.out,
+                depth: self.depth,
+            })
+            .map(Some)
         }
     }
 
@@ -415,13 +587,20 @@ mod tracer {
     }
     impl<'de, 'b> SeqAccess<'de> for Elements<'b> {
         type Error = E;
-        fn next_element_seed<S: DeserializeSeed<'de>>(&mut self, seed: S) -> Result<Option<S::Value>, E> {
+        fn next_element_seed<S: DeserializeSeed<'de>>(
+            &mut self,
+            seed: S,
+        ) -> Result<Option<S::Value>, E> {
             if self.i >= self.n || self.i >= self.outs.len() {
                 return Ok(None);
             }
             let i = self.i;
             self.i += 1;
-            seed.deserialize(Tracer { out: &mut *self.outs[i], depth: self.depth }).map(Some)
+            seed.deserialize(Tracer {
+                out: &mut *self.outs[i],
+                depth: self.depth,
+            })
+            .map(Some)
         }
     }
 
@@ -432,16 +611,26 @@ mod tracer {
     }
     impl<'de, 'b> MapAccess<'de> for OneEntry<'b> {
         type Error = E;
-        fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, E> {
+        fn next_key_seed<K: DeserializeSeed<'de>>(
+            &mut self,
+            seed: K,
+        ) -> Result<Option<K::Value>, E> {
             if self.state != 0 {
                 return Ok(None);
             }
             self.state = 1;
             let mut key = Value::Null;
-            seed.deserialize(Tracer { out: &mut key, depth: self.depth }).map(Some)
+            seed.deserialize(Tracer {
+                out: &mut key,
+                depth: self.depth,
+            })
+            .map(Some)
         }
         fn next_value_seed<S: DeserializeSeed<'de>>(&mut self, seed: S) -> Result<S::Value, E> {
-            seed.deserialize(Tracer { out: &mut *self.val, depth: self.depth })
+            seed.deserialize(Tracer {
+                out: &mut *self.val,
+                depth: self.depth,
+            })
         }
     }
 
@@ -453,7 +642,10 @@ mod tracer {
     }
     impl<'de, 'b> MapAccess<'de> for Fields<'b> {
         type Error = E;
-        fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, E> {
+        fn next_key_seed<K: DeserializeSeed<'de>>(
+            &mut self,
+            seed: K,
+        ) -> Result<Option<K::Value>, E> {
             match self.fields.get(self.i) {
                 None => Ok(None),
                 Some(f) => {
@@ -466,7 +658,10 @@ mod tracer {
             let f = self.fields[self.i];
             self.i += 1;
             let slot = self.props.entry(f.to_string()).or_insert(json!({}));
-            seed.deserialize(Tracer { out: slot, depth: self.depth })
+            seed.deserialize(Tracer {
+                out: slot,
+                depth: self.depth,
+            })
         }
     }
 
@@ -477,7 +672,10 @@ mod tracer {
     impl<'de> EnumAccess<'de> for Variant {
         type Error = E;
         type Variant = VariantBody;
-        fn variant_seed<S: DeserializeSeed<'de>>(self, seed: S) -> Result<(S::Value, VariantBody), E> {
+        fn variant_seed<S: DeserializeSeed<'de>>(
+            self,
+            seed: S,
+        ) -> Result<(S::Value, VariantBody), E> {
             let d: de::value::StrDeserializer<'_, E> = self.name.into_deserializer();
             Ok((seed.deserialize(d)?, VariantBody { depth: self.depth }))
         }
@@ -492,15 +690,37 @@ mod tracer {
         }
         fn newtype_variant_seed<S: DeserializeSeed<'de>>(self, seed: S) -> Result<S::Value, E> {
             let mut tmp = Value::Null;
-            seed.deserialize(Tracer { out: &mut tmp, depth: self.depth })
+            seed.deserialize(Tracer {
+                out: &mut tmp,
+                depth: self.depth,
+            })
         }
         fn tuple_variant<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, E> {
             let mut tmp = Value::Null;
-            de::Deserializer::deserialize_tuple(Tracer { out: &mut tmp, depth: self.depth }, len, v)
+            de::Deserializer::deserialize_tuple(
+                Tracer {
+                    out: &mut tmp,
+                    depth: self.depth,
+                },
+                len,
+                v,
+            )
         }
-        fn struct_variant<V: Visitor<'de>>(self, fields: &'static [&'static str], v: V) -> Result<V::Value, E> {
+        fn struct_variant<V: Visitor<'de>>(
+            self,
+            fields: &'static [&'static str],
+            v: V,
+        ) -> Result<V::Value, E> {
             let mut tmp = Value::Null;
-            de::Deserializer::deserialize_struct(Tracer { out: &mut tmp, depth: self.depth }, "", fields, v)
+            de::Deserializer::deserialize_struct(
+                Tracer {
+                    out: &mut tmp,
+                    depth: self.depth,
+                },
+                "",
+                fields,
+                v,
+            )
         }
     }
 }
@@ -529,7 +749,10 @@ pub fn tagged_union(tag: &str, variants: &[(&str, fn() -> Value)]) -> Value {
 fn with_required(mut schema: Value, check: fn(&[u8]) -> Result<(), String>) -> Value {
     let ex = example(&schema);
     let valid = check(ex.to_string().as_bytes()).is_ok();
-    if let (Some(props), true) = (schema.get("properties").and_then(Value::as_object).cloned(), valid) {
+    if let (Some(props), true) = (
+        schema.get("properties").and_then(Value::as_object).cloned(),
+        valid,
+    ) {
         let mut req = Vec::new();
         for k in props.keys() {
             let mut e = ex.clone();
@@ -569,7 +792,11 @@ pub fn example(schema: &Value) -> Value {
             Some(items) => Value::Array(items.iter().map(example).collect()),
             None => json!([]),
         },
-        Some("string") => schema.get("enum").and_then(|e| e.get(0)).cloned().unwrap_or(json!("a")),
+        Some("string") => schema
+            .get("enum")
+            .and_then(|e| e.get(0))
+            .cloned()
+            .unwrap_or(json!("a")),
         Some("integer") => json!(1),
         Some("number") => json!(1.0),
         Some("boolean") => json!(false),
@@ -617,21 +844,35 @@ pub fn validate(v: &Value, s: &Value, ptr: &str) -> Result<(), (&'static str, St
             let tagged: Vec<&Value> = any
                 .iter()
                 .filter(|b| {
-                    b.get("properties").and_then(Value::as_object).map_or(false, |props| {
-                        props.iter().any(|(k, ps)| ps.get("enum").and_then(Value::as_array).map_or(false, |e| e.len() == 1 && o.get(k) == e.first()))
-                    })
+                    b.get("properties")
+                        .and_then(Value::as_object)
+                        .map_or(false, |props| {
+                            props.iter().any(|(k, ps)| {
+                                ps.get("enum")
+                                    .and_then(Value::as_array)
+                                    .map_or(false, |e| e.len() == 1 && o.get(k) == e.first())
+                            })
+                        })
                 })
                 .collect();
             if tagged.len() == 1 {
                 return validate(v, tagged[0], ptr);
             }
         }
-        return if any.iter().any(|b| validate(v, b, ptr).is_ok()) { Ok(()) } else { Err(("schema_type", ptr.to_string())) };
+        return if any.iter().any(|b| validate(v, b, ptr).is_ok()) {
+            Ok(())
+        } else {
+            Err(("schema_type", ptr.to_string()))
+        };
     }
-    let Some(t) = s.get("type").and_then(Value::as_str) else { return Ok(()) };
+    let Some(t) = s.get("type").and_then(Value::as_str) else {
+        return Ok(());
+    };
     let ok = match t {
         "object" => {
-            let Some(o) = v.as_object() else { return Err(("schema_type", ptr.to_string())) };
+            let Some(o) = v.as_object() else {
+                return Err(("schema_type", ptr.to_string()));
+            };
             let props = s.get("properties").and_then(Value::as_object);
             let addl = s.get("additionalProperties");
             for (k, val) in o {
@@ -645,15 +886,23 @@ pub fn validate(v: &Value, s: &Value, ptr: &str) -> Result<(), (&'static str, St
                     },
                 }
             }
-            if let (Some(req), Some(o)) = (s.get("required").and_then(Value::as_array), v.as_object()) {
-                if let Some(missing) = req.iter().filter_map(Value::as_str).find(|k| !o.contains_key(*k)) {
+            if let (Some(req), Some(o)) =
+                (s.get("required").and_then(Value::as_array), v.as_object())
+            {
+                if let Some(missing) = req
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .find(|k| !o.contains_key(*k))
+                {
                     return Err(("schema_required", format!("{ptr}/{}", esc_ptr(missing))));
                 }
             }
             true
         }
         "array" => {
-            let Some(a) = v.as_array() else { return Err(("schema_type", ptr.to_string())) };
+            let Some(a) = v.as_array() else {
+                return Err(("schema_type", ptr.to_string()));
+            };
             if let Some(pi) = s.get("prefixItems").and_then(Value::as_array) {
                 if a.len() != pi.len() {
                     return Err(("schema_type", ptr.to_string()));
@@ -670,9 +919,15 @@ pub fn validate(v: &Value, s: &Value, ptr: &str) -> Result<(), (&'static str, St
         }
         "string" => v.as_str().map_or(false, |x| {
             let n = x.chars().count() as u64;
-            s.get("minLength").and_then(Value::as_u64).map_or(true, |m| n >= m)
-                && s.get("maxLength").and_then(Value::as_u64).map_or(true, |m| n <= m)
-                && s.get("enum").and_then(Value::as_array).map_or(true, |e| e.iter().any(|y| y.as_str() == Some(x)))
+            s.get("minLength")
+                .and_then(Value::as_u64)
+                .map_or(true, |m| n >= m)
+                && s.get("maxLength")
+                    .and_then(Value::as_u64)
+                    .map_or(true, |m| n <= m)
+                && s.get("enum")
+                    .and_then(Value::as_array)
+                    .map_or(true, |e| e.iter().any(|y| y.as_str() == Some(x)))
         }),
         "integer" => {
             if s.get("minimum").and_then(Value::as_u64) == Some(0) {
@@ -686,15 +941,27 @@ pub fn validate(v: &Value, s: &Value, ptr: &str) -> Result<(), (&'static str, St
         "null" => v.is_null(),
         _ => true,
     };
-    if ok { Ok(()) } else { Err(("schema_type", ptr.to_string())) }
+    if ok {
+        Ok(())
+    } else {
+        Err(("schema_type", ptr.to_string()))
+    }
 }
 
 /// Query keys every route accepts because the quality layer itself reads them.
 const LAYER_QUERY_KEYS: &[&str] = &["dry_run", "as_of_utc"];
 
 fn check_query(spec_q: Option<Value>, query: &str) -> Result<(), (&'static str, String)> {
-    let props = spec_q.as_ref().and_then(|s| s.get("properties")).and_then(Value::as_object).cloned().unwrap_or_default();
-    let open = spec_q.as_ref().map_or(false, |s| s.get("additionalProperties").map_or(false, |a| a != &Value::Bool(false)));
+    let props = spec_q
+        .as_ref()
+        .and_then(|s| s.get("properties"))
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let open = spec_q.as_ref().map_or(false, |s| {
+        s.get("additionalProperties")
+            .map_or(false, |a| a != &Value::Bool(false))
+    });
     for kv in query.split('&').filter(|s| !s.is_empty()) {
         let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
         if LAYER_QUERY_KEYS.contains(&k) {
@@ -704,10 +971,16 @@ fn check_query(spec_q: Option<Value>, query: &str) -> Result<(), (&'static str, 
             if open {
                 continue;
             }
-            return Err(("schema_unknown_query", format!("?{}", &k[..k.len().min(64)])));
+            return Err((
+                "schema_unknown_query",
+                format!("?{}", &k[..k.len().min(64)]),
+            ));
         };
         // Every query value is text; it must parse as the declared scalar type.
-        let ty = s.get("type").and_then(Value::as_str).or_else(|| s.pointer("/anyOf/0/type").and_then(Value::as_str));
+        let ty = s
+            .get("type")
+            .and_then(Value::as_str)
+            .or_else(|| s.pointer("/anyOf/0/type").and_then(Value::as_str));
         let ok = match ty {
             Some("integer") => v.parse::<i64>().is_ok() || v.parse::<u64>().is_ok(),
             Some("number") => v.parse::<f64>().map_or(false, f64::is_finite),
@@ -728,7 +1001,10 @@ fn refuse(status: StatusCode, code: &str, msg: &str, pointer: Option<&str>) -> R
         e["pointer"] = json!(p.chars().take(256).collect::<String>());
     }
     let mut r = (status, json!({"error": e}).to_string()).into_response();
-    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
     r
 }
 
@@ -737,7 +1013,10 @@ fn hdr<'a>(h: &'a HeaderMap, n: &str) -> Option<&'a str> {
 }
 
 fn token_ok(v: &str) -> bool {
-    !v.is_empty() && v.len() <= 128 && v.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+    !v.is_empty()
+        && v.len() <= 128
+        && v.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
 }
 
 fn set(r: &mut Response, n: &'static str, v: &str) {
@@ -754,7 +1033,11 @@ fn set(r: &mut Response, n: &'static str, v: &str) {
 ///
 /// Security: runs after authentication, so neither a schema refusal nor a progress stream is visible to an
 /// unauthenticated caller; both are opt-in and refuse malformed opt-in headers (fail closed).
-pub async fn api_shape_middleware(State(st): State<Arc<ApiShapeState>>, request: Request, next: Next) -> Response {
+pub async fn api_shape_middleware(
+    State(st): State<Arc<ApiShapeState>>,
+    request: Request,
+    next: Next,
+) -> Response {
     let path = request.uri().path().to_string();
     if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") {
         return next.run(request).await;
@@ -762,7 +1045,12 @@ pub async fn api_shape_middleware(State(st): State<Arc<ApiShapeState>>, request:
     match hdr(request.headers(), "x-nexus-progress") {
         None => schema_step(st, request, next).await,
         Some("1") => progress(st, request, next).await,
-        Some(_) => refuse(StatusCode::BAD_REQUEST, "progress_header_invalid", "x-nexus-progress must be 1", None),
+        Some(_) => refuse(
+            StatusCode::BAD_REQUEST,
+            "progress_header_invalid",
+            "x-nexus-progress must be 1",
+            None,
+        ),
     }
 }
 
@@ -770,7 +1058,14 @@ async fn schema_step(st: Arc<ApiShapeState>, request: Request, next: Next) -> Re
     let strict = match hdr(request.headers(), "x-nexus-schema") {
         None => false,
         Some("strict") => true,
-        Some(_) => return refuse(StatusCode::BAD_REQUEST, "schema_header_invalid", "x-nexus-schema must be strict", None),
+        Some(_) => {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "schema_header_invalid",
+                "x-nexus-schema must be strict",
+                None,
+            )
+        }
     };
     let always = st.schema_always.load(Ordering::SeqCst);
     if !strict && !always {
@@ -781,14 +1076,24 @@ async fn schema_step(st: Arc<ApiShapeState>, request: Request, next: Next) -> Re
     let Some(spec) = st.find(&method, &path) else {
         if strict {
             // SECURITY: the caller asked for strict validation of a route with no published schema: refuse (fail closed).
-            return refuse(StatusCode::BAD_REQUEST, "schema_unregistered_route", "this route has no published request schema", None);
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "schema_unregistered_route",
+                "this route has no published request schema",
+                None,
+            );
         }
         return next.run(request).await;
     };
     let query = request.uri().query().unwrap_or("").to_string();
     let (parts, body) = request.into_parts();
     let Ok(bytes) = to_bytes(body, MAX_PROGRESS_BODY_BYTES).await else {
-        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "schema_body_too_large", "request body exceeds 16 MiB", None);
+        return refuse(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "schema_body_too_large",
+            "request body exceeds 16 MiB",
+            None,
+        );
     };
     let refused = |code: &'static str, msg: &str, ptr: Option<&str>| {
         st.schema_refusals.fetch_add(1, Ordering::SeqCst);
@@ -799,11 +1104,19 @@ async fn schema_step(st: Arc<ApiShapeState>, request: Request, next: Next) -> Re
     // Query string: GET routes declare their keys; POST routes accept only the layer's own keys.
     let qschema = spec.query.map(|q| q());
     if let Err((code, ptr)) = check_query(qschema, &query) {
-        return refused(code, "the query string does not match the route schema", Some(&ptr));
+        return refused(
+            code,
+            "the query string does not match the route schema",
+            Some(&ptr),
+        );
     }
     if let Some(raw) = spec.raw_check {
         if let Err(_e) = raw(&bytes) {
-            return refused("schema_mismatch", "the binary body does not match the route's frame format", None);
+            return refused(
+                "schema_mismatch",
+                "the binary body does not match the route's frame format",
+                None,
+            );
         }
     } else if let Some(b) = spec.body {
         if bytes.is_empty() {
@@ -814,11 +1127,20 @@ async fn schema_step(st: Arc<ApiShapeState>, request: Request, next: Next) -> Re
             let ct = hdr(&parts.headers, "content-type").unwrap_or("");
             if !ct.starts_with("application/json") {
                 st.schema_refusals.fetch_add(1, Ordering::SeqCst);
-                return refuse(StatusCode::UNSUPPORTED_MEDIA_TYPE, "schema_content_type", "the body must be application/json", None);
+                return refuse(
+                    StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                    "schema_content_type",
+                    "the body must be application/json",
+                    None,
+                );
             }
             // SECURITY: depth first, with a byte scan, so a deeply nested body is refused before any recursive parse (CWE-674).
             if json_depth(&bytes) > MAX_SCHEMA_DEPTH {
-                return refused("schema_too_deep", "the body nests deeper than 16 levels", None);
+                return refused(
+                    "schema_too_deep",
+                    "the body nests deeper than 16 levels",
+                    None,
+                );
             }
             let Ok(v) = serde_json::from_slice::<Value>(&bytes) else {
                 return refused("schema_body_not_json", "the body is not valid JSON", None);
@@ -832,28 +1154,46 @@ async fn schema_step(st: Arc<ApiShapeState>, request: Request, next: Next) -> Re
             // validation in a Deserialize impl) is refused here instead of reaching the handler. The serde message is
             // not echoed (it can quote caller input); its line/column is enough to find the problem.
             if let Err(e) = (b.check)(&bytes) {
-                let at = e.rsplit_once(" at line ").map(|(_, t)| format!("line {t}")).unwrap_or_default();
+                let at = e
+                    .rsplit_once(" at line ")
+                    .map(|(_, t)| format!("line {t}"))
+                    .unwrap_or_default();
                 // serde's derive words its errors in fixed phrases; map them to the column's refusal codes.
                 let code = if e.starts_with("unknown field") || e.starts_with("unknown variant") {
                     "schema_unknown_field"
-                } else if e.starts_with("invalid type") || e.starts_with("invalid value") || e.starts_with("invalid length") {
+                } else if e.starts_with("invalid type")
+                    || e.starts_with("invalid value")
+                    || e.starts_with("invalid length")
+                {
                     "schema_type"
                 } else if e.starts_with("missing field") {
                     "schema_required"
                 } else {
                     "schema_mismatch"
                 };
-                return refused(code, &format!("the body does not match the handler's request type {at}").trim_end().to_string(), None);
+                return refused(
+                    code,
+                    &format!("the body does not match the handler's request type {at}")
+                        .trim_end()
+                        .to_string(),
+                    None,
+                );
             }
         }
     } else if !bytes.is_empty() {
         // A body on a route that declares none is refused too; a deeply nested one is reported as such (CWE-674).
         if json_depth(&bytes) > MAX_SCHEMA_DEPTH {
-            return refused("schema_too_deep", "the body nests deeper than 16 levels", None);
+            return refused(
+                "schema_too_deep",
+                "the body nests deeper than 16 levels",
+                None,
+            );
         }
         return refused("schema_unknown_field", "this route takes no body", Some(""));
     }
-    let mut r = next.run(Request::from_parts(parts, Body::from(bytes))).await;
+    let mut r = next
+        .run(Request::from_parts(parts, Body::from(bytes)))
+        .await;
     set(&mut r, "x-nexus-schema", "validated");
     r
 }
@@ -863,7 +1203,16 @@ async fn schema_step(st: Arc<ApiShapeState>, request: Request, next: Next) -> Re
 // --------------------------------------------------------------------------------------------------------------------
 
 /// Stage bits of the progress bitmap, in pipeline order.
-pub const STAGES: [&str; 8] = ["accepted", "dispatched", "running", "answered", "body_complete", "patch", "epistemic", "sealed"];
+pub const STAGES: [&str; 8] = [
+    "accepted",
+    "dispatched",
+    "running",
+    "answered",
+    "body_complete",
+    "patch",
+    "epistemic",
+    "sealed",
+];
 
 fn sse(event: &str, data: &Value) -> Bytes {
     Bytes::from(format!("event: {event}\ndata: {data}\n\n"))
@@ -921,7 +1270,16 @@ pub fn epistemic_signals(v: &Value) -> Value {
                 for (k, x) in m {
                     let p = format!("{ptr}/{}", esc_ptr(k));
                     let lk = k.to_ascii_lowercase();
-                    let kind = ["confidence", "epistemic", "uncertainty", "calibrat", "entropy", "brier"].iter().find(|w| lk.contains(*w));
+                    let kind = [
+                        "confidence",
+                        "epistemic",
+                        "uncertainty",
+                        "calibrat",
+                        "entropy",
+                        "brier",
+                    ]
+                    .iter()
+                    .find(|w| lk.contains(*w));
                     match (kind, x.as_f64()) {
                         (Some(w), Some(n)) if n.is_finite() => out.push((p, w.to_string(), n)),
                         _ => walk(x, &p, out),
@@ -938,8 +1296,16 @@ pub fn epistemic_signals(v: &Value) -> Value {
     }
     let mut found = Vec::new();
     walk(v, "", &mut found);
-    let conf: Vec<f64> = found.iter().filter(|(_, k, n)| (k == "confidence" || k == "epistemic") && (0.0..=1.0).contains(n)).map(|x| x.2).collect();
-    let score = if conf.is_empty() { Value::Null } else { json!(conf.iter().sum::<f64>() / conf.len() as f64) };
+    let conf: Vec<f64> = found
+        .iter()
+        .filter(|(_, k, n)| (k == "confidence" || k == "epistemic") && (0.0..=1.0).contains(n))
+        .map(|x| x.2)
+        .collect();
+    let score = if conf.is_empty() {
+        Value::Null
+    } else {
+        json!(conf.iter().sum::<f64>() / conf.len() as f64)
+    };
     json!({
         "score": score,
         "source": if found.is_empty() { "none" } else { "answer" },
@@ -956,7 +1322,9 @@ fn answer_value(ct: &str, b: &[u8]) -> Value {
     }
     match std::str::from_utf8(b) {
         Ok(t) => Value::String(t.to_string()),
-        Err(_) => json!({"base64_len": b.len(), "sha256": hex::encode(<sha2::Sha256 as sha2::Digest>::digest(b))}),
+        Err(_) => {
+            json!({"base64_len": b.len(), "sha256": hex::encode(<sha2::Sha256 as sha2::Digest>::digest(b))})
+        }
     }
 }
 
@@ -965,7 +1333,14 @@ async fn progress(st: Arc<ApiShapeState>, mut request: Request, next: Next) -> R
         None => 250,
         Some(v) => match v.parse::<u64>() {
             Ok(n) if (10..=5000).contains(&n) => n,
-            _ => return refuse(StatusCode::BAD_REQUEST, "progress_interval_invalid", "x-nexus-progress-interval-ms must be 10..5000", None),
+            _ => {
+                return refuse(
+                    StatusCode::BAD_REQUEST,
+                    "progress_interval_invalid",
+                    "x-nexus-progress-interval-ms must be 10..5000",
+                    None,
+                )
+            }
         },
     };
     request.headers_mut().remove("x-nexus-progress");
@@ -1025,14 +1400,25 @@ async fn progress(st: Arc<ApiShapeState>, mut request: Request, next: Next) -> R
         };
         bits |= 4 | 8;
         let status = resp.status().as_u16();
-        let ct = resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+        let ct = resp
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
         let layer_headers: Map<String, Value> = resp
             .headers()
             .iter()
-            .filter(|(k, _)| k.as_str().starts_with("x-nexus-") || *k == "traceparent" || *k == "etag")
+            .filter(|(k, _)| {
+                k.as_str().starts_with("x-nexus-") || *k == "traceparent" || *k == "etag"
+            })
             .filter_map(|(k, v)| v.to_str().ok().map(|s| (k.as_str().to_string(), json!(s))))
             .collect();
-        if tx.send(prog(bits, "answered", json!({"status": status}))).await.is_err() {
+        if tx
+            .send(prog(bits, "answered", json!({"status": status})))
+            .await
+            .is_err()
+        {
             return;
         }
         let mut body = Vec::new();
@@ -1053,7 +1439,14 @@ async fn progress(st: Arc<ApiShapeState>, mut request: Request, next: Next) -> R
                 if streamed {
                     // A streamed answer is relayed as it arrives, one `chunk` event per piece (live, not after the end).
                     chunks += 1;
-                    if tx.send(sse("chunk", &json!({"n": chunks, "text": String::from_utf8_lossy(&c)}))).await.is_err() {
+                    if tx
+                        .send(sse(
+                            "chunk",
+                            &json!({"n": chunks, "text": String::from_utf8_lossy(&c)}),
+                        ))
+                        .await
+                        .is_err()
+                    {
                         return;
                     }
                 }
@@ -1061,13 +1454,26 @@ async fn progress(st: Arc<ApiShapeState>, mut request: Request, next: Next) -> R
             }
         }
         bits |= 16;
-        let _ = tx.send(prog(bits, "body_complete", json!({"bytes": body.len(), "chunks": chunks}))).await;
+        let _ = tx
+            .send(prog(
+                bits,
+                "body_complete",
+                json!({"bytes": body.len(), "chunks": chunks}),
+            ))
+            .await;
         let value = answer_value(&ct, &body);
         let prev = st2.remember(key, value.clone());
         let ops = json_patch(prev.as_ref().unwrap_or(&Value::Null), &value);
         bits |= 32;
-        let _ = tx.send(sse("patch", &json!({"base": if prev.is_some() { "previous" } else { "none" }, "ops": ops}))).await;
-        let _ = tx.send(prog(bits, "patch", json!({"ops": ops.len()}))).await;
+        let _ = tx
+            .send(sse(
+                "patch",
+                &json!({"base": if prev.is_some() { "previous" } else { "none" }, "ops": ops}),
+            ))
+            .await;
+        let _ = tx
+            .send(prog(bits, "patch", json!({"ops": ops.len()})))
+            .await;
         bits |= 64;
         let _ = tx.send(sse("epistemic", &epistemic_signals(&value))).await;
         let _ = tx.send(prog(bits, "epistemic", json!({}))).await;
@@ -1075,12 +1481,25 @@ async fn progress(st: Arc<ApiShapeState>, mut request: Request, next: Next) -> R
         let sha = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&body));
         let _ = tx.send(sse("result", &json!({"status": status, "content_type": ct, "headers": layer_headers, "body": value, "sha256": sha}))).await;
         let _ = tx.send(prog(bits, "sealed", json!({}))).await;
-        let _ = tx.send(sse("done", &json!({"bitmap": bits, "elapsed_ms": t0.elapsed().as_millis() as u64}))).await;
+        let _ = tx
+            .send(sse(
+                "done",
+                &json!({"bitmap": bits, "elapsed_ms": t0.elapsed().as_millis() as u64}),
+            ))
+            .await;
     });
-    let stream = futures_util::stream::unfold(rx, |mut rx| async move { rx.recv().await.map(|b| (Ok::<Bytes, std::convert::Infallible>(b), rx)) });
+    let stream = futures_util::stream::unfold(rx, |mut rx| async move {
+        rx.recv()
+            .await
+            .map(|b| (Ok::<Bytes, std::convert::Infallible>(b), rx))
+    });
     let mut r = Response::new(Body::from_stream(stream));
-    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/event-stream"));
-    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/event-stream"),
+    );
+    r.headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     set(&mut r, "x-nexus-progress", "sse");
     r
 }
@@ -1092,7 +1511,11 @@ async fn progress(st: Arc<ApiShapeState>, mut request: Request, next: Next) -> R
 /// Request headers a WebSocket frame may set on its call: the opt-in quality headers and nothing that changes identity.
 fn ws_header_allowed(k: &str) -> bool {
     let k = k.to_ascii_lowercase();
-    (k.starts_with("x-nexus-") && k != "x-nexus-progress" && k != "x-nexus-client-sig" && k != "x-nexus-client-key" && k != "x-nexus-client-ts")
+    (k.starts_with("x-nexus-")
+        && k != "x-nexus-progress"
+        && k != "x-nexus-client-sig"
+        && k != "x-nexus-client-key"
+        && k != "x-nexus-client-ts")
         || k == "idempotency-key"
         || k == "traceparent"
 }
@@ -1102,15 +1525,31 @@ fn ws_header_allowed(k: &str) -> bool {
 /// Security: the upgrade passed the management guard; each call is re-dispatched through the whole router with the
 /// upgrade's own `Authorization` (a frame cannot supply or change a credential), at most 16 calls in flight, 1 MiB
 /// frames, and only `/v1/nexus/*` paths outside `/v1/nexus/layer/` (no recursion, no other surface; CWE-918, CWE-400).
-pub async fn handle_ws(State(st): State<Arc<ApiShapeState>>, headers: HeaderMap, ws: WebSocketUpgrade) -> Response {
+pub async fn handle_ws(
+    State(st): State<Arc<ApiShapeState>>,
+    headers: HeaderMap,
+    ws: WebSocketUpgrade,
+) -> Response {
     let Some(router) = st.router.get().cloned() else {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "ws_not_ready", "the multiplexer has no router yet", None);
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ws_not_ready",
+            "the multiplexer has no router yet",
+            None,
+        );
     };
     let auth = headers.get(header::AUTHORIZATION).cloned();
-    ws.max_message_size(MAX_WS_FRAME_BYTES).max_frame_size(MAX_WS_FRAME_BYTES).on_upgrade(move |socket| ws_session(st, router, auth, socket))
+    ws.max_message_size(MAX_WS_FRAME_BYTES)
+        .max_frame_size(MAX_WS_FRAME_BYTES)
+        .on_upgrade(move |socket| ws_session(st, router, auth, socket))
 }
 
-async fn ws_session(st: Arc<ApiShapeState>, router: axum::Router, auth: Option<HeaderValue>, socket: WebSocket) {
+async fn ws_session(
+    st: Arc<ApiShapeState>,
+    router: axum::Router,
+    auth: Option<HeaderValue>,
+    socket: WebSocket,
+) {
     use futures_util::{SinkExt, StreamExt};
     let (mut sink, mut stream) = socket.split();
     let (tx, mut rx) = tokio::sync::mpsc::channel::<String>(256);
@@ -1136,7 +1575,11 @@ async fn ws_session(st: Arc<ApiShapeState>, router: axum::Router, auth: Option<H
                 continue;
             }
         };
-        let id = frame.get("id").and_then(Value::as_str).filter(|s| token_ok(s)).map(str::to_string);
+        let id = frame
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|s| token_ok(s))
+            .map(str::to_string);
         let Some(id) = id else {
             let _ = tx.send(json!({"id": null, "event": "error", "data": {"code": "ws_id_invalid", "message": "id must be 1..128 chars of [A-Za-z0-9._:-]"}}).to_string()).await;
             continue;
@@ -1144,7 +1587,12 @@ async fn ws_session(st: Arc<ApiShapeState>, router: axum::Router, auth: Option<H
         let req = match ws_request(&frame, auth.as_ref()) {
             Ok(r) => r,
             Err((code, msg)) => {
-                let _ = tx.send(json!({"id": id, "event": "error", "data": {"code": code, "message": msg}}).to_string()).await;
+                let _ = tx
+                    .send(
+                        json!({"id": id, "event": "error", "data": {"code": code, "message": msg}})
+                            .to_string(),
+                    )
+                    .await;
                 continue;
             }
         };
@@ -1199,7 +1647,10 @@ async fn ws_session(st: Arc<ApiShapeState>, router: axum::Router, auth: Option<H
     let _ = writer.await;
 }
 
-fn ws_request(frame: &Value, auth: Option<&HeaderValue>) -> Result<Request, (&'static str, &'static str)> {
+fn ws_request(
+    frame: &Value,
+    auth: Option<&HeaderValue>,
+) -> Result<Request, (&'static str, &'static str)> {
     let method = match frame.get("method").and_then(Value::as_str) {
         Some("GET") => Method::GET,
         Some("POST") => Method::POST,
@@ -1212,13 +1663,16 @@ fn ws_request(frame: &Value, auth: Option<&HeaderValue>) -> Result<Request, (&'s
         && !p.starts_with("/v1/nexus/layer/")
         && p.len() <= 512
         && !p.split('/').any(|s| s == ".." || s == ".")
-        && p.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'-' | b'_' | b'.' | b':'))
+        && p.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'-' | b'_' | b'.' | b':'))
         && q.len() <= 1024
         && q.bytes().all(|b| b.is_ascii_graphic() && b != b'#');
     if !ok_path {
         return Err(("ws_path_invalid", "path must be a /v1/nexus/ grid route"));
     }
-    let mut b = axum::http::Request::builder().method(method.clone()).uri(path);
+    let mut b = axum::http::Request::builder()
+        .method(method.clone())
+        .uri(path);
     if let Some(a) = auth {
         b = b.header(header::AUTHORIZATION, a.clone());
     }
@@ -1228,9 +1682,17 @@ fn ws_request(frame: &Value, auth: Option<&HeaderValue>) -> Result<Request, (&'s
             return Err(("ws_headers_invalid", "at most 32 headers"));
         }
         for (k, v) in hs {
-            let Some(v) = v.as_str() else { return Err(("ws_headers_invalid", "header values must be strings")) };
-            if !ws_header_allowed(k) || v.len() > 1024 || !v.bytes().all(|c| (0x20..0x7f).contains(&c)) {
-                return Err(("ws_headers_invalid", "only x-nexus-*, idempotency-key and traceparent headers with printable values"));
+            let Some(v) = v.as_str() else {
+                return Err(("ws_headers_invalid", "header values must be strings"));
+            };
+            if !ws_header_allowed(k)
+                || v.len() > 1024
+                || !v.bytes().all(|c| (0x20..0x7f).contains(&c))
+            {
+                return Err((
+                    "ws_headers_invalid",
+                    "only x-nexus-*, idempotency-key and traceparent headers with printable values",
+                ));
             }
             b = b.header(k.as_str(), v);
         }
@@ -1243,7 +1705,12 @@ fn ws_request(frame: &Value, auth: Option<&HeaderValue>) -> Result<Request, (&'s
     if method == Method::POST {
         b = b.header(header::CONTENT_TYPE, "application/json");
     }
-    b.body(body).map_err(|_| ("ws_frame_invalid", "the frame does not form a valid request"))
+    b.body(body).map_err(|_| {
+        (
+            "ws_frame_invalid",
+            "the frame does not form a valid request",
+        )
+    })
 }
 
 // --------------------------------------------------------------------------------------------------------------------
@@ -1255,7 +1722,18 @@ pub async fn handle_openapi(State(st): State<Arc<ApiShapeState>>) -> Response {
     let specs: Vec<RouteSpec> = st.routes.read().unwrap().clone();
     let mut paths = Map::new();
     for s in &specs {
-        let oa_path = s.pattern.split('/').map(|seg| if let Some(n) = seg.strip_prefix(':') { format!("{{{n}}}") } else { seg.to_string() }).collect::<Vec<_>>().join("/");
+        let oa_path = s
+            .pattern
+            .split('/')
+            .map(|seg| {
+                if let Some(n) = seg.strip_prefix(':') {
+                    format!("{{{n}}}")
+                } else {
+                    seg.to_string()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("/");
         let params: Vec<Value> = s
             .pattern
             .split('/')
@@ -1287,7 +1765,8 @@ pub async fn handle_openapi(State(st): State<Arc<ApiShapeState>>) -> Response {
                 // An example the handler's own type accepts (checked when the schema was traced).
                 media["example"] = example(&schema);
             }
-            op["requestBody"] = json!({"required": !b.optional, "content": {"application/json": media}});
+            op["requestBody"] =
+                json!({"required": !b.optional, "content": {"application/json": media}});
         } else if s.raw_check.is_some() {
             op["requestBody"] = json!({"required": true, "content": {"application/octet-stream": {"schema": {"type": "string", "contentMediaType": "application/octet-stream"}}}});
         }
@@ -1303,7 +1782,10 @@ pub async fn handle_openapi(State(st): State<Arc<ApiShapeState>>) -> Response {
         "paths": paths,
     });
     let mut r = (StatusCode::OK, doc.to_string()).into_response();
-    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
     r
 }
 
@@ -1317,7 +1799,10 @@ pub async fn handle_stats(State(st): State<Arc<ApiShapeState>>) -> Response {
         "schema_always": st.schema_always.load(Ordering::SeqCst),
     });
     let mut r = (StatusCode::OK, body.to_string()).into_response();
-    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
     r
 }
 
@@ -1411,18 +1896,33 @@ pub fn compat_error_body(f: Flavor, status: StatusCode, original: &[u8]) -> Valu
         .map(str::to_string)
         .unwrap_or_else(|| status.canonical_reason().unwrap_or("error").to_string());
     let message: String = message.chars().take(512).collect();
-    let code = v.pointer("/error/code").and_then(Value::as_str).or_else(|| v.get("code").and_then(Value::as_str)).map(|c| c.chars().take(64).collect::<String>());
+    let code = v
+        .pointer("/error/code")
+        .and_then(Value::as_str)
+        .or_else(|| v.get("code").and_then(Value::as_str))
+        .map(|c| c.chars().take(64).collect::<String>());
     match f {
-        Flavor::OpenAi => json!({"error": {"message": message, "type": openai_type(status), "param": null, "code": code}}),
+        Flavor::OpenAi => {
+            json!({"error": {"message": message, "type": openai_type(status), "param": null, "code": code}})
+        }
         Flavor::Ollama => json!({"error": message}),
-        Flavor::Mcp => json!({"jsonrpc": "2.0", "id": null, "error": {"code": jsonrpc_code(status), "message": message, "data": {"http_status": status.as_u16(), "code": code}}}),
+        Flavor::Mcp => {
+            json!({"jsonrpc": "2.0", "id": null, "error": {"code": jsonrpc_code(status), "message": message, "data": {"http_status": status.as_u16(), "code": code}}})
+        }
     }
 }
 
 fn compat_refuse(f: Flavor, status: StatusCode, code: &str, msg: &str, rid: &str) -> Response {
     let orig = json!({"error": {"code": code, "message": msg}}).to_string();
-    let mut r = (status, compat_error_body(f, status, orig.as_bytes()).to_string()).into_response();
-    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    let mut r = (
+        status,
+        compat_error_body(f, status, orig.as_bytes()).to_string(),
+    )
+        .into_response();
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
     set(&mut r, "x-nexus-compat", f.name());
     set(&mut r, "x-request-id", rid);
     r
@@ -1442,61 +1942,132 @@ pub async fn compat_middleware(mut request: Request, next: Next) -> Response {
     let flavor = match detect_flavor(request.headers()) {
         Ok(Some(f)) => f,
         Ok(None) => return next.run(request).await,
-        Err(()) => return refuse(StatusCode::BAD_REQUEST, "compat_invalid", "x-nexus-compat must be openai, ollama or mcp", None),
+        Err(()) => {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "compat_invalid",
+                "x-nexus-compat must be openai, ollama or mcp",
+                None,
+            )
+        }
     };
     let started = Instant::now();
     let h = request.headers();
     let rid = match hdr(h, "x-request-id").or_else(|| hdr(h, "x-client-request-id")) {
         None => format!("req_{}", hex::encode(rand16())),
         Some(v) if token_ok(v) => v.to_string(),
-        Some(_) => return compat_refuse(flavor, StatusCode::BAD_REQUEST, "request_id_invalid", "x-request-id must be 1..128 chars of [A-Za-z0-9._:-]", &format!("req_{}", hex::encode(rand16()))),
+        Some(_) => {
+            return compat_refuse(
+                flavor,
+                StatusCode::BAD_REQUEST,
+                "request_id_invalid",
+                "x-request-id must be 1..128 chars of [A-Za-z0-9._:-]",
+                &format!("req_{}", hex::encode(rand16())),
+            )
+        }
     };
     // MCP streamable HTTP: an unsupported protocol revision is a 400 (MCP spec, "Protocol Version Header").
     let mcp_version = match hdr(h, "mcp-protocol-version") {
         None => None,
         Some(v) if MCP_PROTOCOL_VERSIONS.contains(&v) => Some(v.to_string()),
-        Some(_) => return compat_refuse(flavor, StatusCode::BAD_REQUEST, "mcp_protocol_version_unsupported", "unsupported MCP-Protocol-Version", &rid),
+        Some(_) => {
+            return compat_refuse(
+                flavor,
+                StatusCode::BAD_REQUEST,
+                "mcp_protocol_version_unsupported",
+                "unsupported MCP-Protocol-Version",
+                &rid,
+            )
+        }
     };
     // MCP session ids are visible ASCII (0x21..0x7E); anything else is refused, never echoed.
     let mcp_session = match hdr(h, "mcp-session-id") {
         None => None,
-        Some(v) if !v.is_empty() && v.len() <= 128 && v.bytes().all(|b| (0x21..=0x7e).contains(&b)) => Some(v.to_string()),
-        Some(_) => return compat_refuse(flavor, StatusCode::BAD_REQUEST, "mcp_session_id_invalid", "Mcp-Session-Id must be 1..128 visible ASCII characters", &rid),
+        Some(v)
+            if !v.is_empty() && v.len() <= 128 && v.bytes().all(|b| (0x21..=0x7e).contains(&b)) =>
+        {
+            Some(v.to_string())
+        }
+        Some(_) => {
+            return compat_refuse(
+                flavor,
+                StatusCode::BAD_REQUEST,
+                "mcp_session_id_invalid",
+                "Mcp-Session-Id must be 1..128 visible ASCII characters",
+                &rid,
+            )
+        }
     };
     // OpenAI organisation / project select the tenant namespace (column 9) unless NEXUS headers already do.
-    for (from, to) in [("openai-organization", "x-nexus-tenant"), ("openai-project", "x-nexus-workspace")] {
+    for (from, to) in [
+        ("openai-organization", "x-nexus-tenant"),
+        ("openai-project", "x-nexus-workspace"),
+    ] {
         if let Some(v) = hdr(request.headers(), from).map(str::to_string) {
             if !token_ok(&v) {
-                return compat_refuse(flavor, StatusCode::BAD_REQUEST, "openai_header_invalid", "OpenAI-Organization / OpenAI-Project must be 1..128 chars of [A-Za-z0-9._:-]", &rid);
+                return compat_refuse(
+                    flavor,
+                    StatusCode::BAD_REQUEST,
+                    "openai_header_invalid",
+                    "OpenAI-Organization / OpenAI-Project must be 1..128 chars of [A-Za-z0-9._:-]",
+                    &rid,
+                );
             }
             if !request.headers().contains_key(to) {
-                request.headers_mut().insert(HeaderName::from_static(to), HeaderValue::from_str(&v).unwrap());
+                request.headers_mut().insert(
+                    HeaderName::from_static(to),
+                    HeaderValue::from_str(&v).unwrap(),
+                );
             }
         }
     }
     // Credential headers of other SDKs map to the one bearer form the guard checks.
-    let alt = hdr(request.headers(), "x-api-key").or_else(|| hdr(request.headers(), "api-key")).map(str::to_string);
+    let alt = hdr(request.headers(), "x-api-key")
+        .or_else(|| hdr(request.headers(), "api-key"))
+        .map(str::to_string);
     request.headers_mut().remove("x-api-key");
     request.headers_mut().remove("api-key");
     if let Some(k) = alt {
         if !request.headers().contains_key(header::AUTHORIZATION) {
             if k.is_empty() || k.len() > 4096 || !k.bytes().all(|b| (0x21..=0x7e).contains(&b)) {
-                return compat_refuse(flavor, StatusCode::UNAUTHORIZED, "api_key_invalid", "the API key header is malformed", &rid);
+                return compat_refuse(
+                    flavor,
+                    StatusCode::UNAUTHORIZED,
+                    "api_key_invalid",
+                    "the API key header is malformed",
+                    &rid,
+                );
             }
-            request.headers_mut().insert(header::AUTHORIZATION, HeaderValue::from_str(&format!("Bearer {k}")).unwrap());
+            request.headers_mut().insert(
+                header::AUTHORIZATION,
+                HeaderValue::from_str(&format!("Bearer {k}")).unwrap(),
+            );
         }
     }
-    request.headers_mut().insert(HeaderName::from_static("x-request-id"), HeaderValue::from_str(&rid).unwrap());
+    request.headers_mut().insert(
+        HeaderName::from_static("x-request-id"),
+        HeaderValue::from_str(&rid).unwrap(),
+    );
     let resp = next.run(request).await;
     let status = resp.status();
     let is_json_error = (status.is_client_error() || status.is_server_error())
-        && !resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream"));
+        && !resp
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map_or(false, |v| v.starts_with("text/event-stream"));
     let mut resp = if is_json_error {
         let (mut parts, body) = resp.into_parts();
         let b = to_bytes(body, 1024 * 1024).await.unwrap_or_default();
         parts.headers.remove(header::CONTENT_LENGTH);
-        parts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
-        Response::from_parts(parts, Body::from(compat_error_body(flavor, status, &b).to_string()))
+        parts.headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json"),
+        );
+        Response::from_parts(
+            parts,
+            Body::from(compat_error_body(flavor, status, &b).to_string()),
+        )
     } else {
         resp
     };
@@ -1504,10 +2075,17 @@ pub async fn compat_middleware(mut request: Request, next: Next) -> Response {
     set(&mut resp, "x-request-id", &rid);
     match flavor {
         Flavor::OpenAi => {
-            set(&mut resp, "openai-processing-ms", &started.elapsed().as_millis().to_string());
+            set(
+                &mut resp,
+                "openai-processing-ms",
+                &started.elapsed().as_millis().to_string(),
+            );
             set(&mut resp, "openai-version", OPENAI_VERSION);
             if let Some(left) = resp.headers().get("x-nexus-budget-remaining").cloned() {
-                resp.headers_mut().insert(HeaderName::from_static("x-ratelimit-remaining-requests"), left);
+                resp.headers_mut().insert(
+                    HeaderName::from_static("x-ratelimit-remaining-requests"),
+                    left,
+                );
             }
         }
         Flavor::Mcp => {
@@ -1527,7 +2105,9 @@ fn rand16() -> [u8; 12] {
     use ring::rand::SecureRandom;
     let mut b = [0u8; 12];
     // SECURITY: request ids from the OS CSPRNG (not guessable across callers).
-    ring::rand::SystemRandom::new().fill(&mut b).expect("system RNG available");
+    ring::rand::SystemRandom::new()
+        .fill(&mut b)
+        .expect("system RNG available");
     b
 }
 
@@ -1568,11 +2148,29 @@ mod tests {
         assert_eq!(p["mode"]["anyOf"][0]["enum"], json!(["fast", "slow"]));
         assert_eq!(p["free"], json!({}));
         assert_eq!(s["additionalProperties"], false);
-        let req: Vec<&str> = s["required"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
-        assert!(req.contains(&"modelName") && !req.contains(&"topK"), "{req:?}");
-        assert!(validate(&json!({"modelName": "x", "bogus": 1}), &s, "").unwrap_err().0 == "schema_unknown_field");
+        let req: Vec<&str> = s["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        assert!(
+            req.contains(&"modelName") && !req.contains(&"topK"),
+            "{req:?}"
+        );
+        assert!(
+            validate(&json!({"modelName": "x", "bogus": 1}), &s, "")
+                .unwrap_err()
+                .0
+                == "schema_unknown_field"
+        );
         assert!(validate(&json!({"modelName": 3}), &s, "").unwrap_err().0 == "schema_type");
-        assert!(validate(&json!({"modelName": "x", "inner": [{"n": -1}], "mode": "fast", "free": 1}), &s, "").is_err());
+        assert!(validate(
+            &json!({"modelName": "x", "inner": [{"n": -1}], "mode": "fast", "free": 1}),
+            &s,
+            ""
+        )
+        .is_err());
         assert!(validate(&example(&s), &s, "").is_ok());
     }
 

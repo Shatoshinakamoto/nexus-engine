@@ -224,9 +224,12 @@ def main() -> int:
     lines = [f"# NTI-44 porting eval: {summary['model']} ({a.agent})", "", f"{label}: {passed}/{len(scored)}", "",
              "| app | function | status | verify | speedup/call | scan s | port s |", "|---|---|---|---|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['app']} | {r.get('function', '')} | {r['status']} | "
-                     f"{'' if r.get('total') is None else f'{(r.get('total') or 0) - (r.get('failed') or 0)}/{r.get('total')}'} | "
-                     f"{'' if not r.get('speedup') else round(r['speedup'], 1)} | {r.get('scan_seconds', '')} | {r.get('port_seconds', '')} |")
+        verify_cell = "" if r.get("total") is None else f"{(r.get('total') or 0) - (r.get('failed') or 0)}/{r.get('total')}"
+        speedup_cell = "" if not r.get("speedup") else round(r["speedup"], 1)
+        lines.append(
+            f"| {r['app']} | {r.get('function', '')} | {r['status']} | "
+            f"{verify_cell} | {speedup_cell} | {r.get('scan_seconds', '')} | {r.get('port_seconds', '')} |"
+        )
     (out / "summary.md").write_text("\n".join(lines) + "\n")
     print(json.dumps(summary))
     return 0

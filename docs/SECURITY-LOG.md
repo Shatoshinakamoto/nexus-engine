@@ -1,3 +1,141 @@
+## 2026-12-16 — Code-intelligence ingest: NXDB primary store (code graph + corpus), optional catdb mirror (NTI-131 step 3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new third-party dependency; `nexus-codescan` and `nexus-nxdb` are existing
+  workspace crates / path deps to owner repo `nexus-database`). Controls: CWE-20/CWE-400/CWE-770 (topic/shard
+  allow-list `[A-Za-z0-9_/]`, 1..=6 levels, shard under its own topic, 64-char level cap, ≥2 topics enforced by
+  nxdb `store::build`; ingest caps: 20k files, 512 KiB/file, 64 MiB total, 2k snippets, 500 symbols/file,
+  64 KiB output, 300 s clone, 10 s default run, pipe drain on cap), CWE-22/CWE-59 (`CodeGraph::open` rejects
+  non-regular/symlinked index paths; graph path resolved beside catdb or caller-supplied; temp corpus file pruned),
+  CWE-200/CWE-312/CWE-532 (scrub before NXDB graph/corpus/catdb writes; `env_clear` for child; fixed error codes),
+  CWE-78/CWE-88 (no shell; fixed argv), CWE-269/CWE-732 (owner-only temp dirs, no capability gain),
+  CWE-377/CWE-459 (temp dir pruned on every path; `remove_temp_dir` scope/prefix check),
+  CWE-426/CWE-427 (absolute regular-file program before `env_clear`; PATH not consulted),
+  CWE-636 (fail closed: NXDB index error is fatal for `Store::Nxdb`; catdb path required for `Store::Catdb`;
+  unknown license reported not guessed). NIST SI-7 (NXDB chunk/content verification inside `nxdb::store`),
+  AU-3 (source labels carry repo/path/sha256/commit/license). ASVS V5/V8/V12/V14, OWASP A01/A03.
+- **Severity:** n/a (defensive implementation; no deployed service changed).
+- **Affected:** `crates/nexus-sitelearn/src/code_learn.rs` (NXDB graph index, corpus build/topic sanitization,
+  store selector `Store::{Nxdb,Catdb,Both}` default `Both`, mirror helper, temp guards), `crates/nexus-sitelearn/Cargo.toml`
+  (workspace dep `nexus-nxdb`), `crates/nexus-sitelearn/src/lib.rs` (export, unchanged), docs.
+- **What changed:** code ingest now indexes into NXDB as the primary store: a keyed-block NXDB code graph
+  (`body_code::CodeGraph`, same EMB-3 scanner family) plus an optional sketch-routed NXDB corpus store built from
+  scrubbed per-file passages, with a resolved graph path (sibling `.nxdb-graph` beside the catdb path or caller-supplied).
+  catdb is a secondary/legacy mirror under `Store::Both` (default) and required only under `Store::Catdb`.
+  Added tests that exercise the real NXDB graph (index + outline/read by symbol) and the real NXDB corpus store
+  (build + open + query with matches). Temp corpus file is pruned on drop; graph/corpus failures fail closed when NXDB
+  is the only store.
+- **Why it is secure now:** the authoritative code index lives in the NXDB store with NXDB's own chunk/Merkle/
+  sketch verification, paths are allow-listed and symlink-checked, storage is scrubbed before write, and catdb
+  (where still used) is only an additional mirror. NXDB write/index failures are fail-closed when NXDB is the only
+  store; a catdb mirror failure never loses the NXDB index.
+- **Accepted risk / open:** NXDB graph/corpus APIs used are the public `body_code::CodeGraph`/`store::build/open/query`
+  surface; `build_nxdb_corpus` uses per-language topics under the category (summary topic added so ≥2 topics exist).
+  Clone-to-temp end-to-end against a real repo and a real binary "really ran" run are not yet archived; OS confinement
+  remains the runtime wrapper's responsibility (see accepted risk below). No live `cargo audit` run for this slice.
+- **Verification:** `HistoryTest/runs/2026-12-16_<run>` (to be archived after final green run) — `cargo check -p nexus-sitelearn`
+  clean; `cargo test -p nexus-sitelearn --lib code_learn` 10 passed / 0 failed (incl. NXDB graph index + NXDB corpus
+  store build/open/query); `cargo test -p nexus-sitelearn --lib` 48 passed / 0 failed.
+
+## 2026-12-16 — Code-intelligence ingest: fixed-argv clone, redaction, temp prune, binary-run gate (NTI-131 step 3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new third-party dependency; `nexus-codescan` is an existing workspace crate).
+  Controls: CWE-20/SI-10 (URL/arg allow-list: https only, no `@` credentials, no control chars; bounded caps),
+  CWE-22/CWE-59 (symlink_metadata, no symlink follow, `safe_rel_path` Normal-components only, `strip_prefix`),
+  CWE-78/CWE-88 (no shell; git and child are fixed argv; `--` before URL; no string interpolation),
+  CWE-200/CWE-312/CWE-532 (secret scrub before store via `scrub`, `env_clear` for child, no secrets in fixed errors/logs),
+  CWE-250/CWE-269/CWE-732 (owner-only temp dir 0700 / `winacl::restrict_dir_to_owner`; temp cwd; null stdin; env cleared;
+  no root/capability gain),
+  CWE-377/CWE-459 (random-named `nexus-codelearn-*` temp dir; `TempDirGuard` removes on every exit path; `remove_temp_dir`
+  refuses paths outside system temp or without the prefix),
+  CWE-400/CWE-770 (20k files, 512 KiB/file, 64 MiB total, 2k snippets, 500 symbols/file, 64 KiB output, 300 s clone, 10 s
+  default run, pipe drain on cap, early returns on caps),
+  CWE-426/CWE-427 (absolute regular-file program required before `env_clear`; PATH not consulted),
+  CWE-636 (fail closed: unknown license reported not guessed; bad URL/creds refused; unsupported/unhardened OS spawn
+  refused until runtime wiring; fixed error codes). NIST AU-3 (source labels carry repo/path/sha256/commit/license).
+  ASVS V5 (input validation), V8 (data protection), V12 (file handling), V14 (configuration), OWASP A03 Injection / A01
+  Broken Access Control (least privilege).
+- **Severity:** n/a (defensive implementation; no deployed service changed).
+- **Affected:** `crates/nexus-sitelearn/src/code_learn.rs` (new), `crates/nexus-sitelearn/src/lib.rs` (export),
+  `crates/nexus-sitelearn/Cargo.toml` (workspace dep `nexus-codescan`). Docs: `docs/features/code-learning.md`,
+  `docs/README.md`, `docs/CHANGELOG.md`, this log.
+- **What changed:** added the NTI-131 code-ingest engine: local-folder ingest and `https://` clone-to-temp ingest into a
+  catdb category with GitHub-style language percentages, allow-listed license detection, `nexus-codescan` symbol
+  extraction, scrubbed provenance-carrying passages, and guaranteed temp-dir cleanup. Added the "really ran" binary gate
+  (`really_ran`) and a bounded fixed-argv runner (`run_jailed`) that enforces env_clear/temp-cwd/capped output/timeout
+  and requires an absolute program path.
+- **Why it is secure now:** untrusted repo contents/URLs/outputs are treated as data (never executed, never shell-
+  interpolated), secrets are redacted before storage, clone/temp/run resources are bounded and cleaned, and symlink/path
+  traversal is blocked. The binary-run path is intentionally not OS-sandboxed in this crate (see accepted risk) and must
+  be routed through the `nexus-runtime` hardened runner before untrusted execution.
+- **Accepted risk / open:** `run_jailed` does not apply OS rlimits / pre-exec confinement / Windows Job Object +
+  AppContainer and does not kill the whole child process tree on all platforms; it is therefore suitable only as a
+  bounded helper behind the runtime's hardened runner for untrusted binaries (TODO(security), wire via nexus-runtime,
+  which already owns isolation/sandbox_windows and cannot be depended on by nexus-sitelearn). Clone relies on system
+  `git` being present and on the caller performing SSRF/scope host checks (clone itself enforces https/no-creds/no-shell).
+  Language/license detection is heuristic (unknown reported, not guessed). No live `cargo audit` was run for this slice.
+- **Verification:** `HistoryTest/runs/2026-12-16_150650Z_sitelearn_9754044_nti131-codelearn` (pass:
+  `cargo check -p nexus-sitelearn`; `cargo test -p nexus-sitelearn --lib code_learn` 8 passed / 0 failed;
+  `cargo test -p nexus-sitelearn --lib` 46 passed / 0 failed: MIT/UNKNOWN license, language percent sum,
+  warmup gate, scrub redaction, path traversal rejection, non-https/credentialed URL refusal, temp-dir guard removal).
+  No network clone or real binary-run evidence archived in this run.
+
+## 2026-12-16 — NXDB model-folder load verifies schema/chunks and rebuilds byte-identical source before loading (NXDB-50/60 step 1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new third-party dependency; path dep to owner repo `nexus-database`).
+  Controls: CWE-20/CWE-1284 (strict schema / value validation), CWE-22 (allow-listed partition paths, no
+  free-text path join), CWE-125/CWE-190 (bounded reads/lengths in nxdb partition reader), CWE-345/NIST SI-7
+  (per-chunk SHA-256 on read + rebuilt source SHA-256/size verified before load), CWE-377/CWE-459 (temp
+  rebuilt GGUF written to a process-private temp name and removed after load), CWE-400 (caps enforced by
+  `nxdb::model::Model::open`/partition reader; no unbounded scan). NFL-6 identity recorded on the manifest.
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs` (`is_nxdb_model_folder`, `open_nxdb_model`,
+  `open_if_direct`, `scan_root`, `resolve_direct_name`, `open_direct_model`), `crates/nexus-runtime/src/unx_routes.rs`
+  (`/api/show` direct-model provenance), `crates/nexus-nxdb/` (new re-export crate), workspace `Cargo.toml` /
+  `crates/nexus-runtime/Cargo.toml`, `crates/nexus-runtime/tests/nxdb_direct_load.rs`.
+- **What changed:** the runtime can open an `.nxdb` model folder (schema `model.nxdbp` + layer partitions)
+  as a direct model. The folder is opened through `nexus_nxdb::model::Model::open` (schema/path/cap/chunk
+  verification), rebuilt to the exact source GGUF with `Model::export_gguf` (streaming rebuild; SHA-256 and
+  size must match the recorded source), then loaded through the existing proven GGUF direct-load path. The
+  rebuilt temp file is deleted on both success and failure.
+- **Why it is secure now:** untrusted model-folder bytes are never mapped as tensors until schema/paths/bounds
+  and every chunk hash verify; the rebuilt GGUF is itself verified against the recorded source digest before
+  the engine reads it, so a tampered partition cannot silently influence logits. Path handling uses the nxdb
+  allow-list (`globals.nxdbp`, `rows.nxdbp`, `layers/lNNNNN.nxdbp`) rather than caller-supplied paths.
+  Accepted risk / limits: the rebuild writes the full verified source GGUF to a temp file (bounded by the
+  recorded source size; large models need disk/RAM headroom) — a future streaming/no-temp path would reduce
+  exposure; this step proves GGUF-sourced NXDB folders via the GGUF loader and does not yet claim every
+  family/dtype/MoE per-token expert-only read or non-GGUF source formats.
+- **Verification:** `HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063` (3 passed / 0 failed:
+  bit-identical logits vs source GGUF, `open_if_direct` accepts NXDB folder, non-model folder refused).
+  Real-CPU/synthetic-GGUF evidence; no GPU work performed.
+
+## 2026-12-16 — Auto switch maps only named safe fields and explains every choice (PRC-50, RTM-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (improper input validation), CWE-78 (OS command injection), NIST SI-10
+  (machine-readable information), NIST AC-3 (access control enforced at the apply gate)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`AutoPlanRequest`, `handle_v1_nexus_auto_plan`, the
+  `/v1/nexus/auto-plan` route, and `test_auto_plan_returns_reasons_and_applies_safe_fields`),
+  `crates/nexus-runtime/src/auto_plan.rs`, `crates/nexus-runtime/src/lib.rs` (`pub mod auto_plan`),
+  `claude-ui/src/bridge/*`, `claude-ui/src/shared/{endpoints,playground}.ts`, `claude-ui/src/components/RuntimeStudioPanels.tsx`,
+  `claude-ui/src/views/Runtime.tsx`
+- **What changed:** `/v1/nexus/auto-plan` computes a settings plan from the runtime's own hardware facts and the
+  caller's quality/speed/memory knobs and returns each setting with a reason. Preview does not mutate anything;
+  apply writes only the two safe mappings (`NEXUS_MATVEC_THREADS` → `cfg.threads`, `NEXUS_SPECULATIVE` →
+  `cfg.speculative_decoding`) and persists. Settings with no safe runtime mapping are reported but not applied.
+  `env_lines` is a list of `# comment` and `NAME=value` lines with allow-listed names/values, intended for the
+  operator to source by hand — never executed by the service.
+- **Why it is secure now:** the apply path is an explicit, named-field gate (no config is changed on preview, and
+  every write is allow-listed to two known fields), out-of-range knobs are refused before any effect, and the
+  emitted env block can never be shell-injected because names are `NAME`-shaped and values are digits or
+  allow-listed words (CWE-78). Settings that are not measured carry `None` with a reason rather than a guessed
+  value (fail-safe; `auto_plan::plan` is pure and deterministic). Accepted risk: applying a plan changes the
+  running engine's behavior (thread count / speculative decoding) without a rollback in the response — the operator
+  can reset via `/v1/nexus/runtime/config/reset`.
+- **Verification:** `HistoryTest/runs/2026-12-16_092637Z_runtime_2d7e1bd` (1 passed / 0 failed; preview leaves
+  config byte-identical, apply sets `threads` in 1..=512 and persists, `quality: 2.0` refused). Also
+  `cargo test -p nexus-runtime --lib` (full lib suite) previously green on this tree.
+
 ## 2026-12-14 — Kaggle Models search without downloads; one more browser host www.kaggle.com (NTI-123)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-494 (download without integrity check), CWE-601, CWE-400 considered
