@@ -1,3 +1,28 @@
+## 2026-12-19 — ARTEX isolated AGPL-3.0 dependency: licence containment + pin integrity (`ARX-11`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependency; no deployed service changed). Controls: CWE-494/CWE-347 (pinned
+  commit + LICENSE SHA-256 verified every run; `pin` refuses across a licence change), CWE-918/CWE-20 (constant
+  upstream URL; `--commit` allow-listed `^[0-9a-f]{40}$`), CWE-78/CWE-88 (git as argv, no shell; empty askpass/
+  credential helper; `GIT_TERMINAL_PROMPT=0`), CWE-117 (control chars stripped from untrusted commit text),
+  CWE-377 (temp clone in mkdtemp, removed), CWE-400 (git timeouts, capped lists). Licence/IP: AGPL-3.0 copyleft
+  containment — ARTEX is a separate program, nothing vendored/linked/compiled, so NEXUS keeps `Apache-2.0 OR MIT`;
+  AGPL-3.0 §13 network-source obligation documented as the ARTEX operator's. NIST SA-4, CM-3, SC-8, SI-7, AU-3;
+  SLSA source integrity, SP 800-161. ASVS V1/V10/V14; OWASP A03/A08.
+- **Severity:** n/a (supply-chain / licence hygiene; defensive).
+- **Affected:** `third_party/artex.UPSTREAM.json`, `third_party/licenses/artex-AGPL-3.0.txt`, `third_party/README.md`,
+  `scripts/upstream/artex_upstream.py` (+ test), `docs/features/artex-isolated-agpl.md`, `docs/commands/artex-upstream.md`,
+  `docs/roadmap/ARTEX-INTEGRATION-PLAN.md`, `CREDITS.md`, `NOTICE`, `docs/README.md`, `docs/CHANGELOG.md`.
+- **What changed:** ARTEX is now formally tracked as an isolated AGPL-3.0 upstream with a pinned commit, a verified
+  LICENSE hash, an explicit no-vendor/no-link isolation rule, and a checker that fails closed on a licence change.
+  The autonomous offensive engine is deliberately NOT reimplemented in-tree; NEXUS's own gates (dry-run default,
+  human approval on every offensive action, no bundled exploits/payloads/evasion/mass-targeting) are unchanged.
+- **Why it is secure now:** licence containment is explicit and unit-tested (`isolation.vendored/linked_or_compiled`
+  are false and asserted); a silent upstream relicense is caught by the hash check and blocks re-pinning until a
+  person reviews it.
+- **Verification:** `python3 scripts/upstream/test_artex_upstream.py -v` → 7 passed; `python3 -c "import json;
+  json.load(open('third_party/artex.UPSTREAM.json'))"` valid; LICENSE SHA-256 `0d96a4ff…` matches upstream at
+  commit `06b36d72`. HistoryTest run folder: `HistoryTest/runs/2026-12-19_*_artex-isolated-agpl_*`.
+
 ## 2026-12-16 — Code-intelligence ingest: NXDB primary store (code graph + corpus), optional catdb mirror (NTI-131 step 3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new third-party dependency; `nexus-codescan` and `nexus-nxdb` are existing

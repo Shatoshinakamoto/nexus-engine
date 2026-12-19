@@ -1,0 +1,61 @@
+{
+ "schema": "nexus-upstream-pin/v1",
+ "name": "artex",
+ "description": "ARTEX: an autonomous LLM-multi-agent penetration-testing system (Go backend + Next.js UI, PostgreSQL). Tracked as an ISOLATED, arm's-length AGPL-3.0 dependency: no ARTEX source is vendored, linked or compiled into NEXUS Engine. See docs/features/artex-isolated-agpl.md.",
+ "repository": "https://github.com/jiwoochris/artex-global",
+ "original_repository": "https://github.com/Autumn-27/ARTEX",
+ "original_note": "Canonical upstream Autumn-27/ARTEX (Go module github.com/Autumn-27/artex) reported inaccessible 2026-10; jiwoochris/artex-global is the reachable, multilingual edition pinned here. Both are the same project under the same licence.",
+ "mirrors": [
+  "https://github.com/RuoJi6/ARTEX",
+  "https://github.com/baarai/artex",
+  "https://artex.lol/"
+ ],
+ "branch": "main",
+ "licence": "AGPL-3.0-only",
+ "copyright": "Copyright (c) Autumn-27 and the ARTEX contributors; Global Edition (c) jiwoochris and contributors",
+ "commit": "06b36d7219244c5e2b6467394f60eca160c785cf",
+ "commit_date": "2026-12-19",
+ "checked_on": "2026-12-19",
+ "licence_files": {
+  "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+ },
+ "licence_text_in_tree": "third_party/licenses/artex-AGPL-3.0.txt",
+ "isolation": {
+  "vendored": false,
+  "linked_or_compiled": false,
+  "rule": "ARTEX is a separate program. NEXUS reaches a developer-run ARTEX arm's-length over its HTTP API only; NEXUS source stays Apache-2.0 OR MIT. Never copy, translate, link or compile ARTEX source into any NEXUS crate (that would be an AGPL-3.0 derivative work and would relicense the linking program).",
+  "agpl_section_13": "If ARTEX is modified and offered to users over a network, AGPL-3.0 §13 requires offering those users the corresponding complete source of the modified ARTEX. This obligation lives entirely with the operator of the ARTEX instance, not with NEXUS, precisely because NEXUS does not incorporate ARTEX.",
+  "nexus_boundary_files": [
+   "crates/nexus-proxy/src/artex.rs",
+   "crates/nexus-proxy/src/routes/artex.rs",
+   "crates/nexus-proxy/src/bin/nexus-artex.rs"
+  ],
+  "safety_gates": "NEXUS's own gates are unchanged and independent of ARTEX: engagement orchestration is dry-run by default, every offensive action needs human approval, there is no turnkey autonomous attack path, and no exploit/payload/evasion/mass-targeting content is bundled (mcp_nx::guardrail, mcp_nx::engagement)."
+ },
+ "reimplemented": [
+  {
+   "kind": "pattern (clean-room, no source read/translated/copied)",
+   "what": "Run-scoped safety envelope: scope/deny gates, approval gates, token/turn/budget caps, per-target noise governor, prompt-injection framing on tool output, hash-chained evidence/audit trail.",
+   "nexus_files": ["crates/nexus-proxy/src/mcp_nx/guardrail.rs"],
+   "licence": "Apache-2.0 OR MIT",
+   "date": "2026-12-08"
+  },
+  {
+   "kind": "pattern (clean-room, no source read/translated/copied)",
+   "what": "Gated engagement orchestration: plan -> intent -> worker -> findings, human approval on every offensive action, dry-run executor only.",
+   "nexus_files": ["crates/nexus-proxy/src/mcp_nx/engagement.rs"],
+   "licence": "Apache-2.0 OR MIT",
+   "date": "2026-12-08"
+  },
+  {
+   "kind": "arm's-length adapter (no source read/translated/copied)",
+   "what": "HTTP client to a developer-run ARTEX; fail-closed on non-2xx, body byte-capped, bearer token redacted; optional download+SHA-256 verify of the developer's pinned ARTEX release (never extracted or run).",
+   "nexus_files": ["crates/nexus-proxy/src/artex.rs", "crates/nexus-proxy/src/routes/artex.rs", "crates/nexus-proxy/src/bin/nexus-artex.rs", "claude-ui/src/views/Artex.tsx"],
+   "licence": "Apache-2.0 OR MIT",
+   "date": "2026-12-08"
+  }
+ ],
+ "checker": "scripts/upstream/artex_upstream.py",
+ "plan": "docs/roadmap/ARTEX-INTEGRATION-PLAN.md",
+ "credits": "CREDITS.md section 5"
+}

@@ -1,3 +1,19 @@
+## 2026-12-19 - ARTEX as an isolated AGPL-3.0 dependency (`ARX-11`)
+### Added
+- **Isolated AGPL boundary record** for ARTEX (autonomous pentest system, AGPL-3.0): `third_party/artex.UPSTREAM.json`
+  (schema `nexus-upstream-pin/v1`) pins upstream `jiwoochris/artex-global` commit `06b36d72`, records the `LICENSE`
+  SHA-256, the `isolation` rule (`vendored=false`, `linked_or_compiled=false`, AGPL-3.0 §13 note) and the clean-room
+  `reimplemented` list. `third_party/licenses/artex-AGPL-3.0.txt` carries ARTEX's `LICENSE` verbatim under an
+  attribution header. **No ARTEX source is vendored, linked or compiled into NEXUS** — NEXUS stays `Apache-2.0 OR MIT`.
+- **Upstream checker** `scripts/upstream/artex_upstream.py` (`status`/`pin`): verifies the AGPL-3.0 LICENSE hash on
+  every run, lists new upstream commits, and refuses to move the pin across a licence change (exit 3). Never copies
+  ARTEX code. Tests: `scripts/upstream/test_artex_upstream.py` (7, no network).
+- **Docs**: `docs/features/artex-isolated-agpl.md` (boundary, honest AGPL trade-off, threat model),
+  `docs/commands/artex-upstream.md`, plan row `ARX-11`, `third_party/README.md`, `CREDITS.md` §5, `NOTICE`, index.
+### Changed
+- `CREDITS.md` §5: corrected the ARTEX note — the `mcp_nx` guardrail/engagement modules copy/translate no ARTEX
+  source (written 2026-12-08 before any source was consulted); dropped the now-inaccurate blanket "no source read".
+
 ## 2026-12-14 - Study: recovery packet after Compact (NTI-83), gate not met
 ### Added
 - scripts/research/nti83_recovery_packet.py: 12 scripted sessions, arms summary / packet / both / resume line. The

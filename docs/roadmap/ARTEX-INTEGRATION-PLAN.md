@@ -129,6 +129,7 @@ developer's own step and responsibility.
 | ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps) | done — built on `main` |
 | ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run) | done — built on `main` |
 | ARX-10 | NEXUS Desktop "Agent security" panel over the adapter routes (status/health/engagement/findings; create is sensitive) | done — built on `main` |
+| ARX-11 | Isolated AGPL-3.0 dependency record: pin + licence hash + boundary (`third_party/artex.UPSTREAM.json`, `third_party/licenses/artex-AGPL-3.0.txt`), upstream checker (`scripts/upstream/artex_upstream.py`), feature page `docs/features/artex-isolated-agpl.md`. No ARTEX source vendored/linked. | done — built on `main` |
 
 Explicitly **out of scope / not planned:** any ARTEX support in P2P-AI nodes or gateways; any
 offensive capability built into NEXUS itself; any vendoring of ARTEX source.

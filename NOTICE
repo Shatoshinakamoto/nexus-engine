@@ -65,6 +65,16 @@ Copyright (c) 2026 Jesús Gulfo
   (docs/architecture/serving.md) in crates/nexus-runtime/src/prefix_media.rs
   (BSL-17). The full MIT licence text is in third_party/licenses/basalt-MIT.txt.
 
+ARTEX (https://github.com/jiwoochris/artex-global; canonical https://github.com/Autumn-27/ARTEX), AGPL-3.0-only
+  Copyright (c) Autumn-27 and the ARTEX contributors; Global Edition (c) jiwoochris and contributors.
+  ARTEX is an autonomous LLM-multi-agent penetration-testing system. NEXUS Engine does NOT include, vendor, link or
+  compile any ARTEX source: ARTEX is run as a separate program and reached arm's-length over its HTTP API
+  (crates/nexus-proxy/src/artex.rs). The NEXUS guardrail and engagement orchestration are clean-room reimplementations
+  that copy no ARTEX code. ARTEX is tracked as an isolated dependency in third_party/artex.UPSTREAM.json (pinned
+  commit 06b36d72, LICENSE SHA-256 recorded); the full AGPL-3.0 licence text is in
+  third_party/licenses/artex-AGPL-3.0.txt. AGPL-3.0 §13: an operator who modifies ARTEX and offers it over a network
+  must offer those users its corresponding source; that obligation is the operator's, not NEXUS's.
+
 fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR
 Apache License 2.0, Copyright (c) 2026 EL4CTEO
 
