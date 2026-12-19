@@ -1,3 +1,10 @@
+## 2026-12-14 - Study: recovery packet after Compact (NTI-83), gate not met
+### Added
+- scripts/research/nti83_recovery_packet.py: 12 scripted sessions, arms summary / packet / both / resume line. The
+  recall of facts improves with the packet (changed-files F1 0.79 to 1.0) but the agent's NEXT ACTION stays wrong in
+  every arm on the 1.5B (0/12) and almost always on the 7B (0-1/5), so the row is not built. The failure is the
+  "Give your first step." framing of the first turn, not missing memory (the 7B read the right file only with a
+  resume line); a resume-line change is a new row, NTI-139. Run `2026-12-14_061429Z_recovery-packet-nti83_847be0b` (partial 7B: 5 of 6 sessions).
 ## 2026-12-14 - Discover: Kaggle Models search (NTI-123)
 ### Added
 - Discover source **Kaggle (search only)**: anonymous search of Kaggle's public model list with licences, frameworks

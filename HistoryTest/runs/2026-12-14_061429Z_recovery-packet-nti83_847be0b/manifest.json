@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aeb8686d095e686555526b7495298e2bd69e6ec896667065f951673127b95361",
+   "size": 2286
+  },
+  "artifacts/qwen15.json": {
+   "sha256": "2b0cf83b40564c837c225dd3124a12dbe3c0f29074f64cdd9e36cdff00c9458d",
+   "size": 1132
+  },
+  "artifacts/qwen15.jsonl": {
+   "sha256": "f1c13b1240253996a58cda69dbf4a70bd83f0988cccaf6abd7eafd578a62be22",
+   "size": 57765
+  },
+  "artifacts/sessions.json": {
+   "sha256": "0c4b57775cecdcd770e1b789b439869cae9c2b5acce8cb134861ffd004a2e78b",
+   "size": 96582
+  },
+  "command.txt": {
+   "sha256": "faf5ec34e5e1411510675220551f4201bb1dc0b8080f9dd38e1c106d31e73bb2",
+   "size": 272
+  },
+  "environment.md": {
+   "sha256": "154b5639a7c570e36e7cbc0473ae3e276327965d534a7e8b1c55a23d8f6429c1",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "f8e8321fbf9809e4cfaf8c50bca429aafb74bc2d24dfa16e35d0864f5c9cae50",
+   "size": 1695
+  },
+  "results/summary.txt": {
+   "sha256": "98370e22d9fabdd7bd338c02bc7826f85c9e931c9115e51a333b66880f797d55",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "baa68127b7d132246eb11b1edc4155718a7144e163a718a0e0e732e1e1712729",
+  "run_id": "2026-12-14_052247Z_kaggle-nti123_a2cf0aa"
+ },
+ "run": {
+  "area": "recovery-packet-nti83",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "847be0bb931d36234a9b1af516af0f771e42f9b9",
+  "count_unit": "",
+  "date_utc": "2026-12-14T06:14:29Z",
+  "dirty": false,
+  "duration_s": 462.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-14_061429Z_recovery-packet-nti83_847be0b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-83 recovery packet vs free-text summary after Compact (Qwen2.5-1.5B, 12 scripted sessions)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

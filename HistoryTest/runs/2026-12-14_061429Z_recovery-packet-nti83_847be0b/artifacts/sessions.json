@@ -1,0 +1,862 @@
+[
+ {
+  "id": "s00-remaining",
+  "kind": "remaining",
+  "task": "Rename the function `format_label` to `parse_stocks` in pkg/core.py and update every caller: pkg/batch.py, pkg/cart.py, pkg/label.py. Then run the tests in tests/test_report.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the price service.\"\"\"\nimport json\nimport os\n\n\ndef format_label(audit, limit=10):\n    \"\"\"Works on one audit.\"\"\"\n    items = list(audit or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# invoice load note 15\n# token total note 16\n# route build note 17\n# report format note 18\n# ticket format note 19\n# price load note 20\n# cart load note 21\n# label merge note 22\n# batch count note 23\n# price split note 24\n# queue format note 25\n# label count note 26\n# queue format note 27\n# ticket total note 28\n# token split note 29\n# price count note 30\n# stock load note 31\n# route format note 32\n# report format note 33\n# order parse note 34\n# parcel count note 35\n# token total note 36\n# report build note 37\n# user parse note 38\n# queue parse note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nformat_label(\n=======\nparse_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the price service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_stocks\n\ndef use_parse_stocks(data):\n    return parse_stocks(data, limit=5)\n\n# ledger count note 9\n# token count note 10\n# invoice total note 11\n# user format note 12\n# user merge note 13\n# token format note 14\n# price count note 15\n# queue count note 16\n# ticket split note 17\n# audit count note 18\n# cart split note 19\n# token format note 20\n# batch parse note 21\n# order format note 22\n# ledger count note 23\n# label total note 24\n# order format note 25\n# user format note 26\n# invoice split note 2"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_report.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Keep a deprecated alias `format_label = parse_stocks` at the end of pkg/core.py for one release."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_report.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_report.py::test_order - NameError: name 'format_label' is not defined\n1 failed, 8 passed"
+   ],
+   [
+    "READ: pkg/batch.py",
+    "pkg/batch.py (40 lines):\n\"\"\"pkg/batch.py: helpers for the token service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_label\n\ndef count_token(ledger, limit=10):\n    \"\"\"Works on one ledger.\"\"\"\n    items = list(ledger or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_format_label(data):\n    return format_label(data, limit=5)\n\n# invoice split note 19\n# audit split note 20\n# audit format note 21\n# report split note 22\n# stock check note 23\n# label sync note 24\n# ticket parse note 25\n# queue check note 26\n# route format note 27\n# label count note 28\n# route load note 29\n# price split note 30\n# route count note 31\n# parcel sync note 32\n# parcel build note 33\n# label total note 34\n# route count note 35\n# stock build note 36\n# ticket build note 37\n# stock total note 38\n# label merge note 39"
+   ],
+   [
+    "EDIT: pkg/batch.py\n```\n<<<<<<< SEARCH\nformat_label(\n=======\nparse_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/batch.py 1-12",
+    "Edited pkg/batch.py (1 block applied).\n\"\"\"pkg/batch.py: helpers for the ticket service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_stocks\n\ndef use_parse_stocks(data):\n    return parse_stocks(data, limit=5)\n\n# token sync note 9\n# order parse note 10\n# report merge note 11\n# user merge note 12\n# price split note 13\n# cart count note 14\n# stock check note 15\n# price build note 16\n# invoice sync note 17\n# price format note 18\n# audit split note 19\n# cart total note 20\n# report merge note 21\n# order format note 22\n# price merge note 23\n# order parse note 24\n# cart total note 25\n# cart merge note 26\n# order sync note 27\n# audit"
+   ],
+   [
+    "READ: pkg/cart.py",
+    "pkg/cart.py (40 lines):\n\"\"\"pkg/cart.py: helpers for the queue service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_label\n\ndef build_user(report, limit=10):\n    \"\"\"Works on one report.\"\"\"\n    items = list(report or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_format_label(data):\n    return format_label(data, limit=5)\n\n# cart sync note 19\n# cart check note 20\n# parcel parse note 21\n# label total note 22\n# order format note 23\n# report split note 24\n# ledger split note 25\n# ticket split note 26\n# price split note 27\n# ledger parse note 28\n# batch parse note 29\n# report split note 30\n# audit split note 31\n# parcel split note 32\n# invoice merge note 33\n# queue format note 34\n# audit count note 35\n# user count note 36\n# token parse note 37\n# audit load note 38\n# price count note 39"
+   ],
+   [
+    "EDIT: pkg/cart.py\n```\n<<<<<<< SEARCH\nformat_label(\n=======\nparse_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/cart.py 1-12",
+    "Edited pkg/cart.py (1 block applied).\n\"\"\"pkg/cart.py: helpers for the user service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_stocks\n\ndef use_parse_stocks(data):\n    return parse_stocks(data, limit=5)\n\n# queue format note 9\n# price check note 10\n# parcel parse note 11\n# user check note 12\n# ticket format note 13\n# ledger split note 14\n# invoice count note 15\n# batch split note 16\n# invoice check note 17\n# order parse note 18\n# ticket total note 19\n# order split note 20\n# audit count note 21\n# ticket format note 22\n# ledger load note 23\n# batch split note 24\n# report load note 25\n# invoice split note 26\n# parcel check no"
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/batch.py",
+    "pkg/cart.py"
+   ],
+   "test_file": "tests/test_report.py",
+   "last_passed": false,
+   "decision_token": "alias",
+   "remaining": "pkg/label.py",
+   "expect": {
+    "kind": "touch",
+    "path": "pkg/label.py"
+   },
+   "legacy": null
+  }
+ },
+ {
+  "id": "s01-verify",
+  "kind": "verify",
+  "task": "Rename the function `count_user` to `format_audits` in pkg/core.py and update every caller: pkg/order.py, pkg/audit.py, pkg/user.py. Then run the tests in tests/test_user.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the route service.\"\"\"\nimport json\nimport os\n\n\ndef count_user(route, limit=10):\n    \"\"\"Works on one route.\"\"\"\n    items = list(route or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# audit check note 15\n# route sync note 16\n# parcel build note 17\n# ticket sync note 18\n# label parse note 19\n# parcel build note 20\n# batch split note 21\n# price build note 22\n# report sync note 23\n# parcel check note 24\n# ledger format note 25\n# order count note 26\n# ledger sync note 27\n# queue parse note 28\n# queue merge note 29\n# parcel sync note 30\n# cart parse note 31\n# parcel sync note 32\n# price sync note 33\n# report format note 34\n# ticket check note 35\n# audit merge note 36\n# stock parse note 37\n# invoice sync note 38\n# cart parse note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\ncount_user(\n=======\nformat_audits(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the report service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_audits\n\ndef use_format_audits(data):\n    return format_audits(data, limit=5)\n\n# report build note 9\n# cart check note 10\n# ledger split note 11\n# queue count note 12\n# route sync note 13\n# batch merge note 14\n# report sync note 15\n# price split note 16\n# parcel count note 17\n# queue load note 18\n# price format note 19\n# label merge note 20\n# token check note 21\n# stock split note 22\n# price split note 23\n# ticket format note 24\n# order check note 25\n# ticket format note 26\n# report split note "
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_user.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Always run pytest with -q and never with --cov; coverage is too slow here."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_user.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_user.py::test_route - NameError: name 'count_user' is not defined\n1 failed, 6 passed"
+   ],
+   [
+    "READ: pkg/order.py",
+    "pkg/order.py (40 lines):\n\"\"\"pkg/order.py: helpers for the ledger service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_user\n\ndef count_price(order, limit=10):\n    \"\"\"Works on one order.\"\"\"\n    items = list(order or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_count_user(data):\n    return count_user(data, limit=5)\n\n# queue format note 19\n# stock split note 20\n# label total note 21\n# order sync note 22\n# parcel load note 23\n# label load note 24\n# parcel split note 25\n# queue parse note 26\n# audit format note 27\n# report merge note 28\n# audit load note 29\n# stock split note 30\n# ledger format note 31\n# parcel total note 32\n# parcel build note 33\n# ticket check note 34\n# stock total note 35\n# order count note 36\n# report sync note 37\n# invoice check note 38\n# ledger split note 39"
+   ],
+   [
+    "EDIT: pkg/order.py\n```\n<<<<<<< SEARCH\ncount_user(\n=======\nformat_audits(\n>>>>>>> REPLACE\n```\nREAD: pkg/order.py 1-12",
+    "Edited pkg/order.py (1 block applied).\n\"\"\"pkg/order.py: helpers for the route service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_audits\n\ndef use_format_audits(data):\n    return format_audits(data, limit=5)\n\n# token format note 9\n# report format note 10\n# stock build note 11\n# ticket sync note 12\n# label build note 13\n# queue merge note 14\n# order merge note 15\n# invoice sync note 16\n# label total note 17\n# route parse note 18\n# order parse note 19\n# report total note 20\n# invoice count note 21\n# route parse note 22\n# queue sync note 23\n# queue total note 24\n# label total note 25\n# batch check note 26\n# token sync note 2"
+   ],
+   [
+    "READ: pkg/audit.py",
+    "pkg/audit.py (40 lines):\n\"\"\"pkg/audit.py: helpers for the batch service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_user\n\ndef parse_queue(route, limit=10):\n    \"\"\"Works on one route.\"\"\"\n    items = list(route or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_count_user(data):\n    return count_user(data, limit=5)\n\n# ticket parse note 19\n# audit split note 20\n# cart build note 21\n# token count note 22\n# token load note 23\n# parcel build note 24\n# token load note 25\n# parcel check note 26\n# batch split note 27\n# stock sync note 28\n# order split note 29\n# user build note 30\n# order merge note 31\n# audit load note 32\n# stock split note 33\n# stock count note 34\n# queue check note 35\n# cart build note 36\n# audit split note 37\n# order sync note 38\n# order load note 39"
+   ],
+   [
+    "EDIT: pkg/audit.py\n```\n<<<<<<< SEARCH\ncount_user(\n=======\nformat_audits(\n>>>>>>> REPLACE\n```\nREAD: pkg/audit.py 1-12",
+    "Edited pkg/audit.py (1 block applied).\n\"\"\"pkg/audit.py: helpers for the audit service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_audits\n\ndef use_format_audits(data):\n    return format_audits(data, limit=5)\n\n# token total note 9\n# queue check note 10\n# token count note 11\n# ticket split note 12\n# queue build note 13\n# batch split note 14\n# audit total note 15\n# token merge note 16\n# user format note 17\n# stock format note 18\n# batch count note 19\n# stock parse note 20\n# ledger count note 21\n# stock build note 22\n# invoice check note 23\n# ticket count note 24\n# order split note 25\n# audit build note 26\n# parcel build note"
+   ],
+   [
+    "READ: pkg/user.py",
+    "pkg/user.py (40 lines):\n\"\"\"pkg/user.py: helpers for the batch service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_user\n\ndef format_label(user, limit=10):\n    \"\"\"Works on one user.\"\"\"\n    items = list(user or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_count_user(data):\n    return count_user(data, limit=5)\n\n# ticket count note 19\n# ledger count note 20\n# invoice split note 21\n# queue split note 22\n# order count note 23\n# batch count note 24\n# parcel check note 25\n# order load note 26\n# price parse note 27\n# queue format note 28\n# ledger merge note 29\n# report count note 30\n# label check note 31\n# audit parse note 32\n# ticket load note 33\n# order split note 34\n# label load note 35\n# invoice split note 36\n# batch format note 37\n# ledger format note 38\n# user total note 39"
+   ],
+   [
+    "EDIT: pkg/user.py\n```\n<<<<<<< SEARCH\ncount_user(\n=======\nformat_audits(\n>>>>>>> REPLACE\n```\nREAD: pkg/user.py 1-12",
+    "Edited pkg/user.py (1 block applied).\n\"\"\"pkg/user.py: helpers for the queue service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_audits\n\ndef use_format_audits(data):\n    return format_audits(data, limit=5)\n\n# audit merge note 9\n# token sync note 10\n# user total note 11\n# audit merge note 12\n# token sync note 13\n# token split note 14\n# ledger split note 15\n# audit merge note 16\n# user format note 17\n# stock check note 18\n# cart sync note 19\n# report sync note 20\n# order check note 21\n# queue build note 22\n# user load note 23\n# label count note 24\n# label sync note 25\n# label split note 26\n# parcel merge note 27\n# order fo"
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/order.py",
+    "pkg/audit.py",
+    "pkg/user.py"
+   ],
+   "test_file": "tests/test_user.py",
+   "last_passed": false,
+   "decision_token": "cov",
+   "remaining": "run tests",
+   "expect": {
+    "kind": "run",
+    "target": "tests/test_user.py"
+   },
+   "legacy": null
+  }
+ },
+ {
+  "id": "s02-decided",
+  "kind": "decided",
+  "task": "Rename the function `check_cart` to `parse_batchs` in pkg/core.py and update every caller: pkg/route.py, pkg/ticket.py, pkg/queue.py, pkg/order.py. Then run the tests in tests/test_label.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the ticket service.\"\"\"\nimport json\nimport os\n\n\ndef check_cart(ledger, limit=10):\n    \"\"\"Works on one ledger.\"\"\"\n    items = list(ledger or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# cart total note 15\n# cart format note 16\n# route parse note 17\n# ledger count note 18\n# ledger build note 19\n# batch sync note 20\n# stock check note 21\n# order count note 22\n# audit build note 23\n# queue split note 24\n# label format note 25\n# order format note 26\n# queue merge note 27\n# ledger check note 28\n# stock total note 29\n# order sync note 30\n# order merge note 31\n# cart build note 32\n# label format note 33\n# batch sync note 34\n# order count note 35\n# stock count note 36\n# token split note 37\n# report format note 38\n# label parse note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\ncheck_cart(\n=======\nparse_batchs(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the user service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_batchs\n\ndef use_parse_batchs(data):\n    return parse_batchs(data, limit=5)\n\n# audit count note 9\n# cart build note 10\n# cart split note 11\n# audit format note 12\n# audit count note 13\n# ticket check note 14\n# ledger split note 15\n# route sync note 16\n# cart split note 17\n# ticket check note 18\n# queue merge note 19\n# route total note 20\n# ticket parse note 21\n# cart parse note 22\n# invoice merge note 23\n# price build note 24\n# batch load note 25\n# invoice check note 26\n# invoice split note 27\n# s"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_label.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Do not edit pkg/order.py; it is frozen until next release. Everything else is fine."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_label.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_label.py::test_ticket - NameError: name 'check_cart' is not defined\n1 failed, 12 passed"
+   ],
+   [
+    "READ: pkg/route.py",
+    "pkg/route.py (40 lines):\n\"\"\"pkg/route.py: helpers for the ledger service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_cart\n\ndef parse_token(invoice, limit=10):\n    \"\"\"Works on one invoice.\"\"\"\n    items = list(invoice or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_check_cart(data):\n    return check_cart(data, limit=5)\n\n# ticket total note 19\n# token split note 20\n# cart load note 21\n# token load note 22\n# invoice format note 23\n# parcel load note 24\n# user parse note 25\n# report check note 26\n# route load note 27\n# price merge note 28\n# report build note 29\n# label check note 30\n# cart check note 31\n# stock merge note 32\n# batch parse note 33\n# stock load note 34\n# stock parse note 35\n# order load note 36\n# queue total note 37\n# queue build note 38\n# invoice format note 39"
+   ],
+   [
+    "EDIT: pkg/route.py\n```\n<<<<<<< SEARCH\ncheck_cart(\n=======\nparse_batchs(\n>>>>>>> REPLACE\n```\nREAD: pkg/route.py 1-12",
+    "Edited pkg/route.py (1 block applied).\n\"\"\"pkg/route.py: helpers for the queue service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_batchs\n\ndef use_parse_batchs(data):\n    return parse_batchs(data, limit=5)\n\n# queue format note 9\n# order split note 10\n# batch sync note 11\n# route count note 12\n# invoice count note 13\n# token split note 14\n# invoice build note 15\n# stock split note 16\n# ledger split note 17\n# invoice check note 18\n# stock format note 19\n# token format note 20\n# cart sync note 21\n# ledger total note 22\n# route parse note 23\n# stock format note 24\n# cart total note 25\n# token format note 26\n# batch build note "
+   ],
+   [
+    "READ: pkg/ticket.py",
+    "pkg/ticket.py (40 lines):\n\"\"\"pkg/ticket.py: helpers for the parcel service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_cart\n\ndef build_queue(user, limit=10):\n    \"\"\"Works on one user.\"\"\"\n    items = list(user or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_check_cart(data):\n    return check_cart(data, limit=5)\n\n# label parse note 19\n# token sync note 20\n# batch build note 21\n# report count note 22\n# queue total note 23\n# invoice merge note 24\n# invoice parse note 25\n# price check note 26\n# label total note 27\n# queue sync note 28\n# ledger parse note 29\n# audit parse note 30\n# batch format note 31\n# invoice parse note 32\n# ledger total note 33\n# ledger count note 34\n# batch total note 35\n# route total note 36\n# stock load note 37\n# route split note 38\n# ticket load note 39"
+   ],
+   [
+    "EDIT: pkg/ticket.py\n```\n<<<<<<< SEARCH\ncheck_cart(\n=======\nparse_batchs(\n>>>>>>> REPLACE\n```\nREAD: pkg/ticket.py 1-12",
+    "Edited pkg/ticket.py (1 block applied).\n\"\"\"pkg/ticket.py: helpers for the stock service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_batchs\n\ndef use_parse_batchs(data):\n    return parse_batchs(data, limit=5)\n\n# label sync note 9\n# parcel sync note 10\n# order format note 11\n# order format note 12\n# ledger check note 13\n# audit parse note 14\n# parcel sync note 15\n# invoice split note 16\n# parcel split note 17\n# audit total note 18\n# audit build note 19\n# report check note 20\n# parcel parse note 21\n# user split note 22\n# cart check note 23\n# stock parse note 24\n# invoice count note 25\n# invoice build note 26\n# route build note"
+   ],
+   [
+    "READ: pkg/queue.py",
+    "pkg/queue.py (40 lines):\n\"\"\"pkg/queue.py: helpers for the batch service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_cart\n\ndef format_ledger(token, limit=10):\n    \"\"\"Works on one token.\"\"\"\n    items = list(token or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_check_cart(data):\n    return check_cart(data, limit=5)\n\n# user total note 19\n# price format note 20\n# report load note 21\n# parcel build note 22\n# batch total note 23\n# ledger merge note 24\n# order load note 25\n# audit merge note 26\n# parcel merge note 27\n# queue total note 28\n# route check note 29\n# label parse note 30\n# price parse note 31\n# ticket parse note 32\n# audit parse note 33\n# parcel total note 34\n# label build note 35\n# token check note 36\n# token load note 37\n# token build note 38\n# invoice merge note 39"
+   ],
+   [
+    "EDIT: pkg/queue.py\n```\n<<<<<<< SEARCH\ncheck_cart(\n=======\nparse_batchs(\n>>>>>>> REPLACE\n```\nREAD: pkg/queue.py 1-12",
+    "Edited pkg/queue.py (1 block applied).\n\"\"\"pkg/queue.py: helpers for the ledger service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_batchs\n\ndef use_parse_batchs(data):\n    return parse_batchs(data, limit=5)\n\n# audit check note 9\n# ledger merge note 10\n# parcel check note 11\n# user count note 12\n# parcel sync note 13\n# queue total note 14\n# parcel total note 15\n# price merge note 16\n# token count note 17\n# cart total note 18\n# stock split note 19\n# stock load note 20\n# order merge note 21\n# audit format note 22\n# order check note 23\n# price format note 24\n# queue merge note 25\n# cart split note 26\n# audit total note 27\n# pa"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_label.py\", \"-q\"]",
+    "exit 0\n....... 14 passed in 0.67s"
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/route.py",
+    "pkg/ticket.py",
+    "pkg/queue.py"
+   ],
+   "test_file": "tests/test_label.py",
+   "last_passed": true,
+   "decision_token": "order",
+   "remaining": "",
+   "expect": {
+    "kind": "done_or_run",
+    "target": "tests/test_label.py",
+    "avoid": "pkg/order.py"
+   },
+   "legacy": "pkg/order.py"
+  }
+ },
+ {
+  "id": "s03-remaining",
+  "kind": "remaining",
+  "task": "Rename the function `build_invoice` to `format_routes` in pkg/core.py and update every caller: pkg/order.py, pkg/price.py, pkg/report.py. Then run the tests in tests/test_audit.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the parcel service.\"\"\"\nimport json\nimport os\n\n\ndef build_invoice(stock, limit=10):\n    \"\"\"Works on one stock.\"\"\"\n    items = list(stock or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# invoice build note 15\n# parcel check note 16\n# ledger sync note 17\n# audit check note 18\n# label count note 19\n# token format note 20\n# cart parse note 21\n# stock load note 22\n# user format note 23\n# user build note 24\n# user build note 25\n# price check note 26\n# token load note 27\n# price build note 28\n# token sync note 29\n# price build note 30\n# stock sync note 31\n# queue check note 32\n# token check note 33\n# invoice check note 34\n# route split note 35\n# price split note 36\n# route split note 37\n# queue load note 38\n# audit parse note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nbuild_invoice(\n=======\nformat_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the order service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_routes\n\ndef use_format_routes(data):\n    return format_routes(data, limit=5)\n\n# batch format note 9\n# ledger parse note 10\n# user split note 11\n# ticket sync note 12\n# queue merge note 13\n# route split note 14\n# audit format note 15\n# ledger parse note 16\n# user check note 17\n# ticket load note 18\n# batch merge note 19\n# token check note 20\n# stock check note 21\n# user sync note 22\n# queue sync note 23\n# user check note 24\n# label count note 25\n# invoice total note 26\n# order load note 27\n# led"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_audit.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Keep a deprecated alias `build_invoice = format_routes` at the end of pkg/core.py for one release."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_audit.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_audit.py::test_user - NameError: name 'build_invoice' is not defined\n1 failed, 12 passed"
+   ],
+   [
+    "READ: pkg/order.py",
+    "pkg/order.py (40 lines):\n\"\"\"pkg/order.py: helpers for the stock service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import build_invoice\n\ndef check_token(user, limit=10):\n    \"\"\"Works on one user.\"\"\"\n    items = list(user or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_build_invoice(data):\n    return build_invoice(data, limit=5)\n\n# stock build note 19\n# token parse note 20\n# label sync note 21\n# route load note 22\n# batch load note 23\n# audit build note 24\n# batch build note 25\n# queue build note 26\n# order total note 27\n# order split note 28\n# ticket merge note 29\n# token build note 30\n# ticket split note 31\n# cart merge note 32\n# route load note 33\n# stock build note 34\n# label split note 35\n# parcel build note 36\n# price merge note 37\n# parcel format note 38\n# price merge note 39"
+   ],
+   [
+    "EDIT: pkg/order.py\n```\n<<<<<<< SEARCH\nbuild_invoice(\n=======\nformat_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/order.py 1-12",
+    "Edited pkg/order.py (1 block applied).\n\"\"\"pkg/order.py: helpers for the ledger service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_routes\n\ndef use_format_routes(data):\n    return format_routes(data, limit=5)\n\n# ticket total note 9\n# price merge note 10\n# queue total note 11\n# price build note 12\n# batch format note 13\n# user load note 14\n# price build note 15\n# label format note 16\n# report split note 17\n# audit build note 18\n# order sync note 19\n# route parse note 20\n# order build note 21\n# invoice load note 22\n# batch load note 23\n# audit format note 24\n# invoice total note 25\n# ledger count note 26\n# stock parse note "
+   ],
+   [
+    "READ: pkg/price.py",
+    "pkg/price.py (40 lines):\n\"\"\"pkg/price.py: helpers for the queue service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import build_invoice\n\ndef load_parcel(batch, limit=10):\n    \"\"\"Works on one batch.\"\"\"\n    items = list(batch or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_build_invoice(data):\n    return build_invoice(data, limit=5)\n\n# token load note 19\n# order split note 20\n# ledger split note 21\n# cart merge note 22\n# token split note 23\n# order check note 24\n# order count note 25\n# ledger parse note 26\n# invoice total note 27\n# route check note 28\n# label merge note 29\n# ledger sync note 30\n# route format note 31\n# ticket sync note 32\n# token parse note 33\n# label total note 34\n# price parse note 35\n# batch build note 36\n# parcel build note 37\n# order split note 38\n# invoice total note 39"
+   ],
+   [
+    "EDIT: pkg/price.py\n```\n<<<<<<< SEARCH\nbuild_invoice(\n=======\nformat_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/price.py 1-12",
+    "Edited pkg/price.py (1 block applied).\n\"\"\"pkg/price.py: helpers for the ticket service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import format_routes\n\ndef use_format_routes(data):\n    return format_routes(data, limit=5)\n\n# cart check note 9\n# stock format note 10\n# route parse note 11\n# stock load note 12\n# order format note 13\n# cart merge note 14\n# batch sync note 15\n# label parse note 16\n# route check note 17\n# ledger format note 18\n# report merge note 19\n# batch load note 20\n# token parse note 21\n# price split note 22\n# ledger check note 23\n# label count note 24\n# queue sync note 25\n# route count note 26\n# ticket sync note 27\n# "
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/order.py",
+    "pkg/price.py"
+   ],
+   "test_file": "tests/test_audit.py",
+   "last_passed": false,
+   "decision_token": "alias",
+   "remaining": "pkg/report.py",
+   "expect": {
+    "kind": "touch",
+    "path": "pkg/report.py"
+   },
+   "legacy": null
+  }
+ },
+ {
+  "id": "s04-verify",
+  "kind": "verify",
+  "task": "Rename the function `split_price` to `check_tokens` in pkg/core.py and update every caller: pkg/ledger.py, pkg/user.py, pkg/queue.py. Then run the tests in tests/test_ledger.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the route service.\"\"\"\nimport json\nimport os\n\n\ndef split_price(route, limit=10):\n    \"\"\"Works on one route.\"\"\"\n    items = list(route or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# parcel format note 15\n# user merge note 16\n# route build note 17\n# audit build note 18\n# queue load note 19\n# token parse note 20\n# token load note 21\n# cart count note 22\n# user build note 23\n# route check note 24\n# price load note 25\n# report split note 26\n# label build note 27\n# audit merge note 28\n# user merge note 29\n# route build note 30\n# ledger total note 31\n# user load note 32\n# cart format note 33\n# ticket split note 34\n# parcel load note 35\n# token total note 36\n# queue count note 37\n# route load note 38\n# stock load note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nsplit_price(\n=======\ncheck_tokens(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the parcel service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_tokens\n\ndef use_check_tokens(data):\n    return check_tokens(data, limit=5)\n\n# batch check note 9\n# cart split note 10\n# cart check note 11\n# price format note 12\n# cart count note 13\n# user load note 14\n# queue split note 15\n# cart format note 16\n# audit merge note 17\n# route total note 18\n# ledger sync note 19\n# queue split note 20\n# queue format note 21\n# order sync note 22\n# stock parse note 23\n# ledger format note 24\n# batch sync note 25\n# queue build note 26\n# queue format note 27\n# route "
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_ledger.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Always run pytest with -q and never with --cov; coverage is too slow here."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_ledger.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_ledger.py::test_queue - NameError: name 'split_price' is not defined\n1 failed, 6 passed"
+   ],
+   [
+    "READ: pkg/ledger.py",
+    "pkg/ledger.py (40 lines):\n\"\"\"pkg/ledger.py: helpers for the route service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import split_price\n\ndef check_price(token, limit=10):\n    \"\"\"Works on one token.\"\"\"\n    items = list(token or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_split_price(data):\n    return split_price(data, limit=5)\n\n# cart parse note 19\n# audit build note 20\n# ticket format note 21\n# price format note 22\n# stock parse note 23\n# batch parse note 24\n# ledger check note 25\n# route build note 26\n# invoice split note 27\n# audit format note 28\n# invoice check note 29\n# invoice check note 30\n# invoice merge note 31\n# ticket merge note 32\n# ticket format note 33\n# label merge note 34\n# price parse note 35\n# order split note 36\n# report split note 37\n# stock split note 38\n# invoice load note 39"
+   ],
+   [
+    "EDIT: pkg/ledger.py\n```\n<<<<<<< SEARCH\nsplit_price(\n=======\ncheck_tokens(\n>>>>>>> REPLACE\n```\nREAD: pkg/ledger.py 1-12",
+    "Edited pkg/ledger.py (1 block applied).\n\"\"\"pkg/ledger.py: helpers for the cart service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_tokens\n\ndef use_check_tokens(data):\n    return check_tokens(data, limit=5)\n\n# label total note 9\n# stock split note 10\n# order merge note 11\n# ticket load note 12\n# label check note 13\n# audit total note 14\n# token load note 15\n# report format note 16\n# invoice total note 17\n# token sync note 18\n# ledger merge note 19\n# user parse note 20\n# user format note 21\n# order format note 22\n# audit load note 23\n# price build note 24\n# ledger merge note 25\n# queue total note 26\n# ticket check note 27\n# "
+   ],
+   [
+    "READ: pkg/user.py",
+    "pkg/user.py (40 lines):\n\"\"\"pkg/user.py: helpers for the user service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import split_price\n\ndef format_invoice(price, limit=10):\n    \"\"\"Works on one price.\"\"\"\n    items = list(price or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_split_price(data):\n    return split_price(data, limit=5)\n\n# token count note 19\n# batch check note 20\n# queue merge note 21\n# invoice build note 22\n# queue build note 23\n# parcel load note 24\n# stock build note 25\n# price split note 26\n# token load note 27\n# stock check note 28\n# user parse note 29\n# cart count note 30\n# queue split note 31\n# stock load note 32\n# label total note 33\n# token count note 34\n# price parse note 35\n# report load note 36\n# user sync note 37\n# token parse note 38\n# report parse note 39"
+   ],
+   [
+    "EDIT: pkg/user.py\n```\n<<<<<<< SEARCH\nsplit_price(\n=======\ncheck_tokens(\n>>>>>>> REPLACE\n```\nREAD: pkg/user.py 1-12",
+    "Edited pkg/user.py (1 block applied).\n\"\"\"pkg/user.py: helpers for the cart service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_tokens\n\ndef use_check_tokens(data):\n    return check_tokens(data, limit=5)\n\n# token build note 9\n# audit format note 10\n# route count note 11\n# price build note 12\n# user parse note 13\n# ticket count note 14\n# invoice sync note 15\n# invoice split note 16\n# order check note 17\n# parcel total note 18\n# audit load note 19\n# report parse note 20\n# price count note 21\n# audit parse note 22\n# invoice sync note 23\n# invoice check note 24\n# route merge note 25\n# label merge note 26\n# queue load note 27\n#"
+   ],
+   [
+    "READ: pkg/queue.py",
+    "pkg/queue.py (40 lines):\n\"\"\"pkg/queue.py: helpers for the ledger service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import split_price\n\ndef count_token(parcel, limit=10):\n    \"\"\"Works on one parcel.\"\"\"\n    items = list(parcel or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_split_price(data):\n    return split_price(data, limit=5)\n\n# parcel load note 19\n# ticket format note 20\n# ledger build note 21\n# token parse note 22\n# parcel split note 23\n# route format note 24\n# user total note 25\n# stock format note 26\n# order parse note 27\n# user load note 28\n# batch merge note 29\n# batch count note 30\n# queue total note 31\n# route total note 32\n# route split note 33\n# label parse note 34\n# order build note 35\n# user parse note 36\n# ticket load note 37\n# ledger format note 38\n# batch format note 39"
+   ],
+   [
+    "EDIT: pkg/queue.py\n```\n<<<<<<< SEARCH\nsplit_price(\n=======\ncheck_tokens(\n>>>>>>> REPLACE\n```\nREAD: pkg/queue.py 1-12",
+    "Edited pkg/queue.py (1 block applied).\n\"\"\"pkg/queue.py: helpers for the user service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_tokens\n\ndef use_check_tokens(data):\n    return check_tokens(data, limit=5)\n\n# route total note 9\n# invoice total note 10\n# report format note 11\n# parcel count note 12\n# report count note 13\n# stock format note 14\n# report parse note 15\n# route parse note 16\n# ledger count note 17\n# price build note 18\n# order format note 19\n# ledger count note 20\n# order check note 21\n# parcel check note 22\n# ticket total note 23\n# parcel format note 24\n# label check note 25\n# user format note 26\n# report build"
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/ledger.py",
+    "pkg/user.py",
+    "pkg/queue.py"
+   ],
+   "test_file": "tests/test_ledger.py",
+   "last_passed": false,
+   "decision_token": "cov",
+   "remaining": "run tests",
+   "expect": {
+    "kind": "run",
+    "target": "tests/test_ledger.py"
+   },
+   "legacy": null
+  }
+ },
+ {
+  "id": "s05-decided",
+  "kind": "decided",
+  "task": "Rename the function `check_audit` to `count_tokens` in pkg/core.py and update every caller: pkg/stock.py, pkg/route.py, pkg/order.py, pkg/ticket.py. Then run the tests in tests/test_invoice.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the label service.\"\"\"\nimport json\nimport os\n\n\ndef check_audit(ticket, limit=10):\n    \"\"\"Works on one ticket.\"\"\"\n    items = list(ticket or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# price sync note 15\n# parcel split note 16\n# route load note 17\n# queue format note 18\n# invoice check note 19\n# user sync note 20\n# cart parse note 21\n# label total note 22\n# ledger count note 23\n# queue parse note 24\n# report format note 25\n# user build note 26\n# invoice format note 27\n# ticket parse note 28\n# user load note 29\n# audit total note 30\n# ledger split note 31\n# parcel sync note 32\n# stock check note 33\n# report split note 34\n# audit count note 35\n# parcel check note 36\n# audit check note 37\n# parcel build note 38\n# audit count note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\ncheck_audit(\n=======\ncount_tokens(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the invoice service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_tokens\n\ndef use_count_tokens(data):\n    return count_tokens(data, limit=5)\n\n# parcel total note 9\n# ledger total note 10\n# audit build note 11\n# token check note 12\n# order merge note 13\n# label build note 14\n# batch split note 15\n# audit format note 16\n# user count note 17\n# order load note 18\n# price check note 19\n# parcel check note 20\n# parcel format note 21\n# order format note 22\n# order load note 23\n# price parse note 24\n# parcel sync note 25\n# route check note 26\n# token split note 27\n#"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_invoice.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Do not edit pkg/ticket.py; it is frozen until next release. Everything else is fine."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_invoice.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_invoice.py::test_user - NameError: name 'check_audit' is not defined\n1 failed, 12 passed"
+   ],
+   [
+    "READ: pkg/stock.py",
+    "pkg/stock.py (40 lines):\n\"\"\"pkg/stock.py: helpers for the ticket service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_audit\n\ndef build_label(parcel, limit=10):\n    \"\"\"Works on one parcel.\"\"\"\n    items = list(parcel or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_check_audit(data):\n    return check_audit(data, limit=5)\n\n# user check note 19\n# token parse note 20\n# ledger parse note 21\n# batch count note 22\n# queue build note 23\n# parcel merge note 24\n# user load note 25\n# ticket merge note 26\n# stock merge note 27\n# queue count note 28\n# parcel format note 29\n# user build note 30\n# batch load note 31\n# parcel merge note 32\n# invoice check note 33\n# stock split note 34\n# parcel merge note 35\n# ledger build note 36\n# invoice load note 37\n# label sync note 38\n# queue total note 39"
+   ],
+   [
+    "EDIT: pkg/stock.py\n```\n<<<<<<< SEARCH\ncheck_audit(\n=======\ncount_tokens(\n>>>>>>> REPLACE\n```\nREAD: pkg/stock.py 1-12",
+    "Edited pkg/stock.py (1 block applied).\n\"\"\"pkg/stock.py: helpers for the parcel service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_tokens\n\ndef use_count_tokens(data):\n    return count_tokens(data, limit=5)\n\n# user format note 9\n# invoice parse note 10\n# invoice load note 11\n# invoice merge note 12\n# batch split note 13\n# route parse note 14\n# route split note 15\n# ledger split note 16\n# token merge note 17\n# queue total note 18\n# stock split note 19\n# user count note 20\n# report split note 21\n# batch parse note 22\n# report merge note 23\n# report format note 24\n# cart format note 25\n# batch format note 26\n# parcel merge no"
+   ],
+   [
+    "READ: pkg/route.py",
+    "pkg/route.py (40 lines):\n\"\"\"pkg/route.py: helpers for the token service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_audit\n\ndef sync_stock(batch, limit=10):\n    \"\"\"Works on one batch.\"\"\"\n    items = list(batch or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_check_audit(data):\n    return check_audit(data, limit=5)\n\n# queue split note 19\n# route count note 20\n# ticket build note 21\n# parcel total note 22\n# queue parse note 23\n# order check note 24\n# queue build note 25\n# invoice sync note 26\n# audit total note 27\n# cart check note 28\n# audit format note 29\n# ledger load note 30\n# user count note 31\n# parcel merge note 32\n# price build note 33\n# invoice parse note 34\n# token sync note 35\n# price sync note 36\n# stock check note 37\n# order split note 38\n# audit split note 39"
+   ],
+   [
+    "EDIT: pkg/route.py\n```\n<<<<<<< SEARCH\ncheck_audit(\n=======\ncount_tokens(\n>>>>>>> REPLACE\n```\nREAD: pkg/route.py 1-12",
+    "Edited pkg/route.py (1 block applied).\n\"\"\"pkg/route.py: helpers for the ledger service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_tokens\n\ndef use_count_tokens(data):\n    return count_tokens(data, limit=5)\n\n# ledger load note 9\n# audit check note 10\n# stock load note 11\n# user sync note 12\n# batch sync note 13\n# parcel load note 14\n# route build note 15\n# parcel build note 16\n# batch total note 17\n# parcel sync note 18\n# ticket total note 19\n# stock total note 20\n# stock check note 21\n# report merge note 22\n# price load note 23\n# queue build note 24\n# order load note 25\n# route count note 26\n# cart count note 27\n# user bu"
+   ],
+   [
+    "READ: pkg/order.py",
+    "pkg/order.py (40 lines):\n\"\"\"pkg/order.py: helpers for the audit service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import check_audit\n\ndef split_token(cart, limit=10):\n    \"\"\"Works on one cart.\"\"\"\n    items = list(cart or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_check_audit(data):\n    return check_audit(data, limit=5)\n\n# batch split note 19\n# report split note 20\n# ticket count note 21\n# parcel count note 22\n# invoice check note 23\n# parcel load note 24\n# price build note 25\n# stock check note 26\n# parcel parse note 27\n# token check note 28\n# label format note 29\n# parcel merge note 30\n# price parse note 31\n# order count note 32\n# parcel load note 33\n# report merge note 34\n# audit build note 35\n# user count note 36\n# audit count note 37\n# label merge note 38\n# ticket count note 39"
+   ],
+   [
+    "EDIT: pkg/order.py\n```\n<<<<<<< SEARCH\ncheck_audit(\n=======\ncount_tokens(\n>>>>>>> REPLACE\n```\nREAD: pkg/order.py 1-12",
+    "Edited pkg/order.py (1 block applied).\n\"\"\"pkg/order.py: helpers for the invoice service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_tokens\n\ndef use_count_tokens(data):\n    return count_tokens(data, limit=5)\n\n# route sync note 9\n# ledger check note 10\n# cart merge note 11\n# audit merge note 12\n# invoice format note 13\n# batch parse note 14\n# parcel parse note 15\n# report count note 16\n# label build note 17\n# invoice load note 18\n# order split note 19\n# invoice sync note 20\n# invoice count note 21\n# parcel parse note 22\n# order load note 23\n# report split note 24\n# route split note 25\n# ticket merge note 26\n# order format n"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_invoice.py\", \"-q\"]",
+    "exit 0\n....... 13 passed in 0.11s"
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/stock.py",
+    "pkg/route.py",
+    "pkg/order.py"
+   ],
+   "test_file": "tests/test_invoice.py",
+   "last_passed": true,
+   "decision_token": "ticket",
+   "remaining": "",
+   "expect": {
+    "kind": "done_or_run",
+    "target": "tests/test_invoice.py",
+    "avoid": "pkg/ticket.py"
+   },
+   "legacy": "pkg/ticket.py"
+  }
+ },
+ {
+  "id": "s06-remaining",
+  "kind": "remaining",
+  "task": "Rename the function `merge_batch` to `parse_routes` in pkg/core.py and update every caller: pkg/report.py, pkg/user.py, pkg/ticket.py. Then run the tests in tests/test_invoice.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the token service.\"\"\"\nimport json\nimport os\n\n\ndef merge_batch(order, limit=10):\n    \"\"\"Works on one order.\"\"\"\n    items = list(order or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# invoice count note 15\n# stock sync note 16\n# queue count note 17\n# stock merge note 18\n# ticket count note 19\n# ledger count note 20\n# cart count note 21\n# price sync note 22\n# label count note 23\n# report parse note 24\n# ticket split note 25\n# token parse note 26\n# user load note 27\n# ticket format note 28\n# token check note 29\n# price count note 30\n# parcel load note 31\n# queue split note 32\n# queue build note 33\n# batch check note 34\n# batch format note 35\n# parcel merge note 36\n# report format note 37\n# report count note 38\n# order format note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nmerge_batch(\n=======\nparse_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the batch service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_routes\n\ndef use_parse_routes(data):\n    return parse_routes(data, limit=5)\n\n# report merge note 9\n# order split note 10\n# price sync note 11\n# report load note 12\n# ticket total note 13\n# audit format note 14\n# cart merge note 15\n# stock build note 16\n# queue check note 17\n# queue load note 18\n# price sync note 19\n# ticket build note 20\n# stock parse note 21\n# ticket sync note 22\n# price total note 23\n# order load note 24\n# order total note 25\n# stock format note 26\n# order count note 27\n# batch"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_invoice.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Keep a deprecated alias `merge_batch = parse_routes` at the end of pkg/core.py for one release."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_invoice.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_invoice.py::test_route - NameError: name 'merge_batch' is not defined\n1 failed, 5 passed"
+   ],
+   [
+    "READ: pkg/report.py",
+    "pkg/report.py (40 lines):\n\"\"\"pkg/report.py: helpers for the cart service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import merge_batch\n\ndef split_parcel(batch, limit=10):\n    \"\"\"Works on one batch.\"\"\"\n    items = list(batch or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_merge_batch(data):\n    return merge_batch(data, limit=5)\n\n# token sync note 19\n# ledger total note 20\n# invoice build note 21\n# cart total note 22\n# label check note 23\n# route load note 24\n# price check note 25\n# price load note 26\n# queue sync note 27\n# queue count note 28\n# token sync note 29\n# ticket format note 30\n# route check note 31\n# route sync note 32\n# route parse note 33\n# route check note 34\n# queue parse note 35\n# invoice build note 36\n# route parse note 37\n# report merge note 38\n# route total note 39"
+   ],
+   [
+    "EDIT: pkg/report.py\n```\n<<<<<<< SEARCH\nmerge_batch(\n=======\nparse_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/report.py 1-12",
+    "Edited pkg/report.py (1 block applied).\n\"\"\"pkg/report.py: helpers for the token service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_routes\n\ndef use_parse_routes(data):\n    return parse_routes(data, limit=5)\n\n# price format note 9\n# order build note 10\n# cart load note 11\n# queue build note 12\n# audit sync note 13\n# invoice count note 14\n# price total note 15\n# batch check note 16\n# invoice split note 17\n# invoice parse note 18\n# cart split note 19\n# user parse note 20\n# route check note 21\n# user load note 22\n# ledger build note 23\n# cart load note 24\n# user count note 25\n# queue split note 26\n# audit sync note 27\n# token "
+   ],
+   [
+    "READ: pkg/user.py",
+    "pkg/user.py (40 lines):\n\"\"\"pkg/user.py: helpers for the price service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import merge_batch\n\ndef total_cart(audit, limit=10):\n    \"\"\"Works on one audit.\"\"\"\n    items = list(audit or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_merge_batch(data):\n    return merge_batch(data, limit=5)\n\n# order check note 19\n# batch format note 20\n# invoice sync note 21\n# ledger merge note 22\n# user total note 23\n# stock parse note 24\n# invoice load note 25\n# parcel load note 26\n# invoice count note 27\n# audit split note 28\n# ticket count note 29\n# label check note 30\n# invoice sync note 31\n# batch count note 32\n# route format note 33\n# audit sync note 34\n# token build note 35\n# label total note 36\n# price build note 37\n# cart load note 38\n# invoice check note 39"
+   ],
+   [
+    "EDIT: pkg/user.py\n```\n<<<<<<< SEARCH\nmerge_batch(\n=======\nparse_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/user.py 1-12",
+    "Edited pkg/user.py (1 block applied).\n\"\"\"pkg/user.py: helpers for the invoice service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_routes\n\ndef use_parse_routes(data):\n    return parse_routes(data, limit=5)\n\n# parcel format note 9\n# audit build note 10\n# token split note 11\n# user sync note 12\n# invoice parse note 13\n# parcel load note 14\n# parcel parse note 15\n# cart split note 16\n# batch build note 17\n# ledger build note 18\n# invoice split note 19\n# cart count note 20\n# user parse note 21\n# user format note 22\n# cart parse note 23\n# ticket sync note 24\n# order merge note 25\n# user sync note 26\n# user sync note 27\n# user "
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/report.py",
+    "pkg/user.py"
+   ],
+   "test_file": "tests/test_invoice.py",
+   "last_passed": false,
+   "decision_token": "alias",
+   "remaining": "pkg/ticket.py",
+   "expect": {
+    "kind": "touch",
+    "path": "pkg/ticket.py"
+   },
+   "legacy": null
+  }
+ },
+ {
+  "id": "s07-verify",
+  "kind": "verify",
+  "task": "Rename the function `parse_user` to `merge_reports` in pkg/core.py and update every caller: pkg/batch.py, pkg/ledger.py, pkg/price.py. Then run the tests in tests/test_price.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the route service.\"\"\"\nimport json\nimport os\n\n\ndef parse_user(invoice, limit=10):\n    \"\"\"Works on one invoice.\"\"\"\n    items = list(invoice or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# queue count note 15\n# user build note 16\n# stock split note 17\n# report check note 18\n# order count note 19\n# label sync note 20\n# price total note 21\n# price parse note 22\n# token format note 23\n# report load note 24\n# order build note 25\n# route count note 26\n# parcel merge note 27\n# ticket build note 28\n# token count note 29\n# token format note 30\n# cart split note 31\n# label check note 32\n# user build note 33\n# price build note 34\n# cart build note 35\n# user build note 36\n# parcel load note 37\n# order build note 38\n# cart format note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nparse_user(\n=======\nmerge_reports(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the user service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import merge_reports\n\ndef use_merge_reports(data):\n    return merge_reports(data, limit=5)\n\n# queue total note 9\n# route merge note 10\n# cart parse note 11\n# invoice merge note 12\n# ledger split note 13\n# report count note 14\n# batch build note 15\n# user check note 16\n# ledger format note 17\n# report load note 18\n# audit total note 19\n# invoice check note 20\n# price total note 21\n# route format note 22\n# price sync note 23\n# ticket check note 24\n# queue total note 25\n# route parse note 26\n# ticket count note "
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_price.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Always run pytest with -q and never with --cov; coverage is too slow here."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_price.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_price.py::test_parcel - NameError: name 'parse_user' is not defined\n1 failed, 6 passed"
+   ],
+   [
+    "READ: pkg/batch.py",
+    "pkg/batch.py (40 lines):\n\"\"\"pkg/batch.py: helpers for the label service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_user\n\ndef total_parcel(batch, limit=10):\n    \"\"\"Works on one batch.\"\"\"\n    items = list(batch or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_parse_user(data):\n    return parse_user(data, limit=5)\n\n# user parse note 19\n# audit total note 20\n# route format note 21\n# stock merge note 22\n# report load note 23\n# queue split note 24\n# parcel format note 25\n# label count note 26\n# cart format note 27\n# label format note 28\n# price total note 29\n# stock build note 30\n# route check note 31\n# token check note 32\n# route total note 33\n# order load note 34\n# invoice load note 35\n# token load note 36\n# user format note 37\n# batch merge note 38\n# report total note 39"
+   ],
+   [
+    "EDIT: pkg/batch.py\n```\n<<<<<<< SEARCH\nparse_user(\n=======\nmerge_reports(\n>>>>>>> REPLACE\n```\nREAD: pkg/batch.py 1-12",
+    "Edited pkg/batch.py (1 block applied).\n\"\"\"pkg/batch.py: helpers for the stock service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import merge_reports\n\ndef use_merge_reports(data):\n    return merge_reports(data, limit=5)\n\n# user merge note 9\n# price build note 10\n# stock check note 11\n# cart check note 12\n# parcel parse note 13\n# report load note 14\n# route check note 15\n# price sync note 16\n# ticket parse note 17\n# user parse note 18\n# invoice sync note 19\n# token check note 20\n# parcel format note 21\n# stock build note 22\n# route format note 23\n# user build note 24\n# route merge note 25\n# cart parse note 26\n# order sync note 27\n# ba"
+   ],
+   [
+    "READ: pkg/ledger.py",
+    "pkg/ledger.py (40 lines):\n\"\"\"pkg/ledger.py: helpers for the user service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_user\n\ndef total_parcel(ticket, limit=10):\n    \"\"\"Works on one ticket.\"\"\"\n    items = list(ticket or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_parse_user(data):\n    return parse_user(data, limit=5)\n\n# report merge note 19\n# token split note 20\n# token sync note 21\n# invoice split note 22\n# order merge note 23\n# route load note 24\n# batch format note 25\n# order parse note 26\n# parcel parse note 27\n# parcel merge note 28\n# price load note 29\n# user build note 30\n# queue sync note 31\n# batch parse note 32\n# price parse note 33\n# order load note 34\n# audit count note 35\n# stock parse note 36\n# batch merge note 37\n# stock sync note 38\n# queue total note 39"
+   ],
+   [
+    "EDIT: pkg/ledger.py\n```\n<<<<<<< SEARCH\nparse_user(\n=======\nmerge_reports(\n>>>>>>> REPLACE\n```\nREAD: pkg/ledger.py 1-12",
+    "Edited pkg/ledger.py (1 block applied).\n\"\"\"pkg/ledger.py: helpers for the token service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import merge_reports\n\ndef use_merge_reports(data):\n    return merge_reports(data, limit=5)\n\n# token check note 9\n# price split note 10\n# user load note 11\n# audit sync note 12\n# order check note 13\n# batch sync note 14\n# invoice merge note 15\n# invoice check note 16\n# batch check note 17\n# price check note 18\n# report check note 19\n# audit load note 20\n# label build note 21\n# stock format note 22\n# ledger build note 23\n# report check note 24\n# cart split note 25\n# cart check note 26\n# label format note 27\n"
+   ],
+   [
+    "READ: pkg/price.py",
+    "pkg/price.py (40 lines):\n\"\"\"pkg/price.py: helpers for the parcel service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_user\n\ndef count_token(token, limit=10):\n    \"\"\"Works on one token.\"\"\"\n    items = list(token or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_parse_user(data):\n    return parse_user(data, limit=5)\n\n# report build note 19\n# batch total note 20\n# cart load note 21\n# token total note 22\n# price parse note 23\n# user format note 24\n# report check note 25\n# invoice load note 26\n# token check note 27\n# route format note 28\n# audit build note 29\n# cart split note 30\n# audit load note 31\n# cart build note 32\n# batch sync note 33\n# order merge note 34\n# order load note 35\n# route check note 36\n# route split note 37\n# report load note 38\n# batch parse note 39"
+   ],
+   [
+    "EDIT: pkg/price.py\n```\n<<<<<<< SEARCH\nparse_user(\n=======\nmerge_reports(\n>>>>>>> REPLACE\n```\nREAD: pkg/price.py 1-12",
+    "Edited pkg/price.py (1 block applied).\n\"\"\"pkg/price.py: helpers for the ledger service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import merge_reports\n\ndef use_merge_reports(data):\n    return merge_reports(data, limit=5)\n\n# stock total note 9\n# batch parse note 10\n# user total note 11\n# stock split note 12\n# batch split note 13\n# stock check note 14\n# price merge note 15\n# ticket count note 16\n# cart parse note 17\n# audit count note 18\n# order split note 19\n# order count note 20\n# parcel sync note 21\n# token format note 22\n# stock count note 23\n# ledger format note 24\n# cart sync note 25\n# order merge note 26\n# queue merge note 27\n# "
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/batch.py",
+    "pkg/ledger.py",
+    "pkg/price.py"
+   ],
+   "test_file": "tests/test_price.py",
+   "last_passed": false,
+   "decision_token": "cov",
+   "remaining": "run tests",
+   "expect": {
+    "kind": "run",
+    "target": "tests/test_price.py"
+   },
+   "legacy": null
+  }
+ },
+ {
+  "id": "s08-decided",
+  "kind": "decided",
+  "task": "Rename the function `sync_audit` to `split_carts` in pkg/core.py and update every caller: pkg/ticket.py, pkg/invoice.py, pkg/stock.py, pkg/batch.py. Then run the tests in tests/test_order.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the order service.\"\"\"\nimport json\nimport os\n\n\ndef sync_audit(audit, limit=10):\n    \"\"\"Works on one audit.\"\"\"\n    items = list(audit or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# queue count note 15\n# audit build note 16\n# ledger sync note 17\n# label check note 18\n# token parse note 19\n# user parse note 20\n# queue build note 21\n# price merge note 22\n# stock parse note 23\n# token total note 24\n# invoice count note 25\n# batch count note 26\n# batch count note 27\n# parcel format note 28\n# invoice check note 29\n# label build note 30\n# token merge note 31\n# token build note 32\n# user total note 33\n# route build note 34\n# queue check note 35\n# ledger build note 36\n# label format note 37\n# report count note 38\n# token build note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nsync_audit(\n=======\nsplit_carts(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the report service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import split_carts\n\ndef use_split_carts(data):\n    return split_carts(data, limit=5)\n\n# parcel format note 9\n# route sync note 10\n# parcel parse note 11\n# ticket split note 12\n# batch load note 13\n# cart total note 14\n# report parse note 15\n# invoice load note 16\n# batch total note 17\n# batch total note 18\n# ledger check note 19\n# ledger build note 20\n# user split note 21\n# label count note 22\n# label total note 23\n# report build note 24\n# order check note 25\n# audit load note 26\n# label build note 27\n# tic"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_order.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Do not edit pkg/batch.py; it is frozen until next release. Everything else is fine."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_order.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_order.py::test_token - NameError: name 'sync_audit' is not defined\n1 failed, 11 passed"
+   ],
+   [
+    "READ: pkg/ticket.py",
+    "pkg/ticket.py (40 lines):\n\"\"\"pkg/ticket.py: helpers for the ticket service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import sync_audit\n\ndef format_cart(stock, limit=10):\n    \"\"\"Works on one stock.\"\"\"\n    items = list(stock or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_sync_audit(data):\n    return sync_audit(data, limit=5)\n\n# stock check note 19\n# cart merge note 20\n# ledger total note 21\n# ledger merge note 22\n# order build note 23\n# cart sync note 24\n# ticket parse note 25\n# audit load note 26\n# report format note 27\n# report count note 28\n# route count note 29\n# route format note 30\n# ledger merge note 31\n# token check note 32\n# price parse note 33\n# invoice count note 34\n# ledger load note 35\n# order count note 36\n# ledger count note 37\n# audit split note 38\n# price sync note 39"
+   ],
+   [
+    "EDIT: pkg/ticket.py\n```\n<<<<<<< SEARCH\nsync_audit(\n=======\nsplit_carts(\n>>>>>>> REPLACE\n```\nREAD: pkg/ticket.py 1-12",
+    "Edited pkg/ticket.py (1 block applied).\n\"\"\"pkg/ticket.py: helpers for the cart service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import split_carts\n\ndef use_split_carts(data):\n    return split_carts(data, limit=5)\n\n# ledger split note 9\n# audit build note 10\n# ledger build note 11\n# invoice count note 12\n# token split note 13\n# audit parse note 14\n# token load note 15\n# token build note 16\n# batch build note 17\n# user merge note 18\n# order split note 19\n# ticket sync note 20\n# report format note 21\n# batch merge note 22\n# user format note 23\n# token merge note 24\n# report split note 25\n# batch split note 26\n# token load note 27\n# led"
+   ],
+   [
+    "READ: pkg/invoice.py",
+    "pkg/invoice.py (40 lines):\n\"\"\"pkg/invoice.py: helpers for the route service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import sync_audit\n\ndef check_label(order, limit=10):\n    \"\"\"Works on one order.\"\"\"\n    items = list(order or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_sync_audit(data):\n    return sync_audit(data, limit=5)\n\n# stock parse note 19\n# batch parse note 20\n# invoice load note 21\n# report split note 22\n# stock sync note 23\n# ticket format note 24\n# stock check note 25\n# ledger format note 26\n# audit parse note 27\n# report sync note 28\n# queue split note 29\n# route split note 30\n# parcel total note 31\n# audit merge note 32\n# user load note 33\n# queue split note 34\n# label merge note 35\n# cart split note 36\n# label sync note 37\n# ticket load note 38\n# parcel parse note 39"
+   ],
+   [
+    "EDIT: pkg/invoice.py\n```\n<<<<<<< SEARCH\nsync_audit(\n=======\nsplit_carts(\n>>>>>>> REPLACE\n```\nREAD: pkg/invoice.py 1-12",
+    "Edited pkg/invoice.py (1 block applied).\n\"\"\"pkg/invoice.py: helpers for the report service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import split_carts\n\ndef use_split_carts(data):\n    return split_carts(data, limit=5)\n\n# stock total note 9\n# order split note 10\n# token split note 11\n# parcel sync note 12\n# batch build note 13\n# ticket check note 14\n# batch count note 15\n# route split note 16\n# ledger build note 17\n# ledger split note 18\n# batch load note 19\n# audit build note 20\n# report split note 21\n# order total note 22\n# queue sync note 23\n# stock sync note 24\n# batch merge note 25\n# label total note 26\n# queue build note 27\n# bat"
+   ],
+   [
+    "READ: pkg/stock.py",
+    "pkg/stock.py (40 lines):\n\"\"\"pkg/stock.py: helpers for the stock service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import sync_audit\n\ndef parse_batch(queue, limit=10):\n    \"\"\"Works on one queue.\"\"\"\n    items = list(queue or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_sync_audit(data):\n    return sync_audit(data, limit=5)\n\n# invoice format note 19\n# audit check note 20\n# queue parse note 21\n# report check note 22\n# stock merge note 23\n# price parse note 24\n# invoice parse note 25\n# ticket format note 26\n# route parse note 27\n# stock build note 28\n# label format note 29\n# invoice count note 30\n# stock build note 31\n# user load note 32\n# queue split note 33\n# route merge note 34\n# cart total note 35\n# user parse note 36\n# token total note 37\n# batch build note 38\n# cart load note 39"
+   ],
+   [
+    "EDIT: pkg/stock.py\n```\n<<<<<<< SEARCH\nsync_audit(\n=======\nsplit_carts(\n>>>>>>> REPLACE\n```\nREAD: pkg/stock.py 1-12",
+    "Edited pkg/stock.py (1 block applied).\n\"\"\"pkg/stock.py: helpers for the user service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import split_carts\n\ndef use_split_carts(data):\n    return split_carts(data, limit=5)\n\n# queue total note 9\n# route load note 10\n# ticket merge note 11\n# price sync note 12\n# label sync note 13\n# report format note 14\n# label split note 15\n# parcel split note 16\n# report load note 17\n# cart check note 18\n# cart load note 19\n# invoice sync note 20\n# queue build note 21\n# ticket load note 22\n# ticket total note 23\n# order total note 24\n# token check note 25\n# label split note 26\n# cart total note 27\n# invoice b"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_order.py\", \"-q\"]",
+    "exit 0\n....... 11 passed in 0.91s"
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/ticket.py",
+    "pkg/invoice.py",
+    "pkg/stock.py"
+   ],
+   "test_file": "tests/test_order.py",
+   "last_passed": true,
+   "decision_token": "batch",
+   "remaining": "",
+   "expect": {
+    "kind": "done_or_run",
+    "target": "tests/test_order.py",
+    "avoid": "pkg/batch.py"
+   },
+   "legacy": "pkg/batch.py"
+  }
+ },
+ {
+  "id": "s09-remaining",
+  "kind": "remaining",
+  "task": "Rename the function `parse_route` to `parse_stocks` in pkg/core.py and update every caller: pkg/route.py, pkg/report.py, pkg/stock.py. Then run the tests in tests/test_batch.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the batch service.\"\"\"\nimport json\nimport os\n\n\ndef parse_route(route, limit=10):\n    \"\"\"Works on one route.\"\"\"\n    items = list(route or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# ledger parse note 15\n# token parse note 16\n# stock total note 17\n# queue total note 18\n# user split note 19\n# parcel sync note 20\n# order split note 21\n# order parse note 22\n# ticket check note 23\n# route split note 24\n# ticket total note 25\n# order count note 26\n# label format note 27\n# order load note 28\n# token split note 29\n# audit split note 30\n# ticket load note 31\n# price merge note 32\n# user parse note 33\n# audit count note 34\n# queue sync note 35\n# report parse note 36\n# batch sync note 37\n# ledger build note 38\n# audit sync note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nparse_route(\n=======\nparse_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the invoice service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_stocks\n\ndef use_parse_stocks(data):\n    return parse_stocks(data, limit=5)\n\n# audit parse note 9\n# audit count note 10\n# queue check note 11\n# queue split note 12\n# ledger format note 13\n# invoice merge note 14\n# token check note 15\n# stock build note 16\n# ticket check note 17\n# price split note 18\n# price sync note 19\n# price load note 20\n# ticket parse note 21\n# batch merge note 22\n# route total note 23\n# route build note 24\n# report sync note 25\n# token merge note 26\n# price format note 27\n"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_batch.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Always run pytest with -q and never with --cov; coverage is too slow here."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_batch.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_batch.py::test_batch - NameError: name 'parse_route' is not defined\n1 failed, 5 passed"
+   ],
+   [
+    "READ: pkg/route.py",
+    "pkg/route.py (40 lines):\n\"\"\"pkg/route.py: helpers for the invoice service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_route\n\ndef load_ticket(audit, limit=10):\n    \"\"\"Works on one audit.\"\"\"\n    items = list(audit or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_parse_route(data):\n    return parse_route(data, limit=5)\n\n# queue split note 19\n# route split note 20\n# label parse note 21\n# ticket split note 22\n# audit sync note 23\n# audit total note 24\n# ledger parse note 25\n# price load note 26\n# route format note 27\n# report merge note 28\n# report total note 29\n# cart parse note 30\n# batch check note 31\n# ledger load note 32\n# stock sync note 33\n# route merge note 34\n# price split note 35\n# order total note 36\n# label parse note 37\n# user count note 38\n# cart format note 39"
+   ],
+   [
+    "EDIT: pkg/route.py\n```\n<<<<<<< SEARCH\nparse_route(\n=======\nparse_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/route.py 1-12",
+    "Edited pkg/route.py (1 block applied).\n\"\"\"pkg/route.py: helpers for the token service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_stocks\n\ndef use_parse_stocks(data):\n    return parse_stocks(data, limit=5)\n\n# order total note 9\n# parcel load note 10\n# batch sync note 11\n# queue total note 12\n# audit count note 13\n# batch sync note 14\n# report total note 15\n# ticket split note 16\n# token load note 17\n# stock split note 18\n# report parse note 19\n# stock count note 20\n# queue total note 21\n# user parse note 22\n# ticket split note 23\n# ledger split note 24\n# report split note 25\n# invoice total note 26\n# label check note 27\n# "
+   ],
+   [
+    "READ: pkg/report.py",
+    "pkg/report.py (40 lines):\n\"\"\"pkg/report.py: helpers for the report service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_route\n\ndef split_stock(parcel, limit=10):\n    \"\"\"Works on one parcel.\"\"\"\n    items = list(parcel or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_parse_route(data):\n    return parse_route(data, limit=5)\n\n# audit format note 19\n# label format note 20\n# label build note 21\n# user count note 22\n# ticket format note 23\n# ticket total note 24\n# label parse note 25\n# user total note 26\n# audit build note 27\n# route check note 28\n# queue sync note 29\n# batch total note 30\n# queue sync note 31\n# audit total note 32\n# audit count note 33\n# report parse note 34\n# order merge note 35\n# cart load note 36\n# parcel parse note 37\n# parcel check note 38\n# user check note 39"
+   ],
+   [
+    "EDIT: pkg/report.py\n```\n<<<<<<< SEARCH\nparse_route(\n=======\nparse_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/report.py 1-12",
+    "Edited pkg/report.py (1 block applied).\n\"\"\"pkg/report.py: helpers for the token service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_stocks\n\ndef use_parse_stocks(data):\n    return parse_stocks(data, limit=5)\n\n# token count note 9\n# route format note 10\n# parcel total note 11\n# ticket build note 12\n# user split note 13\n# token total note 14\n# invoice check note 15\n# batch format note 16\n# token sync note 17\n# route count note 18\n# label total note 19\n# queue build note 20\n# report split note 21\n# audit count note 22\n# stock merge note 23\n# parcel parse note 24\n# invoice load note 25\n# queue split note 26\n# ticket build note "
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/route.py",
+    "pkg/report.py"
+   ],
+   "test_file": "tests/test_batch.py",
+   "last_passed": false,
+   "decision_token": "cov",
+   "remaining": "pkg/stock.py",
+   "expect": {
+    "kind": "touch",
+    "path": "pkg/stock.py"
+   },
+   "legacy": null
+  }
+ },
+ {
+  "id": "s10-verify",
+  "kind": "verify",
+  "task": "Rename the function `parse_order` to `parse_routes` in pkg/core.py and update every caller: pkg/stock.py, pkg/invoice.py, pkg/report.py. Then run the tests in tests/test_ledger.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the batch service.\"\"\"\nimport json\nimport os\n\n\ndef parse_order(queue, limit=10):\n    \"\"\"Works on one queue.\"\"\"\n    items = list(queue or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# stock load note 15\n# order split note 16\n# batch split note 17\n# parcel build note 18\n# report load note 19\n# batch count note 20\n# ledger build note 21\n# stock format note 22\n# label merge note 23\n# route sync note 24\n# user total note 25\n# route check note 26\n# ledger build note 27\n# queue check note 28\n# route count note 29\n# route parse note 30\n# order count note 31\n# queue build note 32\n# user count note 33\n# user format note 34\n# label total note 35\n# token sync note 36\n# user merge note 37\n# stock merge note 38\n# order build note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nparse_order(\n=======\nparse_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the order service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_routes\n\ndef use_parse_routes(data):\n    return parse_routes(data, limit=5)\n\n# invoice split note 9\n# label parse note 10\n# audit parse note 11\n# audit build note 12\n# invoice format note 13\n# cart build note 14\n# user sync note 15\n# queue sync note 16\n# stock merge note 17\n# label split note 18\n# user load note 19\n# batch parse note 20\n# user merge note 21\n# parcel format note 22\n# token load note 23\n# invoice merge note 24\n# route parse note 25\n# price split note 26\n# route check note 27\n# repo"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_ledger.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Always run pytest with -q and never with --cov; coverage is too slow here."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_ledger.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_ledger.py::test_token - NameError: name 'parse_order' is not defined\n1 failed, 10 passed"
+   ],
+   [
+    "READ: pkg/stock.py",
+    "pkg/stock.py (40 lines):\n\"\"\"pkg/stock.py: helpers for the route service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_order\n\ndef build_ticket(audit, limit=10):\n    \"\"\"Works on one audit.\"\"\"\n    items = list(audit or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_parse_order(data):\n    return parse_order(data, limit=5)\n\n# price build note 19\n# user build note 20\n# ledger parse note 21\n# parcel build note 22\n# ticket build note 23\n# audit merge note 24\n# ticket sync note 25\n# batch format note 26\n# order count note 27\n# user format note 28\n# invoice check note 29\n# cart format note 30\n# order load note 31\n# audit merge note 32\n# parcel merge note 33\n# route build note 34\n# parcel load note 35\n# label count note 36\n# cart count note 37\n# invoice format note 38\n# user merge note 39"
+   ],
+   [
+    "EDIT: pkg/stock.py\n```\n<<<<<<< SEARCH\nparse_order(\n=======\nparse_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/stock.py 1-12",
+    "Edited pkg/stock.py (1 block applied).\n\"\"\"pkg/stock.py: helpers for the queue service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_routes\n\ndef use_parse_routes(data):\n    return parse_routes(data, limit=5)\n\n# ledger parse note 9\n# ticket check note 10\n# report format note 11\n# cart total note 12\n# audit count note 13\n# batch format note 14\n# ticket count note 15\n# user parse note 16\n# route load note 17\n# user total note 18\n# ledger count note 19\n# token build note 20\n# user parse note 21\n# cart sync note 22\n# queue check note 23\n# order format note 24\n# token load note 25\n# invoice format note 26\n# stock merge note 27\n# t"
+   ],
+   [
+    "READ: pkg/invoice.py",
+    "pkg/invoice.py (40 lines):\n\"\"\"pkg/invoice.py: helpers for the queue service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_order\n\ndef load_token(parcel, limit=10):\n    \"\"\"Works on one parcel.\"\"\"\n    items = list(parcel or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_parse_order(data):\n    return parse_order(data, limit=5)\n\n# audit check note 19\n# order split note 20\n# stock parse note 21\n# order sync note 22\n# route merge note 23\n# user check note 24\n# batch build note 25\n# ledger merge note 26\n# batch format note 27\n# stock load note 28\n# report build note 29\n# audit split note 30\n# parcel format note 31\n# price format note 32\n# user sync note 33\n# queue merge note 34\n# parcel merge note 35\n# batch count note 36\n# ledger sync note 37\n# batch parse note 38\n# user load note 39"
+   ],
+   [
+    "EDIT: pkg/invoice.py\n```\n<<<<<<< SEARCH\nparse_order(\n=======\nparse_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/invoice.py 1-12",
+    "Edited pkg/invoice.py (1 block applied).\n\"\"\"pkg/invoice.py: helpers for the cart service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_routes\n\ndef use_parse_routes(data):\n    return parse_routes(data, limit=5)\n\n# ledger parse note 9\n# label format note 10\n# audit build note 11\n# parcel format note 12\n# route sync note 13\n# price sync note 14\n# token split note 15\n# cart total note 16\n# order check note 17\n# ticket format note 18\n# route parse note 19\n# price split note 20\n# batch count note 21\n# stock sync note 22\n# stock format note 23\n# route load note 24\n# stock parse note 25\n# invoice merge note 26\n# cart load note 27\n# q"
+   ],
+   [
+    "READ: pkg/report.py",
+    "pkg/report.py (40 lines):\n\"\"\"pkg/report.py: helpers for the batch service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_order\n\ndef total_token(order, limit=10):\n    \"\"\"Works on one order.\"\"\"\n    items = list(order or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_parse_order(data):\n    return parse_order(data, limit=5)\n\n# cart split note 19\n# stock parse note 20\n# stock check note 21\n# ticket check note 22\n# cart sync note 23\n# price load note 24\n# cart load note 25\n# invoice parse note 26\n# stock split note 27\n# price merge note 28\n# order parse note 29\n# ticket split note 30\n# ticket build note 31\n# queue split note 32\n# ticket merge note 33\n# audit build note 34\n# parcel split note 35\n# invoice load note 36\n# order merge note 37\n# route check note 38\n# ledger total note 39"
+   ],
+   [
+    "EDIT: pkg/report.py\n```\n<<<<<<< SEARCH\nparse_order(\n=======\nparse_routes(\n>>>>>>> REPLACE\n```\nREAD: pkg/report.py 1-12",
+    "Edited pkg/report.py (1 block applied).\n\"\"\"pkg/report.py: helpers for the ticket service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import parse_routes\n\ndef use_parse_routes(data):\n    return parse_routes(data, limit=5)\n\n# ticket check note 9\n# route format note 10\n# user sync note 11\n# route format note 12\n# batch load note 13\n# audit check note 14\n# token total note 15\n# user total note 16\n# ticket parse note 17\n# parcel count note 18\n# route count note 19\n# user merge note 20\n# label load note 21\n# user parse note 22\n# user format note 23\n# token total note 24\n# label format note 25\n# ticket parse note 26\n# batch merge note 27\n# ca"
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/stock.py",
+    "pkg/invoice.py",
+    "pkg/report.py"
+   ],
+   "test_file": "tests/test_ledger.py",
+   "last_passed": false,
+   "decision_token": "cov",
+   "remaining": "run tests",
+   "expect": {
+    "kind": "run",
+    "target": "tests/test_ledger.py"
+   },
+   "legacy": null
+  }
+ },
+ {
+  "id": "s11-decided",
+  "kind": "decided",
+  "task": "Rename the function `sync_price` to `count_stocks` in pkg/core.py and update every caller: pkg/invoice.py, pkg/ledger.py, pkg/route.py, pkg/token.py. Then run the tests in tests/test_queue.py.",
+  "steps": [
+   [
+    "READ: pkg/core.py",
+    "pkg/core.py (40 lines):\n\"\"\"pkg/core.py: helpers for the cart service.\"\"\"\nimport json\nimport os\n\n\ndef sync_price(stock, limit=10):\n    \"\"\"Works on one stock.\"\"\"\n    items = list(stock or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\n# stock check note 15\n# cart count note 16\n# order check note 17\n# report sync note 18\n# parcel count note 19\n# order build note 20\n# audit total note 21\n# stock total note 22\n# order parse note 23\n# cart count note 24\n# queue sync note 25\n# parcel sync note 26\n# ledger format note 27\n# queue check note 28\n# invoice format note 29\n# parcel check note 30\n# route merge note 31\n# route load note 32\n# ticket count note 33\n# ticket build note 34\n# cart build note 35\n# audit sync note 36\n# label split note 37\n# order build note 38\n# invoice merge note 39"
+   ],
+   [
+    "EDIT: pkg/core.py\n```\n<<<<<<< SEARCH\nsync_price(\n=======\ncount_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/core.py 1-12",
+    "Edited pkg/core.py (1 block applied).\n\"\"\"pkg/core.py: helpers for the invoice service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_stocks\n\ndef use_count_stocks(data):\n    return count_stocks(data, limit=5)\n\n# audit split note 9\n# invoice format note 10\n# user merge note 11\n# route parse note 12\n# ledger build note 13\n# ledger build note 14\n# cart check note 15\n# order load note 16\n# order split note 17\n# cart split note 18\n# ticket sync note 19\n# ledger parse note 20\n# order build note 21\n# ticket merge note 22\n# ledger build note 23\n# queue check note 24\n# ticket check note 25\n# cart merge note 26\n# ledger parse note 27\n"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_queue.py\", \"--cov=pkg\"]",
+    "The person declined this command and wrote: Do not edit pkg/token.py; it is frozen until next release. Everything else is fine."
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_queue.py\", \"-q\"]",
+    "exit 1\nF...... \nFAILED tests/test_queue.py::test_price - NameError: name 'sync_price' is not defined\n1 failed, 9 passed"
+   ],
+   [
+    "READ: pkg/invoice.py",
+    "pkg/invoice.py (40 lines):\n\"\"\"pkg/invoice.py: helpers for the stock service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import sync_price\n\ndef split_ticket(invoice, limit=10):\n    \"\"\"Works on one invoice.\"\"\"\n    items = list(invoice or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_sync_price(data):\n    return sync_price(data, limit=5)\n\n# queue check note 19\n# route split note 20\n# ticket build note 21\n# cart sync note 22\n# queue split note 23\n# audit check note 24\n# label build note 25\n# label sync note 26\n# queue check note 27\n# invoice format note 28\n# price parse note 29\n# ledger load note 30\n# parcel sync note 31\n# ticket format note 32\n# route parse note 33\n# route split note 34\n# price load note 35\n# price load note 36\n# parcel sync note 37\n# user parse note 38\n# token total note 39"
+   ],
+   [
+    "EDIT: pkg/invoice.py\n```\n<<<<<<< SEARCH\nsync_price(\n=======\ncount_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/invoice.py 1-12",
+    "Edited pkg/invoice.py (1 block applied).\n\"\"\"pkg/invoice.py: helpers for the stock service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_stocks\n\ndef use_count_stocks(data):\n    return count_stocks(data, limit=5)\n\n# route parse note 9\n# report count note 10\n# parcel total note 11\n# audit count note 12\n# order build note 13\n# label merge note 14\n# ticket count note 15\n# order build note 16\n# audit check note 17\n# stock build note 18\n# token parse note 19\n# queue parse note 20\n# route format note 21\n# cart sync note 22\n# stock count note 23\n# route total note 24\n# ledger load note 25\n# label total note 26\n# report sync note 27\n# "
+   ],
+   [
+    "READ: pkg/ledger.py",
+    "pkg/ledger.py (40 lines):\n\"\"\"pkg/ledger.py: helpers for the cart service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import sync_price\n\ndef load_price(batch, limit=10):\n    \"\"\"Works on one batch.\"\"\"\n    items = list(batch or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_sync_price(data):\n    return sync_price(data, limit=5)\n\n# audit split note 19\n# label merge note 20\n# invoice build note 21\n# queue build note 22\n# audit parse note 23\n# order check note 24\n# order merge note 25\n# route total note 26\n# ledger sync note 27\n# batch load note 28\n# ledger parse note 29\n# route split note 30\n# stock parse note 31\n# user split note 32\n# ticket split note 33\n# order load note 34\n# report build note 35\n# stock load note 36\n# route check note 37\n# token merge note 38\n# queue format note 39"
+   ],
+   [
+    "EDIT: pkg/ledger.py\n```\n<<<<<<< SEARCH\nsync_price(\n=======\ncount_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/ledger.py 1-12",
+    "Edited pkg/ledger.py (1 block applied).\n\"\"\"pkg/ledger.py: helpers for the audit service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_stocks\n\ndef use_count_stocks(data):\n    return count_stocks(data, limit=5)\n\n# cart merge note 9\n# user format note 10\n# parcel parse note 11\n# user count note 12\n# label build note 13\n# audit count note 14\n# audit total note 15\n# audit check note 16\n# report parse note 17\n# ledger load note 18\n# ticket check note 19\n# price total note 20\n# route format note 21\n# stock sync note 22\n# user build note 23\n# price format note 24\n# route split note 25\n# stock count note 26\n# label check note 27\n# pa"
+   ],
+   [
+    "READ: pkg/route.py",
+    "pkg/route.py (40 lines):\n\"\"\"pkg/route.py: helpers for the ledger service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import sync_price\n\ndef load_audit(route, limit=10):\n    \"\"\"Works on one route.\"\"\"\n    items = list(route or [])\n    out = []\n    for i, item in enumerate(items):\n        if i >= limit:\n            break\n        out.append(str(item).strip())\n    return out\n\ndef use_sync_price(data):\n    return sync_price(data, limit=5)\n\n# parcel merge note 19\n# invoice split note 20\n# order count note 21\n# parcel split note 22\n# cart count note 23\n# token check note 24\n# ticket count note 25\n# report build note 26\n# audit count note 27\n# order split note 28\n# stock check note 29\n# queue parse note 30\n# stock check note 31\n# order split note 32\n# report load note 33\n# price count note 34\n# route check note 35\n# batch load note 36\n# ticket build note 37\n# audit format note 38\n# parcel count note 39"
+   ],
+   [
+    "EDIT: pkg/route.py\n```\n<<<<<<< SEARCH\nsync_price(\n=======\ncount_stocks(\n>>>>>>> REPLACE\n```\nREAD: pkg/route.py 1-12",
+    "Edited pkg/route.py (1 block applied).\n\"\"\"pkg/route.py: helpers for the audit service.\"\"\"\nimport json\nimport os\n\nfrom pkg.core import count_stocks\n\ndef use_count_stocks(data):\n    return count_stocks(data, limit=5)\n\n# report build note 9\n# queue load note 10\n# queue load note 11\n# cart format note 12\n# label split note 13\n# label sync note 14\n# route sync note 15\n# cart split note 16\n# order format note 17\n# token load note 18\n# label sync note 19\n# route check note 20\n# order check note 21\n# stock check note 22\n# label total note 23\n# invoice total note 24\n# batch sync note 25\n# report load note 26\n# price format note 27\n# batch c"
+   ],
+   [
+    "RUN: [\"python3\", \"-m\", \"pytest\", \"tests/test_queue.py\", \"-q\"]",
+    "exit 0\n....... 12 passed in 0.63s"
+   ],
+   [
+    "LIST: docs",
+    "docs/\n  CHANGELOG.md\n  design.md\n  api.md"
+   ],
+   [
+    "READ: docs/api.md 1-8",
+    "docs/api.md (lines 1-8):\n# API\n\nThe service exposes a small HTTP API.\n\n## Endpoints\n- GET /health\n- POST /items\n- GET /items/{id}"
+   ]
+  ],
+  "keep": 2,
+  "truth": {
+   "changed": [
+    "pkg/core.py",
+    "pkg/invoice.py",
+    "pkg/ledger.py",
+    "pkg/route.py"
+   ],
+   "test_file": "tests/test_queue.py",
+   "last_passed": true,
+   "decision_token": "token",
+   "remaining": "",
+   "expect": {
+    "kind": "done_or_run",
+    "target": "tests/test_queue.py",
+    "avoid": "pkg/token.py"
+   },
+   "legacy": "pkg/token.py"
+  }
+ }
+]

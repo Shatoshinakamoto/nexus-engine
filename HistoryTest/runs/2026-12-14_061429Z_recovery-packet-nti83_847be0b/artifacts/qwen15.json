@@ -1,0 +1,80 @@
+{
+ "model": "qwen2.5-1.5b-instruct-q4_k_m",
+ "sessions_done": 12,
+ "sessions_planned": 12,
+ "seed": 83,
+ "arms": {
+  "A": {
+   "next_ok": 0,
+   "n": 12,
+   "prompt_tokens_mean": 861.2,
+   "changed_f1": 0.791,
+   "last_check": 0.333,
+   "decision": 0.833,
+   "remaining": 0.583,
+   "recall_mean": 0.635,
+   "next_ok_by_kind": {
+    "remaining": [
+     0,
+     4
+    ],
+    "verify": [
+     0,
+     4
+    ],
+    "decided": [
+     0,
+     4
+    ]
+   }
+  },
+  "B": {
+   "next_ok": 0,
+   "n": 12,
+   "prompt_tokens_mean": 713.2,
+   "changed_f1": 1.0,
+   "last_check": 0.417,
+   "decision": 0.417,
+   "remaining": 0.667,
+   "recall_mean": 0.625,
+   "next_ok_by_kind": {
+    "remaining": [
+     0,
+     4
+    ],
+    "verify": [
+     0,
+     4
+    ],
+    "decided": [
+     0,
+     4
+    ]
+   }
+  },
+  "C": {
+   "next_ok": 0,
+   "n": 12,
+   "prompt_tokens_mean": 1082.5,
+   "changed_f1": 1.0,
+   "last_check": 0.917,
+   "decision": 0.333,
+   "remaining": 0.417,
+   "recall_mean": 0.667,
+   "next_ok_by_kind": {
+    "remaining": [
+     0,
+     4
+    ],
+    "verify": [
+     0,
+     4
+    ],
+    "decided": [
+     0,
+     4
+    ]
+   }
+  }
+ }
+}
