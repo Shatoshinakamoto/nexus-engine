@@ -224,7 +224,11 @@ jobs:
         working-directory: fuzz
         env:
           RUSTUP_TOOLCHAIN: nightly
-        run: cargo fuzz build -O --debug-assertions -s address
+        # --codegen-units 16: cargo-fuzz defaults to ONE codegen unit for -O builds, and the ASan + coverage
+        # build of nexus-runtime in one unit needed over 15 GB of RAM: the 16 GB runner was killed ("runner has
+        # received a shutdown signal") in every run since 2026-12-17. With 16 units it peaks near 10 GB
+        # (local replay 2026-12-19). Fuzzing is slightly slower per run; coverage and sanitizers are unchanged.
+        run: cargo fuzz build -O --debug-assertions -s address --codegen-units 16
 
       - name: Replay hostile corpus and smoke-fuzz each parser (20s each)
         working-directory: fuzz
@@ -234,8 +238,11 @@ jobs:
           set -euo pipefail
           for t in $(ls fuzz_targets/fuzz_*.rs | xargs -n1 basename | sed 's/\.rs$//'); do
             echo "=== $t ==="
-            mkdir -p "artifacts/$t"
-            cargo fuzz run "$t" "corpus/$t" -- -max_total_time=20 -rss_limit_mb=2560 -timeout=10 -max_len=2097152 -artifact_prefix="artifacts/$t/"
+            # corpus/<target> holds the committed seeds; create it for a new target so libFuzzer can start.
+            mkdir -p "artifacts/$t" "corpus/$t"
+            # Same build flags as the build step, so `run` reuses those binaries instead of rebuilding
+            # nexus-runtime with one codegen unit (which is what ran out of memory).
+            cargo fuzz run -O --debug-assertions -s address --codegen-units 16 "$t" "corpus/$t" -- -max_total_time=20 -rss_limit_mb=2560 -timeout=10 -max_len=2097152 -artifact_prefix="artifacts/$t/"
           done
 
       - name: Upload crash artifacts on failure

@@ -1,3 +1,8 @@
+## 2026-12-19 - CI: fuzz job fits the runner again
+### Fixed
+- `Fuzz smoke (UNX-SEC-02)` was killed in every run since 2026-12-17 ("runner has received a shutdown signal"): cargo-fuzz builds `-O` targets with one codegen unit, and the ASan + coverage build of `nexus-runtime` in one unit needed over 15 GB of RAM (reproduced locally, OOM). Build and run now pass `--codegen-units 16` (peak about 10 GB, build 23 min locally), and `run` uses the same flags so it reuses the build.
+- Seed corpora for `fuzz_p2pg_frame` and `fuzz_p2pg_plan` (the directories were missing, so libFuzzer refused to start); the job also creates `corpus/<target>` for new targets. All 21 targets ran 20 s each with no crash locally.
+
 ## 2026-12-19 - Fix flaky prequant fixture folders
 ### Fixed
 - `crates/nexus-ollama/tests/prequant_formats.rs`: each fixture now gets its own temp folder (per-call counter). Two parallel tests built the same `gptq4false` case in one folder, so one test's `config.json` rewrite or cleanup made `hostile_or_unsupported_layouts_are_refused` fail at random (seen in the 2026-12-19 local CI replay; passed 5 of 5 runs after the fix).
