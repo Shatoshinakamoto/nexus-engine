@@ -129,7 +129,7 @@ It is then written to `<data dir>/nxdb-inbox/<sha256>.pack` (0700 folder, 0600 f
 helper, started with `--pack-inbox`, through the JSON-RPC method `nxdb/pack_import`. That method is not a tool:
 models cannot call it. The helper verifies the pack again and imports it as peer data, and the file is deleted
 afterwards. While writes are off, an import starts a writer helper for that call. Mixed swarms work both ways
-(embodb to NXDB and NXDB to embodb). Lab: `tests/embodb_swarm_lab_nxdb.rs` (needs `NXDB_BIN`).
+(embodb to NXDB and NXDB to embodb). Lab: `tests/embodb_swarm_lab_nxdb.rs` (needs `NXDB_BIN`); run [`2026-12-19_200302Z_embodb-nxdb58-15_5648593`](../../HistoryTest/runs/2026-12-19_200302Z_embodb-nxdb58-15_5648593/RUN.md) 5/5 with the EMB-15 and NXDB-58.13 regressions.
 
 In the desktop app, **Tools > Toolkits > Embodied memory** (EMB-13b) switches the feature and agent writes (each
 switch asks for confirmation and is audited), and shows a summary, the task checklist, what agents may do alone

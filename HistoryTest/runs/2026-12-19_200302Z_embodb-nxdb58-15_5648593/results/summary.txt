@@ -1,0 +1,11 @@
+id: 2026-12-19_200302Z_embodb-nxdb58-15_5648593
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 128.9
+commit: 56485934807f1e28d6b2cb2253b92d6f380c406d
+machine: cloud
