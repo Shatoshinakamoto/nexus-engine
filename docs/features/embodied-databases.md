@@ -110,6 +110,16 @@ The runtime offers the same tools over HTTP for the desktop and local agents, of
 `<models>/.nexus-embodb/` under fixed names; the code graph is not exposed, so the runtime never edits project files.
 Skill runs stay in memory between calls.
 
+**NXDB backend (NXDB-58.13).** `"backend": "nxdb"` in `embodb.json` serves the same routes, tool names and answers
+from an NXDB body (the owner's own format, nexus-database repository: one hash-chained journal + checkpoints for every
+faculty, measured faster than these SQLite files on every write and plan path). The runtime does not link the NXDB
+crate: it keeps one `nxdb mcp --body <models>/.nexus-embodb/body` helper per runtime and talks MCP lines to it. The
+helper is found only at `NEXUS_NXDB_BIN` (absolute) or next to the runtime, starts with an empty environment, and runs
+in the NXDB-52 store-writer jail (Landlock: file changes only inside `body/`) when writes are on, else in the
+read-only jail; without Landlock the backend refuses (`jail_unavailable`). Its answers are capped, parsed and its
+error codes allow-listed. Swarm sharing (EMB-15) shares nothing while `nxdb` is chosen (NXDB packs are row
+NXDB-58.14). Code: `crates/nexus-runtime/src/embodb_nxdb.rs`; test `tests/embodb_http_nxdb.rs` (needs `NXDB_BIN`).
+
 In the desktop app, **Tools > Toolkits > Embodied memory** (EMB-13b) switches the feature and agent writes (each
 switch asks for confirmation and is audited), and shows a summary, the task checklist, what agents may do alone
 (competence advice) and the tools they see. The window never runs a tool.

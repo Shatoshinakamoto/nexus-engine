@@ -502,6 +502,8 @@ pub mod nxdb_routes;
 pub mod lessons_share;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
 pub mod embodb_routes;
+/// NXDB-58.13: NXDB body backend of the embodied routes (`embodb.json` `backend: "nxdb"`).
+pub mod embodb_nxdb;
 pub mod embodb_share;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;

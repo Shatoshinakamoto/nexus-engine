@@ -267,7 +267,9 @@ pub fn share_switch_on() -> bool {
 pub fn step(state: &mut ShareState, models_dir: &Path) {
     let dir = embodb_dir(models_dir);
     let cfg = load_config(models_dir).unwrap_or_default();
-    if !cfg.enabled || !share_switch_on() {
+    // NXDB-58.13: packs are built from and imported into the embodb files; with the NXDB backend nothing is shared
+    // or imported until NXDB packs exist (row NXDB-58.14), so the owner's NXDB data never leaves through here.
+    if !cfg.enabled || cfg.backend != crate::embodb_routes::Backend::Embodb || !share_switch_on() {
         if state.published() > 0 || state.rx.is_some() {
             state.withdraw_all(None);
             crate::swarm_node::with_manager(|m| m.withdraw_skill_packs());

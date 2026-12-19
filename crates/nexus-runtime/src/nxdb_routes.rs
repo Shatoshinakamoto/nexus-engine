@@ -581,7 +581,7 @@ impl From<NxdbError> for OpError {
 
 /// Folders the store writer may read and execute from besides its store: the system library and binary folders,
 /// `/etc` (the dynamic loader's cache) and the helper's own folder. Nothing outside these and the store is readable.
-fn writer_read_roots(helper: &Path) -> Vec<PathBuf> {
+pub(crate) fn writer_read_roots(helper: &Path) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = ["/usr", "/lib", "/lib64", "/bin", "/etc"]
         .iter()
         .map(PathBuf::from)
