@@ -1,3 +1,10 @@
+## 2026-12-19 - Fourth mode CAP-280: TPM-keyed page-encrypted SQLite-NX state database (PC check pending)
+### Added
+- `nexus_mesh::hwdb` (feature `sqlite-nx`; with `tpm` on Windows): `save_state_db` / `open_state_db` write a SQLite-NX database
+  as a page-encrypted image (existing AES-256-GCM page codec) keyed by a database key sealed in the TPM 2.0 (CAP-236 scheme).
+  Cloud unit test with a software sealer; the TPM test `crates/nexus-mesh/tests/fourth_mode_vii_tpm_state_db.rs` runs only on
+  Windows with a TPM (PC check FM-PC-VII-3), so CAP-280 ticks after that run.
+
 ## 2026-12-19 - Fourth mode Domain XIV: SLA header, GET dry run and schema-triggered error envelope on the remaining grid routes
 ### Added
 - `?dry_run=true` / `x-nexus-dry-run: 1` now work on GET routes under `/v1/nexus/` too (preview only, the handler never runs).

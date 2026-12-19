@@ -7,8 +7,8 @@
 //          truncating, reordering or editing any page or the header fails authentication.
 //          `SqliteNx::export_encrypted` / `SqliteNx::open_encrypted` move a whole database
 //          in and out of this format (the decrypted image lives only in memory).
-// Not covered: keys come from the caller. Keychain / TPM sealing of the key (the
-//          "hardware" part of CAP-280) is a PC check, see docs/qa/single-pc-pass-2026-12.md.
+// Keys:    come from the caller. The TPM-sealed key source (the "hardware" part of CAP-280)
+//          is `nexus_mesh::hwdb` (2026-12-19), verified on the PC (FM-PC-VII-3).
 // Inputs:  a database image or an encrypted blob, a 32-byte key from the caller.
 // Outputs: encrypted blob / decrypted in-memory database.
 // Security controls: NIST SC-28 (data at rest), SC-13 / FIPS 197 + SP 800-38D (AES-GCM via

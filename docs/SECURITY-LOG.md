@@ -1,3 +1,12 @@
+## 2026-12-19 — SQLite-NX state database encrypted with a TPM-sealed key (CAP-280)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-312 (cleartext storage), CWE-345, CWE-732
+- **Severity:** n/a (new opt-in protection)
+- **Affected:** crates/nexus-mesh/src/hwdb.rs (new, feature `sqlite-nx`), crates/nexus-mesh/Cargo.toml (feature)
+- **What changed:** a state database can be stored as a page-encrypted image whose key is sealed by a non-exportable TPM 2.0 ECDH key. Opening reads at most 1 GiB, authenticates every page, never writes plaintext, and refuses a missing key blob instead of creating a new key. Files are written atomically and made owner-only.
+- **Why it is secure now:** data at rest is bound to the machine's TPM (NIST SC-28, SC-12, SP 800-38D AES-256-GCM via ring); fail closed on any unseal or page error (CWE-636).
+- **Verification:** cloud: `cargo test -p nexus-mesh --features sqlite-nx --lib hwdb` (software sealer). PC: FM-PC-VII-3 (pending).
+
 ## 2026-12-19 — Error envelope now covers strict-schema refusals
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-209 (information exposure through error messages), CWE-117
