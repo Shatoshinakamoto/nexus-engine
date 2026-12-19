@@ -2471,3 +2471,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-19_125632Z_mesh_875cb30,2026-12-19T12:56:32Z,mesh,875cb30,,cloud container,pass,10,0,0,CAP-280 hwdb software-sealer unit test
 2026-12-19_125736Z_runtime-mirage_d06461b,2026-12-19T12:57:36Z,runtime-mirage,d06461b,,cloud container,pass,30,0,1,Mirage final cloud re-check on main d06461b5 before resolving
 2026-12-19_133714Z_runtime_cffe29b,2026-12-19T13:37:14Z,runtime,cffe29b,,cloud container,pass,1474,0,10,NXDB-52 op route and store-writer jail; nexus-runtime lib tests
+2026-12-19_135143Z_sitelearn-nxdb53_1a07007,2026-12-19T13:51:43Z,sitelearn-nxdb53,1a07007,,cloud container,pass,64,0,0,sitelearn-nxdb53

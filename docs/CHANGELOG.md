@@ -1,3 +1,18 @@
+## 2026-12-19 - NXDB-53: site learning into NXDB stores
+
+### Added
+- `nexus-sitelearn` `sink` module: `PageSink` (remember / teach / forget) with a catdb sink (unchanged behaviour) and
+  an NXDB sink (`<data dir>/<name>.nxdb`, nexus-database `EditStore`, created from two forgotten seed documents).
+- `sitelearn.json` key `sink` (`catdb` default, `nxdb`).
+- `examples/nxdb53_sink_bench.rs`: same pages through both sinks; NXDB finds 521/541 page phrases vs catdb 190/541,
+  writes 2.2 vs 4.0 s, 5.9 vs 11.6 MB, question p50 3.65 vs 1.91 ms.
+- Tests: `site_learning_e2e::learns_a_site_into_an_nxdb_store` (crawl, composer answer, secrets and noindex not
+  stored, refresh keeps one copy, forget empties the store, `catdb_only` refusals) and two `sink` unit tests.
+
+### Changed
+- The learner writes pages through `sink::open` instead of opening catdb directly. Site bundles and `.dbrt` export
+  answer `catdb_only` when `sink` is `nxdb`.
+
 ## 2026-12-19 - NXDB-52: store reads and writes through the jailed nxdb helper
 
 ### Added

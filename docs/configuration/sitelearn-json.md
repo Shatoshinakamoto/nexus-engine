@@ -56,6 +56,7 @@ card: merges only `enabled`, `refresh_days`, `auto_refresh`, `max_pages_per_site
 | `swarm_import_catdb` | string or null | `null` | catdb name `[a-z0-9_-]{1,48}` | no | Database that site bundles received over the swarm (`share_sites`, SL-7b) are imported into. `null` = received bundles are not imported | Deny by default: only bundles signed by `trusted_bundle_keys` are ever imported, after the same checks as `op: "import"`. A plain name, never a path (CWE-22) |
 | `learn_documents` | bool | `true` | | no | `NTI-71`: follow links to office files, PDFs and e-books and learn them, converted by the isolated `nexus-docconv` helper. Has no effect (documents are never fetched) when the helper is not installed next to the runtime / CLI or named by an absolute `NEXUS_DOCCONV_BIN` | Documents are parsed only inside the imprisoned helper (UNX-SR-07). Set `false` to keep crawls to web pages only |
 | `render_javascript` | bool | `false` | | no | `NTI-11`: lets a learn request ask for "render JavaScript" (`render_javascript: true` in the request, `--render-javascript` on the CLI). Each HTML page of such a site is also rendered by the `nexus-render` helper in a throw-away headless browser and the rendered HTML is learned. Needs the helper and `NEXUS_CHROMIUM` ([environment variables](environment-variables.md)); without them such requests are refused with `render_unavailable` | Off by default: rendering runs the site's own scripts (in Chromium's sandbox, a fresh profile, behind the broker's egress proxy that admits only the site's host and public addresses, writes and downloads refused). The desktop window's settings route cannot change it (owner-only, like the network-trust keys). NIST CM-7, CWE-918 |
+| `sink` | string | `"catdb"` | `catdb`, `nxdb` | no | `NXDB-53`: where learned pages go. `catdb`: `<data dir>/<name>.catdb` (unchanged). `nxdb`: an NXDB store folder `<data dir>/<name>.nxdb`, created on first use (two seed documents, forgotten at once, because an NXDB router needs two topics); categories become NXDB topics (`-` becomes `_`). Site bundles (SL-7) and `.dbrt` export (SL-9) read catdb and are refused with `catdb_only` under `nxdb` | Any other value refuses the whole file (`bad_config`). The store path is built from the allow-listed database name, never from a request (CWE-22); NXDB checks topic syntax, text size and every partition read again (NIST SI-7). Recommended: `nxdb` when the pages are read by the NXDB composer (finds 521/541 page phrases vs catdb 190/541 at half the bytes) |
 | `max_document_bytes` | int | `16777216` (16 MiB) | 1024..=33554432 (32 MiB) | no | `NTI-71`: raw download cap per document, checked from Content-Length and while streaming | CWE-400. Keep at or below the default unless a site's manuals are bigger |
 
 Built-in deny list (cannot be removed): `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.intranet`, `*.lan`,
@@ -102,6 +103,7 @@ JSON has no comments; each line is explained in the table above.
   "swarm_import_catdb": null,
   "learn_documents": true,
   "max_document_bytes": 16777216,
-  "render_javascript": false
+  "render_javascript": false,
+  "sink": "catdb"
 }
 ```

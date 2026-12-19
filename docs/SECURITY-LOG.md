@@ -1,3 +1,18 @@
+## 2026-12-19 — Site learning can write into NXDB stores with fixed error codes (NXDB-53)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-209, CWE-367, CWE-20
+- **Severity:** none (new opt-in target; default unchanged)
+- **Affected:** `crates/nexus-sitelearn/src/{sink.rs,learner.rs,config.rs}`
+- **What changed:** `sink: "nxdb"` writes learned pages into `<data dir>/<name>.nxdb`. The path comes from the
+  allow-listed database name only; the seed corpus for a new store is created with `create_new` and removed; NXDB
+  error text (may hold paths) becomes `empty_text` / `not_found` / `nxdb`; an unknown `sink` refuses the config;
+  catdb-only features refuse with `catdb_only` instead of creating an empty catdb file.
+- **Why it is secure now:** no request-controlled path (CWE-22, ASVS V12.3), no internal detail in errors (CWE-209),
+  no race over an existing file (CWE-367); NXDB re-checks topic syntax and size, and verifies every partition read
+  (NIST SI-7). Scrubbing, robots, SSRF and quota rules are unchanged and run before either sink.
+- **Verification:** `cargo test -p nexus-sitelearn` (all pass, incl. the new e2e and unit tests); HistoryTest run
+  listed in `docs/features/site-learning.md` section 8.
+
 ## 2026-12-19 — NXDB store writes run in a Landlock jail confined to the store folder (NXDB-52)
 - **Type:** hardening (new write path for agents and the desktop)
 - **CVE / CWE / advisory:** none; considered CWE-22, CWE-78, CWE-117, CWE-214, CWE-400, CWE-636, CWE-732, CWE-915

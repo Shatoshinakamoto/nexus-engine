@@ -299,6 +299,9 @@ impl SiteLearner {
         &self,
         site_id: i64,
     ) -> Result<crate::bundle::SignedBundle, SiteLearnError> {
+        // NXDB-53: bundles read and write catdb passages; with the NXDB sink they are refused, never answered
+        // from an empty catdb file this call would create.
+        self.require_catdb_sink()?;
         crate::bundle::export(&self.ledger, &self.catdb_dir, site_id)
     }
 
@@ -314,6 +317,8 @@ impl SiteLearner {
         if !self.cfg.enabled {
             return Err(SiteLearnError("disabled"));
         }
+        // NXDB-53: an import writes catdb passages; refused with the NXDB sink (pages would land in the wrong store).
+        self.require_catdb_sink()?;
         crate::bundle::import(
             &mut self.ledger,
             &self.cfg,
@@ -344,6 +349,8 @@ impl SiteLearner {
         out: Option<&std::path::Path>,
         f32: bool,
     ) -> Result<nexus_catdb::dbrt_export::DbrtExportReport, SiteLearnError> {
+        // NXDB-53: `.dbrt` export compiles a catdb category; refused with the NXDB sink.
+        self.require_catdb_sink()?;
         let site = self.ledger.site(site_id)?;
         if site.last_completed_at.is_none() || site.pages_learned <= 0 {
             return Err(SiteLearnError("not_learned"));
@@ -386,6 +393,16 @@ impl SiteLearner {
             return Err(SiteLearnError("io"));
         }
         Ok(report)
+    }
+
+    /// NXDB-53: `catdb_only` unless `sitelearn.json` `sink` is `catdb` (bundles and `.dbrt` export are catdb
+    /// features).
+    fn require_catdb_sink(&self) -> Result<(), SiteLearnError> {
+        if self.cfg.sink == "catdb" {
+            Ok(())
+        } else {
+            Err(SiteLearnError("catdb_only"))
+        }
     }
 
     fn catdb_path(&self, name: &str) -> PathBuf {
@@ -641,12 +658,13 @@ impl SiteLearner {
         let ids = self.ledger.delete_site(site_id)?;
         let mut n = 0;
         if forget_passages && !ids.is_empty() {
-            let mut db = CatDb::open(self.catdb_path(&s.catdb))?;
+            // NXDB-53: the configured sink (catdb, or an NXDB store).
+            let mut db = crate::sink::open(&self.cfg.sink, &self.catdb_dir, &s.catdb)?;
             for id in ids {
                 match db.forget(id) {
                     Ok(_) => n += 1,
                     Err(e) if e.0 == "not_found" => {}
-                    Err(e) => return Err(e.into()),
+                    Err(e) => return Err(e),
                 }
             }
         }
@@ -1266,12 +1284,12 @@ impl SiteLearner {
         if all.is_empty() {
             return Ok(());
         }
-        let mut db = CatDb::open(self.catdb_path(catdb))?;
+        let mut db = crate::sink::open(&self.cfg.sink, &self.catdb_dir, catdb)?;
         for id in all {
             match db.forget(id) {
                 Ok(_) => {}
                 Err(e) if e.0 == "not_found" => {}
-                Err(e) => return Err(e.into()),
+                Err(e) => return Err(e),
             }
         }
         Ok(())
@@ -1383,20 +1401,22 @@ impl SiteLearner {
                 .map(|c| truncate_bytes(&c, nexus_catdb::db::MAX_TEXT_BYTES))
                 .collect();
         let category = page_category(&site.category, scope, &f.final_url);
-        let mut db = CatDb::open(self.catdb_path(&site.catdb))?;
+        // NXDB-53: the configured sink (catdb, or an NXDB store).
+        let mut db = crate::sink::open(&self.cfg.sink, &self.catdb_dir, &site.catdb)?;
         let mut ids: Vec<i64> = Vec::new();
         for (i, c) in chunks.iter().enumerate() {
             // Chunk 0 goes through the research cache (one current copy per link, provenance key);
             // the others are plain passages whose source names the link and part.
             let r = if i == 0 {
-                db.research_remember(&link.url, &title, c, &category, None)
+                db.remember(&link.url, &title, c, &category)
             } else {
                 db.teach(&category, c, &format!("{}#part-{}", link.url, i + 1))
+                    .map(|id| vec![id])
             };
             match r {
-                Ok(out) => ids.push(out.passage_id),
+                Ok(out) => ids.extend(out),
                 Err(e) if e.0 == "no_tokens" || e.0 == "empty_text" => {}
-                Err(e) => return Err(e.into()),
+                Err(e) => return Err(e),
             }
         }
         // Old chunks that are not part of the new copy are forgotten (exact, secure delete).
@@ -1408,7 +1428,7 @@ impl SiteLearner {
                     match db.forget(id) {
                         Ok(_) => {}
                         Err(e) if e.0 == "not_found" => {}
-                        Err(e) => return Err(e.into()),
+                        Err(e) => return Err(e),
                     }
                 }
             }

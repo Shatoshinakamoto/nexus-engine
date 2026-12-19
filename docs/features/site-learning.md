@@ -222,6 +222,28 @@ flowchart LR
   C -->|no / refused| P2[learn the fetched HTML instead]
 ```
 
+### 2.6 NXDB stores as the target (`NXDB-53`, 2026-12-19)
+
+`sitelearn.json` `sink: "nxdb"` sends learned pages into an NXDB store folder `<data dir>/<name>.nxdb` instead of
+`<name>.catdb`. `src/sink.rs` puts the three writes the learner makes behind `PageSink`:
+
+| Learner step | catdb sink | NXDB sink (`nxdb` crate `EditStore`) |
+|---|---|---|
+| part 1 of a page | `research_remember` (one copy per link) | `research_remember` (one current copy per link; long text split into documents, every id kept in the ledger) |
+| further parts | `teach` | `teach_with_source` (the page link is the source; a duplicate text answers with the existing document) |
+| changed or deleted page, `forget_site` | `forget(passage)` | `forget(document)` |
+
+A missing store is built from two seed documents in `nxdb_seed/a` and `nxdb_seed/b` (an NXDB router needs two
+topics) and both are forgotten at once. Categories become NXDB topics with `-` mapped to `_`
+(`web/site-test/docs` -> `web/site_test/docs`). NXDB error text is mapped to fixed codes (`empty_text`, `not_found`,
+`nxdb`; CWE-209). Site bundles and `.dbrt` export read catdb, so with `sink: "nxdb"` they answer `catdb_only`
+instead of reading (and creating) an empty catdb file.
+
+Measured (`examples/nxdb53_sink_bench.rs`, 541 Markdown pages of this repo's `docs/`, one 8-word question per page,
+4,096-character context, 2026-12-19, cloud 4 cores): NXDB found the phrase in **521/541** contexts vs catdb
+**190/541**; writes 2.2 s vs 4.0 s; store 5.9 MB vs 11.6 MB; question p50 3.65 ms vs 1.91 ms (p95 5.56 vs 2.58).
+Raw numbers: nexus-database `docs/research/data/nxdb53/sink-bench.json`.
+
 ## 3. How it is secure
 
 Threat model (STRIDE, short): the link and the requester come from the owner or an agent acting for them; **every
@@ -312,12 +334,15 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | `rusqlite` | 0.43.0 (workspace, bundled SQLite) | ledger | workspace pin |
 | `ring` | =0.17.14 (workspace, already in the tree through rustls) | Ed25519 bundle signatures (SL-7) | OSV.dev 2026-12-08: no advisories for 0.17.14 |
 | `blake2` | =0.11.0 (already in `Cargo.lock` through `snow`) | BLAKE2b-64 vocabulary keys of the `.dbrt` export (SL-9); arena's format choice, not a security boundary (collisions refused) | OSV.dev 2026-12-08: no advisories for 0.11.0 |
+| `nexus-nxdb` | workspace (path dependency on nexus-database `crates/nxdb`) | NXDB-53 NXDB sink (`EditStore`, composer for reads) | in-tree; no new third-party crate |
 | `nexus-catdb` | workspace | the category database; since `NTI-71` also the converter hook type and the shared chunker | in-tree |
 
 `NTI-71` adds no crate: document parsing stays in the `nexus-docconv` helper (`anydoc` =0.2.5, `NTI-45`).
 
 ## 6. Limitations and known risks
 
+- **NXDB sink (`NXDB-53`)**: bundles and `.dbrt` export stay catdb-only (`catdb_only`); switching `sink` does not
+  move pages already learned (re-learn the site, or forget it first, so the ledger's ids match the new store).
 - **Scrubbing is best effort**: unknown token formats can slip through. Mitigation: catdb files are owner-only and
   local; forget a site's passages with one call.
 - **JavaScript-rendered sites** (single-page apps) yield little text unless the site is learned with **render
@@ -388,6 +413,7 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 
 - Desktop Render JavaScript switch (2026-12-13): `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (UI
   suite, 548 passed) and `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (bridge parity, 13 passed).
+- `NXDB-53` NXDB sink (2026-12-19): whole `nexus-sitelearn` suite 64 passed, 0 failed, incl. `learns_a_site_into_an_nxdb_store` and the `sink` unit tests, in [`2026-12-19_135143Z_sitelearn-nxdb53_1a07007`](../../HistoryTest/runs/2026-12-19_135143Z_sitelearn-nxdb53_1a07007/RUN.md).
 - `NTI-11` render JavaScript (2026-12-12): `nexus-proxy` `tests/nti11_render_javascript.rs` with the real
   `nexus-render` helper and headless Chromium against a JavaScript-only site: all 3 pages learned with their own
   sentence and citation (the control without rendering learns none of them and never sees the script's links), the

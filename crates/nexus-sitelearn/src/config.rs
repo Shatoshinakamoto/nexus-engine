@@ -141,6 +141,9 @@ pub struct SiteLearnConfig {
     /// SECURITY: off by default because rendering runs the site's own scripts in a sandboxed browser (more attack
     /// surface than reading HTML); the operator opts in (NIST CM-7, least functionality).
     pub render_javascript: bool,
+    /// NXDB-53: where learned pages go: `catdb` (default: `<dir>/<name>.catdb`) or `nxdb` (an NXDB store folder
+    /// `<dir>/<name>.nxdb`, created empty on first use). Site bundles and `.dbrt` export stay catdb-only.
+    pub sink: String,
 }
 
 impl Default for SiteLearnConfig {
@@ -177,6 +180,7 @@ impl Default for SiteLearnConfig {
             learn_documents: true,
             render_javascript: false,
             max_document_bytes: 16 * 1024 * 1024,
+            sink: "catdb".into(),
         }
     }
 }
@@ -240,6 +244,8 @@ impl SiteLearnConfig {
             || self.trusted_bundle_keys.iter().any(|k| k.len() != 64 || !k.bytes().all(|b| b.is_ascii_hexdigit()))
             // SECURITY: the import target is a plain catdb name (no paths, CWE-22).
             || self.swarm_import_catdb.as_deref().is_some_and(|n| nexus_catdb::validate_db_name(n).is_err())
+            // NXDB-53: the sink is one of the allow-listed kinds.
+            || !crate::sink::SINKS.contains(&self.sink.as_str())
         {
             return bad;
         }
