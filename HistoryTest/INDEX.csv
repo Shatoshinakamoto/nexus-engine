@@ -2468,3 +2468,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-16_155603Z_sitelearn_9754044,2026-12-16T15:56:03Z,sitelearn,9754044,,cloud container,pass,48,0,0,NTI-131 NXDB-primary code-learning ingest (code_learn + full sitelearn lib)
 2026-12-19_122321Z_artex-isolated-agpl_97786bd,2026-12-19T12:23:21Z,artex-isolated-agpl,97786bd,,cloud container,pass,7,0,0,ARTEX isolated AGPL-3.0 pin + upstream checker tests (ARX-11)
 2026-12-19_124238Z_fourth-mode-caps_4801f87,2026-12-19T12:42:38Z,fourth-mode-caps,4801f87,,cloud container,pass,59,0,0,"Domain XIV GET/proxy cells: header SLA, GET dry run, schema-triggered envelope"
+2026-12-19_125632Z_mesh_875cb30,2026-12-19T12:56:32Z,mesh,875cb30,,cloud container,pass,10,0,0,CAP-280 hwdb software-sealer unit test
