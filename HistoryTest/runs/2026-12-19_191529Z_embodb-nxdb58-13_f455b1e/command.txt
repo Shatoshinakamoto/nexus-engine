@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --offline -p nexus-runtime --test embodb_http --test embodb_http_nxdb

@@ -54,6 +54,37 @@
   one `nxdb` printed, format `nxm-v2`, `polyglot=false`.
 ### Changed
 - `nxdb_routes.rs`: the jailed helper launch is one function (`run_helper_jailed`) shared by compose and sweep; behaviour of compose unchanged.
+
+## 2026-12-19 - NXDB-58.15: swarm sharing on the NXDB backend
+
+### Changed
+- `embodb_share.rs`: with `backend: "nxdb"` the swarm share publishes this node's pack from the NXDB body (one-shot
+  `nxdb body pack export --out -` in the read-only jail, same key files as the embodb backend) and imports trusted
+  peers' packs: checked here with the embodb verifier, then handed to the body's writer helper through
+  `<data dir>/nxdb-inbox` and its non-tool `nxdb/pack_import` method (nexus-database 261e82d). Before, the NXDB backend
+  shared and imported nothing.
+- `embodb_nxdb.rs`: `pack_export`, `pack_import`, `inbox_dir`; the writer helper starts with `--pack-inbox` and gets
+  the inbox as a read root in its jail.
+
+### Added
+- Test `tests/embodb_swarm_lab_nxdb.rs` (needs `NXDB_BIN`): two-node lab over the real swarm transport on NXDB bodies,
+  plus NXDB to embodb and embodb to NXDB imports.
+
+## 2026-12-19 - NXDB-58.13: embodied routes can run on an NXDB body
+
+### Added
+- `embodb.json` key `backend` (`embodb` default, `nxdb`): with `nxdb` the `/v1/nexus/embodb/*` routes answer from one
+  NXDB body folder (`<data dir>/body`) through the `nxdb mcp --body` helper (`crates/nexus-runtime/src/embodb_nxdb.rs`),
+  kept alive between requests, read-only jail unless `allow_write`, store-writer Landlock jail for writes. Status
+  reports `{"body": true}` plus the body's own detail. Sharing (`embodb_share`) is skipped on the NXDB backend.
+- Test `tests/embodb_http_nxdb.rs` (needs `NXDB_BIN`): the full agent flow over HTTP on the NXDB backend, write
+  refusal while read-only, bad arguments, switch back to embodb, folder modes 0700. Run
+  [`2026-12-19_191529Z_embodb-nxdb58-13_f455b1e`](../HistoryTest/runs/2026-12-19_191529Z_embodb-nxdb58-13_f455b1e/RUN.md): 3 passed + unit 1 passed.
+
+### Changed
+- `embodb_routes`: helper errors map to fixed codes (`nxdb_unavailable` / `jail_unavailable` 503, `nxdb_timeout` /
+  `nxdb_failed` / `bad_answer` 502); turning the feature off or switching backend stops the helper.
+
 ## 2026-12-19 - NXDB-52: change an NXDB store from the desktop card
 
 ### Added

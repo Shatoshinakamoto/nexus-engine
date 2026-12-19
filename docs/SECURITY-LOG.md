@@ -34,6 +34,41 @@
   marks them, the server gates every slice).
 - **Why it is secure now:** least privilege and confinement (NIST AC-3, SC-39), input validation at the boundary (ASVS V5, CWE-20).
 - **Verification:** `cargo test -p nexus-runtime --lib nxdb_routes` 13 passed, `--lib sweep` 51 passed; nxdb-side `sweep_export` test.
+
+## 2026-12-19 — Swarm sharing on the NXDB backend keeps EMB-15's controls (NXDB-58.15)
+- **Type:** hardening (feature extended with its controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-88, CWE-345, CWE-347, CWE-400, CWE-732; OWASP LLM06
+- **Severity:** none (no vulnerability fixed; the share stays off unless `share_skills`, consent and `share_apps` are set)
+- **Affected:** `crates/nexus-runtime/src/{embodb_share.rs,embodb_nxdb.rs,embodb_routes.rs}`
+- **What changed:** with `backend: "nxdb"`, the pack is exported by `nxdb body pack export --out -` in the read-only
+  jail (fixed argv, empty environment, stdout capped at the swarm's 64 MiB pack cap, 60 s limit); app names starting
+  with `-` are refused so a name cannot act as a flag. Received packs are verified first with nexus-embodb's checks
+  (signatures, person's trusted keys, digests, v2 content), written owner-only to `<data dir>/nxdb-inbox/<sha256>.pack`
+  (create_new, no-follow, 0600 in a 0700 folder, a link folder refused), and imported by the writer helper through a
+  JSON-RPC method that is not a tool (models cannot reach it); the helper verifies again. The file is deleted
+  whatever the outcome. The inbox is a read-only root of the writer jail.
+- **Why it is secure now:** deny by default (NIST AC-3), least privilege and process isolation (NIST AC-6, SC-39),
+  integrity before use, twice (NIST SI-7), no file name from the wire (CWE-22), bounded work (CWE-400).
+- **Verification:** `NXDB_BIN=<abs nxdb> cargo test -p nexus-runtime --test embodb_swarm_lab_nxdb --test embodb_swarm_lab
+  --test embodb_http_nxdb` (HistoryTest run linked in docs/features/embodied-databases.md).
+
+## 2026-12-19 — Embodied routes on the NXDB body run in a jailed helper (NXDB-58.13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-209, CWE-400, CWE-732, OWASP LLM06
+- **Severity:** none (new opt-in backend behind the existing off-by-default switch)
+- **Affected:** `crates/nexus-runtime/src/{embodb_nxdb.rs,embodb_routes.rs,embodb_share.rs,nxdb_routes.rs}`
+- **What changed:** the NXDB backend starts `nxdb` (absolute `NEXUS_NXDB_BIN` or the runtime's sibling only, argv
+  without a shell) inside the read-only jail, or the Landlock store-writer jail when `allow_write` is on (refused
+  with `jail_unavailable` where Landlock is missing, never run unjailed). Write tools are not offered while read-only.
+  Replies are matched by id, capped at 8 MiB a line, 30 s a call; error codes from the helper must match
+  `[a-z0-9_]{1,48}` or become `bad_answer`; a failed or late helper is killed and restarted on the next request.
+  The body folder is created 0700.
+- **Why it is secure now:** no command injection path (CWE-78); the helper can write only inside the body folder
+  (NIST AC-6, CWE-732); helper text cannot reach clients as raw errors (CWE-209); bounded reads and timeouts
+  (CWE-400); config changes are AU-2 logged with the backend.
+- **Verification:** `HistoryTest/runs/2026-12-19_191529Z_embodb-nxdb58-13_f455b1e` (embodb_http 2 + embodb_http_nxdb 1 passed, gitleaks clean); unit
+  `embodb_nxdb::tests::answers_are_checked` passed; clippy clean on the changed files.
+
 ## 2026-12-19 — Desktop NXDB store changes limited to allow-listed operations (NXDB-52)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-200, CWE-400, CWE-915, CWE-79

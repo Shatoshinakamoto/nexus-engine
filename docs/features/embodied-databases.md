@@ -110,6 +110,27 @@ The runtime offers the same tools over HTTP for the desktop and local agents, of
 `<models>/.nexus-embodb/` under fixed names; the code graph is not exposed, so the runtime never edits project files.
 Skill runs stay in memory between calls.
 
+**NXDB backend (NXDB-58.13).** `"backend": "nxdb"` in `embodb.json` serves the same routes, tool names and answers
+from an NXDB body (the owner's own format, nexus-database repository: one hash-chained journal + checkpoints for every
+faculty, measured faster than these SQLite files on every write and plan path). The runtime does not link the NXDB
+crate: it keeps one `nxdb mcp --body <models>/.nexus-embodb/body` helper per runtime and talks MCP lines to it. The
+helper is found only at `NEXUS_NXDB_BIN` (absolute) or next to the runtime, starts with an empty environment, and runs
+in the NXDB-52 store-writer jail (Landlock: file changes only inside `body/`) when writes are on, else in the
+read-only jail; without Landlock the backend refuses (`jail_unavailable`). Its answers are capped, parsed and its
+error codes allow-listed. Code: `crates/nexus-runtime/src/embodb_nxdb.rs`; test `tests/embodb_http_nxdb.rs` (needs
+`NXDB_BIN`).
+
+**Swarm sharing on the NXDB backend (NXDB-58.15).** Swarm sharing (EMB-15) works with `backend: "nxdb"` under the
+same rules. The pack is built by a one-shot `nxdb body pack export <body> --key-dir <data dir> --app ... --out -` in
+the read-only jail; it signs with the same key files as the embodb backend (made first by the runtime), so a node
+keeps one publisher identity. App names starting with `-` are never passed (CWE-88). A received pack is verified
+here first with the embodb checks (signatures, trusted key, digests, v2 content), so faults are classed the same way.
+It is then written to `<data dir>/nxdb-inbox/<sha256>.pack` (0700 folder, 0600 file) and handed to the body's writer
+helper, started with `--pack-inbox`, through the JSON-RPC method `nxdb/pack_import`. That method is not a tool:
+models cannot call it. The helper verifies the pack again and imports it as peer data, and the file is deleted
+afterwards. While writes are off, an import starts a writer helper for that call. Mixed swarms work both ways
+(embodb to NXDB and NXDB to embodb). Lab: `tests/embodb_swarm_lab_nxdb.rs` (needs `NXDB_BIN`); run [`2026-12-19_200302Z_embodb-nxdb58-15_5648593`](../../HistoryTest/runs/2026-12-19_200302Z_embodb-nxdb58-15_5648593/RUN.md) 5/5 with the EMB-15 and NXDB-58.13 regressions.
+
 In the desktop app, **Tools > Toolkits > Embodied memory** (EMB-13b) switches the feature and agent writes (each
 switch asks for confirmation and is audited), and shows a summary, the task checklist, what agents may do alone
 (competence advice) and the tools they see. The window never runs a tool.

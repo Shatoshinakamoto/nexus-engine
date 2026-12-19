@@ -1,0 +1,11 @@
+id: 2026-12-19_173702Z_nxdb58-9-board_fa16ac9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.7
+commit: fa16ac91d071706bf802faeb981ac3ee6b55a2ed
+machine: cloud

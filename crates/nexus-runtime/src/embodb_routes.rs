@@ -13,6 +13,9 @@
 //! - `GET  /v1/nexus/embodb/tools`: the MCP tool list the runtime offers now
 //! - `POST /v1/nexus/embodb/tool` `{name, arguments}`: runs one tool (same validation as the MCP server)
 //!
+//! Backends (NXDB-58.13, `backend` in `embodb.json`): `embodb` (default, the SQLite files of `nexus-embodb`) or
+//! `nxdb` (one NXDB body folder served by the jailed `nxdb mcp` helper, embodb_nxdb.rs; same tool names and answers).
+//!
 //! Inputs: JSON from the owner's desktop app, CLI or agents (management token). Arguments may come from a model
 //! (untrusted); `nexus_embodb::mcp::Server::call` validates them against the tool schema and refuses unknown
 //! arguments. The code graph is not served here (its root is chosen on the command line, `nexus-embodb mcp
@@ -68,6 +71,21 @@ pub struct EmbodbConfig {
     /// EMB-15: publisher keys (Ed25519, 64 hex) whose packs may be imported.
     #[serde(default)]
     pub trusted_pack_keys: Vec<String>,
+    /// NXDB-58.13: which store answers the routes: `embodb` (default) or `nxdb` (an NXDB body through the
+    /// `nxdb` helper). Swarm sharing (EMB-15) works with both: for `nxdb` the pack comes from the body (NXDB-58.15).
+    #[serde(default)]
+    pub backend: Backend,
+}
+
+/// NXDB-58.13: the store behind the embodied routes.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Backend {
+    /// nexus-embodb SQLite files (the default; unchanged behaviour).
+    #[default]
+    Embodb,
+    /// An NXDB body (nexus-database) served by the jailed `nxdb mcp` helper.
+    Nxdb,
 }
 
 /// Most apps shared and most trusted publisher keys (CWE-400).
@@ -108,6 +126,7 @@ pub struct ConfigPatch {
     pub share_apps: Option<Vec<String>>,
     pub swarm_import: Option<bool>,
     pub trusted_pack_keys: Option<Vec<String>>,
+    pub backend: Option<Backend>,
 }
 
 /// The open faculties, kept between requests so skill runs and trail sessions survive (keyed by folder and
@@ -271,7 +290,51 @@ fn status_of(code: &str) -> StatusCode {
 }
 
 fn err(e: EmbError) -> Response {
-    (status_of(e.0), Json(json!({"error": e.0}))).into_response()
+    err_code(e.0)
+}
+
+/// An error answer with a code (fixed codes, or an NXDB helper code that passed `embodb_nxdb::checked_code`).
+fn err_code(code: &str) -> Response {
+    let status = match code {
+        // NXDB-58.13: the helper is missing or cannot be jailed (503), or misbehaved (502).
+        "nxdb_unavailable" | "jail_unavailable" => StatusCode::SERVICE_UNAVAILABLE,
+        "nxdb_timeout" | "nxdb_failed" | "bad_answer" => StatusCode::BAD_GATEWAY,
+        _ => status_of(code),
+    };
+    (status, Json(json!({"error": code}))).into_response()
+}
+
+/// Errors of the routes: an embodb code or an NXDB helper code.
+enum RouteError {
+    Emb(EmbError),
+    Nxdb(String),
+}
+
+impl From<EmbError> for RouteError {
+    fn from(e: EmbError) -> Self {
+        RouteError::Emb(e)
+    }
+}
+
+impl From<String> for RouteError {
+    fn from(e: String) -> Self {
+        RouteError::Nxdb(e)
+    }
+}
+
+fn route_err(e: RouteError) -> Response {
+    match e {
+        RouteError::Emb(e) => err(e),
+        RouteError::Nxdb(c) => err_code(&c),
+    }
+}
+
+async fn blocking_route<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, RouteError> + Send + 'static,
+) -> Result<T, RouteError> {
+    tokio::task::spawn_blocking(f)
+        .await
+        .map_err(|_| RouteError::Emb(EmbError("internal")))?
 }
 
 async fn blocking<T: Send + 'static>(
@@ -313,6 +376,9 @@ pub async fn handle_config_post(
         if let Some(v) = patch.trusted_pack_keys {
             cfg.trusted_pack_keys = v.into_iter().map(|k| k.to_ascii_lowercase()).collect();
         }
+        if let Some(v) = patch.backend {
+            cfg.backend = v;
+        }
         // SECURITY: validate before writing (CWE-20).
         cfg.validate()?;
         save_config(&md, &cfg)?;
@@ -321,11 +387,16 @@ pub async fn handle_config_post(
     .await
     {
         Ok(cfg) => {
+            if !cfg.enabled || cfg.backend != Backend::Nxdb {
+                // NXDB-58.13: end the helper (it holds the body's writer lock) when the backend is off.
+                crate::embodb_nxdb::stop();
+            }
             // NIST AU-2: switching the feature, write access or sharing is a security-relevant change (counts
             // only; app names and keys stay out of the log).
             eprintln!(
-                "[nexus-runtime] embodb config changed: enabled={} allow_write={} share_apps={} swarm_import={} trusted_keys={}",
+                "[nexus-runtime] embodb config changed: enabled={} backend={:?} allow_write={} share_apps={} swarm_import={} trusted_keys={}",
                 cfg.enabled,
+                cfg.backend,
                 cfg.allow_write,
                 cfg.share_apps.len(),
                 cfg.swarm_import,
@@ -340,9 +411,26 @@ pub async fn handle_config_post(
 /// `GET /v1/nexus/embodb/status`: which faculty files exist and, when on, their counts and the checklist.
 pub async fn handle_status(State(state): State<Arc<RuntimeAppState>>) -> Response {
     let md = state.models_dir.clone();
-    let r = blocking(move || -> Result<Value, EmbError> {
+    let r = blocking_route(move || -> Result<Value, RouteError> {
         let cfg = load_config(&md)?;
         let dir = embodb_dir(&md);
+        if cfg.backend == Backend::Nxdb {
+            // NXDB-58.13: one body folder; nothing is created while off.
+            let body = crate::embodb_nxdb::body_dir(&dir);
+            let mut out = json!({"enabled": cfg.enabled, "allow_write": cfg.allow_write, "backend": "nxdb",
+                                 "files": {"body": crate::embodb_nxdb::body_exists(&body)}});
+            if cfg.enabled {
+                let empty = serde_json::Map::new();
+                let c = |n: &str| crate::embodb_nxdb::call(&dir, cfg.allow_write, n, &empty);
+                out["detail"] = json!({
+                    "atlas": c("atlas_stats")?,
+                    "tasks": c("task_status")?,
+                    "skills": c("skill_list")?["skills"].as_array().map_or(0, |a| a.len()),
+                    "competence": c("competence_report")?,
+                });
+            }
+            return Ok(out);
+        }
         let files: Value = FILES.iter().map(|(k, f)| (k.to_string(), json!(dir.join(f).is_file()))).collect::<serde_json::Map<_, _>>().into();
         let mut out = json!({"enabled": cfg.enabled, "allow_write": cfg.allow_write, "files": files});
         if cfg.enabled {
@@ -362,21 +450,30 @@ pub async fn handle_status(State(state): State<Arc<RuntimeAppState>>) -> Respons
     .await;
     match r {
         Ok(v) => Json(v).into_response(),
-        Err(e) => err(e),
+        Err(e) => route_err(e),
     }
 }
 
 /// `GET /v1/nexus/embodb/tools`: the tools offered now (empty list while off).
 pub async fn handle_tools(State(state): State<Arc<RuntimeAppState>>) -> Response {
     let md = state.models_dir.clone();
-    let r = blocking(move || match with_server(&md, |s| Ok(s.tools())) {
-        Err(EmbError("embodb_disabled")) => Ok(json!([])),
-        other => other,
+    let r = blocking_route(move || -> Result<Value, RouteError> {
+        let cfg = load_config(&md)?;
+        if cfg.enabled && cfg.backend == Backend::Nxdb {
+            return Ok(crate::embodb_nxdb::tools(
+                &embodb_dir(&md),
+                cfg.allow_write,
+            )?);
+        }
+        match with_server(&md, |s| Ok(s.tools())) {
+            Err(EmbError("embodb_disabled")) => Ok(json!([])),
+            other => Ok(other?),
+        }
     })
     .await;
     match r {
         Ok(v) => Json(json!({"tools": v})).into_response(),
-        Err(e) => err(e),
+        Err(e) => route_err(e),
     }
 }
 
@@ -398,8 +495,21 @@ pub async fn handle_tool(
         return err(EmbError("unknown_tool"));
     }
     let md = state.models_dir.clone();
-    match blocking(move || with_server(&md, |s| s.call(&call.name, &call.arguments))).await {
+    let r = blocking_route(move || -> Result<Value, RouteError> {
+        let cfg = load_config(&md)?;
+        if cfg.enabled && cfg.backend == Backend::Nxdb {
+            return Ok(crate::embodb_nxdb::call(
+                &embodb_dir(&md),
+                cfg.allow_write,
+                &call.name,
+                &call.arguments,
+            )?);
+        }
+        Ok(with_server(&md, |s| s.call(&call.name, &call.arguments))?)
+    })
+    .await;
+    match r {
         Ok(v) => Json(json!({"result": v})).into_response(),
-        Err(e) => err(e),
+        Err(e) => route_err(e),
     }
 }
