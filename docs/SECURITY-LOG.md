@@ -1,3 +1,14 @@
+## 2026-12-19 — NXDB sweep source through the jailed helper (NXDB-46)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-214, CWE-400, CWE-59
+- **Severity:** n/a (new route source); KEV no
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs`, `server.rs` (`SweepSourceSpec::Nxdb`)
+- **What changed:** a sweep can run over a registered NXDB store. The request names a store, never a path; deny by default (master switch off = 409
+  `nxdb_disabled`); the helper runs in the same read-only jail, empty environment, question on stdin only (cut to the sweep's 4096 bytes), output
+  capped at 3x the sweep text cap and timed out at 20 s; its JSON is parsed strictly, ids must be 1..=100 printable bytes, texts stay data (the sweep prompt
+  marks them, the server gates every slice).
+- **Why it is secure now:** least privilege and confinement (NIST AC-3, SC-39), input validation at the boundary (ASVS V5, CWE-20).
+- **Verification:** `cargo test -p nexus-runtime --lib nxdb_routes` 13 passed, `--lib sweep` 51 passed; nxdb-side `sweep_export` test.
 ## 2026-12-19 — Desktop NXDB store changes limited to allow-listed operations (NXDB-52)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-200, CWE-400, CWE-915, CWE-79

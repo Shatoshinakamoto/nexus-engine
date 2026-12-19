@@ -19226,6 +19226,9 @@ enum SweepSourceSpec {
         #[serde(default)]
         max_chars: Option<usize>,
     },
+    /// NXDB-46: a registered NXDB store (`nxdb.json`, master switch on): its documents in router order, best
+    /// partition first, read by the jailed `nxdb` helper.
+    Nxdb { store: String },
 }
 
 /// Body of `POST /v1/nexus/sweep/run` and `POST /v1/nexus/sweep/stream`.
@@ -19353,6 +19356,14 @@ async fn prepare_sweep(state: &RuntimeAppState, req: SweepRunRequest) -> std::re
             .map_err(|e| RuntimeError::InvalidInput(format!("folder task failed: {e}")))??;
             folder_report = Some(rep);
             s
+        }
+        (None, None, Some(SweepSourceSpec::Nxdb { store })) => {
+            let models_dir = state.models_dir.clone();
+            let question = req.question.clone();
+            tokio::task::spawn_blocking(move || crate::nxdb_routes::sweep_slices_for_store(&models_dir, &store, &question))
+                .await
+                .map_err(|_| ApiError(RuntimeError::InvalidInput("nxdb: internal".into())))?
+                .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("nxdb: {}", e.0))))?
         }
         _ => {
             return Err(ApiError(RuntimeError::InvalidInput(

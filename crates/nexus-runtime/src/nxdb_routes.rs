@@ -489,6 +489,55 @@ fn run_child(
     Ok((status, out))
 }
 
+
+/// Runs `helper <args>` with `body` on stdin in the read-only jail and returns at most `max_out` bytes of stdout.
+///
+/// # Errors
+/// `nxdb_unavailable`, `nxdb_timeout`, `nxdb_failed`, `answer_too_large`.
+///
+/// # Security
+/// Shared by compose and sweep: fixed argv from the caller, empty environment, untrusted text on stdin only, capped
+/// and timed, sandboxed on Linux x86_64 (NIST SC-39, CWE-78, CWE-214, CWE-400).
+fn run_helper_jailed(
+    helper: &Path,
+    args: &[std::ffi::OsString],
+    body: Vec<u8>,
+    max_out: usize,
+    timeout: Duration,
+) -> Result<Vec<u8>, NxdbError> {
+    let mut cmd = std::process::Command::new(helper);
+    // SECURITY: fixed argv (the store path from the owner's config; the prompt never), empty environment, stderr
+    // discarded (CWE-78, CWE-214, CWE-209).
+    cmd.args(args)
+        .env_clear()
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null());
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        use std::os::unix::process::CommandExt;
+        // SECURITY: read-only jail (NIST SC-39): CPU-parser rlimits (no file growth, 64 files, 2 GiB), network and
+        // file-changing calls denied, and `open` / `openat` refused with any write, create or truncate flag, by a
+        // filter installed before exec (it keeps execve and reading opens).
+        let plan =
+            crate::isolation::pre_exec_plan_read_only(crate::isolation::IsolationTarget::CpuParser);
+        // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.
+        unsafe {
+            cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
+        }
+    }
+    // SECURITY-WARNING: other platforms run the helper without an OS sandbox (accepted risk, see the file header);
+    // TODO(security): Windows Job Object / AppContainer launch (the NTI-70 path of the document converter).
+    let (status, out) = run_child(cmd, body, max_out, timeout)?;
+    if !status.success() {
+        return Err(NxdbError("nxdb_failed"));
+    }
+    if out.len() > max_out {
+        return Err(NxdbError("answer_too_large"));
+    }
+    Ok(out)
+}
+
 /// Runs `helper compose <store> - --chat --budget <budget>` with `question` on stdin and returns its checked answer.
 ///
 /// # Errors
@@ -511,42 +560,15 @@ pub fn compose_via_helper(
         cut -= 1;
     }
     let body = question.as_bytes()[..cut].to_vec();
-    let mut cmd = std::process::Command::new(helper);
-    // SECURITY: fixed argv (the store path from the owner's config; the prompt never), empty environment, stderr
-    // discarded (CWE-78, CWE-214, CWE-209).
-    cmd.arg("compose")
-        .arg(store)
-        .arg("-")
-        .arg("--chat")
-        .arg("--budget")
-        .arg(
-            budget
-                .clamp(*BUDGET_RANGE.start(), *BUDGET_RANGE.end())
-                .to_string(),
-        )
-        .env_clear()
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null());
-    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-    {
-        use std::os::unix::process::CommandExt;
-        // SECURITY: read-only jail (NIST SC-39): CPU-parser rlimits (no file growth, 64 files, 2 GiB), network and
-        // file-changing calls denied, and `open` / `openat` refused with any write, create or truncate flag, by a
-        // filter installed before exec (it keeps execve and reading opens).
-        let plan =
-            crate::isolation::pre_exec_plan_read_only(crate::isolation::IsolationTarget::CpuParser);
-        // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.
-        unsafe {
-            cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
-        }
-    }
-    // SECURITY-WARNING: other platforms run the helper without an OS sandbox (accepted risk, see the file header);
-    // TODO(security): Windows Job Object / AppContainer launch (the NTI-70 path of the document converter).
-    let (status, out) = run_child(cmd, body, MAX_ANSWER_BYTES, timeout)?;
-    if !status.success() {
-        return Err(NxdbError("nxdb_failed"));
-    }
+    let args: Vec<std::ffi::OsString> = vec![
+        "compose".into(),
+        store.as_os_str().to_owned(),
+        "-".into(),
+        "--chat".into(),
+        "--budget".into(),
+        budget.clamp(*BUDGET_RANGE.start(), *BUDGET_RANGE.end()).to_string().into(),
+    ];
+    let out = run_helper_jailed(helper, &args, body, MAX_ANSWER_BYTES, timeout)?;
     parse_answer(&out)
 }
 
@@ -768,6 +790,101 @@ pub async fn handle_op(
             (StatusCode::BAD_REQUEST, Json(json!({"error": code}))).into_response()
         }
     }
+
+/// NXDB-46 runtime hook: runs `helper sweep-slices <store> - --max-docs N --max-bytes N` and returns the store's
+/// documents as sweep slices, best partition first. Long documents are cut into slices of at most 1500 characters.
+///
+/// # Errors
+/// The helper errors of `run_helper_jailed`, `bad_answer` for JSON that is not `{"slices": [{"id", "text"}]}` or
+/// has unprintable or oversized ids, `not_found` when the store has no text.
+///
+/// # Security
+/// The question is cut to the sweep's own 4096-byte cap and reaches the helper only on stdin. The answer is
+/// untrusted: its size is capped before parsing, ids are checked (printable, bounded) and the texts stay data (the
+/// sweep prompt marks them as such and the server gates every slice, OWASP LLM01; CWE-20, CWE-400).
+pub fn sweep_slices_via_helper(
+    helper: &Path,
+    store: &Path,
+    question: &str,
+    timeout: Duration,
+) -> Result<Vec<crate::sweep_exec::SweepSlice>, NxdbError> {
+    use crate::sweep_exec::{chunk_text, SweepSlice, MAX_QUESTION_BYTES as Q, MAX_SLICES, MAX_TOTAL_BYTES};
+    let mut cut = question.len().min(Q);
+    while !question.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    let args: Vec<std::ffi::OsString> = vec![
+        "sweep-slices".into(),
+        store.as_os_str().to_owned(),
+        "-".into(),
+        "--max-docs".into(),
+        MAX_SLICES.to_string().into(),
+        "--max-bytes".into(),
+        (MAX_TOTAL_BYTES / 2).to_string().into(),
+    ];
+    // JSON escapes can double the text, so allow three times the text cap for text, ids and framing.
+    let out = run_helper_jailed(helper, &args, question.as_bytes()[..cut].to_vec(), MAX_TOTAL_BYTES * 3, timeout)?;
+    #[derive(Deserialize)]
+    struct Raw {
+        id: String,
+        text: String,
+    }
+    #[derive(Deserialize)]
+    struct Out {
+        slices: Vec<Raw>,
+    }
+    let o: Out = serde_json::from_slice(&out).map_err(|_| NxdbError("bad_answer"))?;
+    let mut slices: Vec<SweepSlice> = Vec::new();
+    let mut total = 0usize;
+    for r in o.slices {
+        let id_ok = (1..=100).contains(&r.id.len()) && r.id.bytes().all(|b| (0x21..0x7f).contains(&b));
+        if !id_ok {
+            return Err(NxdbError("bad_answer"));
+        }
+        if r.text.trim().is_empty() {
+            continue;
+        }
+        total = total.saturating_add(r.text.len());
+        if total > MAX_TOTAL_BYTES {
+            break;
+        }
+        if r.text.len() <= 1500 {
+            slices.push(SweepSlice { id: r.id, text: r.text });
+        } else {
+            slices.extend(chunk_text(&r.id, &r.text, 1500).map_err(|_| NxdbError("bad_answer"))?);
+        }
+        if slices.len() >= MAX_SLICES {
+            slices.truncate(MAX_SLICES);
+            break;
+        }
+    }
+    if slices.is_empty() {
+        return Err(NxdbError("not_found"));
+    }
+    Ok(slices)
+}
+
+/// NXDB-46: the slices of a registered store for a sweep over it (`source: {"nxdb": {"store": "<name>"}}`).
+///
+/// # Errors
+/// `nxdb_disabled` (the master switch is off), `bad_name`, `not_found`, `store_missing`, `nxdb_unavailable` (no
+/// helper binary), and the errors of [`sweep_slices_via_helper`].
+///
+/// # Security
+/// Deny by default like the chat hook: only stores the owner registered in `nxdb.json` are reachable, the request
+/// names a store, never a path (CWE-22, CWE-59).
+pub fn sweep_slices_for_store(
+    models_dir: &Path,
+    store: &str,
+    question: &str,
+) -> Result<Vec<crate::sweep_exec::SweepSlice>, NxdbError> {
+    let cfg = load_config(models_dir)?;
+    if !cfg.enabled {
+        return Err(NxdbError("nxdb_disabled"));
+    }
+    let dir = store_dir(&cfg, store)?;
+    let helper = locate_helper_from_env().ok_or(NxdbError("nxdb_unavailable"))?;
+    sweep_slices_via_helper(&helper, &dir, question, HELPER_TIMEOUT)
 }
 
 /// A chat turn's NXDB context: the block to add and the report for the response's `nexus_nxdb`.
@@ -1816,6 +1933,48 @@ mod tests {
             NxdbError("nxdb_timeout")
         );
         assert!(t.elapsed() < Duration::from_secs(10));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// NXDB-46: sweep slices from the helper: order kept, long documents chunked, hostile answers refused.
+    #[test]
+    fn sweep_slices_from_the_helper() {
+        let d = dir("sweepslices");
+        let s = fake_store(&d);
+        let ok = r#"{"slices":[{"id":"A/B/c/s000#2","text":"river delta text"},{"id":"A/B/c/s001#3","text":"second"}],"partitions_read":2,"truncated":false,"unreadable":[]}"#;
+        let h = script(&d, &format!("[ \"$(/bin/cat)\" = 'where is the river' ] || exit 5\nprintf '%s' '{ok}'"));
+        let v = sweep_slices_via_helper(&h, &s, "where is the river", Duration::from_secs(10)).unwrap();
+        assert_eq!(v.len(), 2);
+        assert_eq!(v[0].id, "A/B/c/s000#2");
+        assert_eq!(v[0].text, "river delta text");
+        // A 4,000-character document becomes several slices with `#n` ids.
+        let long = format!(r#"{{"slices":[{{"id":"P#1","text":"{}"}}]}}"#, "word. ".repeat(700));
+        let h = script(&d, &format!("printf '%s' '{long}'"));
+        let v = sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap();
+        assert!(v.len() >= 3 && v.iter().all(|x| x.text.chars().count() <= 1500), "{}", v.len());
+        // Unprintable or oversized ids, bad JSON and an empty store are refused with fixed codes.
+        let h = script(&d, r#"printf '%s' '{"slices":[{"id":"a b","text":"x"}]}'"#);
+        assert_eq!(sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(), NxdbError("bad_answer"));
+        let h = script(&d, "printf 'nope'");
+        assert_eq!(sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(), NxdbError("bad_answer"));
+        let h = script(&d, r#"printf '%s' '{"slices":[]}'"#);
+        assert_eq!(sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(), NxdbError("not_found"));
+        // A question over the sweep's 4096-byte cap is cut before it is sent.
+        let h = script(&d, &format!("[ ${{#q}} -eq 4096 ] || [ \"$(/bin/cat | /usr/bin/wc -c)\" -eq 4096 ] || exit 5\nprintf '%s' '{ok}'"));
+        sweep_slices_via_helper(&h, &s, &"é".repeat(40_000), Duration::from_secs(10)).unwrap();
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// NXDB-46: the route's source is deny by default (master switch off) and needs a registered store.
+    #[test]
+    fn sweep_source_needs_the_master_switch() {
+        let d = dir("sweepoff");
+        let s = fake_store(&d);
+        assert_eq!(sweep_slices_for_store(&d, "notes", "q").unwrap_err(), NxdbError("nxdb_disabled"));
+        let mut cfg = cfg_with(&s, None);
+        cfg.enabled = true;
+        save_config(&d, &cfg).unwrap();
+        assert_eq!(sweep_slices_for_store(&d, "nope", "q").unwrap_err(), NxdbError("not_found"));
         let _ = std::fs::remove_dir_all(&d);
     }
 

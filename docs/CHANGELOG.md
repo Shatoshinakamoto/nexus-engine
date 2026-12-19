@@ -1,3 +1,13 @@
+## 2026-12-19 - NXDB sweep source and NXDB-written `.nxm` check (NXDB-46 / NXDB-44 engine side)
+### Added
+- `POST /v1/nexus/sweep/run` and `/sweep/stream` accept `source: {"nxdb": {"store": "<name>"}}` (`SweepSourceSpec::Nxdb`): a store registered in
+  `nxdb.json` (master switch on) is swept in router order, best partition first. Slices come from the jailed `nxdb sweep-slices` helper
+  (`nxdb_routes::sweep_slices_via_helper` / `sweep_slices_for_store`); long documents are cut to 1500 characters. Tests in `nxdb_routes.rs`.
+- `crates/nexus-ollama/tests/nxdb_written_nxm.rs`: with `NXDB_NXM_FIXTURE=<file>` the engine's `open_composite`, `verify_composite` (all blobs) and the
+  detector (`sniff_reader`, must not be a polyglot) check a `.nxm` written by `nxdb nxm pack`. Checked 2026-12-19: valid, identity root equal to the
+  one `nxdb` printed, format `nxm-v2`, `polyglot=false`.
+### Changed
+- `nxdb_routes.rs`: the jailed helper launch is one function (`run_helper_jailed`) shared by compose and sweep; behaviour of compose unchanged.
 ## 2026-12-19 - NXDB-52: change an NXDB store from the desktop card
 
 ### Added
