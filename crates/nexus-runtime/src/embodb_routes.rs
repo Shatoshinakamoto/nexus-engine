@@ -72,7 +72,7 @@ pub struct EmbodbConfig {
     #[serde(default)]
     pub trusted_pack_keys: Vec<String>,
     /// NXDB-58.13: which store answers the routes: `embodb` (default) or `nxdb` (an NXDB body through the
-    /// `nxdb` helper). Swarm sharing (EMB-15) reads the embodb files only, so it publishes nothing for `nxdb`.
+    /// `nxdb` helper). Swarm sharing (EMB-15) works with both: for `nxdb` the pack comes from the body (NXDB-58.15).
     #[serde(default)]
     pub backend: Backend,
 }

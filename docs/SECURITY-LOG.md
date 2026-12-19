@@ -1,3 +1,20 @@
+## 2026-12-19 — Swarm sharing on the NXDB backend keeps EMB-15's controls (NXDB-58.15)
+- **Type:** hardening (feature extended with its controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-88, CWE-345, CWE-347, CWE-400, CWE-732; OWASP LLM06
+- **Severity:** none (no vulnerability fixed; the share stays off unless `share_skills`, consent and `share_apps` are set)
+- **Affected:** `crates/nexus-runtime/src/{embodb_share.rs,embodb_nxdb.rs,embodb_routes.rs}`
+- **What changed:** with `backend: "nxdb"`, the pack is exported by `nxdb body pack export --out -` in the read-only
+  jail (fixed argv, empty environment, stdout capped at the swarm's 64 MiB pack cap, 60 s limit); app names starting
+  with `-` are refused so a name cannot act as a flag. Received packs are verified first with nexus-embodb's checks
+  (signatures, person's trusted keys, digests, v2 content), written owner-only to `<data dir>/nxdb-inbox/<sha256>.pack`
+  (create_new, no-follow, 0600 in a 0700 folder, a link folder refused), and imported by the writer helper through a
+  JSON-RPC method that is not a tool (models cannot reach it); the helper verifies again. The file is deleted
+  whatever the outcome. The inbox is a read-only root of the writer jail.
+- **Why it is secure now:** deny by default (NIST AC-3), least privilege and process isolation (NIST AC-6, SC-39),
+  integrity before use, twice (NIST SI-7), no file name from the wire (CWE-22), bounded work (CWE-400).
+- **Verification:** `NXDB_BIN=<abs nxdb> cargo test -p nexus-runtime --test embodb_swarm_lab_nxdb --test embodb_swarm_lab
+  --test embodb_http_nxdb` (HistoryTest run linked in docs/features/embodied-databases.md).
+
 ## 2026-12-19 — Embodied routes on the NXDB body run in a jailed helper (NXDB-58.13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-209, CWE-400, CWE-732, OWASP LLM06

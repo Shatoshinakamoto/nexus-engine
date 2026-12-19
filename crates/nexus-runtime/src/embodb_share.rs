@@ -21,6 +21,10 @@
 //     publisher is ignored, not a fault.
 //   - Outbound: the pack JSON passes the wire-side secret check (`mesh_egress`, EmbodiedPack, refuse).
 //   - Bounded: one published pack; at most MAX_IMPORTS_PER_TICK imports per tick (CWE-400). Fixed log codes only.
+//   - NXDB-58.15 (nexus-database plan row): with `embodb.json` `backend: "nxdb"` the same rules hold for an NXDB
+//     body. The pack is built by a one-shot `nxdb body pack export` in the read-only jail (same keys in the embodb
+//     folder, same wire format) and a received pack is verified here first, then handed to the body's writer
+//     helper through its inbox (`embodb_nxdb::pack_import`), which verifies it again before writing.
 // Dependencies: nexus_embodb (packs), nexus_swarm (topic transport), crate::mesh_egress, crate::embodb_routes.
 // =============================================================================
 
@@ -35,7 +39,7 @@ use nexus_swarm::manager::SwarmManager;
 use nexus_swarm::topic::ReceivedBlob;
 use sha2::{Digest, Sha256};
 
-use crate::embodb_routes::{embodb_dir, load_config, EmbodbConfig};
+use crate::embodb_routes::{embodb_dir, load_config, Backend, EmbodbConfig};
 use crate::server::RuntimeAppState;
 
 /// Most received packs handled per tick.
@@ -101,6 +105,16 @@ fn is_empty(p: &Pack) -> bool {
     count("atlas", "states") == 0 && count("skills", "skills") == 0
 }
 
+/// NXDB-58.15: this node's pack of `cfg.share_apps` from its NXDB body: the keys are made (or loaded) here with
+/// `nexus_embodb::pack` (same files, same identity as the embodb backend), then a jailed `nxdb body pack export`
+/// signs a hybrid pack, which is parsed strictly as a [`Pack`] (untrusted child output, CWE-20).
+fn nxdb_pack(dir: &Path, cfg: &EmbodbConfig) -> Option<Pack> {
+    pack::load_or_create_key(dir).ok()?;
+    pack::load_or_create_pq_key(dir).ok()?;
+    let bytes = crate::embodb_nxdb::pack_export(dir, &cfg.share_apps).ok()?;
+    serde_json::from_slice::<Pack>(&bytes).ok()
+}
+
 impl ShareState {
     /// Packs this node publishes now (0 or 1).
     pub fn published(&self) -> usize {
@@ -114,27 +128,40 @@ impl ShareState {
             self.withdraw_published(m);
             return 0;
         }
-        let (atlas, skills) = open_existing(dir);
-        if atlas.is_none() && skills.is_none() {
-            self.withdraw_published(m);
-            return 0;
-        }
-        let Ok(key) = pack::load_or_create_key(dir) else {
-            return 0;
-        };
-        // NTI-106: shared packs are hybrid-signed (Ed25519 + ML-DSA-65, envelope v2).
-        let Ok(pq) = pack::load_or_create_pq_key(dir) else {
-            return 0;
-        };
-        let Ok(p) = pack::export(
-            atlas.as_ref(),
-            skills.as_ref(),
-            &cfg.share_apps,
-            false,
-            &key,
-            Some(&pq),
-        ) else {
-            return 0;
+        let p = match cfg.backend {
+            Backend::Embodb => {
+                let (atlas, skills) = open_existing(dir);
+                if atlas.is_none() && skills.is_none() {
+                    self.withdraw_published(m);
+                    return 0;
+                }
+                let Ok(key) = pack::load_or_create_key(dir) else {
+                    return 0;
+                };
+                // NTI-106: shared packs are hybrid-signed (Ed25519 + ML-DSA-65, envelope v2).
+                let Ok(pq) = pack::load_or_create_pq_key(dir) else {
+                    return 0;
+                };
+                let Ok(p) = pack::export(
+                    atlas.as_ref(),
+                    skills.as_ref(),
+                    &cfg.share_apps,
+                    false,
+                    &key,
+                    Some(&pq),
+                ) else {
+                    return 0;
+                };
+                p
+            }
+            Backend::Nxdb => match nxdb_pack(dir, cfg) {
+                Some(p) => p,
+                None => {
+                    // No body yet, or the export failed: nothing is published from stale data.
+                    self.withdraw_published(m);
+                    return 0;
+                }
+            },
         };
         if is_empty(&p) {
             self.withdraw_published(m);
@@ -208,8 +235,8 @@ impl ShareState {
     }
 }
 
-/// Handles one received pack: strict parse, then verify + import into `dir` (atlas.db, skills.db) when
-/// `swarm_import` is on.
+/// Handles one received pack: strict parse, then verify + import into `dir` (atlas.db, skills.db; or the NXDB body
+/// for `backend: "nxdb"`) when `swarm_import` is on.
 ///
 /// Security: see the file header. Never panics on hostile bytes.
 pub fn receive(dir: &Path, cfg: &EmbodbConfig, blob: &ReceivedBlob) -> Received {
@@ -224,6 +251,9 @@ pub fn receive(dir: &Path, cfg: &EmbodbConfig, blob: &ReceivedBlob) -> Received 
     };
     if p.public_key.eq_ignore_ascii_case(&own) {
         return Received::Ignored("own_pack");
+    }
+    if cfg.backend == Backend::Nxdb {
+        return receive_nxdb(dir, cfg, &p, &blob.bytes);
     }
     let (Ok(atlas), Ok(skills)) = (
         Atlas::open(dir.join("atlas.db")),
@@ -256,6 +286,50 @@ pub fn receive(dir: &Path, cfg: &EmbodbConfig, blob: &ReceivedBlob) -> Received 
     }
 }
 
+/// NXDB-58.15: a received pack for an NXDB body. Verified here first with nexus-embodb's checks (signatures, the
+/// person's trusted keys, segment digests, Merkle root, v2 content) so a fault is classed the same way as for the
+/// embodb backend; then the NXDB writer verifies it again and imports it (peer counts capped, never re-shared).
+fn receive_nxdb(dir: &Path, cfg: &EmbodbConfig, p: &Pack, bytes: &[u8]) -> Received {
+    let policy = nexus_pq_sign::hybrid::Policy::from_env();
+    let head = match pack::verify_head_with(p, &cfg.trusted_pack_keys, None, policy) {
+        Ok(h) => h,
+        Err(e) if e.0 == "untrusted_publisher" => return Received::Ignored("untrusted_publisher"),
+        Err(e) if e.0 == "pq_required" => return Received::Ignored("refused_by_local_policy"),
+        Err(_) => return Received::Bad("bad_pack"),
+    };
+    // Every segment text present must match the signed head (no partial trust).
+    if p.segments
+        .iter()
+        .any(|(n, t)| pack::verify_segment(&head, n, t).is_err())
+        || nexus_embodb::pack_v2::check_segments(p).is_err()
+    {
+        return Received::Bad("bad_pack");
+    }
+    match crate::embodb_nxdb::pack_import(dir, bytes, &cfg.trusted_pack_keys, policy.require_pq) {
+        Ok(rep) => {
+            let n = |k: &str| {
+                rep.pointer(k)
+                    .and_then(serde_json::Value::as_u64)
+                    .unwrap_or(0) as usize
+            };
+            Received::Imported {
+                states: n("/atlas/states_added"),
+                edges: n("/atlas/edges_added"),
+                skills: rep
+                    .get("skills_added")
+                    .and_then(serde_json::Value::as_array)
+                    .map_or(0, Vec::len),
+            }
+        }
+        Err(code) => match code.as_str() {
+            "untrusted_publisher" => Received::Ignored("untrusted_publisher"),
+            // Content refused after a valid signature from a trusted key: provable fault of the publisher's node.
+            "bad_pack" | "too_large" => Received::Bad("bad_pack"),
+            _ => Received::Ignored("refused_by_local_policy"),
+        },
+    }
+}
+
 /// Whether `share_skills` is on in the saved swarm settings (with consent and the swarm on).
 pub fn share_switch_on() -> bool {
     crate::swarm_api::default_settings_path()
@@ -267,9 +341,8 @@ pub fn share_switch_on() -> bool {
 pub fn step(state: &mut ShareState, models_dir: &Path) {
     let dir = embodb_dir(models_dir);
     let cfg = load_config(models_dir).unwrap_or_default();
-    // NXDB-58.13: packs are built from and imported into the embodb files; with the NXDB backend nothing is shared
-    // or imported until NXDB packs exist (row NXDB-58.14), so the owner's NXDB data never leaves through here.
-    if !cfg.enabled || cfg.backend != crate::embodb_routes::Backend::Embodb || !share_switch_on() {
+    // NXDB-58.15: both backends share and import (the NXDB body through `nxdb body pack` and its writer's inbox).
+    if !cfg.enabled || !share_switch_on() {
         if state.published() > 0 || state.rx.is_some() {
             state.withdraw_all(None);
             crate::swarm_node::with_manager(|m| m.withdraw_skill_packs());

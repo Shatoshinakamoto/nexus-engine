@@ -1,3 +1,18 @@
+## 2026-12-19 - NXDB-58.15: swarm sharing on the NXDB backend
+
+### Changed
+- `embodb_share.rs`: with `backend: "nxdb"` the swarm share publishes this node's pack from the NXDB body (one-shot
+  `nxdb body pack export --out -` in the read-only jail, same key files as the embodb backend) and imports trusted
+  peers' packs: checked here with the embodb verifier, then handed to the body's writer helper through
+  `<data dir>/nxdb-inbox` and its non-tool `nxdb/pack_import` method (nexus-database 261e82d). Before, the NXDB backend
+  shared and imported nothing.
+- `embodb_nxdb.rs`: `pack_export`, `pack_import`, `inbox_dir`; the writer helper starts with `--pack-inbox` and gets
+  the inbox as a read root in its jail.
+
+### Added
+- Test `tests/embodb_swarm_lab_nxdb.rs` (needs `NXDB_BIN`): two-node lab over the real swarm transport on NXDB bodies,
+  plus NXDB to embodb and embodb to NXDB imports.
+
 ## 2026-12-19 - NXDB-58.13: embodied routes can run on an NXDB body
 
 ### Added
