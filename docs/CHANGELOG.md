@@ -1,3 +1,7 @@
+## 2026-12-19 - Fix flaky prequant fixture folders
+### Fixed
+- `crates/nexus-ollama/tests/prequant_formats.rs`: each fixture now gets its own temp folder (per-call counter). Two parallel tests built the same `gptq4false` case in one folder, so one test's `config.json` rewrite or cleanup made `hostile_or_unsupported_layouts_are_refused` fail at random (seen in the 2026-12-19 local CI replay; passed 5 of 5 runs after the fix).
+
 ## 2026-12-19 - Local CI replay: tests that failed on main fixed, CI provisions its fixtures
 ### Fixed
 - Adapter "vacuous test" failures in `adapter_generations_http.rs` and `cube_adapters.rs`: since the PRC-21b

@@ -37,8 +37,16 @@ fn f32s(v: &[f32]) -> Vec<u8> {
 }
 
 /// Writes `model.safetensors` and `config.json` into a fresh temp directory and returns it.
+/// Per-call counter so every fixture gets its own folder. Tests run in parallel threads of one
+/// process, and two tests building the same case (`gptq4false`) used to share a folder: one test's
+/// `config.json` rewrite or cleanup broke the other (flaky `hostile_or_unsupported_layouts_are_refused`,
+/// seen in the 2026-12-19 CI replay).
+static FIXTURE_SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 fn write_model(tag: &str, tensors: &[T], config: serde_json::Value) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("nexus-prequant-{tag}-{}", std::process::id()));
+    let seq = FIXTURE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir =
+        std::env::temp_dir().join(format!("nexus-prequant-{tag}-{}-{seq}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut header = serde_json::Map::new();
