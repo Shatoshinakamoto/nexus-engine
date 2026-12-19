@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2240472623414647256f55a5458dc4fae141ff5a80401cb6bd6b2f8fea4a2376",
+   "size": 1823
+  },
+  "command.txt": {
+   "sha256": "155d80585b8be4ccc556fe03f59d3adbdf631bebafe772d8ae2a46313609df95",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "999a3e14c70fc21992f1813d05b134bb9553766cde0816fa589d86097d31d1ea",
+   "size": 361
+  },
+  "logs/output.log": {
+   "sha256": "757b3992e17305adec7451ac4194cb6c0a412b81ff05c42fc4919cbfef84aa52",
+   "size": 8230
+  },
+  "results/summary.txt": {
+   "sha256": "0c8bf72ad4768e655ba02ad226b03b02440b6663d0b11782e265f809a98f58da",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c131f6019f1517d9a0dc9b818ef06a4b57eb8446d9f9c2db8edf3becaa5b3f8c",
+  "run_id": "2026-12-19_180009Z_nxdb58-12-cliche_bd9b634"
+ },
+ "run": {
+  "area": "embodb-nxdb58-13",
+  "branch_or_pr": "claude/project-thread-qfx7ch (PR 504)",
+  "collected_utc": "",
+  "commit": "f455b1e2373404b89337f095462dc1b12376a122",
+  "count_unit": "",
+  "date_utc": "2026-12-19T19:15:29Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_191529Z_embodb-nxdb58-13_f455b1e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-58.13: embodied routes on the NXDB body backend",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,20 @@
+## 2026-12-19 — Embodied routes on the NXDB body run in a jailed helper (NXDB-58.13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-209, CWE-400, CWE-732, OWASP LLM06
+- **Severity:** none (new opt-in backend behind the existing off-by-default switch)
+- **Affected:** `crates/nexus-runtime/src/{embodb_nxdb.rs,embodb_routes.rs,embodb_share.rs,nxdb_routes.rs}`
+- **What changed:** the NXDB backend starts `nxdb` (absolute `NEXUS_NXDB_BIN` or the runtime's sibling only, argv
+  without a shell) inside the read-only jail, or the Landlock store-writer jail when `allow_write` is on (refused
+  with `jail_unavailable` where Landlock is missing, never run unjailed). Write tools are not offered while read-only.
+  Replies are matched by id, capped at 8 MiB a line, 30 s a call; error codes from the helper must match
+  `[a-z0-9_]{1,48}` or become `bad_answer`; a failed or late helper is killed and restarted on the next request.
+  The body folder is created 0700.
+- **Why it is secure now:** no command injection path (CWE-78); the helper can write only inside the body folder
+  (NIST AC-6, CWE-732); helper text cannot reach clients as raw errors (CWE-209); bounded reads and timeouts
+  (CWE-400); config changes are AU-2 logged with the backend.
+- **Verification:** `HistoryTest/runs/2026-12-19_191529Z_embodb-nxdb58-13_f455b1e` (embodb_http 2 + embodb_http_nxdb 1 passed, gitleaks clean); unit
+  `embodb_nxdb::tests::answers_are_checked` passed; clippy clean on the changed files.
+
 ## 2026-12-19 — Desktop NXDB store changes limited to allow-listed operations (NXDB-52)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-200, CWE-400, CWE-915, CWE-79

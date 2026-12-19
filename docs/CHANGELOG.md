@@ -1,3 +1,18 @@
+## 2026-12-19 - NXDB-58.13: embodied routes can run on an NXDB body
+
+### Added
+- `embodb.json` key `backend` (`embodb` default, `nxdb`): with `nxdb` the `/v1/nexus/embodb/*` routes answer from one
+  NXDB body folder (`<data dir>/body`) through the `nxdb mcp --body` helper (`crates/nexus-runtime/src/embodb_nxdb.rs`),
+  kept alive between requests, read-only jail unless `allow_write`, store-writer Landlock jail for writes. Status
+  reports `{"body": true}` plus the body's own detail. Sharing (`embodb_share`) is skipped on the NXDB backend.
+- Test `tests/embodb_http_nxdb.rs` (needs `NXDB_BIN`): the full agent flow over HTTP on the NXDB backend, write
+  refusal while read-only, bad arguments, switch back to embodb, folder modes 0700. Run
+  [`2026-12-19_191529Z_embodb-nxdb58-13_f455b1e`](../HistoryTest/runs/2026-12-19_191529Z_embodb-nxdb58-13_f455b1e/RUN.md): 3 passed + unit 1 passed.
+
+### Changed
+- `embodb_routes`: helper errors map to fixed codes (`nxdb_unavailable` / `jail_unavailable` 503, `nxdb_timeout` /
+  `nxdb_failed` / `bad_answer` 502); turning the feature off or switching backend stops the helper.
+
 ## 2026-12-19 - NXDB-52: change an NXDB store from the desktop card
 
 ### Added
