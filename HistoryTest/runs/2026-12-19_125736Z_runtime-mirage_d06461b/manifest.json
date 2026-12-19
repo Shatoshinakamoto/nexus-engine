@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7bd4dcdf0845086b154521fd0ec8de61d3cf478ca0027bee03c3c666c808d60",
+   "size": 2277
+  },
+  "command.txt": {
+   "sha256": "77917727cf134caca6ae9deb8a5dd56f23a5fb298cb46f053448db11f2abeba2",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "5b33369f94d7f0679332c5f02b60c9a5295aa2b25ad4c6e228c43c1cabaf54fc",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "41f5c5db2fe2b47869e582c6c7b7de904ad0070b6a25dd10ed605c877963b7c6",
+   "size": 7926
+  },
+  "logs/run_compare.log": {
+   "sha256": "96a4554ce9b1cf62ec2137ae3e56b70c0213d0135779310715ebc79be44e949a",
+   "size": 965
+  },
+  "logs/verify.txt": {
+   "sha256": "7a46822887d03b7deb057d0fbf1c509d518d16496a42f1033bd74e9e3ea54361",
+   "size": 238
+  },
+  "results/compare_coco_231049.jpg.json": {
+   "sha256": "5430d6eabf655b438a0d50c3591e56c1a969b7ecc3316a90942b8796b602abb3",
+   "size": 2494
+  },
+  "results/compare_gray.png.json": {
+   "sha256": "84656e3e1bc57672a79a989752fa669ab1fa1aec4541dc8c0d15be026c5f1517",
+   "size": 951
+  },
+  "results/compare_synth1.png.json": {
+   "sha256": "fa1d88c92394ad4cd94f27db65aeb9b27eef492659bfa29844aee75884747c31",
+   "size": 1742
+  },
+  "results/summary.txt": {
+   "sha256": "589f9c32473ff16b420086a26117832281b8cb789e5da92ddcf2dca70472235a",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43db1bcdf83bedb9f7ad5757708e46959699a5ecd6e4be1d0eac6e98638bd58c",
+  "run_id": "2026-12-19_122321Z_artex-isolated-agpl_97786bd"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d06461b538bb61ffaedeadf24a0336ef2d64b9d9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-19T12:57:36Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_125736Z_runtime-mirage_d06461b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 30,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mirage final cloud re-check on main d06461b5 before resolving",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

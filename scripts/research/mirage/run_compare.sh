@@ -11,6 +11,7 @@ for x in "synth1.png $E/synth1.png" "gray.png $E/gray.png" "coco_231049.jpg ${CO
   echo "$1: compare exit $r"; python3 -c "import json;d=json.load(open('$E/compare_$1.json'));[print(' ',r['kind'],r.get('official_string') or '',r['official_score'],'->',r['native_score'],'iou',r['iou'],'OK' if r['match'] else 'DIFF') for r in d['rows']];print('  native extra boxes:',d['native_extra_boxes'])"
   [ $r -ne 0 ] && rc=1
 done
-"$BIN" describe --model "${MIRAGE_NXM:?}" --image "$E/synth1.png" > "$E/native/synth1_from_nxm.json" && cmp <(python3 -c "import json;d=json.load(open('$E/native/synth1_from_nxm.json'))['native'];print(d['objects'],d['text'])") <(python3 -c "import json;d=json.load(open('$E/native/synth1.png.json'))['native'];print(d['objects'],d['text'])") && echo ".nxm run identical to folder run"
+# Same flags as the folder run above (incl. --masks), so the two outputs are comparable field for field.
+"$BIN" describe --model "${MIRAGE_NXM:?}" --image "$E/synth1.png" --masks polygons > "$E/native/synth1_from_nxm.json" && cmp <(python3 -c "import json;d=json.load(open('$E/native/synth1_from_nxm.json'))['native'];print(d['objects'],d['text'])") <(python3 -c "import json;d=json.load(open('$E/native/synth1.png.json'))['native'];print(d['objects'],d['text'])") && echo ".nxm run identical to folder run"
 "$BIN" describe --model "$M" --image "$E/synth1.png" --engine both | python3 -c "import json,sys;print('engine both, official part:',json.load(sys.stdin)['official'])"
 exit $rc

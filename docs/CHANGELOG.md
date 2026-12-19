@@ -1,3 +1,12 @@
+## 2026-12-19 - Mirage: final cloud re-check before PC pass
+
+### Fixed
+- `vision_mirage_cq.rs`: two `needless_range_loop` clippy warnings in the CQ reader (iterator form; same output).
+- `scripts/research/mirage/run_compare.sh`: the `.nxm` identity step now uses the same `--masks polygons` flag as the folder run (it reported a false difference).
+
+### Verified
+- HistoryTest/runs/2026-12-19_125736Z_runtime-mirage_d06461b: 30 unit tests pass, verify-cact 0.999945, synthetic 6/6; known COCO/grey gaps unchanged (PC-MRG-4).
+
 ## 2026-12-19 - ARTEX as an isolated AGPL-3.0 dependency (`ARX-11`)
 ### Added
 - **Isolated AGPL boundary record** for ARTEX (autonomous pentest system, AGPL-3.0): `third_party/artex.UPSTREAM.json`
