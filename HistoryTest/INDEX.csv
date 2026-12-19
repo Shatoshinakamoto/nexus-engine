@@ -2475,3 +2475,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-19_143248Z_runtime-nxdb50_8c6ff4b,2026-12-19T14:32:48Z,runtime-nxdb50,8c6ff4b,,cloud container,pass,1499,0,10,runtime-nxdb50
 2026-12-19_144943Z_claude-ui-nxdb52_e048257,2026-12-19T14:49:43Z,claude-ui-nxdb52,e048257,,cloud container,pass,602,0,3,claude-ui-nxdb52
 2026-12-19_173702Z_nxdb58-9-board_fa16ac9,2026-12-19T17:37:02Z,nxdb58-9-board,fa16ac9,,cloud container,pass,1,0,,NXDB-58.9 blackboard retest on LiveCodeBench set80 (accuracy rule)
+2026-12-19_180009Z_nxdb58-12-cliche_bd9b634,2026-12-19T18:00:09Z,nxdb58-12-cliche,bd9b634,,cloud container,pass,1,0,,NXDB-58.12 cliche library retest on fitting tasks (accuracy rule)
