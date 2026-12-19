@@ -92,6 +92,8 @@ owner-controlled; callers of the management routes hold the management token.
 | Prompt leaking to other local users or into logs | prompt on stdin only, environment cleared, helper stderr discarded, config log lines carry counts only | CWE-214, CWE-532, CWE-200 |
 | Command injection | `std::process::Command` argv list, no shell; the only variable argument is the owner's store path | CWE-78 |
 | A compromised or buggy helper changing files (Linux x86_64) | read-only jail before exec: no-new-privs, die-with-parent, rlimits (2 GiB address space, 600 s CPU, `RLIMIT_FSIZE 0`, 64 files), seccomp filter that denies the network, every delete / rename / link / mkdir / mknod / truncate / chmod / chown / xattr / utime call, `process_vm_*`, `io_uring_*`, `openat2`, and `open` / `openat` with `O_WRONLY`, `O_RDWR`, `O_CREAT` or `O_TRUNC` | NIST SC-39, CWE-732, CWE-250 |
+| A store write changing files outside the store (NXDB-52 `/v1/nexus/nxdb/op`) | write ops run `nxdb store op <store> --write` in the store-writer jail: a Landlock ruleset built in the runtime handles every file right of the kernel's ABI and allows changes only beneath the store folder (read / execute only under `/usr`, `/lib`, `/lib64`, `/bin`, `/etc` and the helper's folder), plus no-new-privs, rlimits (4 GiB, 1 GiB files, 128 files, 600 s CPU) and a seccomp filter that denies the network, symlinks, owner changes, mounts, ptrace and io_uring; where the jail cannot be built (no Landlock, not Linux x86_64) the write is refused with `jail_unavailable`; one write at a time per runtime | NIST AC-6, SC-39, CWE-732, CWE-22, CWE-636 |
+| Op requests reaching the helper's argv or a shell | the request goes on stdin; argv is fixed (`store op <store> [--write]`); only allow-listed ops run; the helper refuses unknown keys; its error codes are checked to `[a-z0-9_]{1,48}` before they are passed on | CWE-78, CWE-214, CWE-117, CWE-915 |
 | A hung or flooding helper | 20 s timeout then kill; answer read to at most 8 MiB; at most 256 sources | CWE-400 |
 | A malformed or hostile answer | strict field-by-field check (section 2, step 4); fixed error codes only | CWE-20, CWE-209 |
 | Weakening the locked child-safety rule by trimming the context | only passages are left out; the kept block passed the gate as a whole and passes the normal gate call (audited) again before it is sent; the person's message is gated on its own as before; nothing the gate refused reaches the model; the audit line has counts only | NIST SI-10, AU-2, owner decision D10, CWE-532 |
@@ -159,6 +161,31 @@ native confirmation and audit), in `claude-ui/src/shared/endpoints.ts` and `clau
 (checked against each other by the parity test). Code: `claude-ui/src/components/NxdbStores.tsx`, rules in
 `claude-ui/src/lib/nxdb.ts`.
 
+### Store operations (NXDB-52)
+
+`POST /v1/nexus/nxdb/op` (management token; `enabled: true` required) runs one operation on a registered store
+through the jailed helper and answers `{"store": NAME, "result": {...}}` or `{"error": CODE}`:
+
+| op | Fields | Jail |
+|---|---|---|
+| `stats` | | read-only |
+| `passages` | `topic?`, `limit?`, `offset?` | read-only |
+| `research_lookup` | `url` (no hit is counted) | read-only |
+| `teach` | `topic`, `text` (<= 64 KiB), `source?` | store writer |
+| `forget` | `id` | store writer |
+| `research_remember` | `url`, `title?`, `text` (<= 256 KiB), `topic`, `ttl_days?` | store writer |
+| `import` | `topic`, `name`, `markdown` (<= 1 MiB as JSON body), `chunk_chars?` | store writer |
+
+```
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"store":"notes","op":"teach","topic":"docs/deploy","text":"Run the binary with --port 8080."}' \
+  http://127.0.0.1:11436/v1/nexus/nxdb/op
+```
+
+Codes: `nxdb_disabled` (409), `not_found` (404), `nxdb_unavailable` / `store_missing` / `jail_unavailable` (503),
+`nxdb_timeout` (504, 120 s), `bad_answer` (502), `unknown_op` / `bad_request` / the helper's own codes such as
+`read_only`, `bad_topic`, `missing_field`, `not_a_store` (400).
+
 ## 5. Dependencies
 
 No new crate in nexus-engine: the module uses `axum`, `serde`, `serde_json` and `tokio`, all already pinned in
@@ -208,5 +235,7 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 | [`2026-12-13_083404Z_runtime_12c509d`](../../HistoryTest/runs/2026-12-13_083404Z_runtime_12c509d/RUN.md) | the same after NXDB-39b (config patch under the lock, preview gate step) | 21 passed |
 | [`2026-12-13_083406Z_claude-ui_12c509d`](../../HistoryTest/runs/2026-12-13_083406Z_claude-ui_12c509d/RUN.md) | desktop window suite incl. `tests/nxdb.test.ts`, then typecheck | 585 passed, 3 skipped |
 | [`2026-12-13_083436Z_claude-rust_12c509d`](../../HistoryTest/runs/2026-12-13_083436Z_claude-rust_12c509d/RUN.md) | claude-rust-core lib tests and the TypeScript parity test | 575 + 13 passed, 5 ignored |
+
+| NXDB-52 run (see CHANGELOG 2026-12-19 entry) | op route + store-writer jail unit tests, real `nxdb` teach / stats / passages / forget inside the jail, whole nexus-runtime lib | 1,474 passed, 10 ignored |
 
 The model eval (no context vs catdb vs NXDB through the runtime) is archived with the evidence commit that follows.

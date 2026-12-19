@@ -698,6 +698,146 @@ mod linux {
         None
     }
 
+    // --- NXDB-52: Landlock (Linux 5.13+), the store writer's file-system jail -------------------------------------
+
+    pub const SYS_LANDLOCK_CREATE_RULESET: i64 = 444;
+    pub const SYS_LANDLOCK_ADD_RULE: i64 = 445;
+    pub const SYS_LANDLOCK_RESTRICT_SELF: i64 = 446;
+    /// `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)` answers the ABI version.
+    pub const LANDLOCK_CREATE_RULESET_VERSION: u32 = 1;
+    pub const LANDLOCK_RULE_PATH_BENEATH: u32 = 1;
+    /// `LANDLOCK_ACCESS_FS_EXECUTE | READ_FILE | READ_DIR`: what a read-only root allows.
+    pub const LANDLOCK_READ: u64 = 1 | 4 | 8;
+    /// `O_PATH` (x86_64): a handle that names a folder for a rule, without read or write access to it.
+    pub const O_PATH: i32 = 0o10_000_000;
+    pub const O_DIRECTORY: i32 = 0o200_000;
+
+    /// `struct landlock_ruleset_attr` (ABI 6 size; smaller ABIs are passed a shorter size).
+    #[repr(C)]
+    pub struct RulesetAttr {
+        pub handled_access_fs: u64,
+        pub handled_access_net: u64,
+        pub scoped: u64,
+    }
+
+    /// `struct landlock_path_beneath_attr` (packed in the kernel ABI).
+    #[repr(C, packed)]
+    pub struct PathBeneathAttr {
+        pub allowed_access: u64,
+        pub parent_fd: i32,
+    }
+
+    /// Every file-system right a Landlock ABI version knows (handled = denied unless a rule allows it):
+    /// v1 EXECUTE..MAKE_SYM (bits 0-12), v2 + REFER (13), v3 + TRUNCATE (14), v5 + IOCTL_DEV (15).
+    pub fn landlock_fs_rights(abi: i64) -> u64 {
+        match abi {
+            ..=0 => 0,
+            1 => (1 << 13) - 1,
+            2 => (1 << 14) - 1,
+            3 | 4 => (1 << 15) - 1,
+            _ => (1 << 16) - 1,
+        }
+    }
+
+    /// The kernel's Landlock ABI version, or 0 when Landlock is missing or disabled.
+    pub fn landlock_abi() -> i64 {
+        // SAFETY: the documented version query (NULL attr, size 0); no memory is written.
+        let v = unsafe {
+            syscall(
+                SYS_LANDLOCK_CREATE_RULESET,
+                std::ptr::null::<RulesetAttr>(),
+                0usize,
+                LANDLOCK_CREATE_RULESET_VERSION,
+            )
+        };
+        v.max(0)
+    }
+
+    /// Builds, in the PARENT, a Landlock ruleset that handles every file-system right of this kernel's ABI (plus TCP
+    /// bind / connect from ABI 4 and abstract-socket / signal scoping from ABI 6) and allows reading and executing
+    /// under each of `read_roots` and every right under `store`. The returned descriptor is close-on-exec (the
+    /// kernel creates it so), so the helper never holds it after `execve`.
+    ///
+    /// # Errors
+    /// `landlock_unavailable` (no Landlock in this kernel), `jail_setup` (a rule could not be added: the jail would
+    /// not be the one asked for, so nothing runs). A read root that does not exist is skipped; a missing store is an
+    /// error.
+    pub fn store_writer_ruleset(
+        store: &std::path::Path,
+        read_roots: &[std::path::PathBuf],
+    ) -> Result<std::os::fd::OwnedFd, &'static str> {
+        use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+        use std::os::unix::fs::OpenOptionsExt;
+        let abi = landlock_abi();
+        let fs = landlock_fs_rights(abi);
+        if fs == 0 {
+            return Err("landlock_unavailable");
+        }
+        let attr = RulesetAttr {
+            handled_access_fs: fs,
+            // ABI 4: LANDLOCK_ACCESS_NET_BIND_TCP | CONNECT_TCP (the seccomp filter also denies sockets).
+            handled_access_net: if abi >= 4 { 1 | 2 } else { 0 },
+            // ABI 6: LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | SIGNAL (no signals to processes outside the jail).
+            scoped: if abi >= 6 { 1 | 2 } else { 0 },
+        };
+        let size: usize = if abi >= 6 {
+            24
+        } else if abi >= 4 {
+            16
+        } else {
+            8
+        };
+        // SAFETY: attr is a live, correctly laid out struct of at least `size` bytes.
+        let fd = unsafe {
+            syscall(
+                SYS_LANDLOCK_CREATE_RULESET,
+                &attr as *const RulesetAttr,
+                size,
+                0u32,
+            )
+        };
+        if fd < 0 {
+            return Err("landlock_unavailable");
+        }
+        // SAFETY: the kernel just returned this descriptor to us; nothing else owns it.
+        let ruleset = unsafe { OwnedFd::from_raw_fd(fd as i32) };
+        let add =
+            |dir: &std::path::Path, rights: u64, required: bool| -> Result<(), &'static str> {
+                let f = match std::fs::OpenOptions::new()
+                    .read(true)
+                    .custom_flags(O_PATH | O_DIRECTORY)
+                    .open(dir)
+                {
+                    Ok(f) => f,
+                    Err(_) if !required => return Ok(()),
+                    Err(_) => return Err("jail_setup"),
+                };
+                let rule = PathBeneathAttr {
+                    allowed_access: rights & fs,
+                    parent_fd: f.as_raw_fd(),
+                };
+                // SAFETY: rule is a live packed struct; both descriptors are open for the call.
+                let r = unsafe {
+                    syscall(
+                        SYS_LANDLOCK_ADD_RULE,
+                        ruleset.as_raw_fd(),
+                        LANDLOCK_RULE_PATH_BENEATH,
+                        &rule as *const PathBeneathAttr,
+                        0u32,
+                    )
+                };
+                if r != 0 {
+                    return Err("jail_setup");
+                }
+                Ok(())
+            };
+        for root in read_roots {
+            add(root, LANDLOCK_READ, false)?;
+        }
+        add(store, fs, true)?;
+        Ok(ruleset)
+    }
+
     /// Installs the target's filter in THIS process. Aborts on failure
     /// (fail closed). Requires `PR_SET_NO_NEW_PRIVS` (set here).
     pub fn install_seccomp(target: crate::isolation::IsolationTarget) {
@@ -737,6 +877,10 @@ pub struct PreExecPlan {
     extra_rlimits: &'static [(i32, u64, u64)],
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     program: Option<Vec<linux::SockFilter>>,
+    /// NXDB-52: a Landlock ruleset built in the parent; the child restricts itself with it before the seccomp
+    /// filter (None: no file-system jail).
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    landlock: Option<std::os::fd::OwnedFd>,
 }
 
 /// Builds the [`PreExecPlan`] for `target`. Call it in the parent, then
@@ -748,6 +892,8 @@ pub fn pre_exec_plan(target: IsolationTarget) -> PreExecPlan {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         program: (target == IsolationTarget::GpuHelper)
             .then(|| linux::build_seccomp_program(denied_syscalls(target))),
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        landlock: None,
     }
 }
 
@@ -783,6 +929,8 @@ pub fn pre_exec_plan_read_only(target: IsolationTarget) -> PreExecPlan {
         extra_rlimits: &[],
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         program: Some(linux::build_read_only_program(READ_ONLY_HELPER_DENIED)),
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        landlock: None,
     }
 }
 
@@ -798,6 +946,74 @@ pub fn pre_exec_plan_denying(target: IsolationTarget, denied: &'static [u32]) ->
         extra_rlimits: &[],
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         program: Some(linux::build_seccomp_program(denied)),
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        landlock: None,
+    }
+}
+
+/// x86_64 numbers the NXDB store writer may not call (NXDB-52): the network family (`socket` 41, `connect` 42,
+/// `accept` 43, `bind` 49, `listen` 50, `socketpair` 53, `accept4` 288), `symlink` / `symlinkat` (88, 266), the
+/// owner changes (`chown` 92, `fchown` 93, `lchown` 94, `fchownat` 260), `ptrace` (101), `mknod` / `mknodat` (133,
+/// 259), `pivot_root` (155), `chroot` (161), `mount` / `umount2` (165, 166), the extended-attribute calls (188-190,
+/// 197-199), `process_vm_readv` / `writev` (310, 311) and `io_uring` (425-427, whose queued operations a filter
+/// never sees). Opens, renames, unlinks and hard links stay allowed: the writer needs them INSIDE its store, and
+/// the Landlock ruleset of [`pre_exec_plan_store_writer`] refuses them everywhere else.
+pub const STORE_WRITER_DENIED: &[u32] = &[
+    41, 42, 43, 49, 50, 53, 88, 92, 93, 94, 101, 133, 155, 161, 165, 166, 188, 189, 190, 197, 198,
+    199, 259, 260, 266, 288, 310, 311, 425, 426, 427,
+];
+
+/// Rlimits the store writer gets on top of its target's (`resource, cur, max`; Linux numbers): 4 GiB of address
+/// space (RLIMIT_AS 9), files of at most 1 GiB (RLIMIT_FSIZE 1: the largest file an edit writes is a 64 MiB research
+/// checkpoint), 128 open files (RLIMIT_NOFILE 7). CPU stays at the target's 600 s.
+pub const STORE_WRITER_RLIMITS: &[(i32, u64, u64)] =
+    &[(9, 4 * GB, 4 * GB), (1, GB, GB), (7, 128, 128)];
+
+/// The kernel's Landlock ABI version (0: none, or not Linux x86_64). Reported by the NXDB routes.
+pub fn landlock_abi() -> u32 {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        linux::landlock_abi() as u32
+    }
+    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    {
+        0
+    }
+}
+
+/// NXDB-52: the jail of the `nxdb` helper when it WRITES a store: it may read and execute only under `read_roots`
+/// (system library folders and the helper's own folder) and the store, and may create, change, rename or remove
+/// files only inside `store` (Landlock path-beneath rules, built here in the parent); plus no-new-privs,
+/// die-with-parent, the store-writer rlimits and the [`STORE_WRITER_DENIED`] seccomp filter.
+///
+/// # Errors
+/// `landlock_unavailable` (the kernel has no Landlock), `jail_setup` (a rule could not be added),
+/// `jail_unavailable` (not Linux x86_64). The caller must then refuse the write (fail closed, NIST SC-39, CWE-636).
+///
+/// # Security
+/// Landlock is an unprivileged LSM stacked on DAC: the helper keeps no right it did not have, and loses every file
+/// right outside its store (CWE-732, CWE-22 defence in depth, NIST AC-6, SC-39). The ruleset handles every right of
+/// the running kernel's ABI, so a right this code does not name is denied, not allowed (deny by default).
+pub fn pre_exec_plan_store_writer(
+    store: &std::path::Path,
+    read_roots: &[std::path::PathBuf],
+) -> Result<PreExecPlan, &'static str> {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        let ruleset = linux::store_writer_ruleset(store, read_roots)?;
+        Ok(PreExecPlan {
+            // The GPU-helper target only contributes its CPU-time and open-file limits (no RLIMIT_FSIZE 0, which a
+            // writer cannot use); the writer's own lower limits follow (STORE_WRITER_RLIMITS).
+            target: IsolationTarget::GpuHelper,
+            extra_rlimits: STORE_WRITER_RLIMITS,
+            program: Some(linux::build_seccomp_program(STORE_WRITER_DENIED)),
+            landlock: Some(ruleset),
+        })
+    }
+    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    {
+        let _ = (store, read_roots);
+        Err("jail_unavailable")
     }
 }
 
@@ -846,6 +1062,14 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
                     max: *max,
                 };
                 if setrlimit(*res, &rl) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+            }
+            // NXDB-52: the file-system jail first (no-new-privs is set above, as Landlock requires); a failure stops
+            // the spawn (fail closed).
+            if let Some(ruleset) = &plan.landlock {
+                use std::os::fd::AsRawFd;
+                if syscall(SYS_LANDLOCK_RESTRICT_SELF, ruleset.as_raw_fd(), 0u32) != 0 {
                     return Err(std::io::Error::last_os_error());
                 }
             }
@@ -898,7 +1122,6 @@ pub fn self_imprison(target: IsolationTarget) {
         std::process::abort();
     }
 }
-
 
 /// Runs an untrusted binary under OS confinement (`IsolationTarget::CpuParser` rlimits/seccomp/no-new-privs
 /// via [`pre_exec_hardening`], its own process group killed on timeout, `env_clear`, private temp cwd,
@@ -1419,4 +1642,84 @@ mod tests {
         }
     }
 
+    #[test]
+    fn store_writer_list_is_sorted_keeps_exec_and_file_changes_and_denies_the_network() {
+        assert!(STORE_WRITER_DENIED.windows(2).all(|w| w[0] < w[1]));
+        // execve / execveat stay allowed (the filter is installed before exec); open, rename, unlink and link stay
+        // allowed (Landlock confines them to the store).
+        for keep in [2u32, 257, 82, 87, 86, 265, 263, 59, 322, 446] {
+            assert!(!STORE_WRITER_DENIED.contains(&keep), "{keep}");
+        }
+        for deny in [41u32, 42, 43, 49, 50, 53, 288, 101, 425, 426, 427, 165] {
+            assert!(STORE_WRITER_DENIED.contains(&deny), "{deny}");
+        }
+        assert!(STORE_WRITER_RLIMITS
+            .iter()
+            .all(|&(_, c, m)| c == m && c > 0));
+    }
+
+    /// NXDB-52 jail check with a real kernel: a shell under the store-writer plan may create, rename and remove files
+    /// inside its store, and cannot create, change or remove a file outside it. Skipped (with a note) where the kernel
+    /// has no Landlock; there `pre_exec_plan_store_writer` must refuse (fail closed).
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[test]
+    fn the_store_writer_jail_changes_only_its_store() {
+        use std::os::unix::process::CommandExt;
+        let base = std::env::temp_dir().join(format!("nxdb52-jail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let (store, other) = (base.join("store"), base.join("other"));
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::write(other.join("keep.txt"), "untouched").unwrap();
+        let roots: Vec<std::path::PathBuf> = ["/usr", "/bin", "/lib", "/lib64", "/etc"]
+            .iter()
+            .map(std::path::PathBuf::from)
+            .collect();
+        if landlock_abi() == 0 {
+            assert_eq!(
+                pre_exec_plan_store_writer(&store, &roots).err(),
+                Some("landlock_unavailable")
+            );
+            eprintln!("skipped: this kernel has no Landlock (the plan refused, as it must)");
+            return;
+        }
+        let run = |script: &str| {
+            let plan = pre_exec_plan_store_writer(&store, &roots).unwrap();
+            let mut cmd = std::process::Command::new("/bin/sh");
+            cmd.arg("-c").arg(script).arg("sh").arg(&store).arg(&other);
+            cmd.env_clear()
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null());
+            // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.
+            unsafe {
+                cmd.pre_exec(move || pre_exec_hardening(&plan));
+            }
+            cmd.status().unwrap().success()
+        };
+        // Inside: create, append, rename, hard link, remove: all allowed.
+        assert!(run(
+            r#"echo a > "$1/a.tmp" && echo b >> "$1/a.tmp" && mv "$1/a.tmp" "$1/a" && ln "$1/a" "$1/b" && rm "$1/b""#
+        ));
+        assert_eq!(std::fs::read_to_string(store.join("a")).unwrap(), "a\nb\n");
+        // Outside: every change refused, the file kept as it was.
+        assert!(!run(r#"echo x > "$2/new.txt""#));
+        assert!(!run(r#"echo x >> "$2/keep.txt""#));
+        assert!(!run(r#": > "$2/keep.txt""#));
+        assert!(!run(r#"rm "$2/keep.txt""#));
+        assert!(!run(r#"mv "$1/a" "$2/moved""#));
+        assert!(!run(r#"ln "$1/a" "$2/linked""#));
+        assert!(!run(r#"mkdir "$2/d""#));
+        // Reading outside the read roots and the store is refused too (the jail is not only about writes).
+        assert!(!run(r#"cat "$2/keep.txt""#));
+        assert!(
+            !other.join("new.txt").exists()
+                && !other.join("moved").exists()
+                && !other.join("d").exists()
+        );
+        assert_eq!(
+            std::fs::read_to_string(other.join("keep.txt")).unwrap(),
+            "untouched"
+        );
+        std::fs::remove_dir_all(&base).unwrap();
+    }
 }

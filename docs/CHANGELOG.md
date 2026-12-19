@@ -1,3 +1,21 @@
+## 2026-12-19 - NXDB-52: store reads and writes through the jailed nxdb helper
+
+### Added
+- `POST /v1/nexus/nxdb/op` (`nxdb_routes::handle_op`, management token, off until `nxdb.json` `enabled`): `stats`,
+  `passages`, `research_lookup` in the read-only jail; `teach`, `forget`, `research_remember`, `import` in the new
+  store-writer jail, through nexus-database's `nxdb store op <store> [--write]` (request on stdin).
+- `isolation::pre_exec_plan_store_writer` + `landlock_abi`: Landlock file-system jail (every right of the kernel's
+  ABI handled; changes allowed only beneath the store; read/execute under system folders and the helper's folder),
+  `STORE_WRITER_DENIED` seccomp list and `STORE_WRITER_RLIMITS`. Fails closed (`jail_unavailable`) without Landlock.
+
+### Changed
+- `nxdb_routes::compose_via_helper` uses the shared `run_child` (same caps, timeout and kill as before).
+
+### Verified
+- Real kernel (Landlock ABI 7): a jailed shell creates, renames, links and removes files in its store and cannot
+  create, change, remove or read a file outside it; the real `nxdb` binary teaches, lists and forgets through the
+  route inside the jail; `cargo test -p nexus-runtime --lib` 1,474 passed, 10 ignored.
+
 ## 2026-12-19 - Mirage: final cloud re-check before PC pass
 
 ### Fixed

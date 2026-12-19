@@ -12,6 +12,10 @@
 //!   names, so a switch from the desktop never drops the registered stores)
 //! - `GET  /v1/nexus/nxdb/list`: the registered stores, whether each looks like a store, whether `nxdb` was found
 //! - `POST /v1/nexus/nxdb/context` `{store, question}`: the context a chat would get (preview, same path)
+//! - `POST /v1/nexus/nxdb/op` `{store, op, ...}` (NXDB-52): `stats`, `passages`, `research_lookup` (read-only jail)
+//!   and `teach`, `forget`, `research_remember`, `import` (store-writer jail: Landlock lets the helper change files
+//!   only inside the store folder; refused with `jail_unavailable` where that jail cannot be built), run as
+//!   `nxdb store op <store> [--write]` with the request on stdin
 //! - Chat: `nexus_nxdb: "<store>"` on `POST /v1/chat/completions`; with `auto_bound` on, a store registered for the
 //!   chat's model is used without the field. The response carries `nexus_nxdb` (store, sources, path, costs).
 //!
@@ -429,6 +433,62 @@ pub fn parse_answer(out: &[u8]) -> Result<Answer, NxdbError> {
     }
 }
 
+/// Spawns `cmd` (stdin, stdout piped by the caller), writes `body` to its stdin, reads at most `max_out + 1` bytes of
+/// its stdout and waits at most `timeout`. Returns the exit status and the bytes read (the caller checks both).
+///
+/// # Errors
+/// `nxdb_unavailable` (cannot spawn, or the jail refused the start), `nxdb_timeout` (the child was killed),
+/// `nxdb_failed` (waiting failed), `answer_too_large` (more than `max_out` bytes).
+///
+/// # Security
+/// Bounded read (CWE-400); a hung helper is killed and reaped, never waited on forever (CWE-400, CWE-404).
+fn run_child(
+    mut cmd: std::process::Command,
+    body: Vec<u8>,
+    max_out: usize,
+    timeout: Duration,
+) -> Result<(std::process::ExitStatus, Vec<u8>), NxdbError> {
+    let mut child = cmd.spawn().map_err(|_| NxdbError("nxdb_unavailable"))?;
+    let mut stdin = child.stdin.take().ok_or(NxdbError("nxdb_unavailable"))?;
+    let writer = std::thread::spawn(move || {
+        // A helper that refuses early closes its stdin; the broken pipe is expected and ignored.
+        let _ = stdin.write_all(&body);
+    });
+    let mut stdout = child.stdout.take().ok_or(NxdbError("nxdb_unavailable"))?;
+    let reader = std::thread::spawn(move || {
+        let mut out = Vec::new();
+        // SECURITY: bounded read of the answer (CWE-400).
+        let _ = (&mut stdout).take(max_out as u64 + 1).read_to_end(&mut out);
+        out
+    });
+    let start = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break s,
+            Ok(None) if start.elapsed() > timeout => {
+                // SECURITY: a hung helper is killed, never waited on forever (CWE-400).
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = writer.join();
+                let _ = reader.join();
+                return Err(NxdbError("nxdb_timeout"));
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(2)),
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(NxdbError("nxdb_failed"));
+            }
+        }
+    };
+    let _ = writer.join();
+    let out = reader.join().map_err(|_| NxdbError("bad_answer"))?;
+    if out.len() > max_out {
+        return Err(NxdbError("answer_too_large"));
+    }
+    Ok((status, out))
+}
+
 /// Runs `helper compose <store> - --chat --budget <budget>` with `question` on stdin and returns its checked answer.
 ///
 /// # Errors
@@ -483,47 +543,231 @@ pub fn compose_via_helper(
     }
     // SECURITY-WARNING: other platforms run the helper without an OS sandbox (accepted risk, see the file header);
     // TODO(security): Windows Job Object / AppContainer launch (the NTI-70 path of the document converter).
-    let mut child = cmd.spawn().map_err(|_| NxdbError("nxdb_unavailable"))?;
-    let mut stdin = child.stdin.take().ok_or(NxdbError("nxdb_unavailable"))?;
-    let writer = std::thread::spawn(move || {
-        // A helper that refuses early closes its stdin; the broken pipe is expected and ignored.
-        let _ = stdin.write_all(&body);
-    });
-    let mut stdout = child.stdout.take().ok_or(NxdbError("nxdb_unavailable"))?;
-    let reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        // SECURITY: bounded read of the answer (CWE-400).
-        let _ = (&mut stdout)
-            .take(MAX_ANSWER_BYTES as u64 + 1)
-            .read_to_end(&mut out);
-        out
-    });
-    let start = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(s)) => break s,
-            Ok(None) if start.elapsed() > timeout => {
-                // SECURITY: a hung helper is killed, never waited on forever (CWE-400).
-                let _ = child.kill();
-                let _ = child.wait();
-                let _ = writer.join();
-                let _ = reader.join();
-                return Err(NxdbError("nxdb_timeout"));
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(2)),
-            Err(_) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(NxdbError("nxdb_failed"));
-            }
-        }
-    };
-    let _ = writer.join();
-    let out = reader.join().map_err(|_| NxdbError("bad_answer"))?;
+    let (status, out) = run_child(cmd, body, MAX_ANSWER_BYTES, timeout)?;
     if !status.success() {
         return Err(NxdbError("nxdb_failed"));
     }
     parse_answer(&out)
+}
+
+// ---- NXDB-52: store operations through the jailed helper (`nxdb store op`) -----------------------------------
+
+/// Answer format of `nxdb store op` (nexus-database crates/nxdb/src/op.rs).
+pub const OP_FORMAT: &str = "nxdb-op-v1";
+/// Operations that only read a store: the helper runs in the read-only jail.
+pub const OP_READ: &[&str] = &["stats", "passages", "research_lookup"];
+/// Operations that change a store: the helper runs in the store-writer jail (it may change files only inside the
+/// store folder) and is passed `--write`.
+pub const OP_WRITE: &[&str] = &["teach", "forget", "research_remember", "import"];
+/// Largest request handed to the helper (its own cap: 16 MiB of Markdown with JSON escaping room).
+pub const MAX_OP_REQUEST_BYTES: usize = 40 << 20;
+/// Largest answer read back.
+const MAX_OP_ANSWER_BYTES: usize = 8 << 20;
+/// Longest one operation may take (an import of a large document included) before the helper is killed.
+pub const OP_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// Why an operation failed: a route-side fixed code, or the helper's own fixed code (checked charset).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OpError {
+    Route(NxdbError),
+    Refused(String),
+}
+
+impl From<NxdbError> for OpError {
+    fn from(e: NxdbError) -> Self {
+        OpError::Route(e)
+    }
+}
+
+/// Folders the store writer may read and execute from besides its store: the system library and binary folders,
+/// `/etc` (the dynamic loader's cache) and the helper's own folder. Nothing outside these and the store is readable.
+fn writer_read_roots(helper: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = ["/usr", "/lib", "/lib64", "/bin", "/etc"]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
+    if let Some(p) = helper.parent() {
+        v.push(p.to_path_buf());
+    }
+    v
+}
+
+/// Parses `nxdb store op`'s answer (untrusted bytes): `{"format":"nxdb-op-v1","ok":true,"result":{...}}` or
+/// `{"format":"nxdb-op-v1","ok":false,"error":"<code>"}`.
+///
+/// # Security
+/// Format label pinned; the result must be a JSON object; an error code must be 1..=48 of `[a-z0-9_]`, so a
+/// helper cannot put text into the route's answer or logs (CWE-20, CWE-117).
+pub fn parse_op_answer(out: &[u8]) -> Result<Value, OpError> {
+    let bad = OpError::Route(NxdbError("bad_answer"));
+    let v: Value = serde_json::from_slice(out).map_err(|_| bad.clone())?;
+    if v.get("format").and_then(Value::as_str) != Some(OP_FORMAT) {
+        return Err(bad);
+    }
+    match v.get("ok").and_then(Value::as_bool) {
+        Some(true) => match v.get("result") {
+            Some(r) if r.is_object() => Ok(r.clone()),
+            _ => Err(bad),
+        },
+        Some(false) => {
+            let code = v.get("error").and_then(Value::as_str).unwrap_or("");
+            if (1..=48).contains(&code.len())
+                && code
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+            {
+                Err(OpError::Refused(code.to_string()))
+            } else {
+                Err(bad)
+            }
+        }
+        None => Err(bad),
+    }
+}
+
+/// Runs `helper store op <store> [--write]` with `request` (`{"op": ..., ...}`, without the store name) on stdin and
+/// returns the operation's checked result.
+///
+/// # Errors
+/// `unknown_op` (not in [`OP_READ`] / [`OP_WRITE`]), `request_too_large`, `jail_unavailable` (a write where the
+/// store-writer jail cannot be built: Landlock missing, or not Linux x86_64: refused, never run unconfined),
+/// the [`run_child`] codes, `bad_answer`; [`OpError::Refused`] with the helper's own code.
+///
+/// # Security
+/// Fixed argv (store path from the owner's config, never request text), empty environment, request on stdin only,
+/// capped and timed (CWE-78, CWE-214, CWE-400). Reads run in the read-only jail; writes in the store-writer jail,
+/// which lets the helper create, change or remove files only inside `store` (Landlock) and denies the network
+/// (seccomp) (NIST AC-6, SC-39). A write that cannot be jailed is refused (fail closed, CWE-636).
+pub fn op_via_helper(
+    helper: &Path,
+    store: &Path,
+    request: &Value,
+    timeout: Duration,
+) -> Result<Value, OpError> {
+    let op = request.get("op").and_then(Value::as_str).unwrap_or("");
+    let write = OP_WRITE.contains(&op);
+    if !write && !OP_READ.contains(&op) {
+        return Err(NxdbError("unknown_op").into());
+    }
+    let body = serde_json::to_vec(request).map_err(|_| NxdbError("encode"))?;
+    if body.len() > MAX_OP_REQUEST_BYTES {
+        return Err(NxdbError("request_too_large").into());
+    }
+    let mut cmd = std::process::Command::new(helper);
+    // SECURITY: fixed argv, empty environment, stderr discarded (CWE-78, CWE-214, CWE-209).
+    cmd.arg("store").arg("op").arg(store);
+    if write {
+        cmd.arg("--write");
+    }
+    cmd.env_clear()
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null());
+    if write {
+        // SECURITY: the store-writer jail, built in the parent; no jail, no write (fail closed, NIST SC-39).
+        let plan = crate::isolation::pre_exec_plan_store_writer(store, &writer_read_roots(helper))
+            .map_err(|_| NxdbError("jail_unavailable"))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.
+            unsafe {
+                cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
+            }
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = plan;
+            return Err(NxdbError("jail_unavailable").into());
+        }
+    } else {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        {
+            use std::os::unix::process::CommandExt;
+            // SECURITY: read-only jail, as for compose (no file growth, no file-changing calls, no write opens).
+            let plan = crate::isolation::pre_exec_plan_read_only(
+                crate::isolation::IsolationTarget::CpuParser,
+            );
+            // SAFETY: as above.
+            unsafe {
+                cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
+            }
+        }
+        // SECURITY-WARNING: other platforms run read ops without an OS sandbox (same accepted risk as compose).
+    }
+    let (_status, out) = run_child(cmd, body, MAX_OP_ANSWER_BYTES, timeout)?;
+    // The helper exits non-zero on a refusal but still answers; a crash leaves no valid answer (bad_answer).
+    parse_op_answer(&out)
+}
+
+/// One write at a time per runtime: two helpers editing one store would race on its edit journal.
+fn op_write_lock() -> &'static std::sync::Mutex<()> {
+    static L: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
+    L.get_or_init(|| std::sync::Mutex::new(()))
+}
+
+/// The work of `POST /v1/nexus/nxdb/op`: checks the switch and the store name, then runs the operation.
+///
+/// # Errors
+/// `nxdb_disabled`, `bad_request` (not an object, or no `store` / `op` string), the [`store_dir`] codes,
+/// `nxdb_unavailable` (no helper), and the [`op_via_helper`] errors.
+pub fn store_op_with(
+    models_dir: &Path,
+    body: &Value,
+    helper: Option<&Path>,
+) -> Result<Value, OpError> {
+    let cfg = load_config(models_dir)?;
+    // SECURITY: deny by default: nothing runs until nxdb.json says enabled (NIST CM-7).
+    if !cfg.enabled {
+        return Err(NxdbError("nxdb_disabled").into());
+    }
+    let obj = body.as_object().ok_or(NxdbError("bad_request"))?;
+    let name = obj
+        .get("store")
+        .and_then(Value::as_str)
+        .ok_or(NxdbError("bad_request"))?;
+    obj.get("op")
+        .and_then(Value::as_str)
+        .ok_or(NxdbError("bad_request"))?;
+    // SECURITY: a store is named, never given as a path (CWE-22); the path comes from the owner's config.
+    let dir = store_dir(&cfg, validate_store_name(name)?)?;
+    let helper = helper.ok_or(NxdbError("nxdb_unavailable"))?;
+    let mut req = obj.clone();
+    req.remove("store");
+    let req = Value::Object(req);
+    let write = req
+        .get("op")
+        .and_then(Value::as_str)
+        .is_some_and(|o| OP_WRITE.contains(&o));
+    let _guard = if write {
+        Some(op_write_lock().lock().unwrap_or_else(|p| p.into_inner()))
+    } else {
+        None
+    };
+    let result = op_via_helper(helper, &dir, &req, OP_TIMEOUT)?;
+    Ok(json!({"store": name, "result": result}))
+}
+
+/// `POST /v1/nexus/nxdb/op` `{store, op, ...}` (NXDB-52, management token): one store operation through the jailed
+/// helper. Errors: `{"error": code}` with the [`status_of`] status; a helper refusal is 400 with its code.
+pub async fn handle_op(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let models_dir = state.models_dir.clone();
+    let r = tokio::task::spawn_blocking(move || {
+        let helper = locate_helper_from_env();
+        store_op_with(&models_dir, &body, helper.as_deref())
+    })
+    .await
+    .unwrap_or(Err(OpError::Route(NxdbError("internal"))));
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err(OpError::Route(e)) => err(e),
+        Err(OpError::Refused(code)) => {
+            (StatusCode::BAD_REQUEST, Json(json!({"error": code}))).into_response()
+        }
+    }
 }
 
 /// A chat turn's NXDB context: the block to add and the report for the response's `nexus_nxdb`.
@@ -682,7 +926,10 @@ fn status_of(code: &str) -> StatusCode {
     match code {
         "nxdb_disabled" => StatusCode::CONFLICT,
         "not_found" => StatusCode::NOT_FOUND,
-        "nxdb_unavailable" | "store_missing" => StatusCode::SERVICE_UNAVAILABLE,
+        "nxdb_unavailable" | "store_missing" | "jail_unavailable" => {
+            StatusCode::SERVICE_UNAVAILABLE
+        }
+        "request_too_large" => StatusCode::PAYLOAD_TOO_LARGE,
         "nxdb_timeout" => StatusCode::GATEWAY_TIMEOUT,
         "nxdb_failed" | "bad_answer" | "answer_too_large" => StatusCode::BAD_GATEWAY,
         "io" | "encode" | "internal" => StatusCode::INTERNAL_SERVER_ERROR,
@@ -860,7 +1107,6 @@ pub async fn handle_context(
     }
 }
 
-
 /// Body for `POST /v1/nexus/nxdb/lessons/op` (NXDB-52 / NXDB-55).
 #[derive(Debug, Deserialize)]
 pub struct LessonsOp {
@@ -889,28 +1135,49 @@ pub struct LessonsOp {
     pub limit: Option<usize>,
 }
 
-fn lessons_dispatch(models_dir: &Path, op: &LessonsOp) -> std::result::Result<Value, (StatusCode, &'static str)> {
+fn lessons_dispatch(
+    models_dir: &Path,
+    op: &LessonsOp,
+) -> std::result::Result<Value, (StatusCode, &'static str)> {
     let dir = models_dir.join("nxdb").join("lessons");
-    let store = nexus_nxdb::lessons::LessonStore::open(&dir)
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "nxdb_lessons_open_failed"))?;
+    let store = nexus_nxdb::lessons::LessonStore::open(&dir).map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "nxdb_lessons_open_failed",
+        )
+    })?;
     let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
     match op.op.as_str() {
         "record" => {
-            let id = op.id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
+            let id = op
+                .id
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
             let tool = op.tool_or_test.as_deref().unwrap_or("unknown");
             let sig = op.signature.as_deref().unwrap_or("err");
             let raw = op.raw_text.as_deref().unwrap_or("");
-            store.record_raw_error(id, tool, sig, raw, now_ms).map_err(|_| (StatusCode::BAD_REQUEST, "bad_record"))?;
+            store
+                .record_raw_error(id, tool, sig, raw, now_ms)
+                .map_err(|_| (StatusCode::BAD_REQUEST, "bad_record"))?;
             Ok(json!({"recorded": id}))
         }
         "distill" => {
-            let raw_id = op.id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
-            let les_id = op.lesson_id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_lesson_id"))?;
+            let raw_id = op
+                .id
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
+            let les_id = op
+                .lesson_id
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_lesson_id"))?;
             let topic = op.topic.as_deref().unwrap_or("general");
-            let summary = op.summary.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_summary"))?;
+            let summary = op
+                .summary
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_summary"))?;
             let fix = op.fix.as_deref().unwrap_or("");
             let les = store
                 .distill_lesson(raw_id, les_id, topic, summary, fix, now_ms)
@@ -918,9 +1185,16 @@ fn lessons_dispatch(models_dir: &Path, op: &LessonsOp) -> std::result::Result<Va
             Ok(json!({"lesson": les}))
         }
         "vote" => {
-            let les_id = op.lesson_id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_lesson_id"))?;
-            let helpful = op.helpful.ok_or((StatusCode::BAD_REQUEST, "missing_helpful"))?;
-            let les = store.vote(les_id, helpful).map_err(|_| (StatusCode::BAD_REQUEST, "vote_failed"))?;
+            let les_id = op
+                .lesson_id
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_lesson_id"))?;
+            let helpful = op
+                .helpful
+                .ok_or((StatusCode::BAD_REQUEST, "missing_helpful"))?;
+            let les = store
+                .vote(les_id, helpful)
+                .map_err(|_| (StatusCode::BAD_REQUEST, "vote_failed"))?;
             Ok(json!({"lesson": les}))
         }
         "query" => {
@@ -971,30 +1245,53 @@ pub struct NotebookOp {
     pub instructions: Option<String>,
 }
 
-fn notebook_dispatch(models_dir: &Path, op: &NotebookOp) -> std::result::Result<Value, (StatusCode, &'static str)> {
+fn notebook_dispatch(
+    models_dir: &Path,
+    op: &NotebookOp,
+) -> std::result::Result<Value, (StatusCode, &'static str)> {
     let dir = models_dir.join("nxdb").join("notebook");
-    let store = nexus_nxdb::notebook::NotebookStore::open(&dir)
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "nxdb_notebook_open_failed"))?;
+    let store = nexus_nxdb::notebook::NotebookStore::open(&dir).map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "nxdb_notebook_open_failed",
+        )
+    })?;
     match op.op.as_str() {
         "add_source" => {
-            let id = op.id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
+            let id = op
+                .id
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
             let title = op.title.as_deref().unwrap_or(id);
             let origin = op.origin.as_deref().unwrap_or("local");
-            let text = op.text.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_text"))?;
-            let src = store.add_source(id, title, origin, text).map_err(|_| (StatusCode::BAD_REQUEST, "bad_source"))?;
+            let text = op
+                .text
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_text"))?;
+            let src = store
+                .add_source(id, title, origin, text)
+                .map_err(|_| (StatusCode::BAD_REQUEST, "bad_source"))?;
             Ok(json!({"source": src}))
         }
         "query" => {
-            let q = op.query.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_query"))?;
+            let q = op
+                .query
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_query"))?;
             let refs: Vec<&str> = op.picked_sources.iter().map(String::as_str).collect();
             let ans = store
                 .query_picked(q, &refs, op.limit.unwrap_or(5))
                 .map_err(|_| (StatusCode::BAD_REQUEST, "query_failed"))?;
-            store.verify_citations(&ans).map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "citation_verify_failed"))?;
+            store
+                .verify_citations(&ans)
+                .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "citation_verify_failed"))?;
             Ok(json!({"answer": ans}))
         }
         "import_role" => {
-            let id = op.id.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
+            let id = op
+                .id
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_id"))?;
             let name = op.name.as_deref().unwrap_or(id);
             let inst = op.instructions.as_deref().unwrap_or("");
             let role = store
@@ -1003,8 +1300,13 @@ fn notebook_dispatch(models_dir: &Path, op: &NotebookOp) -> std::result::Result<
             Ok(json!({"role": role}))
         }
         "pick_role" => {
-            let q = op.query.as_deref().ok_or((StatusCode::BAD_REQUEST, "missing_query"))?;
-            let role = store.pick_role(q).map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "pick_failed"))?;
+            let q = op
+                .query
+                .as_deref()
+                .ok_or((StatusCode::BAD_REQUEST, "missing_query"))?;
+            let role = store
+                .pick_role(q)
+                .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "pick_failed"))?;
             Ok(json!({"role": role}))
         }
         _ => Err((StatusCode::BAD_REQUEST, "unknown_op")),
@@ -1561,7 +1863,9 @@ mod tests {
 
     #[test]
     fn nxdb_lessons_and_notebook_ops_work_end_to_end() {
-        let d = std::env::temp_dir().join(format!("nxdb-ops-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap();
+        let d = std::env::temp_dir().join(format!("nxdb-ops-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
         lessons_dispatch(
             &d,
             &LessonsOp {
@@ -1656,4 +1960,200 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    // ---- NXDB-52 op route ----
+
+    fn op_ok(result: &str) -> String {
+        format!("{{\"format\":\"nxdb-op-v1\",\"ok\":true,\"result\":{result}}}")
+    }
+
+    #[test]
+    fn op_answers_are_checked() {
+        assert_eq!(
+            parse_op_answer(op_ok("{\"n\":1}").as_bytes()).unwrap(),
+            json!({"n": 1})
+        );
+        assert_eq!(
+            parse_op_answer(br#"{"format":"nxdb-op-v1","ok":false,"error":"read_only"}"#)
+                .unwrap_err(),
+            OpError::Refused("read_only".into())
+        );
+        let bad = OpError::Route(NxdbError("bad_answer"));
+        for b in [
+            &br#"{"format":"other","ok":true,"result":{}}"#[..],
+            br#"{"format":"nxdb-op-v1","ok":true,"result":[1]}"#,
+            br#"{"format":"nxdb-op-v1","ok":false,"error":"Bad Code\nforged"}"#,
+            br#"{"format":"nxdb-op-v1","ok":false,"error":""}"#,
+            br#"{"format":"nxdb-op-v1"}"#,
+            b"not json",
+        ] {
+            assert_eq!(parse_op_answer(b).unwrap_err(), bad);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn op_route_is_off_by_default_names_stores_and_refuses_unknown_ops_before_spawning() {
+        let d = dir("op-gate");
+        let s = fake_store(&d);
+        // A helper that would leave a mark if it ran.
+        let mark = d.join("ran");
+        let h = script(&d, &format!("/bin/touch '{}'", mark.display()));
+        // Disabled (no config): refused.
+        assert_eq!(
+            store_op_with(&d, &json!({"store": "notes", "op": "stats"}), Some(&h)).unwrap_err(),
+            OpError::Route(NxdbError("nxdb_disabled"))
+        );
+        save_config(&d, &cfg_with(&s, None)).unwrap();
+        for (body, code) in [
+            (json!({"store": "notes", "op": "rm_rf"}), "unknown_op"),
+            (json!({"store": "other", "op": "stats"}), "not_found"),
+            (json!({"store": "../x", "op": "stats"}), "bad_name"),
+            (json!({"op": "stats"}), "bad_request"),
+            (json!(["stats"]), "bad_request"),
+        ] {
+            let e = store_op_with(&d, &body, Some(&h)).unwrap_err();
+            match e {
+                OpError::Route(NxdbError(c)) => assert_eq!(c, code, "{body}"),
+                other => panic!("{body}: {other:?}"),
+            }
+        }
+        assert!(
+            !mark.exists(),
+            "the helper must not run for a refused request"
+        );
+        assert_eq!(
+            store_op_with(&d, &json!({"store": "notes", "op": "stats"}), None).unwrap_err(),
+            OpError::Route(NxdbError("nxdb_unavailable"))
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// NXDB-52 jail check: a write op's helper gets `store op <store> --write` and the request (without the store
+    /// name) on stdin, may change files inside its store, and cannot create, change or remove a file outside it; a
+    /// read op's helper gets no `--write` and cannot change any file.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[test]
+    fn op_writes_change_only_the_store_and_reads_change_nothing() {
+        let d = dir("op-jail");
+        let s = fake_store(&d);
+        save_config(&d, &cfg_with(&s, None)).unwrap();
+        let store = std::fs::canonicalize(&s).unwrap();
+        let outside = d.join("outside.txt");
+        std::fs::write(&outside, b"keep").unwrap();
+        let ok = op_ok("{\"done\":true}");
+        let h = script(
+            &d,
+            &format!(
+                "[ \"$1 $2\" = 'store op' ] || exit 9\n[ \"$3\" = '{st}' ] || exit 8\nw=\"$4\"\nq=$(/bin/cat)\n\
+                 case \"$q\" in *store*) exit 7;; esac\n\
+                 (printf 'x' >> '{o}'); (: > '{o}'); /bin/rm -f '{o}'; /bin/touch '{o}.new'\n\
+                 if [ \"$w\" = --write ]; then printf '%s' \"$q\" > '{st}/req.json' || exit 6; fi\n\
+                 printf '%s' '{ok}'",
+                st = store.display(),
+                o = outside.display()
+            ),
+        );
+        if crate::isolation::landlock_abi() == 0 {
+            assert_eq!(
+                store_op_with(
+                    &d,
+                    &json!({"store": "notes", "op": "teach", "topic": "a", "text": "t"}),
+                    Some(&h)
+                )
+                .unwrap_err(),
+                OpError::Route(NxdbError("jail_unavailable"))
+            );
+            eprintln!("skipped: no Landlock in this kernel (the write was refused, as it must be)");
+            let _ = std::fs::remove_dir_all(&d);
+            return;
+        }
+        let r = store_op_with(
+            &d,
+            &json!({"store": "notes", "op": "teach", "topic": "a", "text": "t"}),
+            Some(&h),
+        )
+        .unwrap();
+        assert_eq!(r, json!({"store": "notes", "result": {"done": true}}));
+        // Inside the store: written. The request reached the helper without the store name.
+        let req: Value =
+            serde_json::from_slice(&std::fs::read(store.join("req.json")).unwrap()).unwrap();
+        assert_eq!(req, json!({"op": "teach", "topic": "a", "text": "t"}));
+        // Outside: untouched, nothing created.
+        assert_eq!(std::fs::read(&outside).unwrap(), b"keep");
+        assert!(!d.join("outside.txt.new").exists());
+        // A read op: no --write, and no file changes anywhere (read-only jail).
+        std::fs::remove_file(store.join("req.json")).unwrap();
+        let r = store_op_with(&d, &json!({"store": "notes", "op": "stats"}), Some(&h)).unwrap();
+        assert_eq!(r["result"]["done"], true);
+        assert!(!store.join("req.json").exists());
+        assert_eq!(std::fs::read(&outside).unwrap(), b"keep");
+        // A helper refusal comes back as its own code; a crash as bad_answer.
+        let h = script(&d, "printf '%s' '{\"format\":\"nxdb-op-v1\",\"ok\":false,\"error\":\"read_only\"}'; exit 1");
+        assert_eq!(
+            store_op_with(&d, &json!({"store": "notes", "op": "stats"}), Some(&h)).unwrap_err(),
+            OpError::Refused("read_only".into())
+        );
+        let h = script(&d, "kill -9 $$");
+        assert_eq!(
+            store_op_with(&d, &json!({"store": "notes", "op": "stats"}), Some(&h)).unwrap_err(),
+            OpError::Route(NxdbError("bad_answer"))
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// NXDB-52 end to end with the real helper: set `NXDB_BIN` to an `nxdb` binary (nexus-database, `cargo build
+    /// --release -p nxdb`); skipped otherwise. Builds a store, then teach, stats, passages and forget through the
+    /// route function, each in its jail.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[test]
+    fn op_route_with_the_real_nxdb_helper() {
+        let Some(bin) = std::env::var_os("NXDB_BIN")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute() && p.is_file())
+        else {
+            eprintln!("skipped: NXDB_BIN not set");
+            return;
+        };
+        if crate::isolation::landlock_abi() == 0 {
+            eprintln!("skipped: no Landlock");
+            return;
+        }
+        let d = dir("op-real");
+        let corpus = d.join("c.jsonl");
+        std::fs::write(
+            &corpus,
+            "{\"id\":0,\"topic\":\"A/B\",\"shard\":\"A/B/s0\",\"text\":\"the lunar crater has a basalt rim\"}\n\
+             {\"id\":1,\"topic\":\"A/C\",\"shard\":\"A/C/s0\",\"text\":\"rivers carry silt to the delta\"}\n",
+        )
+        .unwrap();
+        let s = d.join("store");
+        let st = std::process::Command::new(&bin)
+            .args(["store", "build"])
+            .arg(&corpus)
+            .arg(&s)
+            .stdout(std::process::Stdio::null())
+            .status()
+            .unwrap();
+        assert!(st.success());
+        save_config(&d, &cfg_with(&s, None)).unwrap();
+        let run = |b: Value| store_op_with(&d, &b, Some(&bin));
+        let t = run(json!({"store": "notes", "op": "teach", "topic": "A/B", "text": "a new note about craters"}))
+            .unwrap();
+        let id = t["result"]["id"].as_u64().unwrap_or_else(|| panic!("{t}"));
+        let stats = run(json!({"store": "notes", "op": "stats"})).unwrap();
+        assert_eq!(stats["result"]["documents"], 3, "{stats}");
+        let p = run(json!({"store": "notes", "op": "passages", "topic": "A/B"})).unwrap();
+        assert!(p.to_string().contains("a new note about craters"), "{p}");
+        run(json!({"store": "notes", "op": "forget", "id": id})).unwrap();
+        assert_eq!(
+            run(json!({"store": "notes", "op": "stats"})).unwrap()["result"]["documents"],
+            2
+        );
+        // Unknown keys are refused by the helper itself.
+        assert!(matches!(
+            run(json!({"store": "notes", "op": "stats", "rm": true})).unwrap_err(),
+            OpError::Refused(_)
+        ));
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

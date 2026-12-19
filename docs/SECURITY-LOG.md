@@ -1,3 +1,20 @@
+## 2026-12-19 — NXDB store writes run in a Landlock jail confined to the store folder (NXDB-52)
+- **Type:** hardening (new write path for agents and the desktop)
+- **CVE / CWE / advisory:** none; considered CWE-22, CWE-78, CWE-117, CWE-214, CWE-400, CWE-636, CWE-732, CWE-915
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/isolation.rs`, `nxdb_routes.rs`, `server.rs`
+- **What changed:** the new op route runs write operations in `nxdb store op --write` under a Landlock ruleset built
+  in the runtime (changes only beneath the store folder; reads/execution only under system folders and the
+  helper's folder), a seccomp filter denying the network, symlinks, ownership changes, mounts, ptrace and io_uring,
+  and rlimits. A write that cannot be jailed is refused. Reads keep the read-only jail. Requests go on stdin;
+  helper error codes are charset-checked.
+- **Why it is secure now:** least privilege for the writer (NIST AC-6), process isolation (NIST SC-39), fail closed
+  (CWE-636).
+- **Verification:** `cargo test -p nexus-runtime --lib` (1,474 passed), including
+  `isolation::tests::the_store_writer_jail_changes_only_its_store` and
+  `nxdb_routes::tests::op_writes_change_only_the_store_and_reads_change_nothing` on a Landlock ABI 7 kernel;
+  `op_route_with_the_real_nxdb_helper` with `NXDB_BIN` set.
+
 ## 2026-12-19 — SQLite-NX state database encrypted with a TPM-sealed key (CAP-280)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-312 (cleartext storage), CWE-345, CWE-732

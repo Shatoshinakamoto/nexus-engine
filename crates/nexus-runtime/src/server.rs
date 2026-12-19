@@ -2834,6 +2834,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/nxdb/list", get(crate::nxdb_routes::handle_list))
         .route("/v1/nexus/nxdb/context", post(crate::nxdb_routes::handle_context))
+        // NXDB-52: store reads and writes through the jailed `nxdb store op` helper (management token, off by default).
+        .route("/v1/nexus/nxdb/op", post(crate::nxdb_routes::handle_op))
         .route("/v1/nexus/nxdb/lessons/op", post(crate::nxdb_routes::handle_lessons_op))
         .route("/v1/nexus/nxdb/notebook/op", post(crate::nxdb_routes::handle_notebook_op))
         .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
