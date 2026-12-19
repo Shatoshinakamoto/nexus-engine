@@ -1,0 +1,11 @@
+id: 2026-12-19_133714Z_runtime_cffe29b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1474
+failed: 0
+skipped: 10
+count_unit: tests
+exit_code: 0
+duration_s: 25.9
+commit: cffe29bcb780b5b3812216fffdcbc70cf1010e88
+machine: cloud

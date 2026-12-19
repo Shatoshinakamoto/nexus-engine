@@ -236,6 +236,6 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 | [`2026-12-13_083406Z_claude-ui_12c509d`](../../HistoryTest/runs/2026-12-13_083406Z_claude-ui_12c509d/RUN.md) | desktop window suite incl. `tests/nxdb.test.ts`, then typecheck | 585 passed, 3 skipped |
 | [`2026-12-13_083436Z_claude-rust_12c509d`](../../HistoryTest/runs/2026-12-13_083436Z_claude-rust_12c509d/RUN.md) | claude-rust-core lib tests and the TypeScript parity test | 575 + 13 passed, 5 ignored |
 
-| NXDB-52 run (see CHANGELOG 2026-12-19 entry) | op route + store-writer jail unit tests, real `nxdb` teach / stats / passages / forget inside the jail, whole nexus-runtime lib | 1,474 passed, 10 ignored |
+| [`2026-12-19_133714Z_runtime_cffe29b`](../../HistoryTest/runs/2026-12-19_133714Z_runtime_cffe29b/RUN.md) | op route + store-writer jail unit tests, real `nxdb` teach / stats / passages / forget inside the jail, whole nexus-runtime lib | 1,474 passed, 10 ignored |
 
 The model eval (no context vs catdb vs NXDB through the runtime) is archived with the evidence commit that follows.
