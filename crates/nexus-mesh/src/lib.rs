@@ -50,6 +50,9 @@ pub mod dp;
 pub mod frame;
 pub mod gossip;
 pub mod hwkey;
+// CAP-280: hardware-keyed page-encrypted SQLite-NX state database (feature `sqlite-nx`).
+#[cfg(feature = "sqlite-nx")]
+pub mod hwdb;
 pub mod identity;
 pub mod leaderboard;
 pub mod memaudit;

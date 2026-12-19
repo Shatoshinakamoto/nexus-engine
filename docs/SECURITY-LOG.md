@@ -1,3 +1,21 @@
+## 2026-12-19 — SQLite-NX state database encrypted with a TPM-sealed key (CAP-280)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-312 (cleartext storage), CWE-345, CWE-732
+- **Severity:** n/a (new opt-in protection)
+- **Affected:** crates/nexus-mesh/src/hwdb.rs (new, feature `sqlite-nx`), crates/nexus-mesh/Cargo.toml (feature)
+- **What changed:** a state database can be stored as a page-encrypted image whose key is sealed by a non-exportable TPM 2.0 ECDH key. Opening reads at most 1 GiB, authenticates every page, never writes plaintext, and refuses a missing key blob instead of creating a new key. Files are written atomically and made owner-only.
+- **Why it is secure now:** data at rest is bound to the machine's TPM (NIST SC-28, SC-12, SP 800-38D AES-256-GCM via ring); fail closed on any unseal or page error (CWE-636).
+- **Verification:** cloud: `cargo test -p nexus-mesh --features sqlite-nx --lib hwdb` (software sealer). Run `HistoryTest/runs/2026-12-19_125632Z_mesh_875cb30`. PC: FM-PC-VII-3 (pending).
+
+## 2026-12-19 — Error envelope now covers strict-schema refusals
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-209 (information exposure through error messages), CWE-117
+- **Severity:** low (opt-in feature; the echoed text was the caller's own key, capped at 256 chars and JSON-encoded)
+- **Affected:** crates/nexus-runtime/src/xiv_api_shape.rs (also compiled into nexus-proxy), `api_shape_middleware`
+- **What changed:** the API-shape middleware sits outside the quality layer, so its `400 schema_*` refusals never passed the layer's opt-in error envelope and kept a `pointer` with caller-chosen text. With `x-nexus-error-envelope: 1` these refusals are now rewritten into the same fixed four-field envelope (`code`, fixed `message`, `status`, random 16-hex `request_id`); bodies are read with a 64 KiB cap; answers the layer already sanitised are untouched.
+- **Why it is secure now:** a caller who asks for sanitised errors gets them from every layer, with no caller-controlled text (OWASP ASVS V7.4, NIST SI-11).
+- **Verification:** `xiv_layer_error_envelope_schema_triggered_endpoints` (runtime, 7 routes) and `xiv_proxy_layer_error_envelope_schema_triggered`; run `HistoryTest/runs/2026-12-19_124238Z_fourth-mode-caps_4801f87` (33/33 + 25/25 + 1/1).
+
 ## 2026-12-19 — ARTEX isolated AGPL-3.0 dependency: licence containment + pin integrity (`ARX-11`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependency; no deployed service changed). Controls: CWE-494/CWE-347 (pinned

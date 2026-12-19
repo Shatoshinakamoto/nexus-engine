@@ -6,6 +6,22 @@
 
 ### Verified
 - HistoryTest/runs/2026-12-19_125736Z_runtime-mirage_d06461b: 30 unit tests pass, verify-cact 0.999945, synthetic 6/6; known COCO/grey gaps unchanged (PC-MRG-4).
+## 2026-12-19 - Fourth mode CAP-280: TPM-keyed page-encrypted SQLite-NX state database (PC check pending)
+### Added
+- `nexus_mesh::hwdb` (feature `sqlite-nx`; with `tpm` on Windows): `save_state_db` / `open_state_db` write a SQLite-NX database
+  as a page-encrypted image (existing AES-256-GCM page codec) keyed by a database key sealed in the TPM 2.0 (CAP-236 scheme).
+  Cloud unit test with a software sealer; the TPM test `crates/nexus-mesh/tests/fourth_mode_vii_tpm_state_db.rs` runs only on
+  Windows with a TPM (PC check FM-PC-VII-3), so CAP-280 ticks after that run.
+
+## 2026-12-19 - Fourth mode Domain XIV: SLA header, GET dry run and schema-triggered error envelope on the remaining grid routes
+### Added
+- `?dry_run=true` / `x-nexus-dry-run: 1` now work on GET routes under `/v1/nexus/` too (preview only, the handler never runs).
+- Grid tests for column 3 (header `sla_contract`) on the 13 runtime GET routes and all 12 proxy routes, column 7 on the GET routes,
+  and column 15 on the routes whose only error trigger is strict schema validation. See
+  docs/features/fourth-mode-domain-xiv-quality-layer.md ("GET and proxy cells for columns 3, 7 and 15").
+### Security
+- Strict-schema refusals (`x-nexus-schema: strict`) now get the sanitised error envelope when `x-nexus-error-envelope: 1` is set. Before
+  this fix they skipped it and echoed the caller's undeclared key.
 
 ## 2026-12-19 - ARTEX as an isolated AGPL-3.0 dependency (`ARX-11`)
 ### Added

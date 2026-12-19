@@ -99,8 +99,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
   record the printed on-save median (cloud debug median 2026-12-07: about 4.8 ms); then index this repository's
   `crates/` through `POST /v1/nexus/db/twin/index` and record the time for one saved file.
-- [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
-  until then only note whether a TPM is present. No GPU work in any of these checks.
+- [ ] FM-PC-6 / FM-PC-VII-3 (built 2026-12-19): CAP-280 hardware-keyed state database. On the PC run
+  `cargo test -p nexus-mesh --features tpm,sqlite-nx --test fourth_mode_vii_tpm_state_db -- --nocapture --test-threads=1`
+  (same TPM as FM-PC-13; test key names `NEXUS-Mesh-fmpcvii3-a|b`) and archive the run. Expect 1 test `ok` and the printed
+  image / sealed-key sizes. No GPU work in any of these checks.
 - [ ] FM-PC-VII-1 (added 2026-12-08): on Windows, `cargo test -p nexus-store --features sqlite-nx --test
   fourth_mode_vii_profiles -- --nocapture`; archive the run. Checks crash recovery of a child process that aborts
   mid-transition on NTFS, key files (Windows has no 0600 mode: note the ACL of the created key files), and the

@@ -1,0 +1,11 @@
+id: 2026-12-19_125632Z_mesh_875cb30
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 10.4
+commit: 875cb300dfd852e908824b078cdba0f211e928e8
+machine: cloud

@@ -24,7 +24,7 @@ separate databases drifting apart:
 | ACT-R ranking | base-level activation ln(Σ age^-d) blended with BM25, cosine and confidence | CAP-265 |
 | Task-graph DAG guard (NexusStore) | a `depends_on` edge that would close a cycle is refused | CAP-268 |
 | Session / tenant boundaries | NexusStore sessions and SQLite-NX tenants never see each other's rows | CAP-262 |
-| Page codec | AES-256-GCM per SQLite page for an exported database image | none (CAP-280 also promises OS keychain / TPM key sealing, not built) |
+| Page codec | AES-256-GCM per SQLite page for an exported database image | CAP-280 with the TPM-sealed key in `nexus_mesh::hwdb` (2026-12-19; ticks after PC check FM-PC-VII-3) |
 
 ## 2. How it works
 
@@ -253,7 +253,9 @@ Part 1 added no crates; part 2 added `zstd` (+ `zstd-safe`, `zstd-sys`).
 - Without `NEXUS_SQLITE_NX_SEAL_KEY` the proxy uses a random per-process seal key, so seals written by one process
   do not verify in the next one. Set the key for a persistent database.
 - Migration sign-offs live in memory and are lost on restart (on purpose).
-- Page codec keys come from the caller; OS keychain / TPM sealing (CAP-280) is a PC check, not built.
+- Page codec keys come from the caller. `nexus_mesh::hwdb` (feature `sqlite-nx`, with `tpm` on Windows) seals the database key
+  in the TPM 2.0 and writes `<name>.nxpc` + a sealed key blob (`save_state_db` / `open_state_db`); verified only on the PC
+  (FM-PC-VII-3). Without `tpm` the key source stays the caller's.
 - Speed was measured only for the on-save twin re-index (debug build, cloud container).
 - Profile qualities: frames are about 2-4x larger than the JSON for small results (64-byte descriptors); their
   gain is no parse step and no copies, not size. `with_sla` interrupts SQLite work only: Rust-side work between

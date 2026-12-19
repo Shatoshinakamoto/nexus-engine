@@ -66,6 +66,9 @@ tpm = ["dep:windows-sys"]
 # CAP-225: zero-knowledge proof of verifier execution (src/zkreceipt.rs). Opt-in: pulls in the
 # Groth16 stack; run its tests with --release (proofs are slow in debug builds).
 zk = ["dep:nexus-zk-audit"]
+# CAP-280: page-encrypted SQLite-NX state database keyed by a hardware-sealed key (src/hwdb.rs).
+# Opt-in; with `tpm` on Windows the key is sealed by the TPM (PC check FM-PC-VII-3).
+sqlite-nx = ["nexus-store/sqlite-nx"]
 
 [target.'cfg(windows)'.dependencies]
 # Only compiled with feature `tpm`. 0.61.2 is already in Cargo.lock (tokio / mio / nexus-runtime).

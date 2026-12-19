@@ -1038,6 +1038,39 @@ pub async fn api_shape_middleware(
     request: Request,
     next: Next,
 ) -> Response {
+    // Column 15 across both layers (2026-12-12 lead thread): this middleware sits outside `xiv_layer`, so its own
+    // schema refusals never passed the layer's error envelope and echoed the caller's undeclared key in `pointer`.
+    // With `x-nexus-error-envelope: 1` such a refusal is rewritten into the same fixed four-field envelope.
+    // SECURITY: no caller-chosen text reaches a sanitised answer (CWE-209, CWE-117); refusals are small JSON, read
+    // with a 64 KiB cap (CWE-400). Answers the layer already sanitised are left alone.
+    let want_envelope = hdr(request.headers(), "x-nexus-error-envelope") == Some("1");
+    let resp = api_shape_inner(st, request, next).await;
+    if !want_envelope
+        || !(resp.status().is_client_error() || resp.status().is_server_error())
+        || resp.headers().contains_key("x-nexus-error-envelope")
+    {
+        return resp;
+    }
+    let (mut parts, body) = resp.into_parts();
+    let bytes = axum::body::to_bytes(body, 64 * 1024)
+        .await
+        .unwrap_or_default();
+    let env =
+        crate::xiv_layer::error_envelope(parts.status, &bytes, &crate::xiv_layer::rand_hex(8));
+    parts.headers.remove(header::CONTENT_LENGTH);
+    parts.headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
+    parts.headers.insert(
+        axum::http::HeaderName::from_static("x-nexus-error-envelope"),
+        HeaderValue::from_static("sanitized"),
+    );
+    Response::from_parts(parts, axum::body::Body::from(env))
+}
+
+/// The schema / progress dispatch behind [`api_shape_middleware`].
+async fn api_shape_inner(st: Arc<ApiShapeState>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
     if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") {
         return next.run(request).await;

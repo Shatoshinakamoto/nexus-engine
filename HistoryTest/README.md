@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-19 12:57:36 | runtime-mirage | `d06461b` | pass | [Mirage final cloud re-check on main d06461b5 before resolving](runs/2026-12-19_125736Z_runtime-mirage_d06461b/RUN.md) |
+| 2026-12-19 12:56:32 | mesh | `875cb30` | pass | [CAP-280 hwdb software-sealer unit test](runs/2026-12-19_125632Z_mesh_875cb30/RUN.md) |
+| 2026-12-19 12:42:38 | fourth-mode-caps | `4801f87` | pass | [Domain XIV GET/proxy cells: header SLA, GET dry run, schema-triggered envelope](runs/2026-12-19_124238Z_fourth-mode-caps_4801f87/RUN.md) |
 | 2026-12-19 12:23:21 | artex-isolated-agpl | `97786bd` | pass | [ARTEX isolated AGPL-3.0 pin + upstream checker tests (ARX-11)](runs/2026-12-19_122321Z_artex-isolated-agpl_97786bd/RUN.md) |
 | 2026-12-16 15:56:03 | sitelearn | `9754044` | pass | [NTI-131 NXDB-primary code-learning ingest (code_learn + full sitelearn lib)](runs/2026-12-16_155603Z_sitelearn_9754044/RUN.md) |
 | 2026-12-16 11:27:38 | runtime | `e26a063` | pass | [NXDB-50/60: .nxdb model folder loads through the engine and is bit-identical to the source GGUF](runs/2026-12-16_112738Z_runtime_e26a063/RUN.md) |
