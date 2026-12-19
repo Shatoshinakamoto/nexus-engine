@@ -36,6 +36,7 @@ export function DecepticonPanel() {
   const [architectures, setArchitectures] = useState("https, tls, elf");
   const [allowActive, setAllowActive] = useState(false);
   const [allowExec, setAllowExec] = useState(false);
+  const [roeSha256, setRoeSha256] = useState("");
   const [busy, setBusy] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [steps, setSteps] = useState<PlannedStep[]>([]);
@@ -46,6 +47,10 @@ export function DecepticonPanel() {
 
   const startAudit = async () => {
     if (!authorization.trim()) return toast("danger", "Authorization attestation required", "Enter your authorization note before starting an audit.");
+    const roe = roeSha256.trim();
+    if (roe && !/^[0-9a-fA-F]{64}$/.test(roe)) {
+      return toast("danger", "Invalid RoE digest", "The Rules-of-Engagement SHA-256 must be 64 hex characters, or left blank.");
+    }
     setBusy(true);
     setReportMd(null);
     try {
@@ -57,6 +62,7 @@ export function DecepticonPanel() {
         architectures: splitTags(architectures),
         allow_active: allowActive,
         allow_exec: allowExec,
+        roe_sha256: roe || undefined,
       });
       if (!r.ok || !r.data.plan) {
         toast("danger", "Could not start Decepticon session", (r.ok ? r.data.error : r.error) ?? "Ensure proxy is started with NEXUS_DECEPTICON=1.");
@@ -122,6 +128,9 @@ export function DecepticonPanel() {
           </Field>
           <Field label="Authorization attestation (mandatory)" htmlFor="dec-auth" hint="Fail-closed: no engagement starts without an operator authorization statement.">
             <Input id="dec-auth" placeholder="e.g. owner-authorized localhost dev audit" value={authorization} onChange={(e) => setAuthorization(e.target.value)} />
+          </Field>
+          <Field label="Rules-of-Engagement SHA-256 (optional)" htmlFor="dec-roe" hint="Pin this engagement to an approved RoE document digest (64 hex chars). Recorded in the report and audit bundle.">
+            <Input id="dec-roe" placeholder="64-character hex digest, or leave blank" value={roeSha256} onChange={(e) => setRoeSha256(e.target.value)} />
           </Field>
           <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
             <Field label="Target scope" htmlFor="dec-scope">
