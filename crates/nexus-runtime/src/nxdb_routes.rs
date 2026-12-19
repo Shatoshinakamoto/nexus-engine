@@ -790,6 +790,7 @@ pub async fn handle_op(
             (StatusCode::BAD_REQUEST, Json(json!({"error": code}))).into_response()
         }
     }
+}
 
 /// NXDB-46 runtime hook: runs `helper sweep-slices <store> - --max-docs N --max-bytes N` and returns the store's
 /// documents as sweep slices, best partition first. Long documents are cut into slices of at most 1500 characters.
