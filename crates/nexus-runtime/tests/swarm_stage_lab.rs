@@ -627,7 +627,7 @@ async fn split_across_two_peers_gives_the_local_tokens() {
 #[test]
 fn batched_stage_rows_equal_rows_one_at_a_time() {
     let dir = tmp("rows");
-    let engine = NexusEngine::load(&synthetic(&dir), None).unwrap();
+    let engine = NexusEngine::load(synthetic(&dir), None).unwrap();
     assert!(
         engine.batched_forward_supported(),
         "synthetic dense model takes the batched path"
@@ -668,7 +668,7 @@ fn batched_stage_rows_equal_rows_one_at_a_time() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sampled_generation_split_across_two_nodes_matches_local() {
     let dir = tmp("sampled");
-    let engine = Arc::new(NexusEngine::load(&synthetic(&dir), None).unwrap());
+    let engine = Arc::new(NexusEngine::load(synthetic(&dir), None).unwrap());
     let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
     let me = endpoint(Arc::clone(&me_id));
     let (p, _) = peer(
@@ -1662,8 +1662,10 @@ async fn split_training_matches_one_node(path: &Path, cut: usize, steps: usize, 
         assert_eq!(p.name, r.name);
         assert_eq!(p.dtype, r.dtype);
         let f = |b: &[u8]| -> Vec<f32> {
-            b.chunks_exact(4)
-                .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            b.as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| f32::from_le_bytes(*c))
                 .collect()
         };
         let (pv, rv) = (f(&p.data), f(&r.data));

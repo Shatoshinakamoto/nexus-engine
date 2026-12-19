@@ -245,7 +245,9 @@ impl<K: Kernel> DeepEngine for StreamEngine<K> {
             return Err(bad("state shape does not match this engine"));
         }
         let v: Vec<f32> = b[16..]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect();
         if v.iter().any(|x| !x.is_finite()) {
@@ -1120,7 +1122,7 @@ impl Kernel for RepoAuditor {
         let k = 1 + LINE_CAP;
         let line_no = s[k].max(0.0) as usize;
         let slot = (line_no / self.slice_lines) % 4;
-        if line_no % self.slice_lines == 0 {
+        if line_no.is_multiple_of(self.slice_lines) {
             s[k + 1 + slot] = 0.0; // a new slice starts in this ring slot
         }
         s[k + 1 + slot] += risk;

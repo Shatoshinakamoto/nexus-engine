@@ -279,7 +279,7 @@ pub fn dissect_elf_dwarf(elf: &[u8]) -> Result<ElfDwarf> {
     let mut functions = Vec::new();
     for (tab, strs) in [(".symtab", ".strtab"), (".dynsym", ".dynstr")] {
         let (st, ss) = (get(tab)?, get(strs)?);
-        for ent in st.chunks_exact(24).take(1_000_000) {
+        for ent in st.as_chunks::<24>().0.iter().take(1_000_000) {
             let mut c = Cur::new(ent);
             let name = c.u32()? as usize;
             let info = c.u8()?;
@@ -619,7 +619,7 @@ pub fn write_elf_with_lines(file: &str, func: &str, rows: &[(u64, u64)]) -> Resu
     let (n_dl, n_sh, n_sym, n_str) = (1u32, 13u32, 23u32, 31u32);
     let mut out = vec![0u8; 64];
     let place = |data: &[u8], out: &mut Vec<u8>| -> u64 {
-        while out.len() % 8 != 0 {
+        while !out.len().is_multiple_of(8) {
             out.push(0);
         }
         let o = out.len() as u64;
@@ -630,7 +630,7 @@ pub fn write_elf_with_lines(file: &str, func: &str, rows: &[(u64, u64)]) -> Resu
     let o_sh = place(names, &mut out);
     let o_sym = place(&symtab, &mut out);
     let o_str = place(&strtab, &mut out);
-    while out.len() % 8 != 0 {
+    while !out.len().is_multiple_of(8) {
         out.push(0);
     }
     let shoff = out.len() as u64;

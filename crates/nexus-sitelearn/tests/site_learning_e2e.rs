@@ -98,16 +98,17 @@ fn start_site() -> (u16, Log) {
 }
 
 fn config(port: u16) -> SiteLearnConfig {
-    let mut c = SiteLearnConfig::default();
-    c.enabled = true;
-    c.https_only = false;
-    c.allowed_ports = vec![port];
-    // SECURITY-WARNING: INSECURE — DEV ONLY. Lets the test reach its own loopback server.
-    c.insecure_allow_private_hosts = vec!["site.test".into()];
-    c.min_host_delay_ms = 1_000;
-    c.pages_per_tick = 50;
-    c.max_page_bytes = 4_096;
-    c
+    SiteLearnConfig {
+        enabled: true,
+        https_only: false,
+        allowed_ports: vec![port],
+        // SECURITY-WARNING: INSECURE — DEV ONLY. Lets the test reach its own loopback server.
+        insecure_allow_private_hosts: vec!["site.test".into()],
+        min_host_delay_ms: 1_000,
+        pages_per_tick: 50,
+        max_page_bytes: 4_096,
+        ..SiteLearnConfig::default()
+    }
 }
 
 fn resolver() -> Arc<StaticResolver> {
@@ -447,7 +448,7 @@ async fn ssrf_targets_are_refused_before_any_request() {
             format!("http://user:pw@site.test:{port}/"),
             "url_credentials",
         ),
-        (format!("file:///etc/passwd"), "scheme_not_allowed"),
+        ("file:///etc/passwd".to_string(), "scheme_not_allowed"),
     ] {
         let mut r = req(port, "tester");
         r.url = url.clone();

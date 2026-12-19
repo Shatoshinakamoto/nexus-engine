@@ -403,7 +403,7 @@ fn deep_vi_noise_tenant() {
         DeepColumn::TenantScoping,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_tenant(&mut e, &a, &b, &root)
+            check_tenant(&mut e, &a, &b, root)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -418,7 +418,7 @@ fn deep_vi_noise_power() {
         DeepColumn::PowerThrottle,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_power(&mut e, &inputs, &roots)
+            check_power(&mut e, &inputs, roots)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -733,7 +733,7 @@ fn deep_vi_sync_tenant() {
         DeepColumn::TenantScoping,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_tenant(&mut e, &a, &b, &root)
+            check_tenant(&mut e, &a, &b, root)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -748,7 +748,7 @@ fn deep_vi_sync_power() {
         DeepColumn::PowerThrottle,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_power(&mut e, &inputs, &roots)
+            check_power(&mut e, &inputs, roots)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -1063,7 +1063,7 @@ fn deep_vi_skill_tenant() {
         DeepColumn::TenantScoping,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_tenant(&mut e, &a, &b, &root)
+            check_tenant(&mut e, &a, &b, root)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -1078,7 +1078,7 @@ fn deep_vi_skill_power() {
         DeepColumn::PowerThrottle,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_power(&mut e, &inputs, &roots)
+            check_power(&mut e, &inputs, roots)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -1423,7 +1423,7 @@ fn deep_vi_diloco_tenant() {
         DeepColumn::TenantScoping,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_tenant(&mut e, &a, &b, &root)
+            check_tenant(&mut e, &a, &b, root)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -1438,7 +1438,7 @@ fn deep_vi_diloco_power() {
         DeepColumn::PowerThrottle,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_power(&mut e, &inputs, &roots)
+            check_power(&mut e, &inputs, roots)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -1753,7 +1753,7 @@ fn deep_vi_bundle_tenant() {
         DeepColumn::TenantScoping,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_tenant(&mut e, &a, &b, &root)
+            check_tenant(&mut e, &a, &b, root)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },
@@ -1768,7 +1768,7 @@ fn deep_vi_bundle_power() {
         DeepColumn::PowerThrottle,
         |mut e, x, a, b, inputs, root, roots| {
             let _ = (&x, &a, &b, &inputs, &root, &roots);
-            check_power(&mut e, &inputs, &roots)
+            check_power(&mut e, &inputs, roots)
                 .map_err(|err| format!("{err:?}"))
                 .map(|ev| (ev, e))
         },

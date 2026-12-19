@@ -193,11 +193,7 @@ impl GpuPagePool {
         .map_err(|e| bad(format!("WGPU request_device failed: {e}")))?;
         let pool_bytes = (slots * PAGE_BYTES) as u64;
         let lim = device.limits();
-        if pool_bytes
-            > lim
-                .max_buffer_size
-                .min(u64::from(lim.max_storage_buffer_binding_size))
-        {
+        if pool_bytes > lim.max_buffer_size.min(lim.max_storage_buffer_binding_size) {
             return Err(bad("page pool exceeds the device's storage buffer limit"));
         }
         let pool = device.create_buffer(&wgpu::BufferDescriptor {
@@ -432,7 +428,7 @@ pub fn split_pages(bytes: &[u8]) -> Vec<Vec<u8>> {
 /// reads the whole range back through the page table and returns the first `bytes.len()` bytes as read by the GPU.
 /// Errors (and creates nothing) unless the person opted in with NEXUS_GPU_CELLS=1 and a hardware adapter exists.
 pub fn gpu_paged_bytes(bytes: &[u8]) -> Result<Vec<u8>> {
-    if bytes.is_empty() || bytes.len() > 16 * 1024 * 1024 || bytes.len() % 4 != 0 {
+    if bytes.is_empty() || bytes.len() > 16 * 1024 * 1024 || !bytes.len().is_multiple_of(4) {
         return Err(bad(
             "paged payload must be 4..=16 MiB and a whole number of words",
         ));

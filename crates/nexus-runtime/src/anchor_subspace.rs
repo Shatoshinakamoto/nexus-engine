@@ -288,7 +288,9 @@ impl AnchorMap {
             return Err(bad("segment length does not match its dimensions"));
         }
         let data: Vec<f64> = body[start..]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f64)
             .collect();
         let w = Mat::new(d, k, data)?;

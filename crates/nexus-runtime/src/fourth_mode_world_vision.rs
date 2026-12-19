@@ -914,7 +914,7 @@ pub fn byte_patch_latents(bytes: &[u8]) -> Vec<[f32; 32]> {
             let g = if (0x20..0x7f).contains(b) {
                 FONT5X7[(*b - 0x20) as usize]
             } else {
-                FONT5X7[('?' as u8 - 0x20) as usize]
+                FONT5X7[(b'?' - 0x20) as usize]
             };
             cell_latent(&glyph_bits(&g))
         })
@@ -1308,7 +1308,9 @@ pub fn sketch_to_equation(
                     .map(|t| t.chars().all(|x| x.is_ascii_digit()))
                     .unwrap_or(false)
             {
-                toks.last_mut().map(|t| t.push(c));
+                if let Some(t) = toks.last_mut() {
+                    t.push(c)
+                }
             } else {
                 toks.push(c.to_string());
             }

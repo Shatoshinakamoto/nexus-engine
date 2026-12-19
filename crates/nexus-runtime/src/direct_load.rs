@@ -585,10 +585,11 @@ fn scan_library(lib: &Path, out: &mut Vec<DirectModel>) {
                 let before = out.len();
                 scan_root(&mp, lib, Some(&prefix), out);
                 // A folder with one model file lists as `<area>--<owner>--<name>` alone (no repeated stem).
-                if out.len() == before + 1 && out[before].source == DirectSource::Gguf {
-                    if crate::server::validate_model_name(&prefix).is_ok() {
-                        out[before].name = prefix;
-                    }
+                if out.len() == before + 1
+                    && out[before].source == DirectSource::Gguf
+                    && crate::server::validate_model_name(&prefix).is_ok()
+                {
+                    out[before].name = prefix;
                 }
             }
         }

@@ -105,7 +105,7 @@ fn main() {
             a.push(t.elapsed().as_nanos() as f64 / n as f64);
             // (b) template: identical bytes (serde_json sorts no keys here: json! keeps insertion order only with
             // preserve_order; we compare lengths below so a mismatch is visible).
-            let prefix = format!("{{\"choices\":[{{\"delta\":{{\"content\":");
+            let prefix = "{\"choices\":[{\"delta\":{\"content\":".to_string();
             let suffix = format!(
                 ",\"role\":\"assistant\"}},\"finish_reason\":null,\"index\":0}}],\"created\":1700000000,\"id\":{},\"model\":{},\"object\":\"chat.completion.chunk\"}}",
                 serde_json::to_string(&id).unwrap(),

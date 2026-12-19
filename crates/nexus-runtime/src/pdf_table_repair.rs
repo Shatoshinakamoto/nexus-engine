@@ -206,7 +206,7 @@ fn repair_table(
     mut body: Vec<Vec<String>>,
 ) -> Option<(Vec<String>, Vec<String>)> {
     let ncols = header.len();
-    if ncols < 2 || ncols > MAX_COLS || body.iter().any(|r| r.len() != ncols) {
+    if !(2..=MAX_COLS).contains(&ncols) || body.iter().any(|r| r.len() != ncols) {
         return None;
     }
     let mut header = header;
@@ -285,7 +285,11 @@ fn repair_table(
                 .map(|(_, v)| v.clone())
                 .collect()
         };
-        header = keep(&header);
+        // False positive: `keep` is used twice (header here, then every body row below).
+        #[allow(clippy::redundant_closure_call)]
+        {
+            header = keep(&header);
+        }
         body = body.iter().map(keep).collect();
         changed = true;
     }

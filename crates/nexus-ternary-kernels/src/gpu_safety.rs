@@ -16,7 +16,7 @@
 //!    reset device is released instead of being held until someone kills the process (CWE-835, CWE-400).
 //!  - GS-5 low-power device request limits (`device_limits`), no extra features, no debug or validation layers.
 //!  - GS-6 hardware adapters only: software rasterizers are reported but never used (`is_hardware`).
-//! Dependencies: `wgpu` (already a dependency of this crate), the standard library.
+//!    Dependencies: `wgpu` (already a dependency of this crate), the standard library.
 
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};

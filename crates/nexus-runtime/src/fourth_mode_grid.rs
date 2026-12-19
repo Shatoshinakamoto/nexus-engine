@@ -233,7 +233,9 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             }
             tile(
                 page[..D * D * 4]
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                     .collect(),
             )
@@ -265,7 +267,9 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             o.append("t", 4 * 17, &(-0.25f32).to_le_bytes())?;
             let read = o.read_tensor("t", &base)?;
             tile(
-                read.chunks_exact(4)
+                read.as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                     .collect(),
             )
@@ -322,7 +326,9 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
                 out.extend(
                     cache
                         .get(i)?
-                        .chunks_exact(4)
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
                         .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
                 );
             }
@@ -333,7 +339,9 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             let bytes: Vec<u8> = w(30).iter().flat_map(|v| v.to_le_bytes()).collect();
             let got = crate::fourth_mode_webgpu_paging::gpu_paged_bytes(&bytes)?;
             tile(
-                got.chunks_exact(4)
+                got.as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                     .collect(),
             )
@@ -403,7 +411,9 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             }
             let got = pool.get(&k1)?;
             tile(
-                got.chunks_exact(4)
+                got.as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                     .collect(),
             )
@@ -470,7 +480,7 @@ pub struct RopeArena {
 
 impl RopeArena {
     pub fn new(max_pos: usize, dim: usize, base: f32) -> Result<Self> {
-        if dim == 0 || dim % 2 != 0 || max_pos == 0 || max_pos * dim > 1 << 26 {
+        if dim == 0 || !dim.is_multiple_of(2) || max_pos == 0 || max_pos * dim > 1 << 26 {
             return Err(bad("rope: even dim and bounded size required"));
         }
         let mut t = Vec::with_capacity(max_pos * dim / 2);

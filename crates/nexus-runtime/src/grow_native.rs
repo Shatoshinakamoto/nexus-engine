@@ -382,7 +382,7 @@ fn sample_rows(g: &GgufFile, name: &str) -> Option<(Vec<usize>, Vec<f32>)> {
 /// # Security
 /// Bounded work and memory (`CWE-400`): at most 16 tensors x 256 rows.
 pub fn kinship(base: &GgufFile, other: &GgufFile, layers: usize) -> (f64, usize) {
-    let n = layers.min(KINSHIP_LAYERS).max(1);
+    let n = layers.clamp(1, KINSHIP_LAYERS);
     let (mut sum, mut cnt) = (0f64, 0usize);
     for k in 0..n {
         let l = if n == 1 {
@@ -549,21 +549,21 @@ pub fn scale_in_place(ty: GgmlType, data: &mut [u8], w: f32) -> bool {
     }
     match ty {
         GgmlType::F32 => {
-            for c in data.chunks_exact_mut(4) {
+            for c in data.as_chunks_mut::<4>().0 {
                 let v = f32::from_le_bytes([c[0], c[1], c[2], c[3]]) * w;
                 c.copy_from_slice(&v.to_le_bytes());
             }
             true
         }
         GgmlType::F16 => {
-            for c in data.chunks_exact_mut(2) {
+            for c in data.as_chunks_mut::<2>().0 {
                 let v = f16_to_f32(u16::from_le_bytes([c[0], c[1]])) * w;
                 c.copy_from_slice(&f32_to_f16(v).to_le_bytes());
             }
             true
         }
         GgmlType::BF16 => {
-            for c in data.chunks_exact_mut(2) {
+            for c in data.as_chunks_mut::<2>().0 {
                 let v = nexus_ollama::quant::bf16_to_f32(u16::from_le_bytes([c[0], c[1]])) * w;
                 // Round-to-nearest-even truncation of the f32 to bf16.
                 let b = v.to_bits();
@@ -700,7 +700,7 @@ fn concat_type(
     }
     // Re-encoding works part by part, so every part's own rows (ne0) must be
     // whole Q8_0 blocks; `row` is the output row length (checked too).
-    let mut all32 = row % 32 == 0;
+    let mut all32 = row.is_multiple_of(32);
     for (s, n, _) in parts {
         all32 &= info(&srcs[*s], n)?
             .ggml_dims
@@ -1371,7 +1371,7 @@ fn plan_moe(
 /// the same permutation llama.cpp's converter applies to Llama Q/K weights.
 /// `rows` = output rows of the projection, `heads` = its head count.
 pub fn rope_neox_to_norm_order(rows: usize, heads: usize) -> NResult<Vec<usize>> {
-    if heads == 0 || rows % heads != 0 || (rows / heads) % 2 != 0 {
+    if heads == 0 || !rows.is_multiple_of(heads) || !(rows / heads).is_multiple_of(2) {
         return Err("attention rows do not split into even-sized heads".into());
     }
     let hd = rows / heads;

@@ -162,7 +162,7 @@ fn cap399_cdcl_solver_matches_brute_force() {
                 (0..k)
                     .map(|_| {
                         let v = 1 + (r() % n as u64) as i32;
-                        if r() % 2 == 0 {
+                        if r().is_multiple_of(2) {
                             v
                         } else {
                             -v
@@ -311,7 +311,7 @@ fn cap399_wide_proofs_and_fail_closed() {
         } => {
             assert!(replayed);
             assert!(failure.contains("overflow"), "{failure}");
-            assert!(inputs["a"] as u64 + inputs["b"] as u64 > u32::MAX as u64);
+            assert!(inputs["a"] + inputs["b"] > u32::MAX as u64);
         }
         v => panic!("{v:?}"),
     }

@@ -146,8 +146,10 @@ fn main() {
             let p = ogec_video::psnr(o, &target).min(99.0);
             let bad = o
                 .rgb
-                .chunks_exact(3)
-                .zip(target.rgb.chunks_exact(3))
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .zip(target.rgb.as_chunks::<3>().0)
                 .filter(|(a, b)| a.iter().zip(b.iter()).any(|(x, y)| x.abs_diff(*y) > 48))
                 .count() as f64
                 / (w * h) as f64;

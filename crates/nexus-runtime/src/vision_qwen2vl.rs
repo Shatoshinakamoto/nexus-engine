@@ -205,14 +205,14 @@ impl Qwen2VlVision {
         let is_v3 = spec.projector == "qwen3vl_merger";
         if !(v25 || is_v3 || spec.projector == "qwen2vl_merger")
             || spec.merge_factor() != MERGE
-            || spec.hidden % spec.heads != 0
+            || !spec.hidden.is_multiple_of(spec.heads)
         {
             return Err(RuntimeError::Format(
                 "vision encoder: not a Qwen2-VL merger geometry".into(),
             ));
         }
         let head_dim = spec.hidden / spec.heads;
-        if head_dim % 4 != 0 {
+        if !head_dim.is_multiple_of(4) {
             return Err(RuntimeError::Format(
                 "vision encoder: head size must split into 2-D rotary halves".into(),
             ));

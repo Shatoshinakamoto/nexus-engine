@@ -352,7 +352,7 @@ pub fn slices_from_folder(
             }
             let name = e.file_name().to_string_lossy().to_string();
             if ft.is_dir() {
-                if depth + 1 <= MAX_FOLDER_DEPTH
+                if depth < MAX_FOLDER_DEPTH
                     && !SKIP_DIRS.contains(&name.as_str())
                     && !name.starts_with('.')
                 {

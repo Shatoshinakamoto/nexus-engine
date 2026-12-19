@@ -264,7 +264,12 @@ pub fn resident_weight_bytes(engine: &NexusEngine) -> Option<u64> {
             pm.seek(SeekFrom::Start(first.checked_mul(8)?)).ok()?;
             pm.read_exact(&mut buf).ok()?;
             // Bit 63 of each little-endian entry is "page present in this process".
-            let present = buf.chunks_exact(8).filter(|c| c[7] & 0x80 != 0).count();
+            let present = buf
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .filter(|c| c[7] & 0x80 != 0)
+                .count();
             Some(present as u64 * page)
         }
         ok.then_some(total)

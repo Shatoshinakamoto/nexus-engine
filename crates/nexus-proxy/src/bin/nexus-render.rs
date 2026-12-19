@@ -182,12 +182,7 @@ fn check(req: &RenderRequest) -> Result<(), &'static str> {
     {
         return Err("render-bad-request");
     }
-    if req.private.len() > MAX_PRIVATE
-        || !req
-            .private
-            .iter()
-            .all(|p| req.allow.iter().any(|h| *h == p.host))
-    {
+    if req.private.len() > MAX_PRIVATE || !req.private.iter().all(|p| req.allow.contains(&p.host)) {
         return Err("render-bad-request");
     }
     if !(1_000..=120_000).contains(&req.timeout_ms)

@@ -1,3 +1,5 @@
+// Index loops mirror the numbered steps of the CAP contracts they check (allowed, 2026-12-19).
+#![allow(clippy::needless_range_loop)]
 // =============================================================================
 // File: crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs
 // @security NIST SP 800-53 SA-11 / SI-7 / SI-10, NIST SSDF PW.8, OWASP ASVS L2 V5.1,
@@ -944,7 +946,7 @@ fn cap472_av_pts_sync() {
         assert_eq!(d(n), d(best), "pts {pts}: got {n}, best {best}");
     }
     assert_eq!(av_drift_us(48_000, sr, 1_000_250), 250);
-    assert_eq!(audio_pts_us(u64::MAX / 2, 8000) > 0, true);
+    assert!(audio_pts_us(u64::MAX / 2, 8000) > 0);
 }
 
 /// CAP-479: golden UI snapshot. The generated suite asserts existence, bounds, accessible
@@ -1326,6 +1328,7 @@ fn cap482_differential_oracle() {
     let reference = |v: &[f32]| v.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>();
     let unrolled = |v: &[f32]| {
         let mut acc = [0f64; 8];
+        #[allow(clippy::chunks_exact_to_as_chunks)] // the tail is read via remainder()
         let chunks = v.chunks_exact(8);
         let rem = chunks.remainder();
         for c in chunks {
@@ -1336,7 +1339,9 @@ fn cap482_differential_oracle() {
         acc.iter().sum::<f64>() + rem.iter().map(|x| *x as f64 * *x as f64).sum::<f64>()
     };
     let no_tail = |v: &[f32]| {
-        v.chunks_exact(8)
+        v.as_chunks::<8>()
+            .0
+            .iter()
             .flat_map(|c| c.iter())
             .map(|x| *x as f64 * *x as f64)
             .sum::<f64>()
@@ -2256,7 +2261,7 @@ fn cap508_body() {
         safe(100),
         safe(2000)
     );
-    assert_eq!(backtracking_probe("a{1,5}b", "aaab", 1000).unwrap().0, true);
+    assert!(backtracking_probe("a{1,5}b", "aaab", 1000).unwrap().0);
     assert!(parse_regex(&"(".repeat(70)).is_err());
 }
 

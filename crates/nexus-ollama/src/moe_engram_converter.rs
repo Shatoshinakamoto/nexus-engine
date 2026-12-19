@@ -140,7 +140,7 @@ pub fn quantize_f32_to_q4_expert(
         return Err("invalid dense weight matrix dimensions for Q4 quantization (CWE-20)".into());
     }
     let mut scales = Vec::with_capacity(rows);
-    let mut packed_nibbles = Vec::with_capacity((weights.len() + 1) / 2);
+    let mut packed_nibbles = Vec::with_capacity(weights.len().div_ceil(2));
     let mut pending_hi: Option<u8> = None;
 
     for r in 0..rows {
@@ -184,7 +184,7 @@ pub fn matvec_q4_expert(expert: &Q4ExpertTensor, input: &[f32]) -> Result<Vec<f3
         let mut acc = 0.0f32;
         for c in 0..expert.cols {
             let byte = expert.packed_nibbles[flat_idx / 2];
-            let nibble = if flat_idx % 2 == 0 {
+            let nibble = if flat_idx.is_multiple_of(2) {
                 byte & 0x0F
             } else {
                 byte >> 4
@@ -213,7 +213,7 @@ pub fn quantize_f32_to_ternary2_expert(
         return Err("invalid matrix dimensions for ternary quantization (CWE-20)".into());
     }
     let mut row_scales = Vec::with_capacity(rows);
-    let mut packed_trits = Vec::with_capacity((weights.len() + 3) / 4);
+    let mut packed_trits = Vec::with_capacity(weights.len().div_ceil(4));
     let mut cur_byte = 0u8;
     let mut slot = 0usize;
 
@@ -500,7 +500,7 @@ impl EngramHashTable {
                 let len = u64::from_le_bytes(row[16..24].try_into().expect("8b")) as usize;
                 let mut want_sha = [0u8; 32];
                 want_sha.copy_from_slice(&row[24..56]);
-                if len % 4 != 0 || len > 16 * 1024 * 1024 {
+                if !len.is_multiple_of(4) || len > 16 * 1024 * 1024 {
                     return Err("corrupt engram float vector length".into());
                 }
                 let mut raw = vec![0u8; len];
@@ -512,7 +512,9 @@ impl EngramHashTable {
                     return Err("NXENGM01 record SHA-256 mismatch (CWE-345)".into());
                 }
                 let floats = raw
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                     .collect();
                 return Ok(Some(floats));
@@ -551,7 +553,7 @@ pub fn convert_dense_matrix_to_three_tier_disk(
     }
     let experts = total_experts.clamp(2, 256);
     if total_rows < experts
-        || total_rows % experts != 0
+        || !total_rows.is_multiple_of(experts)
         || cols == 0
         || dense_weights.len() != total_rows * cols
     {

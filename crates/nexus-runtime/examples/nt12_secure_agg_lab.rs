@@ -77,7 +77,9 @@ fn mask_words(key: &[u8; 32], len: usize) -> Vec<u32> {
             &mut buf,
         )
         .expect("chacha20 keystream");
-    buf.chunks_exact(4)
+    buf.as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
 }

@@ -125,10 +125,10 @@ fn xii_xiii_ext_q0_binary_frames() {
 fn xii_xiii_ext_q1_pre_execution_gate() {
     for seed in 0..3 {
         for r in records(seed) {
-            let ran = gated_execute(&r, |x| verify_record(x), |x| x.topic).unwrap();
+            let ran = gated_execute(&r, verify_record, |x| x.topic).unwrap();
             assert_eq!(ran, r.topic);
             let mut executed = false;
-            let res = gated_execute(&forge(&r), |x| verify_record(x), |_| executed = true);
+            let res = gated_execute(&forge(&r), verify_record, |_| executed = true);
             assert!(
                 res.is_err() && !executed,
                 "{:?} forged output passed the gate",
@@ -341,7 +341,7 @@ fn regressed(t: ProfileTopic, v: &Value) -> nexus_runtime::error::Result<Value> 
                 a.push(json!("regressed"));
             }
             Value::Object(m) => {
-                let k = m.keys().last().cloned().unwrap_or_default();
+                let k = m.keys().next_back().cloned().unwrap_or_default();
                 m.insert(k, json!("regressed"));
             }
             _ => {}
@@ -1148,14 +1148,10 @@ fn t7_q0(t: ProfileTopic) {
 fn t7_q1(t: ProfileTopic) {
     for seed in 0..3 {
         let r = trec(t, seed);
-        assert_eq!(
-            gated_execute(&r, |x| verify_record(x), |x| x.topic).unwrap(),
-            t
-        );
+        assert_eq!(gated_execute(&r, verify_record, |x| x.topic).unwrap(), t);
         let mut executed = false;
         assert!(
-            gated_execute(&forge(&r), |x| verify_record(x), |_| executed = true).is_err()
-                && !executed
+            gated_execute(&forge(&r), verify_record, |_| executed = true).is_err() && !executed
         );
         let mut d = r.clone();
         d.output["embed_sha256"] = json!("00");

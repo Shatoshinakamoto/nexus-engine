@@ -1717,10 +1717,9 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
                 unsafe { _exit(10) };
             }
             // 1. Read-only open must still work (needed for `/proc/self/fd/0`).
-            if std::fs::read(&tmp)
+            if !std::fs::read(&tmp)
                 .map(|b| b == b"read-ok")
                 .unwrap_or(false)
-                == false
             {
                 unsafe { _exit(11) };
             }
@@ -1728,6 +1727,7 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
             match std::fs::OpenOptions::new()
                 .write(true)
                 .create(true)
+                .truncate(false)
                 .open(&write_target)
             {
                 Err(e) if e.raw_os_error() == Some(1) => {}
@@ -1778,7 +1778,7 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
 pub fn apply_child_hardening() -> std::io::Result<()> {
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     {
-        return linux::apply_child_hardening_linux();
+        linux::apply_child_hardening_linux()
     }
     #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
     {

@@ -531,7 +531,8 @@ mod tests {
     fn key() -> SigningKey {
         let d = std::env::temp_dir().join(format!("nexus-fitcard-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect(&format!("Failed to create temp dir: {}", d.display()));
+        std::fs::create_dir_all(&d)
+            .unwrap_or_else(|_| panic!("Failed to create temp dir: {}", d.display()));
         let k = SigningKey::load_or_create_at(&d.join("ed25519.pk8"))
             .expect("Failed to load or create signing key");
         let _ = std::fs::remove_dir_all(&d);

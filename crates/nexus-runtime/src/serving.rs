@@ -225,8 +225,7 @@ pub fn is_boundary_ready(seen_text: &str, waited_tokens: usize) -> bool {
     {
         return true;
     }
-    let trimmed = seen_text
-        .trim_end_matches(|c: char| matches!(c, ' ' | '\t' | '\r' | '"' | '\'' | ')' | ']'));
+    let trimmed = seen_text.trim_end_matches([' ', '\t', '\r', '"', '\'', ')', ']']);
     trimmed.ends_with('.') || trimmed.ends_with('!') || trimmed.ends_with('?')
 }
 
@@ -1174,7 +1173,7 @@ impl Injector {
     /// until a sentence/line end or `MAX_BOUNDARY_WAIT_TOKENS`).
     pub(crate) fn take_ready_queued(&self) -> Vec<Queued> {
         take_ready_queued(
-            &mut *self
+            &mut self
                 .mailbox
                 .queued
                 .lock()
@@ -1185,7 +1184,7 @@ impl Injector {
     /// MPX-6: updates waiting `Boundary` injections with the newly emitted token piece (serial generation path).
     pub(crate) fn observe_emitted_piece(&self, piece: &str) {
         observe_queued_piece(
-            &mut *self
+            &mut self
                 .mailbox
                 .queued
                 .lock()
@@ -2054,7 +2053,7 @@ fn scheduler_thread(
                                 .collect()
                         } else {
                             take_ready_queued(
-                                &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                                &mut p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
                             )
                             .into()
                         };
@@ -2203,7 +2202,7 @@ fn scheduler_thread(
                     *produced += 1;
                     if live_observe {
                         observe_queued_piece(
-                            &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                            &mut p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
                             piece,
                         );
                     }
@@ -2217,6 +2216,8 @@ fn scheduler_thread(
                     !p.cancel.load(Ordering::Relaxed)
                 };
                 // MPX-11: re-read, since a rewind applied above turns a decoding session back into a prefilling one.
+                // The two Ok(()) branches are kept apart on purpose: each documents a different reason to wait.
+                #[allow(clippy::if_same_then_else)]
                 let outcome = if session.needs_prefill() {
                     if session.prefix_wait() {
                         Ok(()) // AR-20: an earlier request is computing this prompt's prefix; attach it when ready.
@@ -2324,7 +2325,7 @@ fn scheduler_thread(
                                 *produced += 1;
                                 if live_observe {
                                     observe_queued_piece(
-                                        &mut *p
+                                        &mut p
                                             .mailbox
                                             .queued
                                             .lock()

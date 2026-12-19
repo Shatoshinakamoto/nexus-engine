@@ -227,7 +227,7 @@ fn sample_gif(
         }
         if indices.contains(&i) {
             let mut px = Vec::with_capacity(wu * hu * 3);
-            for c in canvas.chunks_exact(4) {
+            for c in canvas.as_chunks::<4>().0 {
                 px.extend_from_slice(&c[..3]);
             }
             snaps.insert(

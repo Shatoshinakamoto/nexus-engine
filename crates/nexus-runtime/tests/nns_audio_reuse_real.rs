@@ -40,7 +40,7 @@ fn real_streaming_audio_window_reuse() {
     let mut clip = Vec::new();
     for _ in 0..repeat {
         clip.extend_from_slice(&one);
-        clip.extend(std::iter::repeat(0.0f32).take(8_000));
+        clip.extend(std::iter::repeat_n(0.0f32, 8_000));
     }
     let file = open_direct(std::path::Path::new(&model), &DirectLoadOptions::default()).unwrap();
     let engine = NexusEngine::from_direct_file(file, None).unwrap();

@@ -428,9 +428,8 @@ async fn xiv_engine_savepoint_every_endpoint() {
         let d1 = digest().await;
         let ok = r.status == 500
             && String::from_utf8_lossy(&r.body).contains("fault_injected")
-            && h(&r, "x-nexus-savepoint").map_or(false, |v| {
-                v.starts_with("rolled-back;reason=fault_injected")
-            })
+            && h(&r, "x-nexus-savepoint")
+                .is_some_and(|v| v.starts_with("rolled-back;reason=fault_injected"))
             && d1 == d0
             && after == before + 1;
         // Handler error without a fault: rolled back too; success: committed.
@@ -615,7 +614,7 @@ async fn xiv_engine_attribution_every_endpoint() {
         )) && summary
             .rsplit("digest=")
             .next()
-            .map_or(false, |d| d.len() == 16)
+            .is_some_and(|d| d.len() == 16)
             && cells != "?"
             && nodes != "?";
         let plain = call(base, m, p, &body_for(m), &[]).await;
@@ -749,14 +748,14 @@ async fn xiv_engine_backpressure_every_endpoint() {
     for (idx, m, p) in ENDPOINTS {
         s.layer.engine.set_proprio(Some(healthy.clone()), 4);
         let a = call(base, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
-        let mut ok = h(&a, "x-nexus-proprioception").map_or(false, |v| {
+        let mut ok = h(&a, "x-nexus-proprioception").is_some_and(|v| {
             v.starts_with("factor=1.00;level=0;ram_free=0.800;concurrency=4;measured=true")
         });
         s.layer.engine.set_proprio(Some(tight.clone()), 4);
         let b = call(base, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
-        ok &= h(&b, "x-nexus-proprioception").map_or(false, |v| {
-            v.starts_with("factor=0.50;level=2;ram_free=0.150;concurrency=2")
-        }) && b.status != 503;
+        ok &= h(&b, "x-nexus-proprioception")
+            .is_some_and(|v| v.starts_with("factor=0.50;level=2;ram_free=0.150;concurrency=2"))
+            && b.status != 503;
         s.layer.engine.set_proprio(Some(critical.clone()), 4);
         let before = runs(base).await;
         let c = call(base, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
@@ -765,7 +764,7 @@ async fn xiv_engine_backpressure_every_endpoint() {
             ok &= c.status != 503
                 && after == before + 1
                 && h(&c, "x-nexus-proprioception")
-                    .map_or(false, |v| v.starts_with("factor=0.25;level=3"));
+                    .is_some_and(|v| v.starts_with("factor=0.25;level=3"));
         } else {
             ok &= c.status == 503
                 && String::from_utf8_lossy(&c.body).contains("backpressure_shed")
@@ -903,7 +902,7 @@ async fn xiv_engine_deterministic_every_endpoint() {
         let a = call(&s1.base, m, p, &body_for(m), &hdrs).await;
         let b = call(&s2.base, m, p, &body_for(m), &hdrs).await;
         let dig = hex::encode(Sha256::digest(&a.body));
-        let canon = canonical_json(&a.body).map_or(true, |c| c == a.body);
+        let canon = canonical_json(&a.body).is_none_or(|c| c == a.body);
         let ok = a.status == b.status
             && a.body == b.body
             && h(&a, "x-nexus-output-digest") == Some(dig.as_str())
@@ -1054,7 +1053,7 @@ async fn xiv_engine_canary_every_endpoint() {
         let ok = v.starts_with("regression;rate=0.5000;baseline=1.0000;prompts=128")
             && r.status == expect_status
             && digest().await == d0b
-            && h(&r, "x-nexus-savepoint").map_or(false, |s| s.starts_with("rolled-back"));
+            && h(&r, "x-nexus-savepoint").is_some_and(|s| s.starts_with("rolled-back"));
         let _ = d0;
         if !ok {
             bad.push(format!(

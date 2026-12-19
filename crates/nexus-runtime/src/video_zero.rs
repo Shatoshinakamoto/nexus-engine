@@ -447,11 +447,13 @@ pub fn encode_gif(
             if px.len() != w * h * 3 {
                 return Err("gif-frame-size-mismatch".into());
             }
-            let mut fr = gif::Frame::default();
-            fr.width = w as u16;
-            fr.height = h as u16;
-            fr.delay = delay;
-            fr.buffer = std::borrow::Cow::Owned(quantize(px, w, h));
+            let fr = gif::Frame {
+                width: w as u16,
+                height: h as u16,
+                delay,
+                buffer: std::borrow::Cow::Owned(quantize(px, w, h)),
+                ..gif::Frame::default()
+            };
             enc.write_frame(&fr)
                 .map_err(|_| "gif-encode-failed".to_string())?;
         }

@@ -319,7 +319,7 @@ impl GatedDeltaSpec {
     pub fn is_valid(&self) -> bool {
         (1..=256).contains(&self.k_heads)
             && (1..=512).contains(&self.v_heads)
-            && self.v_heads % self.k_heads == 0
+            && self.v_heads.is_multiple_of(self.k_heads)
             && (1..=1024).contains(&self.head_k_dim)
             && (1..=1024).contains(&self.head_v_dim)
             && (2..=16).contains(&self.conv_kernel)
@@ -355,7 +355,7 @@ impl MlaSpec {
         let ok = (1..=4096).contains(&self.kv_lora_rank)
             && (1..=1024).contains(&self.qk_nope_dim)
             && (2..=1024).contains(&self.qk_rope_dim)
-            && self.qk_rope_dim % 2 == 0
+            && self.qk_rope_dim.is_multiple_of(2)
             && (1..=1024).contains(&self.v_head_dim)
             && self.qk_nope_dim + self.qk_rope_dim == head_dim
             && self.q_lora_rank.is_none_or(|r| (1..=16384).contains(&r));
@@ -567,18 +567,15 @@ impl VisionSpec {
                 SUPPORTED_VISION_PROJECTORS.join(", ")
             ));
         }
-        let patches_side = if self.patch_size > 0 {
-            self.image_size / self.patch_size
-        } else {
-            0
-        };
+        // 0 when patch_size is 0 (the config is then refused below).
+        let patches_side = self.image_size.checked_div(self.patch_size).unwrap_or(0);
         let pooled_side = (self.tokens_per_image as f64).sqrt() as usize;
         let ok = (64..=2048).contains(&self.image_size)
             && (2..=64).contains(&self.patch_size)
-            && self.image_size % self.patch_size == 0
+            && self.image_size.is_multiple_of(self.patch_size)
             && (1..=4096).contains(&self.hidden)
             && (1..=64).contains(&self.heads)
-            && self.hidden % self.heads == 0
+            && self.hidden.is_multiple_of(self.heads)
             && (1..=16384).contains(&self.ff)
             && (1..=64).contains(&self.layers)
             && self.eps.is_finite()
@@ -587,7 +584,7 @@ impl VisionSpec {
             && self.image_mean.iter().all(|m| m.is_finite())
             && pooled_side > 0
             && pooled_side * pooled_side == self.tokens_per_image
-            && patches_side % pooled_side == 0
+            && patches_side.is_multiple_of(pooled_side)
             && self.projection_dim == text_hidden
             // SECURITY: a window pattern only on the tower that implements it, and within the block count (CWE-20).
             && match self.window_pattern {
@@ -605,7 +602,7 @@ impl VisionSpec {
             // axial 2-D rotary split covers (four equal quarters, CWE-20).
             && (self.projector != "pixtral"
                 || ((pooled_side == patches_side || pooled_side * 2 == patches_side)
-                    && (self.hidden / self.heads) % 4 == 0));
+                    && (self.hidden / self.heads).is_multiple_of(4)));
         if !ok {
             return fmt_err("vision encoder geometry is outside the supported bounds");
         }
@@ -665,7 +662,7 @@ impl AudioSpec {
         let ok = (64..=256).contains(&self.n_mels)
             && (1..=4096).contains(&self.hidden)
             && (1..=64).contains(&self.heads)
-            && self.hidden % self.heads == 0
+            && self.hidden.is_multiple_of(self.heads)
             && (1..=16384).contains(&self.ff)
             && (1..=64).contains(&self.layers)
             && self.eps.is_finite()
@@ -681,7 +678,7 @@ impl AudioSpec {
                 self.max_positions == 1500
                     // Qwen2-Audio's pool is fixed at stride 2 (Hugging Face `AvgPool1d(2, 2)`).
                     && (self.projector != "qwen2a" || self.stack_factor == 2)
-                    && self.max_positions % self.stack_factor == 0
+                    && self.max_positions.is_multiple_of(self.stack_factor)
             };
         if !ok {
             return fmt_err("audio encoder geometry is outside the supported bounds");
@@ -1545,7 +1542,7 @@ pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<Packed
         || shape[0] > 4096
         || shape[1] == 0
         || shape[2] == 0
-        || (gate_up && shape[1] % 2 != 0)
+        || (gate_up && !shape[1].is_multiple_of(2))
     {
         return fmt_err(format!(
             "invalid packed expert shape for '{raw}': {shape:?}"

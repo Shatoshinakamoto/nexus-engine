@@ -904,7 +904,7 @@ impl KvLayerCache {
     /// Creates an empty cache with page format `store`; `group` is the head size (one int8 scale per token and
     /// head). A `group` that does not divide `kv_stride` falls back to one scale per token (`group = kv_stride`).
     pub fn with_store(kv_stride: usize, group: usize, store: crate::kv_store::KvStore) -> Self {
-        let group = if group > 0 && kv_stride % group == 0 {
+        let group = if group > 0 && kv_stride.is_multiple_of(group) {
             group
         } else {
             kv_stride
@@ -1212,8 +1212,10 @@ impl KvLayerCache {
     ///
     /// # Errors
     /// Row lengths that are not `n * kv_stride`, or an append error.
+    // A constructor that reuses this cache's shape (`self`), hence `from_*` with a receiver.
+    #[allow(clippy::wrong_self_convention)]
     pub(crate) fn from_rows(&self, k: &[f32], v: &[f32], n: usize) -> Result<Self> {
-        let want = n.checked_mul(self.kv_stride).unwrap_or(usize::MAX);
+        let want = n.saturating_mul(self.kv_stride);
         if k.len() != want || v.len() != want {
             return Err(RuntimeError::InvalidInput(
                 "prefix rows do not match the layer".into(),
@@ -2125,7 +2127,7 @@ impl NexusEngine {
             let experts = arch.num_experts.unwrap_or(0);
             let groups_ok = match r.groups {
                 None => true,
-                Some((g, k)) => g > 1 && k >= 1 && k <= g && experts % g == 0,
+                Some((g, k)) => g > 1 && k >= 1 && k <= g && experts.is_multiple_of(g),
             };
             if !matches!(r.gating.as_str(), "softmax" | "sigmoid")
                 || !r.scale.is_finite()
@@ -10603,8 +10605,10 @@ impl SpecOptions {
     /// RCR-8: self-speculative drafting from the first `exit_layers` layers (`0` = three quarters of the depth),
     /// `draft` tokens per round (at most [`MAX_EARLY_EXIT_DRAFT`]), greedy verification by the full model.
     pub fn early_exit(exit_layers: usize, draft: usize) -> Self {
-        let mut lookup = PromptLookupConfig::default();
-        lookup.draft_m = draft;
+        let lookup = PromptLookupConfig {
+            draft_m: draft,
+            ..PromptLookupConfig::default()
+        };
         Self {
             enabled: true,
             lookup,
@@ -13064,7 +13068,7 @@ pub fn matvec_tensor_group_threads(
             .clamp(1, threads)
             .min(rows)
             .min(crate::sharding::MAX_TENSOR_SHARDS);
-        match shard_items(nf, entry, rows, cols, &mut **out, shards)? {
+        match shard_items(nf, entry, rows, cols, out, shards)? {
             Some(mut v) => items.append(&mut v),
             None => return Ok(false),
         }
@@ -13472,7 +13476,7 @@ pub fn embed_lookup_named(
                 .ok_or_else(|| RuntimeError::Format("embedding row out of bounds".into()))?;
             match entry.dtype {
                 NexusTensorDtype::BF16 => {
-                    for (dst, c) in out.iter_mut().zip(slice.chunks_exact(2)) {
+                    for (dst, c) in out.iter_mut().zip(slice.as_chunks::<2>().0) {
                         *dst = kq::bf16_to_f32(u16::from_le_bytes([c[0], c[1]]));
                     }
                 }
@@ -13480,7 +13484,7 @@ pub fn embed_lookup_named(
                     let mut buf = [0.0f32; kq::QK_K];
                     for (blk, dst) in slice
                         .chunks_exact(block_bytes)
-                        .zip(out.chunks_exact_mut(kq::QK_K))
+                        .zip(out.as_chunks_mut::<{ kq::QK_K }>().0)
                     {
                         if dt == NexusTensorDtype::Q4_K {
                             let b: &[u8; kq::Q4_K_BLOCK_BYTES] = blk
@@ -13687,7 +13691,7 @@ pub fn route_experts_with(
         sel.iter_mut().zip(b).for_each(|(s, x)| *s += x);
     }
     if let Some((groups, kept)) = routing.groups {
-        if groups == 0 || n % groups != 0 || kept == 0 || kept > groups {
+        if groups == 0 || !n.is_multiple_of(groups) || kept == 0 || kept > groups {
             return Err(RuntimeError::Format(
                 "expert groups do not fit the expert count".into(),
             ));

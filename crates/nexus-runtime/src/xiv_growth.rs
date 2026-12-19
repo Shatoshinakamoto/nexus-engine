@@ -177,7 +177,9 @@ impl MountedPack {
     fn value(&self, i: usize) -> Vec<f32> {
         let o = 20 + self.n * 8 + i * self.d * 4;
         self.map[o..o + self.d * 4]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect()
     }
@@ -657,7 +659,7 @@ pub fn consolidate(
             .filter(|r| {
                 req.domain
                     .as_ref()
-                    .map_or(true, |d| r.domain_tags.iter().any(|t| t == d))
+                    .is_none_or(|d| r.domain_tags.iter().any(|t| t == d))
             })
             .take(MAX_ROWS)
             .map(|r| TrainItem {
@@ -1282,7 +1284,7 @@ fn map_pack(models_dir: &Path, name: &str) -> Result<MountedPack, String> {
         .metadata()
         .map_err(|_| "pack stat failed".to_string())?
         .len();
-    if len > MAX_PACK_BYTES || len < 20 {
+    if !(20..=MAX_PACK_BYTES).contains(&len) {
         return Err("pack size out of range".into());
     }
     // SECURITY-WARNING: read-only map of a runtime-owned file; re-verified below (see file header).
@@ -1971,7 +1973,7 @@ pub async fn handle_apoptosis(
                 }
             }
             Ok(
-                json!({"collected": dormant, "dry_run": req.dry_run, "cells_left": p.cells.len() + if req.dry_run { 0 } else { 0 }, "hits": hits}),
+                json!({"collected": dormant, "dry_run": req.dry_run, "cells_left": p.cells.len(), "hits": hits}),
             )
         },
     );
@@ -2030,7 +2032,9 @@ pub async fn handle_bisect(
                         let mut c = base.clone();
                         c.weights = r
                             .bytes
-                            .chunks_exact(4)
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
                             .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
                             .collect();
                         cells.insert(r.tensor.clone(), c);

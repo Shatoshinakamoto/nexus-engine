@@ -135,8 +135,8 @@ impl TextureJob {
         }
         if !(8..=MAX_SIDE).contains(&self.w)
             || !(8..=MAX_SIDE).contains(&self.h)
-            || self.w % self.patch != 0
-            || self.h % self.patch != 0
+            || !self.w.is_multiple_of(self.patch)
+            || !self.h.is_multiple_of(self.patch)
         {
             return Err(bad(format!(
                 "gpu texture: sides must be 8..={MAX_SIDE} and multiples of the patch"
@@ -457,9 +457,7 @@ pub fn texture_to_tensor_gpu(job: &TextureJob, rgba: &[u8]) -> Result<(TextureTe
     let (n, dimn) = (job.pixels(), job.patches() * job.dim as usize);
     let (tensor_bytes, embed_bytes) = ((3 * n * 4) as u64, (dimn * 4) as u64);
     let lim = c.device.limits();
-    let max_sto = lim
-        .max_buffer_size
-        .min(u64::from(lim.max_storage_buffer_binding_size));
+    let max_sto = lim.max_buffer_size.min(lim.max_storage_buffer_binding_size);
     if tensor_bytes > max_sto
         || embed_bytes > max_sto
         || job.w > lim.max_texture_dimension_2d

@@ -143,7 +143,7 @@ impl MerkleTree4k {
         let mut out = Vec::new();
         let mut i = idx;
         for lvl in 0..self.sha_levels.len() - 1 {
-            let sib = if i % 2 == 0 {
+            let sib = if i.is_multiple_of(2) {
                 (i + 1).min(self.sha_levels[lvl].len() - 1)
             } else {
                 i - 1
@@ -169,7 +169,7 @@ pub fn verify_page(
     let (mut s, mut b) = (h_sha(LEAF, &[page]), h_b3(LEAF, &[page]));
     let mut i = idx;
     for (ss, bs) in proof {
-        if i % 2 == 0 {
+        if i.is_multiple_of(2) {
             s = h_sha(NODE, &[&s, ss]);
             b = h_b3(NODE, &[&b, bs]);
         } else {
@@ -593,7 +593,7 @@ impl NxWarm {
             serde_json::from_slice(&map[12..12 + hl]).map_err(|_| bad("nxwarm header json"))?;
         let (sha_root, b3_root) = header.roots.verify(trusted_key_hex)?;
         let pages = (map.len() - PAGE) / PAGE;
-        if header.roots.pages != pages as u64 || (map.len() - PAGE) % PAGE != 0 {
+        if header.roots.pages != pages as u64 || !(map.len() - PAGE).is_multiple_of(PAGE) {
             return Err(bad("nxwarm payload size does not match signed page count"));
         }
         for (_, off, len) in &header.sections {
@@ -951,7 +951,7 @@ impl XtsSegmentCipher {
     /// Encrypts `seg` in place (length a multiple of 4096); `first_sector` is the segment's first page
     /// index in the container so identical pages at different positions encrypt differently.
     pub fn encrypt_segment(&self, seg: &mut [u8], first_sector: u128) -> Result<()> {
-        if seg.is_empty() || seg.len() % PAGE != 0 {
+        if seg.is_empty() || !seg.len().is_multiple_of(PAGE) {
             return Err(bad("segment must be a non-empty multiple of 4096 bytes"));
         }
         self.xts
@@ -959,7 +959,7 @@ impl XtsSegmentCipher {
         Ok(())
     }
     pub fn decrypt_segment(&self, seg: &mut [u8], first_sector: u128) -> Result<()> {
-        if seg.is_empty() || seg.len() % PAGE != 0 {
+        if seg.is_empty() || !seg.len().is_multiple_of(PAGE) {
             return Err(bad("segment must be a non-empty multiple of 4096 bytes"));
         }
         self.xts

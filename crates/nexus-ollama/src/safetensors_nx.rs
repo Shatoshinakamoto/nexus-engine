@@ -1594,7 +1594,9 @@ pub fn recover_cell_from_full_raid_parity(
         s
     };
     let floats = |b: Vec<u8>| -> Vec<f32> {
-        b.chunks_exact(4)
+        b.as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect()
     };

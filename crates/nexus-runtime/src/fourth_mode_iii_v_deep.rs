@@ -425,7 +425,11 @@ impl Lion4BitTrainer {
     }
     fn code(&self, i: usize) -> i8 {
         let b = self.codes[i / 2];
-        let nib = if i % 2 == 0 { b & 0x0f } else { b >> 4 };
+        let nib = if i.is_multiple_of(2) {
+            b & 0x0f
+        } else {
+            b >> 4
+        };
         nib as i8 - 7
     }
     /// Dequantised momentum.
@@ -740,7 +744,7 @@ impl RecordTopic for IiiVDeepTopic {
                 ("cell", 4.0 * (1.0 + (copy % 4) as f64)),
             ],
             Self::KMeans => vec![
-                ("k", if copy % 2 == 0 { 2.0 } else { 4.0 }),
+                ("k", if copy.is_multiple_of(2) { 2.0 } else { 4.0 }),
                 ("top", 1.0 + m2),
                 ("iters", 10.0 + c),
             ],
@@ -786,7 +790,7 @@ impl RecordTopic for IiiVDeepTopic {
                 for i in 0..(24 + k as usize * 3) {
                     st = mix(st, i as u64);
                     t.push_str(words[(st % words.len() as u64) as usize]);
-                    t.push(if st % 5 == 0 { '\n' } else { ' ' });
+                    t.push(if st.is_multiple_of(5) { '\n' } else { ' ' });
                 }
                 json!({"text": t, "threshold": pf("threshold")?, "max_patch": pu("max_patch")?})
             }

@@ -147,7 +147,7 @@ impl EfferentProfile {
             return Err(RecordError::Range("tau_vid"));
         }
         let b = self.video_min_box;
-        if b != 0 && (b < 64 || b > 2048 || b % 64 != 0) {
+        if b != 0 && (!(64..=2048).contains(&b) || !b.is_multiple_of(64)) {
             return Err(RecordError::Range("video_min_box"));
         }
         if self.audio_chunk_frames > 250 {

@@ -289,7 +289,7 @@ pub fn build(
         .filter(|g| g.len() >= MIN_RUNS)
         .collect();
     // Most-used first; the label order then says nothing about the names.
-    groups.sort_by(|a, b| b.len().cmp(&a.len()));
+    groups.sort_by_key(|a| std::cmp::Reverse(a.len()));
     groups.truncate(MAX_MODELS);
     let total: usize = groups.iter().map(Vec::len).sum();
     if total < MIN_RUNS {

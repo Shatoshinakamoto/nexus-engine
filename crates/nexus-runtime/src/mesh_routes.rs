@@ -580,7 +580,7 @@ pub async fn handle_consult_post(
         // SECURITY: the asker key is parsed strictly; the engine checks signature, freshness, ACL, revocation.
         let asker: [u8; 32] = nexus_mesh::parse_hex(&b.asker)?;
         let a = nexus_mesh::consult::answer(&mut n.store, &asker, &b.query)?;
-        Ok(serde_json::to_value(a).map_err(|_| MeshError("encode"))?)
+        serde_json::to_value(a).map_err(|_| MeshError("encode"))
     })
     .await
 }

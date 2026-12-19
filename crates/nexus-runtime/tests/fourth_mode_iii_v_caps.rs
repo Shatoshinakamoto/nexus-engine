@@ -1,3 +1,5 @@
+// Index loops mirror the numbered steps of the CAP contracts they check (allowed, 2026-12-19).
+#![allow(clippy::needless_range_loop)]
 // =============================================================================
 // File: crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs
 // @security NIST SP 800-53 SI-7 / SI-10 / SA-11 / AU-10 / SC-13, NIST SSDF PW.8, OWASP ASVS L2 V5.1 / V6,
@@ -2637,7 +2639,7 @@ fn cap195_signed_provenance_chain() {
     assert!(
         asm::verify_conversion_chain(&[s1.clone(), s2.clone()], &src, b"other", &trusted).is_err()
     );
-    assert!(asm::verify_conversion_chain(&[s2.clone()], &src, &out, &trusted).is_err());
+    assert!(asm::verify_conversion_chain(std::slice::from_ref(&s2), &src, &out, &trusted).is_err());
     assert!(
         asm::verify_conversion_chain(&[s1.clone(), s2.clone()], &src, &out, &trusted[..1]).is_err()
     );
@@ -3268,6 +3270,7 @@ fn grid_iv_apoptosis() {
             pinned: false,
         },
     ];
+    #[allow(clippy::ptr_arg)] // passed where a fn(&Vec<_>) is expected
     fn inv(c: &Vec<gr::GrownCell>) -> nexus_runtime::error::Result<()> {
         if !c.iter().any(|x| x.pinned) || c.iter().any(|x| x.weights.iter().any(|w| !w.is_finite()))
         {
@@ -4240,7 +4243,7 @@ fn cap155_repo_immersion_brain() {
     let mut k = 0usize;
     for (fi, f) in full.fns.iter().enumerate() {
         for ci in 0..f.calls.len() {
-            if k % 5 == 0 {
+            if k.is_multiple_of(5) {
                 hold.insert((fi, ci));
             }
             k += 1;
@@ -4431,7 +4434,7 @@ fn cap166_recurrent_checkpoint_ingestion() {
         vec![cl::RecurrentOp::Mamba1Ssm, cl::RecurrentOp::Attention]
     );
     assert!(
-        cl::plan_recurrent_checkpoint(&m1[..5].to_vec()).is_err(),
+        cl::plan_recurrent_checkpoint(&m1[..5]).is_err(),
         "missing D/out_proj must be refused"
     );
     assert_eq!(
@@ -4846,7 +4849,7 @@ fn random_conv(seed: &mut u64, with_system: bool) -> Vec<(String, String)> {
     let turns = 1 + lcg(seed) as usize % 3;
     for i in 0..turns {
         c.push(("user".to_string(), pick(seed)));
-        if i + 1 < turns || lcg(seed) % 2 == 0 {
+        if i + 1 < turns || lcg(seed).is_multiple_of(2) {
             c.push(("assistant".to_string(), pick(seed)));
         }
     }
@@ -5099,9 +5102,7 @@ fn cap184_fact_circuit_engram_offload() {
         assert_eq!(
             off.pruned.forward(x),
             ffn.forward(x)
-                .iter()
-                .map(|v| *v)
-                .collect::<Vec<f32>>()
+                .to_vec()
                 .iter()
                 .zip(off.pruned.forward(x).iter())
                 .map(|(_, b)| *b)
@@ -5336,7 +5337,7 @@ fn st_mixed_file() -> (Vec<u8>, BTreeMap<String, Vec<f32>>) {
         vals.insert(name.to_string(), v);
     }
     let mut h = serde_json::to_vec(&header).unwrap();
-    while h.len() % 8 != 0 {
+    while !h.len().is_multiple_of(8) {
         h.push(b' ');
     }
     let mut out = (h.len() as u64).to_le_bytes().to_vec();
@@ -5578,7 +5579,9 @@ fn check_projected_files(
         let got: Vec<f32> = g
             .tensor_bytes(info)
             .unwrap()
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect();
         assert_eq!(&got, vals, "{}", info.name);
@@ -6182,7 +6185,7 @@ fn profile_iv_dpo_pairs() {
         s.attempts.push(gr::Attempt {
             problem_hash: format!("q{}", n / 2),
             text: format!("x{n}"),
-            passed: n % 2 == 0,
+            passed: n.is_multiple_of(2),
         });
         s.pairs = gr::build_contrastive_pairs(&s.attempts, 0.5);
     };
@@ -6375,6 +6378,7 @@ fn km_step(s: &mut KmState) {
     s.iters += 1;
     s.dec = cl::balanced_kmeans_decompose(&s.ffn, s.k, s.iters, 3).unwrap();
 }
+#[allow(clippy::ptr_arg)] // passed where a fn(&_, &Vec<f32>) is expected
 fn km_eval(s: &KmState, x: &Vec<f32>) -> Vec<i64> {
     s.dec
         .forward(&s.ffn, x, 1)
@@ -6554,6 +6558,7 @@ fn bg_step(s: &mut cl::BackgroundTileCompile) {
     }
     s.step().unwrap();
 }
+#[allow(clippy::ptr_arg)] // passed where a fn(&_, &Vec<f32>) is expected
 fn bg_eval(s: &cl::BackgroundTileCompile, x: &Vec<f32>) -> (usize, Vec<i64>) {
     (
         s.tile_digests.len(),
@@ -6583,7 +6588,7 @@ fn grid_v_background_tile_compile() {
     let mut seen_partial = false;
     while !shared.lock().unwrap().is_done() {
         let j = shared.lock().unwrap();
-        seen_partial |= j.tile_digests.len() > 0 && !j.is_done();
+        seen_partial |= !j.tile_digests.is_empty() && !j.is_done();
         assert_eq!(
             j.chat(&x),
             dense,

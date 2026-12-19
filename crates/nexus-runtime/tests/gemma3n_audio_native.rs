@@ -28,11 +28,7 @@ fn argmax(v: &[f32]) -> usize {
 }
 
 fn read_le<const N: usize>(p: &std::path::Path) -> Vec<[u8; N]> {
-    std::fs::read(p)
-        .unwrap()
-        .chunks_exact(N)
-        .map(|c| c.try_into().unwrap())
-        .collect()
+    std::fs::read(p).unwrap().as_chunks::<N>().0.to_vec()
 }
 
 #[test]

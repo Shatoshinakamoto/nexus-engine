@@ -1045,18 +1045,18 @@ fn cap478_c2pa_verification_real_fixtures_and_signer() {
     );
     let root = r.chain_sha256.last().unwrap().clone();
     assert_eq!(
-        wdoc::verify_c2pa_jpeg(&c, &[root.clone()]).trust,
+        wdoc::verify_c2pa_jpeg(&c, std::slice::from_ref(&root)).trust,
         T::Trusted
     );
-    let ca = wdoc::verify_c2pa_jpeg(&fixture("c2pa/CA.jpg"), &[root.clone()]);
+    let ca = wdoc::verify_c2pa_jpeg(&fixture("c2pa/CA.jpg"), std::slice::from_ref(&root));
     assert_eq!(ca.trust, T::Trusted);
     assert_eq!(ca.actions, ["c2pa.opened", "c2pa.color_adjustments"]);
     assert_eq!(
-        wdoc::verify_c2pa_jpeg(&fixture("c2pa/XCA.jpg"), &[root.clone()]).trust,
+        wdoc::verify_c2pa_jpeg(&fixture("c2pa/XCA.jpg"), std::slice::from_ref(&root)).trust,
         T::Tampered
     );
     assert_eq!(
-        wdoc::verify_c2pa_jpeg(&fixture("c2pa/E-sig-CA.jpg"), &[root.clone()]).trust,
+        wdoc::verify_c2pa_jpeg(&fixture("c2pa/E-sig-CA.jpg"), std::slice::from_ref(&root)).trust,
         T::InvalidSignature
     );
     let plain = strip_manifest(&c);
@@ -1103,14 +1103,14 @@ fn cap478_c2pa_verification_real_fixtures_and_signer() {
         &chain,
     )
     .unwrap();
-    let rs = wdoc::verify_c2pa_jpeg(&signed, &[my_root.clone()]);
+    let rs = wdoc::verify_c2pa_jpeg(&signed, std::slice::from_ref(&my_root));
     assert_eq!(rs.trust, T::Trusted, "{rs:?}");
     assert_eq!(
         (rs.title.as_str(), rs.signer.as_str(), rs.cose_alg),
         ("render.jpg", "NEXUS test signer", -7)
     );
     assert_eq!(
-        wdoc::verify_c2pa_jpeg(&signed, &[root.clone()]).trust,
+        wdoc::verify_c2pa_jpeg(&signed, std::slice::from_ref(&root)).trust,
         T::ValidUntrusted,
         "other anchor"
     );
@@ -1119,7 +1119,7 @@ fn cap478_c2pa_verification_real_fixtures_and_signer() {
     let n = bad.len();
     bad[n - 100] ^= 0x01;
     assert_eq!(
-        wdoc::verify_c2pa_jpeg(&bad, &[my_root.clone()]).trust,
+        wdoc::verify_c2pa_jpeg(&bad, std::slice::from_ref(&my_root)).trust,
         T::Tampered
     );
     // Forged chain: attacker's self-signed leaf followed by the pinned root.
@@ -1137,7 +1137,7 @@ fn cap478_c2pa_verification_real_fixtures_and_signer() {
     )
     .unwrap();
     assert_eq!(
-        wdoc::verify_c2pa_jpeg(&forged, &[my_root.clone()]).trust,
+        wdoc::verify_c2pa_jpeg(&forged, std::slice::from_ref(&my_root)).trust,
         T::InvalidSignature
     );
     // Ed25519 self-signed signer.

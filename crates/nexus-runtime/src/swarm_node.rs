@@ -1138,7 +1138,10 @@ mod tests {
         ] {
             assert!(parse_stage_generate(&r).is_err());
         }
-        assert_eq!(stage_plan(28, 1, None).unwrap(), (14, vec![14..28]));
+        // A one-stage plan really is a single range.
+        #[allow(clippy::single_range_in_vec_init)]
+        let one_stage = (14, vec![14..28]);
+        assert_eq!(stage_plan(28, 1, None).unwrap(), one_stage);
         assert_eq!(
             stage_plan(10, 3, None).unwrap(),
             (2, vec![2..5, 5..8, 8..10])

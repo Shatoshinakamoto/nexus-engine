@@ -16,7 +16,7 @@
 //!   answers 504 instead of hanging a ring thread (CWE-400); oversize replies become a 502 error line.
 //! * The ring directory and files are owner-only (see `nexus_fm_sys::ipc_ring`), so another user cannot
 //!   inject requests (CWE-276).
-//! Dependencies: nexus-fm-sys (ring), tower (oneshot), axum.
+//!   Dependencies: nexus-fm-sys (ring), tower (oneshot), axum.
 
 use crate::error::{Result, RuntimeError};
 use axum::body::Body;

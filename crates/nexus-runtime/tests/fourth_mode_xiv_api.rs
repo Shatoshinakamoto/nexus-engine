@@ -1,3 +1,5 @@
+// Index loops mirror the numbered steps of the CAP contracts they check (allowed, 2026-12-19).
+#![allow(clippy::needless_range_loop)]
 // =============================================================================
 // File: crates/nexus-runtime/tests/fourth_mode_xiv_api.rs
 // Scope: fourth mode Domain XIV API surface (2026-12-08): CAP-544 streaming state patches,
@@ -394,14 +396,13 @@ async fn cap550_breakpoint_debugger_pauses_steps_edits_and_streams() {
     while last["state"] == "paused" && last["tokens"].as_array().unwrap().len() <= 4
         || last["state"] == "running"
     {
-        match tokio::time::timeout_at(deadline, ws.next())
+        if let WsMsg::Text(t) = tokio::time::timeout_at(deadline, ws.next())
             .await
             .unwrap()
             .unwrap()
             .unwrap()
         {
-            WsMsg::Text(t) => last = serde_json::from_str(&t).unwrap(),
-            _ => {}
+            last = serde_json::from_str(&t).unwrap()
         }
     }
     assert!(last["tokens"].as_array().unwrap().len() > 4, "{last}");

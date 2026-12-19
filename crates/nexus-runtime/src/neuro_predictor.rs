@@ -291,7 +291,7 @@ pub fn rows_q8_0(
     out: &mut [f32],
     threads: usize,
 ) -> Result<()> {
-    if cols == 0 || cols % 32 != 0 || x.len() != cols || out.len() != rows.len() {
+    if cols == 0 || !cols.is_multiple_of(32) || x.len() != cols || out.len() != rows.len() {
         return Err(RuntimeError::Format(
             "predicted rows: shape mismatch".into(),
         ));

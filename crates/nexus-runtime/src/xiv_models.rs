@@ -362,7 +362,7 @@ pub async fn handle_convert_stream(
             (
                 Ok::<Event, Infallible>(
                     Event::default()
-                        .event(v["phase"].as_str().unwrap_or("progress").to_string())
+                        .event(v["phase"].as_str().unwrap_or("progress"))
                         .data(v.to_string()),
                 ),
                 rx,
@@ -470,8 +470,8 @@ pub fn graft(
         ));
     }
     let pol = policy(req.policy.as_deref()).ok_or_else(|| e400("bad policy"))?;
-    let base_dir = inside(models_dir, &req.base).map_err(|e| e400(e))?;
-    let out = inside(models_dir, &req.out).map_err(|e| e400(e))?;
+    let base_dir = inside(models_dir, &req.base).map_err(&e400)?;
+    let out = inside(models_dir, &req.out).map_err(&e400)?;
     let open = |p: &Path| {
         nexus_ollama::SafetensorsModel::open(p).map_err(|_| {
             (
@@ -529,7 +529,7 @@ pub fn graft(
     let mut donors_report = Vec::new();
     let mut targets_report = Vec::new();
     for dname in &req.donors {
-        let ddir = inside(models_dir, dname).map_err(|e| e400(e))?;
+        let ddir = inside(models_dir, dname).map_err(&e400)?;
         let donor = open(&ddir)?;
         let (d_embed, d_vocab, dd) =
             embed_name(&donor).ok_or_else(|| e400("donor has no embed_tokens tensor"))?;

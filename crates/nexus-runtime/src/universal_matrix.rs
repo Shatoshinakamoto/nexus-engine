@@ -61,7 +61,7 @@ fn verify_tuple_contract(
         ram_available_bytes: if profile == 2 { 8_000 } else { 96_000 },
         gpu_vram_bytes: if profile == 1 { 20_000 } else { 0 },
         storage_is_nvme: profile != 5,
-        is_ternary_or_mamba: (domain + sub) % 2 == 0,
+        is_ternary_or_mamba: (domain + sub).is_multiple_of(2),
     };
     let mode = auto_select_execution_mode(hw);
     if profile == 5

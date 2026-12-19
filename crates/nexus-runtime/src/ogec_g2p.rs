@@ -298,7 +298,7 @@ fn below_thousand(n: u64) -> String {
     let r = n % 100;
     if r >= 20 {
         let t = TENS[(r / 10) as usize];
-        if r % 10 == 0 {
+        if r.is_multiple_of(10) {
             parts.push(t.to_string());
         } else {
             parts.push(format!("{t} {}", ONES[(r % 10) as usize]));
@@ -332,11 +332,11 @@ fn number_words(digits: &str) -> String {
         (1_000_000, "million"),
         (1_000, "thousand"),
     ] {
-        if n / scale % 1000 > 0 {
+        if !(n / scale).is_multiple_of(1000) {
             parts.push(format!("{} {name}", below_thousand(n / scale % 1000)));
         }
     }
-    if n % 1000 > 0 {
+    if !n.is_multiple_of(1000) {
         parts.push(below_thousand(n % 1000));
     }
     parts.join(" ")

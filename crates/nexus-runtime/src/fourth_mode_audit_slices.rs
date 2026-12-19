@@ -216,8 +216,7 @@ pub fn contrastive_generate(
     }
     let mut out = Vec::new();
     let mut steps = Vec::new();
-    let mut pos = prompt_ids.len();
-    for _ in 0..max_new {
+    for pos in (prompt_ids.len()..).take(max_new) {
         // Padded LM-head rows past the tokenizer vocabulary are ignored.
         let (e, a) = (&le[..vocab.min(le.len())], &la[..vocab.min(la.len())]);
         let sc = contrastive_scores(e, a, cfg)?;
@@ -233,7 +232,6 @@ pub fn contrastive_generate(
         out.push(tok);
         le = expert.forward_token(tok, pos, &mut se)?;
         la = amateur.forward_token(tok, pos, &mut sa)?;
-        pos += 1;
     }
     let text = expert.tokenizer().decode(&out, true);
     Ok(ContrastRun {

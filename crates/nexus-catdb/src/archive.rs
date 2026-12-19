@@ -401,7 +401,7 @@ pub fn verify_and_attach_archive_with(
         return Err(CatDbError("not_a_file"));
     }
     let file_len = meta.len();
-    if file_len < 16 || file_len > MAX_ARCHIVE_BYTES {
+    if !(16..=MAX_ARCHIVE_BYTES).contains(&file_len) {
         return Err(bad);
     }
 
@@ -642,9 +642,13 @@ mod tests {
         .unwrap();
 
         // Trusted verify succeeds along the seal chain.
-        let (v2, payload) =
-            read_verified_extent(&a2, "extents.dbex", Some(&r1.seal_sha256), &[pk.clone()])
-                .unwrap();
+        let (v2, payload) = read_verified_extent(
+            &a2,
+            "extents.dbex",
+            Some(&r1.seal_sha256),
+            std::slice::from_ref(&pk),
+        )
+        .unwrap();
         assert_eq!(v2.seal_sha256, r2.seal_sha256);
         assert_eq!(payload, vec![42u8; 5000]);
 
@@ -655,7 +659,8 @@ mod tests {
         );
         // Wrong previous seal refused.
         assert_eq!(
-            verify_and_attach_archive(&a2, Some(&"ff".repeat(32)), &[pk.clone()]).unwrap_err(),
+            verify_and_attach_archive(&a2, Some(&"ff".repeat(32)), std::slice::from_ref(&pk))
+                .unwrap_err(),
             CatDbError("seal_chain_mismatch")
         );
 
@@ -666,7 +671,7 @@ mod tests {
         let bad_payload = dir.join("bad_payload.dbar");
         fs::write(&bad_payload, &raw).unwrap();
         assert_eq!(
-            verify_and_attach_archive(&bad_payload, None, &[pk.clone()]).unwrap_err(),
+            verify_and_attach_archive(&bad_payload, None, std::slice::from_ref(&pk)).unwrap_err(),
             CatDbError("corrupt_extent")
         );
 

@@ -775,7 +775,7 @@ pub(super) async fn handle_gpu_tensors(
             .filter(|e| e.dtype == nexus_ollama::NexusTensorDtype::Q8_0 && e.shape.len() == 2)
             .map(|e| (e.name.clone(), e.shape.clone(), e.byte_len))
             .collect();
-        list.sort_by(|x, y| y.2.cmp(&x.2));
+        list.sort_by_key(|x| std::cmp::Reverse(x.2));
         list.truncate(200);
         Ok(serde_json::json!({
             "ok": true,

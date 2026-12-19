@@ -466,10 +466,10 @@ async fn xiv_layer_trace_every_endpoint() {
             && parts[1] == trace
             && parts[2] != parent
             && parts[2].len() == 16
-            && h(&fresh, "traceparent").map_or(false, |v| {
+            && h(&fresh, "traceparent").is_some_and(|v| {
                 v.split('-')
                     .nth(1)
-                    .map_or(false, |t| t.len() == 32 && t != trace)
+                    .is_some_and(|t| t.len() == 32 && t != trace)
             })
             && malformed.status == 400;
         if !ok {
@@ -505,7 +505,7 @@ async fn xiv_layer_trace_every_endpoint() {
                 && s["parentSpanId"] == parent
                 && s["name"]
                     .as_str()
-                    .map_or(false, |n| n.ends_with(path.as_str()))
+                    .is_some_and(|n| n.ends_with(path.as_str()))
         });
         if !found || !metrics.contains(&format!("path=\"{path}\"")) {
             bad.push(format!("{path}: span or metric missing"));
@@ -544,7 +544,7 @@ async fn xiv_layer_sla_contract_every_post_endpoint() {
         .await;
         let ok = h(&a, "x-nexus-sla-verdict").is_some()
             && h(&a, "x-nexus-sla-report").is_some()
-            && h(&a, "x-nexus-sla-receipt").map_or(false, |v| v.starts_with("nxsla_"))
+            && h(&a, "x-nexus-sla-receipt").is_some_and(|v| v.starts_with("nxsla_"))
             && b.status == 400
             && String::from_utf8_lossy(&b.body).contains("sla_contract_invalid");
         if !ok {
@@ -727,15 +727,13 @@ async fn xiv_layer_error_envelope_every_endpoint() {
         let text = String::from_utf8_lossy(&a.body);
         let ok = a.status == plain.status
             && h(&a, "x-nexus-error-envelope") == Some("sanitized")
-            && h(&a, "content-type").map_or(false, |c| c.starts_with("application/json"))
+            && h(&a, "content-type").is_some_and(|c| c.starts_with("application/json"))
             && v["error"]["status"] == a.status
             && v["error"]["request_id"]
                 .as_str()
-                .map_or(false, |s| s.len() == 16)
-            && v["error"]["message"]
-                .as_str()
-                .map_or(false, |s| s.len() < 80)
-            && v["error"].as_object().map_or(false, |o| o.len() == 4)
+                .is_some_and(|s| s.len() == 16)
+            && v["error"]["message"].as_str().is_some_and(|s| s.len() < 80)
+            && v["error"].as_object().is_some_and(|o| o.len() == 4)
             && !text.contains("SECRET-MARKER")
             && !text.contains("expected")
             && !text.contains("line ")
@@ -1034,7 +1032,7 @@ async fn xiv_layer_merkle_etag_every_endpoint() {
                 && v["base"] == root_a.as_str()
                 && ref_root(&rebuilt) == root_d
                 && v["root"] == root_d.as_str()
-                && h(&d, "x-nexus-delta").map_or(false, |x| x.starts_with("pages="));
+                && h(&d, "x-nexus-delta").is_some_and(|x| x.starts_with("pages="));
         } else {
             ok &= root_d == ref_root(&d.body) && a.status >= 300;
         }
@@ -2010,13 +2008,13 @@ async fn xiv_layer_telemetry_stream_every_endpoint() {
         )
         .await;
         let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap_or_default();
-        let found = v["events"].as_array().map_or(false, |es| {
+        let found = v["events"].as_array().is_some_and(|es| {
             es.iter().any(|e| {
                 e["id"] == id.as_str()
                     && e["topic"] == topic.as_str()
                     && e["kind"] == "progress"
                     && e["done"] == true
-                    && e["value"].as_f64().map_or(false, |x| x >= 0.0)
+                    && e["value"].as_f64().is_some_and(|x| x >= 0.0)
             })
         });
         let hdr_bad = call(&base, m, p, &body, &[("x-nexus-telemetry", "on")], "", true).await;
@@ -2495,7 +2493,7 @@ async fn xiv_api_shape_sdk_compat_every_endpoint() {
             || !v["error"]["message"].is_string()
             || !v["error"]
                 .as_object()
-                .map_or(false, |o| o.contains_key("param"))
+                .is_some_and(|o| o.contains_key("param"))
         {
             bad.push(format!("{idx} {p}: openai error {} {v}", e.status));
         }
@@ -2641,7 +2639,7 @@ fn wrong_type(schema: &serde_json::Value) -> Option<serde_json::Value> {
         // Every branch here is string/object/null-typed in practice; a number fits none of them unless one is numeric.
         let numeric = any.iter().any(|b| {
             matches!(b["type"].as_str(), Some("integer" | "number"))
-                || b.as_object().map_or(false, |o| o.is_empty())
+                || b.as_object().is_some_and(|o| o.is_empty())
         });
         return if numeric {
             None
@@ -2791,7 +2789,7 @@ async fn xiv_api_shape_schema_validation_every_endpoint() {
         if !closed(schema)
             && !schema["anyOf"]
                 .as_array()
-                .map_or(false, |a| a.iter().all(closed))
+                .is_some_and(|a| a.iter().all(closed))
         {
             bad.push(format!("{idx} {p}: schema is not closed: {schema}"));
         }
@@ -2994,7 +2992,7 @@ fn check_progress(
     }
     if result["content_type"]
         .as_str()
-        .map_or(false, |c| c.starts_with("text/event-stream"))
+        .is_some_and(|c| c.starts_with("text/event-stream"))
         && !names.contains(&"chunk")
     {
         return Err("streamed answer without chunk events".into());
@@ -3015,7 +3013,7 @@ async fn xiv_api_shape_progress_sse_and_ws_every_endpoint() {
     for (idx, m, p) in ENDPOINTS {
         let body = body_for(m);
         let a = call(&base, m, p, &body, &[("x-nexus-progress", "1")], "", true).await;
-        if !h(&a, "content-type").map_or(false, |c| c.starts_with("text/event-stream"))
+        if !h(&a, "content-type").is_some_and(|c| c.starts_with("text/event-stream"))
             || h(&a, "x-nexus-progress") != Some("sse")
         {
             bad.push(format!(
@@ -3074,7 +3072,7 @@ async fn xiv_api_shape_progress_sse_and_ws_every_endpoint() {
             if !last_id.is_empty()
                 && last_id != id
                 && started.contains(&id)
-                && open.get(&last_id).map_or(false, |(_, d)| !*d)
+                && open.get(&last_id).is_some_and(|(_, d)| !*d)
             {
                 interleaved = true; // a frame of another call arrived while `last_id` was still open
             }
@@ -4684,7 +4682,7 @@ async fn xiv_grid_convert_linearize_ssm_distils_attention() {
         }
     }
     // The delta loads and has the promised tensors and metadata.
-    let m = nexus_ollama::SafetensorsModel::open(&dir.join("tiny-ssm.safetensors")).unwrap();
+    let m = nexus_ollama::SafetensorsModel::open(dir.join("tiny-ssm.safetensors")).unwrap();
     for l in 0..2 {
         let dec = m
             .tensors
@@ -4877,7 +4875,7 @@ async fn xiv_layer_sla_header_every_get_endpoint() {
         let ok_main = if *idx == 11 {
             let text = String::from_utf8_lossy(&a.body).to_string();
             h(&a, "x-nexus-sla-verdict") == Some("trailer")
-                && text.rfind("event: nexus-sla\ndata: ").map_or(false, |at| {
+                && text.rfind("event: nexus-sla\ndata: ").is_some_and(|at| {
                     let d: serde_json::Value = serde_json::from_str(
                         text[at..]
                             .trim_start_matches("event: nexus-sla\ndata: ")
@@ -4887,7 +4885,7 @@ async fn xiv_layer_sla_header_every_get_endpoint() {
                     d["sla_report"]["verdict"] == "met"
                         && d["sla_receipt"]
                             .as_str()
-                            .map_or(false, |s| s.starts_with("nxsla_"))
+                            .is_some_and(|s| s.starts_with("nxsla_"))
                 })
         } else {
             let rep: serde_json::Value = h(&a, "x-nexus-sla-report")
@@ -5060,11 +5058,9 @@ async fn xiv_layer_error_envelope_schema_triggered_endpoints() {
             && v["error"]["status"] == a.status
             && v["error"]["request_id"]
                 .as_str()
-                .map_or(false, |s| s.len() == 16)
-            && v["error"]["message"]
-                .as_str()
-                .map_or(false, |s| s.len() < 80)
-            && v["error"].as_object().map_or(false, |o| o.len() == 4)
+                .is_some_and(|s| s.len() == 16)
+            && v["error"]["message"].as_str().is_some_and(|s| s.len() < 80)
+            && v["error"].as_object().is_some_and(|o| o.len() == 4)
             && !text.contains("SECRET-MARKER")
             && !text.contains("secret_marker");
         if !ok {

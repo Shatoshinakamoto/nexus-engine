@@ -202,7 +202,7 @@ pub fn run_goal(
         };
         idle_agents = 0;
         // SECURITY: deny by default (NIST AC-6).
-        if !env.allowed_tools.iter().any(|t| *t == action.tool) {
+        if !env.allowed_tools.contains(&action.tool) {
             rep.stop = StopReason::ToolRefused;
             rep.refused = Some(action);
             return Ok(rep);

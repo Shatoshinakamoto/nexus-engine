@@ -745,11 +745,13 @@ fn read_u64(b: &[u8], at: usize) -> Option<u64> {
 
 /// Little-endian f32 values; `None` for a ragged length or a non-finite value (CWE-20).
 fn decode_f32s(b: &[u8]) -> Option<Vec<f32>> {
-    if b.len() % 4 != 0 {
+    if !b.len().is_multiple_of(4) {
         return None;
     }
     let v: Vec<f32> = b
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect();
     v.iter().all(|x| x.is_finite()).then_some(v)

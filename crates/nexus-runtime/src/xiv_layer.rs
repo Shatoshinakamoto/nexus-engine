@@ -596,13 +596,13 @@ impl LayerState {
             hooks: Mutex::new(HashMap::new()),
             hooks_always: Mutex::new(Vec::new()),
             scrub_always: std::sync::atomic::AtomicBool::new(
-                std::env::var("NEXUS_XIV_SCRUB_ALWAYS").map_or(false, |v| v == "1"),
+                std::env::var("NEXUS_XIV_SCRUB_ALWAYS").is_ok_and(|v| v == "1"),
             ),
             webhooks: Mutex::new(HashMap::new()),
             events: Arc::new(Mutex::new(VecDeque::new())),
             history: Mutex::new(History::default()),
             history_always: std::sync::atomic::AtomicBool::new(
-                std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1"),
+                std::env::var("NEXUS_XIV_HISTORY").is_ok_and(|v| v == "1"),
             ),
             inflight: Mutex::new(Vec::new()),
             engine: crate::xiv_engine::EngineState::from_env(),
@@ -993,7 +993,7 @@ impl LayerState {
                 "key must be 32 and signature 64 bytes",
             );
         }
-        if !self.client_keys.iter().any(|k| *k == key) {
+        if !self.client_keys.contains(&key) {
             return bad("client_key_untrusted", "the client key is not trusted");
         }
         let Some(ts) = hdr(h, "x-nexus-client-ts").and_then(|v| v.parse::<i64>().ok()) else {
@@ -1212,7 +1212,7 @@ fn is_dry_run(req: &Request) -> bool {
             || req
                 .uri()
                 .query()
-                .map_or(false, |q| q.split('&').any(|kv| kv == "dry_run=true")))
+                .is_some_and(|q| q.split('&').any(|kv| kv == "dry_run=true")))
 }
 
 fn wants_layer(req: &Request, always: bool) -> bool {
@@ -1224,9 +1224,10 @@ fn wants_layer(req: &Request, always: bool) -> bool {
         || h.contains_key("x-nexus-webhook")
         || h.contains_key("x-nexus-history")
         || h.contains_key("x-nexus-as-of")
-        || req.uri().query().map_or(false, |q| {
-            q.split('&').any(|kv| kv.starts_with("as_of_utc="))
-        })
+        || req
+            .uri()
+            .query()
+            .is_some_and(|q| q.split('&').any(|kv| kv.starts_with("as_of_utc=")))
     {
         return true;
     }
@@ -2054,7 +2055,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         .headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .map_or(false, |v| {
+        .is_some_and(|v| {
             v.starts_with("text/event-stream") || v.starts_with("application/octet-stream")
         });
     // Store-and-forward for SSE answers (grid endpoints 11 heatmap, 36 convert/stream): when the caller asked for a quality that
@@ -2064,7 +2065,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         .headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .map_or(false, |v| v.starts_with("text/event-stream"));
+        .is_some_and(|v| v.starts_with("text/event-stream"));
     let buffer_stream = streaming
         && sse_answer
         && (cache_key.is_some()
@@ -2091,14 +2092,14 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
                 Ok(v) => v,
                 Err(r) => return r,
             };
-            if fail.is_some() && fail != Some("handler_error") {
+            if let Some(fail_code) = fail.filter(|f| *f != "handler_error") {
                 let mut r = refuse(
                     if eopts.fault {
                         StatusCode::INTERNAL_SERVER_ERROR
                     } else {
                         StatusCode::CONFLICT
                     },
-                    fail.unwrap(),
+                    fail_code,
                     "the streamed call was rolled back",
                 );
                 set(&mut r, "x-nexus-savepoint", &v);
@@ -2127,7 +2128,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             .headers
             .get(header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
-            .map_or(false, |v| v.starts_with("text/event-stream"));
+            .is_some_and(|v| v.starts_with("text/event-stream"));
         let stream_receipt = want_receipt && is_sse;
         let mut rparts = rparts;
         let ct_code = content_type_code(rparts.headers.get(header::CONTENT_TYPE));
@@ -3133,7 +3134,7 @@ fn sla_refuse(
 }
 
 fn is_sse(h: &HeaderMap) -> bool {
-    hdr(h, "content-type").map_or(false, |v| {
+    hdr(h, "content-type").is_some_and(|v| {
         v.trim_start()
             .to_ascii_lowercase()
             .starts_with("text/event-stream")
@@ -3280,7 +3281,7 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
                 violations: vec!["max_response_bytes".into()],
                 ..Default::default()
             };
-            let msg = if byte_cap.map_or(false, |b| b as usize <= MAX_LAYER_BUFFER_BYTES) {
+            let msg = if byte_cap.is_some_and(|b| b as usize <= MAX_LAYER_BUFFER_BYTES) {
                 "the answer is larger than max_response_bytes"
             } else {
                 "the answer is larger than the 16 MiB layer buffer"
@@ -3309,7 +3310,7 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
     if let Some(cap) = cap {
         let after = process_ram();
         rep.ram_mb_after = after.map(|b| b >> 20);
-        if after.map_or(true, |a| a > cap) {
+        if after.is_none_or(|a| a > cap) {
             rep.violations.push("max_ram_mb".into());
         }
     }
@@ -3385,7 +3386,7 @@ fn sla_stream(
             };
             let violation = match next {
                 Ok(Some(Ok(chunk))) => {
-                    if byte_cap.map_or(false, |b| st.sent + chunk.len() as u64 > b) {
+                    if byte_cap.is_some_and(|b| st.sent + chunk.len() as u64 > b) {
                         Some("max_response_bytes")
                     } else {
                         st.sent += chunk.len() as u64;
@@ -3410,7 +3411,7 @@ fn sla_stream(
             if let Some(cap) = cap {
                 let after = process_ram();
                 rep.ram_mb_after = after.map(|b| b >> 20);
-                if after.map_or(true, |a| a > cap) {
+                if after.is_none_or(|a| a > cap) {
                     rep.violations.push("max_ram_mb".into());
                 }
             }

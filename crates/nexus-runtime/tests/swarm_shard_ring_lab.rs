@@ -598,8 +598,10 @@ fn poison(
             if x.name.ends_with("lora_B.weight") {
                 let v: Vec<u8> = x
                     .data
-                    .chunks_exact(4)
-                    .flat_map(|c| (f32::from_le_bytes(c.try_into().unwrap()) * k).to_le_bytes())
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .flat_map(|c| (f32::from_le_bytes(*c) * k).to_le_bytes())
                     .collect();
                 y.data = v;
             }

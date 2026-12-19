@@ -195,7 +195,7 @@ fn kind_vendor_device(kind: BackendKind, d: &DeviceInfo) -> (u32, u32) {
     // which today are name/index/hardware). The call is still listing-only:
     // `enumerate_adapters` does not create a device.
     if let Ok(adapters) = gpu_safety::enumerate_adapters() {
-        if let Some(a) = adapters.iter().nth(d.index) {
+        if let Some(a) = adapters.get(d.index) {
             let info = a.get_info();
             return (info.vendor, info.device);
         }
@@ -214,7 +214,7 @@ fn probe_total_ram() -> u64 {
             .and_then(|t| {
                 t.lines().find_map(|l| {
                     l.strip_prefix("MemTotal:")
-                        .and_then(|v| v.trim_start().split_whitespace().next())
+                        .and_then(|v| v.split_whitespace().next())
                         .and_then(|kib| kib.parse::<u64>().ok())
                         .map(|kib| kib.saturating_mul(1024))
                 })

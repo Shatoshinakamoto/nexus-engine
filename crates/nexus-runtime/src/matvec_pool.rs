@@ -166,15 +166,12 @@ where
             crate::spin_pool::dispatch(crate::matvec_threads(), n, &run)
         };
         if ran.is_some() {
-            return results
-                .into_iter()
-                .map(|m| {
-                    m.into_inner()
-                        .ok()
-                        .flatten()
-                        .unwrap_or_else(|| Err(panic_err()))
-                })
-                .collect();
+            return results.into_iter().try_for_each(|m| {
+                m.into_inner()
+                    .ok()
+                    .flatten()
+                    .unwrap_or_else(|| Err(panic_err()))
+            });
         }
         // Not run on the spin pool: every item is still in its slot.
         let items: Vec<T> = slots
@@ -305,7 +302,7 @@ mod tests {
             })
         });
         for _ in 0..20 {
-            let mut out = vec![0u32; 32];
+            let mut out = [0u32; 32];
             let items: Vec<(usize, &mut [u32])> = out.chunks_mut(4).enumerate().collect();
             run_shards_prefer_inline(items, |(i, chunk)| {
                 for v in chunk.iter_mut() {

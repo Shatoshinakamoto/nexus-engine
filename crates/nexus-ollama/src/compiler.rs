@@ -319,11 +319,8 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         .to_string();
     let image_size = need("image_size")?;
     let patch_size = need("patch_size")?;
-    let side = if patch_size > 0 {
-        image_size / patch_size
-    } else {
-        0
-    };
+    // 0 when patch_size is 0 (refused by the shape checks that follow).
+    let side = image_size.checked_div(patch_size).unwrap_or(0);
     // Gemma 3 pools the 64 x 64 patch grid 4 x 4 into 16 x 16 = 256 soft tokens (llama.cpp clip `GEMMA3`).
     // Qwen2-VL merges 2 x 2 patches per token (fixed in the model; the file has no key for it).
     let qwen = matches!(

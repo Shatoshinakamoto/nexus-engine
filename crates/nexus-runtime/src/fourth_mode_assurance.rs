@@ -495,9 +495,11 @@ impl LockedBuf {
         Ok(Self { buf, locked })
     }
 
+    #[allow(clippy::should_implement_trait)] // inherent accessor; AsMut would add nothing for callers
     pub fn as_mut(&mut self) -> &mut [u8] {
         &mut self.buf
     }
+    #[allow(clippy::should_implement_trait)] // inherent accessor; AsRef would add nothing for callers
     pub fn as_ref(&self) -> &[u8] {
         &self.buf
     }

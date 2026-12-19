@@ -119,7 +119,7 @@ pub struct SymbolSummary {
 /// direction); catdb is a routing mirror so the catdb routes can also serve
 /// code content. Both can be enabled; errors in one are reported without
 /// failing the other.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum Store {
     /// `nexus_nxdb` code graph (`body_code::CodeGraph`, keyed-block index) plus
     /// an `.nxdb` corpus store when `corpus_out` is set.
@@ -127,14 +127,8 @@ pub enum Store {
     /// `nexus_catdb` category passages only.
     Catdb,
     /// Both (NXDB primary, catdb mirror).
+    #[default]
     Both,
-}
-
-impl Default for Store {
-    fn default() -> Self {
-        // NXDB is primary; catdb is mirrored when a catdb path is supplied.
-        Self::Both
-    }
 }
 
 /// Summary of one ingest run.
@@ -469,8 +463,7 @@ pub fn run_jailed(
     // existing, regular, absolute program.
     let program = resolve_program_path(program)?;
 
-    let cwd =
-        make_temp_dir("run").map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+    let cwd = make_temp_dir("run").map_err(std::io::Error::other)?;
     let _cwd_guard = TempDirGuard(cwd.clone());
 
     let mut cmd = Command::new(&program);
@@ -536,7 +529,7 @@ pub fn run_jailed(
 }
 
 fn io_err(msg: &str) -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::Other, msg)
+    std::io::Error::other(msg)
 }
 
 /// Resolves `program` to an absolute path and requires a regular file.

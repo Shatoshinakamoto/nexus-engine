@@ -1384,6 +1384,14 @@ fn extract_high_signal_tokens(text: &str) -> Vec<String> {
     signals
 }
 
+/// Milliseconds since the Unix epoch (0 if the clock is before 1970).
+fn current_unix_ms_i64() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1896,12 +1904,4 @@ mod tests {
         assert!(m_resp.success);
         assert_eq!(m_resp.output_json["memories"][0]["memory"]["id"], "m-port");
     }
-}
-
-/// Milliseconds since the Unix epoch (0 if the clock is before 1970).
-fn current_unix_ms_i64() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
 }

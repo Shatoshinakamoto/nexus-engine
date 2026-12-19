@@ -1,3 +1,5 @@
+// Index loops mirror the numbered steps of the CAP contracts they check (allowed, 2026-12-19).
+#![allow(clippy::needless_range_loop)]
 // =============================================================================
 // File: crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs
 // @security NIST SP 800-53 SI-7 / SI-10 / SA-11 / AU-10 / SC-13, NIST SSDF PW.8, OWASP ASVS L2 V5.1 / V6 / V13,
@@ -549,9 +551,9 @@ fn cap034_deterministic_integer_accumulator() {
 /// visited exactly when every parameter in it lies in a visited old slice (brute force per 1 M params).
 #[test]
 fn cap037_in_flight_slice_resize() {
-    let total = 10.0;
+    let total: f64 = 10.0;
     for (old_b, new_b) in [(1.0, 2.0), (2.0, 0.5), (1.5, 2.5), (2.5, 1.0)] {
-        let n_old = (total / old_b as f64).ceil() as usize;
+        let n_old = (total / old_b).ceil() as usize;
         let visited: Vec<bool> = (0..n_old).map(|i| i % 3 != 1).collect();
         let got = remap_visited_on_resize(&visited, total, old_b, new_b).unwrap();
         let unit = 1000u64; // brute force at 1M-parameter (0.001 B) resolution
@@ -716,7 +718,7 @@ fn cap046_cross_device_sweep_migration() {
     let pk = bundle.source_public_key_hex.clone();
     let wire = serde_json::to_vec(&bundle).unwrap();
     let got: SweepMigrationBundle = serde_json::from_slice(&wire).unwrap();
-    let mut b = import_migration_bundle(&got, &[pk.clone()]).unwrap();
+    let mut b = import_migration_bundle(&got, std::slice::from_ref(&pk)).unwrap();
     assert_eq!(
         remaining_slices(&b).len(),
         300,
@@ -729,7 +731,7 @@ fn cap046_cross_device_sweep_migration() {
     assert!(import_migration_bundle(&got, &["00".repeat(32)]).is_err());
     let mut t = got.clone();
     t.checkpoint.cursor_position = 0;
-    assert!(import_migration_bundle(&t, &[pk.clone()]).is_err());
+    assert!(import_migration_bundle(&t, std::slice::from_ref(&pk)).is_err());
     let mut f = got.clone();
     f.findings.clear();
     assert!(import_migration_bundle(&f, &[pk]).is_err());
@@ -905,11 +907,11 @@ fn cap062_saturation_auto_stop() {
     let mut s = SaturationDetector::new(3);
     let a = finding(0, "a", "c", 0.5);
     let b = finding(1, "b", "c", 0.5);
-    assert!(!s.observe_step(&[a.clone()]));
-    assert!(!s.observe_step(&[a.clone()]));
+    assert!(!s.observe_step(std::slice::from_ref(&a)));
+    assert!(!s.observe_step(std::slice::from_ref(&a)));
     assert!(!s.observe_step(&[b]));
     assert!(!s.observe_step(&[]));
-    assert!(!s.observe_step(&[a.clone()]));
+    assert!(!s.observe_step(std::slice::from_ref(&a)));
     assert!(s.observe_step(&[a]));
 }
 
@@ -1996,7 +1998,7 @@ struct HeatmapBits {
 }
 fn inv_heat(h: &HeatmapBits) -> nexus_runtime::error::Result<()> {
     let bad = h.words.len() != h.n.div_ceil(64)
-        || (h.n % 64 != 0
+        || (!h.n.is_multiple_of(64)
             && h.words
                 .last()
                 .map(|w| w >> (h.n % 64) != 0)
@@ -2077,11 +2079,7 @@ fn gridb_864_fast_skip_gate() {
         query: q,
         cells,
         epsilon: 0.5,
-        skipped: plan
-            .orthogonal_fast_skipped
-            .iter()
-            .map(|&i| i as usize)
-            .collect(),
+        skipped: plan.orthogonal_fast_skipped.to_vec(),
     };
     let can = vec![(0usize, true)];
     check_qualities(
@@ -2170,7 +2168,7 @@ fn gridb_866_batch_coalescer() {
 }
 
 fn inv_bundle(b: &SweepMigrationBundle) -> nexus_runtime::error::Result<()> {
-    import_migration_bundle(b, &[b.source_public_key_hex.clone()]).map(|_| ())
+    import_migration_bundle(b, std::slice::from_ref(&b.source_public_key_hex)).map(|_| ())
 }
 
 /// CAP-867 CAP-875 CAP-883 CAP-891 CAP-899 CAP-923: resumable cross-device checkpoint migrator x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
@@ -2192,7 +2190,7 @@ fn gridb_867_checkpoint_migrator() {
         |b| b.findings.clear(),
         can,
         |b, _| {
-            import_migration_bundle(b, &[b.source_public_key_hex.clone()])
+            import_migration_bundle(b, std::slice::from_ref(&b.source_public_key_hex))
                 .map(|c| remaining_slices(&c).len())
                 .unwrap_or(0)
         },
@@ -2760,11 +2758,7 @@ fn skip_gate() -> FastSkipGate {
         query: q,
         cells,
         epsilon: 0.5,
-        skipped: plan
-            .orthogonal_fast_skipped
-            .iter()
-            .map(|&i| i as usize)
-            .collect(),
+        skipped: plan.orthogonal_fast_skipped.to_vec(),
     }
 }
 fn migration_bundle() -> SweepMigrationBundle {
@@ -2951,7 +2945,9 @@ fn gridb_931_migrator_power() {
     let b = migration_bundle();
     check_power(4, &|n| {
         (0..n)
-            .filter(|_| import_migration_bundle(&b, &[b.source_public_key_hex.clone()]).is_ok())
+            .filter(|_| {
+                import_migration_bundle(&b, std::slice::from_ref(&b.source_public_key_hex)).is_ok()
+            })
             .count()
     });
 }
@@ -3127,8 +3123,7 @@ fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serd
 fn fm_done_event(topic: &str, id: &str) -> nexus_runtime::telemetry_bus::TelemetryEvent {
     nexus_runtime::telemetry_bus::recent(Some(topic), nexus_runtime::telemetry_bus::RING_CAP)
         .into_iter()
-        .filter(|e| e.id == id && e.done)
-        .last()
+        .rfind(|e| e.id == id && e.done)
         .unwrap_or_else(|| panic!("no done event for {topic}/{id}"))
 }
 
@@ -3315,7 +3310,7 @@ fn gridb_907_migrator_telemetry() {
                     .iter()
                     .all(|e| !(e.id == "tel-migrate-907" && e.done))
             );
-            import_migration_bundle(&b, &[b.source_public_key_hex.clone()]).unwrap();
+            import_migration_bundle(&b, std::slice::from_ref(&b.source_public_key_hex)).unwrap();
         }),
     );
     assert_eq!(v["kind"], "progress");

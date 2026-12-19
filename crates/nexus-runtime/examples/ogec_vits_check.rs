@@ -25,10 +25,12 @@ fn die(msg: &str) -> ! {
 
 fn read_f32(p: &Path) -> Vec<f32> {
     let b = std::fs::read(p).unwrap_or_else(|_| die("cannot read dump file"));
-    if b.len() > 256 << 20 || b.len() % 4 != 0 {
+    if b.len() > 256 << 20 || !b.len().is_multiple_of(4) {
         die("dump file size");
     }
-    b.chunks_exact(4)
+    b.as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
 }

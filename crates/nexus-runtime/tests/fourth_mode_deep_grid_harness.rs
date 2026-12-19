@@ -265,8 +265,7 @@ fn harness_telemetry_column_publishes_to_the_shared_bus() {
     assert_eq!(telemetry_topic(&e), "deep.d3.t0");
     let last = nexus_runtime::telemetry_bus::recent(Some("deep.d3.t0"), 4096)
         .into_iter()
-        .filter(|x| x.id == "c3")
-        .last()
+        .rfind(|x| x.id == "c3")
         .unwrap();
     assert!(last.done && last.value == 3.0);
     assert!(check_telemetry(&mut e, &[]).is_err());

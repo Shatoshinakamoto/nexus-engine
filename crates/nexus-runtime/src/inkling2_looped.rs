@@ -36,7 +36,7 @@ pub fn build_inkling2_schedule(
     let mut depth = 0usize;
 
     let mut push_step = |phys: usize, iter: usize| {
-        let attn = if (depth + 1) % global_stride == 0 {
+        let attn = if (depth + 1).is_multiple_of(global_stride) {
             AttentionKind::GlobalFull
         } else {
             AttentionKind::LocalWindow(win)

@@ -318,6 +318,8 @@ unsafe fn sumsq_avx2_impl(v: &[f32]) -> f64 {
     use std::arch::x86_64::*;
     let mut acc0 = _mm256_setzero_pd();
     let mut acc1 = _mm256_setzero_pd();
+    // chunks_exact keeps the tail via remainder(), which as_chunks would return separately.
+    #[allow(clippy::chunks_exact_to_as_chunks)]
     let ch = v.chunks_exact(8);
     let rem = ch.remainder();
     for c in ch {
@@ -631,7 +633,9 @@ impl DeepEngine for WsDeepEngine {
             return Err(sec("deep state: bad length"));
         }
         let f: Vec<f32> = s[14..fixed - 4]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect();
         if f.iter().any(|x| !x.is_finite() || x.abs() > 1e6) {

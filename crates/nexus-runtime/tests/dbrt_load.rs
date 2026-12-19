@@ -313,7 +313,7 @@ fn flipped_manifest_byte_is_refused_at_open() {
     let off = hdr["tensors"]["nexus/manifest"]["offset"].as_u64().unwrap() as usize;
     bytes[off + 10] ^= 0x20;
     fs::write(&dbrt, &bytes).unwrap();
-    let err = open_dbrt(&dbrt).err().expect("refused").to_string();
+    let err = open_dbrt(&dbrt).expect_err("refused").to_string();
     assert!(err.contains("digest"), "{err}");
 }
 
@@ -351,7 +351,7 @@ fn other_kinds_and_stray_extents_are_refused() {
     let mut b = bytes.clone();
     rewrite_header(&mut b, |h| h["meta"]["kind"] = "dbrt-cnb-tree-v1".into());
     fs::write(&dbrt, &b).unwrap();
-    let err = open_dbrt(&dbrt).err().expect("refused").to_string();
+    let err = open_dbrt(&dbrt).expect_err("refused").to_string();
     assert!(err.contains("not a NEXUS model"), "{err}");
 
     // Rename one weight extent so the manifest no longer names it.

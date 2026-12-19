@@ -1071,7 +1071,7 @@ impl RuntimeAppState {
         }
         // UNX-RUN-25: the memory arbiter admits the engine (or refuses it) with the engine's own RAM estimate.
         self.arbiter_admit(
-            &mut *guard,
+            &mut guard,
             &clean,
             arc.tier_plan().estimated_ram_footprint_bytes,
         )
@@ -4289,9 +4289,12 @@ mod nti100_reply_limit_tests {
     fn default_reply_limit_is_usable_and_within_the_cap() {
         let cfg = RuntimeTuningConfig::default();
         assert_eq!(cfg.default_max_tokens, DEFAULT_REPLY_TOKENS);
-        assert!(
-            DEFAULT_REPLY_TOKENS >= 1024 && DEFAULT_REPLY_TOKENS <= crate::MAX_GENERATION_TOKENS
-        );
+        const {
+            assert!(
+                DEFAULT_REPLY_TOKENS >= 1024
+                    && DEFAULT_REPLY_TOKENS <= crate::MAX_GENERATION_TOKENS
+            )
+        };
     }
 }
 

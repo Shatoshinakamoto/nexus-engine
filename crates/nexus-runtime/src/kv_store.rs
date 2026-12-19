@@ -54,7 +54,7 @@ pub const K8V5_BLOCK: usize = 32;
 /// True when a layer with head size `group` and row `stride` can use K8V5: the rotation needs a power-of-two head
 /// of at least one block, and whole heads per row.
 pub fn k8v5_supported(stride: usize, group: usize) -> bool {
-    group >= K8V5_BLOCK && group.is_power_of_two() && stride > 0 && stride % group == 0
+    group >= K8V5_BLOCK && group.is_power_of_two() && stride > 0 && stride.is_multiple_of(group)
 }
 
 impl KvStore {
@@ -168,7 +168,7 @@ pub(crate) fn fwht_normalized(x: &mut [f32]) {
     debug_assert!(n.is_power_of_two());
     let mut h = 1;
     if n >= 8 {
-        for c in x.chunks_exact_mut(8) {
+        for c in x.as_chunks_mut::<8>().0 {
             let (b0, b1, b2, b3) = (c[0] + c[1], c[0] - c[1], c[2] + c[3], c[2] - c[3]);
             let (b4, b5, b6, b7) = (c[4] + c[5], c[4] - c[5], c[6] + c[7], c[6] - c[7]);
             let (d0, d1, d2, d3) = (b0 + b2, b1 + b3, b0 - b2, b1 - b3);
@@ -339,7 +339,7 @@ impl KvPageBuf {
     fn decode_rotated_codes(&self, base: usize, out: &mut [f32]) -> bool {
         match self {
             Self::Q8R { q, d } => {
-                for (b, chunk) in out.chunks_exact_mut(K8V5_BLOCK).enumerate() {
+                for (b, chunk) in out.as_chunks_mut::<K8V5_BLOCK>().0.iter_mut().enumerate() {
                     let a = base + b * K8V5_BLOCK;
                     let s = half_to_f32(d[a / K8V5_BLOCK]);
                     for (o, &c) in chunk.iter_mut().zip(&q[a..a + K8V5_BLOCK]) {
@@ -349,7 +349,7 @@ impl KvPageBuf {
                 true
             }
             Self::Q5R { qs, qh, d, m } => {
-                for (b, chunk) in out.chunks_exact_mut(K8V5_BLOCK).enumerate() {
+                for (b, chunk) in out.as_chunks_mut::<K8V5_BLOCK>().0.iter_mut().enumerate() {
                     let blk = (base + b * K8V5_BLOCK) / K8V5_BLOCK;
                     let (s, mn, hi) = (half_to_f32(d[blk]), half_to_f32(m[blk]), qh[blk]);
                     let bytes = &qs[blk * 16..blk * 16 + 16];
@@ -517,7 +517,7 @@ impl KvPageBuf {
                         }
                     }
                     fwht_normalized(&mut head);
-                    for (b, src) in head.chunks_exact(K8V5_BLOCK).enumerate() {
+                    for (b, src) in head.as_chunks::<K8V5_BLOCK>().0.iter().enumerate() {
                         let k = h * group / K8V5_BLOCK + b;
                         if !q8_block(
                             src,
@@ -544,7 +544,7 @@ impl KvPageBuf {
                         }
                     }
                     fwht_normalized(&mut head);
-                    for (b, src) in head.chunks_exact(K8V5_BLOCK).enumerate() {
+                    for (b, src) in head.as_chunks::<K8V5_BLOCK>().0.iter().enumerate() {
                         let k = h * group / K8V5_BLOCK + b;
                         let bytes = &mut nqs[k * 16..(k + 1) * 16];
                         if !q5_block(src, bytes, &mut nqh[k], &mut nd[k], &mut nm[k]) {
@@ -617,7 +617,7 @@ impl KvPageBuf {
             }
             Self::Q8R { .. } | Self::Q5R { .. } => {
                 let g = group;
-                if start % g == 0 && n % g == 0 {
+                if start.is_multiple_of(g) && n.is_multiple_of(g) {
                     // Whole heads (the attention decode loop): decode straight into `out`.
                     for (i, chunk) in out.chunks_exact_mut(g).enumerate() {
                         self.decode_rotated_head(slot, stride, g, start / g + i, centre, chunk);

@@ -195,7 +195,7 @@ impl SuffixDrafter {
                 return;
             }
             let m = this.match_len(end);
-            if m >= MIN_MATCH && best.map_or(true, |(bm, be)| m > bm || (m == bm && end > be)) {
+            if m >= MIN_MATCH && best.is_none_or(|(bm, be)| m > bm || (m == bm && end > be)) {
                 best = Some((m, end));
             }
         };
@@ -439,7 +439,7 @@ mod tests {
                 while j < MAX_MATCH && j < end && t[end - 1 - j] == t[n - 1 - j] {
                     j += 1;
                 }
-                if j >= MIN_MATCH && best.map_or(true, |(bm, be)| j > bm || (j == bm && end > be)) {
+                if j >= MIN_MATCH && best.is_none_or(|(bm, be)| j > bm || (j == bm && end > be)) {
                     best = Some((j, end));
                 }
             }

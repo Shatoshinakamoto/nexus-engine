@@ -117,13 +117,10 @@ pub fn listing(cards: &[ToolCard], q: &ToolsQuery) -> Result<Value, &'static str
     let mut out: Vec<Value> = Vec::new();
     let mut truncated = false;
     for c in cards {
-        if q.server.as_deref().map_or(false, |s| s != c.server_name) {
+        if q.server.as_deref().is_some_and(|s| s != c.server_name) {
             continue;
         }
-        if q.class
-            .as_deref()
-            .map_or(false, |k| k != c.side_effect_level)
-        {
+        if q.class.as_deref().is_some_and(|k| k != c.side_effect_level) {
             continue;
         }
         if out.len() >= MAX_TOOLS {

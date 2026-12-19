@@ -246,19 +246,17 @@ mod tests {
 
         let d = root.join(&dir_name);
         std::fs::create_dir_all(&d)
-            .expect(&format!("Failed to create test zone dir: {}", d.display()));
-        std::fs::write(d.join("name"), format!("{name}\n")).expect(&format!(
-            "Failed to write zone name file in {}",
-            d.display()
-        ));
-        std::fs::write(d.join("energy_uj"), format!("{uj}\n")).expect(&format!(
-            "Failed to write zone energy_uj file in {}",
-            d.display()
-        ));
-        std::fs::write(d.join("max_energy_range_uj"), format!("{max}\n")).expect(&format!(
-            "Failed to write zone max_energy_range_uj file in {}",
-            d.display()
-        ));
+            .unwrap_or_else(|_| panic!("Failed to create test zone dir: {}", d.display()));
+        std::fs::write(d.join("name"), format!("{name}\n"))
+            .unwrap_or_else(|_| panic!("Failed to write zone name file in {}", d.display()));
+        std::fs::write(d.join("energy_uj"), format!("{uj}\n"))
+            .unwrap_or_else(|_| panic!("Failed to write zone energy_uj file in {}", d.display()));
+        std::fs::write(d.join("max_energy_range_uj"), format!("{max}\n")).unwrap_or_else(|_| {
+            panic!(
+                "Failed to write zone max_energy_range_uj file in {}",
+                d.display()
+            )
+        });
     }
 
     fn tmp(tag: &str) -> PathBuf {

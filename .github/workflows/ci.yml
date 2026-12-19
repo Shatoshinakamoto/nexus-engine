@@ -66,12 +66,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-
 
-      - name: cargo fmt (informational until baseline is clean)
-        continue-on-error: true
+      # Blocking since 2026-12-19: the workspace was brought to zero fmt diffs and zero clippy warnings.
+      - name: cargo fmt
         run: cargo fmt --all -- --check
 
-      - name: cargo clippy (informational until baseline is clean)
-        continue-on-error: true
+      - name: cargo clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: cargo build --release

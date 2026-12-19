@@ -215,21 +215,6 @@ fn h<'a>(r: &'a Reply, k: &str) -> Option<&'a str> {
     r.headers.get(k).and_then(|v| v.to_str().ok())
 }
 
-fn body_for(method: &str) -> Vec<u8> {
-    if method == "POST" {
-        b"{}".to_vec()
-    } else {
-        Vec::new()
-    }
-}
-
-async fn runs(base: &str) -> u64 {
-    let r = call(base, "GET", "/v1/nexus/layer/stats", b"", &[]).await;
-    serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"]
-        .as_u64()
-        .unwrap()
-}
-
 /// Appends 12 verified dataset rows (two families) and returns the consolidate inputs.
 async fn growth_rows(base: &str) -> serde_json::Map<String, serde_json::Value> {
     use serde_json::json;
@@ -505,7 +490,7 @@ async fn xiv_profile_canary_per_group() {
             if !(v.starts_with("regression;rate=0.5000;baseline=1.0000;prompts=128")
                 && r.status == expect
                 && digest().await == d0
-                && h(&r, "x-nexus-savepoint").map_or(false, |x| x.starts_with("rolled-back")))
+                && h(&r, "x-nexus-savepoint").is_some_and(|x| x.starts_with("rolled-back")))
             {
                 bad.push(format!(
                     "fail {row} {path}: {} (plain {plain}) {v}",

@@ -165,7 +165,7 @@ fn cap330_type_trap_matches_rustc_and_fires_on_the_line() {
         let mut body = String::from("    let mut store = NexusStore::open_in_memory().unwrap();\n    let mut ledger = Ledger::new();\n");
         let mut expect_names: BTreeMap<usize, String> = BTreeMap::new();
         for _ in 0..(4 + r() % 10) {
-            let typo = r() % 3 == 0;
+            let typo = r().is_multiple_of(3);
             let line_no = body.lines().count() + 1;
             let (stmt, real) = match r() % 5 {
                 0 | 1 => {
@@ -187,7 +187,11 @@ fn cap330_type_trap_matches_rustc_and_fires_on_the_line() {
                     (format!("    let _ = ledger.{n}{a};\n"), (n, m))
                 }
                 3 => {
-                    let f = if r() % 2 == 0 { "path" } else { "open" };
+                    let f = if r().is_multiple_of(2) {
+                        "path"
+                    } else {
+                        "open"
+                    };
                     let n = if typo {
                         mutate(f, &mut r)
                     } else {
@@ -196,7 +200,11 @@ fn cap330_type_trap_matches_rustc_and_fires_on_the_line() {
                     (format!("    let _ = &store.{n};\n"), (n, f))
                 }
                 _ => {
-                    let v = if r() % 2 == 0 { "Fast" } else { "Exact" };
+                    let v = if r().is_multiple_of(2) {
+                        "Fast"
+                    } else {
+                        "Exact"
+                    };
                     let n = if typo {
                         mutate(v, &mut r)
                     } else {
@@ -438,7 +446,7 @@ fn cap335_336_early_exit_and_ponder_controller() {
             p_max: 65,
             ..Default::default()
         },
-        &mut vec![0.0; 12]
+        &mut [0.0; 12]
     )
     .is_err());
 }
@@ -483,7 +491,7 @@ fn cap343_fim_prompts_and_suffix_anchor() {
         let middle = bodies[k % 3];
         let suffix = "    Ok(0)\n}\n\nfn next() {}\n";
         let mut a = SuffixAnchor::new(prefix, suffix, 6).unwrap();
-        let repeat = if r() % 2 == 0 {
+        let repeat = if r().is_multiple_of(2) {
             suffix.to_string()
         } else {
             suffix.replace("    ", "\t").replace("\n\n", "\n")
@@ -531,7 +539,7 @@ fn cap352_simd_grammar_mask_matches_scalar() {
         } else {
             1 + (r() as usize) % 200
         };
-        let allowed: Vec<u32> = (0..n as u32).filter(|_| r() % 3 == 0).collect();
+        let allowed: Vec<u32> = (0..n as u32).filter(|_| r().is_multiple_of(3)).collect();
         let m = pack_mask(n, &allowed).unwrap();
         let mut a: Vec<f32> = (0..n)
             .map(|_| f32::from_bits((r() as u32) & 0x7FFF_FFFF | ((r() as u32) & 0x8000_0000)))
@@ -567,7 +575,9 @@ fn cap352_simd_grammar_mask_matches_scalar() {
         .map(|_| {
             pack_mask(
                 1000,
-                &(0..1000u32).filter(|_| r() % 2 == 0).collect::<Vec<_>>(),
+                &(0..1000u32)
+                    .filter(|_| r().is_multiple_of(2))
+                    .collect::<Vec<_>>(),
             )
             .unwrap()
         })

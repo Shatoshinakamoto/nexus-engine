@@ -201,7 +201,7 @@ impl ApiShapeState {
             routes: RwLock::new(Vec::new()),
             traced: Mutex::new(HashMap::new()),
             schema_always: AtomicBool::new(
-                std::env::var("NEXUS_XIV_SCHEMA_ALWAYS").map_or(false, |v| v == "1"),
+                std::env::var("NEXUS_XIV_SCHEMA_ALWAYS").is_ok_and(|v| v == "1"),
             ),
             bases: Mutex::new((HashMap::new(), VecDeque::new())),
             router: OnceLock::new(),
@@ -547,7 +547,7 @@ mod tracer {
                 return Err(E("empty enum".into()));
             };
             v.visit_enum(Variant {
-                name: *first,
+                name: first,
                 depth: self.depth + 1,
             })
         }
@@ -846,11 +846,11 @@ pub fn validate(v: &Value, s: &Value, ptr: &str) -> Result<(), (&'static str, St
                 .filter(|b| {
                     b.get("properties")
                         .and_then(Value::as_object)
-                        .map_or(false, |props| {
+                        .is_some_and(|props| {
                             props.iter().any(|(k, ps)| {
                                 ps.get("enum")
                                     .and_then(Value::as_array)
-                                    .map_or(false, |e| e.len() == 1 && o.get(k) == e.first())
+                                    .is_some_and(|e| e.len() == 1 && o.get(k) == e.first())
                             })
                         })
                 })
@@ -917,17 +917,17 @@ pub fn validate(v: &Value, s: &Value, ptr: &str) -> Result<(), (&'static str, St
             }
             true
         }
-        "string" => v.as_str().map_or(false, |x| {
+        "string" => v.as_str().is_some_and(|x| {
             let n = x.chars().count() as u64;
             s.get("minLength")
                 .and_then(Value::as_u64)
-                .map_or(true, |m| n >= m)
+                .is_none_or(|m| n >= m)
                 && s.get("maxLength")
                     .and_then(Value::as_u64)
-                    .map_or(true, |m| n <= m)
+                    .is_none_or(|m| n <= m)
                 && s.get("enum")
                     .and_then(Value::as_array)
-                    .map_or(true, |e| e.iter().any(|y| y.as_str() == Some(x)))
+                    .is_none_or(|e| e.iter().any(|y| y.as_str() == Some(x)))
         }),
         "integer" => {
             if s.get("minimum").and_then(Value::as_u64) == Some(0) {
@@ -958,9 +958,9 @@ fn check_query(spec_q: Option<Value>, query: &str) -> Result<(), (&'static str, 
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    let open = spec_q.as_ref().map_or(false, |s| {
+    let open = spec_q.as_ref().is_some_and(|s| {
         s.get("additionalProperties")
-            .map_or(false, |a| a != &Value::Bool(false))
+            .is_some_and(|a| a != &Value::Bool(false))
     });
     for kv in query.split('&').filter(|s| !s.is_empty()) {
         let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
@@ -983,7 +983,7 @@ fn check_query(spec_q: Option<Value>, query: &str) -> Result<(), (&'static str, 
             .or_else(|| s.pointer("/anyOf/0/type").and_then(Value::as_str));
         let ok = match ty {
             Some("integer") => v.parse::<i64>().is_ok() || v.parse::<u64>().is_ok(),
-            Some("number") => v.parse::<f64>().map_or(false, f64::is_finite),
+            Some("number") => v.parse::<f64>().is_ok_and(f64::is_finite),
             Some("boolean") => v == "true" || v == "false",
             _ => true,
         };
@@ -1206,9 +1206,7 @@ async fn schema_step(st: Arc<ApiShapeState>, request: Request, next: Next) -> Re
                 };
                 return refused(
                     code,
-                    &format!("the body does not match the handler's request type {at}")
-                        .trim_end()
-                        .to_string(),
+                    format!("the body does not match the handler's request type {at}").trim_end(),
                     None,
                 );
             }
@@ -1643,7 +1641,7 @@ async fn ws_session(
                 Err(e) => match e {},
             };
             let status = resp.status().as_u16();
-            let is_sse = resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream"));
+            let is_sse = resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("text/event-stream"));
             if !is_sse {
                 // Refused before the progress stage (guard, CORS, body cap): forward the refusal as one result frame.
                 let b = to_bytes(resp.into_body(), MAX_PROGRESS_BODY_BYTES).await.unwrap_or_default();
@@ -1862,6 +1860,8 @@ impl Flavor {
 }
 
 /// Detects the client family from the headers its SDK sends; `x-nexus-compat` names it explicitly.
+// `Err(())` means an unknown `x-nexus-compat` value; every caller answers it with the same fixed 400.
+#[allow(clippy::result_unit_err)]
 pub fn detect_flavor(h: &HeaderMap) -> Result<Option<Flavor>, ()> {
     if let Some(v) = h.get("x-nexus-compat") {
         return match v.to_str().unwrap_or("") {
@@ -2088,7 +2088,7 @@ pub async fn compat_middleware(mut request: Request, next: Next) -> Response {
             .headers()
             .get(header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
-            .map_or(false, |v| v.starts_with("text/event-stream"));
+            .is_some_and(|v| v.starts_with("text/event-stream"));
     let mut resp = if is_json_error {
         let (mut parts, body) = resp.into_parts();
         let b = to_bytes(body, 1024 * 1024).await.unwrap_or_default();

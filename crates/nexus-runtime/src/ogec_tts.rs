@@ -153,7 +153,7 @@ impl Lin {
             Precision::Q8 => {
                 use candle_core::quantized::{GgmlDType, QMatMul, QTensor};
                 // Q8_0 needs rows that are a multiple of 32 values; otherwise stay f32.
-                if i % 32 != 0 {
+                if !i.is_multiple_of(32) {
                     return Ok(Self::F32(l));
                 }
                 let q = QTensor::quantize(l.weight(), GgmlDType::Q8_0)?;
@@ -235,7 +235,7 @@ impl FastDecoder {
             || kv != cfg.num_attention_heads
             || ckv != cfg.num_attention_heads
             || cfg.num_attention_heads == 0
-            || h % cfg.num_attention_heads != 0
+            || !h.is_multiple_of(cfg.num_attention_heads)
         {
             candle_core::bail!("decoder-layout-unsupported");
         }

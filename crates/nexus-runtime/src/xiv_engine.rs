@@ -349,7 +349,7 @@ impl EngineState {
             gate: Arc::new(tokio::sync::Mutex::new(())),
             journal: Mutex::new(None),
             fault_injection: AtomicBool::new(
-                std::env::var("NEXUS_XIV_FAULT_INJECTION").map_or(false, |v| v == "1"),
+                std::env::var("NEXUS_XIV_FAULT_INJECTION").is_ok_and(|v| v == "1"),
             ),
             proprio_root: Mutex::new(
                 std::env::var("NEXUS_XIV_PROPRIO_ROOT")
@@ -362,7 +362,7 @@ impl EngineState {
                     .unwrap_or(1),
             ),
             backpressure_always: AtomicBool::new(
-                std::env::var("NEXUS_XIV_BACKPRESSURE_ALWAYS").map_or(false, |v| v == "1"),
+                std::env::var("NEXUS_XIV_BACKPRESSURE_ALWAYS").is_ok_and(|v| v == "1"),
             ),
             bp_inflight: Arc::new(AtomicUsize::new(0)),
             canary: Mutex::new(None),

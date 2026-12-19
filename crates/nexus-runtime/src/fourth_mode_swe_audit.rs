@@ -1077,11 +1077,7 @@ pub fn extract_state_machine(
                 if o < c {
                     for v in rest[o + 1..c].split(',') {
                         let v = v.trim();
-                        let v = v
-                            .rsplit(|ch: char| ch == ']' || ch == '\n')
-                            .next()
-                            .unwrap_or(v)
-                            .trim();
+                        let v = v.rsplit([']', '\n']).next().unwrap_or(v).trim();
                         let id = ident(v);
                         if !id.is_empty() {
                             set.insert(id);
@@ -1213,9 +1209,7 @@ pub fn sql_index_coverage(schema: &str, queries: &[&str]) -> Result<Vec<Finding>
                                 .next()
                                 .unwrap_or("")
                                 .split(',')
-                                .map(|x| {
-                                    x.trim().split_whitespace().next().unwrap_or("").to_string()
-                                })
+                                .map(|x| x.split_whitespace().next().unwrap_or("").to_string())
                                 .filter(|x| !x.is_empty())
                                 .collect()
                         })
@@ -1292,7 +1286,7 @@ pub fn sql_index_coverage(schema: &str, queries: &[&str]) -> Result<Vec<Finding>
                 .collect();
             if let Some((_, on)) = r.split_once(" on ") {
                 for side in on.split('=').take(2) {
-                    let side = side.trim().split_whitespace().next().unwrap_or("");
+                    let side = side.split_whitespace().next().unwrap_or("");
                     if let Some((t, c)) = side.split_once('.') {
                         if resolve(t) == jt {
                             cols.push((jt.clone(), c.to_string()));

@@ -184,7 +184,9 @@ impl Frame {
     /// BT.601 luma of every pixel, as f32 in [0, 255].
     pub fn luma(&self) -> Vec<f32> {
         self.rgb
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|p| 0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32)
             .collect()
     }

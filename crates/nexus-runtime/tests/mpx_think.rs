@@ -155,8 +155,7 @@ fn think_longer_on_a_real_reasoning_model() {
         let last = ans
             .split(|c: char| !(c.is_ascii_digit() || c == '.'))
             .map(|w| w.trim_matches('.'))
-            .filter(|w| !w.is_empty())
-            .last()
+            .rfind(|w| !w.is_empty())
             .unwrap_or("")
             .to_string();
         (last == want, ans)

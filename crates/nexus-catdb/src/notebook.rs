@@ -641,6 +641,23 @@ pub fn speak(chat: &LoopbackChat, voice: &str, text: &str) -> Result<Vec<u8>, Ca
     Ok(bytes)
 }
 
+/// NTI-114: formats a notebook overview for speech, prefixing uncited sentences with "Not checked:".
+pub fn overview_speech_text(ans: &NotebookAnswer) -> String {
+    let mut parts = Vec::new();
+    for s in &ans.sentences {
+        let t = s.text.trim();
+        if t.is_empty() {
+            continue;
+        }
+        if s.cite.is_some() {
+            parts.push(t.to_string());
+        } else {
+            parts.push(format!("Not checked: {t}"));
+        }
+    }
+    parts.join(" ").chars().take(MAX_SPEECH_CHARS).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -882,21 +899,4 @@ mod tests {
         assert!(spoken.contains("Pack estimates tokens."));
         assert!(spoken.contains("Not checked: This extra claim has no citation."));
     }
-}
-
-/// NTI-114: formats a notebook overview for speech, prefixing uncited sentences with "Not checked:".
-pub fn overview_speech_text(ans: &NotebookAnswer) -> String {
-    let mut parts = Vec::new();
-    for s in &ans.sentences {
-        let t = s.text.trim();
-        if t.is_empty() {
-            continue;
-        }
-        if s.cite.is_some() {
-            parts.push(t.to_string());
-        } else {
-            parts.push(format!("Not checked: {t}"));
-        }
-    }
-    parts.join(" ").chars().take(MAX_SPEECH_CHARS).collect()
 }

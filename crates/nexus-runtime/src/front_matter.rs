@@ -477,10 +477,11 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     let mut kept = Vec::new();
     for raw in fm.authors.drain(..) {
         let clean = strip_honorific(&raw);
-        if !looks_like_company(&clean, org_ref.as_deref()) && (says(&clean) || says(&raw)) {
-            if !kept.contains(&clean) {
-                kept.push(clean);
-            }
+        if !looks_like_company(&clean, org_ref.as_deref())
+            && (says(&clean) || says(&raw))
+            && !kept.contains(&clean)
+        {
+            kept.push(clean);
         }
     }
     if kept.len() < before {

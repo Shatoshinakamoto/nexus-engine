@@ -1155,7 +1155,7 @@ pub fn run_jailed_isolated(
     }
 
     let cwd = nexus_sitelearn::code_learn::make_temp_dir("isolated-run")
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        .map_err(std::io::Error::other)?;
     struct CwdGuard(std::path::PathBuf);
     impl Drop for CwdGuard {
         fn drop(&mut self) {
@@ -1193,11 +1193,11 @@ pub fn run_jailed_isolated(
     let out = child
         .stdout
         .take()
-        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::Other, "missing stdout pipe"))?;
+        .ok_or_else(|| std::io::Error::other("missing stdout pipe"))?;
     let err = child
         .stderr
         .take()
-        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::Other, "missing stderr pipe"))?;
+        .ok_or_else(|| std::io::Error::other("missing stderr pipe"))?;
 
     const MAX_OUT: usize = 256 * 1024;
     fn read_cap<R: Read>(mut r: R, cap: usize) -> (Vec<u8>, bool) {
@@ -1261,10 +1261,7 @@ pub fn run_jailed_isolated(
             timed_out,
             signaled: !timed_out && s.code().is_none(),
         }),
-        None => Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
-            "child did not report a status",
-        )),
+        None => Err(std::io::Error::other("child did not report a status")),
     }
 }
 

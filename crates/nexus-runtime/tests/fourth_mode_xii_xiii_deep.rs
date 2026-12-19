@@ -218,7 +218,7 @@ fn xii_xiii_deep_framing_and_state_refusals() {
 /// The AVX2 kernel equals the scalar sum of squares on edge lengths (no CAP claim).
 #[test]
 fn xiii_deep_avx2_kernel_matches_scalar() {
-    if let Some(_) = sumsq_avx2(&[]) {
+    if sumsq_avx2(&[]).is_some() {
         for n in [0usize, 1, 7, 8, 9, 15, 16, 17, 1003] {
             let v: Vec<f32> = (0..n).map(|i| (i as f32 * 0.37).sin()).collect();
             let r: f64 = v.iter().map(|x| *x as f64 * *x as f64).sum();
@@ -243,7 +243,7 @@ fn xii_xiii_deep_extra_columns_refuse_bad_evidence() {
     assert!(check_anchor_alignment(&mut e, &one, &one).is_err());
     assert!(check_airlock_interception(&mut e, &big, &big).is_err());
     assert!(check_airlock_interception(&mut e, &one[..5], &one[..5]).is_err());
-    assert!(check_telemetry_stream(&mut e, &[one.clone()], "Bad Topic").is_err());
+    assert!(check_telemetry_stream(&mut e, std::slice::from_ref(&one), "Bad Topic").is_err());
     assert!(check_telemetry_stream(&mut e, &[], "deep.ok").is_err());
     assert_eq!(
         e.save_state(),

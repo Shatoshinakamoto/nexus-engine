@@ -418,9 +418,8 @@ impl Cron {
     /// First fire time strictly after `unix` (UTC), searching at most 8 years ahead.
     pub fn next_after(&self, unix: i64) -> Option<i64> {
         let start = (unix.div_euclid(60) + 1) * 60;
-        let mut day = start.div_euclid(86_400);
         let mut first = true;
-        for _ in 0..(366 * 8) {
+        for day in (start.div_euclid(86_400)..).take(366 * 8) {
             if self.day_matches(day) {
                 let min_sod = if first { start.rem_euclid(86_400) } else { 0 };
                 for &h in &self.hours {
@@ -433,7 +432,6 @@ impl Cron {
                 }
             }
             first = false;
-            day += 1;
         }
         None
     }
@@ -945,8 +943,7 @@ const SECRET_WORDS: &[&str] = &[
 
 fn secretish(ident: &str) -> bool {
     let l = ident.to_ascii_lowercase();
-    l.split(|c: char| c == '_' || c == '.')
-        .any(|w| SECRET_WORDS.contains(&w))
+    l.split(['_', '.']).any(|w| SECRET_WORDS.contains(&w))
 }
 
 /// Flags, in Rust/C-like code: `==`/`!=` or `memcmp`/`.eq(`/`starts_with` on
@@ -1372,7 +1369,7 @@ impl Expr {
             },
             Sub(a, b) => match (a.simp(), b.simp()) {
                 (Num(x), Num(y)) => Num(x - y),
-                (e, Num(z)) if z == 0.0 => e,
+                (e, Num(0.0)) => e,
                 (x, y) => Sub(x.into(), y.into()),
             },
             Mul(a, b) => match (a.simp(), b.simp()) {
@@ -1382,8 +1379,8 @@ impl Expr {
                 (x, y) => Mul(x.into(), y.into()),
             },
             Div(a, b) => match (a.simp(), b.simp()) {
-                (Num(z), _) if z == 0.0 => Num(0.0),
-                (e, Num(o)) if o == 1.0 => e,
+                (Num(0.0), _) => Num(0.0),
+                (e, Num(1.0)) => e,
                 (x, y) => Div(x.into(), y.into()),
             },
             Neg(a) => match a.simp() {
@@ -1391,8 +1388,8 @@ impl Expr {
                 e => Neg(e.into()),
             },
             Pow(a, n) => match (a.simp(), n) {
-                (_, z) if z == 0.0 => Num(1.0),
-                (e, o) if o == 1.0 => e,
+                (_, 0.0) => Num(1.0),
+                (e, 1.0) => e,
                 (e, n) => Pow(e.into(), n),
             },
             Func(f, a) => Func(f, a.simp().into()),
@@ -1617,8 +1614,8 @@ pub fn check_shapes(program: &str) -> std::result::Result<BTreeMap<String, Vec<D
                     (Dim::Known(x), Dim::Known(y)) => Dim::Known(x + y),
                     (x, y) => Dim::Sym(format!(
                         "({}+{})",
-                        fmt_shape(&[x.clone()]).trim_matches(['[', ']']),
-                        fmt_shape(&[y.clone()]).trim_matches(['[', ']'])
+                        fmt_shape(std::slice::from_ref(x)).trim_matches(['[', ']']),
+                        fmt_shape(std::slice::from_ref(y)).trim_matches(['[', ']'])
                     )),
                 };
                 s

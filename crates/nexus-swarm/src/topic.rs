@@ -240,7 +240,7 @@ pub fn parse_have(p: &[u8]) -> Option<Vec<BlobRef>> {
         return None;
     }
     let mut out = Vec::with_capacity(n);
-    for e in p[2..].chunks_exact(40) {
+    for e in p[2..].as_chunks::<40>().0 {
         let size = u64::from_be_bytes(e[32..40].try_into().ok()?);
         if size == 0 || size > MAX_BLOB_BYTES {
             return None;

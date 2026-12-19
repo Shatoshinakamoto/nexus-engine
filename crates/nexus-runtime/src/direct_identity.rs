@@ -274,10 +274,12 @@ pub fn model_identity(
     if mode == IdentityMode::Verify {
         match read_pin(model)? {
             Some(pin) if pin == id => {}
-            Some(_) => return Err(RuntimeError::InvalidInput(format!(
+            Some(_) => {
+                return Err(RuntimeError::InvalidInput(format!(
                 "'{}' does not match its pinned sha256; the file was changed or the pin is wrong",
                 file_label(model)
-            ))),
+            )))
+            }
             None => {
                 return Err(RuntimeError::InvalidInput(format!(
                     "verify on load is on but '{}' has no '{}.sha256' pin",

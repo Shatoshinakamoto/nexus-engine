@@ -1216,7 +1216,7 @@ pub struct YarnConfig {
 /// alpha)/(beta - alpha), 0, 1)`; `theta'_i = (1 - g) theta_i / s + g theta_i`.
 pub fn yarn_inv_freq(dim: usize, cfg: &YarnConfig) -> Result<Vec<f32>> {
     if dim == 0
-        || dim % 2 != 0
+        || !dim.is_multiple_of(2)
         || dim > MAX_DIM
         || !(cfg.scale >= 1.0)
         || !(cfg.beta > cfg.alpha)
@@ -1246,7 +1246,7 @@ pub fn yarn_mscale(scale: f32) -> f32 {
 
 /// Rotates consecutive pairs of `x` by `pos * base^(-2i/d) / scale` (plain RoPE when `scale = 1`).
 pub fn rope_rotate(x: &mut [f32], pos: usize, base: f32, scale: f32) -> Result<()> {
-    if x.is_empty() || x.len() % 2 != 0 {
+    if x.is_empty() || !x.len().is_multiple_of(2) {
         return Err(bad("rope: even, non-empty width"));
     }
     let d = x.len();

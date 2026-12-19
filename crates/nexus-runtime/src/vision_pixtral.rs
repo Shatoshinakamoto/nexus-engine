@@ -125,8 +125,8 @@ impl PixtralVision {
             .map_err(|e| RuntimeError::Format(format!("vision encoder: {e}")))?;
         let merge = spec.merge_factor();
         if spec.projector != "pixtral"
-            || spec.hidden % spec.heads != 0
-            || (spec.hidden / spec.heads) % 4 != 0
+            || !spec.hidden.is_multiple_of(spec.heads)
+            || !(spec.hidden / spec.heads).is_multiple_of(4)
             || !(1..=2).contains(&merge)
         {
             return Err(RuntimeError::Format(

@@ -894,7 +894,7 @@ impl PartitionedCatDb {
 
         // Rename temp files to final partition files, then commit catalog replacement atomically.
         for (_, _, _, tmp_path, final_path, _, _) in &staged {
-            if let Err(_) = fs::rename(tmp_path, final_path) {
+            if fs::rename(tmp_path, final_path).is_err() {
                 for (_, _, _, tp, _, _, _) in &staged {
                     let _ = fs::remove_file(tp);
                 }

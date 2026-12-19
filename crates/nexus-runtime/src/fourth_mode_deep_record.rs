@@ -265,7 +265,9 @@ impl<T: RecordTopic> DeepEngine for RecordEngine<T> {
             return Err(sec("deep state: bad length"));
         }
         let f: Vec<f32> = s[14..fixed - 4]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect();
         if f.iter().any(|x| !x.is_finite() || x.abs() > 1e6) {

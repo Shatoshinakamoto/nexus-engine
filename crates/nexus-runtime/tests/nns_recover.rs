@@ -526,8 +526,11 @@ fn real_model_corpus_recovery() {
     }
     let held_corpus: Vec<u32> = stream.split_off(stream.len().saturating_sub(1024));
     let windows: Vec<&[u32]> = stream
-        .chunks_exact(WINDOW)
+        .as_chunks::<WINDOW>()
+        .0
+        .iter()
         .take(want_tokens / WINDOW)
+        .map(|w| w.as_slice())
         .collect();
     assert!(!windows.is_empty(), "corpus too small");
     let mut held: Vec<Vec<u32>> = [PASSAGE, PASSAGE2]

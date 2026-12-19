@@ -300,7 +300,7 @@ impl FiringRing {
         threshold: f32,
         surprise: f32,
     ) -> Result<usize> {
-        if cell_size == 0 || activations.len() % cell_size != 0 {
+        if cell_size == 0 || !activations.len().is_multiple_of(cell_size) {
             return Err(bad("firing: activations must split into whole cells"));
         }
         let mut fired = 0;
@@ -373,7 +373,7 @@ pub fn decode_firing_frame(b: &[u8]) -> Result<(u64, u64, Vec<FiringEvent>)> {
     let seq = u64::from_le_bytes(b[5..13].try_into().map_err(|_| bad("frame"))?);
     let dropped = u64::from_le_bytes(b[13..21].try_into().map_err(|_| bad("frame"))?);
     let mut evs = Vec::with_capacity(count);
-    for c in b[25..25 + count * 14].chunks_exact(14) {
+    for c in b[25..25 + count * 14].as_chunks::<14>().0 {
         evs.push(FiringEvent {
             layer: u16::from_le_bytes([c[0], c[1]]),
             cell: u32::from_le_bytes([c[2], c[3], c[4], c[5]]),
@@ -754,9 +754,8 @@ pub fn extract_functions(file: &str, toks: &[String]) -> Vec<RepoFn> {
             // test marker: `#[test]` just before (lexed as `#`,`[`,`test`,`]`) or python `test_` prefix
             let is_test = (i >= 2 && toks[i.saturating_sub(4)..i].iter().any(|t| t == "test"))
                 || (is_py && name.starts_with("test_"));
-            let body_start;
-            let body_end;
-            if is_rust {
+
+            let (body_start, body_end) = if is_rust {
                 let Some(open) = toks[i..]
                     .iter()
                     .position(|t| t == "{" || t == ";")
@@ -781,16 +780,17 @@ pub fn extract_functions(file: &str, toks: &[String]) -> Vec<RepoFn> {
                     }
                     j += 1;
                 }
-                body_start = open + 1;
-                body_end = j.min(toks.len());
+                (open + 1, j.min(toks.len()))
             } else {
-                body_start = i + 2;
-                body_end = toks[i + 2..]
-                    .iter()
-                    .position(|t| t == "def")
-                    .map(|p| p + i + 2)
-                    .unwrap_or(toks.len());
-            }
+                (
+                    i + 2,
+                    toks[i + 2..]
+                        .iter()
+                        .position(|t| t == "def")
+                        .map(|p| p + i + 2)
+                        .unwrap_or(toks.len()),
+                )
+            };
             let mut calls = Vec::new();
             for k in body_start..body_end.saturating_sub(1) {
                 let t = &toks[k];
@@ -1756,17 +1756,18 @@ pub fn select_encoder_tensors(names: &[String], kind: &str) -> Vec<String> {
         .collect()
 }
 
+/// One SEG 6 encoder: (name, kind, scalar parameters, tensors as (shape, little-endian f32 values)).
+pub type Seg6Encoder = (
+    String,
+    String,
+    BTreeMap<String, f64>,
+    BTreeMap<String, (Vec<usize>, Vec<f32>)>,
+);
+
 /// Packs encoders into a SEG 6 payload: magic, u64 header length, JSON header, then each tensor
 /// (little-endian f32) at a 4096-byte aligned offset.
 /// SECURITY: name/shape validation and a 4 GiB cap (CWE-20, CWE-400).
-pub fn pack_seg6_codecs(
-    encoders: &[(
-        String,
-        String,
-        BTreeMap<String, f64>,
-        BTreeMap<String, (Vec<usize>, Vec<f32>)>,
-    )],
-) -> Result<Vec<u8>> {
+pub fn pack_seg6_codecs(encoders: &[Seg6Encoder]) -> Result<Vec<u8>> {
     let mut header = CodecHeader {
         encoders: Vec::new(),
     };
@@ -1862,7 +1863,7 @@ impl<'a> Seg6Codecs<'a> {
                     .offset
                     .checked_add(t.len)
                     .ok_or_else(|| bad("SEG 6: offset overflow"))?;
-                if t.offset as usize % CODEC_PAGE != 0
+                if !(t.offset as usize).is_multiple_of(CODEC_PAGE)
                     || end as usize > bytes.len()
                     || t.offset < (16 + hl) as u64
                 {
@@ -1895,7 +1896,9 @@ impl<'a> Seg6Codecs<'a> {
         let raw = &self.bytes[t.offset as usize..(t.offset + t.len) as usize];
         Ok((
             t.shape.clone(),
-            raw.chunks_exact(4)
+            raw.as_chunks::<4>()
+                .0
+                .iter()
                 .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .collect(),
         ))
@@ -1914,8 +1917,8 @@ pub fn vit_patch_embed(
     patch: usize,
 ) -> Result<Vec<Vec<f32>>> {
     if patch == 0
-        || h % patch != 0
-        || w % patch != 0
+        || !h.is_multiple_of(patch)
+        || !w.is_multiple_of(patch)
         || img.len() != c * h * w
         || weight.len() != d * c * patch * patch
     {
@@ -2559,14 +2562,18 @@ impl EngramIndex {
             return Err(bad("SEG 4: bad length"));
         }
         let keys: Vec<u64> = b[20..20 + n * 8]
-            .chunks_exact(8)
-            .map(|c| u64::from_le_bytes(c.try_into().unwrap_or([0; 8])))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|c| u64::from_le_bytes(*c))
             .collect();
         if keys.windows(2).any(|w| w[0] >= w[1]) {
             return Err(bad("SEG 4: keys must be sorted and unique"));
         }
         let values = b[20 + n * 8..]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect();
         Ok(Self { d, keys, values })
@@ -2643,10 +2650,8 @@ pub fn offload_fact_circuits(
                 }
             }
         }
-        if any {
-            if entries.insert(engram_key(key), v).is_some() {
-                return Err(bad("fact offload: duplicate fact key"));
-            }
+        if any && entries.insert(engram_key(key), v).is_some() {
+            return Err(bad("fact offload: duplicate fact key"));
         }
     }
     let engrams = EngramIndex {
@@ -3142,7 +3147,7 @@ pub struct RopeHarmonization {
 /// Computes the factors that make base `theta_dst` reproduce base `theta_src` for a head of `dh`.
 pub fn harmonize_rope(theta_src: f64, theta_dst: f64, dh: usize) -> Result<RopeHarmonization> {
     if dh == 0
-        || dh % 2 != 0
+        || !dh.is_multiple_of(2)
         || dh > 4096
         || !(theta_src > 1.0)
         || !(theta_dst > 1.0)
@@ -3510,7 +3515,7 @@ impl<W: std::io::Write> PushTranscoder<W> {
     /// `ceiling` bounds the bytes of one tensor held in memory (and the header). SECURITY: CWE-400.
     pub fn new(fmt: StreamFormat, out: W, cell_values: usize, ceiling: usize) -> Result<Self> {
         use sha2::Digest;
-        if cell_values == 0 || cell_values % 4 != 0 || ceiling < 4096 {
+        if cell_values == 0 || !cell_values.is_multiple_of(4) || ceiling < 4096 {
             return Err(bad("push transcoder: bad cell size or ceiling"));
         }
         Ok(Self {
@@ -4468,7 +4473,7 @@ pub fn balanced_kmeans_decompose(
     seed: u64,
 ) -> Result<FfnDecomposition> {
     ffn.validate()?;
-    if k == 0 || ffn.d_ff % k != 0 || k > 4096 || iters > 100 {
+    if k == 0 || !ffn.d_ff.is_multiple_of(k) || k > 4096 || iters > 100 {
         return Err(bad(
             "k-means decompose: k must divide d_ff (<= 4096 clusters, <= 100 iterations)",
         ));
@@ -4634,7 +4639,7 @@ pub struct BackgroundTileCompile {
 impl BackgroundTileCompile {
     pub fn new(ffn: SwigluFfn, neurons_per_tile: usize) -> Result<Self> {
         ffn.validate()?;
-        if neurons_per_tile == 0 || ffn.d_ff % neurons_per_tile != 0 {
+        if neurons_per_tile == 0 || !ffn.d_ff.is_multiple_of(neurons_per_tile) {
             return Err(bad("tile compile: tile size must divide d_ff"));
         }
         Ok(Self {

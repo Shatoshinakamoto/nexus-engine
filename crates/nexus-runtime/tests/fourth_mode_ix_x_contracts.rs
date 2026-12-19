@@ -82,7 +82,7 @@ fn cap327_copy_span_gate_is_exact_and_fails_closed() {
         "<COPY_SPAN artifact=\"art_ffffffffffff\" start=0 len=1>".to_string(),
         format!("<COPY_SPAN artifact=\"{id}\" start=-1 len=1>"),
         format!("<COPY_SPAN artifact=\"{id}\" len=1 start=0>"),
-        format!("<COPY_SPAN artifact=\"../etc/passwd\" start=0 len=1>"),
+        "<COPY_SPAN artifact=\"../etc/passwd\" start=0 len=1>".to_string(),
         format!("<COPY_SPAN artifact=\"{id}\" start=0 len=2000000>"),
         format!("<COPY_SPAN artifact=\"{id}\" start=0 len=1"),
     ] {
@@ -540,7 +540,7 @@ fn cap334_signed_proof_receipts() {
     assert!(!swap.verify(&pk, None));
     assert!(ProofReceipt::issue(&s, true, "trust_me", "art_00112233aabb", code, "", 0).is_err());
     let mut resp = json!({"id": "chatcmpl-1", "choices": []});
-    attach_proof_receipts(&mut resp, &[r.clone()]).unwrap();
+    attach_proof_receipts(&mut resp, std::slice::from_ref(&r)).unwrap();
     let back: Vec<ProofReceipt> =
         serde_json::from_value(resp["nexus_proof_receipts"].clone()).unwrap();
     assert_eq!(back, vec![r]);
@@ -620,7 +620,7 @@ fn cap338_reasoning_budget_never_starves_the_answer() {
         assert!(g.answer_budget >= min_ans && g.reasoning_budget + g.answer_budget == max);
         let mut emitted = 0;
         for _ in 0..500 {
-            match g.on_token(r() % 4 != 0) {
+            match g.on_token(!r().is_multiple_of(4)) {
                 BudgetAction::Accept => emitted += 1,
                 BudgetAction::ForceAnswer => {}
                 BudgetAction::Stop => break,
@@ -738,7 +738,11 @@ fn cap342_dry_penalty_matches_brute_force() {
     let mut r = xs(342);
     for _ in 0..300 {
         let h: Vec<u32> = (0..(r() % 60)).map(|_| (r() % 5) as u32).collect();
-        let br = if r() % 2 == 0 { vec![4u32] } else { vec![] };
+        let br = if r().is_multiple_of(2) {
+            vec![4u32]
+        } else {
+            vec![]
+        };
         assert_eq!(
             dry_penalties(&h, 6, 0.8, 1.75, 2, &br),
             brute(&h, 6, 0.8, 1.75, 2, &br)
@@ -1041,7 +1045,7 @@ fn cap350_path_and_symbol_completion_mask() {
     for _ in 0..400 {
         let e = entries[(r() % entries.len() as u64) as usize];
         let cut = (r() as usize) % (e.len() + 1);
-        let pre = if r() % 5 == 0 {
+        let pre = if r().is_multiple_of(5) {
             format!("{}zz", &e[..cut])
         } else {
             e[..cut].to_string()
@@ -1480,9 +1484,9 @@ fn cap360_streaming_prefix_commitment() {
         let mut pend: Vec<String> = Vec::new();
         for i in 0..(r() % 40) {
             let tok = format!("t{i}");
-            let proven = r() % 3 != 0;
-            if r() % 7 == 0 {
-                let acc = r() % 2 == 0;
+            let proven = !r().is_multiple_of(3);
+            if r().is_multiple_of(7) {
+                let acc = r().is_multiple_of(2);
                 if acc {
                     want.append(&mut pend);
                 } else {
@@ -2302,7 +2306,7 @@ fn cap398_prune_dangling_task_edges() {
     let mut r = xs(398);
     for _ in 0..200 {
         let nodes: BTreeSet<String> = (0..10)
-            .filter(|_| r() % 3 != 0)
+            .filter(|_| !r().is_multiple_of(3))
             .map(|i| format!("n{i}"))
             .collect();
         let edges: Vec<(String, String)> = (0..30)

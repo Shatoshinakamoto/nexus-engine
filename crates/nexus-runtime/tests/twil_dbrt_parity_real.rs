@@ -137,7 +137,7 @@ fn other_chatml_prompt_matches_its_template() {
 
 /// Native chat prompt == the model's own template text, for two conversations.
 fn chat_prompt_matches_template(gguf: &str) {
-    let file = nexus_ollama::GgufFile::open(&gguf).unwrap();
+    let file = nexus_ollama::GgufFile::open(gguf).unwrap();
     let spec = file
         .extract_tokenizer()
         .expect("TwIL GGUF carries its tokenizer");

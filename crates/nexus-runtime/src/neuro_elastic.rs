@@ -133,7 +133,7 @@ pub fn dequant_q8_0(src: &[u8]) -> Result<Vec<f32>, String> {
         return Err("elastic: Q8_0 data is not whole blocks".into());
     }
     let mut out = Vec::with_capacity(src.len() / Q8_BLOCK * 32);
-    for b in src.chunks_exact(Q8_BLOCK) {
+    for b in src.as_chunks::<Q8_BLOCK>().0 {
         let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         out.extend(b[2..].iter().map(|&q| f32::from(q as i8) * d));
     }
@@ -214,8 +214,7 @@ pub fn dequant_source(
         }
         let mut out = Vec::with_capacity(src.len() / B * k::QK_K);
         let mut y = [0f32; k::QK_K];
-        for b in src.chunks_exact(B) {
-            let b: &[u8; B] = b.try_into().map_err(|_| "elastic: block size")?;
+        for b in src.as_chunks::<B>().0 {
             f(b, &mut y);
             out.extend_from_slice(&y);
         }
@@ -283,7 +282,7 @@ pub fn quantize_cq3(w: &[f32]) -> Result<Vec<u8>, String> {
     let mid: [f32; 7] = std::array::from_fn(|j| (CQ3_LEVELS[j] + CQ3_LEVELS[j + 1]) / 2.0 / s);
     let mut out = Vec::with_capacity(w.len() / CQ3_GROUP * CQ3_GROUP_BYTES);
     let mut g = [0f32; CQ3_GROUP];
-    for grp in w.chunks_exact(CQ3_GROUP) {
+    for grp in w.as_chunks::<CQ3_GROUP>().0 {
         g.copy_from_slice(grp);
         crate::vision_mirage_cq::fwht_natural(&mut g);
         let norm = g.iter().map(|x| x * x).sum::<f32>().sqrt();
@@ -329,7 +328,7 @@ pub fn matvec_cq3(
     }
     let s = 1.0 / (CQ3_GROUP as f32).sqrt();
     let mut xr = x.to_vec();
-    for c in xr.chunks_exact_mut(CQ3_GROUP) {
+    for c in xr.as_chunks_mut::<CQ3_GROUP>().0 {
         crate::vision_mirage_cq::fwht_natural(c);
         c.iter_mut().for_each(|v| *v *= s); // fold the level scale 1/sqrt(128) into x once
     }
@@ -337,13 +336,15 @@ pub fn matvec_cq3(
         let rb = &data[r * row_bytes..(r + 1) * row_bytes];
         let mut total = 0f32;
         for (gb, xg) in rb
-            .chunks_exact(CQ3_GROUP_BYTES)
-            .zip(xr.chunks_exact(CQ3_GROUP))
+            .as_chunks::<CQ3_GROUP_BYTES>()
+            .0
+            .iter()
+            .zip(xr.as_chunks::<CQ3_GROUP>().0)
         {
             let norm = f16_to_f32(u16::from_le_bytes([gb[0], gb[1]]));
             let mut dot = 0f32;
             // 8 codes per 3 bytes.
-            for (b3, x8) in gb[2..].chunks_exact(3).zip(xg.chunks_exact(8)) {
+            for (b3, x8) in gb[2..].as_chunks::<3>().0.iter().zip(xg.as_chunks::<8>().0) {
                 let mut v = u32::from(b3[0]) | u32::from(b3[1]) << 8 | u32::from(b3[2]) << 16;
                 for &xv in x8 {
                     dot += CQ3_LEVELS[(v & 7) as usize] * xv;
@@ -402,7 +403,7 @@ pub fn requant_q8_0_to_q4_0(src: &[u8]) -> Result<Vec<u8>, String> {
             .ok_or("elastic: size overflow")?,
     );
     let mut x = [0f32; 32];
-    for b in src.chunks_exact(Q8_BLOCK) {
+    for b in src.as_chunks::<Q8_BLOCK>().0 {
         let d8 = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         let mut amax = 0f32;
         let mut max = 0f32;
@@ -527,7 +528,7 @@ pub fn dequant_q4_0(src: &[u8]) -> Result<Vec<f32>, String> {
         return Err("elastic: Q4_0 data is not whole blocks".into());
     }
     let mut out = Vec::with_capacity(src.len() / Q4_BLOCK * 32);
-    for b in src.chunks_exact(Q4_BLOCK) {
+    for b in src.as_chunks::<Q4_BLOCK>().0 {
         let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         let mut blk = [0f32; 32];
         for j in 0..16 {
@@ -552,7 +553,7 @@ pub fn quantize_q2a(x: &[f32]) -> Result<Vec<u8>, String> {
         return Err("elastic: non-finite weight".into());
     }
     let mut out = Vec::with_capacity(x.len() / Q2A_BLOCK_WEIGHTS * Q2A_BLOCK_BYTES);
-    for blk in x.chunks_exact(Q2A_BLOCK_WEIGHTS) {
+    for blk in x.as_chunks::<Q2A_BLOCK_WEIGHTS>().0 {
         let mut b = [0f32; 32];
         b.copy_from_slice(blk);
         quantize_q2a_block(&b, &mut out);
@@ -601,7 +602,7 @@ fn quantize_q2a_block(blk: &[f32; 32], out: &mut Vec<u8>) {
     codes(&mut q, f16_to_f32(m16), f16_to_f32(d16));
     out.extend_from_slice(&d16.to_le_bytes());
     out.extend_from_slice(&m16.to_le_bytes());
-    for c in q.chunks_exact(4) {
+    for c in q.as_chunks::<4>().0 {
         out.push(c[0] | (c[1] << 2) | (c[2] << 4) | (c[3] << 6));
     }
 }
@@ -616,7 +617,7 @@ pub fn q4_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
     }
     let mut out = Vec::with_capacity(src.len() / Q4_BLOCK * Q2A_BLOCK_BYTES);
     let mut blk = [0f32; 32];
-    for b in src.chunks_exact(Q4_BLOCK) {
+    for b in src.as_chunks::<Q4_BLOCK>().0 {
         let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         if !d.is_finite() {
             return Err("elastic: non-finite weight".into());
@@ -640,7 +641,7 @@ pub fn q8_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
     }
     let mut out = Vec::with_capacity(src.len() / Q8_BLOCK * Q2A_BLOCK_BYTES);
     let mut blk = [0f32; 32];
-    for b in src.chunks_exact(Q8_BLOCK) {
+    for b in src.as_chunks::<Q8_BLOCK>().0 {
         let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         if !d.is_finite() {
             return Err("elastic: non-finite weight".into());
@@ -689,14 +690,16 @@ pub fn matvec_q2a(
         return Err("elastic: Q2A data too short".into());
     }
     let xsum: Vec<f32> = x
-        .chunks_exact(Q2A_BLOCK_WEIGHTS)
+        .as_chunks::<Q2A_BLOCK_WEIGHTS>()
+        .0
+        .iter()
         .map(|c| c.iter().sum())
         .collect();
     let lut = q2a_lut();
     let row = |r: usize| -> f32 {
         let row = &data[r * row_bytes..(r + 1) * row_bytes];
         let mut acc = 0f32;
-        for (b, blk) in row.chunks_exact(Q2A_BLOCK_BYTES).enumerate() {
+        for (b, blk) in row.as_chunks::<Q2A_BLOCK_BYTES>().0.iter().enumerate() {
             let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
             let m = f16_to_f32(u16::from_le_bytes([blk[2], blk[3]]));
             let xs = &x[b * 32..b * 32 + 32];
@@ -1063,7 +1066,9 @@ mod tests {
         }
         // Per-weight error of a 2-bit affine fit: within half a step of the block range.
         let back: Vec<f32> = q2
-            .chunks_exact(Q2A_BLOCK_BYTES)
+            .as_chunks::<Q2A_BLOCK_BYTES>()
+            .0
+            .iter()
             .flat_map(|b| {
                 let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
                 let m = f16_to_f32(u16::from_le_bytes([b[2], b[3]]));

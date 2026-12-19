@@ -85,7 +85,7 @@ impl T2GroupedTensor {
     /// # Security
     /// Bounded sizes (CWE-400), finite-only input (CWE-20).
     pub fn encode(w: &[f32], group_size: usize) -> Result<Self> {
-        if group_size == 0 || group_size > 4096 || group_size % 4 != 0 {
+        if group_size == 0 || group_size > 4096 || !group_size.is_multiple_of(4) {
             return Err(bad(
                 "T2_GROUPED group_size must be a multiple of 4 in 4..=4096",
             ));
@@ -123,7 +123,7 @@ impl T2GroupedTensor {
 
     /// Checks the internal lengths and that no reserved `0b11` code is present (CWE-20, CWE-125).
     pub fn validate(&self) -> Result<()> {
-        if self.group_size == 0 || self.group_size % 4 != 0 || self.group_size > 4096 {
+        if self.group_size == 0 || !self.group_size.is_multiple_of(4) || self.group_size > 4096 {
             return Err(bad("T2_GROUPED bad group size"));
         }
         if self.codes.len() != self.len.div_ceil(4)
@@ -725,7 +725,9 @@ impl DiagonalSsm {
             return Err(bad("ssm: handoff integrity tag mismatch"));
         }
         Ok(body
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect())
     }

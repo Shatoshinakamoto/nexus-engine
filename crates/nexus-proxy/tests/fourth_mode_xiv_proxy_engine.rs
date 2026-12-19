@@ -236,9 +236,8 @@ async fn xiv_proxy_engine_savepoint_db_endpoints() {
         .await;
         let after = runs(&base).await;
         let ok = r.status == 500
-            && h(&r, "x-nexus-savepoint").map_or(false, |v| {
-                v.starts_with("rolled-back;reason=fault_injected")
-            })
+            && h(&r, "x-nexus-savepoint")
+                .is_some_and(|v| v.starts_with("rolled-back;reason=fault_injected"))
             && after == before + 1;
         let e = call(&base, m, p, &body_for(m), &[("x-nexus-savepoint", "1")]).await;
         let ev = h(&e, "x-nexus-savepoint").unwrap_or("");
@@ -461,13 +460,12 @@ async fn xiv_proxy_engine_backpressure_every_endpoint() {
             &[("x-nexus-backpressure", "1")],
         )
         .await;
-        let mut ok = h(&a, "x-nexus-proprioception").map_or(false, |v| {
-            v.starts_with("factor=1.00;level=0;ram_free=0.800")
-        });
+        let mut ok = h(&a, "x-nexus-proprioception")
+            .is_some_and(|v| v.starts_with("factor=1.00;level=0;ram_free=0.800"));
         let b = call(&tight, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
-        ok &= h(&b, "x-nexus-proprioception").map_or(false, |v| {
-            v.starts_with("factor=0.50;level=2;ram_free=0.150")
-        }) && b.status != 503;
+        ok &= h(&b, "x-nexus-proprioception")
+            .is_some_and(|v| v.starts_with("factor=0.50;level=2;ram_free=0.150"))
+            && b.status != 503;
         let before = runs(&critical).await;
         let c = call(
             &critical,
@@ -482,7 +480,7 @@ async fn xiv_proxy_engine_backpressure_every_endpoint() {
             ok &= c.status != 503
                 && after == before + 1
                 && h(&c, "x-nexus-proprioception")
-                    .map_or(false, |v| v.starts_with("factor=0.25;level=3"));
+                    .is_some_and(|v| v.starts_with("factor=0.25;level=3"));
         } else {
             ok &= c.status == 503
                 && String::from_utf8_lossy(&c.body).contains("backpressure_shed")
@@ -524,9 +522,8 @@ async fn xiv_proxy_engine_attribution_every_endpoint() {
         let r = call(&base, m, p, &body_for(m), &[("x-nexus-attribution", "1")]).await;
         let ok = h(&r, "x-nexus-cells") == Some("none")
             && h(&r, "x-nexus-engram-nodes") == Some("none")
-            && h(&r, "x-nexus-attribution").map_or(false, |v| {
-                v.starts_with("cells=0;engrams=0;truncated=false;digest=")
-            })
+            && h(&r, "x-nexus-attribution")
+                .is_some_and(|v| v.starts_with("cells=0;engrams=0;truncated=false;digest="))
             && h(&call(&base, m, p, &body_for(m), &[]).await, "x-nexus-cells").is_none()
             && call(&base, m, p, &body_for(m), &[("x-nexus-attribution", "2")])
                 .await

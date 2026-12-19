@@ -73,7 +73,9 @@ impl Q8Matrix {
     /// One f32 scale per 32-value block, row-major (`rows * cols / 32` values).
     pub fn scales_f32(&self) -> Vec<f32> {
         self.raw
-            .chunks_exact(Q8_BLOCK_BYTES)
+            .as_chunks::<Q8_BLOCK_BYTES>()
+            .0
+            .iter()
             .map(|b| nexus_ternary_kernels::f16_to_f32(u16::from_le_bytes([b[0], b[1]])))
             .collect()
     }
@@ -82,8 +84,8 @@ impl Q8Matrix {
     /// recovers byte `k` with an arithmetic shift `(w << (24 - 8k)) >> 24`.
     pub fn quants_packed(&self) -> Vec<i32> {
         let mut out = Vec::with_capacity(self.rows * self.cols / 4);
-        for block in self.raw.chunks_exact(Q8_BLOCK_BYTES) {
-            for word in block[2..].chunks_exact(4) {
+        for block in self.raw.as_chunks::<Q8_BLOCK_BYTES>().0 {
+            for word in block[2..].as_chunks::<4>().0 {
                 out.push(i32::from_le_bytes([word[0], word[1], word[2], word[3]]));
             }
         }
@@ -232,7 +234,7 @@ mod tests {
         let scales = m.scales_f32();
         assert_eq!(packed.len(), 3 * 64 / 4);
         assert_eq!(scales.len(), 3 * 2);
-        for (b, block) in m.raw().chunks_exact(34).enumerate() {
+        for (b, block) in m.raw().as_chunks::<34>().0.iter().enumerate() {
             for i in 0..32 {
                 let w = packed[b * 8 + i / 4];
                 let k = (i % 4) as u32;

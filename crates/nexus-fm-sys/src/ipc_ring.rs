@@ -159,7 +159,7 @@ impl Ring {
     pub fn create(path: &Path, slots: u32, slot_size: usize, producer: bool) -> Result<Self> {
         if !(2..=MAX_SLOTS).contains(&slots)
             || !(64..=MAX_SLOT).contains(&slot_size)
-            || slot_size % 8 != 0
+            || !slot_size.is_multiple_of(8)
         {
             return Err(invalid(
                 "ring: slots 2..=4096, slot size 64..=1 MiB and a multiple of 8",
@@ -230,7 +230,7 @@ impl Ring {
         if &h[..8] != MAGIC
             || !(2..=MAX_SLOTS).contains(&slots)
             || !(64..=MAX_SLOT).contains(&slot_size)
-            || slot_size % 8 != 0
+            || !slot_size.is_multiple_of(8)
             || m.len() != (HEADER + slots as usize * slot_size) as u64
         {
             return Err(invalid("ring header or size is not valid"));

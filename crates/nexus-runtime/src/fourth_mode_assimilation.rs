@@ -131,7 +131,7 @@ pub fn stream_transcode_ternary(
     ceiling_bytes: usize,
 ) -> Result<TranscodeReport> {
     use sha2::{Digest, Sha256};
-    if cell_values == 0 || cell_values % 4 != 0 || cell_values * 4 > ceiling_bytes {
+    if cell_values == 0 || !cell_values.is_multiple_of(4) || cell_values * 4 > ceiling_bytes {
         return Err(sec(
             "transcode: cell must be a multiple of 4 values and fit the RAM ceiling",
         ));
@@ -155,7 +155,9 @@ pub fn stream_transcode_ternary(
             return Err(bad("transcode: truncated f32"));
         }
         let vals: Vec<f32> = buf[..filled]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect();
         let rec = encode_ternary_record(&vals)?;
@@ -359,7 +361,7 @@ pub fn teacher_consensus(
         }
     }
     let mut v: Vec<(String, Vec<String>)> = votes.into_iter().collect();
-    v.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+    v.sort_by_key(|a| std::cmp::Reverse(a.1.len()));
     match v.as_slice() {
         [] => None,
         [one] => Some(one.clone()),
@@ -677,7 +679,7 @@ pub fn restore_lossless(a: &ResidualArchive) -> Result<Vec<f32>> {
     let dq = a.ternary.dequantize();
     let out: Vec<f32> = dq
         .iter()
-        .zip(x.chunks_exact(4))
+        .zip(x.as_chunks::<4>().0)
         .map(|(d, c)| f32::from_bits(d.to_bits() ^ u32::from_le_bytes([c[0], c[1], c[2], c[3]])))
         .collect();
     if bits_sha(&out) != a.original_sha256 {
@@ -774,7 +776,7 @@ pub fn resumable_convert(
     stop_after: Option<usize>,
 ) -> Result<Option<String>> {
     let name = safe_component(name)?;
-    if chunk_values == 0 || chunk_values % 4 != 0 || source.is_empty() {
+    if chunk_values == 0 || !chunk_values.is_multiple_of(4) || source.is_empty() {
         return Err(bad("convert: chunk must be a multiple of 4"));
     }
     std::fs::create_dir_all(out_dir)?;

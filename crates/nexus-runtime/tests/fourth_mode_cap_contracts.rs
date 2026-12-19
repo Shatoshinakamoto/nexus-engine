@@ -1,3 +1,5 @@
+// Index loops mirror the numbered steps of the CAP contracts they check (allowed, 2026-12-19).
+#![allow(clippy::needless_range_loop)]
 // =============================================================================
 // File: crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs
 // @security NIST SP 800-53 SI-7 / SI-10 / SA-11 / AU-9, NIST SSDF PW.8, OWASP ASVS L2 V5.1,
@@ -5024,7 +5026,7 @@ fn cap410_sleep_cycle_dreaming() {
             p.seed ^ (k as u64).wrapping_mul(0x1000_0001),
         ));
     }
-    let mut g = vec![0f64; 12];
+    let mut g = [0f64; 12];
     for e in &all {
         for rr in 0..3 {
             let y: f64 = (0..4)
@@ -5152,7 +5154,7 @@ fn grid_xi_sleep_cycle_dreaming() {
         |s| {
             // A regressed consolidation that zeroes the cell.
             let name = s.cell.name.clone();
-            s.overlay.append(&name, 0, &vec![0u8; 48]).unwrap();
+            s.overlay.append(&name, 0, &[0u8; 48]).unwrap();
         },
         cans,
         |s: &DreamStore, x: &Vec<f32>| s.effective().map(|c| c.apply(x)).unwrap_or_default(),
@@ -5595,8 +5597,10 @@ fn cap432_shadow_clone_ab_testing() {
         let cell = view.tensor("cell")?;
         assert!(matches!(cell, Cow::Owned(_)));
         let w: Vec<f32> = cell
-            .chunks_exact(4)
-            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_le_bytes(*c))
             .collect();
         std::thread::sleep(std::time::Duration::from_millis(50));
         Ok(apply(&w))
@@ -6954,7 +6958,7 @@ fn cap431_compositional_slice_piping() {
     // Refusals.
     assert!(Pipe::parse("1b:parser -> 3b:x").is_err());
     assert!(Pipe::parse("1b:Parser").is_err());
-    assert!(Pipe::parse(&vec!["1b:a"; 9].join(" -> ")).is_err());
+    assert!(Pipe::parse(&["1b:a"; 9].join(" -> ")).is_err());
     assert!(Pipe::parse("1b:missing")
         .unwrap()
         .run(&mut reg, &input)

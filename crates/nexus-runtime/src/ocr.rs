@@ -459,7 +459,9 @@ pub fn segment_lines(page: &Rgb) -> Vec<[u32; 4]> {
     let (w, h) = (page.width as usize, page.height as usize);
     let gray: Vec<u8> = page
         .pixels
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map(|p| ((p[0] as u32 * 299 + p[1] as u32 * 587 + p[2] as u32 * 114) / 1000) as u8)
         .collect();
     let thr = otsu(&gray);

@@ -915,7 +915,10 @@ fn debug_worker(
                     {
                         hit = Some(mk("text", w.clone()));
                         text_seen[k] = text.matches(w.as_str()).count();
-                    } else if watch.every_n_tokens.is_some_and(|n| (index + 1) % n == 0) {
+                    } else if watch
+                        .every_n_tokens
+                        .is_some_and(|n| (index + 1).is_multiple_of(n))
+                    {
                         hit = Some(mk("every_n_tokens", (index + 1).to_string()));
                     }
                 }
@@ -975,7 +978,7 @@ fn debug_worker(
             let tl = top_k(&logits, 5);
             let txt = text.clone();
             publish(&mut |v| {
-                v.tokens.extend(toks.drain(..));
+                v.tokens.append(&mut toks);
                 if v.tokens.len() > 4096 {
                     let cut = v.tokens.len() - 4096;
                     v.tokens.drain(..cut);
@@ -1374,7 +1377,7 @@ fn run_trial(
             s
         }
         "early_exit" => {
-            let layers = engine.manifest().architecture.num_layers as usize;
+            let layers = engine.manifest().architecture.num_layers;
             crate::engine::SpecOptions::early_exit((layers * 3 / 4).max(1), 4)
         }
         _ => crate::engine::SpecOptions::off(),
@@ -2100,7 +2103,7 @@ async fn wire_session(state: Arc<RuntimeAppState>, sock: WebSocket) {
                         WIRE_END,
                         f.stream,
                         f.seq,
-                        &json!({"delivered": o.delivered, "sender_backlog": o.sender_backlog, "reply_hex": o.reply.as_ref().map(|r| hex::encode(r))}),
+                        &json!({"delivered": o.delivered, "sender_backlog": o.sender_backlog, "reply_hex": o.reply.as_ref().map(hex::encode)}),
                     ),
                     Err(e) => json_frame(
                         WireChannel::Latent,

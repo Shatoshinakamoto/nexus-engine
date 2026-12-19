@@ -38,7 +38,7 @@ fn an_nxdb_written_nxm_opens_and_verifies_in_the_engine() {
         &mut f,
         len,
         std::path::Path::new("model.nxm"),
-        &nexus_detect::registry::FormatRegistry::builtin(),
+        nexus_detect::registry::FormatRegistry::builtin(),
         &nexus_detect::acquire::Limits::default(),
     )
     .unwrap();

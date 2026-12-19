@@ -64,7 +64,9 @@ impl Frame {
 
     fn luma(&self) -> Vec<f32> {
         self.rgb
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|p| 0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32)
             .collect()
     }
@@ -149,8 +151,8 @@ impl Default for VideoSpec {
 impl VideoSpec {
     /// Bounds every field (CWE-20, CWE-400).
     pub fn validate(&self) -> Result<(), String> {
-        let patch_ok =
-            (8..=128).contains(&self.patch) && (ALIGN % self.patch == 0 || self.patch % ALIGN == 0);
+        let patch_ok = (8..=128).contains(&self.patch)
+            && (ALIGN.is_multiple_of(self.patch) || self.patch.is_multiple_of(ALIGN));
         if !(4..=64).contains(&self.block)
             || self.radius > MAX_RADIUS
             || !patch_ok
@@ -158,7 +160,7 @@ impl VideoSpec {
             || !(0.0..=1.0).contains(&self.max_changed)
             || self.min_box < ALIGN
             || self.min_box > MAX_SIDE
-            || self.min_box % ALIGN != 0
+            || !self.min_box.is_multiple_of(ALIGN)
             || !(0.0..=1.0).contains(&self.outlier_share)
             || self.settle_radius > 8
         {
@@ -670,7 +672,7 @@ pub fn clean_box(
                 let n = (qy0..qy1)
                     .map(|qy| (qx0..qx1).filter(|qx| want[qy * pw + qx]).count())
                     .sum::<usize>();
-                if n > 0 && best.map_or(true, |(_, b)| n > b) {
+                if n > 0 && best.is_none_or(|(_, b)| n > b) {
                     best = Some(((bx, by, bw, bh), n));
                 }
             }

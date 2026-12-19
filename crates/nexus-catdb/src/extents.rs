@@ -412,7 +412,7 @@ impl MmapExtentStore {
             return Err(bad);
         }
         if verify_extents {
-            for (_, sp) in &header.extents {
+            for sp in header.extents.values() {
                 let s = sp.offset as usize;
                 let e = (sp.offset + sp.nbytes) as usize;
                 let got = hex::encode(Sha256::digest(&mmap[s..e]));

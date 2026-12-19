@@ -179,6 +179,9 @@ impl Drop for Vk {
         unsafe {
             if let Some(d) = self.device.take() {
                 if self.leak {
+                    // Leak on purpose: never run a destructor while GPU work may still be in flight. The type has
+                    // no Drop today, but forget() keeps that guarantee if one is added.
+                    #[allow(clippy::forget_non_drop)]
                     std::mem::forget(d);
                     return;
                 }

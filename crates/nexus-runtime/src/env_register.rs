@@ -172,10 +172,7 @@ impl EnvRegister {
     /// Detects the running host. `utc_offset_min` comes from the caller (the desktop/OS clock
     /// API); the zone name from `TZ` or the `/etc/localtime` link target on Unix.
     pub fn detect(workspace: &std::path::Path, utc_offset_min: i32) -> Result<Self> {
-        let os = match std::env::consts::OS {
-            "macos" => "macos",
-            o => o,
-        };
+        let os = std::env::consts::OS;
         let shell = std::env::var("SHELL")
             .or_else(|_| std::env::var("ComSpec"))
             .unwrap_or_default();

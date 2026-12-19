@@ -320,17 +320,25 @@ mod tests {
 
     #[test]
     fn ceilings_are_enforced() {
-        let mut c = SiteLearnConfig::default();
-        c.min_host_delay_ms = 10; // faster than one request per second per host
+        let c = SiteLearnConfig {
+            min_host_delay_ms: 10, // faster than one request per second per host
+            ..SiteLearnConfig::default()
+        };
         assert!(c.validate().is_err());
-        let mut c = SiteLearnConfig::default();
-        c.max_pages_per_site = ceiling::MAX_PAGES_PER_SITE + 1;
+        let c = SiteLearnConfig {
+            max_pages_per_site: ceiling::MAX_PAGES_PER_SITE + 1,
+            ..SiteLearnConfig::default()
+        };
         assert!(c.validate().is_err());
-        let mut c = SiteLearnConfig::default();
-        c.insecure_allow_private_hosts = vec![".corp.example".into()];
+        let c = SiteLearnConfig {
+            insecure_allow_private_hosts: vec![".corp.example".into()],
+            ..SiteLearnConfig::default()
+        };
         assert!(c.validate().is_err());
-        let mut c = SiteLearnConfig::default();
-        c.refresh_days = 0;
+        let c = SiteLearnConfig {
+            refresh_days: 0,
+            ..SiteLearnConfig::default()
+        };
         assert!(c.validate().is_err());
     }
 

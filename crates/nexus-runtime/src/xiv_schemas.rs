@@ -434,7 +434,7 @@ mod tests {
             let Some(b) = r.body else { continue };
             let s = st.schema_for(&r).unwrap();
             let closed = s.get("additionalProperties") == Some(&serde_json::json!(false))
-                || s["anyOf"].as_array().map_or(false, |a| {
+                || s["anyOf"].as_array().is_some_and(|a| {
                     a.iter()
                         .all(|b| b.get("additionalProperties") == Some(&serde_json::json!(false)))
                 });

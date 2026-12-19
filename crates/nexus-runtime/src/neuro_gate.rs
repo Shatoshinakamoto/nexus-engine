@@ -203,7 +203,7 @@ impl ActivationGate {
     /// stays active, so the caller can run the dense kernel unchanged.
     pub fn select(&self, x: &[f32], active: &mut Vec<u32>) -> bool {
         active.clear();
-        if !self.is_on() || x.is_empty() || x.len() % GATE_BLOCK != 0 {
+        if !self.is_on() || x.is_empty() || !x.len().is_multiple_of(GATE_BLOCK) {
             return false;
         }
         if matches!(
@@ -221,7 +221,9 @@ impl ActivationGate {
         }
         let n = x.len() / GATE_BLOCK;
         let energy: Vec<f32> = x
-            .chunks_exact(GATE_BLOCK)
+            .as_chunks::<GATE_BLOCK>()
+            .0
+            .iter()
             .map(|b| b.iter().map(|v| v * v).sum())
             .collect();
         match self.mode {
@@ -648,7 +650,7 @@ impl InputMajorQ8 {
 /// (adapters, GPU offload, ternary fallback) computes exactly what the block-masked kernel computes.
 pub fn zero_inactive(x: &mut [f32], active: &[u32]) {
     let mut it = active.iter().peekable();
-    for (b, blk) in x.chunks_exact_mut(GATE_BLOCK).enumerate() {
+    for (b, blk) in x.as_chunks_mut::<GATE_BLOCK>().0.iter_mut().enumerate() {
         if it.peek().is_some_and(|&&a| a as usize == b) {
             it.next();
         } else {
@@ -690,11 +692,13 @@ pub struct GateStats {
 
 /// Records the per-block energy distribution of one FFN intermediate (NNS-0 profiler).
 pub fn record_profile(x: &[f32]) {
-    if x.is_empty() || x.len() % GATE_BLOCK != 0 {
+    if x.is_empty() || !x.len().is_multiple_of(GATE_BLOCK) {
         return;
     }
     let energy: Vec<f32> = x
-        .chunks_exact(GATE_BLOCK)
+        .as_chunks::<GATE_BLOCK>()
+        .0
+        .iter()
         .map(|b| b.iter().map(|v| v * v).sum())
         .collect();
     let mean = energy.iter().sum::<f32>() / energy.len() as f32;

@@ -293,10 +293,7 @@ pub fn is_absolute_local_path(s: &str) -> bool {
         return true;
     }
     let bytes = t.as_bytes();
-    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
-        return true;
-    }
-    false
+    bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
 }
 
 /// True when a reference looks like a Hugging Face repository id

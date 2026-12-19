@@ -5,14 +5,14 @@
 //!   - Hebbian: one forward pass per fact, then a local outer-product write into the last FFN `down_proj` layers
 //!     (`LoraTrainer::hebbian_write`; no backward pass, no optimiser);
 //!   - LoRA: the native trainer (rank 8, AdamW), a fixed number of steps over the same facts plus replay rows.
-//! Checks: recall of each fact from its training question, recall from a paraphrased question (held out), and the
-//! mean loss on unrelated general-knowledge answers (lower is better; it measures damage). Prints one
-//! `NNS_PLASTICITY` JSON line. Skipped unless `NEXUS_REAL_TRAIN_MODEL` names a supported dense `.nexus` model.
-//! Inputs: the model (read only); `NEXUS_NNS_HEBB_ETAS` (default `2,4,8`), `NEXUS_NNS_HEBB_LAYERS` (how many final
-//! layers, default 4), `NEXUS_NNS_HEBB_KEEP` (key sparsity, default 0.05), `NEXUS_NNS_LORA_STEPS` (default 40),
-//! `NEXUS_NNS_LORA_LR` (0 < lr <= 0.1, default 5e-3; an empty `NEXUS_NNS_HEBB_ETAS` skips the Hebbian rows),
-//! `NEXUS_NNS_HEBB_VERBOSE` (print the answers).
-//! Security: no network, no secrets; fixed, harmless invented facts.
+//!     Checks: recall of each fact from its training question, recall from a paraphrased question (held out), and the
+//!     mean loss on unrelated general-knowledge answers (lower is better; it measures damage). Prints one
+//!     `NNS_PLASTICITY` JSON line. Skipped unless `NEXUS_REAL_TRAIN_MODEL` names a supported dense `.nexus` model.
+//!     Inputs: the model (read only); `NEXUS_NNS_HEBB_ETAS` (default `2,4,8`), `NEXUS_NNS_HEBB_LAYERS` (how many final
+//!     layers, default 4), `NEXUS_NNS_HEBB_KEEP` (key sparsity, default 0.05), `NEXUS_NNS_LORA_STEPS` (default 40),
+//!     `NEXUS_NNS_LORA_LR` (0 < lr <= 0.1, default 5e-3; an empty `NEXUS_NNS_HEBB_ETAS` skips the Hebbian rows),
+//!     `NEXUS_NNS_HEBB_VERBOSE` (print the answers).
+//!     Security: no network, no secrets; fixed, harmless invented facts.
 
 use nexus_runtime::lora_train::{chat_example, LoraConfig, LoraTrainer, TrainExample};
 use nexus_runtime::NexusEngine;

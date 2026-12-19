@@ -203,13 +203,6 @@ pub struct GgufFile {
 }
 
 impl GgufFile {
-    /// Opens and validates a GGUF v2/v3 file via read-only `memmap2`.
-    ///
-    /// # Security
-    /// - CWE-125 / CWE-190: All cursor increments, string lengths, and tensor
-    ///   byte ranges are verified with checked arithmetic against `mmap.len()`.
-    /// - CWE-400: Enforces upper bounds on KV count, tensor count, strings, and arrays.
-
     /// Constructs a [`GgufFile`] backed directly by NXDB `.nxdbp` partition files (zero-copy, no temp GGUF).
     ///
     /// # Security
@@ -366,6 +359,12 @@ impl GgufFile {
         })
     }
 
+    /// Opens and validates a GGUF v2/v3 file via read-only `memmap2`.
+    ///
+    /// # Security
+    /// - CWE-125 / CWE-190: All cursor increments, string lengths, and tensor
+    ///   byte ranges are verified with checked arithmetic against `mmap.len()`.
+    /// - CWE-400: Enforces upper bounds on KV count, tensor count, strings, and arrays.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         Self::open_member(path, 0, None)
     }

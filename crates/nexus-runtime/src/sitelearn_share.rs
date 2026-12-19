@@ -74,7 +74,7 @@ impl ShareState {
             .filter(|s| s.origin.is_none() && s.status == "idle" && s.pages_learned > 0)
             .filter_map(|s| s.last_completed_at.map(|t| (s.id, t)))
             .collect();
-        want.sort_by(|a, b| b.1.cmp(&a.1));
+        want.sort_by_key(|a| std::cmp::Reverse(a.1));
         want.truncate(MAX_SHARED);
         let keep: std::collections::HashSet<i64> = want.iter().map(|w| w.0).collect();
         // Withdraw sites no longer wanted.

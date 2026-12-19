@@ -55,9 +55,9 @@ fn cap396_zero_knowledge_disclosure_of_a_cwe_check() {
         ("pass", "fail")
     );
     let t = std::time::Instant::now();
-    assert_eq!(verify(&setup, &pass).unwrap(), false);
+    assert!(!verify(&setup, &pass).unwrap());
     eprintln!("CAP-396 verify {:.3} s", t.elapsed().as_secs_f64());
-    assert_eq!(verify(&setup, &fail).unwrap(), true);
+    assert!(verify(&setup, &fail).unwrap());
 
     // Disclosure: the package (as sent) holds no run of source bytes; the digest is the real one.
     let wire = serde_json::to_string(&fail).unwrap();
@@ -70,7 +70,7 @@ fn cap396_zero_knowledge_disclosure_of_a_cwe_check() {
     // Randomized proofs: the same file proved twice gives different proof bytes, both valid.
     let again = prove(&setup, &clean).unwrap();
     assert_ne!(again.proof_hex, pass.proof_hex);
-    assert_eq!(verify(&setup, &again).unwrap(), false);
+    assert!(!verify(&setup, &again).unwrap());
 
     // Forgeries.
     let mut flipped = fail.clone();

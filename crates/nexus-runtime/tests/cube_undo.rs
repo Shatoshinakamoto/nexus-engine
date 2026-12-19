@@ -257,7 +257,7 @@ fn undo_of_queued_or_missing_injection() {
 #[test]
 fn undo_requests_are_bounded() {
     let scratch = Scratch::new("bounded");
-    let engine = NexusEngine::load(&dense(&scratch.0), Some(512)).unwrap();
+    let engine = NexusEngine::load(dense(&scratch.0), Some(512)).unwrap();
     let inj = engine.new_injector();
     let mut ok = 0;
     while inj.request_undo().is_ok() {

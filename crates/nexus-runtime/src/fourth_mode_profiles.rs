@@ -283,7 +283,7 @@ pub fn encode_frame(ev: &TypedEvent) -> Result<Vec<u8>> {
 /// Validates a frame without copying: magic, version, alignment, length, padding and
 /// payload digest. Returns the borrowed payload.
 pub fn view_frame(buf: &[u8]) -> Result<FrameView<'_>> {
-    if buf.len() < FRAME_ALIGN || buf.len() % FRAME_ALIGN != 0 {
+    if buf.len() < FRAME_ALIGN || !buf.len().is_multiple_of(FRAME_ALIGN) {
         return Err(bad("frame length is not a positive multiple of 64"));
     }
     if &buf[..4] != MAGIC || u16::from_le_bytes([buf[4], buf[5]]) != VERSION {

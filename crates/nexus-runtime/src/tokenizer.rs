@@ -2246,7 +2246,7 @@ impl RuntimeTokenizer {
     /// writes `\n\n<start_of_image>` + placeholders + `<end_of_image>\n\n` ahead of the message text, SmolVLM its
     /// `<fake_token_around_image><global-img>` block, and Qwen2-VL (ChatML) `<|vision_start|>` + `<|image_pad|>` run
     /// + `<|vision_end|>`. Returns the ids and the start index of every placeholder run, or `None` when the chat
-    /// format has no picture markers (the caller refuses the request).
+    ///   format has no picture markers (the caller refuses the request).
     ///
     /// # Security
     /// Image markers are trusted control ids emitted here, never parsed from message text, so a client cannot forge
@@ -2785,10 +2785,10 @@ impl RuntimeTokenizer {
             }
         }
         let mut pending_system = (!system.is_empty()).then(|| system.join("\n"));
-        let mut ordinal = 0usize;
-        for m in messages
+        for (ordinal, m) in messages
             .iter()
             .filter(|m| !m.role.eq_ignore_ascii_case("system"))
+            .enumerate()
         {
             let role = if m.role.eq_ignore_ascii_case("assistant") {
                 "model"
@@ -2806,7 +2806,6 @@ impl RuntimeTokenizer {
             let count = images
                 .and_then(|(c, _)| c.get(ordinal).copied())
                 .unwrap_or(0);
-            ordinal += 1;
             if let (true, Some((_, sizes))) = (count > 0, images) {
                 let soi = self.token_to_id[markers[0]];
                 let eoi = self.token_to_id.get(markers[1]).copied();

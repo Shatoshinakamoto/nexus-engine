@@ -153,7 +153,7 @@ fn stopping_prompts(
 #[test]
 fn follow_up_after_stop_token_equals_the_two_turn_prompt() {
     let scratch = Scratch::new("session");
-    let engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let engine = NexusEngine::load(dense(scratch.path()), Some(512)).unwrap();
     let delta = vec![6u32, 2, 8];
     let budget = 24;
     for (prompt, ans, cont) in stopping_prompts(&engine, &delta, budget, 4) {
@@ -181,7 +181,7 @@ fn follow_up_after_stop_token_equals_the_two_turn_prompt() {
 #[test]
 fn reopen_is_refused_unless_the_answer_ended_on_its_stop_token() {
     let scratch = Scratch::new("refuse");
-    let engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let engine = NexusEngine::load(dense(scratch.path()), Some(512)).unwrap();
     let mut refused = 0;
     for a in 1..40u32 {
         let mut s = started(&engine, vec![a, 3, 5], &params(2));
@@ -208,7 +208,7 @@ fn reopen_is_refused_unless_the_answer_ended_on_its_stop_token() {
 #[test]
 fn extension_equals_a_larger_budget_and_is_bounded() {
     let scratch = Scratch::new("extend");
-    let engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let engine = NexusEngine::load(dense(scratch.path()), Some(512)).unwrap();
     let delta = vec![6u32, 2, 8];
     let mut compared = 0;
     for a in 1..60u32 {
@@ -252,7 +252,7 @@ fn extension_equals_a_larger_budget_and_is_bounded() {
 #[test]
 fn serial_path_attaches_a_queued_follow_up() {
     let scratch = Scratch::new("serial");
-    let engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let engine = NexusEngine::load(dense(scratch.path()), Some(512)).unwrap();
     let delta = vec![6u32, 2, 8];
     let budget = 24;
     let mut compared = 0;
@@ -299,7 +299,7 @@ fn serial_path_attaches_a_queued_follow_up() {
 #[test]
 fn batched_follow_ups_match_the_serial_reference() {
     let scratch = Scratch::new("batched");
-    let engine = Arc::new(NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap());
+    let engine = Arc::new(NexusEngine::load(dense(scratch.path()), Some(512)).unwrap());
     let delta = vec![6u32, 2, 8];
     let budget = 24;
     let cases = stopping_prompts(&engine, &delta, budget, 6);
@@ -356,7 +356,7 @@ fn batched_follow_ups_match_the_serial_reference() {
 #[test]
 fn follow_up_is_reported_not_applied_after_a_length_end() {
     let scratch = Scratch::new("dropped");
-    let engine = Arc::new(NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap());
+    let engine = Arc::new(NexusEngine::load(dense(scratch.path()), Some(512)).unwrap());
     engine
         .enable_batching(BatchingConfig {
             enabled: true,
@@ -401,7 +401,7 @@ fn follow_up_is_reported_not_applied_after_a_length_end() {
 #[test]
 fn waiting_follow_up_can_be_undone_and_bounds_hold() {
     let scratch = Scratch::new("undo");
-    let engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let engine = NexusEngine::load(dense(scratch.path()), Some(512)).unwrap();
     let inj = engine.new_injector();
     inj.inject_with(
         &[6, 2],
@@ -446,7 +446,7 @@ fn waiting_follow_up_can_be_undone_and_bounds_hold() {
 #[test]
 fn context_update_carries_the_answer_and_equals_the_longer_prompt() {
     let scratch = Scratch::new("context");
-    let engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let engine = NexusEngine::load(dense(scratch.path()), Some(512)).unwrap();
     let turn = vec![6u32, 2, 8];
     let mut compared = 0;
     for a in 1..60u32 {

@@ -34,7 +34,7 @@ use crate::placement::{PlacementKind, PlacementPlan, PlacementRoutingReport, Pla
 
 /// Safety/consent gates that must all be satisfied before a plan may be
 /// executed on GPU devices. All default to false (deny by default).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct ExecutionGate {
     /// Owner explicitly consented to GPU execution for this run (AC-3).
     pub owner_gpu_consent: bool,
@@ -44,16 +44,6 @@ pub struct ExecutionGate {
     /// approved and active (MDC-D5 / GPU safety rule 5). False until owner
     /// approves the per-device rule change.
     pub per_device_safety_approved: bool,
-}
-
-impl Default for ExecutionGate {
-    fn default() -> Self {
-        Self {
-            owner_gpu_consent: false,
-            parity_proven: false,
-            per_device_safety_approved: false,
-        }
-    }
 }
 
 impl ExecutionGate {
@@ -257,7 +247,7 @@ impl ExecutionRoutingPlan {
         if !plan_available {
             return Self {
                 execution_consumed: false,
-                strategy: report.strategy.clone(),
+                strategy: report.strategy,
                 gate,
                 gate_blocking_reasons,
                 routes: Vec::new(),
@@ -385,7 +375,7 @@ impl ExecutionRoutingPlan {
         // execution_consumed is ALWAYS false in this scaffolding.
         Self {
             execution_consumed: false,
-            strategy: report.strategy.clone(),
+            strategy: report.strategy,
             gate,
             gate_blocking_reasons,
             routes,

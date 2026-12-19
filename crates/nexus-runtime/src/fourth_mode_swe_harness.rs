@@ -58,7 +58,7 @@ impl Rng64 {
     /// Uniform in [lo, hi] (inclusive), biased toward edges 1/8 of the time.
     pub fn range_i64(&mut self, lo: i64, hi: i64) -> i64 {
         let r = self.next_u64();
-        if r % 8 == 0 {
+        if r.is_multiple_of(8) {
             return [
                 lo,
                 hi,
@@ -411,6 +411,8 @@ pub fn check_vec_property(
             while cur.len() >= 2 && steps < 100_000 {
                 let chunk = cur.len().div_ceil(n);
                 let mut reduced = false;
+                // `n` changes only right before `break`, so the running range is never affected.
+                #[allow(clippy::mut_range_bound)]
                 for i in 0..n {
                     let (s, e) = ((i * chunk).min(cur.len()), ((i + 1) * chunk).min(cur.len()));
                     if s >= e {

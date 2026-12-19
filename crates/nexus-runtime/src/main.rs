@@ -1,3 +1,13 @@
+// Style lints allowed crate-wide (decided 2026-12-19 when CI clippy became blocking):
+// - needless_range_loop: kernel and tensor loops index several arrays with one counter; iterator zips read worse.
+// - neg_cmp_op_on_partial_ord: `!(a > b)` is used on purpose so NaN takes the safe branch.
+// - result_large_err / large_enum_variant: error and route enums are built once per request, not in hot loops.
+#![allow(
+    clippy::needless_range_loop,
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::result_large_err,
+    clippy::large_enum_variant
+)]
 // =============================================================================
 // File: crates/nexus-runtime/src/main.rs
 // Purpose: CLI entrypoint for `nexus-runtime` providing three subcommands:
@@ -2569,7 +2579,6 @@ struct AutoTune {
     alpha_given: bool,
 }
 
-#[allow(clippy::too_many_arguments)]
 /// `update replay` (NT-16): re-trains what `file` claims and compares the adapter bytes.
 ///
 /// Steps: authenticate the update (signature, validity, body hash); refuse a DP update (its noise came from the OS
@@ -2712,6 +2721,7 @@ fn update_replay(
     }
 }
 
+#[allow(clippy::too_many_arguments)] // one flag per CLI option of `train-lora`
 fn train_lora_command(
     model: &std::path::Path,
     data: &std::path::Path,
@@ -4545,42 +4555,6 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::Cli;
-    use clap::Parser;
-
-    #[test]
-    fn gpu_offload_cli_requires_all_three_flags() {
-        for command in ["run", "bench"] {
-            let base = if command == "run" {
-                vec!["nexus-runtime", command, "model.nexus", "--prompt", "test"]
-            } else {
-                vec!["nexus-runtime", command, "model.nexus"]
-            };
-            assert!(Cli::try_parse_from(base.clone()).is_ok());
-            for option in ["--gpu-q8-tensor", "--gpu-adapter", "--gpu-buffer-mb"] {
-                let mut partial = base.clone();
-                partial.extend([option, "1"]);
-                assert!(
-                    Cli::try_parse_from(partial).is_err(),
-                    "{command} accepted {option} alone"
-                );
-            }
-            let mut all = base;
-            all.extend([
-                "--gpu-q8-tensor",
-                "layers.0.attn.q_proj.weight",
-                "--gpu-adapter",
-                "0",
-                "--gpu-buffer-mb",
-                "128",
-            ]);
-            assert!(Cli::try_parse_from(all).is_ok());
-        }
-    }
-}
-
 /// Collects GGUF candidates (`.gguf` names or Ollama `sha256-*` blobs) up to
 /// two folder levels below `p`. Symlinked folders are not entered (CWE-59);
 /// `mmproj` projector files are skipped (they are not language models).
@@ -4638,4 +4612,40 @@ fn growth_overrides(
         o.min_free_disk_bytes = Some(gl::gib_to_bytes(g)?);
     }
     Ok(o)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Cli;
+    use clap::Parser;
+
+    #[test]
+    fn gpu_offload_cli_requires_all_three_flags() {
+        for command in ["run", "bench"] {
+            let base = if command == "run" {
+                vec!["nexus-runtime", command, "model.nexus", "--prompt", "test"]
+            } else {
+                vec!["nexus-runtime", command, "model.nexus"]
+            };
+            assert!(Cli::try_parse_from(base.clone()).is_ok());
+            for option in ["--gpu-q8-tensor", "--gpu-adapter", "--gpu-buffer-mb"] {
+                let mut partial = base.clone();
+                partial.extend([option, "1"]);
+                assert!(
+                    Cli::try_parse_from(partial).is_err(),
+                    "{command} accepted {option} alone"
+                );
+            }
+            let mut all = base;
+            all.extend([
+                "--gpu-q8-tensor",
+                "layers.0.attn.q_proj.weight",
+                "--gpu-adapter",
+                "0",
+                "--gpu-buffer-mb",
+                "128",
+            ]);
+            assert!(Cli::try_parse_from(all).is_ok());
+        }
+    }
 }

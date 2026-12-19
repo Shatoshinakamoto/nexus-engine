@@ -176,7 +176,7 @@ impl EncoderSpec {
 
     /// Whether layer `i` of a `modern-bert` model attends inside the sliding window (all other layers are global).
     pub fn layer_is_windowed(&self, i: usize) -> bool {
-        self.sliding_window > 0 && self.swa_pattern > 0 && i % self.swa_pattern != 0
+        self.sliding_window > 0 && self.swa_pattern > 0 && !i.is_multiple_of(self.swa_pattern)
     }
 
     /// Checks the family and geometry against fixed bounds.
@@ -195,7 +195,7 @@ impl EncoderSpec {
         if self.hidden == 0
             || self.hidden > MAX_HIDDEN
             || self.heads == 0
-            || self.hidden % self.heads != 0
+            || !self.hidden.is_multiple_of(self.heads)
         {
             return bad("width or head count out of range");
         }
@@ -224,13 +224,13 @@ impl EncoderSpec {
             "nomic-bert" => {
                 self.rope_theta.is_some_and(finite_pos)
                     && self.positions == 0
-                    && self.head_dim() % 2 == 0
+                    && self.head_dim().is_multiple_of(2)
                     && self.expert_count == 0
             }
             "nomic-bert-moe" => {
                 self.rope_theta.is_some_and(finite_pos)
                     && self.positions == 0
-                    && self.head_dim() % 2 == 0
+                    && self.head_dim().is_multiple_of(2)
                     && (2..=MAX_EXPERTS).contains(&self.expert_count)
                     && (1..=self.expert_count).contains(&self.expert_used_count)
                     && (1..=MAX_LAYERS).contains(&self.moe_every_n_layers)
@@ -250,7 +250,7 @@ impl EncoderSpec {
                 self.rope_theta.is_some_and(finite_pos)
                     && self.rope_theta_local.is_some_and(finite_pos)
                     && self.positions == 0
-                    && self.head_dim() % 2 == 0
+                    && self.head_dim().is_multiple_of(2)
                     && self.sliding_window >= 2
                     && self.sliding_window <= MAX_POSITIONS
                     && (1..=MAX_LAYERS).contains(&self.swa_pattern)

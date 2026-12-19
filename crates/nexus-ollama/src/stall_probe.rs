@@ -625,7 +625,7 @@ mod tests {
             stall_ms: 10,
             max_gib: 0,
         };
-        let r = drive_latency(&[f.clone()], &cfg, &|| false).unwrap();
+        let r = drive_latency(std::slice::from_ref(&f), &cfg, &|| false).unwrap();
         assert_eq!(r.blocks.len(), 3);
         assert_eq!(r.blocks[2].len, 5);
         assert_eq!(r.bytes_read, (2 << 20) + 5);
@@ -638,11 +638,11 @@ mod tests {
             "no paths in the report"
         );
         // Same file again: every block matches.
-        let r2 = drive_latency(&[f.clone()], &cfg, &|| false).unwrap();
+        let r2 = drive_latency(std::slice::from_ref(&f), &cfg, &|| false).unwrap();
         let c = compare(&r, &r2);
         assert_eq!((c.compared, c.with_stall, c.without_stall), (3, 0, 0));
         // A folder is refused; stop is honoured.
-        assert!(drive_latency(&[d.clone()], &cfg, &|| false).is_err());
+        assert!(drive_latency(std::slice::from_ref(&d), &cfg, &|| false).is_err());
         let s = drive_latency(&[f], &cfg, &|| true).unwrap();
         assert_eq!(s.error.as_deref(), Some("stopped"));
     }

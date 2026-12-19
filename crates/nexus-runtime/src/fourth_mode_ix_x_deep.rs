@@ -739,7 +739,7 @@ pub fn verify_op(op: &str, input: &Value, out: &Value) -> Result<()> {
             let mut want = 0usize;
             let mut seen: Vec<&Value> = Vec::new();
             for c in cs {
-                if seen.iter().any(|s| *s == c) {
+                if seen.contains(&c) {
                     continue; // exact duplicates are stored once
                 }
                 want += seen
@@ -1022,6 +1022,8 @@ pub fn verify_op(op: &str, input: &Value, out: &Value) -> Result<()> {
                     want.push_str(part); // inside a string literal: untouched
                     continue;
                 }
+                // Small test-harness loop (a few string segments); compiling here keeps the error path local.
+                #[allow(clippy::regex_creation_in_loops)]
                 let words =
                     regex::Regex::new(r"[A-Za-z_][A-Za-z0-9_]*").map_err(|_| bad("regex"))?;
                 want.push_str(&words.replace_all(part, |c: &regex::Captures| {

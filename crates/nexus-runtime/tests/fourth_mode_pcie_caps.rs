@@ -5,6 +5,8 @@
 //! HONEST SCOPE: the DMA probe and the iGPU / dGPU / NPU engines are scripted stand-ins that run the same
 //! math on the CPU. No GPU device is created. Real driver counters and adapters are PC check FM-PC-33.
 //! SECURITY: loopback sockets only, temporary directories, no secrets.
+// Index loops mirror the numbered steps of the CAP contracts they check (allowed, 2026-12-19).
+#![allow(clippy::needless_range_loop)]
 
 use nexus_runtime::fourth_mode::SweepFinding;
 use nexus_runtime::fourth_mode_grid::{build_topic_tile, GridTopic};

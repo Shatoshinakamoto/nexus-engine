@@ -824,7 +824,7 @@ impl PlacementRoutingReport {
         };
         Self {
             execution_consumed: false,
-            strategy: Some(plan.strategy.clone()),
+            strategy: Some(plan.strategy),
             planned_gpu_device_ids: gpu_ids.into_iter().collect(),
             planned_cpu_device_ids: cpu_ids.into_iter().collect(),
             planned_gpu_layers: gpu_layers,

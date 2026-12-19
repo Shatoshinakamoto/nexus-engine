@@ -407,8 +407,8 @@ impl DbrtMoeModel {
                     return fmt_err(format!("bad F32 extent len for '{name}'"));
                 }
                 let mut out = Vec::with_capacity(n);
-                for ch in bytes.chunks_exact(4) {
-                    out.push(f32::from_le_bytes(ch.try_into().unwrap()));
+                for ch in bytes.as_chunks::<4>().0 {
+                    out.push(f32::from_le_bytes(*ch));
                 }
                 Ok(out)
             }

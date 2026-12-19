@@ -365,7 +365,7 @@ fn cfg_of(v: &Value) -> Option<Cfg> {
     let hidden = u("hidden_size")?;
     let heads = u("num_attention_heads")?;
     let kv_heads = u("num_key_value_heads").unwrap_or(heads);
-    let head_dim = u("head_dim").unwrap_or(if heads > 0 { hidden / heads } else { 0 });
+    let head_dim = u("head_dim").unwrap_or(hidden.checked_div(heads).unwrap_or(0));
     Some(Cfg {
         hidden,
         heads,
@@ -643,7 +643,7 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
                         if tp == 1.0 && gm == 1.0 && lam.is_none() {
                             baseline = e;
                         }
-                        if best.as_ref().map_or(true, |b| e < b.0) {
+                        if best.as_ref().is_none_or(|b| e < b.0) {
                             best = Some((e, gm, tp, lam));
                         }
                     }
@@ -723,7 +723,7 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
     let meta: BTreeMap<String, String> = [
         ("format".to_string(), "nexus-linear-ssm/v1".to_string()),
         ("source".to_string(), req.source.clone()),
-        ("feature".to_string(), format!("{}", req.feature.as_deref().unwrap_or("taylor2"))),
+        ("feature".to_string(), req.feature.as_deref().unwrap_or("taylor2").to_string()),
         ("reuses".to_string(), "model.layers.{i}.self_attn.{q,k,v,o}_proj.weight of the source; RoPE before the feature map".to_string()),
         ("layers".to_string(), layers.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(",")),
     ]

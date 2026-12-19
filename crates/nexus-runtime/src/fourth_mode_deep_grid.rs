@@ -343,11 +343,11 @@ impl PageAligned {
 /// the same output as heap copies.
 pub fn check_zero_copy(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
-    let want = checked_run(e, &input.to_vec())?;
+    let want = checked_run(e, input)?;
     let st = PageAligned::new(&s0)?;
     let inp = PageAligned::new(input)?;
-    if st.payload().as_ptr() as usize % PAGE != 0
-        || inp.payload().as_ptr() as usize % PAGE != 0
+    if !(st.payload().as_ptr() as usize).is_multiple_of(PAGE)
+        || !(inp.payload().as_ptr() as usize).is_multiple_of(PAGE)
         || !st.verify()
         || !inp.verify()
     {
@@ -594,7 +594,7 @@ pub fn merkle_levels(data: &[u8]) -> Vec<Vec<[u8; 32]>> {
 pub fn merkle_proof(levels: &[Vec<[u8; 32]>], mut i: usize) -> Vec<[u8; 32]> {
     let mut p = Vec::new();
     for lv in &levels[..levels.len() - 1] {
-        let sib = if i % 2 == 0 {
+        let sib = if i.is_multiple_of(2) {
             (i + 1).min(lv.len() - 1)
         } else {
             i - 1
@@ -609,7 +609,11 @@ pub fn merkle_proof(levels: &[Vec<[u8; 32]>], mut i: usize) -> Vec<[u8; 32]> {
 pub fn merkle_verify(root: &[u8; 32], page: &[u8], mut i: usize, proof: &[[u8; 32]]) -> bool {
     let mut h = leaf(page);
     for s in proof {
-        h = if i % 2 == 0 { node(&h, s) } else { node(s, &h) };
+        h = if i.is_multiple_of(2) {
+            node(&h, s)
+        } else {
+            node(s, &h)
+        };
         i /= 2;
     }
     &h == root
@@ -644,7 +648,7 @@ pub fn attest_state(state: &[u8], pkcs8: &[u8]) -> Result<StateAttestation> {
 }
 
 fn unhex(s: &str) -> Result<Vec<u8>> {
-    if s.len() % 2 != 0 || s.len() > 4096 {
+    if !s.len().is_multiple_of(2) || s.len() > 4096 {
         return Err(bad("bad hex"));
     }
     (0..s.len())
@@ -1308,7 +1312,7 @@ pub fn check_canary(
 // ---------------------------------------------------------------------------------------------
 
 fn feature(o: &[u8]) -> Vec<f64> {
-    let mut h = vec![0f64; 16];
+    let mut h = [0f64; 16];
     for b in o {
         h[(b >> 4) as usize] += 1.0;
     }
@@ -1732,7 +1736,7 @@ pub fn check_proof_receipt(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepE
         return Err(sec("receipt: tampering accepted"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::ProofReceipt, format!("P-256 receipt over config/state/input/output digests; re-execution verified; 2 tampers refused"))
+    evidence(e, DeepColumn::ProofReceipt, "P-256 receipt over config/state/input/output digests; re-execution verified; 2 tampers refused".to_string())
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -181,15 +181,21 @@ fn read_safetensors(path: &Path) -> Result<BTreeMap<String, (Vec<usize>, Vec<f32
         let raw = &data[a..b];
         let vals: Vec<f32> = match dtype {
             "F32" => raw
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .collect(),
             "F16" => raw
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|c| half::f16::from_le_bytes([c[0], c[1]]).to_f32())
                 .collect(),
             _ => raw
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|c| half::bf16::from_le_bytes([c[0], c[1]]).to_f32())
                 .collect(),
         };
@@ -238,7 +244,7 @@ impl NliModel {
             return Err(bad("config dimensions out of range"));
         }
         let eps = cfg["layer_norm_eps"].as_f64().unwrap_or(1e-12) as f32;
-        let mut labels = vec![String::new(); 0];
+        let mut labels: Vec<String> = Vec::new();
         if let Some(m) = cfg["id2label"].as_object() {
             let mut v: Vec<(usize, String)> = m
                 .iter()

@@ -315,7 +315,7 @@ fn deep_d1_t0_tenant() {
 fn deep_d1_t0_power() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![1869, 1894, 1919, 1944, 1969, 1994, 2019, 2044]);
 }
@@ -345,7 +345,7 @@ fn deep_d1_t0_divergence() {
 fn deep_d1_t0_sqlite_acid() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![1872, 1897, 1922, 1947, 1972, 1997, 2022, 2047]);
 }
@@ -365,7 +365,7 @@ fn deep_d1_t0_airlock() {
 fn deep_d1_t0_anchor() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![1874, 1899, 1924, 1949, 1974, 1999, 2024, 2049]);
 }
@@ -375,7 +375,7 @@ fn deep_d1_t0_anchor() {
 fn deep_d1_t0_canary() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![1875, 1900, 1925, 1950, 1975, 2000, 2025, 2050]);
 }
@@ -385,7 +385,7 @@ fn deep_d1_t0_canary() {
 fn deep_d1_t0_novelty() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![1876, 1901, 1926, 1951, 1976, 2001, 2026, 2051]);
 }
@@ -419,7 +419,7 @@ fn deep_d1_t0_outbound_scrub() {
 fn deep_d1_t0_quarantine() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![1880, 1905, 1930, 1955, 1980, 2005, 2030, 2055]);
 }
@@ -459,7 +459,7 @@ fn deep_d1_t0_attribution() {
 fn deep_d1_t0_tombstone() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![1884, 1909, 1934, 1959, 1984, 2009, 2034, 2059]);
 }
@@ -469,7 +469,7 @@ fn deep_d1_t0_tombstone() {
 fn deep_d1_t0_telemetry() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![1885, 1910, 1935, 1960, 1985, 2010, 2035, 2060]);
 }
@@ -559,7 +559,7 @@ fn deep_d1_t1_tenant() {
 fn deep_d1_t1_power() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![2069, 2094, 2119, 2144, 2169, 2194, 2219, 2244]);
 }
@@ -589,7 +589,7 @@ fn deep_d1_t1_divergence() {
 fn deep_d1_t1_sqlite_acid() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![2072, 2097, 2122, 2147, 2172, 2197, 2222, 2247]);
 }
@@ -609,7 +609,7 @@ fn deep_d1_t1_airlock() {
 fn deep_d1_t1_anchor() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![2074, 2099, 2124, 2149, 2174, 2199, 2224, 2249]);
 }
@@ -619,7 +619,7 @@ fn deep_d1_t1_anchor() {
 fn deep_d1_t1_canary() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![2075, 2100, 2125, 2150, 2175, 2200, 2225, 2250]);
 }
@@ -629,7 +629,7 @@ fn deep_d1_t1_canary() {
 fn deep_d1_t1_novelty() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![2076, 2101, 2126, 2151, 2176, 2201, 2226, 2251]);
 }
@@ -663,7 +663,7 @@ fn deep_d1_t1_outbound_scrub() {
 fn deep_d1_t1_quarantine() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![2080, 2105, 2130, 2155, 2180, 2205, 2230, 2255]);
 }
@@ -703,7 +703,7 @@ fn deep_d1_t1_attribution() {
 fn deep_d1_t1_tombstone() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![2084, 2109, 2134, 2159, 2184, 2209, 2234, 2259]);
 }
@@ -713,7 +713,7 @@ fn deep_d1_t1_tombstone() {
 fn deep_d1_t1_telemetry() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![2085, 2110, 2135, 2160, 2185, 2210, 2235, 2260]);
 }
@@ -803,7 +803,7 @@ fn deep_d1_t2_tenant() {
 fn deep_d1_t2_power() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![2269, 2294, 2319, 2344, 2369, 2394, 2419, 2444]);
 }
@@ -833,7 +833,7 @@ fn deep_d1_t2_divergence() {
 fn deep_d1_t2_sqlite_acid() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![2272, 2297, 2322, 2347, 2372, 2397, 2422, 2447]);
 }
@@ -853,7 +853,7 @@ fn deep_d1_t2_airlock() {
 fn deep_d1_t2_anchor() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![2274, 2299, 2324, 2349, 2374, 2399, 2424, 2449]);
 }
@@ -863,7 +863,7 @@ fn deep_d1_t2_anchor() {
 fn deep_d1_t2_canary() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![2275, 2300, 2325, 2350, 2375, 2400, 2425, 2450]);
 }
@@ -873,7 +873,7 @@ fn deep_d1_t2_canary() {
 fn deep_d1_t2_novelty() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![2276, 2301, 2326, 2351, 2376, 2401, 2426, 2451]);
 }
@@ -907,7 +907,7 @@ fn deep_d1_t2_outbound_scrub() {
 fn deep_d1_t2_quarantine() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![2280, 2305, 2330, 2355, 2380, 2405, 2430, 2455]);
 }
@@ -947,7 +947,7 @@ fn deep_d1_t2_attribution() {
 fn deep_d1_t2_tombstone() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![2284, 2309, 2334, 2359, 2384, 2409, 2434, 2459]);
 }
@@ -957,7 +957,7 @@ fn deep_d1_t2_tombstone() {
 fn deep_d1_t2_telemetry() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![2285, 2310, 2335, 2360, 2385, 2410, 2435, 2460]);
 }
@@ -1047,7 +1047,7 @@ fn deep_d1_t3_tenant() {
 fn deep_d1_t3_power() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![2469, 2494, 2519, 2544, 2569, 2594, 2619, 2644]);
 }
@@ -1077,7 +1077,7 @@ fn deep_d1_t3_divergence() {
 fn deep_d1_t3_sqlite_acid() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![2472, 2497, 2522, 2547, 2572, 2597, 2622, 2647]);
 }
@@ -1097,7 +1097,7 @@ fn deep_d1_t3_airlock() {
 fn deep_d1_t3_anchor() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![2474, 2499, 2524, 2549, 2574, 2599, 2624, 2649]);
 }
@@ -1107,7 +1107,7 @@ fn deep_d1_t3_anchor() {
 fn deep_d1_t3_canary() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![2475, 2500, 2525, 2550, 2575, 2600, 2625, 2650]);
 }
@@ -1117,7 +1117,7 @@ fn deep_d1_t3_canary() {
 fn deep_d1_t3_novelty() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![2476, 2501, 2526, 2551, 2576, 2601, 2626, 2651]);
 }
@@ -1151,7 +1151,7 @@ fn deep_d1_t3_outbound_scrub() {
 fn deep_d1_t3_quarantine() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![2480, 2505, 2530, 2555, 2580, 2605, 2630, 2655]);
 }
@@ -1191,7 +1191,7 @@ fn deep_d1_t3_attribution() {
 fn deep_d1_t3_tombstone() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![2484, 2509, 2534, 2559, 2584, 2609, 2634, 2659]);
 }
@@ -1201,7 +1201,7 @@ fn deep_d1_t3_tombstone() {
 fn deep_d1_t3_telemetry() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![2485, 2510, 2535, 2560, 2585, 2610, 2635, 2660]);
 }
@@ -1291,7 +1291,7 @@ fn deep_d1_t4_tenant() {
 fn deep_d1_t4_power() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![2669, 2694, 2719, 2744, 2769, 2794, 2819, 2844]);
 }
@@ -1321,7 +1321,7 @@ fn deep_d1_t4_divergence() {
 fn deep_d1_t4_sqlite_acid() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![2672, 2697, 2722, 2747, 2772, 2797, 2822, 2847]);
 }
@@ -1341,7 +1341,7 @@ fn deep_d1_t4_airlock() {
 fn deep_d1_t4_anchor() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![2674, 2699, 2724, 2749, 2774, 2799, 2824, 2849]);
 }
@@ -1351,7 +1351,7 @@ fn deep_d1_t4_anchor() {
 fn deep_d1_t4_canary() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![2675, 2700, 2725, 2750, 2775, 2800, 2825, 2850]);
 }
@@ -1361,7 +1361,7 @@ fn deep_d1_t4_canary() {
 fn deep_d1_t4_novelty() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![2676, 2701, 2726, 2751, 2776, 2801, 2826, 2851]);
 }
@@ -1395,7 +1395,7 @@ fn deep_d1_t4_outbound_scrub() {
 fn deep_d1_t4_quarantine() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![2680, 2705, 2730, 2755, 2780, 2805, 2830, 2855]);
 }
@@ -1435,7 +1435,7 @@ fn deep_d1_t4_attribution() {
 fn deep_d1_t4_tombstone() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![2684, 2709, 2734, 2759, 2784, 2809, 2834, 2859]);
 }
@@ -1445,7 +1445,7 @@ fn deep_d1_t4_tombstone() {
 fn deep_d1_t4_telemetry() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![2685, 2710, 2735, 2760, 2785, 2810, 2835, 2860]);
 }
@@ -1535,7 +1535,7 @@ fn deep_d2_t0_tenant() {
 fn deep_d2_t0_power() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![2869, 2894, 2919, 2944, 2969, 2994, 3019, 3044]);
 }
@@ -1565,7 +1565,7 @@ fn deep_d2_t0_divergence() {
 fn deep_d2_t0_sqlite_acid() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![2872, 2897, 2922, 2947, 2972, 2997, 3022, 3047]);
 }
@@ -1585,7 +1585,7 @@ fn deep_d2_t0_airlock() {
 fn deep_d2_t0_anchor() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![2874, 2899, 2924, 2949, 2974, 2999, 3024, 3049]);
 }
@@ -1595,7 +1595,7 @@ fn deep_d2_t0_anchor() {
 fn deep_d2_t0_canary() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![2875, 2900, 2925, 2950, 2975, 3000, 3025, 3050]);
 }
@@ -1605,7 +1605,7 @@ fn deep_d2_t0_canary() {
 fn deep_d2_t0_novelty() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![2876, 2901, 2926, 2951, 2976, 3001, 3026, 3051]);
 }
@@ -1639,7 +1639,7 @@ fn deep_d2_t0_outbound_scrub() {
 fn deep_d2_t0_quarantine() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![2880, 2905, 2930, 2955, 2980, 3005, 3030, 3055]);
 }
@@ -1679,7 +1679,7 @@ fn deep_d2_t0_attribution() {
 fn deep_d2_t0_tombstone() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![2884, 2909, 2934, 2959, 2984, 3009, 3034, 3059]);
 }
@@ -1689,7 +1689,7 @@ fn deep_d2_t0_tombstone() {
 fn deep_d2_t0_telemetry() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![2885, 2910, 2935, 2960, 2985, 3010, 3035, 3060]);
 }
@@ -1779,7 +1779,7 @@ fn deep_d2_t1_tenant() {
 fn deep_d2_t1_power() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![3069, 3094, 3119, 3144, 3169, 3194, 3219, 3244]);
 }
@@ -1809,7 +1809,7 @@ fn deep_d2_t1_divergence() {
 fn deep_d2_t1_sqlite_acid() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![3072, 3097, 3122, 3147, 3172, 3197, 3222, 3247]);
 }
@@ -1829,7 +1829,7 @@ fn deep_d2_t1_airlock() {
 fn deep_d2_t1_anchor() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![3074, 3099, 3124, 3149, 3174, 3199, 3224, 3249]);
 }
@@ -1839,7 +1839,7 @@ fn deep_d2_t1_anchor() {
 fn deep_d2_t1_canary() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![3075, 3100, 3125, 3150, 3175, 3200, 3225, 3250]);
 }
@@ -1849,7 +1849,7 @@ fn deep_d2_t1_canary() {
 fn deep_d2_t1_novelty() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![3076, 3101, 3126, 3151, 3176, 3201, 3226, 3251]);
 }
@@ -1883,7 +1883,7 @@ fn deep_d2_t1_outbound_scrub() {
 fn deep_d2_t1_quarantine() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![3080, 3105, 3130, 3155, 3180, 3205, 3230, 3255]);
 }
@@ -1923,7 +1923,7 @@ fn deep_d2_t1_attribution() {
 fn deep_d2_t1_tombstone() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![3084, 3109, 3134, 3159, 3184, 3209, 3234, 3259]);
 }
@@ -1933,7 +1933,7 @@ fn deep_d2_t1_tombstone() {
 fn deep_d2_t1_telemetry() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![3085, 3110, 3135, 3160, 3185, 3210, 3235, 3260]);
 }
@@ -2023,7 +2023,7 @@ fn deep_d2_t2_tenant() {
 fn deep_d2_t2_power() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![3269, 3294, 3319, 3344, 3369, 3394, 3419, 3444]);
 }
@@ -2053,7 +2053,7 @@ fn deep_d2_t2_divergence() {
 fn deep_d2_t2_sqlite_acid() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![3272, 3297, 3322, 3347, 3372, 3397, 3422, 3447]);
 }
@@ -2073,7 +2073,7 @@ fn deep_d2_t2_airlock() {
 fn deep_d2_t2_anchor() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![3274, 3299, 3324, 3349, 3374, 3399, 3424, 3449]);
 }
@@ -2083,7 +2083,7 @@ fn deep_d2_t2_anchor() {
 fn deep_d2_t2_canary() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![3275, 3300, 3325, 3350, 3375, 3400, 3425, 3450]);
 }
@@ -2093,7 +2093,7 @@ fn deep_d2_t2_canary() {
 fn deep_d2_t2_novelty() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![3276, 3301, 3326, 3351, 3376, 3401, 3426, 3451]);
 }
@@ -2127,7 +2127,7 @@ fn deep_d2_t2_outbound_scrub() {
 fn deep_d2_t2_quarantine() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![3280, 3305, 3330, 3355, 3380, 3405, 3430, 3455]);
 }
@@ -2167,7 +2167,7 @@ fn deep_d2_t2_attribution() {
 fn deep_d2_t2_tombstone() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![3284, 3309, 3334, 3359, 3384, 3409, 3434, 3459]);
 }
@@ -2177,7 +2177,7 @@ fn deep_d2_t2_tombstone() {
 fn deep_d2_t2_telemetry() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![3285, 3310, 3335, 3360, 3385, 3410, 3435, 3460]);
 }
@@ -2267,7 +2267,7 @@ fn deep_d2_t3_tenant() {
 fn deep_d2_t3_power() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![3469, 3494, 3519, 3544, 3569, 3594, 3619, 3644]);
 }
@@ -2297,7 +2297,7 @@ fn deep_d2_t3_divergence() {
 fn deep_d2_t3_sqlite_acid() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![3472, 3497, 3522, 3547, 3572, 3597, 3622, 3647]);
 }
@@ -2317,7 +2317,7 @@ fn deep_d2_t3_airlock() {
 fn deep_d2_t3_anchor() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![3474, 3499, 3524, 3549, 3574, 3599, 3624, 3649]);
 }
@@ -2327,7 +2327,7 @@ fn deep_d2_t3_anchor() {
 fn deep_d2_t3_canary() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![3475, 3500, 3525, 3550, 3575, 3600, 3625, 3650]);
 }
@@ -2337,7 +2337,7 @@ fn deep_d2_t3_canary() {
 fn deep_d2_t3_novelty() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![3476, 3501, 3526, 3551, 3576, 3601, 3626, 3651]);
 }
@@ -2371,7 +2371,7 @@ fn deep_d2_t3_outbound_scrub() {
 fn deep_d2_t3_quarantine() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![3480, 3505, 3530, 3555, 3580, 3605, 3630, 3655]);
 }
@@ -2411,7 +2411,7 @@ fn deep_d2_t3_attribution() {
 fn deep_d2_t3_tombstone() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![3484, 3509, 3534, 3559, 3584, 3609, 3634, 3659]);
 }
@@ -2421,7 +2421,7 @@ fn deep_d2_t3_tombstone() {
 fn deep_d2_t3_telemetry() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![3485, 3510, 3535, 3560, 3585, 3610, 3635, 3660]);
 }
@@ -2511,7 +2511,7 @@ fn deep_d2_t4_tenant() {
 fn deep_d2_t4_power() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_power(e, &inputs, &power_roots())
+        check_power(e, inputs, &power_roots())
     });
     assert_eq!(got, vec![3669, 3694, 3719, 3744, 3769, 3794, 3819, 3844]);
 }
@@ -2541,7 +2541,7 @@ fn deep_d2_t4_divergence() {
 fn deep_d2_t4_sqlite_acid() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_sqlite_acid(e, &inputs, &scratch("sql").join("s.db"))
+        check_sqlite_acid(e, inputs, &scratch("sql").join("s.db"))
     });
     assert_eq!(got, vec![3672, 3697, 3722, 3747, 3772, 3797, 3822, 3847]);
 }
@@ -2561,7 +2561,7 @@ fn deep_d2_t4_airlock() {
 fn deep_d2_t4_anchor() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        anchor_check(e, &inputs)
+        anchor_check(e, inputs)
     });
     assert_eq!(got, vec![3674, 3699, 3724, 3749, 3774, 3799, 3824, 3849]);
 }
@@ -2571,7 +2571,7 @@ fn deep_d2_t4_anchor() {
 fn deep_d2_t4_canary() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_canary(e, &inputs, 0.05)
+        check_canary(e, inputs, 0.05)
     });
     assert_eq!(got, vec![3675, 3700, 3725, 3750, 3775, 3800, 3825, 3850]);
 }
@@ -2581,7 +2581,7 @@ fn deep_d2_t4_canary() {
 fn deep_d2_t4_novelty() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_novelty(e, &inputs)
+        check_novelty(e, inputs)
     });
     assert_eq!(got, vec![3676, 3701, 3726, 3751, 3776, 3801, 3826, 3851]);
 }
@@ -2615,7 +2615,7 @@ fn deep_d2_t4_outbound_scrub() {
 fn deep_d2_t4_quarantine() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_quarantine(e, &inputs, 0.9)
+        check_quarantine(e, inputs, 0.9)
     });
     assert_eq!(got, vec![3680, 3705, 3730, 3755, 3780, 3805, 3830, 3855]);
 }
@@ -2655,7 +2655,7 @@ fn deep_d2_t4_attribution() {
 fn deep_d2_t4_tombstone() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_tombstone(e, &inputs, 1)
+        check_tombstone(e, inputs, 1)
     });
     assert_eq!(got, vec![3684, 3709, 3734, 3759, 3784, 3809, 3834, 3859]);
 }
@@ -2665,7 +2665,7 @@ fn deep_d2_t4_tombstone() {
 fn deep_d2_t4_telemetry() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_telemetry(e, &inputs)
+        check_telemetry(e, inputs)
     });
     assert_eq!(got, vec![3685, 3710, 3735, 3760, 3785, 3810, 3835, 3860]);
 }

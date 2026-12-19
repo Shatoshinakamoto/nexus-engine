@@ -149,7 +149,7 @@ impl StepCache {
         let skip = !protected
             && match self.mode {
                 StepCacheMode::Off | StepCacheMode::Deep { .. } => false,
-                StepCacheMode::Every(n) => (i - WARMUP_STEPS) % n as usize != 0,
+                StepCacheMode::Every(n) => !(i - WARMUP_STEPS).is_multiple_of(n as usize),
                 StepCacheMode::Adaptive(th) => {
                     self.run < MAX_CONSECUTIVE_SKIPS
                         && self.rate.is_finite()

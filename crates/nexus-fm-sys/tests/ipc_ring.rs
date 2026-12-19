@@ -87,7 +87,7 @@ fn a_full_ring_refuses_instead_of_overwriting() {
     }
     assert!(cons.pop().unwrap().is_none());
     assert!(
-        prod.push(&vec![0u8; 64]).is_err(),
+        prod.push(&[0u8; 64]).is_err(),
         "payload larger than the slot is refused"
     );
     let _ = std::fs::remove_dir_all(d);
@@ -105,7 +105,7 @@ fn a_torn_or_forged_slot_is_dropped_never_returned() {
     // Flip one payload byte of slot 1 through the file (a peer or an attacker with the same uid).
     use std::os::unix::fs::FileExt;
     let f = std::fs::OpenOptions::new().write(true).open(&p).unwrap();
-    f.write_all_at(&[b'X'], (HEADER + 64 + SLOT_HEADER) as u64)
+    f.write_all_at(b"X", (HEADER + 64 + SLOT_HEADER) as u64)
         .unwrap();
     assert_eq!(cons.pop().unwrap().unwrap(), b"good-one");
     assert_eq!(

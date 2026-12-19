@@ -13,8 +13,8 @@
 //!      tensors, and the engine gives bit-identical logits with either;
 //!   3. `.nxz` packing (codec 1, and codec 2 against the previous round) unpacks to the exact `.nxu` bytes, and a
 //!      flipped byte in a `.nxz` is refused.
-//! Security: temp files only under CARGO_TARGET_TMPDIR; the signing key is created there for this test and never
-//! reused; the output file is refused if it already exists (no silent overwrite, CWE-73). No network.
+//!      Security: temp files only under CARGO_TARGET_TMPDIR; the signing key is created there for this test and never
+//!      reused; the output file is refused if it already exists (no silent overwrite, CWE-73). No network.
 
 use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
 use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
@@ -52,12 +52,16 @@ fn decode(t: &AdapterTensor) -> Vec<f32> {
     match t.dtype {
         Dt::F32 => t
             .data
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect(),
         Dt::Bf16 => t
             .data
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| f32::from_bits(u32::from(u16::from_le_bytes([c[0], c[1]])) << 16))
             .collect(),
         other => panic!("unexpected export dtype {other:?}"),
