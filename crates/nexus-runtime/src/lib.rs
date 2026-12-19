@@ -503,10 +503,10 @@ pub mod catdb_snapshot_routes;
 pub mod category_adapters;
 /// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
 pub mod convert_repack;
-/// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
-pub mod embodb_routes;
 /// NXDB-58.13: NXDB body backend of the embodied routes (`embodb.json` `backend: "nxdb"`).
 pub mod embodb_nxdb;
+/// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
+pub mod embodb_routes;
 pub mod embodb_share;
 pub mod fourth_mode_xiv_api;
 /// MBT-7 & MBT-8: post-Grow/Merge Heal job and teacher-to-student Distil job.
