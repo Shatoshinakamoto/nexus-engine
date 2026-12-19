@@ -326,7 +326,7 @@ Evidence: HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0.
 - **Column 15 (error envelope) on routes without an error trigger before.** With `x-nexus-schema: strict` an undeclared query key
   (GET) or field (POST) is refused with `400 schema_unknown_*`. Those refusals come from the API-shape middleware, which sits outside
   the layer, so before this change they bypassed the envelope and echoed the caller's key in `pointer`. The API-shape middleware now
-  applies the same fixed four-field envelope when `x-nexus-error-envelope: 1` is set (refusal bodies read with a 64 KiB cap). Tests
+  applies the same fixed four-field envelope when `x-nexus-error-envelope: 1` is set (refusal bodies read with a 64 KiB cap). Run `HistoryTest/runs/2026-12-19_124238Z_fourth-mode-caps_4801f87` (runtime 33/33, proxy 25/25, router_builds 1/1). Tests
   `xiv_layer_error_envelope_schema_triggered_endpoints` (7 runtime routes) and `xiv_proxy_layer_error_envelope_schema_triggered`
   (`artifacts/{id}/exists`).
 - **Still open on purpose:** column 15 on `POST airlock/ingest` (it ingests any JSON by design, so there is no deterministic error

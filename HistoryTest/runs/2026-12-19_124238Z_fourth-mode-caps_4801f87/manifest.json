@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "08b54663546692da988287314b546bff03cbf432c3881ca4bf436c2b91d064a7",
+   "size": 1543
+  },
+  "command.txt": {
+   "sha256": "4f1112469d167f47d1e98560035c226bc1b3c4c05cfc3f81dddd67ac7624cb95",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "3989edb247569ca281840e904ec222ed81e9a83ae0f3c749752c53a26c2e9a2a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "ebd7df830428b7b89e021cd3053530bbab4b4e16652a794369d485421218b1d2",
+   "size": 27059
+  },
+  "results/summary.txt": {
+   "sha256": "b9b5c5f39ba22d1569e50bbb510f60942451cbb232b4b06955f6bf5a83c17c42",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43db1bcdf83bedb9f7ad5757708e46959699a5ecd6e4be1d0eac6e98638bd58c",
+  "run_id": "2026-12-19_122321Z_artex-isolated-agpl_97786bd"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4801f8784a86a6ef3dd19d6aa9319bc89252f2e1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-19T12:42:38Z",
+  "dirty": true,
+  "duration_s": 28.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_124238Z_fourth-mode-caps_4801f87",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 59,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XIV GET/proxy cells: header SLA, GET dry run, schema-triggered envelope",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

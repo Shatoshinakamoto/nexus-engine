@@ -1052,10 +1052,16 @@ pub async fn api_shape_middleware(
         return resp;
     }
     let (mut parts, body) = resp.into_parts();
-    let bytes = axum::body::to_bytes(body, 64 * 1024).await.unwrap_or_default();
-    let env = crate::xiv_layer::error_envelope(parts.status, &bytes, &crate::xiv_layer::rand_hex(8));
+    let bytes = axum::body::to_bytes(body, 64 * 1024)
+        .await
+        .unwrap_or_default();
+    let env =
+        crate::xiv_layer::error_envelope(parts.status, &bytes, &crate::xiv_layer::rand_hex(8));
     parts.headers.remove(header::CONTENT_LENGTH);
-    parts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    parts.headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
     parts.headers.insert(
         axum::http::HeaderName::from_static("x-nexus-error-envelope"),
         HeaderValue::from_static("sanitized"),
