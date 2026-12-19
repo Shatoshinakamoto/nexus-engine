@@ -978,11 +978,25 @@ fn train_worker(
                 let roles: Vec<String> = LORA_ROLES
                     .iter()
                     .enumerate()
-                    .filter(|(i, _)| c.roles & (1 << i) != 0)
+                    // The wire bitmask is a u16, so only the first 16 roles are addressable over the swarm;
+                    // LORA_ROLES grew to 22 on 2026-12-18 (SSM roles), and a plain `1 << i` overflowed and
+                    // panicked the training thread for i >= 16. `checked_shl` keeps it total (CWE-190).
+                    // TODO(swarm): widen the wire mask (protocol version bump) to address the SSM roles.
+                    .filter(|(i, _)| {
+                        u16::try_from(*i)
+                            .ok()
+                            .and_then(|i| 1u16.checked_shl(u32::from(i)))
+                            .is_some_and(|bit| c.roles & bit != 0)
+                    })
                     .map(|(_, r)| r.to_string())
                     .collect();
-                // SECURITY: no bits beyond the known roles (CWE-20).
-                if roles.is_empty() || c.roles >> LORA_ROLES.len() != 0 {
+                // SECURITY: no bits beyond the known roles (CWE-20). With 16 or more known roles every u16
+                // bit is a known role, so the shift (which would overflow) is skipped.
+                let unknown_bits = u32::try_from(LORA_ROLES.len())
+                    .ok()
+                    .and_then(|n| c.roles.checked_shr(n))
+                    .unwrap_or(0);
+                if roles.is_empty() || unknown_bits != 0 {
                     Err(Status::BadRequest)
                 } else {
                     let cfg = LoraConfig {

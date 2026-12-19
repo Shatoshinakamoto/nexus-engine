@@ -2025,7 +2025,8 @@ impl<'e> LoraTrainer<'e> {
 
     /// Rolling causal-conv history and recurrent matrix for one Mamba-1 (S6) layer, kept as candle tensors so
     /// the sequence is one autograd graph. `conv_window` is `[d_inner, d_conv-1]` (newest tap last) and `h` is
-    /// `[d_inner, d_state]` (engine `SsmLayerState.conv_state` / `ssm_state`).    ///
+    /// `[d_inner, d_state]` (engine `SsmLayerState.conv_state` / `ssm_state`).
+    ///
     /// PRC-22b forward pass of an SSM mixer: one token at a time through the recurrent kernels, mirroring
     /// `engine::run_mamba_ssm_block`, `run_mamba2_block`, `run_gated_delta_block` and `run_shortconv_block`
     /// exactly (same roles, same discretization, same norms, same order of operations) so trainer logits equal

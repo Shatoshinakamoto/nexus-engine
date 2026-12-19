@@ -1,3 +1,16 @@
+## 2026-12-19 — Swarm training role mask overflow; CI lint gates made blocking
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-190 (integer overflow in a shift), CWE-248 (uncaught panic in a worker thread), CWE-400
+- **Severity:** not scored; a peer-supplied training config could panic the stage's training thread (denial of service of
+  swarm training on that node) once `LORA_ROLES` exceeded 16 entries. KEV no.
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`; `.github/workflows/ci.yml`; `clippy.toml`; workspace `Cargo.toml`.
+- **What changed:** the u16 role mask is decoded with `checked_shl`/`checked_shr`, so no input can overflow the shift; unknown
+  bits are still refused (CWE-20). CI `cargo fmt` and `cargo clippy -D warnings` now fail the build instead of only reporting
+  (SSDF PW.7, PW.8), and the rust job no longer runs out of disk before tests.
+- **Why it is secure now:** the decode is total over every u16 value; the lint gates stop new warnings from landing silently.
+- **Verification:** `cargo +stable fmt --all -- --check` OK; `cargo +stable clippy --workspace --all-targets -- -D warnings` exit 0;
+  `cargo test -p nexus-runtime --test swarm_stage_lab --test swarm_shard_ring_lab` 20/20 (both failed before the fix).
+
 ## 2026-12-19 — NXDB sweep source through the jailed helper (NXDB-46)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-214, CWE-400, CWE-59

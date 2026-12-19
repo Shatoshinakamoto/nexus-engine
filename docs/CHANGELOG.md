@@ -1,3 +1,25 @@
+## 2026-12-19 - CI: runner disk, blocking fmt/clippy, workspace lint clean-up; swarm role-mask crash fix
+### Fixed
+- `.github/workflows/ci.yml` rust job: the runner ran out of disk (45 MB left, linker signal 7) before any test ran. The job now
+  frees preinstalled SDKs, builds without debug info (`CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_PROFILE_TEST_DEBUG=0`), uploads the
+  release binaries first and deletes `target/release` before `cargo test --workspace`. Timeouts: rust 90 min, fuzz 45 -> 90 min.
+- `crates/nexus-runtime/src/swarm_stage.rs`: swarm LoRA training panicked ("attempt to shift left with overflow") since
+  `LORA_ROLES` grew to 22 roles on 2026-12-18 while the wire role mask is a `u16`. The mask is now read with `checked_shl` /
+  `checked_shr`; only the first 16 roles are addressable over the swarm (TODO: widen the mask with a protocol bump).
+  `swarm_stage_lab` 16/16 and `swarm_shard_ring_lab` 4/4 pass again.
+- `xiv_growth.rs`: `cells_left` no longer adds an identical-branch `if dry_run { 0 } else { 0 }`.
+- Misplaced doc comments in `gguf.rs`, `direct.rs`, `lora_train.rs`; a doubled `#[test]` in `p2p_files.rs`.
+### Changed
+- `cargo fmt --all` over the whole workspace (635 files, formatting only) and `cargo clippy --workspace --all-targets -- -D warnings`
+  clean (874 warnings fixed or allowed with a reason). Both CI steps are now blocking (no `continue-on-error`).
+- New `clippy.toml` (type-complexity 500, too-many-arguments 10, msrv 1.95); workspace `rust-version` 1.89 -> 1.95 (the code
+  already used 1.95 APIs such as `as_chunks`).
+### Known
+- `lora_train.rs` declares Mamba/GDN/ShortConv training states that are not wired into the loop yet (`TODO(audit 2026-12-19)`).
+- Older test failures that also fail on `main` before this change are listed in the thread report (MariaDB / real-model
+  tests that need their fixtures, claude-ui `npm ci` before two proxy tests, adapter "vacuous test" checks, wear guard,
+  noise transport, golden container corpus, a flaky telemetry viewer-slot check).
+
 ## 2026-12-19 - NXDB sweep source and NXDB-written `.nxm` check (NXDB-46 / NXDB-44 engine side)
 ### Added
 - `POST /v1/nexus/sweep/run` and `/sweep/stream` accept `source: {"nxdb": {"store": "<name>"}}` (`SweepSourceSpec::Nxdb`): a store registered in
