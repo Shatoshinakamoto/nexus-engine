@@ -1,0 +1,154 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5d6b672e5bca26ba8b5b3ad3b640de103bb257a77c5fd9e6cbc4e419849a28e",
+   "size": 3984
+  },
+  "artifacts/run.sh": {
+   "sha256": "fb0d504944e5c6ecc419ea35021024d501f20b6ec9a8f73e7a000c4d549d2f5f",
+   "size": 1147
+  },
+  "artifacts/summary.py": {
+   "sha256": "03dbd3d9bcf2e9ff352ab4f856138953a65eaf8683c0e20a830bda4d4b448ef6",
+   "size": 2433
+  },
+  "command.txt": {
+   "sha256": "de9ffb98b1d492fc0d41e7b8c131b76d05469fc71769450cf6d2610bda805df9",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "51cedbd2e0cf1237dee15f668c77ba4562d749f544e160ec3eec117cfb4f9206",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "a9339aade75f1ec7b3d04f69befffa6f3caed074f6df23c8cda993fb1f8cc6c6",
+   "size": 1499
+  },
+  "results/results/b2-eval.jsonl": {
+   "sha256": "3392e409323ca8e3decb86725b62a46c396c198f678835c8de6ffc6bf68f227a",
+   "size": 15561
+  },
+  "results/results/b2-stats.json": {
+   "sha256": "c43a34b02f2cbb4b15cf0f4456b820f015129481c01d58d155c2901491d8034a",
+   "size": 1586
+  },
+  "results/results/best3-eval.jsonl": {
+   "sha256": "42dd4eafa3711e439e398a8159a56fd02767819f469e7de1eddce7e514b46ffc",
+   "size": 15406
+  },
+  "results/results/best3-score.json": {
+   "sha256": "06a8baab575469a98e8692f7f96d951e1ecd1a5b31c0c13702cb493bf7fbd7b6",
+   "size": 175
+  },
+  "results/results/best3-stats.json": {
+   "sha256": "93c7aeed88edd4194c7cb18b2d087d2c1827994a793b744df208d4dacb63db62",
+   "size": 1586
+  },
+  "results/results/board2-eval.jsonl": {
+   "sha256": "977d6094a290de368abd3bf070f843f034653c08a79266da678b1f24d7dc07bf",
+   "size": 15560
+  },
+  "results/results/board2-score.json": {
+   "sha256": "ddeb07206cccc3f34d35f45f2e8dd0c23afd41bad75e3cfd6dbca24b0b0d8a4b",
+   "size": 173
+  },
+  "results/results/board2-stats.json": {
+   "sha256": "ca23a52ba932b7b6e41e5d6d2028392e6c05c8f2d95813185d88d710c585eb78",
+   "size": 1586
+  },
+  "results/results/board3-eval.jsonl": {
+   "sha256": "0af3f6ff12d017e373ee95007ad5373f695c23ea87c3a03e347bb365a6851530",
+   "size": 15470
+  },
+  "results/results/board3-score.json": {
+   "sha256": "22402a4b98ecf7f4491718aa30bfbc7a46fb92e91acad39826d93d5cfdf748e4",
+   "size": 175
+  },
+  "results/results/board3-stats.json": {
+   "sha256": "9903099e8d3e3235ce3d502ab76cc8af5b7bc7d2f7fdc603d8a5c12a45b60c90",
+   "size": 1585
+  },
+  "results/results/gt-eval.jsonl": {
+   "sha256": "0bb174049c60019e99178f4c5ff679e8f551d967131431d11fde786f677d3fd2",
+   "size": 15498
+  },
+  "results/results/gt-stats.json": {
+   "sha256": "6bd95de1ac6c15f0b23c9bf5f312cf8341ef0e55b31c4fbafcae2ab0b75dc7f6",
+   "size": 1576
+  },
+  "results/results/mix-eval.jsonl": {
+   "sha256": "9d8dc4335ab71acb7d80a14d2a2af2c862c689cd6c9a1443e714d569e58c3143",
+   "size": 15386
+  },
+  "results/results/mix-stats.json": {
+   "sha256": "ce5c370eac9fab1622d096b0b8b440e315a2f1a2e9d6474c9c4518b2ce1ba0f7",
+   "size": 1576
+  },
+  "results/results/sp-algo-eval.jsonl": {
+   "sha256": "e49dcecd40bf94ff1c7d372ce7adeaa2561a174005c40eb7039bfbdd0e74b65e",
+   "size": 12566
+  },
+  "results/results/sp-algo.jsonl": {
+   "sha256": "ce58fdc24cfdb183edf1576f39d5ca52c68405e354dbcbb777368b9b3938f4f3",
+   "size": 60412
+  },
+  "results/results/sp-edge-eval.jsonl": {
+   "sha256": "be236625c1c781c809c42c7cb1430182761088558a4de4b45432ba1dea0bc680",
+   "size": 12561
+  },
+  "results/results/sp-edge.jsonl": {
+   "sha256": "5357518e7f1fb6cd9c08356ae07ec846efa3305ce3de1510e9ace41baf28375c",
+   "size": 71303
+  },
+  "results/results/sp-tester-eval.jsonl": {
+   "sha256": "03736e020860814e19591dfc43d453d6b23df147881d9584bc9b703629732f40",
+   "size": 12487
+  },
+  "results/results/sp-tester.jsonl": {
+   "sha256": "c7cc7e149a9eba6c28459e9e3084c360e05f16c910aa93624d5445bcbe8579cd",
+   "size": 175968
+  },
+  "results/results/summary.json": {
+   "sha256": "30d281c04e8447eca4f218daa6c46c4468bcec940f8853c1a882636a6bd204c9",
+   "size": 1498
+  },
+  "results/summary.txt": {
+   "sha256": "952521fc18260466f9fe903b6ea209e7722d9d6d8187edd61b0634ab90220a40",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87881aafeaf54913bbd723b49cc2f79ef8578e1f8e080c72c13fc07a786cefdd",
+  "run_id": "2026-12-19_144943Z_claude-ui-nxdb52_e048257"
+ },
+ "run": {
+  "area": "nxdb58-9-board",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fa16ac91d071706bf802faeb981ac3ee6b55a2ed",
+  "count_unit": "",
+  "date_utc": "2026-12-19T17:37:02Z",
+  "dirty": true,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "fa16ac91d",
+  "id": "2026-12-19_173702Z_nxdb58-9-board_fa16ac9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-58.9 blackboard retest on LiveCodeBench set80 (accuracy rule)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
