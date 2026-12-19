@@ -1,0 +1,11 @@
+id: 2026-12-19_122321Z_artex-isolated-agpl_97786bd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.6
+commit: 97786bd2caa29a1aa75f9e2158196f404e32ddd3
+machine: cloud

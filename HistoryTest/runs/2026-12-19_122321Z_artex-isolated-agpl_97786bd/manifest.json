@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f5f8ec09db04dd9a7b1ac4a5abe7c76290bf298a925968c1052cd58bcfb5d041",
+   "size": 1383
+  },
+  "command.txt": {
+   "sha256": "fee699ff341b330b246ccd195b543873b1ecd76df1729d7521f394b219a7ef7d",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "cd3a53a6d95c32eebd2bea446bf9abe5e0233d8f68f42f071187054b9a596566",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "682acc1825f65484175cacd029f625cf154a223b6268a38cb0920c37f657fac3",
+   "size": 105
+  },
+  "results/summary.txt": {
+   "sha256": "a71ac238ba4504ccf86ea8857ba48d34e7e61721b8cd8e92b3eca7f6bfdf6b41",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5adbdf710fc482e4d28f05a24fcd9240ba44c2a2027ee4089f0375ac4a12d50e",
+  "run_id": "2026-12-16_155603Z_sitelearn_9754044"
+ },
+ "run": {
+  "area": "artex-isolated-agpl",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "97786bd2caa29a1aa75f9e2158196f404e32ddd3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-19T12:23:21Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_122321Z_artex-isolated-agpl_97786bd",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ARTEX isolated AGPL-3.0 pin + upstream checker tests (ARX-11)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
