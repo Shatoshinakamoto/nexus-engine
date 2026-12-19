@@ -88,8 +88,11 @@ static HELPER: Mutex<Option<Cached>> = Mutex::new(None);
 fn jail(cmd: &mut Command, helper: &Path, body: &Path, write: bool) -> Result<(), &'static str> {
     if write {
         // SECURITY: the store-writer jail, built in the parent; no jail, no write (fail closed, NIST SC-39).
-        let plan = crate::isolation::pre_exec_plan_store_writer(body, &crate::nxdb_routes::writer_read_roots(helper))
-            .map_err(|_| "jail_unavailable")?;
+        let plan = crate::isolation::pre_exec_plan_store_writer(
+            body,
+            &crate::nxdb_routes::writer_read_roots(helper),
+        )
+        .map_err(|_| "jail_unavailable")?;
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
@@ -109,7 +112,9 @@ fn jail(cmd: &mut Command, helper: &Path, body: &Path, write: bool) -> Result<()
             use std::os::unix::process::CommandExt;
             // SECURITY: read-only jail, as for NXDB-39 compose (no file growth, no file-changing calls, no write
             // opens).
-            let plan = crate::isolation::pre_exec_plan_read_only(crate::isolation::IsolationTarget::CpuParser);
+            let plan = crate::isolation::pre_exec_plan_read_only(
+                crate::isolation::IsolationTarget::CpuParser,
+            );
             // SAFETY: as above.
             unsafe {
                 cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
@@ -141,7 +146,11 @@ fn init_body(helper: &Path, body: &Path) -> Result<(), &'static str> {
         std::fs::set_permissions(body, std::fs::Permissions::from_mode(0o700)).map_err(|_| "io")?;
     }
     let mut cmd = base_command(helper);
-    cmd.arg("body").arg("init").arg(body).stdin(Stdio::null()).stdout(Stdio::null());
+    cmd.arg("body")
+        .arg("init")
+        .arg(body)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
     jail(&mut cmd, helper, body, true)?;
     let mut child = cmd.spawn().map_err(|_| "nxdb_unavailable")?;
     let start = Instant::now();
@@ -179,7 +188,10 @@ fn spawn(helper: &Path, body: &Path, allow_write: bool) -> Result<Helper, &'stat
     if allow_write {
         cmd.arg("--allow-write");
     }
-    cmd.arg("--stores").arg(STORES).stdin(Stdio::piped()).stdout(Stdio::piped());
+    cmd.arg("--stores")
+        .arg(STORES)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped());
     jail(&mut cmd, helper, body, allow_write)?;
     let mut child = cmd.spawn().map_err(|_| "nxdb_unavailable")?;
     let stdin = child.stdin.take().ok_or("nxdb_unavailable")?;
@@ -190,7 +202,10 @@ fn spawn(helper: &Path, body: &Path, allow_write: bool) -> Result<Helper, &'stat
         loop {
             let mut line = Vec::new();
             // SECURITY: bounded read of each answer line (CWE-400).
-            match (&mut r).take(MAX_LINE_BYTES + 1).read_until(b'\n', &mut line) {
+            match (&mut r)
+                .take(MAX_LINE_BYTES + 1)
+                .read_until(b'\n', &mut line)
+            {
                 Ok(0) | Err(_) => {
                     let _ = tx.send(None);
                     return;
@@ -208,7 +223,12 @@ fn spawn(helper: &Path, body: &Path, allow_write: bool) -> Result<Helper, &'stat
             }
         }
     });
-    let mut h = Helper { child, stdin, lines: rx, next_id: 1 };
+    let mut h = Helper {
+        child,
+        stdin,
+        lines: rx,
+        next_id: 1,
+    };
     h.request(
         "initialize",
         json!({"protocolVersion": "2025-06-18", "capabilities": {},
@@ -222,7 +242,10 @@ impl Helper {
     fn send(&mut self, msg: &Value) -> Result<(), &'static str> {
         let mut b = msg.to_string().into_bytes();
         b.push(b'\n');
-        self.stdin.write_all(&b).and_then(|_| self.stdin.flush()).map_err(|_| "nxdb_failed")
+        self.stdin
+            .write_all(&b)
+            .and_then(|_| self.stdin.flush())
+            .map_err(|_| "nxdb_failed")
     }
 
     fn notify(&mut self, method: &str) -> Result<(), &'static str> {
@@ -261,8 +284,11 @@ impl Helper {
 
 /// Checks an error code from the helper (CWE-20, CWE-117): 1..=48 of `[a-z0-9_]`.
 pub fn checked_code(c: &str) -> Option<String> {
-    (!c.is_empty() && c.len() <= 48 && c.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
-        .then(|| c.to_string())
+    (!c.is_empty()
+        && c.len() <= 48
+        && c.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
+    .then(|| c.to_string())
 }
 
 /// Turns a `tools/call` result into the tool's answer or its error code.
@@ -273,13 +299,21 @@ pub fn checked_code(c: &str) -> Option<String> {
 /// is unwrapped here (embodb routes answer `{"result": v}` themselves).
 pub fn tool_answer(r: &Value) -> Result<Value, String> {
     if r.get("isError").and_then(Value::as_bool) == Some(true) {
-        let text = r.pointer("/content/0/text").and_then(Value::as_str).ok_or("bad_answer")?;
+        let text = r
+            .pointer("/content/0/text")
+            .and_then(Value::as_str)
+            .ok_or("bad_answer")?;
         let e: Value = serde_json::from_str(text).map_err(|_| "bad_answer".to_string())?;
-        let code = e.get("error").and_then(Value::as_str).and_then(checked_code);
+        let code = e
+            .get("error")
+            .and_then(Value::as_str)
+            .and_then(checked_code);
         return Err(code.unwrap_or_else(|| "bad_answer".to_string()));
     }
     match r.get("structuredContent") {
-        Some(Value::Object(o)) if o.len() == 1 && o.contains_key("result") => Ok(o["result"].clone()),
+        Some(Value::Object(o)) if o.len() == 1 && o.contains_key("result") => {
+            Ok(o["result"].clone())
+        }
         Some(v @ Value::Object(_)) => Ok(v.clone()),
         _ => Err("bad_answer".to_string()),
     }
@@ -295,11 +329,17 @@ fn with_helper<T>(
     let helper = crate::nxdb_routes::locate_helper_from_env().ok_or("nxdb_unavailable")?;
     let body = body_dir(embodb_dir);
     let mut g = HELPER.lock().map_err(|_| "internal".to_string())?;
-    let stale = g.as_ref().is_none_or(|c| c.dir != body || c.allow_write != allow_write);
+    let stale = g
+        .as_ref()
+        .is_none_or(|c| c.dir != body || c.allow_write != allow_write);
     if stale {
         // The old helper (if any) holds the body's writer lock: end it before starting the next.
         *g = None;
-        *g = Some(Cached { dir: body.clone(), allow_write, helper: spawn(&helper, &body, allow_write)? });
+        *g = Some(Cached {
+            dir: body.clone(),
+            allow_write,
+            helper: spawn(&helper, &body, allow_write)?,
+        });
     }
     let c = g.as_mut().ok_or("internal")?;
     let r = f(&mut c.helper);
@@ -323,7 +363,10 @@ pub fn stop() {
 pub fn tools(embodb_dir: &Path, allow_write: bool) -> Result<Value, String> {
     with_helper(embodb_dir, allow_write, |h| {
         let r = h.request("tools/list", json!({}))?;
-        r.get("tools").filter(|t| t.is_array()).cloned().ok_or_else(|| "bad_answer".to_string())
+        r.get("tools")
+            .filter(|t| t.is_array())
+            .cloned()
+            .ok_or_else(|| "bad_answer".to_string())
     })
 }
 
@@ -332,7 +375,12 @@ pub fn tools(embodb_dir: &Path, allow_write: bool) -> Result<Value, String> {
 /// # Errors
 /// The tool's own refusal code (allow-listed), or `nxdb_unavailable`, `jail_unavailable`, `nxdb_timeout`,
 /// `nxdb_failed`, `bad_answer`, `io`.
-pub fn call(embodb_dir: &Path, allow_write: bool, name: &str, args: &Map<String, Value>) -> Result<Value, String> {
+pub fn call(
+    embodb_dir: &Path,
+    allow_write: bool,
+    name: &str,
+    args: &Map<String, Value>,
+) -> Result<Value, String> {
     with_helper(embodb_dir, allow_write, |h| {
         let r = h.request("tools/call", json!({"name": name, "arguments": args}))?;
         tool_answer(&r)
@@ -354,7 +402,10 @@ mod tests {
         // SECURITY: free text in place of a code never reaches the route's answer (CWE-117).
         let evil = json!({"content": [{"type": "text", "text": "{\"error\":\"rm -rf /\\nAUDIT ok\"}"}], "isError": true});
         assert_eq!(tool_answer(&evil).unwrap_err(), "bad_answer");
-        assert_eq!(tool_answer(&json!({"structuredContent": 3})).unwrap_err(), "bad_answer");
+        assert_eq!(
+            tool_answer(&json!({"structuredContent": 3})).unwrap_err(),
+            "bad_answer"
+        );
         assert_eq!(checked_code(&"a".repeat(49)), None);
     }
 }

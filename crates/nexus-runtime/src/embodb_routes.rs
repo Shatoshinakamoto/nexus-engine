@@ -460,7 +460,10 @@ pub async fn handle_tools(State(state): State<Arc<RuntimeAppState>>) -> Response
     let r = blocking_route(move || -> Result<Value, RouteError> {
         let cfg = load_config(&md)?;
         if cfg.enabled && cfg.backend == Backend::Nxdb {
-            return Ok(crate::embodb_nxdb::tools(&embodb_dir(&md), cfg.allow_write)?);
+            return Ok(crate::embodb_nxdb::tools(
+                &embodb_dir(&md),
+                cfg.allow_write,
+            )?);
         }
         match with_server(&md, |s| Ok(s.tools())) {
             Err(EmbError("embodb_disabled")) => Ok(json!([])),
@@ -495,7 +498,12 @@ pub async fn handle_tool(
     let r = blocking_route(move || -> Result<Value, RouteError> {
         let cfg = load_config(&md)?;
         if cfg.enabled && cfg.backend == Backend::Nxdb {
-            return Ok(crate::embodb_nxdb::call(&embodb_dir(&md), cfg.allow_write, &call.name, &call.arguments)?);
+            return Ok(crate::embodb_nxdb::call(
+                &embodb_dir(&md),
+                cfg.allow_write,
+                &call.name,
+                &call.arguments,
+            )?);
         }
         Ok(with_server(&md, |s| s.call(&call.name, &call.arguments))?)
     })
