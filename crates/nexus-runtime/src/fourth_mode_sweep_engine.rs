@@ -48,8 +48,16 @@ fn bad(msg: impl Into<String>) -> RuntimeError {
 
 /// Allow-list for sweep ids used in file names and SQL keys (CWE-20, CWE-22).
 pub fn validate_sweep_id(id: &str) -> Result<()> {
-    if id.is_empty() || id.len() > 128 || !id.bytes().all(|c| c.is_ascii_alphanumeric() || b"_-.".contains(&c)) || id.starts_with('.') {
-        return Err(bad("sweep id must be 1..=128 chars of [A-Za-z0-9_.-] and not start with '.'"));
+    if id.is_empty()
+        || id.len() > 128
+        || !id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"_-.".contains(&c))
+        || id.starts_with('.')
+    {
+        return Err(bad(
+            "sweep id must be 1..=128 chars of [A-Za-z0-9_.-] and not start with '.'",
+        ));
     }
     Ok(())
 }
@@ -57,12 +65,22 @@ pub fn validate_sweep_id(id: &str) -> Result<()> {
 /// Rebuilds a cycler from a checkpoint and the slice configuration it was made with.
 /// Every field is cross-checked against the re-computed plan, so a checkpoint for a different
 /// model size or slice size is refused (CWE-20, CWE-345).
-pub fn resume_from_checkpoint(ckpt: &SweepCheckpoint, config: SliceSwarmConfig) -> Result<ProgressiveModelCycler> {
+pub fn resume_from_checkpoint(
+    ckpt: &SweepCheckpoint,
+    config: SliceSwarmConfig,
+) -> Result<ProgressiveModelCycler> {
     validate_sweep_id(&ckpt.sweep_id)?;
-    if (config.total_model_b - ckpt.total_model_b).abs() > 1e-9 || (config.slice_size_b - ckpt.slice_size_b).abs() > 1e-9 {
+    if (config.total_model_b - ckpt.total_model_b).abs() > 1e-9
+        || (config.slice_size_b - ckpt.slice_size_b).abs() > 1e-9
+    {
         return Err(bad("checkpoint does not match the slice configuration"));
     }
-    let mut c = ProgressiveModelCycler::new(ckpt.sweep_id.clone(), ckpt.workspace_id.clone(), config, ckpt.policy)?;
+    let mut c = ProgressiveModelCycler::new(
+        ckpt.sweep_id.clone(),
+        ckpt.workspace_id.clone(),
+        config,
+        ckpt.policy,
+    )?;
     if ckpt.total_slices != c.allocation.total_slices_count
         || ckpt.visited_bitmap.len() != ckpt.total_slices
         || ckpt.cursor_position >= ckpt.total_slices.max(1)
@@ -109,7 +127,10 @@ impl SweepCursorStore {
     pub fn save(&self, cycler: &ProgressiveModelCycler) -> Result<()> {
         validate_sweep_id(&cycler.sweep_id)?;
         let json = serde_json::to_string(&cycler.export_checkpoint())?;
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
         // SECURITY: parameterized statement; no SQL built from input (CWE-89).
         self.conn
             .execute(
@@ -122,9 +143,16 @@ impl SweepCursorStore {
     }
 
     /// Loads a stored cursor and resumes it with `config`.
-    pub fn load(&self, sweep_id: &str, config: SliceSwarmConfig) -> Result<Option<ProgressiveModelCycler>> {
+    pub fn load(
+        &self,
+        sweep_id: &str,
+        config: SliceSwarmConfig,
+    ) -> Result<Option<ProgressiveModelCycler>> {
         validate_sweep_id(sweep_id)?;
-        let mut stmt = self.conn.prepare("SELECT checkpoint_json FROM sweep_cursor WHERE sweep_id = ?1").map_err(sql_err)?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT checkpoint_json FROM sweep_cursor WHERE sweep_id = ?1")
+            .map_err(sql_err)?;
         let mut rows = stmt.query(rusqlite::params![sweep_id]).map_err(sql_err)?;
         match rows.next().map_err(sql_err)? {
             Some(row) => {
@@ -209,22 +237,37 @@ pub struct SweepMigrationBundle {
 
 const MIGRATION_DOMAIN: &[u8] = b"NEXUS-SWEEP-MIGRATION-V1\n";
 
-fn migration_signed_bytes(config: &SliceSwarmConfig, ckpt: &SweepCheckpoint, findings: &[SweepFinding]) -> Result<Vec<u8>> {
+fn migration_signed_bytes(
+    config: &SliceSwarmConfig,
+    ckpt: &SweepCheckpoint,
+    findings: &[SweepFinding],
+) -> Result<Vec<u8>> {
     let mut v = MIGRATION_DOMAIN.to_vec();
     v.extend(serde_json::to_vec(&(config, ckpt, findings))?);
     Ok(v)
 }
 
 /// Exports a migration bundle signed with the source device's Ed25519 key (PKCS#8).
-pub fn export_migration_bundle(c: &ProgressiveModelCycler, pkcs8: &[u8]) -> Result<SweepMigrationBundle> {
+pub fn export_migration_bundle(
+    c: &ProgressiveModelCycler,
+    pkcs8: &[u8],
+) -> Result<SweepMigrationBundle> {
     use ring::signature::{Ed25519KeyPair, KeyPair};
-    let kp = Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| RuntimeError::Security("bad Ed25519 key".into()))?;
+    let kp = Ed25519KeyPair::from_pkcs8(pkcs8)
+        .map_err(|_| RuntimeError::Security("bad Ed25519 key".into()))?;
     let ckpt = c.export_checkpoint();
     let config = c.allocation.config.clone();
     let sig = kp.sign(&migration_signed_bytes(&config, &ckpt, &c.findings)?);
     // FM-V 2026-12-08 (CAP-907): export step on the telemetry stream (visited slices / total; not done yet).
     let visited = ckpt.visited_bitmap.iter().filter(|v| **v).count();
-    crate::telemetry_bus::publish("sweep.migrate", &crate::telemetry_bus::id_of(&c.sweep_id), crate::telemetry_bus::TelemetryKind::Progress, visited as f64, Some(ckpt.total_slices as f64), false);
+    crate::telemetry_bus::publish(
+        "sweep.migrate",
+        &crate::telemetry_bus::id_of(&c.sweep_id),
+        crate::telemetry_bus::TelemetryKind::Progress,
+        visited as f64,
+        Some(ckpt.total_slices as f64),
+        false,
+    );
     Ok(SweepMigrationBundle {
         format: "nxsweep-migration/v1".into(),
         config,
@@ -237,18 +280,26 @@ pub fn export_migration_bundle(c: &ProgressiveModelCycler, pkcs8: &[u8]) -> Resu
 
 /// Imports a bundle on the destination device. The signer must be in `trusted_keys`; the findings
 /// must hash to the checkpoint's findings root. Then the sweep continues exactly where it stopped.
-pub fn import_migration_bundle(b: &SweepMigrationBundle, trusted_keys: &[String]) -> Result<ProgressiveModelCycler> {
+pub fn import_migration_bundle(
+    b: &SweepMigrationBundle,
+    trusted_keys: &[String],
+) -> Result<ProgressiveModelCycler> {
     use ring::signature::{UnparsedPublicKey, ED25519};
     if b.format != "nxsweep-migration/v1" {
         return Err(bad("unknown migration format"));
     }
     if !trusted_keys.iter().any(|k| k == &b.source_public_key_hex) {
-        return Err(RuntimeError::Security("migration bundle from an untrusted device".into()));
+        return Err(RuntimeError::Security(
+            "migration bundle from an untrusted device".into(),
+        ));
     }
     let pk = hex::decode(&b.source_public_key_hex).map_err(|_| bad("hex"))?;
     let sig = hex::decode(&b.signature_hex).map_err(|_| bad("hex"))?;
     UnparsedPublicKey::new(&ED25519, pk)
-        .verify(&migration_signed_bytes(&b.config, &b.checkpoint, &b.findings)?, &sig)
+        .verify(
+            &migration_signed_bytes(&b.config, &b.checkpoint, &b.findings)?,
+            &sig,
+        )
         .map_err(|_| RuntimeError::Security("migration bundle signature invalid".into()))?;
     let mut c = resume_from_checkpoint(&b.checkpoint, b.config.clone())?;
     c.findings = b.findings.clone();
@@ -257,13 +308,25 @@ pub fn import_migration_bundle(b: &SweepMigrationBundle, trusted_keys: &[String]
     }
     // FM-V 2026-12-08 (CAP-907): only a verified import (trusted signer, matching findings root) is `done`.
     let visited = c.visited_bitmap.iter().filter(|v| **v).count();
-    crate::telemetry_bus::publish("sweep.migrate", &crate::telemetry_bus::id_of(&c.sweep_id), crate::telemetry_bus::TelemetryKind::Progress, visited as f64, Some(c.visited_bitmap.len() as f64), true);
+    crate::telemetry_bus::publish(
+        "sweep.migrate",
+        &crate::telemetry_bus::id_of(&c.sweep_id),
+        crate::telemetry_bus::TelemetryKind::Progress,
+        visited as f64,
+        Some(c.visited_bitmap.len() as f64),
+        true,
+    );
     Ok(c)
 }
 
 /// Slices not yet visited (what the second device still has to run).
 pub fn remaining_slices(c: &ProgressiveModelCycler) -> Vec<usize> {
-    c.visited_bitmap.iter().enumerate().filter(|(_, v)| !**v).map(|(i, _)| i).collect()
+    c.visited_bitmap
+        .iter()
+        .enumerate()
+        .filter(|(_, v)| !**v)
+        .map(|(i, _)| i)
+        .collect()
 }
 
 // =============================================================================
@@ -278,7 +341,10 @@ pub fn novelty_first_order(centroids: &[Vec<f32>], visited: &[bool]) -> Result<V
         return Err(bad("novelty order: shape"));
     }
     let d = centroids.first().map(|c| c.len()).unwrap_or(0);
-    if centroids.iter().any(|c| c.len() != d || c.iter().any(|v| !v.is_finite())) {
+    if centroids
+        .iter()
+        .any(|c| c.len() != d || c.iter().any(|v| !v.is_finite()))
+    {
         return Err(bad("novelty order: centroid shape"));
     }
     let dist = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum::<f32>();
@@ -292,14 +358,33 @@ pub fn novelty_first_order(centroids: &[Vec<f32>], visited: &[bool]) -> Result<V
                 *m += v / centroids.len() as f32;
             }
         }
-        let first = *left.iter().max_by(|&&a, &&b| dist(&centroids[a], &mean).total_cmp(&dist(&centroids[b], &mean)).then(b.cmp(&a))).unwrap();
+        let first = *left
+            .iter()
+            .max_by(|&&a, &&b| {
+                dist(&centroids[a], &mean)
+                    .total_cmp(&dist(&centroids[b], &mean))
+                    .then(b.cmp(&a))
+            })
+            .unwrap();
         out.push(first);
         chosen.push(first);
         left.retain(|&i| i != first);
     }
-    let mut mind: Vec<f32> = left.iter().map(|&i| chosen.iter().map(|&j| dist(&centroids[i], &centroids[j])).fold(f32::INFINITY, f32::min)).collect();
+    let mut mind: Vec<f32> = left
+        .iter()
+        .map(|&i| {
+            chosen
+                .iter()
+                .map(|&j| dist(&centroids[i], &centroids[j]))
+                .fold(f32::INFINITY, f32::min)
+        })
+        .collect();
     while !left.is_empty() {
-        let (k, _) = mind.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1).then(left[b.0].cmp(&left[a.0]))).unwrap();
+        let (k, _) = mind
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1).then(left[b.0].cmp(&left[a.0])))
+            .unwrap();
         let pick = left.remove(k);
         mind.remove(k);
         out.push(pick);
@@ -346,7 +431,12 @@ impl SweepAuditLedger {
         if !f.epistemic_confidence.is_finite() || !(0.0..=1.0).contains(&f.epistemic_confidence) {
             return Err(bad("finding confidence must be in 0..=1"));
         }
-        for s in [&f.target_symbol, &f.cwe_or_category, &f.summary, &f.proof_artifact_id] {
+        for s in [
+            &f.target_symbol,
+            &f.cwe_or_category,
+            &f.summary,
+            &f.proof_artifact_id,
+        ] {
             if s.len() > 8192 {
                 return Err(bad("finding field too long"));
             }
@@ -384,12 +474,18 @@ impl SweepAuditLedger {
                 })
             })
             .map_err(sql_err)?;
-        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(sql_err)
+        rows.collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(sql_err)
     }
 
     /// Same Merkle root the cycler computes for the same finding sequence (binds ledger to certificate).
     pub fn findings_merkle_root(&self, sweep_id: &str) -> Result<String> {
-        let mut c = ProgressiveModelCycler::new(sweep_id, "ledger", SliceSwarmConfig::for_model(1.0, 1.0, 1, crate::fourth_mode::QuorumMode::SingleSlice), crate::fourth_mode::CyclePolicy::IncrementalTurns)?;
+        let mut c = ProgressiveModelCycler::new(
+            sweep_id,
+            "ledger",
+            SliceSwarmConfig::for_model(1.0, 1.0, 1, crate::fourth_mode::QuorumMode::SingleSlice),
+            crate::fourth_mode::CyclePolicy::IncrementalTurns,
+        )?;
         c.findings = self.findings(sweep_id, None)?;
         Ok(c.compute_findings_merkle_root())
     }
@@ -420,23 +516,46 @@ pub struct Consolidation {
 pub fn consolidate_findings(items: &[VerdictFinding]) -> Consolidation {
     let mut groups: BTreeMap<(String, String), Vec<&VerdictFinding>> = BTreeMap::new();
     for i in items {
-        groups.entry((i.finding.target_symbol.clone(), i.finding.cwe_or_category.clone())).or_default().push(i);
+        groups
+            .entry((
+                i.finding.target_symbol.clone(),
+                i.finding.cwe_or_category.clone(),
+            ))
+            .or_default()
+            .push(i);
     }
     let mut merged = Vec::new();
     let mut contradictions = Vec::new();
     for ((sym, cat), g) in groups {
-        let yes: f32 = g.iter().filter(|i| i.vulnerable).map(|i| i.finding.epistemic_confidence).sum();
-        let no: f32 = g.iter().filter(|i| !i.vulnerable).map(|i| i.finding.epistemic_confidence).sum();
-        if yes > 0.0 && no > 0.0 || g.iter().any(|i| i.vulnerable) && g.iter().any(|i| !i.vulnerable) {
+        let yes: f32 = g
+            .iter()
+            .filter(|i| i.vulnerable)
+            .map(|i| i.finding.epistemic_confidence)
+            .sum();
+        let no: f32 = g
+            .iter()
+            .filter(|i| !i.vulnerable)
+            .map(|i| i.finding.epistemic_confidence)
+            .sum();
+        if yes > 0.0 && no > 0.0
+            || g.iter().any(|i| i.vulnerable) && g.iter().any(|i| !i.vulnerable)
+        {
             contradictions.push((sym.clone(), cat.clone()));
         }
         let verdict = yes >= no;
-        let mut slices: Vec<usize> = g.iter().filter(|i| i.vulnerable == verdict).map(|i| i.finding.slice_id).collect();
+        let mut slices: Vec<usize> = g
+            .iter()
+            .filter(|i| i.vulnerable == verdict)
+            .map(|i| i.finding.slice_id)
+            .collect();
         slices.sort_unstable();
         slices.dedup();
         merged.push((sym, cat, verdict, slices, if verdict { yes } else { no }));
     }
-    Consolidation { merged, contradictions }
+    Consolidation {
+        merged,
+        contradictions,
+    }
 }
 
 // =============================================================================
@@ -445,8 +564,16 @@ pub fn consolidate_findings(items: &[VerdictFinding]) -> Consolidation {
 
 /// Per-module slice size: starts at `base_b`, doubles once per `threshold` of surprise above
 /// the threshold, capped at `max_b` ("auto-zoom 1B -> 4B on hard functions").
-pub fn widen_on_surprise(base_b: f64, surprises: &[f64], threshold: f64, max_b: f64) -> Result<Vec<f64>> {
-    if !(base_b > 0.0 && max_b >= base_b && threshold > 0.0) || !base_b.is_finite() || !max_b.is_finite() {
+pub fn widen_on_surprise(
+    base_b: f64,
+    surprises: &[f64],
+    threshold: f64,
+    max_b: f64,
+) -> Result<Vec<f64>> {
+    if !(base_b > 0.0 && max_b >= base_b && threshold > 0.0)
+        || !base_b.is_finite()
+        || !max_b.is_finite()
+    {
         return Err(bad("widening: bad sizes"));
     }
     surprises
@@ -455,7 +582,11 @@ pub fn widen_on_surprise(base_b: f64, surprises: &[f64], threshold: f64, max_b: 
             if !s.is_finite() || s < 0.0 {
                 return Err(bad("widening: surprise must be finite and >= 0"));
             }
-            let doublings = if s > threshold { (s / threshold).log2().floor() as i32 + 1 } else { 0 };
+            let doublings = if s > threshold {
+                (s / threshold).log2().floor() as i32 + 1
+            } else {
+                0
+            };
             Ok((base_b * 2f64.powi(doublings.min(30))).min(max_b))
         })
         .collect()
@@ -468,11 +599,17 @@ pub fn widen_on_surprise(base_b: f64, surprises: &[f64], threshold: f64, max_b: 
 /// Steps weight slices and dataset shards in lock step: step t mounts weight `t mod W` and shard
 /// `t mod D`. After `max(W, D)` steps both sets are fully covered; after `lcm(W, D)` the joint
 /// schedule repeats.
-pub fn co_cycle_schedule(weight_slices: usize, data_shards: usize, steps: usize) -> Result<Vec<(usize, usize)>> {
+pub fn co_cycle_schedule(
+    weight_slices: usize,
+    data_shards: usize,
+    steps: usize,
+) -> Result<Vec<(usize, usize)>> {
     if weight_slices == 0 || data_shards == 0 || steps > 10_000_000 {
         return Err(bad("co-cycle: sizes"));
     }
-    Ok((0..steps).map(|t| (t % weight_slices, t % data_shards)).collect())
+    Ok((0..steps)
+        .map(|t| (t % weight_slices, t % data_shards))
+        .collect())
 }
 
 // =============================================================================
@@ -480,7 +617,10 @@ pub fn co_cycle_schedule(weight_slices: usize, data_shards: usize, steps: usize)
 // =============================================================================
 
 /// Tags each slice with the label whose vector has the highest dot product with the slice centroid.
-pub fn build_cortical_atlas(centroids: &[Vec<f32>], labels: &[(String, Vec<f32>)]) -> Result<Vec<String>> {
+pub fn build_cortical_atlas(
+    centroids: &[Vec<f32>],
+    labels: &[(String, Vec<f32>)],
+) -> Result<Vec<String>> {
     if labels.is_empty() {
         return Err(bad("atlas: no labels"));
     }
@@ -496,7 +636,18 @@ pub fn build_cortical_atlas(centroids: &[Vec<f32>], labels: &[(String, Vec<f32>)
                     Ok((name, v.iter().zip(c).map(|(a, b)| a * b).sum::<f32>()))
                 })
                 .collect::<Result<Vec<_>>>()
-                .map(|scored| scored.into_iter().fold((String::new(), f32::NEG_INFINITY), |acc, (n, s)| if s > acc.1 { (n.clone(), s) } else { acc }).0)
+                .map(|scored| {
+                    scored
+                        .into_iter()
+                        .fold((String::new(), f32::NEG_INFINITY), |acc, (n, s)| {
+                            if s > acc.1 {
+                                (n.clone(), s)
+                            } else {
+                                acc
+                            }
+                        })
+                        .0
+                })
         })
         .collect()
 }
@@ -516,7 +667,11 @@ pub fn render_cortical_atlas(tags: &[String]) -> String {
             while j + 1 < ids.len() && ids[j + 1] == ids[j] + 1 {
                 j += 1;
             }
-            parts.push(if i == j { ids[i].to_string() } else { format!("{}-{}", ids[i], ids[j]) });
+            parts.push(if i == j {
+                ids[i].to_string()
+            } else {
+                format!("{}-{}", ids[i], ids[j])
+            });
             i = j + 1;
         }
         lines.push(format!("{label}: {}", parts.join(", ")));
@@ -540,10 +695,17 @@ impl HybridPinnedScheduler {
     pub fn new(total: usize, pinned: Vec<usize>, m: usize) -> Result<Self> {
         let set: BTreeSet<usize> = pinned.iter().copied().collect();
         if set.len() != pinned.len() || pinned.iter().any(|&p| p >= total) || m <= set.len() {
-            return Err(bad("hybrid: pinned must be distinct, in range, and fewer than M"));
+            return Err(bad(
+                "hybrid: pinned must be distinct, in range, and fewer than M",
+            ));
         }
         let background = (0..total).filter(|i| !set.contains(i)).collect();
-        Ok(Self { pinned, background, m, cursor: 0 })
+        Ok(Self {
+            pinned,
+            background,
+            m,
+            cursor: 0,
+        })
     }
     pub fn step(&mut self) -> Vec<usize> {
         let mut out = self.pinned.clone();
@@ -571,13 +733,19 @@ pub struct SaturationDetector {
 
 impl SaturationDetector {
     pub fn new(window: usize) -> Self {
-        Self { window: window.max(1), seen: BTreeSet::new(), quiet: 0 }
+        Self {
+            window: window.max(1),
+            seen: BTreeSet::new(),
+            quiet: 0,
+        }
     }
     /// Feeds one step's findings; returns true when the sweep should stop.
     pub fn observe_step(&mut self, findings: &[SweepFinding]) -> bool {
         let mut new = false;
         for f in findings {
-            new |= self.seen.insert((f.target_symbol.clone(), f.cwe_or_category.clone()));
+            new |= self
+                .seen
+                .insert((f.target_symbol.clone(), f.cwe_or_category.clone()));
         }
         self.quiet = if new { 0 } else { self.quiet + 1 };
         self.quiet >= self.window
@@ -597,7 +765,11 @@ pub struct SteerableSweepQueue {
 
 impl SteerableSweepQueue {
     pub fn new(order: Vec<usize>) -> Self {
-        Self { base: order.into(), injected: VecDeque::new(), served: BTreeSet::new() }
+        Self {
+            base: order.into(),
+            injected: VecDeque::new(),
+            served: BTreeSet::new(),
+        }
     }
     pub fn inject(&mut self, slice: usize) {
         if !self.served.contains(&slice) && !self.injected.contains(&slice) {
@@ -620,14 +792,26 @@ impl SteerableSweepQueue {
 
 /// Single-elimination bracket. Returns the winner and the number of rounds (`ceil(log2 n)`).
 /// `better(a, b)` says whether candidate `a` beats `b`.
-pub fn tournament_select<F: Fn(usize, usize) -> bool>(n: usize, better: F) -> Option<(usize, usize)> {
+pub fn tournament_select<F: Fn(usize, usize) -> bool>(
+    n: usize,
+    better: F,
+) -> Option<(usize, usize)> {
     if n == 0 {
         return None;
     }
     let mut round: Vec<usize> = (0..n).collect();
     let mut rounds = 0;
     while round.len() > 1 {
-        round = round.chunks(2).map(|p| if p.len() == 2 && better(p[1], p[0]) { p[1] } else { p[0] }).collect();
+        round = round
+            .chunks(2)
+            .map(|p| {
+                if p.len() == 2 && better(p[1], p[0]) {
+                    p[1]
+                } else {
+                    p[0]
+                }
+            })
+            .collect();
         rounds += 1;
     }
     Some((round[0], rounds))
@@ -668,7 +852,10 @@ pub struct SliceArena {
 
 impl SliceArena {
     pub fn with_capacity(bytes: usize) -> Self {
-        Self { buf: Vec::with_capacity(bytes), growths: 0 }
+        Self {
+            buf: Vec::with_capacity(bytes),
+            growths: 0,
+        }
     }
     /// Loads a slice into the arena, reusing the allocation when it fits.
     pub fn load(&mut self, payload: &[u8]) -> &[u8] {
@@ -734,7 +921,10 @@ pub fn micro_cycle_ranges(slice_params: u64, step_params: u64) -> Result<Vec<(u6
     if step_params == 0 || slice_params == 0 || slice_params / step_params > 1_000_000 {
         return Err(bad("micro-cycle: sizes"));
     }
-    Ok((0..slice_params).step_by(step_params as usize).map(|s| (s, (s + step_params).min(slice_params))).collect())
+    Ok((0..slice_params)
+        .step_by(step_params as usize)
+        .map(|s| (s, (s + step_params).min(slice_params)))
+        .collect())
 }
 
 // =============================================================================
@@ -750,7 +940,12 @@ pub struct SlicePresetBook {
 impl SlicePresetBook {
     /// Adds a preset after validating its name and that the config plans cleanly.
     pub fn add(&mut self, name: &str, cfg: SliceSwarmConfig) -> Result<()> {
-        if name.is_empty() || name.len() > 64 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || b" _-".contains(&c)) {
+        if name.is_empty()
+            || name.len() > 64
+            || !name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b" _-".contains(&c))
+        {
             return Err(bad("preset name must be 1..=64 chars of [A-Za-z0-9 _-]"));
         }
         if self.presets.len() >= 256 && !self.presets.contains_key(name) {
@@ -795,7 +990,13 @@ pub enum CompiledSlice {
 pub fn compile_dead_slices(slices: &[Vec<f32>], eps: f32) -> Vec<CompiledSlice> {
     slices
         .iter()
-        .map(|s| if s.iter().all(|v| v.abs() <= eps) { CompiledSlice::Dead { len: s.len() } } else { CompiledSlice::Live(s.clone()) })
+        .map(|s| {
+            if s.iter().all(|v| v.abs() <= eps) {
+                CompiledSlice::Dead { len: s.len() }
+            } else {
+                CompiledSlice::Live(s.clone())
+            }
+        })
         .collect()
 }
 
@@ -820,7 +1021,11 @@ pub fn retroactive_matches(history: &[(u64, String)], rule_pattern: &str) -> Res
         return Err(bad("retroactive: pattern must be 1..=1024 chars"));
     }
     let p = rule_pattern.to_lowercase();
-    Ok(history.iter().filter(|(_, t)| t.to_lowercase().contains(&p)).map(|(id, _)| *id).collect())
+    Ok(history
+        .iter()
+        .filter(|(_, t)| t.to_lowercase().contains(&p))
+        .map(|(id, _)| *id)
+        .collect())
 }
 
 // =============================================================================
@@ -865,15 +1070,25 @@ pub struct HandoverQueue {
 
 impl HandoverQueue {
     pub fn new(total: usize) -> Self {
-        Self { pending: (0..total).collect(), ..Default::default() }
+        Self {
+            pending: (0..total).collect(),
+            ..Default::default()
+        }
     }
     pub fn claim(&mut self, device: &str) -> Option<usize> {
         let s = self.pending.pop_front()?;
-        self.in_flight.entry(device.to_string()).or_default().insert(s);
+        self.in_flight
+            .entry(device.to_string())
+            .or_default()
+            .insert(s);
         Some(s)
     }
     pub fn complete(&mut self, device: &str, slice: usize) -> Result<()> {
-        let ok = self.in_flight.get_mut(device).map(|s| s.remove(&slice)).unwrap_or(false);
+        let ok = self
+            .in_flight
+            .get_mut(device)
+            .map(|s| s.remove(&slice))
+            .unwrap_or(false);
         if !ok {
             return Err(bad("handover: slice not claimed by that device"));
         }
@@ -900,20 +1115,31 @@ impl HandoverQueue {
 
 /// Cycles several distinct local models, giving each a share of steps proportional to its size
 /// (largest remaining deficit first) until all are fully covered.
-pub fn federated_cycle(cyclers: &mut [ProgressiveModelCycler], max_steps: usize) -> Vec<(usize, Vec<usize>)> {
+pub fn federated_cycle(
+    cyclers: &mut [ProgressiveModelCycler],
+    max_steps: usize,
+) -> Vec<(usize, Vec<usize>)> {
     let mut log = Vec::new();
-    let total: f64 = cyclers.iter().map(|c| c.allocation.config.total_model_b).sum::<f64>().max(1e-9);
+    let total: f64 = cyclers
+        .iter()
+        .map(|c| c.allocation.config.total_model_b)
+        .sum::<f64>()
+        .max(1e-9);
     let mut steps_taken = vec![0usize; cyclers.len()];
     for t in 0..max_steps {
-        let candidates: Vec<usize> = (0..cyclers.len()).filter(|&i| cyclers[i].coverage_ratio() < 1.0).collect();
+        let candidates: Vec<usize> = (0..cyclers.len())
+            .filter(|&i| cyclers[i].coverage_ratio() < 1.0)
+            .collect();
         if candidates.is_empty() {
             break;
         }
         let pick = *candidates
             .iter()
             .max_by(|&&a, &&b| {
-                let da = cyclers[a].allocation.config.total_model_b / total * (t + 1) as f64 - steps_taken[a] as f64;
-                let db = cyclers[b].allocation.config.total_model_b / total * (t + 1) as f64 - steps_taken[b] as f64;
+                let da = cyclers[a].allocation.config.total_model_b / total * (t + 1) as f64
+                    - steps_taken[a] as f64;
+                let db = cyclers[b].allocation.config.total_model_b / total * (t + 1) as f64
+                    - steps_taken[b] as f64;
                 da.total_cmp(&db).then(b.cmp(&a))
             })
             .unwrap();

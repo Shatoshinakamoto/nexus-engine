@@ -201,14 +201,35 @@ async fn tag_routes_are_additive_confined_and_path_free() {
         assert_eq!(st, 200, "{name}: {text}");
         let rec = &ex["record"];
         assert!(
-            rec["tasks"].as_array().unwrap().iter().any(|t| t["id"] == "text-generation"),
+            rec["tasks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|t| t["id"] == "text-generation"),
             "{name}: {text}"
         );
-        assert!(rec["roles"].as_array().unwrap().iter().any(|r| r["role"] == "llm"), "{name}");
+        assert!(
+            rec["roles"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["role"] == "llm"),
+            "{name}"
+        );
         assert_ne!(rec["architecture"]["arch"], "arch:unknown", "{name}");
-        assert!(rec["architecture"]["layers"].as_u64().unwrap_or(0) > 0, "{name}");
+        assert!(
+            rec["architecture"]["layers"].as_u64().unwrap_or(0) > 0,
+            "{name}"
+        );
         assert_eq!(rec["format"]["encoding"], enc, "{name}");
-        assert!(!rec["unknowns"].as_array().unwrap().iter().any(|u| u == "tasks" || u == "encoding"), "{name}");
+        assert!(
+            !rec["unknowns"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|u| u == "tasks" || u == "encoding"),
+            "{name}"
+        );
         assert!(!text.contains(&local), "no local path in explain of {name}");
     }
 
@@ -230,7 +251,12 @@ async fn tag_routes_are_additive_confined_and_path_free() {
         serde_json::json!({ "model_sha256": "0".repeat(64), "notes": "x" }),
         serde_json::json!({ "path": "../x.gguf", "notes": "x" }),
     ] {
-        let r = c.post(format!("{base}/nexus/models/label")).json(&body).send().await.unwrap();
+        let r = c
+            .post(format!("{base}/nexus/models/label"))
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
         assert_eq!(r.status().as_u16(), 400, "{body}");
     }
 

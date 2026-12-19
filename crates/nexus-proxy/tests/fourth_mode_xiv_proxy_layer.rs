@@ -2361,7 +2361,16 @@ async fn xiv_proxy_layer_sla_header_every_endpoint() {
     let mut bad = Vec::new();
     for (idx, m, p) in ENDPOINTS {
         let body = body_for(m);
-        let a = call(&base, m, p, &body, &[("x-nexus-sla-contract", full)], "", true).await;
+        let a = call(
+            &base,
+            m,
+            p,
+            &body,
+            &[("x-nexus-sla-contract", full)],
+            "",
+            true,
+        )
+        .await;
         let rep = h(&a, "x-nexus-sla-report").unwrap_or("").to_string();
         let v: serde_json::Value = serde_json::from_str(&rep).unwrap_or_default();
         let mut x = Sha256::new();
@@ -2372,14 +2381,49 @@ async fn xiv_proxy_layer_sla_header_every_endpoint() {
         x.update(rep.as_bytes());
         let main_ok = h(&a, "x-nexus-sla-verdict") == Some("met")
             && v["response_bytes"].as_u64() == Some(a.body.len() as u64)
-            && h(&a, "x-nexus-sla-receipt") == Some(format!("nxsla_{}", hex::encode(x.finalize())).as_str());
-        let small = call(&base, m, p, &body, &[("x-nexus-sla-contract", r#"{"max_response_bytes":1}"#)], "", true).await;
-        let small_ok = small.status == 503 && String::from_utf8_lossy(&small.body).contains("sla_response_too_large");
+            && h(&a, "x-nexus-sla-receipt")
+                == Some(format!("nxsla_{}", hex::encode(x.finalize())).as_str());
+        let small = call(
+            &base,
+            m,
+            p,
+            &body,
+            &[("x-nexus-sla-contract", r#"{"max_response_bytes":1}"#)],
+            "",
+            true,
+        )
+        .await;
+        let small_ok = small.status == 503
+            && String::from_utf8_lossy(&small.body).contains("sla_response_too_large");
         let r0 = runs(&base).await;
-        let ram = call(&base, m, p, &body, &[("x-nexus-sla-contract", r#"{"max_ram_mb":16}"#), ("x-nexus-trace", "1")], "", true).await;
-        let ram_ok = ram.status == 503 && String::from_utf8_lossy(&ram.body).contains("sla_ram_exceeded") && runs(&base).await == r0;
-        let inv = call(&base, m, p, &body, &[("x-nexus-sla-contract", r#"{"bogus":1}"#)], "", true).await;
-        let inv_ok = inv.status == 400 && String::from_utf8_lossy(&inv.body).contains("sla_contract_invalid");
+        let ram = call(
+            &base,
+            m,
+            p,
+            &body,
+            &[
+                ("x-nexus-sla-contract", r#"{"max_ram_mb":16}"#),
+                ("x-nexus-trace", "1"),
+            ],
+            "",
+            true,
+        )
+        .await;
+        let ram_ok = ram.status == 503
+            && String::from_utf8_lossy(&ram.body).contains("sla_ram_exceeded")
+            && runs(&base).await == r0;
+        let inv = call(
+            &base,
+            m,
+            p,
+            &body,
+            &[("x-nexus-sla-contract", r#"{"bogus":1}"#)],
+            "",
+            true,
+        )
+        .await;
+        let inv_ok = inv.status == 400
+            && String::from_utf8_lossy(&inv.body).contains("sla_contract_invalid");
         if !(main_ok && small_ok && ram_ok && inv_ok) {
             bad.push(format!("{idx} {p}: main={main_ok} small={small_ok} ram={ram_ok} inv={inv_ok} status={} {:?}", a.status, h(&a, "x-nexus-sla-verdict")));
         }
@@ -2418,7 +2462,10 @@ async fn xiv_proxy_layer_dry_run_get_endpoints() {
             && noauth.status == want_unauth
             && h(&plain, "x-nexus-dry-run").is_none();
         if !ok {
-            bad.push(format!("{idx} {p}: {} {} runs {before}->{after} noauth {}", a.status, b.status, noauth.status));
+            bad.push(format!(
+                "{idx} {p}: {} {} runs {before}->{after} noauth {}",
+                a.status, b.status, noauth.status
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
@@ -2441,7 +2488,19 @@ async fn xiv_proxy_layer_error_envelope_schema_triggered() {
             (b"", "?secret_marker_9f3=SECRET-MARKER-9f3")
         };
         let plain = call(&base, m, p, body, &[("x-nexus-schema", "strict")], q, true).await;
-        let a = call(&base, m, p, body, &[("x-nexus-schema", "strict"), ("x-nexus-error-envelope", "1")], q, true).await;
+        let a = call(
+            &base,
+            m,
+            p,
+            body,
+            &[
+                ("x-nexus-schema", "strict"),
+                ("x-nexus-error-envelope", "1"),
+            ],
+            q,
+            true,
+        )
+        .await;
         let v: serde_json::Value = serde_json::from_slice(&a.body).unwrap_or_default();
         let text = String::from_utf8_lossy(&a.body).to_string();
         let ok = (400..500).contains(&plain.status)
@@ -2449,12 +2508,19 @@ async fn xiv_proxy_layer_error_envelope_schema_triggered() {
             && a.status == plain.status
             && h(&a, "x-nexus-error-envelope") == Some("sanitized")
             && v["error"]["status"] == a.status
-            && v["error"]["request_id"].as_str().map_or(false, |s| s.len() == 16)
+            && v["error"]["request_id"]
+                .as_str()
+                .map_or(false, |s| s.len() == 16)
             && v["error"].as_object().map_or(false, |o| o.len() == 4)
             && !text.contains("SECRET-MARKER")
             && !text.contains("secret_marker");
         if !ok {
-            bad.push(format!("{idx} {p}: plain {} {} / env {} {text}", plain.status, String::from_utf8_lossy(&plain.body), a.status));
+            bad.push(format!(
+                "{idx} {p}: plain {} {} / env {} {text}",
+                plain.status,
+                String::from_utf8_lossy(&plain.body),
+                a.status
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");

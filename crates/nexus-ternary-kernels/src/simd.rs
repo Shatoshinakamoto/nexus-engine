@@ -373,7 +373,9 @@ unsafe fn matmul_grouped_ternary_avx2(
             while c + 16 <= c_end {
                 // SECURITY: c % 4 == 0 here and c + 16 <= c_end <= cols, so bytes (c>>2)..(c>>2)+3 are inside
                 // this row's `row_packed_bytes = ceil(cols/4)` bytes (validated upfront; CWE-125).
-                let word = u32::from_le(std::ptr::read_unaligned(row_packed.as_ptr().add(c >> 2) as *const u32));
+                let word = u32::from_le(std::ptr::read_unaligned(
+                    row_packed.as_ptr().add(c >> 2) as *const u32
+                ));
                 let vword = _mm256_set1_epi32(word as i32);
                 for (k, sh) in [(0usize, shifts), (8usize, shifts_hi)] {
                     let codes = _mm256_and_si256(_mm256_srlv_epi32(vword, sh), mask3);
@@ -1035,11 +1037,23 @@ mod tests {
         }
         /// The kernel as it was before LC-29 (8 weights per step only), kept here as the bit reference.
         #[target_feature(enable = "avx2")]
-        unsafe fn prev_8_wide(rows: usize, cols: usize, gs: usize, scales: &[f32], packed: &[u8], x: &[f32], out: &mut [f32]) {
+        unsafe fn prev_8_wide(
+            rows: usize,
+            cols: usize,
+            gs: usize,
+            scales: &[f32],
+            packed: &[u8],
+            x: &[f32],
+            out: &mut [f32],
+        ) {
             use std::arch::x86_64::*;
             let (gpr, rb) = (cols.div_ceil(gs), cols.div_ceil(4));
             let shifts = _mm256_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14);
-            let (mask3, ones, twos) = (_mm256_set1_epi32(3), _mm256_set1_epi32(1), _mm256_set1_epi32(2));
+            let (mask3, ones, twos) = (
+                _mm256_set1_epi32(3),
+                _mm256_set1_epi32(1),
+                _mm256_set1_epi32(2),
+            );
             let step = |rp: &[u8], c: usize, acc: &mut f32| {
                 let code = (rp[c >> 2] >> ((c & 3) * 2)) & 0b11;
                 if code == 0b01 {
@@ -1065,7 +1079,10 @@ mod tests {
                     let mut v = _mm256_setzero_ps();
                     while c + 8 <= ce {
                         let w = (rp[c >> 2] as u16 | ((rp[(c >> 2) + 1] as u16) << 8)) as i32;
-                        let codes = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(w), shifts), mask3);
+                        let codes = _mm256_and_si256(
+                            _mm256_srlv_epi32(_mm256_set1_epi32(w), shifts),
+                            mask3,
+                        );
                         let pm = _mm256_castsi256_ps(_mm256_cmpeq_epi32(codes, ones));
                         let nm = _mm256_castsi256_ps(_mm256_cmpeq_epi32(codes, twos));
                         let vx = _mm256_loadu_ps(x.as_ptr().add(c));
@@ -1090,19 +1107,45 @@ mod tests {
             seed ^= seed << 17;
             seed
         };
-        for &(rows, cols, gs) in &[(3usize, 16usize, 16usize), (5, 17, 5), (4, 33, 13), (7, 64, 128), (9, 131, 32), (6, 1003, 128), (2, 4864, 128), (3, 896, 64)] {
+        for &(rows, cols, gs) in &[
+            (3usize, 16usize, 16usize),
+            (5, 17, 5),
+            (4, 33, 13),
+            (7, 64, 128),
+            (9, 131, 32),
+            (6, 1003, 128),
+            (2, 4864, 128),
+            (3, 896, 64),
+        ] {
             let gpr = cols.div_ceil(gs);
             // SECURITY/test: exact-size buffers, so a read past the end would hit the allocation edge.
             let packed: Vec<u8> = (0..rows * cols.div_ceil(4)).map(|_| next() as u8).collect();
-            let scales: Vec<f32> = (0..rows * gpr).map(|i| if i % 7 == 3 { 0.0 } else { (next() % 1000) as f32 * 1e-3 + 0.01 }).collect();
-            let x: Vec<f32> = (0..cols).map(|_| (next() % 20_001) as f32 * 1e-4 - 1.0).collect();
+            let scales: Vec<f32> = (0..rows * gpr)
+                .map(|i| {
+                    if i % 7 == 3 {
+                        0.0
+                    } else {
+                        (next() % 1000) as f32 * 1e-3 + 0.01
+                    }
+                })
+                .collect();
+            let x: Vec<f32> = (0..cols)
+                .map(|_| (next() % 20_001) as f32 * 1e-4 - 1.0)
+                .collect();
             let mut got = vec![0f32; rows];
             let mut want = vec![0f32; rows];
-            matmul_grouped_ternary_dispatch(rows, cols, gs, &scales, &packed, &x, &mut got).unwrap();
+            matmul_grouped_ternary_dispatch(rows, cols, gs, &scales, &packed, &x, &mut got)
+                .unwrap();
             // SAFETY: AVX2 detected above; all slices sized exactly as the kernel expects.
             unsafe { prev_8_wide(rows, cols, gs, &scales, &packed, &x, &mut want) };
             for r in 0..rows {
-                assert_eq!(got[r].to_bits(), want[r].to_bits(), "shape=({rows},{cols},g={gs}) row={r}: {} vs {}", got[r], want[r]);
+                assert_eq!(
+                    got[r].to_bits(),
+                    want[r].to_bits(),
+                    "shape=({rows},{cols},g={gs}) row={r}: {} vs {}",
+                    got[r],
+                    want[r]
+                );
             }
         }
     }

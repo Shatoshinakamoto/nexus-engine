@@ -70,12 +70,19 @@ fn off() -> Option<Response> {
     if crate::p2p_control::enabled() {
         None
     } else {
-        Some(refuse(StatusCode::NOT_FOUND, "p2p_control_off", "P2P control is off; start the runtime with --enable-p2p-control"))
+        Some(refuse(
+            StatusCode::NOT_FOUND,
+            "p2p_control_off",
+            "P2P control is off; start the runtime with --enable-p2p-control",
+        ))
     }
 }
 
 fn now_unix() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -94,16 +101,27 @@ pub fn valid_part(s: &str) -> bool {
 
 fn pattern(s: &str, max: usize) -> bool {
     let b = s.as_bytes();
-    !b.is_empty() && b.len() <= max && b[0].is_ascii_lowercase() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
+    !b.is_empty()
+        && b.len() <= max
+        && b[0].is_ascii_lowercase()
+        && b.iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
 }
 
 /// `shr_` / `shc_` + 16 lowercase hex.
 pub fn valid_id(s: &str, prefix: &str) -> bool {
-    s.len() == prefix.len() + 16 && s.starts_with(prefix) && s[prefix.len()..].bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    s.len() == prefix.len() + 16
+        && s.starts_with(prefix)
+        && s[prefix.len()..]
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
 fn valid_project_id(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
 }
 
 fn valid_key(s: &str) -> bool {
@@ -125,7 +143,11 @@ pub fn gateway_base(url: &str) -> Option<String> {
         "http" => loopback_host(host),
         _ => false,
     };
-    let clean = u.username().is_empty() && u.password().is_none() && u.query().is_none() && u.fragment().is_none() && (u.path() == "/" || u.path().is_empty());
+    let clean = u.username().is_empty()
+        && u.password().is_none()
+        && u.query().is_none()
+        && u.fragment().is_none()
+        && (u.path() == "/" || u.path().is_empty());
     (scheme_ok && clean).then(|| u.as_str().trim_end_matches('/').to_string())
 }
 
@@ -135,7 +157,10 @@ pub fn mcp_gateway() -> Option<(String, String)> {
     let token = std::env::var("NEXUS_MCP_GATEWAY_TOKEN").ok()?;
     let u = reqwest::Url::parse(&url).ok()?;
     // SECURITY: the MCP gateway runs the owner's tools; only ever reach it on this computer (CWE-918).
-    let ok = matches!(u.scheme(), "http" | "https") && u.host_str().is_some_and(loopback_host) && u.username().is_empty() && u.password().is_none();
+    let ok = matches!(u.scheme(), "http" | "https")
+        && u.host_str().is_some_and(loopback_host)
+        && u.username().is_empty()
+        && u.password().is_none();
     (ok && token.len() >= 32).then(|| (u.as_str().trim_end_matches('/').to_string(), token))
 }
 
@@ -225,7 +250,10 @@ fn gateway_client(base: &str, ca_pem: Option<&str>) -> Result<reqwest::Client, &
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(POLL_WAIT_S + 15));
     // A loopback gateway (http, or https with its own CA) is reached directly, never through a proxy.
-    let loopback = reqwest::Url::parse(base).ok().and_then(|u| u.host_str().map(loopback_host)).unwrap_or(false);
+    let loopback = reqwest::Url::parse(base)
+        .ok()
+        .and_then(|u| u.host_str().map(loopback_host))
+        .unwrap_or(false);
     if loopback {
         b = b.no_proxy();
     }
@@ -233,7 +261,8 @@ fn gateway_client(base: &str, ca_pem: Option<&str>) -> Result<reqwest::Client, &
         if pem.len() > 16 * 1024 {
             return Err("the CA certificate is too large");
         }
-        let cert = reqwest::Certificate::from_pem(pem.as_bytes()).map_err(|_| "the CA certificate is not a PEM certificate")?;
+        let cert = reqwest::Certificate::from_pem(pem.as_bytes())
+            .map_err(|_| "the CA certificate is not a PEM certificate")?;
         // SECURITY: a pasted CA (the gateway's own) replaces the public roots for this gateway (CWE-295).
         b = b.tls_built_in_root_certs(false).add_root_certificate(cert);
     }
@@ -267,14 +296,47 @@ async fn read_bounded(r: reqwest::Response, cap: usize) -> Option<Vec<u8>> {
 
 /// The local MCP gateway's tools: `[{server, tool, level, purpose, schema?, shareable}]`.
 async fn local_tools() -> Result<Vec<Value>, (StatusCode, &'static str, &'static str)> {
-    let (url, token) = mcp_gateway().ok_or((StatusCode::CONFLICT, "mcp_not_configured", "set NEXUS_MCP_GATEWAY_URL (loopback) and NEXUS_MCP_GATEWAY_TOKEN for the runtime"))?;
-    let r = mcp_client().get(format!("{url}/v1/tools")).bearer_auth(token).send().await.map_err(|_| (StatusCode::BAD_GATEWAY, "mcp_unreachable", "the local MCP gateway did not answer"))?;
+    let (url, token) = mcp_gateway().ok_or((
+        StatusCode::CONFLICT,
+        "mcp_not_configured",
+        "set NEXUS_MCP_GATEWAY_URL (loopback) and NEXUS_MCP_GATEWAY_TOKEN for the runtime",
+    ))?;
+    let r = mcp_client()
+        .get(format!("{url}/v1/tools"))
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::BAD_GATEWAY,
+                "mcp_unreachable",
+                "the local MCP gateway did not answer",
+            )
+        })?;
     if !r.status().is_success() {
-        return Err((StatusCode::BAD_GATEWAY, "mcp_refused", "the local MCP gateway refused the tool list"));
+        return Err((
+            StatusCode::BAD_GATEWAY,
+            "mcp_refused",
+            "the local MCP gateway refused the tool list",
+        ));
     }
-    let body = read_bounded(r, 4 * MAX_MCP_BYTES).await.ok_or((StatusCode::BAD_GATEWAY, "mcp_too_large", "the tool list is too large"))?;
-    let v: Value = serde_json::from_slice(&body).map_err(|_| (StatusCode::BAD_GATEWAY, "mcp_bad_answer", "the tool list was not JSON"))?;
-    let tools = v.get("tools").and_then(Value::as_array).cloned().unwrap_or_default();
+    let body = read_bounded(r, 4 * MAX_MCP_BYTES).await.ok_or((
+        StatusCode::BAD_GATEWAY,
+        "mcp_too_large",
+        "the tool list is too large",
+    ))?;
+    let v: Value = serde_json::from_slice(&body).map_err(|_| {
+        (
+            StatusCode::BAD_GATEWAY,
+            "mcp_bad_answer",
+            "the tool list was not JSON",
+        )
+    })?;
+    let tools = v
+        .get("tools")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     Ok(tools
         .iter()
         .take(512)
@@ -285,8 +347,20 @@ async fn local_tools() -> Result<Vec<Value>, (StatusCode, &'static str, &'static
                 Some(l @ ("readonly" | "write" | "destructive")) => l,
                 _ => return None,
             };
-            let purpose: String = t.get("one_line_purpose").and_then(Value::as_str).unwrap_or("").chars().filter(|c| !c.is_control()).take(300).collect();
-            let schema = t.get("full_schema_json").and_then(Value::as_str).filter(|s| s.len() <= 16 * 1024).and_then(|s| serde_json::from_str::<Value>(s).ok()).filter(Value::is_object);
+            let purpose: String = t
+                .get("one_line_purpose")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .chars()
+                .filter(|c| !c.is_control())
+                .take(300)
+                .collect();
+            let schema = t
+                .get("full_schema_json")
+                .and_then(Value::as_str)
+                .filter(|s| s.len() <= 16 * 1024)
+                .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                .filter(Value::is_object);
             Some(json!({
                 "server": server.chars().take(64).collect::<String>(),
                 "tool": tool.chars().take(64).collect::<String>(),
@@ -305,16 +379,43 @@ async fn run_local(server: &str, tool: &str, args: &Value) -> (String, bool) {
         return ("the sharer's MCP gateway is not configured".into(), true);
     };
     let body = json!({ "server": server, "tool": tool, "arguments": args });
-    let r = match mcp_client().post(format!("{url}/v1/tools/call")).bearer_auth(token).json(&body).send().await {
+    let r = match mcp_client()
+        .post(format!("{url}/v1/tools/call"))
+        .bearer_auth(token)
+        .json(&body)
+        .send()
+        .await
+    {
         Ok(r) => r,
-        Err(_) => return ("the tool did not answer on the sharer's computer".into(), true),
+        Err(_) => {
+            return (
+                "the tool did not answer on the sharer's computer".into(),
+                true,
+            )
+        }
     };
     let status = r.status();
     match status.as_u16() {
         200 => {}
-        202 => return ("this tool needs an approval in the sharer's own MCP gateway; ask the sharer".into(), true),
-        422 => return ("the arguments do not satisfy the tool's input schema".into(), true),
-        503 => return ("the tool's server is not available on the sharer's computer".into(), true),
+        202 => {
+            return (
+                "this tool needs an approval in the sharer's own MCP gateway; ask the sharer"
+                    .into(),
+                true,
+            )
+        }
+        422 => {
+            return (
+                "the arguments do not satisfy the tool's input schema".into(),
+                true,
+            )
+        }
+        503 => {
+            return (
+                "the tool's server is not available on the sharer's computer".into(),
+                true,
+            )
+        }
         _ => return ("the tool failed on the sharer's computer".into(), true),
     }
     let Some(b) = read_bounded(r, MAX_MCP_BYTES).await else {
@@ -322,19 +423,30 @@ async fn run_local(server: &str, tool: &str, args: &Value) -> (String, bool) {
     };
     let v: Value = serde_json::from_slice(&b).unwrap_or(Value::Null);
     let result = v.get("result").cloned().unwrap_or(Value::Null);
-    let is_error = result.get("isError").and_then(Value::as_bool).unwrap_or(false);
+    let is_error = result
+        .get("isError")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     (serde_json::to_string(&result).unwrap_or_default(), is_error)
 }
 
 /// The text that may leave this computer for a result: the egress check (refuse on a credential marker) and the
 /// gateway's size cap.
 pub fn outbound_result(text: String, is_error: bool) -> (String, bool) {
-    if crate::mesh_egress::guard_text(crate::mesh_egress::EgressPath::ToolShareResult, &text).is_err() {
+    if crate::mesh_egress::guard_text(crate::mesh_egress::EgressPath::ToolShareResult, &text)
+        .is_err()
+    {
         // SECURITY: never send what looks like a credential to another member's run (CWE-798, CWE-200).
-        return ("the result was withheld: it looked like it contained a credential".into(), true);
+        return (
+            "the result was withheld: it looked like it contained a credential".into(),
+            true,
+        );
     }
     if text.len() > MAX_RESULT_BYTES {
-        return ("the result is larger than a tool share may return (48 KiB)".into(), true);
+        return (
+            "the result is larger than a tool share may return (48 KiB)".into(),
+            true,
+        );
     }
     (text, is_error)
 }
@@ -365,18 +477,44 @@ impl Link {
 /// Which shared tool a call names ("server.tool"), from this share's own list only (CWE-639).
 fn find_tool(tools: &[SharedTool], name: &str) -> Option<SharedTool> {
     let (server, tool) = name.split_once('.')?;
-    tools.iter().find(|t| t.server == server && t.tool == tool).cloned()
+    tools
+        .iter()
+        .find(|t| t.server == server && t.tool == tool)
+        .cloned()
 }
 
 async fn handle_call(link: Arc<Link>, share_id: String, tools: Vec<SharedTool>, call: Value) {
-    let Some(call_id) = call.get("id").and_then(Value::as_str).filter(|i| valid_id(i, "shc_")).map(str::to_string) else {
+    let Some(call_id) = call
+        .get("id")
+        .and_then(Value::as_str)
+        .filter(|i| valid_id(i, "shc_"))
+        .map(str::to_string)
+    else {
         return; // malformed record: the gateway times it out
     };
-    let name = call.get("tool").and_then(Value::as_str).unwrap_or("").chars().take(64).collect::<String>();
-    let sha16: String = call.get("arguments_sha256").and_then(Value::as_str).unwrap_or("").chars().filter(char::is_ascii_hexdigit).take(16).collect();
+    let name = call
+        .get("tool")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .chars()
+        .take(64)
+        .collect::<String>();
+    let sha16: String = call
+        .get("arguments_sha256")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .chars()
+        .filter(char::is_ascii_hexdigit)
+        .take(16)
+        .collect();
     let Some(t) = find_tool(&tools, &name) else {
         record(&share_id, &call_id, &name, &sha16, "refused");
-        link.answer(&share_id, &call_id, json!({ "result": "this tool is not part of the share", "is_error": true })).await;
+        link.answer(
+            &share_id,
+            &call_id,
+            json!({ "result": "this tool is not part of the share", "is_error": true }),
+        )
+        .await;
         return;
     };
     let args = match call.get("arguments") {
@@ -384,11 +522,19 @@ async fn handle_call(link: Arc<Link>, share_id: String, tools: Vec<SharedTool>, 
         None | Some(Value::Null) => json!({}),
         _ => {
             record(&share_id, &call_id, &name, &sha16, "refused");
-            link.answer(&share_id, &call_id, json!({ "result": "the arguments must be a JSON object", "is_error": true })).await;
+            link.answer(
+                &share_id,
+                &call_id,
+                json!({ "result": "the arguments must be a JSON object", "is_error": true }),
+            )
+            .await;
             return;
         }
     };
-    let ask_owner = call.get("ask_owner").and_then(Value::as_bool).unwrap_or(false);
+    let ask_owner = call
+        .get("ask_owner")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     // SECURITY: the level is our own (from the local MCP gateway at share time), never the record's (LLM06).
     if t.level != "readonly" || ask_owner {
         let (tx, rx) = oneshot::channel();
@@ -397,15 +543,31 @@ async fn handle_call(link: Arc<Link>, share_id: String, tools: Vec<SharedTool>, 
             if c.pending.len() >= MAX_PENDING {
                 false
             } else {
-                let preview: String = serde_json::to_string(&args).unwrap_or_default().chars().take(2000).collect();
+                let preview: String = serde_json::to_string(&args)
+                    .unwrap_or_default()
+                    .chars()
+                    .take(2000)
+                    .collect();
                 c.pending.insert(
                     call_id.clone(),
                     Pending {
                         share_id: share_id.clone(),
                         tool: name.clone(),
                         level: t.level.clone(),
-                        run_id: call.get("run_id").and_then(Value::as_str).unwrap_or("").chars().take(64).collect(),
-                        caller_key_id: call.get("caller_key_id").and_then(Value::as_str).unwrap_or("").chars().take(64).collect(),
+                        run_id: call
+                            .get("run_id")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .chars()
+                            .take(64)
+                            .collect(),
+                        caller_key_id: call
+                            .get("caller_key_id")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .chars()
+                            .take(64)
+                            .collect(),
                         args_sha16: sha16.clone(),
                         ask_owner,
                         args_preview: preview,
@@ -416,21 +578,49 @@ async fn handle_call(link: Arc<Link>, share_id: String, tools: Vec<SharedTool>, 
                 true
             }
         };
-        let approved = queued && matches!(tokio::time::timeout(DECIDE_TIMEOUT, rx).await, Ok(Ok(true)));
+        let approved =
+            queued && matches!(tokio::time::timeout(DECIDE_TIMEOUT, rx).await, Ok(Ok(true)));
         lock().pending.remove(&call_id);
         if !approved {
-            record(&share_id, &call_id, &name, &sha16, if queued { "declined" } else { "busy" });
-            link.answer(&share_id, &call_id, json!({ "result": "the sharer did not approve this call", "denied": true })).await;
+            record(
+                &share_id,
+                &call_id,
+                &name,
+                &sha16,
+                if queued { "declined" } else { "busy" },
+            );
+            link.answer(
+                &share_id,
+                &call_id,
+                json!({ "result": "the sharer did not approve this call", "denied": true }),
+            )
+            .await;
             return;
         }
     }
     let (text, is_error) = run_local(&t.server, &t.tool, &args).await;
     let (text, is_error) = outbound_result(text, is_error);
-    record(&share_id, &call_id, &name, &sha16, if is_error { "tool_error" } else { "answered" });
-    link.answer(&share_id, &call_id, json!({ "result": text, "is_error": is_error })).await;
+    record(
+        &share_id,
+        &call_id,
+        &name,
+        &sha16,
+        if is_error { "tool_error" } else { "answered" },
+    );
+    link.answer(
+        &share_id,
+        &call_id,
+        json!({ "result": text, "is_error": is_error }),
+    )
+    .await;
 }
 
-async fn share_loop(link: Arc<Link>, share_id: String, tools: Vec<SharedTool>, stop: Arc<AtomicBool>) {
+async fn share_loop(
+    link: Arc<Link>,
+    share_id: String,
+    tools: Vec<SharedTool>,
+    stop: Arc<AtomicBool>,
+) {
     let mut failures = 0u32;
     let ended = loop {
         if stop.load(Ordering::SeqCst) {
@@ -438,7 +628,10 @@ async fn share_loop(link: Arc<Link>, share_id: String, tools: Vec<SharedTool>, s
         }
         let r = link
             .client
-            .get(format!("{}/v1/tool-shares/{share_id}/calls?wait_s={POLL_WAIT_S}", link.base))
+            .get(format!(
+                "{}/v1/tool-shares/{share_id}/calls?wait_s={POLL_WAIT_S}",
+                link.base
+            ))
             .bearer_auth(&link.key)
             .send()
             .await;
@@ -470,21 +663,46 @@ async fn share_loop(link: Arc<Link>, share_id: String, tools: Vec<SharedTool>, s
         if let Some(s) = lock().shares.iter_mut().find(|s| s.id == share_id) {
             s.last_poll_unix = now_unix();
         }
-        let Some(body) = read_bounded(r, MAX_POLL_BYTES).await else { continue };
+        let Some(body) = read_bounded(r, MAX_POLL_BYTES).await else {
+            continue;
+        };
         let v: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-        for call in v.get("data").and_then(Value::as_array).cloned().unwrap_or_default().into_iter().take(4) {
-            tokio::spawn(handle_call(link.clone(), share_id.clone(), tools.clone(), call));
+        for call in v
+            .get("data")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .take(4)
+        {
+            tokio::spawn(handle_call(
+                link.clone(),
+                share_id.clone(),
+                tools.clone(),
+                call,
+            ));
         }
     };
     if ended == "stopped" {
-        let _ = link.client.delete(format!("{}/v1/tool-shares/{share_id}", link.base)).bearer_auth(&link.key).timeout(Duration::from_secs(15)).send().await;
+        let _ = link
+            .client
+            .delete(format!("{}/v1/tool-shares/{share_id}", link.base))
+            .bearer_auth(&link.key)
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await;
     }
     let mut c = lock();
     if let Some(s) = c.shares.iter_mut().find(|s| s.id == share_id) {
         s.state = ended;
     }
     // Calls still waiting for the owner can no longer be answered usefully.
-    let gone: Vec<String> = c.pending.iter().filter(|(_, p)| p.share_id == share_id).map(|(k, _)| k.clone()).collect();
+    let gone: Vec<String> = c
+        .pending
+        .iter()
+        .filter(|(_, p)| p.share_id == share_id)
+        .map(|(k, _)| k.clone())
+        .collect();
     for k in gone {
         if let Some(p) = c.pending.remove(&k) {
             let _ = p.tx.send(false);
@@ -498,9 +716,19 @@ async fn share_loop(link: Arc<Link>, share_id: String, tools: Vec<SharedTool>, s
 
 fn parse<T: for<'de> Deserialize<'de>>(body: &Bytes) -> Result<T, Box<Response>> {
     if body.len() > 64 * 1024 {
-        return Err(Box::new(refuse(StatusCode::PAYLOAD_TOO_LARGE, "too_large", "the body is too large")));
+        return Err(Box::new(refuse(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "too_large",
+            "the body is too large",
+        )));
     }
-    serde_json::from_slice(body).map_err(|_| Box::new(refuse(StatusCode::BAD_REQUEST, "bad_json", "the body is not the expected JSON")))
+    serde_json::from_slice(body).map_err(|_| {
+        Box::new(refuse(
+            StatusCode::BAD_REQUEST,
+            "bad_json",
+            "the body is not the expected JSON",
+        ))
+    })
 }
 
 /// `GET /v1/nexus/p2p/control/tool-share`.
@@ -584,10 +812,18 @@ pub async fn handle_start(body: Bytes) -> Response {
         Err(r) => return *r,
     };
     let Some(base) = gateway_base(&b.gateway_url) else {
-        return refuse(StatusCode::BAD_REQUEST, "bad_gateway_url", "the gateway address must be https (or http on 127.0.0.1), without a path");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "bad_gateway_url",
+            "the gateway address must be https (or http on 127.0.0.1), without a path",
+        );
     };
     if !valid_key(&b.api_key) {
-        return refuse(StatusCode::BAD_REQUEST, "bad_key", "the API key must be 16-512 visible characters");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "bad_key",
+            "the API key must be 16-512 visible characters",
+        );
     }
     if !valid_project_id(&b.project_id) || !valid_share_name(&b.name) {
         return refuse(StatusCode::BAD_REQUEST, "bad_name", "the share name must be a-z, 0-9 or _ (up to 16, starting with a letter) and the project id plain");
@@ -596,10 +832,24 @@ pub async fn handle_start(body: Bytes) -> Response {
         return refuse(StatusCode::BAD_REQUEST, "bad_tools", "pick 1 to 32 tools");
     }
     if b.ttl_s.is_some_and(|t| !(60..=28_800).contains(&t)) {
-        return refuse(StatusCode::BAD_REQUEST, "bad_ttl", "the share time must be 60 seconds to 8 hours");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "bad_ttl",
+            "the share time must be 60 seconds to 8 hours",
+        );
     }
-    if lock().shares.iter().filter(|s| s.state == "running").count() >= MAX_SHARES {
-        return refuse(StatusCode::TOO_MANY_REQUESTS, "share_limit", "two shares are running; stop one first");
+    if lock()
+        .shares
+        .iter()
+        .filter(|s| s.state == "running")
+        .count()
+        >= MAX_SHARES
+    {
+        return refuse(
+            StatusCode::TOO_MANY_REQUESTS,
+            "share_limit",
+            "two shares are running; stop one first",
+        );
     }
     // SECURITY: levels and schemas come from the local MCP gateway, never the request (CWE-915).
     let local = match local_tools().await {
@@ -609,8 +859,16 @@ pub async fn handle_start(body: Bytes) -> Response {
     let mut picked = Vec::new();
     let mut wire = Vec::new();
     for p in &b.tools {
-        let Some(t) = local.iter().find(|t| t["server"] == p.server.as_str() && t["tool"] == p.tool.as_str() && t["shareable"] == true) else {
-            return refuse(StatusCode::BAD_REQUEST, "unknown_tool", "a picked tool is not offered by the local MCP gateway or cannot be shared");
+        let Some(t) = local.iter().find(|t| {
+            t["server"] == p.server.as_str()
+                && t["tool"] == p.tool.as_str()
+                && t["shareable"] == true
+        }) else {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "unknown_tool",
+                "a picked tool is not offered by the local MCP gateway or cannot be shared",
+            );
         };
         let level = t["level"].as_str().unwrap_or("destructive").to_string();
         let mut w = json!({ "server": p.server, "tool": p.tool, "level": level });
@@ -621,7 +879,11 @@ pub async fn handle_start(body: Bytes) -> Response {
             w["parameters"] = t["schema"].clone();
         }
         wire.push(w);
-        picked.push(SharedTool { server: p.server.clone(), tool: p.tool.clone(), level });
+        picked.push(SharedTool {
+            server: p.server.clone(),
+            tool: p.tool.clone(),
+            level,
+        });
     }
     let client = match gateway_client(&base, b.ca_pem.as_deref()) {
         Ok(c) => c,
@@ -631,19 +893,56 @@ pub async fn handle_start(body: Bytes) -> Response {
     if let Some(t) = b.ttl_s {
         create["ttl_s"] = json!(t);
     }
-    let r = match client.post(format!("{base}/v1/tool-shares")).bearer_auth(&b.api_key).timeout(Duration::from_secs(20)).json(&create).send().await {
+    let r = match client
+        .post(format!("{base}/v1/tool-shares"))
+        .bearer_auth(&b.api_key)
+        .timeout(Duration::from_secs(20))
+        .json(&create)
+        .send()
+        .await
+    {
         Ok(r) => r,
-        Err(_) => return refuse(StatusCode::BAD_GATEWAY, "gateway_unreachable", "the gateway did not answer (address, certificate or network)"),
+        Err(_) => {
+            return refuse(
+                StatusCode::BAD_GATEWAY,
+                "gateway_unreachable",
+                "the gateway did not answer (address, certificate or network)",
+            )
+        }
     };
     let status = r.status().as_u16();
-    let answer: Value = read_bounded(r, 256 * 1024).await.and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
+    let answer: Value = read_bounded(r, 256 * 1024)
+        .await
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or(Value::Null);
     if status != 201 {
         // The gateway's own code is a fixed word; pass only that (CWE-209).
-        let code: String = answer.pointer("/error/code").or_else(|| answer.get("code")).and_then(Value::as_str).unwrap_or("refused").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(40).collect();
-        return refuse(StatusCode::BAD_GATEWAY, "gateway_refused", &format!("the gateway refused the share ({status} {code})"));
+        let code: String = answer
+            .pointer("/error/code")
+            .or_else(|| answer.get("code"))
+            .and_then(Value::as_str)
+            .unwrap_or("refused")
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .take(40)
+            .collect();
+        return refuse(
+            StatusCode::BAD_GATEWAY,
+            "gateway_refused",
+            &format!("the gateway refused the share ({status} {code})"),
+        );
     }
-    let Some(id) = answer.get("id").and_then(Value::as_str).filter(|i| valid_id(i, "shr_")).map(str::to_string) else {
-        return refuse(StatusCode::BAD_GATEWAY, "gateway_bad_answer", "the gateway's answer had no share id");
+    let Some(id) = answer
+        .get("id")
+        .and_then(Value::as_str)
+        .filter(|i| valid_id(i, "shr_"))
+        .map(str::to_string)
+    else {
+        return refuse(
+            StatusCode::BAD_GATEWAY,
+            "gateway_bad_answer",
+            "the gateway's answer had no share id",
+        );
     };
     let stop = Arc::new(AtomicBool::new(false));
     lock().shares.push(Share {
@@ -652,7 +951,10 @@ pub async fn handle_start(body: Bytes) -> Response {
         project_id: b.project_id.clone(),
         gateway: base.clone(),
         tools: picked.clone(),
-        expires_at: answer.get("expires_at").and_then(Value::as_i64).unwrap_or(0),
+        expires_at: answer
+            .get("expires_at")
+            .and_then(Value::as_i64)
+            .unwrap_or(0),
         stop: stop.clone(),
         state: "running",
         answered: 0,
@@ -661,9 +963,17 @@ pub async fn handle_start(body: Bytes) -> Response {
         last_poll_unix: 0,
     });
     tracing::info!(target: "security", event = "tool_share_started", share = %id, tools = picked.len());
-    let link = Arc::new(Link { client, base, key: b.api_key });
+    let link = Arc::new(Link {
+        client,
+        base,
+        key: b.api_key,
+    });
     tokio::spawn(share_loop(link, id.clone(), picked, stop));
-    (StatusCode::CREATED, Json(json!({ "id": id, "state": "running" }))).into_response()
+    (
+        StatusCode::CREATED,
+        Json(json!({ "id": id, "state": "running" })),
+    )
+        .into_response()
 }
 
 #[derive(Deserialize)]
@@ -682,14 +992,22 @@ pub async fn handle_stop(body: Bytes) -> Response {
         Err(r) => return *r,
     };
     let mut c = lock();
-    match c.shares.iter_mut().find(|s| s.id == b.id && s.state == "running") {
+    match c
+        .shares
+        .iter_mut()
+        .find(|s| s.id == b.id && s.state == "running")
+    {
         Some(s) => {
             s.stop.store(true, Ordering::SeqCst);
             s.state = "stopping";
             tracing::info!(target: "security", event = "tool_share_stop", share = %s.id);
             Json(json!({ "id": b.id, "state": "stopping" })).into_response()
         }
-        None => refuse(StatusCode::NOT_FOUND, "not_found", "no running share with this id"),
+        None => refuse(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "no running share with this id",
+        ),
     }
 }
 
@@ -716,7 +1034,11 @@ pub async fn handle_decide(body: Bytes) -> Response {
             tracing::info!(target: "security", event = "tool_share_decision", call = %b.call_id, approve = b.approve);
             Json(json!({ "call_id": b.call_id, "approved": b.approve })).into_response()
         }
-        None => refuse(StatusCode::NOT_FOUND, "not_found", "no call with this id is waiting"),
+        None => refuse(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "no call with this id is waiting",
+        ),
     }
 }
 
@@ -739,8 +1061,14 @@ mod tests {
 
     #[test]
     fn gateway_urls_are_https_or_loopback_http_only() {
-        assert_eq!(gateway_base("https://gw.example.org").as_deref(), Some("https://gw.example.org"));
-        assert_eq!(gateway_base("http://127.0.0.1:8080/").as_deref(), Some("http://127.0.0.1:8080"));
+        assert_eq!(
+            gateway_base("https://gw.example.org").as_deref(),
+            Some("https://gw.example.org")
+        );
+        assert_eq!(
+            gateway_base("http://127.0.0.1:8080/").as_deref(),
+            Some("http://127.0.0.1:8080")
+        );
         assert!(gateway_base("http://gw.example.org").is_none());
         assert!(gateway_base("http://10.0.0.5:8080").is_none());
         assert!(gateway_base("https://u:p@gw.example.org").is_none());
@@ -751,7 +1079,11 @@ mod tests {
 
     #[test]
     fn calls_resolve_only_to_tools_of_the_share() {
-        let tools = vec![SharedTool { server: "notes".into(), tool: "find".into(), level: "readonly".into() }];
+        let tools = vec![SharedTool {
+            server: "notes".into(),
+            tool: "find".into(),
+            level: "readonly".into(),
+        }];
         assert_eq!(find_tool(&tools, "notes.find").unwrap().tool, "find");
         assert!(find_tool(&tools, "notes.delete").is_none());
         assert!(find_tool(&tools, "shell.run").is_none());
@@ -760,7 +1092,10 @@ mod tests {
 
     #[test]
     fn results_with_credentials_or_too_large_never_leave() {
-        assert_eq!(outbound_result("3 notes".into(), false), ("3 notes".into(), false));
+        assert_eq!(
+            outbound_result("3 notes".into(), false),
+            ("3 notes".into(), false)
+        );
         let (t, e) = outbound_result("token: sk-AAAABBBBCCCCDDDDEEEE".into(), false);
         assert!(e && !t.contains("AAAA"));
         assert!(outbound_result("x".repeat(MAX_RESULT_BYTES + 1), false).1);
@@ -769,7 +1104,13 @@ mod tests {
     #[test]
     fn bodies_refuse_unknown_fields() {
         assert!(serde_json::from_str::<StartBody>(r#"{"gateway_url":"https://a","api_key":"k","project_id":"p","name":"n","tools":[],"level":"readonly"}"#).is_err());
-        assert!(serde_json::from_str::<ToolPick>(r#"{"server":"a","tool":"b","level":"readonly"}"#).is_err());
-        assert!(serde_json::from_str::<DecideBody>(r#"{"call_id":"shc_0123456789abcdef","approve":true,"all":true}"#).is_err());
+        assert!(serde_json::from_str::<ToolPick>(
+            r#"{"server":"a","tool":"b","level":"readonly"}"#
+        )
+        .is_err());
+        assert!(serde_json::from_str::<DecideBody>(
+            r#"{"call_id":"shc_0123456789abcdef","approve":true,"all":true}"#
+        )
+        .is_err());
     }
 }

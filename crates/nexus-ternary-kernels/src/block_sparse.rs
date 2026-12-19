@@ -424,23 +424,35 @@ pub fn axpy_q8_0_block_major(
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
     if in_dim == 0 || out_dim == 0 {
-        return Err(TernaryError::ZeroDimensions { rows: in_dim, cols: out_dim });
+        return Err(TernaryError::ZeroDimensions {
+            rows: in_dim,
+            cols: out_dim,
+        });
     }
     if !out_dim.is_multiple_of(GATE_BLOCK) {
-        return Err(TernaryError::CorruptData(format!("input-major out_dim ({out_dim}) must be a multiple of 32")));
+        return Err(TernaryError::CorruptData(format!(
+            "input-major out_dim ({out_dim}) must be a multiple of 32"
+        )));
     }
     let out_blocks = out_dim / GATE_BLOCK;
     if blk_lo > blk_hi || blk_hi > out_blocks || out.len() != (blk_hi - blk_lo) * GATE_BLOCK {
-        return Err(TernaryError::CorruptData("input-major output block range is invalid".into()));
+        return Err(TernaryError::CorruptData(
+            "input-major output block range is invalid".into(),
+        ));
     }
     if x.len() != in_dim {
-        return Err(TernaryError::InputLengthMismatch { expected: in_dim, found: x.len() });
+        return Err(TernaryError::InputLengthMismatch {
+            expected: in_dim,
+            found: x.len(),
+        });
     }
     // Same byte count as `in_dim` rows of `out_blocks` blocks.
     validate_bytes(in_dim, out_blocks, 34, data.len())?;
     // SECURITY: every index must name a real input (CWE-125).
     if idx.iter().any(|&i| (i as usize) >= in_dim) {
-        return Err(TernaryError::CorruptData(format!("input-major index out of range (in_dim {in_dim})")));
+        return Err(TernaryError::CorruptData(format!(
+            "input-major index out of range (in_dim {in_dim})"
+        )));
     }
 
     #[cfg(target_arch = "x86_64")]
@@ -494,13 +506,20 @@ unsafe fn axpy_block_major_avx2(
         for &i in idx {
             let i = i as usize;
             let blk_ptr = base.add(i * 34);
-            let s = *x.get_unchecked(i) * f16_to_f32(u16::from_le_bytes([*blk_ptr, *blk_ptr.add(1)]));
+            let s =
+                *x.get_unchecked(i) * f16_to_f32(u16::from_le_bytes([*blk_ptr, *blk_ptr.add(1)]));
             let vs = _mm256_set1_ps(s);
             let q = blk_ptr.add(2);
             let q0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(q as *const __m128i)));
-            let q1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(q.add(8) as *const __m128i)));
-            let q2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(q.add(16) as *const __m128i)));
-            let q3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(q.add(24) as *const __m128i)));
+            let q1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                q.add(8) as *const __m128i
+            )));
+            let q2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                q.add(16) as *const __m128i
+            )));
+            let q3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                q.add(24) as *const __m128i
+            )));
             a0 = _mm256_add_ps(a0, _mm256_mul_ps(q0, vs));
             a1 = _mm256_add_ps(a1, _mm256_mul_ps(q1, vs));
             a2 = _mm256_add_ps(a2, _mm256_mul_ps(q2, vs));
@@ -657,6 +676,8 @@ mod tests {
         // SECURITY tests: index past in_dim, bad range, short data.
         assert!(axpy_q8_0_block_major(in_dim, out_dim, &data, &x, &[96], 0, 2, &mut got).is_err());
         assert!(axpy_q8_0_block_major(in_dim, out_dim, &data, &x, &idx, 1, 3, &mut got).is_err());
-        assert!(axpy_q8_0_block_major(in_dim, out_dim, &data[..100], &x, &idx, 0, 2, &mut got).is_err());
+        assert!(
+            axpy_q8_0_block_major(in_dim, out_dim, &data[..100], &x, &idx, 0, 2, &mut got).is_err()
+        );
     }
 }

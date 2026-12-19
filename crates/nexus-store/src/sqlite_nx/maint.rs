@@ -60,7 +60,11 @@ pub struct IdleGovernor {
 
 impl Default for IdleGovernor {
     fn default() -> Self {
-        Self { min_idle_ms: 2_000, min_wal_bytes: 4 << 20, min_interval_ms: 60_000 }
+        Self {
+            min_idle_ms: 2_000,
+            min_wal_bytes: 4 << 20,
+            min_interval_ms: 60_000,
+        }
     }
 }
 
@@ -68,7 +72,14 @@ impl IdleGovernor {
     /// True when the session is idle (`now - last_turn >= min_idle_ms`), the last pass was long
     /// enough ago, and the WAL has grown past the threshold. A turn in progress
     /// (`turn_active`) always returns false, so compaction never competes with a reply.
-    pub fn should_compact(&self, now_ms: i64, last_turn_ms: i64, last_pass_ms: i64, wal_bytes: u64, turn_active: bool) -> bool {
+    pub fn should_compact(
+        &self,
+        now_ms: i64,
+        last_turn_ms: i64,
+        last_pass_ms: i64,
+        wal_bytes: u64,
+        turn_active: bool,
+    ) -> bool {
         !turn_active
             && now_ms.saturating_sub(last_turn_ms) >= self.min_idle_ms
             && now_ms.saturating_sub(last_pass_ms) >= self.min_interval_ms
@@ -81,7 +92,11 @@ impl SqliteNx {
     pub fn db_file_path(&self) -> Option<std::path::PathBuf> {
         let conn = self.lock();
         let file: String = conn
-            .query_row("SELECT file FROM pragma_database_list WHERE name = 'main'", [], |r| r.get(0))
+            .query_row(
+                "SELECT file FROM pragma_database_list WHERE name = 'main'",
+                [],
+                |r| r.get(0),
+            )
             .ok()?;
         if file.is_empty() {
             None
@@ -111,7 +126,10 @@ impl SqliteNx {
         validate_tenant(tenant)?;
         let pages = max_pages.clamp(1, MAX_VACUUM_PAGES);
         let wal_before = self.wal_bytes();
-        let mut r = MaintReport { wal_bytes_before: wal_before, ..Default::default() };
+        let mut r = MaintReport {
+            wal_bytes_before: wal_before,
+            ..Default::default()
+        };
         {
             let mut conn = self.lock();
             r.auto_vacuum = conn.query_row("PRAGMA auto_vacuum", [], |x| x.get(0))?;
@@ -130,7 +148,13 @@ impl SqliteNx {
                 params![tenant],
             )?;
             let mut twin = 0;
-            for table in ["nx_twin_ast", "nx_twin_symbols", "nx_twin_calls", "nx_twin_taint", "nx_twin_fields"] {
+            for table in [
+                "nx_twin_ast",
+                "nx_twin_symbols",
+                "nx_twin_calls",
+                "nx_twin_taint",
+                "nx_twin_fields",
+            ] {
                 // SECURITY: table names are constants from this list (CWE-89).
                 twin += tx.execute(
                     &format!(
@@ -149,7 +173,9 @@ impl SqliteNx {
             tx.commit()?;
             // Non-blocking: TRUNCATE checkpoint reports busy rather than waiting on readers.
             let (busy, _log, _ckpt): (i64, i64, i64) =
-                conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))?;
+                conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |x| {
+                    Ok((x.get(0)?, x.get(1)?, x.get(2)?))
+                })?;
             r.checkpoint_busy = busy;
             // Free pages left by the deletes above (and earlier ones).
             r.freelist_before = conn.query_row("PRAGMA freelist_count", [], |x| x.get(0))?;
@@ -163,7 +189,9 @@ impl SqliteNx {
             }
             // incremental_vacuum writes to the WAL; checkpoint again so the file truly shrinks.
             let _: (i64, i64, i64) =
-                conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))?;
+                conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |x| {
+                    Ok((x.get(0)?, x.get(1)?, x.get(2)?))
+                })?;
             r.freelist_after = conn.query_row("PRAGMA freelist_count", [], |x| x.get(0))?;
         }
         r.wal_bytes_after = self.wal_bytes();

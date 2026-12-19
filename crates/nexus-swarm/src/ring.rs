@@ -109,14 +109,23 @@ impl RingSession {
     ///
     /// # Errors
     /// As [`RingScheduler::tile`].
-    pub async fn tile<T, F: Future<Output = T>>(&self, peer: [u8; 32], rows: usize, work: F) -> Result<T, Status> {
+    pub async fn tile<T, F: Future<Output = T>>(
+        &self,
+        peer: [u8; 32],
+        rows: usize,
+        work: F,
+    ) -> Result<T, Status> {
         self.ring.tile(peer, self.id, rows, work).await
     }
 }
 
 impl Drop for RingSession {
     fn drop(&mut self) {
-        self.ring.sessions.lock().unwrap_or_else(|p| p.into_inner()).remove(&self.id);
+        self.ring
+            .sessions
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(&self.id);
     }
 }
 
@@ -162,7 +171,10 @@ impl RingScheduler {
         }
         let id = self.next_session.fetch_add(1, Ordering::Relaxed);
         s.insert(id);
-        Ok(RingSession { ring: Arc::clone(self), id })
+        Ok(RingSession {
+            ring: Arc::clone(self),
+            id,
+        })
     }
 
     fn permits(&self, peer: [u8; 32]) -> Result<Arc<Semaphore>, Status> {
@@ -171,7 +183,13 @@ impl RingScheduler {
             // SECURITY: bounded table (CWE-770).
             return Err(Status::Busy);
         }
-        let lane = lanes.entry(peer).or_insert_with(|| Lane { permits: Arc::new(Semaphore::new(self.window)), tiles: 0, rows: 0, busy: Duration::ZERO, sessions: HashSet::new() });
+        let lane = lanes.entry(peer).or_insert_with(|| Lane {
+            permits: Arc::new(Semaphore::new(self.window)),
+            tiles: 0,
+            rows: 0,
+            busy: Duration::ZERO,
+            sessions: HashSet::new(),
+        });
         Ok(Arc::clone(&lane.permits))
     }
 
@@ -181,7 +199,13 @@ impl RingScheduler {
     /// # Errors
     /// [`Status::TooLarge`] for a tile over [`Self::tile_rows`] or of zero rows; [`Status::Busy`] when the peer
     /// table is full. The work's own result is returned unchanged.
-    pub async fn tile<T, F: Future<Output = T>>(&self, peer: [u8; 32], session: u64, rows: usize, work: F) -> Result<T, Status> {
+    pub async fn tile<T, F: Future<Output = T>>(
+        &self,
+        peer: [u8; 32],
+        session: u64,
+        rows: usize,
+        work: F,
+    ) -> Result<T, Status> {
         if rows == 0 || rows > self.tile_rows {
             return Err(Status::TooLarge);
         }
@@ -193,7 +217,12 @@ impl RingScheduler {
         let out = work.await;
         let took = t0.elapsed();
         self.busy_now.fetch_sub(1, Ordering::SeqCst);
-        if let Some(l) = self.lanes.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&peer) {
+        if let Some(l) = self
+            .lanes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get_mut(&peer)
+        {
             l.tiles += 1;
             l.rows += rows as u64;
             l.busy += took;
@@ -209,10 +238,21 @@ impl RingScheduler {
         let lanes = self.lanes.lock().unwrap_or_else(|p| p.into_inner());
         let mut v: Vec<LaneStats> = lanes
             .iter()
-            .map(|(k, l)| LaneStats { peer: hex::encode(k), tiles: l.tiles, rows: l.rows, busy_ms: l.busy.as_millis() as u64, sessions: l.sessions.len() })
+            .map(|(k, l)| LaneStats {
+                peer: hex::encode(k),
+                tiles: l.tiles,
+                rows: l.rows,
+                busy_ms: l.busy.as_millis() as u64,
+                sessions: l.sessions.len(),
+            })
             .collect();
         v.sort_by(|a, b| a.peer.cmp(&b.peer));
-        RingStats { window: self.window, tile_rows: self.tile_rows, max_busy_peers: self.max_busy.load(Ordering::SeqCst), lanes: v }
+        RingStats {
+            window: self.window,
+            tile_rows: self.tile_rows,
+            max_busy_peers: self.max_busy.load(Ordering::SeqCst),
+            lanes: v,
+        }
     }
 }
 
@@ -232,14 +272,24 @@ mod tests {
     #[tokio::test]
     async fn oversized_tiles_and_full_tables_are_refused() {
         let r = RingScheduler::new(1, 4).unwrap();
-        assert_eq!(r.tile([1; 32], 1, 5, async {}).await.err(), Some(Status::TooLarge));
-        assert_eq!(r.tile([1; 32], 1, 0, async {}).await.err(), Some(Status::TooLarge));
+        assert_eq!(
+            r.tile([1; 32], 1, 5, async {}).await.err(),
+            Some(Status::TooLarge)
+        );
+        assert_eq!(
+            r.tile([1; 32], 1, 0, async {}).await.err(),
+            Some(Status::TooLarge)
+        );
         for i in 0..MAX_RING_PEERS {
             let mut k = [0u8; 32];
             k[..8].copy_from_slice(&(i as u64).to_le_bytes());
             r.tile(k, 1, 1, async {}).await.unwrap();
         }
-        assert_eq!(r.tile([0xff; 32], 1, 1, async {}).await.err(), Some(Status::Busy), "peer table is bounded");
+        assert_eq!(
+            r.tile([0xff; 32], 1, 1, async {}).await.err(),
+            Some(Status::Busy),
+            "peer table is bounded"
+        );
         let mut held = Vec::new();
         for _ in 0..MAX_RING_SESSIONS {
             held.push(r.session().unwrap());
@@ -286,13 +336,20 @@ mod tests {
             assert_eq!(l.tiles, 12, "each peer ran 4 tiles of each of 3 sessions");
             assert_eq!(l.sessions, 3);
         }
-        assert!(st.max_busy_peers >= 2, "tiles of different sessions overlap across peers: {st:?}");
+        assert!(
+            st.max_busy_peers >= 2,
+            "tiles of different sessions overlap across peers: {st:?}"
+        );
         // Sequential would be 3 sessions x 4 rounds x 3 peers x 40 ms = 1.44 s; a full ring pipelines to about 0.6 s.
         assert!(took < step * 30, "ring took {took:?}");
         // Fairness: on peer 0, no session runs two tiles in a row while another waits (turns alternate).
         let o = order.lock().unwrap();
         let p0: Vec<u64> = o.iter().filter(|(i, _)| *i == 0).map(|(_, s)| *s).collect();
         let first_round: HashSet<u64> = p0[..3].iter().copied().collect();
-        assert_eq!(first_round.len(), 3, "the first three tiles on peer 0 belong to three sessions: {p0:?}");
+        assert_eq!(
+            first_round.len(),
+            3,
+            "the first three tiles on peer 0 belong to three sessions: {p0:?}"
+        );
     }
 }

@@ -23,7 +23,11 @@ fn cosine(a: &[f32], b: &[f32]) -> f64 {
         na += f64::from(*x) * f64::from(*x);
         nb += f64::from(*y) * f64::from(*y);
     }
-    if na == 0.0 || nb == 0.0 { 0.0 } else { d / (na.sqrt() * nb.sqrt()) }
+    if na == 0.0 || nb == 0.0 {
+        0.0
+    } else {
+        d / (na.sqrt() * nb.sqrt())
+    }
 }
 
 /// Mean per-token cosine of two token blocks; 0 when the shapes differ.
@@ -35,52 +39,102 @@ fn block_cosine(a: &[Vec<f32>], b: &[Vec<f32>]) -> f64 {
 }
 
 fn caption(engine: &NexusEngine, img: &Rgb) -> String {
-    let msgs = vec![ChatMessageInput { role: "user".into(), content: "Describe this picture in one short sentence.".into() }];
-    let params = GenParams { max_tokens: 16, temperature: 0.0, repetition_penalty: 1.0, ..GenParams::default() };
-    engine.generate_chat_images(&msgs, &[(0, img.clone())], &params, |_, _| true).map(|r| r.text).unwrap_or_default()
+    let msgs = vec![ChatMessageInput {
+        role: "user".into(),
+        content: "Describe this picture in one short sentence.".into(),
+    }];
+    let params = GenParams {
+        max_tokens: 16,
+        temperature: 0.0,
+        repetition_penalty: 1.0,
+        ..GenParams::default()
+    };
+    engine
+        .generate_chat_images(&msgs, &[(0, img.clone())], &params, |_, _| true)
+        .map(|r| r.text)
+        .unwrap_or_default()
 }
 
 #[test]
 fn real_frame_reuse_table() {
-    let (Ok(models), Ok(dir)) = (std::env::var("NEXUS_NNS_FRAME_MODELS"), std::env::var("NEXUS_NNS_FRAMES")) else {
+    let (Ok(models), Ok(dir)) = (
+        std::env::var("NEXUS_NNS_FRAME_MODELS"),
+        std::env::var("NEXUS_NNS_FRAMES"),
+    ) else {
         eprintln!("skipped: NEXUS_NNS_FRAME_MODELS or NEXUS_NNS_FRAMES not set");
         return;
     };
     let tols: Vec<f32> = std::env::var("NEXUS_NNS_FRAME_TOLS")
         .unwrap_or_else(|_| "2,4,8".into())
         .split(',')
-        .map(|t| parse_tolerance(t).expect("valid tolerance").expect("tolerance, not off"))
+        .map(|t| {
+            parse_tolerance(t)
+                .expect("valid tolerance")
+                .expect("tolerance, not off")
+        })
         .collect();
-    let captions = std::env::var("NEXUS_NNS_FRAME_CAPTIONS").map(|v| v != "0").unwrap_or(true);
-    let mut names: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "png")).collect();
+    let captions = std::env::var("NEXUS_NNS_FRAME_CAPTIONS")
+        .map(|v| v != "0")
+        .unwrap_or(true);
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "png"))
+        .collect();
     names.sort();
-    let frames: Vec<Rgb> = names.iter().map(|p| decode_png_rgb(&std::fs::read(p).unwrap()).unwrap()).collect();
+    let frames: Vec<Rgb> = names
+        .iter()
+        .map(|p| decode_png_rgb(&std::fs::read(p).unwrap()).unwrap())
+        .collect();
     assert!(!frames.is_empty(), "no PNG frames in the folder");
     for path in models.split(',').filter(|p| !p.is_empty()) {
         let file = open_direct(std::path::Path::new(path), &DirectLoadOptions::default()).unwrap();
         let engine = NexusEngine::from_direct_file(file, None).unwrap();
-        let name = std::path::Path::new(path).file_name().unwrap().to_string_lossy().to_string();
+        let name = std::path::Path::new(path)
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
         engine.set_frame_reuse(None);
         let _ = engine.encode_image(&frames[0]).unwrap(); // build the encoder outside the timings
-        // Reference: every frame encoded.
+                                                          // Reference: every frame encoded.
         let t0 = Instant::now();
-        let reference: Vec<Vec<Vec<f32>>> = frames.iter().map(|f| engine.encode_image(f).unwrap()).collect();
+        let reference: Vec<Vec<Vec<f32>>> = frames
+            .iter()
+            .map(|f| engine.encode_image(f).unwrap())
+            .collect();
         let base_s = t0.elapsed().as_secs_f64();
-        let base_caps: Vec<String> = if captions { frames.iter().map(|f| caption(&engine, f)).collect() } else { vec![] };
+        let base_caps: Vec<String> = if captions {
+            frames.iter().map(|f| caption(&engine, f)).collect()
+        } else {
+            vec![]
+        };
         eprintln!("{name}: {} frames, all encoded {base_s:.1} s", frames.len());
-        let mut rows = vec![serde_json::json!({"tolerance": "off", "seconds": base_s, "reused": 0})];
+        let mut rows =
+            vec![serde_json::json!({"tolerance": "off", "seconds": base_s, "reused": 0})];
         for &tol in &tols {
             engine.set_frame_reuse(Some(tol));
             let before = engine.frame_reuse_stats();
             let t0 = Instant::now();
-            let got: Vec<Vec<Vec<f32>>> = frames.iter().map(|f| engine.encode_image(f).unwrap()).collect();
+            let got: Vec<Vec<Vec<f32>>> = frames
+                .iter()
+                .map(|f| engine.encode_image(f).unwrap())
+                .collect();
             let secs = t0.elapsed().as_secs_f64();
             let reused = engine.frame_reuse_stats().reused - before.reused;
-            let sims: Vec<f64> = got.iter().zip(&reference).map(|(g, r)| block_cosine(g, r)).collect();
+            let sims: Vec<f64> = got
+                .iter()
+                .zip(&reference)
+                .map(|(g, r)| block_cosine(g, r))
+                .collect();
             let reused_sims: Vec<f64> = sims.iter().copied().filter(|&s| s < 1.0 - 1e-9).collect();
             let min_sim = sims.iter().copied().fold(1.0f64, f64::min);
-            let mean_reused = if reused_sims.is_empty() { 1.0 } else { reused_sims.iter().sum::<f64>() / reused_sims.len() as f64 };
+            let mean_reused = if reused_sims.is_empty() {
+                1.0
+            } else {
+                reused_sims.iter().sum::<f64>() / reused_sims.len() as f64
+            };
             // Captions with reuse on, frames in clip order (a reused frame captions from its neighbour's tokens).
             let (mut same, mut caps) = (0usize, Vec::new());
             if captions {
@@ -101,7 +155,10 @@ fn real_frame_reuse_table() {
                 "cosine_min": min_sim, "cosine_mean_reused": mean_reused, "captions_same": same,
                 "captions": caps}));
         }
-        println!("NNS_FRAME_REUSE {}", serde_json::json!({"model": name, "frames": frames.len(), "frame_folder":
-            std::path::Path::new(&dir).file_name().unwrap().to_string_lossy(), "base_captions": base_caps, "rows": rows}));
+        println!(
+            "NNS_FRAME_REUSE {}",
+            serde_json::json!({"model": name, "frames": frames.len(), "frame_folder":
+            std::path::Path::new(&dir).file_name().unwrap().to_string_lossy(), "base_captions": base_caps, "rows": rows})
+        );
     }
 }

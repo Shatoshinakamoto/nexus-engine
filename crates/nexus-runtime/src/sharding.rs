@@ -97,7 +97,10 @@ pub fn plan_row_shards(
             let block_size = if encoding == RowEncoding::Q8 { 34 } else { 18 };
             (0, mul(cols / 32, block_size)?, 0)
         }
-        RowEncoding::Blocks { block_elems, block_bytes } => {
+        RowEncoding::Blocks {
+            block_elems,
+            block_bytes,
+        } => {
             // SECURITY: a zero block size would divide by zero; columns must tile whole blocks (CWE-369, CWE-20).
             if block_elems == 0 || block_bytes == 0 || cols % block_elems != 0 {
                 return Err("block columns must be a nonzero multiple of the block size");

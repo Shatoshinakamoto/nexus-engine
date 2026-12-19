@@ -15,18 +15,25 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use nexus_ollama::{build_synthetic_moe_safetensors, compile_safetensors, CompileOptions, QuantPolicy};
+use nexus_ollama::{
+    build_synthetic_moe_safetensors, compile_safetensors, CompileOptions, QuantPolicy,
+};
 use nexus_runtime::RuntimeAppState;
 
 /// Builds `models/<name>.nexus` copies of the synthetic MoE fixture and returns the models folder.
 fn models_dir(label: &str, names: &[&str]) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("arbiter_{label}_{}", std::process::id()));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("arbiter_{label}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let (src, models) = (dir.join("src"), dir.join("models"));
     std::fs::create_dir_all(&src).unwrap();
     std::fs::create_dir_all(&models).unwrap();
     build_synthetic_moe_safetensors(&src).unwrap();
-    let opts = CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false };
+    let opts = CompileOptions {
+        policy: QuantPolicy::Q8_0,
+        group_size: 32,
+        verify_digest: false,
+    };
     for n in names {
         compile_safetensors(&src, &models.join(format!("{n}.nexus")), &opts).unwrap();
     }
@@ -47,7 +54,12 @@ async fn engine_owners(state: &RuntimeAppState) -> Vec<String> {
 }
 
 async fn set_ceiling(state: &RuntimeAppState, bytes: u64) {
-    state.memory_arbiter.write().await.set_budget("cpu", bytes).unwrap();
+    state
+        .memory_arbiter
+        .write()
+        .await
+        .set_budget("cpu", bytes)
+        .unwrap();
 }
 
 /// True when the pre-load check (sized by the model FILE) can never admit a load that the engine's own RAM
@@ -56,7 +68,9 @@ async fn set_ceiling(state: &RuntimeAppState, bytes: u64) {
 /// size a ceiling from `fp` assume file <= estimate (true on the Linux cloud host); on a host where it is not
 /// they cannot construct their scenario, so they say so and stop instead of failing on host sizing.
 fn sizing_not_comparable(models: &std::path::Path, name: &str, fp: u64) -> bool {
-    let file = std::fs::metadata(models.join(format!("{name}.nexus"))).map(|m| m.len()).unwrap_or(0);
+    let file = std::fs::metadata(models.join(format!("{name}.nexus")))
+        .map(|m| m.len())
+        .unwrap_or(0);
     if file > fp {
         eprintln!("SKIPPED: model file {file} B > engine RAM estimate {fp} B on this host; the ceiling cannot be sized from the estimate");
         return true;
@@ -69,7 +83,11 @@ async fn footprint(state: &RuntimeAppState, name: &str) -> u64 {
     set_ceiling(state, 1 << 40).await;
     state.get_or_load_engine(name).await.unwrap();
     let arb = state.memory_arbiter.read().await;
-    arb.reservations_on("cpu").iter().find(|r| r.owner.contains(name)).unwrap().bytes
+    arb.reservations_on("cpu")
+        .iter()
+        .find(|r| r.owner.contains(name))
+        .unwrap()
+        .bytes
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -79,7 +97,10 @@ async fn without_a_ceiling_loads_are_unchanged_and_unrecorded() {
     state.get_or_load_engine("a").await.unwrap();
     state.get_or_load_engine("b").await.unwrap();
     assert_eq!(state.loaded_count().await, 2);
-    assert!(engine_owners(&state).await.is_empty(), "no ceiling: bookkeeping stays empty");
+    assert!(
+        engine_owners(&state).await.is_empty(),
+        "no ceiling: bookkeeping stays empty"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -92,7 +113,10 @@ async fn a_load_that_cannot_fit_is_refused_before_it_is_cached() {
         Err(e) => e.to_string(),
     };
     assert!(err.contains("memory arbiter refused the load"), "{err}");
-    assert!(err.contains("device 'cpu'"), "the why carries the arithmetic: {err}");
+    assert!(
+        err.contains("device 'cpu'"),
+        "the why carries the arithmetic: {err}"
+    );
     assert_eq!(state.loaded_count().await, 0);
     assert!(engine_owners(&state).await.is_empty());
 }
@@ -119,10 +143,17 @@ async fn over_the_ceiling_unloads_the_least_recently_used_idle_engine() {
     state.get_or_load_engine("a").await.unwrap();
     assert_eq!(state.load_flight_stats().0, loads, "a stayed loaded");
     state.get_or_load_engine("b").await.unwrap();
-    assert_eq!(state.load_flight_stats().0, loads + 1, "b was unloaded and reloads");
+    assert_eq!(
+        state.load_flight_stats().0,
+        loads + 1,
+        "b was unloaded and reloads"
+    );
     assert_eq!(engine_owners(&state).await, vec!["a", "b"]);
     let arb = state.memory_arbiter.read().await;
-    assert!(arb.reserved_bytes("cpu") <= 2 * fp + fp / 2, "never past the ceiling");
+    assert!(
+        arb.reserved_bytes("cpu") <= 2 * fp + fp / 2,
+        "never past the ceiling"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -157,7 +188,13 @@ async fn an_engine_in_use_is_never_a_victim_and_unload_releases() {
         .memory_arbiter
         .write()
         .await
-        .reserve("component:tts", "cpu", fp, true, nexus_runtime::memory_arbiter::ArbiterPolicy::Lru)
+        .reserve(
+            "component:tts",
+            "cpu",
+            fp,
+            true,
+            nexus_runtime::memory_arbiter::ArbiterPolicy::Lru,
+        )
         .unwrap();
     // `b` is idle, so it is evicted for `a`; the pinned component stays. (The pre-load check sizes the load by
     // its file, which for this fixture is a little larger than the engine's RAM estimate, hence the margin.)
@@ -167,7 +204,10 @@ async fn an_engine_in_use_is_never_a_victim_and_unload_releases() {
     // so the load is refused and the why names the pinned bytes.
     set_ceiling(&state, fp + fp * 3 / 4).await;
     let err = match state.get_or_load_engine("b").await {
-        Ok(_) => panic!("pinned bytes cannot be evicted: {}", state.memory_arbiter.read().await.state_json()),
+        Ok(_) => panic!(
+            "pinned bytes cannot be evicted: {}",
+            state.memory_arbiter.read().await.state_json()
+        ),
         Err(e) => e.to_string(),
     };
     assert!(err.contains("pinned bytes cannot be evicted"), "{err}");

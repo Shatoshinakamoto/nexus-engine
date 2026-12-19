@@ -98,7 +98,14 @@ impl DifferentialGitDiffReSweeper {
             }
         }
         // FM-V 2026-12-08 (CAP-908): re-sweep plan size on the telemetry stream (counts only, no file names).
-        crate::telemetry_bus::publish("sweep.resweep", "plan", crate::telemetry_bus::TelemetryKind::Progress, set.len() as f64, Some(modified_files.len() as f64), true);
+        crate::telemetry_bus::publish(
+            "sweep.resweep",
+            "plan",
+            crate::telemetry_bus::TelemetryKind::Progress,
+            set.len() as f64,
+            Some(modified_files.len() as f64),
+            true,
+        );
         set.into_iter().collect()
     }
 }
@@ -130,7 +137,14 @@ pub fn coalesce_batch_prompts_across_slices(
         }
     }
     // FM-V 2026-12-08 (CAP-906): shared cell loads vs queued prompts on the telemetry stream (counts only).
-    crate::telemetry_bus::publish("sweep.coalesce", "batch", crate::telemetry_bus::TelemetryKind::Progress, cell_to_prompts.len() as f64, Some(prompt_required_cells.len() as f64), true);
+    crate::telemetry_bus::publish(
+        "sweep.coalesce",
+        "batch",
+        crate::telemetry_bus::TelemetryKind::Progress,
+        cell_to_prompts.len() as f64,
+        Some(prompt_required_cells.len() as f64),
+        true,
+    );
     cell_to_prompts
 }
 
@@ -1013,11 +1027,25 @@ pub fn verify_speculative_self_draft(
             // Accept the verifier's correction token and stop the draft streak
             accepted.push(verifier_top_tokens[i]);
             // CAP-1599 telemetry: accepted draft streak vs drafted length (epistemic agreement).
-            crate::telemetry_bus::publish("self_draft.verify", "draft", crate::telemetry_bus::TelemetryKind::Epistemic, i as f64, Some(n as f64), true);
+            crate::telemetry_bus::publish(
+                "self_draft.verify",
+                "draft",
+                crate::telemetry_bus::TelemetryKind::Epistemic,
+                i as f64,
+                Some(n as f64),
+                true,
+            );
             return (accepted, i);
         }
     }
-    crate::telemetry_bus::publish("self_draft.verify", "draft", crate::telemetry_bus::TelemetryKind::Epistemic, n as f64, Some(n as f64), true);
+    crate::telemetry_bus::publish(
+        "self_draft.verify",
+        "draft",
+        crate::telemetry_bus::TelemetryKind::Epistemic,
+        n as f64,
+        Some(n as f64),
+        true,
+    );
     (accepted, n)
 }
 

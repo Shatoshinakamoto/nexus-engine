@@ -289,7 +289,9 @@ pub fn extract_tool_calls(
     // 1b. NRT-6: the families' own call syntax when no `<tool_call>` tag was used (Mistral `[TOOL_CALLS]`, Llama
     //     3.1 `<function=name>`, Harmony `to=functions.name`, Llama 3 `<|python_tag|>` prefix).
     if calls.is_empty() {
-        if let Some((native_residual, native_calls)) = extract_native_family_calls(raw_text, tools, choice) {
+        if let Some((native_residual, native_calls)) =
+            extract_native_family_calls(raw_text, tools, choice)
+        {
             residual = native_residual;
             calls = native_calls;
         }
@@ -377,7 +379,10 @@ fn extract_native_family_calls(
                     serde_json::Value::Array(a) => a.iter().collect(),
                     other => vec![other],
                 };
-                for item in items.into_iter().take(MAX_TOOL_CALLS_PER_TURN - calls.len()) {
+                for item in items
+                    .into_iter()
+                    .take(MAX_TOOL_CALLS_PER_TURN - calls.len())
+                {
                     calls.push(parse_tool_value(item, tools, choice, calls.len())?);
                 }
                 rest = body[used..].trim_start();
@@ -442,7 +447,10 @@ fn extract_native_family_calls(
         while rest.starts_with('{') && calls.len() < MAX_TOOL_CALLS_PER_TURN {
             let (val, used) = json_prefix(rest)?;
             calls.push(parse_tool_value(&val, tools, choice, calls.len())?);
-            rest = rest[used..].trim_start().trim_start_matches(';').trim_start();
+            rest = rest[used..]
+                .trim_start()
+                .trim_start_matches(';')
+                .trim_start();
         }
         return (!calls.is_empty()).then_some((residual, calls));
     }
@@ -474,7 +482,9 @@ fn json_prefix(s: &str) -> Option<(serde_json::Value, usize)> {
 /// CWE-400).
 pub fn render_history_tool_calls(calls: &[serde_json::Value]) -> Result<String, String> {
     if calls.len() > MAX_TOOL_CALLS_PER_TURN {
-        return Err(format!("at most {MAX_TOOL_CALLS_PER_TURN} tool_calls are accepted per assistant message"));
+        return Err(format!(
+            "at most {MAX_TOOL_CALLS_PER_TURN} tool_calls are accepted per assistant message"
+        ));
     }
     let mut parts = Vec::with_capacity(calls.len());
     for call in calls {
@@ -486,7 +496,9 @@ pub fn render_history_tool_calls(calls: &[serde_json::Value]) -> Result<String, 
         // SECURITY: same allow-list as tool definitions (CWE-20).
         if name.is_empty()
             || name.len() > 128
-            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
         {
             return Err("an assistant tool_call has an invalid function.name".into());
         }
@@ -496,7 +508,8 @@ pub fn render_history_tool_calls(calls: &[serde_json::Value]) -> Result<String, 
                 if s.len() > MAX_HISTORY_ARGUMENT_BYTES {
                     return Err("an assistant tool_call's arguments exceed the size cap".into());
                 }
-                serde_json::from_str(s).map_err(|_| "an assistant tool_call's arguments are not JSON".to_string())?
+                serde_json::from_str(s)
+                    .map_err(|_| "an assistant tool_call's arguments are not JSON".to_string())?
             }
             Some(v) => v.clone(),
         };
@@ -529,10 +542,15 @@ pub fn split_rendered_history_calls(content: &str) -> (&str, Vec<(String, String
         let Some(end) = body.find("\n</tool_call>") else {
             return (content, Vec::new());
         };
-        let Ok(serde_json::Value::Object(obj)) = serde_json::from_str::<serde_json::Value>(&body[..end]) else {
+        let Ok(serde_json::Value::Object(obj)) =
+            serde_json::from_str::<serde_json::Value>(&body[..end])
+        else {
             return (content, Vec::new());
         };
-        let (Some(name), Some(args)) = (obj.get("name").and_then(|n| n.as_str()), obj.get("arguments")) else {
+        let (Some(name), Some(args)) = (
+            obj.get("name").and_then(|n| n.as_str()),
+            obj.get("arguments"),
+        ) else {
             return (content, Vec::new());
         };
         calls.push((name.to_string(), python_style_json(args)));
@@ -547,7 +565,9 @@ pub fn split_rendered_history_calls(content: &str) -> (&str, Vec<(String, String
 /// NRT-6: the request's tool definitions as the JSON array a native tool block carries (Python `json.dumps`
 /// spacing, conventional key order, like the templates' `tools | tojson`).
 pub fn tools_definition_json(tools: &[ToolDefinition]) -> String {
-    serde_json::to_value(tools).map(|v| python_style_json(&v)).unwrap_or_else(|_| "[]".into())
+    serde_json::to_value(tools)
+        .map(|v| python_style_json(&v))
+        .unwrap_or_else(|_| "[]".into())
 }
 
 fn strip_json_fence(s: &str) -> &str {
@@ -927,7 +947,10 @@ mod tests {
             let (content, calls) = extract_tool_calls(text, &tools, &auto);
             assert_eq!(calls.len(), 1, "{label}");
             assert_eq!(calls[0].function.name, "get_weather", "{label}");
-            assert_eq!(calls[0].function.arguments, "{\"city\":\"Paris\"}", "{label}");
+            assert_eq!(
+                calls[0].function.arguments, "{\"city\":\"Paris\"}",
+                "{label}"
+            );
             assert_eq!(content.as_deref(), residual, "{label}");
         }
         // Two Mistral v11 calls in a row.
@@ -954,10 +977,18 @@ mod tests {
         ] {
             let (content, calls) = extract_tool_calls(text, &tools, &auto);
             assert!(calls.is_empty(), "{text}");
-            assert_eq!(content.as_deref(), Some(text), "refused output stays as text");
+            assert_eq!(
+                content.as_deref(),
+                Some(text),
+                "refused output stays as text"
+            );
         }
         let named = NormalizedToolChoice::Named("other".into());
-        let (_, calls) = extract_tool_calls("[TOOL_CALLS]get_weather[ARGS]{\"city\": \"Paris\"}", &tools, &named);
+        let (_, calls) = extract_tool_calls(
+            "[TOOL_CALLS]get_weather[ARGS]{\"city\": \"Paris\"}",
+            &tools,
+            &named,
+        );
         assert!(calls.is_empty());
         // More markers than the per-turn cap stop at the cap.
         let many = "[TOOL_CALLS]get_weather[ARGS]{\"city\": \"x\"}".repeat(40);
@@ -979,7 +1010,8 @@ mod tests {
             text,
             "<tool_call>\n{\"name\": \"get_weather\", \"arguments\": {\"city\": \"Paris\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"get_weather\", \"arguments\": {\"city\": \"Rome\"}}\n</tool_call>"
         );
-        let (content, back) = extract_tool_calls(&text, &sample_tools(), &NormalizedToolChoice::Auto);
+        let (content, back) =
+            extract_tool_calls(&text, &sample_tools(), &NormalizedToolChoice::Auto);
         assert!(content.is_none());
         assert_eq!(back.len(), 2);
         for bad in [
@@ -994,15 +1026,30 @@ mod tests {
         // The Mistral renderer reads the same text back into (name, arguments) pairs.
         let (lead, pairs) = split_rendered_history_calls(&text);
         assert_eq!(lead, "");
-        assert_eq!(pairs, vec![
-            ("get_weather".to_string(), "{\"city\": \"Paris\"}".to_string()),
-            ("get_weather".to_string(), "{\"city\": \"Rome\"}".to_string()),
-        ]);
+        assert_eq!(
+            pairs,
+            vec![
+                (
+                    "get_weather".to_string(),
+                    "{\"city\": \"Paris\"}".to_string()
+                ),
+                (
+                    "get_weather".to_string(),
+                    "{\"city\": \"Rome\"}".to_string()
+                ),
+            ]
+        );
         let with_text = format!("Checking.\n{text}");
         assert_eq!(split_rendered_history_calls(&with_text).0, "Checking.");
         // Anything after the calls, or a broken block, keeps the whole text as text.
-        assert!(split_rendered_history_calls(&format!("{text}\nmore")).1.is_empty());
-        assert!(split_rendered_history_calls("<tool_call>\n{\"name\": \"x\"").1.is_empty());
+        assert!(split_rendered_history_calls(&format!("{text}\nmore"))
+            .1
+            .is_empty());
+        assert!(
+            split_rendered_history_calls("<tool_call>\n{\"name\": \"x\"")
+                .1
+                .is_empty()
+        );
         let too_many = vec![calls[0].clone(); MAX_TOOL_CALLS_PER_TURN + 1];
         assert!(render_history_tool_calls(&too_many).is_err());
     }

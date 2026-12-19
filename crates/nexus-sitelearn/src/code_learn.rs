@@ -364,7 +364,6 @@ pub fn scan_symbols(files: &[(String, Vec<u8>)]) -> Vec<SymbolSummary> {
     out
 }
 
-
 /// Indexes a local directory into a `nexus-codeingest` SQLite+FTS5 store for licence-filtered snippet search.
 pub fn ingest_dir_to_code_store(
     store_path: &Path,
@@ -375,7 +374,13 @@ pub fn ingest_dir_to_code_store(
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let mut store = nexus_codeingest::store::Store::open(store_path)?;
-    nexus_codeingest::ingest::ingest_dir(dir, source, "", &mut store, &nexus_codeingest::ingest::Limits::default())
+    nexus_codeingest::ingest::ingest_dir(
+        dir,
+        source,
+        "",
+        &mut store,
+        &nexus_codeingest::ingest::Limits::default(),
+    )
 }
 
 /// Searches a `nexus-codeingest` store for snippets matching `query`, optionally filtered by language
@@ -1417,11 +1422,21 @@ mod tests {
     fn detects_dual_license_names_and_agpl() {
         use std::path::Path;
         let mit = "Permission is hereby granted, free of charge, to any person obtaining a copy of this software";
-        assert_eq!(detect_license(Path::new("LICENSE-MIT"), mit).unwrap().spdx, "MIT");
-        let agpl = "GNU AFFERO GENERAL PUBLIC LICENSE Version 3. See the GNU General Public License too.";
-        assert_eq!(detect_license(Path::new("LICENSE"), agpl).unwrap().spdx, "AGPL-3.0-only");
+        assert_eq!(
+            detect_license(Path::new("LICENSE-MIT"), mit).unwrap().spdx,
+            "MIT"
+        );
+        let agpl =
+            "GNU AFFERO GENERAL PUBLIC LICENSE Version 3. See the GNU General Public License too.";
+        assert_eq!(
+            detect_license(Path::new("LICENSE"), agpl).unwrap().spdx,
+            "AGPL-3.0-only"
+        );
         let bsd = "Redistribution and use in source and binary forms ... Neither the name of the copyright holder";
-        assert_eq!(detect_license(Path::new("COPYING"), bsd).unwrap().spdx, "BSD-3-Clause");
+        assert_eq!(
+            detect_license(Path::new("COPYING"), bsd).unwrap().spdx,
+            "BSD-3-Clause"
+        );
         assert!(detect_license(Path::new("licensed.rs"), mit).is_none());
     }
 
@@ -1469,28 +1484,45 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
         let gpl_repo = dir.join("gpl-repo");
         std::fs::create_dir_all(mit_repo.join("src")).unwrap();
         std::fs::create_dir_all(gpl_repo.join("src")).unwrap();
-        std::fs::write(mit_repo.join("LICENSE"), "Permission is hereby granted, free of charge, to any person obtaining a copy
+        std::fs::write(
+            mit_repo.join("LICENSE"),
+            "Permission is hereby granted, free of charge, to any person obtaining a copy
 The MIT License
-").unwrap();
-        std::fs::write(mit_repo.join("src/lib.rs"), "pub fn parse_magic(x: &str) -> bool {
+",
+        )
+        .unwrap();
+        std::fs::write(
+            mit_repo.join("src/lib.rs"),
+            "pub fn parse_magic(x: &str) -> bool {
     let trimmed = x.trim();
     !trimmed.is_empty()
 }
-").unwrap();
-        std::fs::write(gpl_repo.join("LICENSE"), "GNU GENERAL PUBLIC LICENSE
+",
+        )
+        .unwrap();
+        std::fs::write(
+            gpl_repo.join("LICENSE"),
+            "GNU GENERAL PUBLIC LICENSE
 Version 3, 29 June 2007
-").unwrap();
-        std::fs::write(gpl_repo.join("src/lib.rs"), "pub fn parse_magic(x: &str) -> bool {
+",
+        )
+        .unwrap();
+        std::fs::write(
+            gpl_repo.join("src/lib.rs"),
+            "pub fn parse_magic(x: &str) -> bool {
     let trimmed = x.trim();
     trimmed.len() > 2
 }
-").unwrap();
+",
+        )
+        .unwrap();
 
         let db = dir.join("codeingest.db");
         ingest_dir_to_code_store(&db, &mit_repo, "local/mit").unwrap();
         ingest_dir_to_code_store(&db, &gpl_repo, "local/gpl").unwrap();
 
-        let mit_hits = search_reusable_snippets(&db, "parse_magic", None, Some("Apache-2.0"), 10).unwrap();
+        let mit_hits =
+            search_reusable_snippets(&db, "parse_magic", None, Some("Apache-2.0"), 10).unwrap();
         assert_eq!(mit_hits.len(), 1);
         assert_eq!(mit_hits[0].license, "MIT");
         assert!(mit_hits[0].name.contains("parse_magic"));
@@ -1519,12 +1551,28 @@ Version 3, 29 June 2007
         };
         assert!(really_ran(&o2, Duration::from_millis(1500)));
         // Late non-zero exit with an error message is a failure, not a run.
-        let crashed = RunOutcome { success: false, status_code: 1, stderr: b"panic".to_vec(), ..o2.clone() };
+        let crashed = RunOutcome {
+            success: false,
+            status_code: 1,
+            stderr: b"panic".to_vec(),
+            ..o2.clone()
+        };
         assert!(!really_ran(&crashed, Duration::from_millis(1500)));
-        let segv = RunOutcome { success: false, status_code: -1, signaled: true, ..o2.clone() };
+        let segv = RunOutcome {
+            success: false,
+            status_code: -1,
+            signaled: true,
+            ..o2.clone()
+        };
         assert!(!really_ran(&segv, Duration::from_millis(1500)));
         // Still alive at the deadline (killed by us) counts as running.
-        let live = RunOutcome { success: false, status_code: -1, stdout: vec![], timed_out: true, ..o2.clone() };
+        let live = RunOutcome {
+            success: false,
+            status_code: -1,
+            stdout: vec![],
+            timed_out: true,
+            ..o2.clone()
+        };
         assert!(really_ran(&live, Duration::from_millis(1500)));
     }
 

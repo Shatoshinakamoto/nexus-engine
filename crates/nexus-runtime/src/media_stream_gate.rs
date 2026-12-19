@@ -182,7 +182,9 @@ mod tests {
     fn rewind_keeps_released_prefix_and_rechecks() {
         let mut g = sg(true);
         let long = "a".repeat(CHECK_EVERY + HOLD_BACK + 10);
-        let Step::Release(out) = g.push(&long) else { panic!("blocked") };
+        let Step::Release(out) = g.push(&long) else {
+            panic!("blocked")
+        };
         assert!(!out.is_empty());
         let (bytes, chars) = g.rewind(5);
         assert_eq!((bytes, chars), (5, 5));

@@ -21,10 +21,13 @@ use clap::{Parser, Subcommand};
 use nexus_mesh::identity::{MeshIdentity, NodeCert, Role};
 use nexus_mesh::node::MeshNode;
 use nexus_mesh::store::Tombstone;
-use nexus_mesh::{bundle, brain, preview, skill, MeshError};
+use nexus_mesh::{brain, bundle, preview, skill, MeshError};
 
 #[derive(Parser)]
-#[command(name = "nexus-mesh", about = "NEXUS private knowledge mesh (fourth mode, Domain VI)")]
+#[command(
+    name = "nexus-mesh",
+    about = "NEXUS private knowledge mesh (fourth mode, Domain VI)"
+)]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -188,21 +191,47 @@ fn run(cli: Cli) -> Result<serde_json::Value, MeshError> {
             let k = nexus_mesh::transport::NoiseKey::load_or_create(&dir.join("noise.key"))?;
             json!({"noise_pubkey": k.public_hex()})
         }
-        Cmd::Cert { ca_key, node_pubkey, label, namespaces, allow_export, guest, days, out } => {
+        Cmd::Cert {
+            ca_key,
+            node_pubkey,
+            label,
+            namespaces,
+            allow_export,
+            guest,
+            days,
+            out,
+        } => {
             if !(1..=397).contains(&days) {
                 return Err(MeshError("bad_days"));
             }
             let ca = MeshIdentity::from_pkcs8(&read_capped(&ca_key, 4096)?)?;
             let pk: [u8; 32] = nexus_mesh::parse_hex(&node_pubkey)?;
             let now = nexus_mesh::now_ms();
-            let ns: Vec<String> = namespaces.split(',').filter(|s| !s.is_empty()).map(String::from).collect();
+            let ns: Vec<String> = namespaces
+                .split(',')
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect();
             let role = if guest { Role::Guest } else { Role::Member };
-            let c = NodeCert::issue(&ca, &pk, &label, ns, allow_export, role, now, now + days * 86_400_000)?;
-            nexus_mesh::write_atomic(&out, &serde_json::to_vec_pretty(&c).map_err(|_| MeshError("encode"))?)?;
+            let c = NodeCert::issue(
+                &ca,
+                &pk,
+                &label,
+                ns,
+                allow_export,
+                role,
+                now,
+                now + days * 86_400_000,
+            )?;
+            nexus_mesh::write_atomic(
+                &out,
+                &serde_json::to_vec_pretty(&c).map_err(|_| MeshError("encode"))?,
+            )?;
             json!({"written": true, "expires_at_ms": c.expires_at_ms})
         }
         Cmd::Check { dir } => {
-            let cfg = nexus_mesh::config::MeshConfig::load(&dir.join(nexus_mesh::node::CONFIG_FILE))?;
+            let cfg =
+                nexus_mesh::config::MeshConfig::load(&dir.join(nexus_mesh::node::CONFIG_FILE))?;
             json!({"valid": true, "enabled": cfg.enabled, "digest": cfg.digest_hex(),
                    "namespaces": cfg.namespaces.keys().collect::<Vec<_>>(), "peers": cfg.peers.len()})
         }
@@ -220,17 +249,32 @@ fn run(cli: Cli) -> Result<serde_json::Value, MeshError> {
             let verified = n.store.verify_audit_chain()?;
             json!({"chain_ok": true, "records": verified, "tail": n.store.audit_tail(limit)?})
         }
-        Cmd::Revoke { dir, peer, ca_key, reason } => {
+        Cmd::Revoke {
+            dir,
+            peer,
+            ca_key,
+            reason,
+        } => {
             let mut n = MeshNode::open(&dir)?;
             let pk: [u8; 32] = nexus_mesh::parse_hex(&peer)?;
             let t = match ca_key {
-                Some(k) => Tombstone::issue(&MeshIdentity::from_pkcs8(&read_capped(&k, 4096)?)?, &pk, &reason, nexus_mesh::now_ms()),
+                Some(k) => Tombstone::issue(
+                    &MeshIdentity::from_pkcs8(&read_capped(&k, 4096)?)?,
+                    &pk,
+                    &reason,
+                    nexus_mesh::now_ms(),
+                ),
                 None => Tombstone::issue(n.store.identity(), &pk, &reason, nexus_mesh::now_ms()),
             };
             let items = n.store.apply_tombstone(&t)?;
             json!({"items_tombstoned": items})
         }
-        Cmd::ExportBundle { dir, namespace, since, out } => {
+        Cmd::ExportBundle {
+            dir,
+            namespace,
+            since,
+            out,
+        } => {
             let mut n = MeshNode::open(&dir)?;
             let b = bundle::export(&mut n.store, &namespace, since.as_deref(), None)?;
             nexus_mesh::write_atomic(&out, &b)?;
@@ -250,18 +294,32 @@ fn run(cli: Cli) -> Result<serde_json::Value, MeshError> {
             json!({"bundle": b.id, "header": b.header, "tombstones": b.tombstones.len()})
         }
         Cmd::InspectSkill { input } => {
-            let c = skill::Capsule::parse(&read_capped(&input, nexus_mesh::config::MAX_CAPSULE_BYTES + 64)?)?;
+            let c = skill::Capsule::parse(&read_capped(
+                &input,
+                nexus_mesh::config::MAX_CAPSULE_BYTES + 64,
+            )?)?;
             json!({"capsule_id": c.capsule_id, "manifest": c.manifest, "claims": c.claims.len(),
                    "rows": c.rows.len(), "heldout": c.heldout.len()})
         }
         Cmd::PreviewSkill { input } => {
-            let p = preview::build(&read_capped(&input, nexus_mesh::config::MAX_CAPSULE_BYTES + 64)?)?;
+            let p = preview::build(&read_capped(
+                &input,
+                nexus_mesh::config::MAX_CAPSULE_BYTES + 64,
+            )?)?;
             // The diff-style text goes to stderr so stdout stays one JSON document.
             eprint!("{}", preview::render(&p));
             json!({"capsule_id": p.capsule_id, "digest": p.digest, "lines": p.lines.len()})
         }
-        Cmd::ApproveSkill { input, key, confirm, out } => {
-            let p = preview::build(&read_capped(&input, nexus_mesh::config::MAX_CAPSULE_BYTES + 64)?)?;
+        Cmd::ApproveSkill {
+            input,
+            key,
+            confirm,
+            out,
+        } => {
+            let p = preview::build(&read_capped(
+                &input,
+                nexus_mesh::config::MAX_CAPSULE_BYTES + 64,
+            )?)?;
             // SECURITY: the preview is always shown before anything is signed (CAP-215, default deny).
             eprint!("{}", preview::render(&p));
             let typed = match confirm {
@@ -269,7 +327,9 @@ fn run(cli: Cli) -> Result<serde_json::Value, MeshError> {
                 None => {
                     eprint!("Type the first 12 characters of the preview digest to approve: ");
                     let mut line = String::new();
-                    std::io::stdin().read_line(&mut line).map_err(|_| MeshError("io"))?;
+                    std::io::stdin()
+                        .read_line(&mut line)
+                        .map_err(|_| MeshError("io"))?;
                     line
                 }
             };
@@ -278,13 +338,28 @@ fn run(cli: Cli) -> Result<serde_json::Value, MeshError> {
             }
             let id = MeshIdentity::from_pkcs8(&read_capped(&key, 4096)?)?;
             let a = preview::approve(&id, &p);
-            nexus_mesh::write_atomic(&out, &serde_json::to_vec_pretty(&a).map_err(|_| MeshError("encode"))?)?;
+            nexus_mesh::write_atomic(
+                &out,
+                &serde_json::to_vec_pretty(&a).map_err(|_| MeshError("encode"))?,
+            )?;
             json!({"approved": true, "capsule_id": p.capsule_id, "digest": p.digest, "approver": a.approver})
         }
         Cmd::BrainExport { dir, out } => {
             let n = MeshNode::open(&dir)?;
-            let mk = n.store.keys().master_key().map(|k| k.to_vec()).unwrap_or_default();
-            let b = brain::export(&n.store, &mk, n.store.identity().pkcs8(), &n.config_text()?, &pass()?, brain::ITERATIONS)?;
+            let mk = n
+                .store
+                .keys()
+                .master_key()
+                .map(|k| k.to_vec())
+                .unwrap_or_default();
+            let b = brain::export(
+                &n.store,
+                &mk,
+                n.store.identity().pkcs8(),
+                &n.config_text()?,
+                &pass()?,
+                brain::ITERATIONS,
+            )?;
             nexus_mesh::write_atomic(&out, &b)?;
             json!({"written": true, "bytes": b.len()})
         }

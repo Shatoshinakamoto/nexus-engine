@@ -113,7 +113,13 @@ pub fn gdn_step(
     if !s.is_valid() {
         return Err("invalid Gated DeltaNet geometry".into());
     }
-    let (nk, nv, dk, dv, kw) = (s.k_heads, s.v_heads, s.head_k_dim, s.head_v_dim, s.conv_kernel);
+    let (nk, nv, dk, dv, kw) = (
+        s.k_heads,
+        s.v_heads,
+        s.head_k_dim,
+        s.head_v_dim,
+        s.conv_kernel,
+    );
     let conv_dim = s.conv_dim();
     let value_dim = s.value_dim();
     if qkv.len() != conv_dim
@@ -151,7 +157,9 @@ pub fn gdn_step(
     for h in 0..nk {
         l2norm(&mut q_all[h * dk..(h + 1) * dk]);
         l2norm(&mut k_all[h * dk..(h + 1) * dk]);
-        q_all[h * dk..(h + 1) * dk].iter_mut().for_each(|x| *x *= scale);
+        q_all[h * dk..(h + 1) * dk]
+            .iter_mut()
+            .for_each(|x| *x *= scale);
     }
     // 3. Delta rule per value head.
     let ratio = nv / nk;
@@ -207,13 +215,22 @@ mod tests {
     use super::*;
 
     fn spec(nk: usize, nv: usize, tiled: bool) -> GatedDeltaSpec {
-        GatedDeltaSpec { k_heads: nk, v_heads: nv, head_k_dim: 4, head_v_dim: 3, conv_kernel: 4, v_tiled: tiled }
+        GatedDeltaSpec {
+            k_heads: nk,
+            v_heads: nv,
+            head_k_dim: 4,
+            head_v_dim: 3,
+            conv_kernel: 4,
+            v_tiled: tiled,
+        }
     }
 
     fn weights(s: GatedDeltaSpec) -> GdnWeights {
         let cd = s.conv_dim();
         GdnWeights {
-            conv_weight: (0..cd * s.conv_kernel).map(|i| ((i % 7) as f32 - 3.0) * 0.1).collect(),
+            conv_weight: (0..cd * s.conv_kernel)
+                .map(|i| ((i % 7) as f32 - 3.0) * 0.1)
+                .collect(),
             a: (0..s.v_heads).map(|j| -0.5 - 0.1 * j as f32).collect(),
             dt_bias: (0..s.v_heads).map(|j| 0.2 * j as f32).collect(),
             norm_weight: vec![1.0, 0.5, 2.0],
@@ -223,9 +240,21 @@ mod tests {
 
     /// Straightforward reference with full matrices and explicit conv windows (the same formulas, no shared code).
     #[allow(clippy::needless_range_loop)]
-    fn reference(w: &GdnWeights, xs: &[Vec<f32>], zs: &[Vec<f32>], bs: &[Vec<f32>], as_: &[Vec<f32>]) -> Vec<Vec<f32>> {
+    fn reference(
+        w: &GdnWeights,
+        xs: &[Vec<f32>],
+        zs: &[Vec<f32>],
+        bs: &[Vec<f32>],
+        as_: &[Vec<f32>],
+    ) -> Vec<Vec<f32>> {
         let s = &w.spec;
-        let (nk, nv, dk, dv, kw) = (s.k_heads, s.v_heads, s.head_k_dim, s.head_v_dim, s.conv_kernel);
+        let (nk, nv, dk, dv, kw) = (
+            s.k_heads,
+            s.v_heads,
+            s.head_k_dim,
+            s.head_v_dim,
+            s.conv_kernel,
+        );
         let cd = s.conv_dim();
         let mut st = vec![vec![vec![0.0f64; dv]; dk]; nv];
         let mut outs = Vec::new();
@@ -248,7 +277,10 @@ mod tests {
             let mut out = vec![0.0f64; nv * dv];
             for j in 0..nv {
                 let kh = if s.v_tiled { j % nk } else { j / (nv / nk) };
-                let q: Vec<f64> = norm(&y[kh * dk..(kh + 1) * dk]).iter().map(|x| x / (dk as f64).sqrt()).collect();
+                let q: Vec<f64> = norm(&y[kh * dk..(kh + 1) * dk])
+                    .iter()
+                    .map(|x| x / (dk as f64).sqrt())
+                    .collect();
                 let k = norm(&y[nk * dk + kh * dk..nk * dk + (kh + 1) * dk]);
                 let v = &y[2 * nk * dk + j * dv..2 * nk * dk + (j + 1) * dv];
                 let beta = 1.0 / (1.0 + (-(bs[t][j] as f64)).exp());
@@ -266,12 +298,14 @@ mod tests {
                         st[j][i][d] += k[i] * delta;
                     }
                 }
-                let o: Vec<f64> = (0..dv).map(|d| (0..dk).map(|i| st[j][i][d] * q[i]).sum()).collect();
+                let o: Vec<f64> = (0..dv)
+                    .map(|d| (0..dk).map(|i| st[j][i][d] * q[i]).sum())
+                    .collect();
                 let ms = o.iter().map(|x| x * x).sum::<f64>() / dv as f64;
                 for d in 0..dv {
                     let g = zs[t][j * dv + d] as f64;
-                    out[j * dv + d] =
-                        o[d] / (ms + 1e-6).sqrt() * w.norm_weight[d] as f64 * g / (1.0 + (-g).exp());
+                    out[j * dv + d] = o[d] / (ms + 1e-6).sqrt() * w.norm_weight[d] as f64 * g
+                        / (1.0 + (-g).exp());
                 }
             }
             outs.push(out.into_iter().map(|x| x as f32).collect());
@@ -284,7 +318,9 @@ mod tests {
         let w = weights(s.clone());
         let n = 6;
         let f = |t: usize, len: usize, m: f32| -> Vec<f32> {
-            (0..len).map(|i| (((t * 31 + i * 17) % 23) as f32 - 11.0) * m).collect()
+            (0..len)
+                .map(|i| (((t * 31 + i * 17) % 23) as f32 - 11.0) * m)
+                .collect()
         };
         let xs: Vec<_> = (0..n).map(|t| f(t, s.conv_dim(), 0.11)).collect();
         let zs: Vec<_> = (0..n).map(|t| f(t + 3, s.value_dim(), 0.07)).collect();
@@ -295,7 +331,10 @@ mod tests {
         let mut ss = vec![0.0; ssm_state_len(&s)];
         for t in 0..n {
             let mut out = vec![0.0; s.value_dim()];
-            gdn_step(&w, &xs[t], &zs[t], &bs[t], &as_[t], 1e-6, &mut cs, &mut ss, &mut out).unwrap();
+            gdn_step(
+                &w, &xs[t], &zs[t], &bs[t], &as_[t], 1e-6, &mut cs, &mut ss, &mut out,
+            )
+            .unwrap();
             for (a, b) in out.iter().zip(&want[t]) {
                 assert!((a - b).abs() < 1e-4, "token {t}: {a} vs {b}");
             }
@@ -318,11 +357,17 @@ mod tests {
         let mut out = vec![0.0; s.value_dim()];
         let short = vec![0.0; s.conv_dim() - 1];
         let z = vec![0.0; s.value_dim()];
-        assert!(gdn_step(&w, &short, &z, &[0.0; 2], &[0.0; 2], 1e-6, &mut cs, &mut ss, &mut out).is_err());
+        assert!(
+            gdn_step(&w, &short, &z, &[0.0; 2], &[0.0; 2], 1e-6, &mut cs, &mut ss, &mut out)
+                .is_err()
+        );
         let mut bad = w.clone();
         bad.spec.v_heads = 3; // not a multiple of k_heads
         let qkv = vec![0.0; s.conv_dim()];
-        assert!(gdn_step(&bad, &qkv, &z, &[0.0; 2], &[0.0; 2], 1e-6, &mut cs, &mut ss, &mut out).is_err());
+        assert!(
+            gdn_step(&bad, &qkv, &z, &[0.0; 2], &[0.0; 2], 1e-6, &mut cs, &mut ss, &mut out)
+                .is_err()
+        );
         assert!(out.iter().all(|&x| x == 0.0), "nothing written on error");
     }
 }

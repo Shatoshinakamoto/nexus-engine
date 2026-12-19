@@ -58,9 +58,16 @@ pub enum Request {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Response {
     /// Items from differing buckets plus the responder's bucket hashes.
-    Delta { items: Vec<WireItem>, buckets: Vec<String> },
+    Delta {
+        items: Vec<WireItem>,
+        buckets: Vec<String>,
+    },
     /// Result of a push.
-    Imported { accepted: u32, duplicates: u32, quarantined: u32 },
+    Imported {
+        accepted: u32,
+        duplicates: u32,
+        quarantined: u32,
+    },
     /// Consultation answer.
     Consulted { answer: ConsultAnswer },
     /// Next slice for the caller (None = nothing left).
@@ -94,7 +101,10 @@ fn ok_row(_: &GeneralizedRecord) -> bool {
 pub fn sync_round(ch: &mut Channel, store: &mut Store, ns: &str) -> Result<RoundStats> {
     let peer = hex::encode(ch.peer.pubkey);
     let mine = store.bucket_hashes(ns)?;
-    ch.send_json(&Request::Sync { ns: ns.into(), buckets: mine })?;
+    ch.send_json(&Request::Sync {
+        ns: ns.into(),
+        buckets: mine,
+    })?;
     let (items, theirs) = match ch.recv_json::<Response>(MAX_SYNC_MSG)? {
         Response::Delta { items, buckets } => (items, buckets),
         _ => return Err(MeshError("peer_refused")),
@@ -103,12 +113,19 @@ pub fn sync_round(ch: &mut Channel, store: &mut Store, ns: &str) -> Result<Round
     let rep: ImportReport = store.import_items(&peer, &batch, &items, &ok_row)?;
     let out = store.export_items(ns, Some(&theirs), None, Some(&peer))?;
     let sent = out.len() as u32;
-    ch.send_json(&Request::Push { ns: ns.into(), items: out })?;
+    ch.send_json(&Request::Push {
+        ns: ns.into(),
+        items: out,
+    })?;
     let pushed = match ch.recv_json::<Response>(MAX_SYNC_MSG)? {
         Response::Imported { accepted, .. } => accepted,
         _ => return Err(MeshError("peer_refused")),
     };
-    Ok(RoundStats { pulled: rep.accepted, pushed, sent_items: sent })
+    Ok(RoundStats {
+        pulled: rep.accepted,
+        pushed,
+        sent_items: sent,
+    })
 }
 
 /// Serves requests on an accepted channel until `Bye`, an error, or the peer hangs up.
@@ -118,7 +135,11 @@ pub fn serve(ch: &mut Channel, store: &mut Store) -> Result<u32> {
 }
 
 /// Like [`serve`], with an optional mesh sweep coordinator attached (CAP-218).
-pub fn serve_ext(ch: &mut Channel, store: &mut Store, mut coord: Option<&mut Coordinator>) -> Result<u32> {
+pub fn serve_ext(
+    ch: &mut Channel,
+    store: &mut Store,
+    mut coord: Option<&mut Coordinator>,
+) -> Result<u32> {
     let peer = hex::encode(ch.peer.pubkey);
     let batch = hex::encode(&ch.handshake_hash[..8]);
     let mut n = 0;
@@ -130,44 +151,65 @@ pub fn serve_ext(ch: &mut Channel, store: &mut Store, mut coord: Option<&mut Coo
         };
         let resp = match req {
             Request::Bye => return Ok(n),
-            Request::Sync { ns, buckets } => match store.export_items(&ns, Some(&buckets), None, Some(&peer)) {
-                Ok(items) => Response::Delta { items, buckets: store.bucket_hashes(&ns)? },
-                Err(MeshError(c)) => Response::Error { code: c.into() },
-            },
+            Request::Sync { ns, buckets } => {
+                match store.export_items(&ns, Some(&buckets), None, Some(&peer)) {
+                    Ok(items) => Response::Delta {
+                        items,
+                        buckets: store.bucket_hashes(&ns)?,
+                    },
+                    Err(MeshError(c)) => Response::Error { code: c.into() },
+                }
+            }
             Request::Push { ns, items } => {
                 // SECURITY: every pushed item must belong to the namespace the push names (no
                 // smuggling into another namespace through one request, CWE-639).
                 if items.iter().any(|i| i.namespace != ns) {
-                    Response::Error { code: "namespace_mismatch".into() }
+                    Response::Error {
+                        code: "namespace_mismatch".into(),
+                    }
                 } else {
                     match store.import_items(&peer, &batch, &items, &ok_row) {
-                        Ok(r) => Response::Imported { accepted: r.accepted, duplicates: r.duplicates, quarantined: r.quarantined },
+                        Ok(r) => Response::Imported {
+                            accepted: r.accepted,
+                            duplicates: r.duplicates,
+                            quarantined: r.quarantined,
+                        },
                         Err(MeshError(c)) => Response::Error { code: c.into() },
                     }
                 }
             }
-            Request::Consult { query } => match crate::consult::answer(store, &ch.peer.pubkey, &query) {
-                Ok(answer) => Response::Consulted { answer },
-                Err(MeshError(c)) => Response::Error { code: c.into() },
-            },
+            Request::Consult { query } => {
+                match crate::consult::answer(store, &ch.peer.pubkey, &query) {
+                    Ok(answer) => Response::Consulted { answer },
+                    Err(MeshError(c)) => Response::Error { code: c.into() },
+                }
+            }
             Request::SweepTake { sweep } => match coord.as_deref_mut() {
                 Some(c) if c.sweep == sweep => match c.take(&peer, crate::now_ms()) {
                     Ok(slice) => Response::SweepSlice { slice },
                     Err(MeshError(e)) => Response::Error { code: e.into() },
                 },
-                _ => Response::Error { code: "no_sweep".into() },
+                _ => Response::Error {
+                    code: "no_sweep".into(),
+                },
             },
             Request::SweepSubmit { result } => match coord.as_deref_mut() {
                 // SECURITY: the result must come from the channel's own verified peer.
-                Some(_) if result.node != peer => Response::Error { code: "node_mismatch".into() },
+                Some(_) if result.node != peer => Response::Error {
+                    code: "node_mismatch".into(),
+                },
                 Some(c) => match c.submit(store, &result, crate::now_ms()) {
                     Ok(stored) => Response::SweepAck { stored },
                     Err(MeshError(e)) => Response::Error { code: e.into() },
                 },
-                None => Response::Error { code: "no_sweep".into() },
+                None => Response::Error {
+                    code: "no_sweep".into(),
+                },
             },
             Request::ShareRelease { cell_id } => match store.release_share(&cell_id, &peer) {
-                Ok(b) => Response::Share { share: hex::encode(b) },
+                Ok(b) => Response::Share {
+                    share: hex::encode(b),
+                },
                 Err(MeshError(e)) => Response::Error { code: e.into() },
             },
         };

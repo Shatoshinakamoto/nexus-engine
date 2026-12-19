@@ -104,7 +104,12 @@ pub fn canonical(v: &Value) -> Result<String, EnvelopeError> {
     Ok(out)
 }
 
-fn write_canonical(v: &Value, depth: usize, items: &mut usize, out: &mut String) -> Result<(), EnvelopeError> {
+fn write_canonical(
+    v: &Value,
+    depth: usize,
+    items: &mut usize,
+    out: &mut String,
+) -> Result<(), EnvelopeError> {
     *items += 1;
     if depth > MAX_DEPTH || *items > MAX_ITEMS {
         return Err(EnvelopeError::NotCanonical);
@@ -144,7 +149,9 @@ fn write_canonical(v: &Value, depth: usize, items: &mut usize, out: &mut String)
             for (i, k) in keys.iter().enumerate() {
                 if k.is_empty()
                     || k.len() > 32
-                    || !k.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                    || !k
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
                 {
                     return Err(EnvelopeError::NotCanonical);
                 }
@@ -164,7 +171,11 @@ fn write_canonical(v: &Value, depth: usize, items: &mut usize, out: &mut String)
 }
 
 /// The exact bytes that are signed for a message.
-pub fn signed_bytes(t: MessageType, node_hex: &str, body: &Value) -> Result<Vec<u8>, EnvelopeError> {
+pub fn signed_bytes(
+    t: MessageType,
+    node_hex: &str,
+    body: &Value,
+) -> Result<Vec<u8>, EnvelopeError> {
     let mut b = Vec::new();
     b.extend_from_slice(DOMAIN.as_bytes());
     b.extend_from_slice(t.as_str().as_bytes());
@@ -203,7 +214,11 @@ pub struct Opened {
 
 /// Decode 64 hex characters (lowercase only) into 32 bytes.
 fn hex32(s: &str) -> Option<[u8; 32]> {
-    if s.len() != 64 || !s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+    if s.len() != 64
+        || !s
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return None;
     }
     let v = hex::decode(s).ok()?;
@@ -252,7 +267,11 @@ pub fn open(bytes: &[u8], expected: MessageType) -> Result<Opened, EnvelopeError
     if !identity::verify(&node, &msg, &sig) {
         return Err(EnvelopeError::BadSignature);
     }
-    Ok(Opened { msg_type: t, node, body })
+    Ok(Opened {
+        msg_type: t,
+        node,
+        body,
+    })
 }
 
 #[cfg(test)]
@@ -262,7 +281,10 @@ mod tests {
 
     #[test]
     fn canonical_form_is_sorted_and_strict() {
-        assert_eq!(canonical(&json!({"b":1,"a":[true,"x"]})).unwrap(), r#"{"a":[true,"x"],"b":1}"#);
+        assert_eq!(
+            canonical(&json!({"b":1,"a":[true,"x"]})).unwrap(),
+            r#"{"a":[true,"x"],"b":1}"#
+        );
         assert!(canonical(&json!({"a":1.5})).is_err());
         assert!(canonical(&json!({"a":null})).is_err());
         assert!(canonical(&json!({"A":1})).is_err());
@@ -284,19 +306,38 @@ mod tests {
         assert_eq!(o.node, id.public_key());
         assert_eq!(o.body, body);
         // Tampered body.
-        let s = String::from_utf8(wire.clone()).unwrap().replace("\"seq\":1", "\"seq\":2");
-        assert_eq!(open(s.as_bytes(), MessageType::Advert).unwrap_err(), EnvelopeError::BadSignature);
+        let s = String::from_utf8(wire.clone())
+            .unwrap()
+            .replace("\"seq\":1", "\"seq\":2");
+        assert_eq!(
+            open(s.as_bytes(), MessageType::Advert).unwrap_err(),
+            EnvelopeError::BadSignature
+        );
         // Re-attributed to another key.
         let other = NodeIdentity::ephemeral().unwrap();
-        let s = String::from_utf8(wire.clone()).unwrap().replace(&id.node_id(), &other.node_id());
-        assert_eq!(open(s.as_bytes(), MessageType::Advert).unwrap_err(), EnvelopeError::BadSignature);
+        let s = String::from_utf8(wire.clone())
+            .unwrap()
+            .replace(&id.node_id(), &other.node_id());
+        assert_eq!(
+            open(s.as_bytes(), MessageType::Advert).unwrap_err(),
+            EnvelopeError::BadSignature
+        );
         // Extra top-level key.
         let mut v: Value = serde_json::from_slice(&wire).unwrap();
         v["extra"] = json!(1);
-        assert_eq!(open(v.to_string().as_bytes(), MessageType::Advert).unwrap_err(), EnvelopeError::BadShape);
+        assert_eq!(
+            open(v.to_string().as_bytes(), MessageType::Advert).unwrap_err(),
+            EnvelopeError::BadShape
+        );
         // Oversize and garbage.
-        assert_eq!(open(&vec![b' '; MAX_ENVELOPE_LEN + 1], MessageType::Advert).unwrap_err(), EnvelopeError::TooLarge);
-        assert_eq!(open(b"not json", MessageType::Advert).unwrap_err(), EnvelopeError::NotJson);
+        assert_eq!(
+            open(&vec![b' '; MAX_ENVELOPE_LEN + 1], MessageType::Advert).unwrap_err(),
+            EnvelopeError::TooLarge
+        );
+        assert_eq!(
+            open(b"not json", MessageType::Advert).unwrap_err(),
+            EnvelopeError::NotJson
+        );
     }
 
     #[test]
@@ -306,7 +347,10 @@ mod tests {
         let canon = canonical(&body).unwrap();
         // A signature over the bare canonical body (as a P2P-AI canonical-JSON signer would make), and over the
         // `.nxu` domain, placed into a NEXUS envelope.
-        for foreign in [canon.clone().into_bytes(), format!("NEXUS-NXU-V1\n{canon}").into_bytes()] {
+        for foreign in [
+            canon.clone().into_bytes(),
+            format!("NEXUS-NXU-V1\n{canon}").into_bytes(),
+        ] {
             let sig = id.sign(&foreign);
             let wire = json!({"v":1,"type":"advert","node":id.node_id(),"body":body,"sig":hex::encode(sig)});
             assert_eq!(
@@ -316,6 +360,9 @@ mod tests {
         }
         // Unknown message types are refused before any signature work.
         let wire = json!({"v":1,"type":"p2p-advert","node":id.node_id(),"body":body,"sig":"00".repeat(64)});
-        assert_eq!(open(wire.to_string().as_bytes(), MessageType::Advert).unwrap_err(), EnvelopeError::UnknownType);
+        assert_eq!(
+            open(wire.to_string().as_bytes(), MessageType::Advert).unwrap_err(),
+            EnvelopeError::UnknownType
+        );
     }
 }

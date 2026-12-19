@@ -25,17 +25,31 @@ impl Drop for Scratch {
 
 /// Builds the synthetic model in a folder of its own (`label` keeps parallel tests apart).
 fn engine(label: &str) -> (NexusEngine, Scratch) {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mpi_img_{label}_{}", std::process::id()));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("mpi_img_{label}_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (src, out) = (dir.join("s.gguf"), dir.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false })
-        .unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     (NexusEngine::load(&out, Some(512)).unwrap(), Scratch(dir))
 }
 
 fn params(n: usize) -> GenParams {
-    GenParams { max_tokens: n, temperature: 0.0, repetition_penalty: 1.0, ..GenParams::default() }
+    GenParams {
+        max_tokens: n,
+        temperature: 0.0,
+        repetition_penalty: 1.0,
+        ..GenParams::default()
+    }
 }
 
 fn run(s: &mut nexus_runtime::GenSession<'_>, steps: usize) -> Vec<u32> {
@@ -56,7 +70,10 @@ fn run(s: &mut nexus_runtime::GenSession<'_>, steps: usize) -> Vec<u32> {
 /// Soft tokens that are not any token's embedding: a blend of two embeddings, so the test cannot pass by accident
 /// through the ordinary token path.
 fn soft(engine: &NexusEngine, a: u32, b: u32) -> Vec<f32> {
-    let (x, y) = (engine.token_embedding(a).unwrap(), engine.token_embedding(b).unwrap());
+    let (x, y) = (
+        engine.token_embedding(a).unwrap(),
+        engine.token_embedding(b).unwrap(),
+    );
     x.iter().zip(&y).map(|(p, q)| 0.7 * p - 0.4 * q).collect()
 }
 
@@ -66,14 +83,29 @@ fn injected_picture_span_equals_a_longer_prompt_with_the_picture() {
     let prompt: Vec<u32> = vec![4, 9, 3, 7, 5];
     // Template-like delta: a marker, three placeholder ids for the picture, then text.
     let delta: Vec<u32> = vec![6, 1, 1, 1, 2, 8];
-    let span = || ImageSpan { start: 1, embeds: vec![soft(&engine, 11, 12), soft(&engine, 13, 2), soft(&engine, 5, 17)], grid: None, deepstack: Vec::new() };
+    let span = || ImageSpan {
+        start: 1,
+        embeds: vec![
+            soft(&engine, 11, 12),
+            soft(&engine, 13, 2),
+            soft(&engine, 5, 17),
+        ],
+        grid: None,
+        deepstack: Vec::new(),
+    };
 
-    let mut a = engine.begin_session(prompt.clone(), &params(14), SpecOptions::off()).unwrap();
+    let mut a = engine
+        .begin_session(prompt.clone(), &params(14), SpecOptions::off())
+        .unwrap();
     while a.needs_prefill() {
         a.prefill(64).unwrap();
     }
     let before = run(&mut a, 3);
-    assert_eq!(before.len(), 3, "the synthetic model must not stop this early");
+    assert_eq!(
+        before.len(),
+        3,
+        "the synthetic model must not stop this early"
+    );
     a.inject_tokens_with_images(&delta, vec![span()]).unwrap();
     assert_eq!(a.pending_injection(), delta.len());
     let after_a = run(&mut a, 9);
@@ -85,16 +117,23 @@ fn injected_picture_span_equals_a_longer_prompt_with_the_picture() {
     long.extend_from_slice(&delta);
     let mut sp = span();
     sp.start = span_start;
-    let mut b = engine.begin_session_with_images(long, vec![sp], &params(9), SpecOptions::off()).unwrap();
+    let mut b = engine
+        .begin_session_with_images(long, vec![sp], &params(9), SpecOptions::off())
+        .unwrap();
     while b.needs_prefill() {
         b.prefill(64).unwrap();
     }
     let after_b = run(&mut b, 9);
     assert!(!after_a.is_empty());
-    assert_eq!(after_a, after_b, "an injected picture must continue like the longer prompt with that picture");
+    assert_eq!(
+        after_a, after_b,
+        "an injected picture must continue like the longer prompt with that picture"
+    );
 
     // The picture matters: the same delta as plain tokens continues differently.
-    let mut c = engine.begin_session(prompt, &params(14), SpecOptions::off()).unwrap();
+    let mut c = engine
+        .begin_session(prompt, &params(14), SpecOptions::off())
+        .unwrap();
     while c.needs_prefill() {
         c.prefill(64).unwrap();
     }
@@ -102,27 +141,62 @@ fn injected_picture_span_equals_a_longer_prompt_with_the_picture() {
     c.inject_tokens(&delta).unwrap();
     let after_c = run(&mut c, 9);
     eprintln!("MPI-IMAGE with_picture={after_a:?} plain_tokens={after_c:?}");
-    assert_ne!(after_a, after_c, "the picture span must change the continuation");
+    assert_ne!(
+        after_a, after_c,
+        "the picture span must change the continuation"
+    );
 }
 
 #[test]
 fn malformed_picture_spans_are_refused_and_nothing_is_queued() {
     let (engine, _s) = engine("refuse");
     let hs = engine.manifest().architecture.hidden_size;
-    let mut s = engine.begin_session(vec![4, 9, 3], &params(8), SpecOptions::off()).unwrap();
+    let mut s = engine
+        .begin_session(vec![4, 9, 3], &params(8), SpecOptions::off())
+        .unwrap();
     while s.needs_prefill() {
         s.prefill(64).unwrap();
     }
     run(&mut s, 1);
     let ids = vec![6u32, 1, 1, 2];
     let bad = [
-        vec![ImageSpan { start: 0, embeds: vec![], grid: None, deepstack: Vec::new() }],                                // empty span
-        vec![ImageSpan { start: 3, embeds: vec![vec![0.1; hs]; 2], grid: None, deepstack: Vec::new() }],                // runs past the ids
-        vec![ImageSpan { start: 1, embeds: vec![vec![0.1; hs + 1]], grid: None, deepstack: Vec::new() }],               // wrong width
-        vec![ImageSpan { start: 1, embeds: vec![vec![f32::NAN; hs]], grid: None, deepstack: Vec::new() }],              // not finite
+        vec![ImageSpan {
+            start: 0,
+            embeds: vec![],
+            grid: None,
+            deepstack: Vec::new(),
+        }], // empty span
+        vec![ImageSpan {
+            start: 3,
+            embeds: vec![vec![0.1; hs]; 2],
+            grid: None,
+            deepstack: Vec::new(),
+        }], // runs past the ids
+        vec![ImageSpan {
+            start: 1,
+            embeds: vec![vec![0.1; hs + 1]],
+            grid: None,
+            deepstack: Vec::new(),
+        }], // wrong width
+        vec![ImageSpan {
+            start: 1,
+            embeds: vec![vec![f32::NAN; hs]],
+            grid: None,
+            deepstack: Vec::new(),
+        }], // not finite
         vec![
-            ImageSpan { start: 1, embeds: vec![vec![0.1; hs]; 2], grid: None, deepstack: Vec::new() },
-            ImageSpan { start: 2, embeds: vec![vec![0.1; hs]], grid: None, deepstack: Vec::new() },                     // overlaps the first
+            ImageSpan {
+                start: 1,
+                embeds: vec![vec![0.1; hs]; 2],
+                grid: None,
+                deepstack: Vec::new(),
+            },
+            ImageSpan {
+                start: 2,
+                embeds: vec![vec![0.1; hs]],
+                grid: None,
+                deepstack: Vec::new(),
+            }, // overlaps the first
         ],
     ];
     for spans in bad {
@@ -130,7 +204,11 @@ fn malformed_picture_spans_are_refused_and_nothing_is_queued() {
         assert_eq!(s.pending_injection(), 0, "nothing is queued on error");
     }
     // A text-only model has no vision encoder: the picture path refuses with a named reason.
-    let img = nexus_runtime::image_codec::Rgb { width: 2, height: 2, pixels: vec![200; 12] };
+    let img = nexus_runtime::image_codec::Rgb {
+        width: 2,
+        height: 2,
+        pixels: vec![200; 12],
+    };
     let err = s.inject_image("and this?", &img).unwrap_err().to_string();
     assert!(err.contains("no vision encoder"), "{err}");
 }
@@ -143,10 +221,18 @@ fn real_vision_model_reads_an_injected_picture() {
         return;
     };
     let engine = NexusEngine::load_universal(&path, None).expect("load vision model");
-    assert!(engine.supports_vision(), "the model must have a vision encoder");
-    let msgs = [nexus_runtime::ChatMessageInput { role: "user".into(), content: "Count from 1 to 30.".into() }];
+    assert!(
+        engine.supports_vision(),
+        "the model must have a vision encoder"
+    );
+    let msgs = [nexus_runtime::ChatMessageInput {
+        role: "user".into(),
+        content: "Count from 1 to 30.".into(),
+    }];
     let ids = engine.chat_prompt_token_ids(&msgs).unwrap();
-    let mut s = engine.begin_session(ids, &params(60), SpecOptions::off()).unwrap();
+    let mut s = engine
+        .begin_session(ids, &params(60), SpecOptions::off())
+        .unwrap();
     while s.needs_prefill() {
         s.prefill(64).unwrap();
     }
@@ -158,7 +244,11 @@ fn real_vision_model_reads_an_injected_picture() {
         height: side,
         pixels: (0..side * side).flat_map(|_| [220u8, 20, 20]).collect(),
     };
-    s.inject_image("Stop counting. What colour is this picture? Answer in one word.", &img).unwrap();
+    s.inject_image(
+        "Stop counting. What colour is this picture? Answer in one word.",
+        &img,
+    )
+    .unwrap();
     let mut text = String::new();
     for _ in 0..12 {
         if s.is_done() {
@@ -171,7 +261,10 @@ fn real_vision_model_reads_an_injected_picture() {
         .unwrap();
     }
     eprintln!("MPI-IMAGE-REAL after={text:?}");
-    assert!(text.to_ascii_lowercase().contains("red"), "the model did not read the injected picture: {text:?}");
+    assert!(
+        text.to_ascii_lowercase().contains("red"),
+        "the model did not read the injected picture: {text:?}"
+    );
 }
 
 /// MPI-3 over HTTP, engine side: a picture turn queued on the request's `Injector` (the mailbox the HTTP route and
@@ -181,7 +274,12 @@ fn injector_carries_picture_spans_like_the_session() {
     let (engine, _s) = engine("injector");
     let p = params(10);
     let delta: Vec<u32> = vec![6, 1, 1, 2, 8];
-    let span = || ImageSpan { start: 1, embeds: vec![soft(&engine, 11, 12), soft(&engine, 13, 2)], grid: None, deepstack: Vec::new() };
+    let span = || ImageSpan {
+        start: 1,
+        embeds: vec![soft(&engine, 11, 12), soft(&engine, 13, 2)],
+        grid: None,
+        deepstack: Vec::new(),
+    };
     let injector = engine.new_injector();
     injector.inject_with_images(&delta, vec![span()]).unwrap();
     let mut got = Vec::new();
@@ -199,12 +297,35 @@ fn injector_carries_picture_spans_like_the_session() {
     s.inject_tokens_with_images(&delta, vec![span()]).unwrap();
     let want = run(&mut s, 10);
     assert!(!got.is_empty());
-    assert_eq!(got, want, "the mailbox must carry the picture span unchanged");
+    assert_eq!(
+        got, want,
+        "the mailbox must carry the picture span unchanged"
+    );
 
     // Spans that do not fit the ids are refused before anything is queued.
     let bad = engine.new_injector();
-    assert!(bad.inject_with_images(&delta, vec![ImageSpan { start: 4, embeds: vec![vec![0.1; 4]; 2], grid: None, deepstack: Vec::new() }]).is_err());
-    assert!(bad.inject_with_images(&delta, vec![ImageSpan { start: 0, embeds: vec![], grid: None, deepstack: Vec::new() }]).is_err());
+    assert!(bad
+        .inject_with_images(
+            &delta,
+            vec![ImageSpan {
+                start: 4,
+                embeds: vec![vec![0.1; 4]; 2],
+                grid: None,
+                deepstack: Vec::new()
+            }]
+        )
+        .is_err());
+    assert!(bad
+        .inject_with_images(
+            &delta,
+            vec![ImageSpan {
+                start: 0,
+                embeds: vec![],
+                grid: None,
+                deepstack: Vec::new()
+            }]
+        )
+        .is_err());
     assert_eq!(bad.pending(), 0);
 }
 
@@ -238,10 +359,15 @@ async fn real_vision_model_reads_a_picture_injected_over_http() {
     assert_eq!(resp.status(), 200);
     let mut text = String::new();
     while !text.contains('\n') {
-        text.push_str(&String::from_utf8_lossy(&resp.chunk().await.unwrap().expect("first line")));
+        text.push_str(&String::from_utf8_lossy(
+            &resp.chunk().await.unwrap().expect("first line"),
+        ));
     }
     let first: serde_json::Value = serde_json::from_str(text.lines().next().unwrap()).unwrap();
-    let sid = first["nexus_session"].as_str().expect("session").to_string();
+    let sid = first["nexus_session"]
+        .as_str()
+        .expect("session")
+        .to_string();
     // A plain red 64x64 PNG.
     let side = 64u32;
     let rgb: Vec<u8> = (0..side * side).flat_map(|_| [220u8, 20, 20]).collect();
@@ -263,12 +389,23 @@ async fn real_vision_model_reads_a_picture_injected_over_http() {
     while let Some(c) = resp.chunk().await.unwrap() {
         text.push_str(&String::from_utf8_lossy(&c));
     }
-    let lines: Vec<serde_json::Value> = text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let lines: Vec<serde_json::Value> = text
+        .lines()
+        .filter_map(|l| serde_json::from_str(l).ok())
+        .collect();
     let last = lines.last().unwrap();
-    let applied = last["nexus_injections_applied"].as_array().expect("applied list");
+    let applied = last["nexus_injections_applied"]
+        .as_array()
+        .expect("applied list");
     assert_eq!(applied.len(), 1, "{last}");
     let at = applied[0].as_u64().unwrap() as usize;
-    let all: String = lines.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
+    let all: String = lines
+        .iter()
+        .filter_map(|v| v["message"]["content"].as_str())
+        .collect();
     eprintln!("MPI-IMAGE-HTTP applied_at={at} answer={all:?}");
-    assert!(all.to_ascii_lowercase().contains("red"), "the model did not read the injected picture: {all:?}");
+    assert!(
+        all.to_ascii_lowercase().contains("red"),
+        "the model did not read the injected picture: {all:?}"
+    );
 }

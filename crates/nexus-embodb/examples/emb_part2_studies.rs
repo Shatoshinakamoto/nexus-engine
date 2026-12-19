@@ -493,10 +493,7 @@ fn study_emb31_curiosity() {
         counts[0] = 1;
         for _ in 0..budget {
             let nexts = &adj[u2];
-            let best = *nexts
-                .iter()
-                .min_by_key(|&&v| counts[v])
-                .unwrap();
+            let best = *nexts.iter().min_by_key(|&&v| counts[v]).unwrap();
             u2 = best;
             counts[u2] += 1;
         }

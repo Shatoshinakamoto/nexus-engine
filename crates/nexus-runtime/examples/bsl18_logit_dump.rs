@@ -45,10 +45,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             tok = logits
                 .iter()
                 .enumerate()
-                .fold(
-                    (0usize, f32::NEG_INFINITY),
-                    |b, (i, &v)| if v > b.1 { (i, v) } else { b },
-                )
+                .fold((0usize, f32::NEG_INFINITY), |b, (i, &v)| {
+                    if v > b.1 {
+                        (i, v)
+                    } else {
+                        b
+                    }
+                })
                 .0 as u32;
             pos += 1;
         }

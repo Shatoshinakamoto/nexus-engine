@@ -80,7 +80,9 @@ fn row_text_fields(row: &NxDatasetRow) -> Vec<&str> {
 pub fn row_has_likely_secret(row: &NxDatasetRow) -> bool {
     for field in row_text_fields(row) {
         // SECURITY: the shared egress check (refuse path), word-boundary aware so "task-list" is not a key.
-        if crate::mesh_egress::guard_text(crate::mesh_egress::EgressPath::LedgerExport, field).is_err() {
+        if crate::mesh_egress::guard_text(crate::mesh_egress::EgressPath::LedgerExport, field)
+            .is_err()
+        {
             return true;
         }
     }

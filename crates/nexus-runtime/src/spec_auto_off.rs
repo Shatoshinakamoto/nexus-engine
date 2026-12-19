@@ -19,14 +19,19 @@ pub const MIN_ACCEPT_PCT: u64 = 15;
 /// Whether auto-off is enabled (default yes).
 pub fn enabled() -> bool {
     !matches!(
-        std::env::var("NEXUS_SPEC_AUTO_OFF").unwrap_or_default().trim().to_ascii_lowercase().as_str(),
+        std::env::var("NEXUS_SPEC_AUTO_OFF")
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase()
+            .as_str(),
         "0" | "off" | "false"
     )
 }
 
 /// True when drafting should stop: enough drafts seen and too few accepted.
 pub fn should_stop(proposed: u64, accepted: u64) -> bool {
-    proposed >= MIN_PROPOSED && accepted.saturating_mul(100) < proposed.saturating_mul(MIN_ACCEPT_PCT)
+    proposed >= MIN_PROPOSED
+        && accepted.saturating_mul(100) < proposed.saturating_mul(MIN_ACCEPT_PCT)
 }
 
 #[cfg(test)]

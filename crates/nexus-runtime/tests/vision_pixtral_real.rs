@@ -26,16 +26,25 @@ use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine};
 use std::path::PathBuf;
 
 fn pic(name: &str) -> nexus_runtime::image_codec::Rgb {
-    let dir = PathBuf::from(std::env::var("NEXUS_REAL_PICS").expect("NEXUS_REAL_PICS names the picture folder"));
+    let dir = PathBuf::from(
+        std::env::var("NEXUS_REAL_PICS").expect("NEXUS_REAL_PICS names the picture folder"),
+    );
     decode_png_rgb(&std::fs::read(dir.join(name)).unwrap()).unwrap()
 }
 
 fn msg(role: &str, content: &str) -> ChatMessageInput {
-    ChatMessageInput { role: role.into(), content: content.into() }
+    ChatMessageInput {
+        role: role.into(),
+        content: content.into(),
+    }
 }
 
 fn ids_of(v: &serde_json::Value) -> Vec<u32> {
-    v.as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as u32).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_u64().unwrap() as u32)
+        .collect()
 }
 
 #[test]
@@ -47,23 +56,53 @@ fn pixtral_matches_reference_and_reads_a_picture() {
     let t0 = std::time::Instant::now();
     let engine = NexusEngine::load(&path, None).unwrap();
     eprintln!("loaded in {:.1} s", t0.elapsed().as_secs_f64());
-    let v = engine.manifest().architecture.variant.vision.clone().expect("pixtral projector beside the model");
+    let v = engine
+        .manifest()
+        .architecture
+        .variant
+        .vision
+        .clone()
+        .expect("pixtral projector beside the model");
     assert_eq!(v.projector, "pixtral");
     let question;
     if let Ok(refp) = std::env::var("NEXUS_PIXTRAL_REF") {
         let r: serde_json::Value = serde_json::from_slice(&std::fs::read(refp).unwrap()).unwrap();
         question = r["question"].as_str().unwrap().to_string();
         // Text-only chat: system text on the last user turn, replies closed by `</s>`.
-        let chat = [msg("system", "Answer briefly."), msg("user", "Hi there!"), msg("assistant", "Hello."), msg("user", "What is 2 + 3?")];
-        assert_eq!(engine.chat_prompt_token_ids(&chat).unwrap(), ids_of(&r["chat_ids"]), "text chat ids differ");
-        let (ids, spans) = engine.chat_prompt_with_images(&[msg("user", &question)], &[(0, pic("shapes-384x256.png"))]).unwrap();
-        assert_eq!(ids, ids_of(&r["ids"]), "prompt ids differ from PixtralProcessor");
-        let (rows, cols) = (r["rows"].as_u64().unwrap() as usize, r["cols"].as_u64().unwrap() as usize);
+        let chat = [
+            msg("system", "Answer briefly."),
+            msg("user", "Hi there!"),
+            msg("assistant", "Hello."),
+            msg("user", "What is 2 + 3?"),
+        ];
+        assert_eq!(
+            engine.chat_prompt_token_ids(&chat).unwrap(),
+            ids_of(&r["chat_ids"]),
+            "text chat ids differ"
+        );
+        let (ids, spans) = engine
+            .chat_prompt_with_images(&[msg("user", &question)], &[(0, pic("shapes-384x256.png"))])
+            .unwrap();
+        assert_eq!(
+            ids,
+            ids_of(&r["ids"]),
+            "prompt ids differ from PixtralProcessor"
+        );
+        let (rows, cols) = (
+            r["rows"].as_u64().unwrap() as usize,
+            r["cols"].as_u64().unwrap() as usize,
+        );
         let want: Vec<Vec<f64>> = r["tokens"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|row| row.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect())
+            .map(|row| {
+                row.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| x.as_f64().unwrap())
+                    .collect()
+            })
             .collect();
         let got = &spans[0].embeds;
         assert_eq!(got.len(), rows * cols + rows - 1);
@@ -89,17 +128,35 @@ fn pixtral_matches_reference_and_reads_a_picture() {
     } else {
         question = "Name each shape in this picture with its colour.".into();
     }
-    let params = GenParams { max_tokens: 48, temperature: 0.0, ..GenParams::default() };
+    let params = GenParams {
+        max_tokens: 48,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
     let t1 = std::time::Instant::now();
-    let r = engine.generate_chat_images(&[msg("user", &question)], &[(0, pic("shapes-384x256.png"))], &params, |_, _| true).unwrap();
+    let r = engine
+        .generate_chat_images(
+            &[msg("user", &question)],
+            &[(0, pic("shapes-384x256.png"))],
+            &params,
+            |_, _| true,
+        )
+        .unwrap();
     eprintln!("answer {:?} ({:.1} s)", r.text, t1.elapsed().as_secs_f64());
     if let Ok(p) = std::env::var("NEXUS_PIXTRAL_REF_ANSWER") {
         let want = std::fs::read_to_string(p).unwrap();
-        assert_eq!(r.text.trim(), want.trim(), "greedy answer differs from the llama.cpp reference");
+        assert_eq!(
+            r.text.trim(),
+            want.trim(),
+            "greedy answer differs from the llama.cpp reference"
+        );
         eprintln!("greedy answer equals the llama.cpp reference answer");
     }
     // The picture holds a red circle, a blue square and a green triangle; the 12B model names the colours.
     let a = r.text.to_lowercase();
-    let found = ["red", "blue", "green"].iter().filter(|c| a.contains(*c)).count();
+    let found = ["red", "blue", "green"]
+        .iter()
+        .filter(|c| a.contains(*c))
+        .count();
     assert!(found >= 2, "{a}");
 }

@@ -33,9 +33,21 @@ pub const OSES: [&str; 5] = ["other", "linux", "windows", "macos", "android"];
 /// Allow-listed CPU architectures.
 pub const ARCHES: [&str; 5] = ["other", "x86_64", "aarch64", "riscv64", "wasm32"];
 /// Allow-listed shell families (quoting and path rules differ).
-pub const SHELLS: [&str; 8] = ["other", "bash", "zsh", "fish", "sh", "pwsh", "powershell", "cmd"];
+pub const SHELLS: [&str; 8] = [
+    "other",
+    "bash",
+    "zsh",
+    "fish",
+    "sh",
+    "pwsh",
+    "powershell",
+    "cmd",
+];
 /// Allow-listed locale languages (ISO 639-1); anything else is "other".
-pub const LANGS: [&str; 16] = ["other", "en", "de", "fr", "es", "it", "pt", "nl", "sv", "pl", "ru", "ja", "zh", "ko", "ar", "hi"];
+pub const LANGS: [&str; 16] = [
+    "other", "en", "de", "fr", "es", "it", "pt", "nl", "sv", "pl", "ru", "ja", "zh", "ko", "ar",
+    "hi",
+];
 
 /// The detected environment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,8 +76,17 @@ fn idx(list: &[&str], v: &str) -> u32 {
 
 /// Allow-listed shell family from `$SHELL` / `ComSpec` text.
 pub fn shell_family(raw: &str) -> &'static str {
-    let base = raw.rsplit(['/', '\\']).next().unwrap_or("").trim_end_matches(".exe").to_ascii_lowercase();
-    SHELLS.iter().copied().find(|s| *s == base).unwrap_or("other")
+    let base = raw
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("")
+        .trim_end_matches(".exe")
+        .to_ascii_lowercase();
+    SHELLS
+        .iter()
+        .copied()
+        .find(|s| *s == base)
+        .unwrap_or("other")
 }
 
 /// (lang, region) from `LANG` / `LC_ALL` text such as `de_DE.UTF-8`.
@@ -74,15 +95,27 @@ pub fn parse_locale(raw: &str) -> (String, String) {
     let mut parts = head.split(['_', '-']);
     let lang = parts.next().unwrap_or("").to_ascii_lowercase();
     let region = parts.next().unwrap_or("").to_string();
-    let lang = if LANGS.contains(&lang.as_str()) { lang } else { "other".into() };
-    let region = if region.len() == 2 && region.bytes().all(|b| b.is_ascii_uppercase()) { region } else { "ZZ".into() };
+    let lang = if LANGS.contains(&lang.as_str()) {
+        lang
+    } else {
+        "other".into()
+    };
+    let region = if region.len() == 2 && region.bytes().all(|b| b.is_ascii_uppercase()) {
+        region
+    } else {
+        "ZZ".into()
+    };
     (lang, region)
 }
 
 /// IANA name check (`[A-Za-z0-9_+/-]{1,40}`); else "UTC".
 pub fn clean_tz(raw: &str) -> String {
     let t = raw.trim_start_matches(':');
-    if !t.is_empty() && t.len() <= 40 && t.bytes().all(|b| b.is_ascii_alphanumeric() || b"_+/-".contains(&b)) {
+    if !t.is_empty()
+        && t.len() <= 40
+        && t.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_+/-".contains(&b))
+    {
         t.to_string()
     } else {
         "UTC".into()
@@ -92,17 +125,48 @@ pub fn clean_tz(raw: &str) -> String {
 impl EnvRegister {
     /// Builds the register from explicit values (all validated).
     #[allow(clippy::too_many_arguments)]
-    pub fn from_parts(os: &str, arch: &str, shell_raw: &str, workspace: &std::path::Path, utc_offset_min: i32, tz_raw: &str, locale_raw: &str, unix_s: u64) -> Result<Self> {
+    pub fn from_parts(
+        os: &str,
+        arch: &str,
+        shell_raw: &str,
+        workspace: &std::path::Path,
+        utc_offset_min: i32,
+        tz_raw: &str,
+        locale_raw: &str,
+        unix_s: u64,
+    ) -> Result<Self> {
         use sha2::{Digest, Sha256};
         if !(-840..=840).contains(&utc_offset_min) {
             return Err(bad("UTC offset must be within -14h..=+14h"));
         }
-        let os = OSES.iter().copied().find(|o| *o == os).unwrap_or("other").to_string();
-        let arch = ARCHES.iter().copied().find(|a| *a == arch).unwrap_or("other").to_string();
+        let os = OSES
+            .iter()
+            .copied()
+            .find(|o| *o == os)
+            .unwrap_or("other")
+            .to_string();
+        let arch = ARCHES
+            .iter()
+            .copied()
+            .find(|a| *a == arch)
+            .unwrap_or("other")
+            .to_string();
         let (lang, region) = parse_locale(locale_raw);
         // SECURITY: an id derived from the path, never the path itself (CWE-200).
-        let workspace_id = hex::encode(&Sha256::digest(workspace.to_string_lossy().as_bytes())[..8]);
-        Ok(Self { path_sep: if os == "windows" { '\\' } else { '/' }, os, arch, shell: shell_family(shell_raw).to_string(), workspace_id, utc_offset_min, tz_name: clean_tz(tz_raw), lang, region, unix_s })
+        let workspace_id =
+            hex::encode(&Sha256::digest(workspace.to_string_lossy().as_bytes())[..8]);
+        Ok(Self {
+            path_sep: if os == "windows" { '\\' } else { '/' },
+            os,
+            arch,
+            shell: shell_family(shell_raw).to_string(),
+            workspace_id,
+            utc_offset_min,
+            tz_name: clean_tz(tz_raw),
+            lang,
+            region,
+            unix_s,
+        })
     }
 
     /// Detects the running host. `utc_offset_min` comes from the caller (the desktop/OS clock
@@ -112,13 +176,34 @@ impl EnvRegister {
             "macos" => "macos",
             o => o,
         };
-        let shell = std::env::var("SHELL").or_else(|_| std::env::var("ComSpec")).unwrap_or_default();
+        let shell = std::env::var("SHELL")
+            .or_else(|_| std::env::var("ComSpec"))
+            .unwrap_or_default();
         let tz = std::env::var("TZ").ok().or_else(|| {
-            std::fs::read_link("/etc/localtime").ok().and_then(|p| p.to_string_lossy().split("zoneinfo/").nth(1).map(|s| s.to_string()))
+            std::fs::read_link("/etc/localtime").ok().and_then(|p| {
+                p.to_string_lossy()
+                    .split("zoneinfo/")
+                    .nth(1)
+                    .map(|s| s.to_string())
+            })
         });
-        let locale = std::env::var("LC_ALL").or_else(|_| std::env::var("LANG")).unwrap_or_default();
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        Self::from_parts(os, std::env::consts::ARCH, &shell, workspace, utc_offset_min, tz.as_deref().unwrap_or("UTC"), &locale, now)
+        let locale = std::env::var("LC_ALL")
+            .or_else(|_| std::env::var("LANG"))
+            .unwrap_or_default();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        Self::from_parts(
+            os,
+            std::env::consts::ARCH,
+            &shell,
+            workspace,
+            utc_offset_min,
+            tz.as_deref().unwrap_or("UTC"),
+            &locale,
+            now,
+        )
     }
 
     /// The 16 register slots (lossless, see `decode`):
@@ -128,10 +213,15 @@ impl EnvRegister {
     pub fn encode(&self) -> Result<[u32; 16]> {
         let tz = self.tz_name.as_bytes();
         if tz.len() > 28 {
-            return Err(bad("time-zone name longer than 28 bytes does not fit the register"));
+            return Err(bad(
+                "time-zone name longer than 28 bytes does not fit the register",
+            ));
         }
         let mut s = [0u32; 16];
-        s[0] = idx(&OSES, &self.os) | (idx(&ARCHES, &self.arch) << 8) | (idx(&SHELLS, &self.shell) << 16) | (u32::from(self.path_sep == '\\') << 24);
+        s[0] = idx(&OSES, &self.os)
+            | (idx(&ARCHES, &self.arch) << 8)
+            | (idx(&SHELLS, &self.shell) << 16)
+            | (u32::from(self.path_sep == '\\') << 24);
         let wid = u64::from_str_radix(&self.workspace_id, 16).map_err(|_| bad("workspace id"))?;
         s[1] = (wid >> 32) as u32;
         s[2] = wid as u32;
@@ -152,7 +242,9 @@ impl EnvRegister {
     /// Inverse of `encode` (validates every field).
     pub fn decode(s: &[u32; 16]) -> Result<Self> {
         fn pick(list: &'static [&'static str], v: u32) -> Result<&'static str> {
-            list.get(v as usize).copied().ok_or_else(|| bad("slot value out of range"))
+            list.get(v as usize)
+                .copied()
+                .ok_or_else(|| bad("slot value out of range"))
         }
         let os = pick(&OSES, s[0] & 0xff)?;
         let arch = pick(&ARCHES, (s[0] >> 8) & 0xff)?;
@@ -163,7 +255,9 @@ impl EnvRegister {
             return Err(bad("UTC offset out of range"));
         }
         let lang = pick(&LANGS, s[3] >> 16)?;
-        let region: String = [(s[4] >> 8) as u8 as char, s[4] as u8 as char].iter().collect();
+        let region: String = [(s[4] >> 8) as u8 as char, s[4] as u8 as char]
+            .iter()
+            .collect();
         if !(region == "ZZ" || region.bytes().all(|b| b.is_ascii_uppercase())) {
             return Err(bad("region"));
         }

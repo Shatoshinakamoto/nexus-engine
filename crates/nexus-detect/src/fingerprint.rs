@@ -278,7 +278,10 @@ fn nexus_decoder(f: &Facts) -> Option<FingerprintHit> {
         return None;
     }
     let kind = f.metadata.get("nexus.architecture.kind")?;
-    if !matches!(kind.as_str(), "dense_transformer" | "sparse_moe" | "mamba_ssm" | "hybrid_attention_ssm") {
+    if !matches!(
+        kind.as_str(),
+        "dense_transformer" | "sparse_moe" | "mamba_ssm" | "hybrid_attention_ssm"
+    ) {
         return None;
     }
     let emb = shape_of(f, "token_embd.weight", 2)?;

@@ -35,10 +35,20 @@ fn bert_encoder_embeds_natively() {
         return;
     };
     let arch = &engine.manifest().architecture;
-    let enc = arch.variant.encoder.clone().expect("encoder spec in the manifest");
+    let enc = arch
+        .variant
+        .encoder
+        .clone()
+        .expect("encoder spec in the manifest");
     assert_eq!(arch.num_layers, 0, "no decoder layers");
     assert!(engine.embedding_spec().is_some_and(|s| !s.causal));
-    eprintln!("family {} layers {} hidden {} pooling {}", enc.family, enc.layers, enc.hidden, engine.embedding_spec().unwrap().pooling);
+    eprintln!(
+        "family {} layers {} hidden {} pooling {}",
+        enc.family,
+        enc.layers,
+        enc.hidden,
+        engine.embedding_spec().unwrap().pooling
+    );
 
     // Retrieval: each query's own document scores highest (nomic task prefixes; plain BERT ignores them).
     let docs = [
@@ -51,22 +61,39 @@ fn bert_encoder_embeds_natively() {
         ("search_query: What part of a cell makes energy?", 1),
         ("search_query: Which fruit has a lot of potassium?", 2),
     ];
-    let dv: Vec<Vec<f32>> = docs.iter().map(|d| engine.embed_text(d).unwrap().0).collect();
+    let dv: Vec<Vec<f32>> = docs
+        .iter()
+        .map(|d| engine.embed_text(d).unwrap().0)
+        .collect();
     for (q, want) in queries {
         let t0 = std::time::Instant::now();
         let (qv, n, truncated) = engine.embed_text(q).unwrap();
         assert!(!truncated);
         let scores: Vec<f32> = dv.iter().map(|d| dot(&qv, d)).collect();
-        eprintln!("{q:?} ({n} tokens, {:.2} s) -> {scores:?}", t0.elapsed().as_secs_f64());
-        let best = scores.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0;
+        eprintln!(
+            "{q:?} ({n} tokens, {:.2} s) -> {scores:?}",
+            t0.elapsed().as_secs_f64()
+        );
+        let best = scores
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .unwrap()
+            .0;
         assert_eq!(best, want, "{q}: {scores:?}");
         assert!((dot(&qv, &qv) - 1.0).abs() < 1e-4, "unit length");
     }
 
     // A generative request is refused, not answered with garbage.
     let chat = engine.generate_chat(
-        &[ChatMessageInput { role: "user".into(), content: "hi".into() }],
-        &GenParams { max_tokens: 4, ..GenParams::default() },
+        &[ChatMessageInput {
+            role: "user".into(),
+            content: "hi".into(),
+        }],
+        &GenParams {
+            max_tokens: 4,
+            ..GenParams::default()
+        },
         |_, _| true,
     );
     assert!(chat.is_err());
@@ -82,25 +109,53 @@ fn bert_encoder_embeds_natively() {
     let mut max_abs = 0.0f32;
     for (i, t) in texts.iter().enumerate() {
         let text = t.as_str().unwrap();
-        let want_ids: Vec<u32> = r["ids"][i].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u32).collect();
+        let want_ids: Vec<u32> = r["ids"][i]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_u64().unwrap() as u32)
+            .collect();
         let tok = engine.tokenizer();
         let mut ids = tok.encode(text, true);
         ids.extend(tok.eos_token_id());
         assert_eq!(ids, want_ids, "token ids of {text:?}");
-        let want: Vec<f32> = r["vecs"][i].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as f32).collect();
+        let want: Vec<f32> = r["vecs"][i]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_f64().unwrap() as f32)
+            .collect();
         let (got, n, _) = engine.embed_text(text).unwrap();
         assert_eq!(n, want_ids.len());
         let cos = dot(&got, &want);
-        let d = got.iter().zip(&want).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+        let d = got
+            .iter()
+            .zip(&want)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f32, f32::max);
         eprintln!("ref {i}: {} tokens, cosine {cos:.7}, max |diff| {d:.6}", n);
         worst = worst.min(cos);
         max_abs = max_abs.max(d);
     }
-    eprintln!("reference: {} texts, worst cosine {worst:.7}, max |diff| {max_abs:.6}", texts.len());
+    eprintln!(
+        "reference: {} texts, worst cosine {worst:.7}, max |diff| {max_abs:.6}",
+        texts.len()
+    );
     // Defaults suit an F16/F32 model against a reference of the same weights; a quantised file (Q8_0) against the
     // full-precision Hugging Face weights passes its own bounds in `NEXUS_BERT_MIN_COS` / `NEXUS_BERT_MAX_ABS`.
-    let bound = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(d);
-    let (min_cos, max_diff) = (bound("NEXUS_BERT_MIN_COS", 0.9999), bound("NEXUS_BERT_MAX_ABS", 1e-3));
+    let bound = |k: &str, d: f32| {
+        std::env::var(k)
+            .ok()
+            .and_then(|v| v.parse::<f32>().ok())
+            .unwrap_or(d)
+    };
+    let (min_cos, max_diff) = (
+        bound("NEXUS_BERT_MIN_COS", 0.9999),
+        bound("NEXUS_BERT_MAX_ABS", 1e-3),
+    );
     assert!(worst > min_cos, "worst cosine {worst} (bound {min_cos})");
-    assert!(max_abs < max_diff, "max |diff| {max_abs} (bound {max_diff})");
+    assert!(
+        max_abs < max_diff,
+        "max |diff| {max_abs} (bound {max_diff})"
+    );
 }

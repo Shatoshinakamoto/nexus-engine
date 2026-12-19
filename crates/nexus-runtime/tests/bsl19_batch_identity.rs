@@ -23,8 +23,8 @@
 // =============================================================================
 
 use nexus_ollama::{
-    build_synthetic_moe_safetensors, build_synthetic_transformer_gguf, build_synthetic_variant_gguf, compile_gguf,
-    compile_safetensors, CompileOptions, QuantPolicy,
+    build_synthetic_moe_safetensors, build_synthetic_transformer_gguf,
+    build_synthetic_variant_gguf, compile_gguf, compile_safetensors, CompileOptions, QuantPolicy,
 };
 use nexus_runtime::{BatchToken, InferenceState, NexusEngine};
 use std::fs;
@@ -39,7 +39,8 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn new(label: &str) -> Self {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("bsl19_{label}_{}_{id}", std::process::id()));
+        let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("bsl19_{label}_{}_{id}", std::process::id()));
         fs::create_dir_all(&p).unwrap();
         Self(p)
     }
@@ -85,7 +86,12 @@ enum Arrangement {
 
 /// Prefills `prompts.len()` sessions (each alone, token by token), then runs `steps` greedy decode steps where each
 /// step's one-token-per-session work is grouped as `arr`. Returns every step's logits bits per session.
-fn decode(engine: &NexusEngine, prompts: &[Vec<u32>], steps: usize, arr: Arrangement) -> Vec<Vec<Vec<u32>>> {
+fn decode(
+    engine: &NexusEngine,
+    prompts: &[Vec<u32>],
+    steps: usize,
+    arr: Arrangement,
+) -> Vec<Vec<Vec<u32>>> {
     let n = prompts.len();
     let mut states: Vec<InferenceState> = (0..n).map(|_| engine.new_state().unwrap()).collect();
     let mut next = vec![0u32; n];
@@ -104,7 +110,11 @@ fn decode(engine: &NexusEngine, prompts: &[Vec<u32>], steps: usize, arr: Arrange
             Arrangement::Alone => (0..n).map(|s| vec![s]).collect(),
             Arrangement::InOrder => vec![(0..n).collect()],
             Arrangement::Reversed => vec![(0..n).rev().collect()],
-            Arrangement::Pairs => (0..n).collect::<Vec<_>>().chunks(2).map(|c| c.to_vec()).collect(),
+            Arrangement::Pairs => (0..n)
+                .collect::<Vec<_>>()
+                .chunks(2)
+                .map(|c| c.to_vec())
+                .collect(),
         };
         for g in groups {
             // Each group is one batched call over just its sessions' states.
@@ -121,7 +131,8 @@ fn decode(engine: &NexusEngine, prompts: &[Vec<u32>], steps: usize, arr: Arrange
             let logits = {
                 // Collect `&mut` to exactly the group's states, in the group's order.
                 let mut refs: Vec<&mut InferenceState> = Vec::with_capacity(g.len());
-                let mut rest: Vec<Option<&mut InferenceState>> = states.iter_mut().map(Some).collect();
+                let mut rest: Vec<Option<&mut InferenceState>> =
+                    states.iter_mut().map(Some).collect();
                 for &s in &g {
                     refs.push(rest[s].take().expect("session listed twice in a group"));
                 }
@@ -141,7 +152,11 @@ fn decode(engine: &NexusEngine, prompts: &[Vec<u32>], steps: usize, arr: Arrange
 /// Checks all four arrangements against "alone"; returns the number of compared logit rows.
 fn check(label: &str, engine: &NexusEngine, prompts: &[Vec<u32>], steps: usize) -> usize {
     let want = decode(engine, prompts, steps, Arrangement::Alone);
-    for arr in [Arrangement::InOrder, Arrangement::Reversed, Arrangement::Pairs] {
+    for arr in [
+        Arrangement::InOrder,
+        Arrangement::Reversed,
+        Arrangement::Pairs,
+    ] {
         let got = decode(engine, prompts, steps, arr);
         for (s, (g, w)) in got.iter().zip(&want).enumerate() {
             for (step, (gr, wr)) in g.iter().zip(w).enumerate() {
@@ -157,7 +172,12 @@ fn check(label: &str, engine: &NexusEngine, prompts: &[Vec<u32>], steps: usize) 
 
 /// Four synthetic prompts of different lengths (token ids inside every synthetic vocabulary).
 fn synthetic_prompts() -> Vec<Vec<u32>> {
-    vec![vec![5, 11, 2, 7, 9], vec![9, 1], vec![3, 4, 12, 6, 8, 10, 13], vec![12]]
+    vec![
+        vec![5, 11, 2, 7, 9],
+        vec![9, 1],
+        vec![3, 4, 12, 6, 8, 10, 13],
+        vec![12],
+    ]
 }
 
 /// BSL-19: dense, MoE and variant synthetic models give the same bits alone, in order, reversed and in pairs.
@@ -170,7 +190,10 @@ fn synthetic_models_are_batch_invariant() {
     build_synthetic_transformer_gguf(&dense).unwrap();
     let dense_nx = dir.join("dense.nexus");
     compile_gguf(&dense, &dense_nx, &opts()).unwrap();
-    engines.push(("dense".into(), NexusEngine::load(&dense_nx, Some(256)).unwrap()));
+    engines.push((
+        "dense".into(),
+        NexusEngine::load(&dense_nx, Some(256)).unwrap(),
+    ));
     let moe = dir.join("moe_st");
     build_synthetic_moe_safetensors(&moe).unwrap();
     let moe_nx = dir.join("moe.nexus");
@@ -240,11 +263,17 @@ fn real_models_are_batch_invariant() {
     ];
     for path in list.split(',').map(str::trim).filter(|p| !p.is_empty()) {
         let engine = NexusEngine::load(Path::new(path), Some(512)).unwrap();
-        let prompts: Vec<Vec<u32>> = texts.iter().map(|t| engine.prompt_token_ids(t).unwrap()).collect();
+        let prompts: Vec<Vec<u32>> = texts
+            .iter()
+            .map(|t| engine.prompt_token_ids(t).unwrap())
+            .collect();
         let rows = check(path, &engine, &prompts, 8);
         eprintln!(
             "{}: {rows} logit rows bit-identical in 4 arrangements (batched path: {})",
-            Path::new(path).file_name().unwrap_or_default().to_string_lossy(),
+            Path::new(path)
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy(),
             engine.batched_forward_supported()
         );
     }
@@ -259,7 +288,8 @@ fn real_models_prefill_chain_matches_token_path() {
         eprintln!("NEXUS_BSL19_MODELS not set; skipped");
         return;
     };
-    let text = "Write a Python function that returns the n-th Fibonacci number, with a short docstring.";
+    let text =
+        "Write a Python function that returns the n-th Fibonacci number, with a short docstring.";
     for path in list.split(',').map(str::trim).filter(|p| !p.is_empty()) {
         let engine = NexusEngine::load(Path::new(path), Some(512)).unwrap();
         let ids = engine.prompt_token_ids(text).unwrap();
@@ -270,18 +300,38 @@ fn real_models_prefill_chain_matches_token_path() {
             .map(|(i, &t)| bits(&engine.forward_token(t, i, &mut tok_state).unwrap()))
             .collect();
         let mut chain_state = engine.new_state().unwrap();
-        let got = engine.forward_chain(&ids, 0, &mut chain_state, true).unwrap();
-        assert_eq!(got.len(), want.len(), "{path}: one logit row per prompt token");
+        let got = engine
+            .forward_chain(&ids, 0, &mut chain_state, true)
+            .unwrap();
+        assert_eq!(
+            got.len(),
+            want.len(),
+            "{path}: one logit row per prompt token"
+        );
         for (i, (g, w)) in got.iter().zip(&want).enumerate() {
-            assert!(&bits(g) == w, "{path}: position {i} differs between chain and token path");
+            assert!(
+                &bits(g) == w,
+                "{path}: position {i} differs between chain and token path"
+            );
         }
         // The state each path left must continue identically: one more token on both.
-        let next = argmax(&engine.forward_token(ids[0], ids.len(), &mut tok_state).unwrap());
-        let next_chain = argmax(&engine.forward_token(ids[0], ids.len(), &mut chain_state).unwrap());
+        let next = argmax(
+            &engine
+                .forward_token(ids[0], ids.len(), &mut tok_state)
+                .unwrap(),
+        );
+        let next_chain = argmax(
+            &engine
+                .forward_token(ids[0], ids.len(), &mut chain_state)
+                .unwrap(),
+        );
         assert_eq!(next, next_chain, "{path}: states diverge after the prompt");
         eprintln!(
             "{}: {} prompt positions bit-identical chain vs token path (batched path: {})",
-            Path::new(path).file_name().unwrap_or_default().to_string_lossy(),
+            Path::new(path)
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy(),
             got.len(),
             engine.batched_forward_supported()
         );

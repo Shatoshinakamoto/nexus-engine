@@ -34,7 +34,9 @@ pub struct Suite {
 impl Suite {
     /// SHA-256 pin of the suite.
     pub fn hash(&self) -> String {
-        hex::encode(crate::sha256(&[serde_json::to_vec(self).unwrap_or_default().as_slice()]))
+        hex::encode(crate::sha256(&[serde_json::to_vec(self)
+            .unwrap_or_default()
+            .as_slice()]))
     }
 
     /// Exact-match accuracy of `model` on the suite (answers trimmed).
@@ -42,7 +44,11 @@ impl Suite {
         if self.cases.is_empty() {
             return 0.0;
         }
-        let ok = self.cases.iter().filter(|(p, e)| model(p).trim() == e.trim()).count();
+        let ok = self
+            .cases
+            .iter()
+            .filter(|(p, e)| model(p).trim() == e.trim())
+            .count();
         ok as f64 / self.cases.len() as f64
     }
 }
@@ -68,12 +74,31 @@ pub struct Entry {
 }
 
 fn body(e: &Entry) -> Vec<u8> {
-    format!("{}|{}|{}|{}|{:.9}|{}", e.node, e.model, e.generation, e.suite, e.score, e.ts_ms).into_bytes()
+    format!(
+        "{}|{}|{}|{}|{:.9}|{}",
+        e.node, e.model, e.generation, e.suite, e.score, e.ts_ms
+    )
+    .into_bytes()
 }
 
 /// Runs the suite and signs an entry.
-pub fn measure(id: &MeshIdentity, suite: &Suite, model_hash: &str, generation: u32, model: &dyn Fn(&str) -> String, now_ms: u64) -> Entry {
-    let mut e = Entry { node: id.public_hex(), model: model_hash.into(), generation, suite: suite.hash(), score: suite.run(model), ts_ms: now_ms, sig: String::new() };
+pub fn measure(
+    id: &MeshIdentity,
+    suite: &Suite,
+    model_hash: &str,
+    generation: u32,
+    model: &dyn Fn(&str) -> String,
+    now_ms: u64,
+) -> Entry {
+    let mut e = Entry {
+        node: id.public_hex(),
+        model: model_hash.into(),
+        generation,
+        suite: suite.hash(),
+        score: suite.run(model),
+        ts_ms: now_ms,
+        sig: String::new(),
+    };
     e.sig = hex::encode(id.sign(Purpose::Leaderboard, &body(&e)));
     e
 }
@@ -116,22 +141,47 @@ impl Store {
         c.execute_batch(TABLE).map_err(|_| MeshError("db"))?;
         let mut st = c.prepare("SELECT node, model, generation, suite, score, ts_ms, sig FROM leaderboard ORDER BY node, model, generation").map_err(|_| MeshError("db"))?;
         let rows = st
-            .query_map([], |r| Ok(Entry { node: r.get(0)?, model: r.get(1)?, generation: r.get(2)?, suite: r.get(3)?, score: r.get(4)?, ts_ms: r.get::<_, i64>(5)? as u64, sig: r.get(6)? }))
+            .query_map([], |r| {
+                Ok(Entry {
+                    node: r.get(0)?,
+                    model: r.get(1)?,
+                    generation: r.get(2)?,
+                    suite: r.get(3)?,
+                    score: r.get(4)?,
+                    ts_ms: r.get::<_, i64>(5)? as u64,
+                    sig: r.get(6)?,
+                })
+            })
             .map_err(|_| MeshError("db"))?;
-        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(|_| MeshError("db"))
+        rows.collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(|_| MeshError("db"))
     }
 
     /// Score trajectory of one node's model over dataset generations: (generation, score).
     pub fn leaderboard_trajectory(&self, node: &str, model: &str) -> Result<Vec<(u32, f64)>> {
-        Ok(self.leaderboard_entries()?.into_iter().filter(|e| e.node == node && e.model == model).map(|e| (e.generation, e.score)).collect())
+        Ok(self
+            .leaderboard_entries()?
+            .into_iter()
+            .filter(|e| e.node == node && e.model == model)
+            .map(|e| (e.generation, e.score))
+            .collect())
     }
 }
 
 /// True when the mean score over all nodes at the latest generation beats the first generation.
 pub fn team_improving(entries: &[Entry]) -> bool {
-    let (Some(lo), Some(hi)) = (entries.iter().map(|e| e.generation).min(), entries.iter().map(|e| e.generation).max()) else { return false };
+    let (Some(lo), Some(hi)) = (
+        entries.iter().map(|e| e.generation).min(),
+        entries.iter().map(|e| e.generation).max(),
+    ) else {
+        return false;
+    };
     let mean = |g: u32| {
-        let v: Vec<f64> = entries.iter().filter(|e| e.generation == g).map(|e| e.score).collect();
+        let v: Vec<f64> = entries
+            .iter()
+            .filter(|e| e.generation == g)
+            .map(|e| e.score)
+            .collect();
         v.iter().sum::<f64>() / v.len().max(1) as f64
     };
     hi > lo && mean(hi) > mean(lo)

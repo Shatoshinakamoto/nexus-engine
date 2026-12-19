@@ -225,7 +225,8 @@ pub fn is_boundary_ready(seen_text: &str, waited_tokens: usize) -> bool {
     {
         return true;
     }
-    let trimmed = seen_text.trim_end_matches(|c: char| matches!(c, ' ' | '\t' | '\r' | '"' | '\'' | ')' | ']'));
+    let trimmed = seen_text
+        .trim_end_matches(|c: char| matches!(c, ' ' | '\t' | '\r' | '"' | '\'' | ')' | ']'));
     trimmed.ends_with('.') || trimmed.ends_with('!') || trimmed.ends_with('?')
 }
 
@@ -270,7 +271,11 @@ fn observe_queued_piece(q: &mut [Queued], piece: &str) {
 
 /// Charges `n` injected tokens of sequence `id` to the shared paged-KV ledger; `0` (an MPX-9 parameter update)
 /// charges nothing, since the ledger treats a zero append as a caller bug.
-fn kv_charge(cache: &mut crate::paged_kv::PagedKvCache, id: &str, n: usize) -> std::result::Result<(), String> {
+fn kv_charge(
+    cache: &mut crate::paged_kv::PagedKvCache,
+    id: &str,
+    n: usize,
+) -> std::result::Result<(), String> {
     if n == 0 {
         return Ok(());
     }
@@ -498,7 +503,12 @@ impl Mailbox {
 
     /// MPX-11: answers every waiting branch request with this session's current point.
     fn serve_branches(&self, session: &GenSession<'_>) {
-        let waiters = std::mem::take(&mut *self.branch_waiters.lock().unwrap_or_else(|p| p.into_inner()));
+        let waiters = std::mem::take(
+            &mut *self
+                .branch_waiters
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()),
+        );
         if waiters.is_empty() {
             return;
         }
@@ -516,7 +526,8 @@ impl Mailbox {
         // MPX-11: a branch asked for just before the end starts from the finished answer.
         self.serve_branches(session);
         if self.min_think.load(Ordering::Relaxed) > 0 {
-            *self.think_report.lock().unwrap_or_else(|p| p.into_inner()) = Some(session.think_progress());
+            *self.think_report.lock().unwrap_or_else(|p| p.into_inner()) =
+                Some(session.think_progress());
         }
         let secs = self.linger_secs.load(Ordering::Relaxed);
         if secs > 0 && session.is_done() {
@@ -575,7 +586,9 @@ impl Injector {
         budget: InjectBudget,
     ) -> Result<()> {
         if when == InjectWhen::AfterAnswer && kind == InjectKind::Text {
-            return Err(RuntimeError::InvalidInput("a follow-up must be a turn, not raw text".into()));
+            return Err(RuntimeError::InvalidInput(
+                "a follow-up must be a turn, not raw text".into(),
+            ));
         }
         self.queue(ids, images, kind, when, budget)
     }
@@ -597,7 +610,11 @@ impl Injector {
         budget: InjectBudget,
     ) -> Result<()> {
         // A follow-up closes the answer, so it is always a turn.
-        let kind = if when == InjectWhen::AfterAnswer { InjectKind::Turn } else { InjectKind::Text };
+        let kind = if when == InjectWhen::AfterAnswer {
+            InjectKind::Turn
+        } else {
+            InjectKind::Text
+        };
         self.queue(ids, images, kind, when, budget)
     }
 
@@ -643,7 +660,11 @@ impl Injector {
     /// # Errors
     /// As [`Injector::inject`], or spans that are empty, overlap, run past the ids or are out of order. Widths and
     /// finiteness are checked again by the session when it applies them (CWE-20).
-    pub fn inject_with_images(&self, ids: &[u32], images: Vec<crate::engine::ImageSpan>) -> Result<()> {
+    pub fn inject_with_images(
+        &self,
+        ids: &[u32],
+        images: Vec<crate::engine::ImageSpan>,
+    ) -> Result<()> {
         let entry = Queued {
             ids: ids.to_vec(),
             images: Vec::new(),
@@ -660,13 +681,19 @@ impl Injector {
         self.inject_with_images_inner(entry, images)
     }
 
-    fn inject_with_images_inner(&self, mut entry: Queued, images: Vec<crate::engine::ImageSpan>) -> Result<()> {
+    fn inject_with_images_inner(
+        &self,
+        mut entry: Queued,
+        images: Vec<crate::engine::ImageSpan>,
+    ) -> Result<()> {
         let ids = &entry.ids;
         let mut end = 0usize;
         for sp in &images {
             let stop = sp.start.checked_add(sp.embeds.len());
             if sp.embeds.is_empty() || sp.start < end || stop.is_none_or(|e| e > ids.len()) {
-                return Err(RuntimeError::InvalidInput("injected image spans do not fit the injected tokens".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "injected image spans do not fit the injected tokens".into(),
+                ));
             }
             end = stop.unwrap_or(0);
         }
@@ -687,11 +714,14 @@ impl Injector {
     /// against its current parameters (CWE-20, CWE-129); bounded mailbox (CWE-400).
     pub fn set_params(&self, update: crate::sampler::LiveParams, when: InjectWhen) -> Result<()> {
         if update.is_empty() {
-            return Err(RuntimeError::InvalidInput("the parameter update changes nothing".into()));
+            return Err(RuntimeError::InvalidInput(
+                "the parameter update changes nothing".into(),
+            ));
         }
         if when == InjectWhen::AfterAnswer {
             return Err(RuntimeError::InvalidInput(
-                "a parameter update applies \"now\" or at a \"boundary\", not after the answer".into(),
+                "a parameter update applies \"now\" or at a \"boundary\", not after the answer"
+                    .into(),
             ));
         }
         // SECURITY: each new value must be valid on its own (the defaults are valid, so any error is the update's).
@@ -718,7 +748,11 @@ impl Injector {
         // MPX-9: only a parameter update may carry no tokens.
         let empty_ok = entry.params.is_some() && ids.is_empty();
         // MPX-11: a rewind carries a whole prompt, bounded separately (and by the context window in the session).
-        let cap = if entry.rewind { MAX_REWIND_TOKENS } else { crate::engine::MAX_INJECT_TOKENS };
+        let cap = if entry.rewind {
+            MAX_REWIND_TOKENS
+        } else {
+            crate::engine::MAX_INJECT_TOKENS
+        };
         if (ids.is_empty() && !empty_ok) || ids.len() > cap {
             return Err(RuntimeError::InvalidInput(
                 "injection size out of range".into(),
@@ -731,10 +765,16 @@ impl Injector {
             ));
         }
         if entry.follow_up {
-            let mut d = self.mailbox.deferred.lock().unwrap_or_else(|p| p.into_inner());
+            let mut d = self
+                .mailbox
+                .deferred
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
             // SECURITY: bounded follow-up queue (CWE-400).
             if d.len() >= MAX_QUEUED_INJECTIONS {
-                return Err(RuntimeError::InvalidInput("too many follow-ups waiting".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "too many follow-ups waiting".into(),
+                ));
             }
             d.push_back(entry);
             return Ok(());
@@ -774,18 +814,35 @@ impl Injector {
     /// Only the holder of this request's injector can undo, and only this request's own injections (`CWE-639`).
     pub fn request_undo(&self) -> Result<UndoRequest> {
         // The queue lock is held while the undo is counted, so an injection cannot slip between the two checks.
-        let mut q = self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner());
+        let mut q = self
+            .mailbox
+            .queued
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         if q.pop().is_some() {
             return Ok(UndoRequest::Dequeued);
         }
         // MPX-D6: then the newest follow-up still waiting for the answer to end.
-        if self.mailbox.deferred.lock().unwrap_or_else(|p| p.into_inner()).pop_back().is_some() {
+        if self
+            .mailbox
+            .deferred
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .pop_back()
+            .is_some()
+        {
             return Ok(UndoRequest::Dequeued);
         }
-        let mut n = self.mailbox.undo_requested.lock().unwrap_or_else(|p| p.into_inner());
+        let mut n = self
+            .mailbox
+            .undo_requested
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         // SECURITY: bounded undo queue (CWE-400).
         if *n >= MAX_QUEUED_INJECTIONS {
-            return Err(RuntimeError::InvalidInput("too many undo requests waiting".into()));
+            return Err(RuntimeError::InvalidInput(
+                "too many undo requests waiting".into(),
+            ));
         }
         *n += 1;
         drop(q);
@@ -795,7 +852,11 @@ impl Injector {
     /// Emitted-token counts the generation was rolled back to by undone injections, in order. A client drops
     /// what it received after that many tokens.
     pub fn undone_at(&self) -> Vec<usize> {
-        self.mailbox.undone_at.lock().unwrap_or_else(|p| p.into_inner()).clone()
+        self.mailbox
+            .undone_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
     }
 
     /// Undo requests that could not be carried out (nothing to undo, or the checkpoint was no longer kept).
@@ -805,13 +866,27 @@ impl Injector {
 
     /// Takes the waiting undo requests (step boundary).
     pub(crate) fn take_undo_requests(&self) -> usize {
-        std::mem::take(&mut *self.mailbox.undo_requested.lock().unwrap_or_else(|p| p.into_inner()))
+        std::mem::take(
+            &mut *self
+                .mailbox
+                .undo_requested
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()),
+        )
     }
 
     /// Records an undone injection: the generation now stands at `emitted` tokens again.
     pub(crate) fn record_undone(&self, emitted: usize) {
-        self.mailbox.applied_at.lock().unwrap_or_else(|p| p.into_inner()).pop();
-        self.mailbox.undone_at.lock().unwrap_or_else(|p| p.into_inner()).push(emitted);
+        self.mailbox
+            .applied_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .pop();
+        self.mailbox
+            .undone_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(emitted);
     }
 
     /// Records an undo request that found no checkpoint.
@@ -822,17 +897,29 @@ impl Injector {
     /// MPX-1: follow-ups still waiting for the answer to end. After the request finished, these are the follow-ups
     /// that could not be attached (the answer ended by length, cancel, a stop string or an error).
     pub fn follow_ups_pending(&self) -> usize {
-        self.mailbox.deferred.lock().unwrap_or_else(|p| p.into_inner()).len()
+        self.mailbox
+            .deferred
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .len()
     }
 
     /// MPX-1: emitted-token counts at which follow-ups entered, in order (also listed in [`Self::applied_at`]).
     pub fn follow_ups_applied_at(&self) -> Vec<usize> {
-        self.mailbox.follow_ups_at.lock().unwrap_or_else(|p| p.into_inner()).clone()
+        self.mailbox
+            .follow_ups_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
     }
 
     /// MPX-1: takes the oldest waiting follow-up (applied when an answer ended on its stop token).
     pub(crate) fn take_follow_up(&self) -> Option<Queued> {
-        self.mailbox.deferred.lock().unwrap_or_else(|p| p.into_inner()).pop_front()
+        self.mailbox
+            .deferred
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .pop_front()
     }
 
     /// Injections queued and not yet applied.
@@ -871,7 +958,11 @@ impl Injector {
     /// MPX-7: `(thinking tokens in the last thinking block, "think longer" cues written)` once the request
     /// ended with a budget set; `None` before that or without a budget.
     pub fn think_report(&self) -> Option<(usize, usize)> {
-        *self.mailbox.think_report.lock().unwrap_or_else(|p| p.into_inner())
+        *self
+            .mailbox
+            .think_report
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
     }
 
     /// MPX-10: when this request's answer has ended, keep its session (prompt and answer KV) for `secs` seconds
@@ -905,17 +996,31 @@ impl Injector {
     /// # Security
     /// Format allow-list before any lookup (CWE-20); the store compares ids in constant time (CWE-208).
     pub fn set_resume(&self, id: &str) -> Result<()> {
-        if id.len() != 32 || !id.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
-            return Err(RuntimeError::InvalidInput("nexus_resume must be a 32-digit lower-case hex id".into()));
+        if id.len() != 32
+            || !id
+                .bytes()
+                .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+        {
+            return Err(RuntimeError::InvalidInput(
+                "nexus_resume must be a 32-digit lower-case hex id".into(),
+            ));
         }
-        *self.mailbox.resume.lock().unwrap_or_else(|p| p.into_inner()) = Resume::Pending(id.to_string());
+        *self
+            .mailbox
+            .resume
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = Resume::Pending(id.to_string());
         Ok(())
     }
 
     /// MPX-10: (id, tokens kept) of this request's lingering session once it ended, when lingering was asked and
     /// possible.
     pub fn linger_report(&self) -> Option<(String, usize)> {
-        self.mailbox.linger_report.lock().unwrap_or_else(|p| p.into_inner()).clone()
+        self.mailbox
+            .linger_report
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
     }
 
     /// MPX-10: prompt tokens this request took from a lingering session instead of prefilling them.
@@ -965,7 +1070,11 @@ impl Injector {
     /// # Errors
     /// Too many branch requests waiting (`MAX_BRANCH_WAITERS`, CWE-400).
     pub fn request_branch(&self) -> Result<std::sync::mpsc::Receiver<Option<BranchPoint>>> {
-        let mut w = self.mailbox.branch_waiters.lock().unwrap_or_else(|p| p.into_inner());
+        let mut w = self
+            .mailbox
+            .branch_waiters
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         if self.mailbox.branches_closed.load(Ordering::Acquire) {
             // LAT-23: the request already ended; the sender is dropped here, so the receiver reports a closed
             // channel instead of blocking forever (CWE-833).
@@ -974,7 +1083,9 @@ impl Injector {
         }
         // SECURITY: bounded waiters per stream (CWE-400).
         if w.len() >= MAX_BRANCH_WAITERS {
-            return Err(RuntimeError::InvalidInput("too many branch requests waiting".into()));
+            return Err(RuntimeError::InvalidInput(
+                "too many branch requests waiting".into(),
+            ));
         }
         let (tx, rx) = std::sync::mpsc::channel();
         w.push(tx);
@@ -990,7 +1101,11 @@ impl Injector {
     /// MPX-11: records a rewind (the stream drops everything it received).
     pub(crate) fn record_rewind(&self) {
         self.mailbox.rewinds.fetch_add(1, Ordering::Relaxed);
-        self.mailbox.undone_at.lock().unwrap_or_else(|p| p.into_inner()).push(0);
+        self.mailbox
+            .undone_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(0);
     }
 
     /// MPX-7: applies this request's thinking budget to a new session (serial path, scheduler admission).
@@ -1008,25 +1123,38 @@ impl Injector {
     /// # Security
     /// Bounded sizes (CWE-20, CWE-400); compactions per answer are capped by the session.
     pub fn set_compaction(&self, keep_head: usize, keep_tail: usize) -> Result<()> {
-        if keep_tail < crate::engine::MIN_COMPACT_TAIL || keep_head > 1 << 20 || keep_tail > 1 << 20 {
+        if keep_tail < crate::engine::MIN_COMPACT_TAIL || keep_head > 1 << 20 || keep_tail > 1 << 20
+        {
             return Err(RuntimeError::InvalidInput(format!(
                 "nexus_compact: keep_tail must be at least {} and both sizes at most {}",
                 crate::engine::MIN_COMPACT_TAIL,
                 1 << 20
             )));
         }
-        *self.mailbox.compact.lock().unwrap_or_else(|p| p.into_inner()) = Some((keep_head, keep_tail));
+        *self
+            .mailbox
+            .compact
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = Some((keep_head, keep_tail));
         Ok(())
     }
 
     /// MPX-13: compactions applied so far, as (emitted tokens at that point, report).
     pub fn compactions(&self) -> Vec<(usize, crate::engine::CompactReport)> {
-        self.mailbox.compactions.lock().unwrap_or_else(|p| p.into_inner()).clone()
+        self.mailbox
+            .compactions
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
     }
 
     /// MPX-13: records a compaction after `emitted` tokens (serial path).
     pub(crate) fn record_compaction(&self, emitted: usize, r: crate::engine::CompactReport) {
-        self.mailbox.compactions.lock().unwrap_or_else(|p| p.into_inner()).push((emitted, r));
+        self.mailbox
+            .compactions
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push((emitted, r));
     }
 
     /// MPX-7: records the session's thinking counts when it ends.
@@ -1045,13 +1173,23 @@ impl Injector {
     /// Takes every ready queued injection, oldest first (serial generation path; `MPX-6` holds `Boundary` items
     /// until a sentence/line end or `MAX_BOUNDARY_WAIT_TOKENS`).
     pub(crate) fn take_ready_queued(&self) -> Vec<Queued> {
-        take_ready_queued(&mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()))
+        take_ready_queued(
+            &mut *self
+                .mailbox
+                .queued
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()),
+        )
     }
 
     /// MPX-6: updates waiting `Boundary` injections with the newly emitted token piece (serial generation path).
     pub(crate) fn observe_emitted_piece(&self, piece: &str) {
         observe_queued_piece(
-            &mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()),
+            &mut *self
+                .mailbox
+                .queued
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()),
             piece,
         );
     }
@@ -1068,12 +1206,20 @@ impl Injector {
     /// MPX-1: an undone injection was a follow-up; drops it from `follow_ups_applied_at` (call with
     /// `record_undone`).
     pub(crate) fn record_follow_up_undone(&self) {
-        self.mailbox.follow_ups_at.lock().unwrap_or_else(|p| p.into_inner()).pop();
+        self.mailbox
+            .follow_ups_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .pop();
     }
 
     /// MPX-1: records that a follow-up entered after `emitted` tokens (call with `record_applied`).
     pub(crate) fn record_follow_up(&self, emitted: usize) {
-        self.mailbox.follow_ups_at.lock().unwrap_or_else(|p| p.into_inner()).push(emitted);
+        self.mailbox
+            .follow_ups_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(emitted);
     }
 }
 
@@ -1366,7 +1512,11 @@ fn wants_follow_up(p: &Pending, act: &Active<'_>) -> bool {
         let (at, q) = &p.injections[act.replayed];
         return *at == act.produced && q.follow_up;
     }
-    !p.mailbox.deferred.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+    !p.mailbox
+        .deferred
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_empty()
 }
 
 impl NexusEngine {
@@ -1454,10 +1604,14 @@ impl NexusEngine {
         let vocab = self.manifest().architecture.vocab_size;
         // SECURITY: ids come from a branch point plus a tokenized injection; checked anyway (CWE-20).
         if prompt_ids.is_empty() || prompt_ids.iter().any(|&t| t as usize >= vocab) {
-            return Err(RuntimeError::InvalidInput("prompt ids are empty or outside the vocabulary".into()));
+            return Err(RuntimeError::InvalidInput(
+                "prompt ids are empty or outside the vocabulary".into(),
+            ));
         }
         if let Some(batch) = self.batcher.get() {
-            return batch.submit_with(prompt_ids, params, injector.clone(), None)?.wait(on_token);
+            return batch
+                .submit_with(prompt_ids, params, injector.clone(), None)?
+                .wait(on_token);
         }
         let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
         injector.prepare_session(&mut session)?;
@@ -1509,7 +1663,10 @@ impl NexusEngine {
     ///
     /// # Errors
     /// The overlay did not come from a verified `.nxu`, or the library is full.
-    pub fn register_library_adapter(&self, overlay: crate::lora_overlay::LoraOverlay) -> Result<String> {
+    pub fn register_library_adapter(
+        &self,
+        overlay: crate::lora_overlay::LoraOverlay,
+    ) -> Result<String> {
         self.adapter_library
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -1562,7 +1719,9 @@ impl NexusEngine {
             BatchScheduler::new(cfg.batch_config(), cache).map_err(RuntimeError::InvalidInput)?;
         let (tx, rx) = channel::<Submission>();
         let stats = Arc::new(BatchingStats::default());
-        stats.max_running.store(cfg.max_running as u64, Ordering::Relaxed);
+        stats
+            .max_running
+            .store(cfg.max_running as u64, Ordering::Relaxed);
         let handle = BatchHandle {
             tx,
             next_id: AtomicU64::new(1),
@@ -1688,7 +1847,9 @@ fn scheduler_thread(
                         SpecOptions::off(),
                         Arc::clone(ad),
                     ),
-                    None => engine.begin_session(p.prompt_ids.clone(), &p.params, SpecOptions::off()),
+                    None => {
+                        engine.begin_session(p.prompt_ids.clone(), &p.params, SpecOptions::off())
+                    }
                 };
                 // MPX-7: the request's thinking budget, from its first token (also after a recompute preemption).
                 let started = started.and_then(|mut s| {
@@ -1725,9 +1886,15 @@ fn scheduler_thread(
             {
                 let kv = sched.cache_mut().stats();
                 let held: u64 = kv.seqs.iter().map(|q| u64::from(q.seq_len)).sum();
-                stats.kv_pages_used.store(u64::from(kv.pages_used), Ordering::Relaxed);
-                stats.kv_pages_peak.fetch_max(u64::from(kv.pages_used), Ordering::Relaxed);
-                stats.kv_pages_total.store(u64::from(kv.pages_total), Ordering::Relaxed);
+                stats
+                    .kv_pages_used
+                    .store(u64::from(kv.pages_used), Ordering::Relaxed);
+                stats
+                    .kv_pages_peak
+                    .fetch_max(u64::from(kv.pages_used), Ordering::Relaxed);
+                stats
+                    .kv_pages_total
+                    .store(u64::from(kv.pages_total), Ordering::Relaxed);
                 stats.kv_tokens_held.store(held, Ordering::Relaxed);
                 if kv.pages_used > 0 {
                     stats
@@ -1744,7 +1911,11 @@ fn scheduler_thread(
             let mut finished: Vec<(String, std::result::Result<(), RuntimeError>)> = Vec::new();
             // AR-18: prompt tokens this tick may still prefill across all requests (arrival order = first served),
             // so a burst of long prompts cannot stall the requests that are already answering.
-            let mut prefill_left = if cfg.prefill_budget == 0 { usize::MAX } else { cfg.prefill_budget };
+            let mut prefill_left = if cfg.prefill_budget == 0 {
+                usize::MAX
+            } else {
+                cfg.prefill_budget
+            };
             for id in ids {
                 let Some(pos) = active.iter().position(|(i, _)| *i == id) else {
                     continue;
@@ -1763,7 +1934,9 @@ fn scheduler_thread(
                 // MPX-1: a request kept after a stop-token end takes part in this tick only to attach its follow-up.
                 let live = !needs_prefill
                     && (!active[pos].1.session.is_done()
-                        || pending.get(&id).is_some_and(|p| wants_follow_up(p, &active[pos].1)));
+                        || pending
+                            .get(&id)
+                            .is_some_and(|p| wants_follow_up(p, &active[pos].1)));
                 if live {
                     // Decode needs one KV token of headroom; preempt (latest arrival first) if the pool is dry.
                     for victim in sched.ensure_decode_headroom() {
@@ -1799,7 +1972,11 @@ fn scheduler_thread(
                     if *replayed == p.injections.len() {
                         let mut want = 0usize;
                         {
-                            let mut n = p.mailbox.undo_requested.lock().unwrap_or_else(|e| e.into_inner());
+                            let mut n = p
+                                .mailbox
+                                .undo_requested
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner());
                             std::mem::swap(&mut want, &mut *n);
                         }
                         for _ in 0..want {
@@ -1820,9 +1997,17 @@ fn scheduler_thread(
                             // SECURITY: the undone rows go back to the shared KV pool, so undo cannot be used to
                             // hold pages the request no longer uses (CWE-400).
                             let _ = sched.cache_mut().truncate(&id, up.kv_len);
-                            p.mailbox.applied_at.lock().unwrap_or_else(|e| e.into_inner()).pop();
+                            p.mailbox
+                                .applied_at
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .pop();
                             if up.follow_up {
-                                p.mailbox.follow_ups_at.lock().unwrap_or_else(|e| e.into_inner()).pop();
+                                p.mailbox
+                                    .follow_ups_at
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner())
+                                    .pop();
                             }
                             p.mailbox
                                 .undone_at
@@ -1868,8 +2053,10 @@ fn scheduler_thread(
                                 .into_iter()
                                 .collect()
                         } else {
-                            take_ready_queued(&mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()))
-                                .into()
+                            take_ready_queued(
+                                &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                            )
+                            .into()
                         };
                         while let Some(ids) = fresh.pop_front() {
                             let kv_len = sched.cache_mut().seq_len(&id).unwrap_or(0);
@@ -1879,7 +2066,11 @@ fn scheduler_thread(
                             if kv_charge(sched.cache_mut(), &id, ids.len()).is_err() {
                                 if from_deferred {
                                     // The follow-up goes back to the head of its queue (order kept).
-                                    p.mailbox.deferred.lock().unwrap_or_else(|e| e.into_inner()).push_front(ids);
+                                    p.mailbox
+                                        .deferred
+                                        .lock()
+                                        .unwrap_or_else(|e| e.into_inner())
+                                        .push_front(ids);
                                     break;
                                 }
                                 fresh.push_front(ids);
@@ -1895,7 +2086,8 @@ fn scheduler_thread(
                                     // prompt (SECURITY: a prompt that no longer fits fails visibly, CWE-400); a
                                     // recompute after preemption starts from it with nothing to replay.
                                     let _ = sched.cache_mut().truncate(&id, 0);
-                                    if let Err(e) = kv_charge(sched.cache_mut(), &id, ids.ids.len()) {
+                                    if let Err(e) = kv_charge(sched.cache_mut(), &id, ids.ids.len())
+                                    {
                                         inject_err = Some(RuntimeError::InvalidInput(format!(
                                             "rewound prompt does not fit the batching KV budget: {e}"
                                         )));
@@ -1908,7 +2100,11 @@ fn scheduler_thread(
                                     p.delivered = 0;
                                     undo.clear();
                                     p.mailbox.rewinds.fetch_add(1, Ordering::Relaxed);
-                                    p.mailbox.undone_at.lock().unwrap_or_else(|e| e.into_inner()).push(0);
+                                    p.mailbox
+                                        .undone_at
+                                        .lock()
+                                        .unwrap_or_else(|e| e.into_inner())
+                                        .push(0);
                                     stats.injected.fetch_add(1, Ordering::Relaxed);
                                 }
                                 Ok(()) => {
@@ -1961,7 +2157,9 @@ fn scheduler_thread(
                             // visibly (CWE-400). A recompute after preemption starts from it, replaying only live
                             // parameter updates (they carry no tokens).
                             let _ = sched.cache_mut().truncate(&id, 0);
-                            if let Err(e) = kv_charge(sched.cache_mut(), &id, session.prompt_ids().len()) {
+                            if let Err(e) =
+                                kv_charge(sched.cache_mut(), &id, session.prompt_ids().len())
+                            {
                                 finished.push((
                                     id,
                                     Err(RuntimeError::InvalidInput(format!(
@@ -1980,14 +2178,19 @@ fn scheduler_thread(
                             all.1.push_str(&text);
                             p.prior_output = all;
                             let at = *produced;
-                            p.injections.retain(|(_, q)| q.ids.is_empty() && q.params.is_some());
+                            p.injections
+                                .retain(|(_, q)| q.ids.is_empty() && q.params.is_some());
                             for e in p.injections.iter_mut() {
                                 e.0 = at;
                             }
                             *replayed = p.injections.len();
                             p.produced_base = at;
                             undo.clear();
-                            p.mailbox.compactions.lock().unwrap_or_else(|e| e.into_inner()).push((at, r));
+                            p.mailbox
+                                .compactions
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .push((at, r));
                         }
                         Err(e) => {
                             finished.push((id, Err(e)));
@@ -2121,7 +2324,11 @@ fn scheduler_thread(
                                 *produced += 1;
                                 if live_observe {
                                     observe_queued_piece(
-                                        &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                                        &mut *p
+                                            .mailbox
+                                            .queued
+                                            .lock()
+                                            .unwrap_or_else(|e| e.into_inner()),
                                         piece,
                                     );
                                 }
@@ -2151,7 +2358,11 @@ fn scheduler_thread(
                 };
                 // MPX-1: an answer that ended on its stop token with a follow-up waiting stays admitted; the next tick
                 // attaches the follow-up (its KV rows and checkpoint are handled like any fresh injection).
-                if res.is_ok() && pending.get(&id).is_some_and(|p| wants_follow_up(p, &active[pos].1)) {
+                if res.is_ok()
+                    && pending
+                        .get(&id)
+                        .is_some_and(|p| wants_follow_up(p, &active[pos].1))
+                {
                     continue;
                 }
                 let (_, act) = active.remove(pos);
@@ -2204,7 +2415,11 @@ fn scheduler_thread(
                 {
                     // Flag and clear under the waiters lock, so a concurrent `request_branch` either was cleared
                     // here or sees the flag.
-                    let mut w = p.mailbox.branch_waiters.lock().unwrap_or_else(|e| e.into_inner());
+                    let mut w = p
+                        .mailbox
+                        .branch_waiters
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner());
                     p.mailbox.branches_closed.store(true, Ordering::Release);
                     w.clear();
                 }
@@ -2231,7 +2446,12 @@ const CONSUMER_MAX_AHEAD: usize = 0;
 fn pace_consumers(active: &[(String, Active<'_>)], pending: &HashMap<String, Pending>) {
     // Diagnostic A/B only: `NEXUS_SCHED_PACE=0` turns pacing off (injections may then land late; see LAT-23).
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if !*ON.get_or_init(|| !matches!(std::env::var("NEXUS_SCHED_PACE").as_deref(), Ok("0") | Ok("off"))) {
+    if !*ON.get_or_init(|| {
+        !matches!(
+            std::env::var("NEXUS_SCHED_PACE").as_deref(),
+            Ok("0") | Ok("off")
+        )
+    }) {
         return;
     }
     let deadline = std::time::Instant::now() + CONSUMER_CATCH_UP;

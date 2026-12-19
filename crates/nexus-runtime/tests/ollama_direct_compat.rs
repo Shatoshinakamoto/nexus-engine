@@ -24,27 +24,85 @@ async fn direct_models_show_and_load_unload_like_ollama() {
     let c = nexus_tls::http_client();
 
     // Listed, and now shown.
-    let tags: serde_json::Value = c.get(format!("{base}/api/tags")).send().await.unwrap().json().await.unwrap();
-    assert!(tags["models"].as_array().unwrap().iter().any(|m| m["name"] == "tiny"), "{tags}");
-    let r = c.post(format!("{base}/api/show")).json(&serde_json::json!({"model": "tiny"})).send().await.unwrap();
+    let tags: serde_json::Value = c
+        .get(format!("{base}/api/tags"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        tags["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["name"] == "tiny"),
+        "{tags}"
+    );
+    let r = c
+        .post(format!("{base}/api/show"))
+        .json(&serde_json::json!({"model": "tiny"}))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status(), 200);
     let show: serde_json::Value = r.json().await.unwrap();
     assert_eq!(show["details"]["family"], "llama", "{show}");
     assert_eq!(show["details"]["format"], "gguf-direct");
-    assert!(show["model_info"]["llama.context_length"].as_u64().is_some(), "{show}");
-    assert!(show["capabilities"].as_array().unwrap().iter().any(|c| c == "completion"));
-    assert!(!show.to_string().contains(models.to_str().unwrap()), "no absolute path in the answer");
+    assert!(
+        show["model_info"]["llama.context_length"]
+            .as_u64()
+            .is_some(),
+        "{show}"
+    );
+    assert!(show["capabilities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|c| c == "completion"));
+    assert!(
+        !show.to_string().contains(models.to_str().unwrap()),
+        "no absolute path in the answer"
+    );
     // A name that is neither a file nor a direct model is still 404.
-    let r = c.post(format!("{base}/api/show")).json(&serde_json::json!({"model": "nope"})).send().await.unwrap();
+    let r = c
+        .post(format!("{base}/api/show"))
+        .json(&serde_json::json!({"model": "nope"}))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status(), 404);
 
     // No prompt: load only, nothing generated.
-    let r = c.post(format!("{base}/api/generate")).json(&serde_json::json!({"model": "tiny"})).send().await.unwrap();
+    let r = c
+        .post(format!("{base}/api/generate"))
+        .json(&serde_json::json!({"model": "tiny"}))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status(), 200);
     let g: serde_json::Value = r.json().await.unwrap();
-    assert_eq!((g["response"].as_str(), g["done"].as_bool(), g["done_reason"].as_str()), (Some(""), Some(true), Some("load")));
-    let ps: serde_json::Value = c.get(format!("{base}/api/ps")).send().await.unwrap().json().await.unwrap();
-    assert!(ps.to_string().contains("tiny"), "loaded after the load request: {ps}");
+    assert_eq!(
+        (
+            g["response"].as_str(),
+            g["done"].as_bool(),
+            g["done_reason"].as_str()
+        ),
+        (Some(""), Some(true), Some("load"))
+    );
+    let ps: serde_json::Value = c
+        .get(format!("{base}/api/ps"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        ps.to_string().contains("tiny"),
+        "loaded after the load request: {ps}"
+    );
 
     // keep_alive 0 and no prompt: unload.
     let r = c
@@ -56,13 +114,22 @@ async fn direct_models_show_and_load_unload_like_ollama() {
     assert_eq!(r.status(), 200);
     let g: serde_json::Value = r.json().await.unwrap();
     assert_eq!(g["done_reason"], "unload");
-    let ps: serde_json::Value = c.get(format!("{base}/api/ps")).send().await.unwrap().json().await.unwrap();
+    let ps: serde_json::Value = c
+        .get(format!("{base}/api/ps"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert!(!ps.to_string().contains("\"tiny\""), "unloaded: {ps}");
 
     // A real prompt still generates.
     let r = c
         .post(format!("{base}/api/generate"))
-        .json(&serde_json::json!({"model": "tiny", "prompt": "hello", "options": {"num_predict": 3}}))
+        .json(
+            &serde_json::json!({"model": "tiny", "prompt": "hello", "options": {"num_predict": 3}}),
+        )
         .send()
         .await
         .unwrap();

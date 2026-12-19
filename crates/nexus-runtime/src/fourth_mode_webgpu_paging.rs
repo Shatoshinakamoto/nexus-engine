@@ -36,7 +36,9 @@ pub const MAX_GATHER_WORDS: usize = 1 << 20;
 
 /// True when the person opted in to GPU cell work for this process.
 pub fn gpu_cells_enabled() -> bool {
-    std::env::var("NEXUS_GPU_CELLS").map(|v| v == "1").unwrap_or(false)
+    std::env::var("NEXUS_GPU_CELLS")
+        .map(|v| v == "1")
+        .unwrap_or(false)
 }
 
 /// CPU side of the page table: which logical page sits in which pool slot, with LRU reuse.
@@ -55,7 +57,13 @@ impl PageTable {
         if slots == 0 || slots > MAX_SLOTS {
             return Err(bad("page pool slots must be 1..=MAX_SLOTS"));
         }
-        Ok(Self { slots, resident: HashMap::new(), last_use: HashMap::new(), clock: 0, uploads: 0 })
+        Ok(Self {
+            slots,
+            resident: HashMap::new(),
+            last_use: HashMap::new(),
+            clock: 0,
+            uploads: 0,
+        })
     }
     /// Makes `pages` resident. Returns the (page, slot) pairs that must be uploaded now; resident pages cost
     /// nothing. Refuses a request that needs more distinct pages than the pool has slots.
@@ -75,8 +83,11 @@ impl PageTable {
             }
             let slot = if self.resident.len() < self.slots {
                 // first free slot
-                let used: std::collections::HashSet<u32> = self.resident.values().copied().collect();
-                (0..self.slots as u32).find(|s| !used.contains(s)).ok_or_else(|| bad("no free slot"))?
+                let used: std::collections::HashSet<u32> =
+                    self.resident.values().copied().collect();
+                (0..self.slots as u32)
+                    .find(|s| !used.contains(s))
+                    .ok_or_else(|| bad("no free slot"))?
             } else {
                 // evict the least recently used page that this request does not need
                 let victim = *self
@@ -155,11 +166,17 @@ impl GpuPagePool {
         let table = PageTable::new(slots)?;
         // SECURITY (GS-2): adapters only from the shared helper (primary backends, never GL).
         let adapters = nexus_ternary_kernels::gpu_safety::enumerate_adapters().map_err(bad)?;
-        let want = std::env::var("NEXUS_GPU_ADAPTER").ok().map(|s| s.to_lowercase());
+        let want = std::env::var("NEXUS_GPU_ADAPTER")
+            .ok()
+            .map(|s| s.to_lowercase());
         let adapter = adapters
             .into_iter()
             .filter(|a| nexus_ternary_kernels::gpu_safety::is_hardware(&a.get_info()))
-            .find(|a| want.as_deref().map(|w| a.get_info().name.to_lowercase().contains(w)).unwrap_or(true))
+            .find(|a| {
+                want.as_deref()
+                    .map(|w| a.get_info().name.to_lowercase().contains(w))
+                    .unwrap_or(true)
+            })
             .ok_or_else(|| bad("no hardware GPU adapter (or none matches NEXUS_GPU_ADAPTER)"))?;
         let adapter_name = adapter.get_info().name;
         // SECURITY (GS-5): one NEXUS GPU job at a time, from device creation on.
@@ -176,7 +193,11 @@ impl GpuPagePool {
         .map_err(|e| bad(format!("WGPU request_device failed: {e}")))?;
         let pool_bytes = (slots * PAGE_BYTES) as u64;
         let lim = device.limits();
-        if pool_bytes > lim.max_buffer_size.min(u64::from(lim.max_storage_buffer_binding_size)) {
+        if pool_bytes
+            > lim
+                .max_buffer_size
+                .min(u64::from(lim.max_storage_buffer_binding_size))
+        {
             return Err(bad("page pool exceeds the device's storage buffer limit"));
         }
         let pool = device.create_buffer(&wgpu::BufferDescriptor {
@@ -197,7 +218,15 @@ impl GpuPagePool {
             compilation_options: Default::default(),
             cache: None,
         });
-        Ok(Self { device, queue, pool, pipeline, table, adapter_name, cancel: Arc::new(AtomicBool::new(false)) })
+        Ok(Self {
+            device,
+            queue,
+            pool,
+            pipeline,
+            table,
+            adapter_name,
+            cancel: Arc::new(AtomicBool::new(false)),
+        })
     }
 
     /// Stop flag: set it from another thread to stop between submissions (GS-7).
@@ -207,7 +236,11 @@ impl GpuPagePool {
 
     /// Makes `pages` resident: each missing page is written into a host-visible MAP_WRITE upload buffer and copied
     /// into its pool slot. `source(page)` returns that page's bytes (exactly 4 KiB). Returns how many pages moved.
-    pub fn page_in(&mut self, pages: &[u32], source: &dyn Fn(u32) -> Result<Vec<u8>>) -> Result<usize> {
+    pub fn page_in(
+        &mut self,
+        pages: &[u32],
+        source: &dyn Fn(u32) -> Result<Vec<u8>>,
+    ) -> Result<usize> {
         let uploads = self.table.plan(pages)?;
         if uploads.is_empty() {
             return Ok(0);
@@ -230,13 +263,26 @@ impl GpuPagePool {
             mapped_at_creation: true,
         });
         {
-            let mut view = upload.slice(..).get_mapped_range_mut().map_err(|e| bad(format!("upload map failed: {e}")))?;
+            let mut view = upload
+                .slice(..)
+                .get_mapped_range_mut()
+                .map_err(|e| bad(format!("upload map failed: {e}")))?;
             view.copy_from_slice(&bytes);
         }
         upload.unmap();
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("fm-page-in") });
+        let mut enc = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("fm-page-in"),
+            });
         for (i, (_, slot)) in uploads.iter().enumerate() {
-            enc.copy_buffer_to_buffer(&upload, (i * PAGE_BYTES) as u64, &self.pool, u64::from(*slot) * PAGE_BYTES as u64, PAGE_BYTES as u64);
+            enc.copy_buffer_to_buffer(
+                &upload,
+                (i * PAGE_BYTES) as u64,
+                &self.pool,
+                u64::from(*slot) * PAGE_BYTES as u64,
+                PAGE_BYTES as u64,
+            );
         }
         self.queue.submit(Some(enc.finish()));
         Ok(uploads.len())
@@ -253,13 +299,18 @@ impl GpuPagePool {
         // SECURITY: the kernel indexes the pool through this table, so every entry is checked here (CWE-129).
         let mut table = vec![0u32; last_page + 1];
         for p in first_page..=last_page {
-            table[p] = self.table.slot_of(p as u32).ok_or_else(|| bad(format!("page {p} is not resident")))?;
+            table[p] = self
+                .table
+                .slot_of(p as u32)
+                .ok_or_else(|| bad(format!("page {p} is not resident")))?;
         }
-        let table_buf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("fm-page-table"),
-            contents: bytemuck::cast_slice(&table),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let table_buf = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("fm-page-table"),
+                contents: bytemuck::cast_slice(&table),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
         let mut out = Vec::with_capacity(words);
         let mut done = 0usize;
         while done < words {
@@ -278,12 +329,19 @@ impl GpuPagePool {
 
     fn gather_chunk(&self, table_buf: &wgpu::Buffer, base: usize, n: usize) -> Result<Vec<u32>> {
         let _gpu = nexus_ternary_kernels::gpu_safety::lock();
-        let params = Params { base: base as u32, words: n as u32, page_words: PAGE_WORDS as u32, _pad: 0 };
-        let uniform = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("fm-gather-params"),
-            contents: bytemuck::bytes_of(&params),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let params = Params {
+            base: base as u32,
+            words: n as u32,
+            page_words: PAGE_WORDS as u32,
+            _pad: 0,
+        };
+        let uniform = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("fm-gather-params"),
+                contents: bytemuck::bytes_of(&params),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
         let out = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("fm-gather-out"),
             size: (n * 4) as u64,
@@ -300,15 +358,34 @@ impl GpuPagePool {
             label: Some("fm-gather"),
             layout: &self.pipeline.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: uniform.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: self.pool.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: table_buf.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 3, resource: out.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: uniform.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: self.pool.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: table_buf.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: out.as_entire_binding(),
+                },
             ],
         });
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("fm-gather") });
+        let mut enc = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("fm-gather"),
+            });
         {
-            let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("fm-gather"), timestamp_writes: None });
+            let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("fm-gather"),
+                timestamp_writes: None,
+            });
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &group, &[]);
             pass.dispatch_workgroups(n.div_ceil(64) as u32, 1, 1);
@@ -321,9 +398,18 @@ impl GpuPagePool {
             let _ = tx.send(r);
         });
         // SECURITY (GS-4): bounded wait; on timeout the caller drops the pool and with it the device.
-        nexus_ternary_kernels::gpu_safety::wait_for_map(&self.device, &rx, nexus_ternary_kernels::gpu_safety::SUBMISSION_TIMEOUT).map_err(bad)?;
-        let view = slice.get_mapped_range().map_err(|e| bad(format!("readback map failed: {e}")))?;
-        let words: Vec<u32> = bytemuck::try_cast_slice::<u8, u32>(&view).map_err(|e| bad(format!("readback alignment: {e}")))?.to_vec();
+        nexus_ternary_kernels::gpu_safety::wait_for_map(
+            &self.device,
+            &rx,
+            nexus_ternary_kernels::gpu_safety::SUBMISSION_TIMEOUT,
+        )
+        .map_err(bad)?;
+        let view = slice
+            .get_mapped_range()
+            .map_err(|e| bad(format!("readback map failed: {e}")))?;
+        let words: Vec<u32> = bytemuck::try_cast_slice::<u8, u32>(&view)
+            .map_err(|e| bad(format!("readback alignment: {e}")))?
+            .to_vec();
         drop(view);
         staging.unmap();
         Ok(words)
@@ -347,11 +433,18 @@ pub fn split_pages(bytes: &[u8]) -> Vec<Vec<u8>> {
 /// Errors (and creates nothing) unless the person opted in with NEXUS_GPU_CELLS=1 and a hardware adapter exists.
 pub fn gpu_paged_bytes(bytes: &[u8]) -> Result<Vec<u8>> {
     if bytes.is_empty() || bytes.len() > 16 * 1024 * 1024 || bytes.len() % 4 != 0 {
-        return Err(bad("paged payload must be 4..=16 MiB and a whole number of words"));
+        return Err(bad(
+            "paged payload must be 4..=16 MiB and a whole number of words",
+        ));
     }
     let pages = split_pages(bytes);
     let mut pool = GpuPagePool::open(pages.len().max(1))?;
-    let src = |p: u32| -> Result<Vec<u8>> { pages.get(p as usize).cloned().ok_or_else(|| bad("page out of range")) };
+    let src = |p: u32| -> Result<Vec<u8>> {
+        pages
+            .get(p as usize)
+            .cloned()
+            .ok_or_else(|| bad("page out of range"))
+    };
     let ids: Vec<u32> = (0..pages.len() as u32).collect();
     pool.page_in(&ids, &src)?;
     // A second page-in of the same pages moves nothing (lazy paging).
@@ -374,7 +467,10 @@ pub const MAX_TIER_ID: u32 = 1 << 16;
 
 impl GpuTier {
     pub fn open(slots: usize) -> Result<Self> {
-        Ok(Self { pool: GpuPagePool::open(slots)?, lens: HashMap::new() })
+        Ok(Self {
+            pool: GpuPagePool::open(slots)?,
+            lens: HashMap::new(),
+        })
     }
     pub fn adapter_name(&self) -> &str {
         &self.pool.adapter_name
@@ -386,7 +482,10 @@ impl crate::fourth_mode_pcie::DeviceTier for GpuTier {
         self.lens.contains_key(&id)
     }
     fn read(&mut self, id: u32) -> Result<Vec<u8>> {
-        let n = *self.lens.get(&id).ok_or_else(|| bad("cell not in GPU tier"))?;
+        let n = *self
+            .lens
+            .get(&id)
+            .ok_or_else(|| bad("cell not in GPU tier"))?;
         let words = self.pool.gather(id as usize * PAGE_WORDS, PAGE_WORDS)?;
         let mut b: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
         b.truncate(n);

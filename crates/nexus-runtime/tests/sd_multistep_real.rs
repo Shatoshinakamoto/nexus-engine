@@ -11,7 +11,9 @@
 //! Security: no network, no secrets; the prompts are fixed, harmless scenes.
 
 use nexus_runtime::image_diffusion_candle::encode_png_rgb;
-use nexus_runtime::image_diffusion_sd::{is_sd2_multistep_folder, SdOutput, SdPipeline, SdRequest, SdScheduler};
+use nexus_runtime::image_diffusion_sd::{
+    is_sd2_multistep_folder, SdOutput, SdPipeline, SdRequest, SdScheduler,
+};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -47,10 +49,17 @@ fn sd21_base_multistep_real() {
         return;
     };
     let dir = PathBuf::from(dir);
-    assert!(is_sd2_multistep_folder(&dir), "not an SD 2 multi-step folder");
+    assert!(
+        is_sd2_multistep_folder(&dir),
+        "not an SD 2 multi-step folder"
+    );
     let t0 = Instant::now();
     let p = SdPipeline::load(&dir).unwrap();
-    eprintln!("loaded in {:.1} s, unet sha256 {}", t0.elapsed().as_secs_f64(), p.model_sha256);
+    eprintln!(
+        "loaded in {:.1} s, unet sha256 {}",
+        t0.elapsed().as_secs_f64(),
+        p.model_sha256
+    );
     let out = out_dir();
 
     // (1) Determinism, small and quick: same request twice -> same bytes; another seed -> different bytes.
@@ -67,35 +76,104 @@ fn sd21_base_multistep_real() {
     let a = p.generate(&small).unwrap();
     let b = p.generate(&small).unwrap();
     assert_eq!(a, b, "same seed must give the same pixels");
-    let c = p.generate(&SdRequest { seed: 43, ..small.clone() }).unwrap();
+    let c = p
+        .generate(&SdRequest {
+            seed: 43,
+            ..small.clone()
+        })
+        .unwrap();
     assert_ne!(a, c, "another seed must give another picture");
 
     // (4) The hook sees every step in order and a replacement is used.
     let mut seen = Vec::new();
     let mut hook = |i: usize, t: usize, _x: &candle_core::Tensor, eps: &candle_core::Tensor| {
         seen.push((i, t));
-        Ok(if i == 3 { Some((eps * 0.0).unwrap()) } else { None })
+        Ok(if i == 3 {
+            Some((eps * 0.0).unwrap())
+        } else {
+            None
+        })
     };
     let hooked = p.generate_with_hook(&small, Some(&mut hook)).unwrap();
-    assert_eq!(seen.iter().map(|s| s.0).collect::<Vec<_>>(), vec![0, 1, 2, 3]);
-    assert!(seen.windows(2).all(|w| w[0].1 > w[1].1), "timesteps must decrease: {seen:?}");
-    assert_ne!(hooked, a, "a replaced noise prediction must change the picture");
+    assert_eq!(
+        seen.iter().map(|s| s.0).collect::<Vec<_>>(),
+        vec![0, 1, 2, 3]
+    );
+    assert!(
+        seen.windows(2).all(|w| w[0].1 > w[1].1),
+        "timesteps must decrease: {seen:?}"
+    );
+    assert_ne!(
+        hooked, a,
+        "a replaced noise prediction must change the picture"
+    );
     // A replacement of the wrong shape is refused before it touches the latents.
     let mut bad = |_: usize, _: usize, _x: &candle_core::Tensor, _e: &candle_core::Tensor| {
-        Ok(Some(candle_core::Tensor::zeros((1, 1), candle_core::DType::F32, &candle_core::Device::Cpu).unwrap()))
+        Ok(Some(
+            candle_core::Tensor::zeros((1, 1), candle_core::DType::F32, &candle_core::Device::Cpu)
+                .unwrap(),
+        ))
     };
-    assert_eq!(p.generate_with_hook(&small, Some(&mut bad)).unwrap_err(), "step-hook-shape");
+    assert_eq!(
+        p.generate_with_hook(&small, Some(&mut bad)).unwrap_err(),
+        "step-hook-shape"
+    );
     // Out-of-range requests are refused by name.
-    assert_eq!(p.generate(&SdRequest { steps: 101, ..small.clone() }).unwrap_err(), "steps-out-of-range");
-    assert_eq!(p.generate(&SdRequest { guidance: 0.5, ..small.clone() }).unwrap_err(), "guidance-out-of-range");
-    assert_eq!(p.generate(&SdRequest { width: 100, ..small.clone() }).unwrap_err(), "size-out-of-range");
+    assert_eq!(
+        p.generate(&SdRequest {
+            steps: 101,
+            ..small.clone()
+        })
+        .unwrap_err(),
+        "steps-out-of-range"
+    );
+    assert_eq!(
+        p.generate(&SdRequest {
+            guidance: 0.5,
+            ..small.clone()
+        })
+        .unwrap_err(),
+        "guidance-out-of-range"
+    );
+    assert_eq!(
+        p.generate(&SdRequest {
+            width: 100,
+            ..small.clone()
+        })
+        .unwrap_err(),
+        "size-out-of-range"
+    );
 
     // (2)/(3) Full pictures: two schedulers, guided; the same seed without guidance for comparison.
     let scenes = [
-        ("ddim25", SdScheduler::Ddim, 25u32, 7.5, "a lighthouse on a rocky coast at sunset, oil painting"),
-        ("unipc20", SdScheduler::UniPc, 20, 7.5, "a lighthouse on a rocky coast at sunset, oil painting"),
-        ("unipc20-g1", SdScheduler::UniPc, 20, 1.0, "a lighthouse on a rocky coast at sunset, oil painting"),
-        ("unipc20-cat", SdScheduler::UniPc, 20, 7.5, "a photo of a grey cat sleeping on a green sofa"),
+        (
+            "ddim25",
+            SdScheduler::Ddim,
+            25u32,
+            7.5,
+            "a lighthouse on a rocky coast at sunset, oil painting",
+        ),
+        (
+            "unipc20",
+            SdScheduler::UniPc,
+            20,
+            7.5,
+            "a lighthouse on a rocky coast at sunset, oil painting",
+        ),
+        (
+            "unipc20-g1",
+            SdScheduler::UniPc,
+            20,
+            1.0,
+            "a lighthouse on a rocky coast at sunset, oil painting",
+        ),
+        (
+            "unipc20-cat",
+            SdScheduler::UniPc,
+            20,
+            7.5,
+            "a photo of a grey cat sleeping on a green sofa",
+        ),
     ];
     let mut pics = Vec::new();
     for (name, scheduler, steps, guidance, prompt) in scenes {
@@ -118,10 +196,17 @@ fn sd21_base_multistep_real() {
              neighbour diff {nd:.1}",
             secs / steps as f64
         );
-        std::fs::write(out.join(format!("{name}.png")), encode_png_rgb(&px, 512, 512).unwrap()).unwrap();
+        std::fs::write(
+            out.join(format!("{name}.png")),
+            encode_png_rgb(&px, 512, 512).unwrap(),
+        )
+        .unwrap();
         // Not flat, and smooth like a picture rather than per-pixel noise.
         assert!(sd > 20.0, "{name}: picture is flat (sd {sd})");
-        assert!(nd < sd * 0.5, "{name}: picture looks like noise (neighbour diff {nd}, sd {sd})");
+        assert!(
+            nd < sd * 0.5,
+            "{name}: picture looks like noise (neighbour diff {nd}, sd {sd})"
+        );
         pics.push(px);
     }
     assert_ne!(pics[1], pics[2], "guidance must change the picture");
@@ -150,8 +235,13 @@ fn skip_hook_reuses_the_previous_prediction() {
     let plain = p.generate(&small).unwrap();
     // No skip: identical to the plain path, zero skipped.
     let mut never = |_: usize, _: usize| false;
-    let o: SdOutput = p.generate_with_hooks(&small, Some(&mut never), None).unwrap();
-    assert_eq!((o.pixels.as_slice(), o.skipped_steps), (plain.as_slice(), 0));
+    let o: SdOutput = p
+        .generate_with_hooks(&small, Some(&mut never), None)
+        .unwrap();
+    assert_eq!(
+        (o.pixels.as_slice(), o.skipped_steps),
+        (plain.as_slice(), 0)
+    );
     // Skip steps 1 and 3: two U-Net passes saved, the post hook sees all four steps, and at step 1 it gets exactly
     // the step-0 prediction.
     let mut odd = |i: usize, _: usize| i % 2 == 1;
@@ -161,17 +251,29 @@ fn skip_hook_reuses_the_previous_prediction() {
         Ok(None)
     };
     let t0 = Instant::now();
-    let o = p.generate_with_hooks(&small, Some(&mut odd), Some(&mut post)).unwrap();
-    eprintln!("4 steps with 2 skipped: {:.1} s", t0.elapsed().as_secs_f64());
+    let o = p
+        .generate_with_hooks(&small, Some(&mut odd), Some(&mut post))
+        .unwrap();
+    eprintln!(
+        "4 steps with 2 skipped: {:.1} s",
+        t0.elapsed().as_secs_f64()
+    );
     assert_eq!(o.skipped_steps, 2);
     assert_eq!(eps_seen.len(), 4);
-    assert_eq!(eps_seen[0], eps_seen[1], "a skipped step reuses the previous prediction");
-    assert_ne!(eps_seen[1], eps_seen[2], "a computed step makes a new prediction");
+    assert_eq!(
+        eps_seen[0], eps_seen[1],
+        "a skipped step reuses the previous prediction"
+    );
+    assert_ne!(
+        eps_seen[1], eps_seen[2],
+        "a computed step makes a new prediction"
+    );
     assert_ne!(o.pixels, plain, "skipping changes the trajectory");
     // Skipping step 0 has nothing to reuse.
     let mut first = |i: usize, _: usize| i == 0;
     assert_eq!(
-        p.generate_with_hooks(&small, Some(&mut first), None).unwrap_err(),
+        p.generate_with_hooks(&small, Some(&mut first), None)
+            .unwrap_err(),
         "step-skip-without-previous"
     );
 }

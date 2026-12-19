@@ -71,14 +71,24 @@ pub struct ConceptSpace {
 impl ConceptSpace {
     /// Validates shapes. SECURITY: bounded sizes and finite embeddings (CWE-20, CWE-400).
     pub fn validate(&self) -> Result<()> {
-        if self.dim == 0 || self.dim > 4096 || self.concepts.is_empty() || self.concepts.len() > 65_536 {
+        if self.dim == 0
+            || self.dim > 4096
+            || self.concepts.is_empty()
+            || self.concepts.len() > 65_536
+        {
             return Err(bad("concept space: bad sizes"));
         }
         if self.expansions.len() != self.concepts.len() {
             return Err(bad("concept space: one expansion per concept"));
         }
-        if self.concepts.iter().any(|c| c.len() != self.dim || c.iter().any(|v| !v.is_finite())) {
-            return Err(bad("concept space: embeddings must be finite and dim-sized"));
+        if self
+            .concepts
+            .iter()
+            .any(|c| c.len() != self.dim || c.iter().any(|v| !v.is_finite()))
+        {
+            return Err(bad(
+                "concept space: embeddings must be finite and dim-sized",
+            ));
         }
         Ok(())
     }
@@ -86,7 +96,12 @@ impl ConceptSpace {
     /// Concepts ranked by cosine similarity to `v`, best first.
     pub fn ranked(&self, v: &[f32]) -> Vec<usize> {
         let mut idx: Vec<usize> = (0..self.concepts.len()).collect();
-        idx.sort_by(|&a, &b| cosine(&self.concepts[b], v).partial_cmp(&cosine(&self.concepts[a], v)).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(&b)));
+        idx.sort_by(|&a, &b| {
+            cosine(&self.concepts[b], v)
+                .partial_cmp(&cosine(&self.concepts[a], v))
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.cmp(&b))
+        });
         idx
     }
 }
@@ -133,7 +148,14 @@ impl ConceptPlanner {
     /// Next concept embedding.
     pub fn next(&self, cur: &[f32]) -> Vec<f32> {
         let d = self.dim;
-        (0..d).map(|o| (0..d).map(|j| self.w[o * (d + 1) + j] * cur[j]).sum::<f32>() + self.w[o * (d + 1) + d]).collect()
+        (0..d)
+            .map(|o| {
+                (0..d)
+                    .map(|j| self.w[o * (d + 1) + j] * cur[j])
+                    .sum::<f32>()
+                    + self.w[o * (d + 1) + d]
+            })
+            .collect()
     }
 }
 
@@ -162,10 +184,19 @@ pub fn lcm_generate(
     verify: impl Fn(usize, &[String]) -> bool,
 ) -> Result<LcmOutput> {
     space.validate()?;
-    if planner.dim != space.dim || start >= space.concepts.len() || end >= space.concepts.len() || max_concepts == 0 || max_concepts > 4096 {
+    if planner.dim != space.dim
+        || start >= space.concepts.len()
+        || end >= space.concepts.len()
+        || max_concepts == 0
+        || max_concepts > 4096
+    {
         return Err(bad("lcm: bad arguments"));
     }
-    let mut out = LcmOutput { concepts: Vec::new(), segments: Vec::new(), repairs: 0 };
+    let mut out = LcmOutput {
+        concepts: Vec::new(),
+        segments: Vec::new(),
+        repairs: 0,
+    };
     let mut cur = start;
     for _ in 0..max_concepts {
         let mut seg = decoder(cur, &space.concepts[cur]);
@@ -222,8 +253,20 @@ impl FiringRing {
         if capacity == 0 || capacity > MAX_RING_EVENTS {
             return Err(bad("firing ring: capacity out of range"));
         }
-        let zero = FiringEvent { layer: 0, cell: 0, norm: 0.0, surprise: 0.0 };
-        Ok(Self { buf: vec![zero; capacity], start: 0, len: 0, dropped: 0, refused: 0, seq: 0 })
+        let zero = FiringEvent {
+            layer: 0,
+            cell: 0,
+            norm: 0.0,
+            surprise: 0.0,
+        };
+        Ok(Self {
+            buf: vec![zero; capacity],
+            start: 0,
+            len: 0,
+            dropped: 0,
+            refused: 0,
+            seq: 0,
+        })
     }
     pub fn len(&self) -> usize {
         self.len
@@ -249,7 +292,14 @@ impl FiringRing {
     }
     /// Records the cells of one layer whose activation norm reaches `threshold` (sparse firing).
     /// `activations` is split into consecutive cells of `cell_size` values.
-    pub fn record_layer(&mut self, layer: u16, activations: &[f32], cell_size: usize, threshold: f32, surprise: f32) -> Result<usize> {
+    pub fn record_layer(
+        &mut self,
+        layer: u16,
+        activations: &[f32],
+        cell_size: usize,
+        threshold: f32,
+        surprise: f32,
+    ) -> Result<usize> {
         if cell_size == 0 || activations.len() % cell_size != 0 {
             return Err(bad("firing: activations must split into whole cells"));
         }
@@ -257,7 +307,12 @@ impl FiringRing {
         for (i, cell) in activations.chunks(cell_size).enumerate() {
             let norm = cell.iter().map(|v| v * v).sum::<f32>().sqrt();
             if norm >= threshold {
-                self.push(FiringEvent { layer, cell: i as u32, norm, surprise });
+                self.push(FiringEvent {
+                    layer,
+                    cell: i as u32,
+                    norm,
+                    surprise,
+                });
                 fired += 1;
             }
         }
@@ -341,7 +396,10 @@ impl FramePacer {
         if !(1..=240).contains(&fps) {
             return Err(bad("pacer: fps must be 1..=240"));
         }
-        Ok(Self { interval: Duration::from_nanos(1_000_000_000 / fps as u64), next: None })
+        Ok(Self {
+            interval: Duration::from_nanos(1_000_000_000 / fps as u64),
+            next: None,
+        })
     }
     /// True when a frame is due at `now`; schedules the next one on a fixed grid (no drift).
     pub fn due(&mut self, now: Instant) -> bool {
@@ -366,7 +424,10 @@ impl FramePacer {
 /// One Server-Sent-Events record carrying a frame (base64), for the desktop telemetry stream.
 pub fn firing_sse_event(frame: &[u8]) -> String {
     use base64::Engine;
-    format!("event: firing\ndata: {}\n\n", base64::engine::general_purpose::STANDARD.encode(frame))
+    format!(
+        "event: firing\ndata: {}\n\n",
+        base64::engine::general_purpose::STANDARD.encode(frame)
+    )
 }
 
 // =============================================================================
@@ -412,7 +473,10 @@ fn system_power_sample() -> PowerSample {
                 _ => None,
             };
         }
-        let mut li = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+        let mut li = LASTINPUTINFO {
+            cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
         if GetLastInputInfo(&mut li) != 0 {
             s.idle_ms = Some(GetTickCount().wrapping_sub(li.dwTime) as u64);
         }
@@ -423,7 +487,9 @@ fn system_power_sample() -> PowerSample {
 #[cfg(not(windows))]
 fn system_power_sample() -> PowerSample {
     let mut s = PowerSample::default();
-    let Ok(rd) = std::fs::read_dir("/sys/class/power_supply") else { return s };
+    let Ok(rd) = std::fs::read_dir("/sys/class/power_supply") else {
+        return s;
+    };
     for e in rd.flatten().take(64) {
         let p = e.path();
         let kind = std::fs::read_to_string(p.join("type")).unwrap_or_default();
@@ -505,7 +571,12 @@ impl ConsolidationScheduler {
                 }
             })
             .map_err(RuntimeError::Io)?;
-        Ok(Self { pause, stop, changes, watcher: Some(watcher) })
+        Ok(Self {
+            pause,
+            stop,
+            changes,
+            watcher: Some(watcher),
+        })
     }
     pub fn paused(&self) -> bool {
         self.pause.load(Ordering::Acquire)
@@ -514,7 +585,12 @@ impl ConsolidationScheduler {
         self.changes.load(Ordering::Relaxed)
     }
     /// Runs items one at a time, waiting while paused. `deadline` bounds the whole run.
-    pub fn run<T>(&self, items: impl IntoIterator<Item = T>, mut work: impl FnMut(T), deadline: Duration) -> ConsolidationReport {
+    pub fn run<T>(
+        &self,
+        items: impl IntoIterator<Item = T>,
+        mut work: impl FnMut(T),
+        deadline: Duration,
+    ) -> ConsolidationReport {
         let t0 = Instant::now();
         let mut rep = ConsolidationReport::default();
         for item in items {
@@ -575,7 +651,11 @@ pub struct RepoLimits {
 
 impl Default for RepoLimits {
     fn default() -> Self {
-        Self { max_files: 20_000, max_file_bytes: 2 << 20, max_total_bytes: 512 << 20 }
+        Self {
+            max_files: 20_000,
+            max_file_bytes: 2 << 20,
+            max_total_bytes: 512 << 20,
+        }
     }
 }
 
@@ -605,7 +685,14 @@ pub struct RepoBrain {
     pub fn_prior: Vec<BTreeMap<String, u32>>,
 }
 
-const RUST_KW: &[&str] = &["if", "while", "for", "match", "return", "fn", "let", "loop", "Some", "Ok", "Err", "None", "as", "in", "move", "unsafe", "impl", "where", "mut", "ref", "pub", "use", "mod", "struct", "enum", "type", "const", "static", "self", "Self", "super", "crate", "async", "await", "dyn", "else", "true", "false", "break", "continue", "def", "elif", "not", "and", "or", "lambda", "with", "assert", "print", "class", "yield", "pass", "raise", "try", "except", "finally", "is", "from", "import", "global"];
+const RUST_KW: &[&str] = &[
+    "if", "while", "for", "match", "return", "fn", "let", "loop", "Some", "Ok", "Err", "None",
+    "as", "in", "move", "unsafe", "impl", "where", "mut", "ref", "pub", "use", "mod", "struct",
+    "enum", "type", "const", "static", "self", "Self", "super", "crate", "async", "await", "dyn",
+    "else", "true", "false", "break", "continue", "def", "elif", "not", "and", "or", "lambda",
+    "with", "assert", "print", "class", "yield", "pass", "raise", "try", "except", "finally", "is",
+    "from", "import", "global",
+];
 
 /// Tiny lexer: identifiers, numbers and single punctuation; skips comments and string literals.
 pub fn lex_source(src: &str) -> Vec<String> {
@@ -616,7 +703,9 @@ pub fn lex_source(src: &str) -> Vec<String> {
         let c = b[i];
         if c.is_ascii_whitespace() {
             i += 1;
-        } else if c == b'/' && b.get(i + 1) == Some(&b'/') || c == b'#' && b.get(i + 1) != Some(&b'[') {
+        } else if c == b'/' && b.get(i + 1) == Some(&b'/')
+            || c == b'#' && b.get(i + 1) != Some(&b'[')
+        {
             while i < b.len() && b[i] != b'\n' {
                 i += 1;
             }
@@ -655,14 +744,26 @@ pub fn extract_functions(file: &str, toks: &[String]) -> Vec<RepoFn> {
     while i + 2 < toks.len() {
         let is_rust = toks[i] == "fn";
         let is_py = toks[i] == "def";
-        if (is_rust || is_py) && toks[i + 1].chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') {
+        if (is_rust || is_py)
+            && toks[i + 1]
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_alphabetic() || c == '_')
+        {
             let name = toks[i + 1].clone();
             // test marker: `#[test]` just before (lexed as `#`,`[`,`test`,`]`) or python `test_` prefix
-            let is_test = (i >= 2 && toks[i.saturating_sub(4)..i].iter().any(|t| t == "test")) || (is_py && name.starts_with("test_"));
+            let is_test = (i >= 2 && toks[i.saturating_sub(4)..i].iter().any(|t| t == "test"))
+                || (is_py && name.starts_with("test_"));
             let body_start;
             let body_end;
             if is_rust {
-                let Some(open) = toks[i..].iter().position(|t| t == "{" || t == ";").map(|p| p + i) else { break };
+                let Some(open) = toks[i..]
+                    .iter()
+                    .position(|t| t == "{" || t == ";")
+                    .map(|p| p + i)
+                else {
+                    break;
+                };
                 if toks[open] == ";" {
                     i = open + 1;
                     continue;
@@ -684,18 +785,40 @@ pub fn extract_functions(file: &str, toks: &[String]) -> Vec<RepoFn> {
                 body_end = j.min(toks.len());
             } else {
                 body_start = i + 2;
-                body_end = toks[i + 2..].iter().position(|t| t == "def").map(|p| p + i + 2).unwrap_or(toks.len());
+                body_end = toks[i + 2..]
+                    .iter()
+                    .position(|t| t == "def")
+                    .map(|p| p + i + 2)
+                    .unwrap_or(toks.len());
             }
             let mut calls = Vec::new();
             for k in body_start..body_end.saturating_sub(1) {
                 let t = &toks[k];
-                if toks[k + 1] == "(" && t.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') && !RUST_KW.contains(&t.as_str()) {
-                    let p1 = if k >= 1 { toks[k - 1].clone() } else { String::new() };
-                    let p2 = if k >= 2 { toks[k - 2].clone() } else { String::new() };
+                if toks[k + 1] == "("
+                    && t.chars()
+                        .next()
+                        .is_some_and(|c| c.is_alphabetic() || c == '_')
+                    && !RUST_KW.contains(&t.as_str())
+                {
+                    let p1 = if k >= 1 {
+                        toks[k - 1].clone()
+                    } else {
+                        String::new()
+                    };
+                    let p2 = if k >= 2 {
+                        toks[k - 2].clone()
+                    } else {
+                        String::new()
+                    };
                     calls.push((t.clone(), p2, p1));
                 }
             }
-            fns.push(RepoFn { name, file: file.to_string(), is_test, calls });
+            fns.push(RepoFn {
+                name,
+                file: file.to_string(),
+                is_test,
+                calls,
+            });
             i = if is_rust { body_start } else { i + 2 };
         } else {
             i += 1;
@@ -706,7 +829,11 @@ pub fn extract_functions(file: &str, toks: &[String]) -> Vec<RepoFn> {
 
 /// Walks `root` (no symlinks), reading files with the given extensions within `limits`.
 /// SECURITY: symlinks skipped (CWE-59); every path stays under the canonical root (CWE-22).
-pub fn collect_source_files(root: &Path, exts: &[&str], limits: RepoLimits) -> Result<Vec<(String, String)>> {
+pub fn collect_source_files(
+    root: &Path,
+    exts: &[&str],
+    limits: RepoLimits,
+) -> Result<Vec<(String, String)>> {
     let root = root.canonicalize()?;
     let mut out = Vec::new();
     let mut total = 0u64;
@@ -727,7 +854,11 @@ pub fn collect_source_files(root: &Path, exts: &[&str], limits: RepoLimits) -> R
                     continue;
                 }
                 stack.push(p);
-            } else if ft.is_file() && p.extension().and_then(|x| x.to_str()).is_some_and(|x| exts.contains(&x)) {
+            } else if ft.is_file()
+                && p.extension()
+                    .and_then(|x| x.to_str())
+                    .is_some_and(|x| exts.contains(&x))
+            {
                 let len = e.metadata()?.len();
                 if len > limits.max_file_bytes {
                     continue;
@@ -736,8 +867,15 @@ pub fn collect_source_files(root: &Path, exts: &[&str], limits: RepoLimits) -> R
                 if total > limits.max_total_bytes || out.len() >= limits.max_files {
                     return Err(sec("repo immersion: size limits reached"));
                 }
-                let rel = p.strip_prefix(&root).map_err(|_| sec("path escaped root"))?.to_string_lossy().replace('\\', "/");
-                out.push((rel, String::from_utf8_lossy(&std::fs::read(&p)?).into_owned()));
+                let rel = p
+                    .strip_prefix(&root)
+                    .map_err(|_| sec("path escaped root"))?
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                out.push((
+                    rel,
+                    String::from_utf8_lossy(&std::fs::read(&p)?).into_owned(),
+                ));
             }
         }
     }
@@ -759,9 +897,21 @@ impl RepoBrain {
                     continue;
                 }
                 *b.fn_prior[fi].entry(callee.clone()).or_default() += 1;
-                *b.context1.entry(p1.clone()).or_default().entry(callee.clone()).or_default() += 1;
-                *b.context.entry(format!("{p2}\u{1f}{p1}")).or_default().entry(callee.clone()).or_default() += 1;
-                *b.file_prior.entry(func.file.clone()).or_default().entry(callee.clone()).or_default() += 1;
+                *b.context1
+                    .entry(p1.clone())
+                    .or_default()
+                    .entry(callee.clone())
+                    .or_default() += 1;
+                *b.context
+                    .entry(format!("{p2}\u{1f}{p1}"))
+                    .or_default()
+                    .entry(callee.clone())
+                    .or_default() += 1;
+                *b.file_prior
+                    .entry(func.file.clone())
+                    .or_default()
+                    .entry(callee.clone())
+                    .or_default() += 1;
                 *b.global.entry(callee.clone()).or_default() += 1;
             }
         }
@@ -770,7 +920,13 @@ impl RepoBrain {
 
     /// Predicts a masked callee from its two preceding tokens, the file it is in and (when
     /// given) the other visible calls of the same function (`fn_index` into `fns`).
-    pub fn predict_masked_call(&self, file: &str, fn_index: Option<usize>, p2: &str, p1: &str) -> Option<String> {
+    pub fn predict_masked_call(
+        &self,
+        file: &str,
+        fn_index: Option<usize>,
+        p2: &str,
+        p1: &str,
+    ) -> Option<String> {
         let mut score: BTreeMap<&str, f64> = BTreeMap::new();
         if let Some(m) = self.context.get(&format!("{p2}\u{1f}{p1}")) {
             for (k, v) in m {
@@ -794,9 +950,16 @@ impl RepoBrain {
             }
         }
         if score.is_empty() {
-            return self.global.iter().max_by_key(|(_, v)| **v).map(|(k, _)| k.clone());
+            return self
+                .global
+                .iter()
+                .max_by_key(|(_, v)| **v)
+                .map(|(k, _)| k.clone());
         }
-        score.into_iter().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal)).map(|(k, _)| k.to_string())
+        score
+            .into_iter()
+            .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+            .map(|(k, _)| k.to_string())
     }
 
     /// Tests whose call-graph closure reaches `fn_name` (which tests a change to it can break).
@@ -804,10 +967,18 @@ impl RepoBrain {
         let mut callers: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
         for f in &self.fns {
             for (c, _, _) in &f.calls {
-                callers.entry(c.as_str()).or_default().insert(f.name.as_str());
+                callers
+                    .entry(c.as_str())
+                    .or_default()
+                    .insert(f.name.as_str());
             }
         }
-        let tests: BTreeSet<&str> = self.fns.iter().filter(|f| f.is_test).map(|f| f.name.as_str()).collect();
+        let tests: BTreeSet<&str> = self
+            .fns
+            .iter()
+            .filter(|f| f.is_test)
+            .map(|f| f.name.as_str())
+            .collect();
         let mut seen = BTreeSet::new();
         let mut stack = vec![fn_name];
         while let Some(n) = stack.pop() {
@@ -818,7 +989,10 @@ impl RepoBrain {
                 stack.extend(cs.iter().copied());
             }
         }
-        seen.into_iter().filter(|n| tests.contains(n)).map(String::from).collect()
+        seen.into_iter()
+            .filter(|n| tests.contains(n))
+            .map(String::from)
+            .collect()
     }
 
     /// Writes the brain as a `.nxskill` capsule (JSON + SHA-256 header line); returns the digest.
@@ -843,9 +1017,14 @@ impl RepoBrain {
         if bytes.len() > (64 << 20) + 128 {
             return Err(sec("capsule too large"));
         }
-        let nl = bytes.iter().position(|b| *b == b'\n').ok_or_else(|| bad("capsule header"))?;
+        let nl = bytes
+            .iter()
+            .position(|b| *b == b'\n')
+            .ok_or_else(|| bad("capsule header"))?;
         let header = std::str::from_utf8(&bytes[..nl]).map_err(|_| bad("capsule header"))?;
-        let want = header.strip_prefix("nxskill repo-brain v1 sha256=").ok_or_else(|| bad("capsule header"))?;
+        let want = header
+            .strip_prefix("nxskill repo-brain v1 sha256=")
+            .ok_or_else(|| bad("capsule header"))?;
         let body = &bytes[nl + 1..];
         if sha_hex("NX-REPO-BRAIN-V1", &[body]) != want {
             return Err(sec("capsule digest mismatch"));
@@ -853,7 +1032,6 @@ impl RepoBrain {
         Ok(serde_json::from_slice(body)?)
     }
 }
-
 
 // =============================================================================
 // CAP-166 Recurrent / state-space checkpoint ingestion (Mamba, Mamba-2, RWKV-7, Griffin, Zamba, Jamba)
@@ -911,13 +1089,19 @@ pub fn detect_recurrent_family(names: &[String]) -> Option<RecurrentFamily> {
 
 fn layer_index(name: &str) -> Option<usize> {
     let parts: Vec<&str> = name.split('.').collect();
-    parts.windows(2).find(|w| w[0] == "layers" || w[0] == "blocks").and_then(|w| w[1].parse().ok())
+    parts
+        .windows(2)
+        .find(|w| w[0] == "layers" || w[0] == "blocks")
+        .and_then(|w| w[1].parse().ok())
 }
 
 /// Maps every layer of a recurrent checkpoint to an operator and its tensors.
 /// SECURITY: at most 4096 layers; a layer with a mixer but missing tensors is refused (CWE-20).
-pub fn plan_recurrent_checkpoint(names: &[String]) -> Result<(RecurrentFamily, Vec<RecurrentLayerPlan>)> {
-    let fam = detect_recurrent_family(names).ok_or_else(|| bad("not a recognised recurrent checkpoint"))?;
+pub fn plan_recurrent_checkpoint(
+    names: &[String],
+) -> Result<(RecurrentFamily, Vec<RecurrentLayerPlan>)> {
+    let fam = detect_recurrent_family(names)
+        .ok_or_else(|| bad("not a recognised recurrent checkpoint"))?;
     let mut layers: BTreeMap<usize, RecurrentLayerPlan> = BTreeMap::new();
     for n in names {
         let Some(i) = layer_index(n) else { continue };
@@ -926,17 +1110,43 @@ pub fn plan_recurrent_checkpoint(names: &[String]) -> Result<(RecurrentFamily, V
         }
         let (op, role) = if let Some(r) = n.split("rg_lru.").nth(1) {
             (RecurrentOp::RgLru, r.to_string())
-        } else if n.contains("self_attn.") || n.contains(".attn.q_proj") || n.contains(".attn.k_proj") && !n.contains("k_k") {
-            (RecurrentOp::Attention, n.rsplit("self_attn.").next().unwrap_or(n).to_string())
-        } else if let Some(r) = n.split(".att.").nth(1).or_else(|| n.split(".attn.").nth(1)).filter(|_| fam == RecurrentFamily::Rwkv7) {
+        } else if n.contains("self_attn.")
+            || n.contains(".attn.q_proj")
+            || n.contains(".attn.k_proj") && !n.contains("k_k")
+        {
+            (
+                RecurrentOp::Attention,
+                n.rsplit("self_attn.").next().unwrap_or(n).to_string(),
+            )
+        } else if let Some(r) = n
+            .split(".att.")
+            .nth(1)
+            .or_else(|| n.split(".attn.").nth(1))
+            .filter(|_| fam == RecurrentFamily::Rwkv7)
+        {
             (RecurrentOp::Rwkv7TimeMix, r.to_string())
-        } else if let Some(r) = n.split(".mixer.").nth(1).or_else(|| n.split(".mamba.").nth(1)) {
-            let op = if names.iter().any(|m| layer_index(m) == Some(i) && m.contains("x_proj")) { RecurrentOp::Mamba1Ssm } else { RecurrentOp::Mamba2Ssd };
+        } else if let Some(r) = n
+            .split(".mixer.")
+            .nth(1)
+            .or_else(|| n.split(".mamba.").nth(1))
+        {
+            let op = if names
+                .iter()
+                .any(|m| layer_index(m) == Some(i) && m.contains("x_proj"))
+            {
+                RecurrentOp::Mamba1Ssm
+            } else {
+                RecurrentOp::Mamba2Ssd
+            };
             (op, r.to_string())
         } else {
             continue;
         };
-        let e = layers.entry(i).or_insert(RecurrentLayerPlan { index: i, op, tensors: BTreeMap::new() });
+        let e = layers.entry(i).or_insert(RecurrentLayerPlan {
+            index: i,
+            op,
+            tensors: BTreeMap::new(),
+        });
         if e.op != RecurrentOp::Attention || op == RecurrentOp::Attention {
             e.op = op;
         }
@@ -944,9 +1154,31 @@ pub fn plan_recurrent_checkpoint(names: &[String]) -> Result<(RecurrentFamily, V
     }
     for l in layers.values() {
         let need: &[&str] = match l.op {
-            RecurrentOp::Mamba1Ssm => &["in_proj.weight", "conv1d.weight", "x_proj.weight", "dt_proj.weight", "A_log", "D", "out_proj.weight"],
-            RecurrentOp::Mamba2Ssd => &["in_proj.weight", "conv1d.weight", "dt_bias", "A_log", "D", "norm.weight", "out_proj.weight"],
-            RecurrentOp::RgLru => &["recurrent_param", "input_gate_weight", "input_gate_bias", "recurrent_gate_weight", "recurrent_gate_bias"],
+            RecurrentOp::Mamba1Ssm => &[
+                "in_proj.weight",
+                "conv1d.weight",
+                "x_proj.weight",
+                "dt_proj.weight",
+                "A_log",
+                "D",
+                "out_proj.weight",
+            ],
+            RecurrentOp::Mamba2Ssd => &[
+                "in_proj.weight",
+                "conv1d.weight",
+                "dt_bias",
+                "A_log",
+                "D",
+                "norm.weight",
+                "out_proj.weight",
+            ],
+            RecurrentOp::RgLru => &[
+                "recurrent_param",
+                "input_gate_weight",
+                "input_gate_bias",
+                "recurrent_gate_weight",
+                "recurrent_gate_bias",
+            ],
             RecurrentOp::Rwkv7TimeMix => &["w0", "w1", "w2", "a0", "a1", "a2", "k_k", "k_a", "r_k"],
             RecurrentOp::Attention => &[],
         };
@@ -958,7 +1190,15 @@ pub fn plan_recurrent_checkpoint(names: &[String]) -> Result<(RecurrentFamily, V
 }
 
 fn matvec_rm(w: &[f32], rows: usize, cols: usize, x: &[f32]) -> Vec<f32> {
-    (0..rows).map(|r| w[r * cols..(r + 1) * cols].iter().zip(x).map(|(a, b)| a * b).sum()).collect()
+    (0..rows)
+        .map(|r| {
+            w[r * cols..(r + 1) * cols]
+                .iter()
+                .zip(x)
+                .map(|(a, b)| a * b)
+                .sum()
+        })
+        .collect()
 }
 
 /// A Mamba-1 mixer loaded from HF tensor names, executed with `nexus_ternary_kernels::ssm_step`.
@@ -981,12 +1221,21 @@ pub struct Mamba1Mixer {
 }
 
 /// Reads a tensor and checks its shape. SECURITY: shape must match exactly (CWE-20, CWE-125).
-fn read_shaped(m: &nexus_ollama::safetensors::SafetensorsModel, name: &str, want: &[usize]) -> Result<Vec<f32>> {
-    let info = m.tensor_info(name).ok_or_else(|| bad(format!("missing tensor {name}")))?;
+fn read_shaped(
+    m: &nexus_ollama::safetensors::SafetensorsModel,
+    name: &str,
+    want: &[usize],
+) -> Result<Vec<f32>> {
+    let info = m
+        .tensor_info(name)
+        .ok_or_else(|| bad(format!("missing tensor {name}")))?;
     let flat: Vec<usize> = info.shape.iter().copied().filter(|d| *d != 1).collect();
     let want_flat: Vec<usize> = want.iter().copied().filter(|d| *d != 1).collect();
     if flat != want_flat {
-        return Err(bad(format!("tensor {name}: shape {:?}, expected {want:?}", info.shape)));
+        return Err(bad(format!(
+            "tensor {name}: shape {:?}, expected {want:?}",
+            info.shape
+        )));
     }
     Ok(m.read_tensor_f32(name)?)
 }
@@ -994,29 +1243,58 @@ fn read_shaped(m: &nexus_ollama::safetensors::SafetensorsModel, name: &str, want
 impl Mamba1Mixer {
     /// Loads layer `prefix` (e.g. `backbone.layers.0.mixer.`); dimensions come from the shapes.
     pub fn load(m: &nexus_ollama::safetensors::SafetensorsModel, prefix: &str) -> Result<Self> {
-        let ip = m.tensor_info(&format!("{prefix}in_proj.weight")).ok_or_else(|| bad("in_proj missing"))?;
-        let al = m.tensor_info(&format!("{prefix}A_log")).ok_or_else(|| bad("A_log missing"))?;
-        let dp = m.tensor_info(&format!("{prefix}dt_proj.weight")).ok_or_else(|| bad("dt_proj missing"))?;
-        let cw = m.tensor_info(&format!("{prefix}conv1d.weight")).ok_or_else(|| bad("conv1d missing"))?;
+        let ip = m
+            .tensor_info(&format!("{prefix}in_proj.weight"))
+            .ok_or_else(|| bad("in_proj missing"))?;
+        let al = m
+            .tensor_info(&format!("{prefix}A_log"))
+            .ok_or_else(|| bad("A_log missing"))?;
+        let dp = m
+            .tensor_info(&format!("{prefix}dt_proj.weight"))
+            .ok_or_else(|| bad("dt_proj missing"))?;
+        let cw = m
+            .tensor_info(&format!("{prefix}conv1d.weight"))
+            .ok_or_else(|| bad("conv1d missing"))?;
         if ip.shape.len() != 2 || al.shape.len() != 2 || dp.shape.len() != 2 {
             return Err(bad("mamba1: bad ranks"));
         }
-        let (d_inner, d_state, dt_rank, d_model) = (al.shape[0], al.shape[1], dp.shape[1], ip.shape[1]);
+        let (d_inner, d_state, dt_rank, d_model) =
+            (al.shape[0], al.shape[1], dp.shape[1], ip.shape[1]);
         let d_conv = *cw.shape.last().unwrap_or(&0);
-        if ip.shape[0] != 2 * d_inner || d_inner == 0 || d_state == 0 || d_conv == 0 || d_inner > 1 << 16 || d_model > 1 << 16 {
+        if ip.shape[0] != 2 * d_inner
+            || d_inner == 0
+            || d_state == 0
+            || d_conv == 0
+            || d_inner > 1 << 16
+            || d_model > 1 << 16
+        {
             return Err(bad("mamba1: inconsistent dimensions"));
         }
-        let opt = |n: &str, want: &[usize]| -> Result<Option<Vec<f32>>> { if m.tensor_info(&format!("{prefix}{n}")).is_some() { Ok(Some(read_shaped(m, &format!("{prefix}{n}"), want)?)) } else { Ok(None) } };
+        let opt = |n: &str, want: &[usize]| -> Result<Option<Vec<f32>>> {
+            if m.tensor_info(&format!("{prefix}{n}")).is_some() {
+                Ok(Some(read_shaped(m, &format!("{prefix}{n}"), want)?))
+            } else {
+                Ok(None)
+            }
+        };
         Ok(Self {
             d_model,
             d_inner,
             d_state,
             d_conv,
             dt_rank,
-            in_proj: read_shaped(m, &format!("{prefix}in_proj.weight"), &[2 * d_inner, d_model])?,
+            in_proj: read_shaped(
+                m,
+                &format!("{prefix}in_proj.weight"),
+                &[2 * d_inner, d_model],
+            )?,
             conv_w: read_shaped(m, &format!("{prefix}conv1d.weight"), &[d_inner, 1, d_conv])?,
             conv_b: opt("conv1d.bias", &[d_inner])?,
-            x_proj: read_shaped(m, &format!("{prefix}x_proj.weight"), &[dt_rank + 2 * d_state, d_inner])?,
+            x_proj: read_shaped(
+                m,
+                &format!("{prefix}x_proj.weight"),
+                &[dt_rank + 2 * d_state, d_inner],
+            )?,
             dt_proj: read_shaped(m, &format!("{prefix}dt_proj.weight"), &[d_inner, dt_rank])?,
             dt_bias: opt("dt_proj.bias", &[d_inner])?,
             a_log: read_shaped(m, &format!("{prefix}A_log"), &[d_inner, d_state])?,
@@ -1027,7 +1305,11 @@ impl Mamba1Mixer {
 
     /// Runs a token sequence through the mixer (O(1) state per step).
     pub fn forward_seq(&self, xs: &[Vec<f32>]) -> Result<Vec<Vec<f32>>> {
-        let mut st = nexus_ternary_kernels::ssm::SsmLayerState::new(self.d_inner, self.d_conv, self.d_state)?;
+        let mut st = nexus_ternary_kernels::ssm::SsmLayerState::new(
+            self.d_inner,
+            self.d_conv,
+            self.d_state,
+        )?;
         let w = nexus_ternary_kernels::ssm::SsmWeights {
             conv_weight: &self.conv_w,
             conv_bias: self.conv_b.as_deref(),
@@ -1045,7 +1327,13 @@ impl Mamba1Mixer {
             }
             let xz = matvec_rm(&self.in_proj, 2 * self.d_inner, self.d_model, x);
             let mut y = vec![0.0f32; self.d_inner];
-            nexus_ternary_kernels::ssm::ssm_step(&xz[..self.d_inner], &xz[self.d_inner..], &w, &mut st, &mut y)?;
+            nexus_ternary_kernels::ssm::ssm_step(
+                &xz[..self.d_inner],
+                &xz[self.d_inner..],
+                &w,
+                &mut st,
+                &mut y,
+            )?;
             outs.push(matvec_rm(&self.out_proj, self.d_model, self.d_inner, &y));
         }
         Ok(outs)
@@ -1074,13 +1362,36 @@ pub struct Mamba2Mixer {
 
 impl Mamba2Mixer {
     /// Loads a Mamba-2 mixer; `n_group` and `eps` come from the model config.
-    pub fn load(m: &nexus_ollama::safetensors::SafetensorsModel, prefix: &str, n_group: usize, eps: f32) -> Result<Self> {
-        let ip = m.tensor_info(&format!("{prefix}in_proj.weight")).ok_or_else(|| bad("in_proj missing"))?.shape.clone();
-        let n_head = m.tensor_info(&format!("{prefix}A_log")).ok_or_else(|| bad("A_log missing"))?.shape[0];
-        let d_inner = m.tensor_info(&format!("{prefix}norm.weight")).ok_or_else(|| bad("norm missing"))?.shape[0];
-        let cw = m.tensor_info(&format!("{prefix}conv1d.weight")).ok_or_else(|| bad("conv missing"))?.shape.clone();
+    pub fn load(
+        m: &nexus_ollama::safetensors::SafetensorsModel,
+        prefix: &str,
+        n_group: usize,
+        eps: f32,
+    ) -> Result<Self> {
+        let ip = m
+            .tensor_info(&format!("{prefix}in_proj.weight"))
+            .ok_or_else(|| bad("in_proj missing"))?
+            .shape
+            .clone();
+        let n_head = m
+            .tensor_info(&format!("{prefix}A_log"))
+            .ok_or_else(|| bad("A_log missing"))?
+            .shape[0];
+        let d_inner = m
+            .tensor_info(&format!("{prefix}norm.weight"))
+            .ok_or_else(|| bad("norm missing"))?
+            .shape[0];
+        let cw = m
+            .tensor_info(&format!("{prefix}conv1d.weight"))
+            .ok_or_else(|| bad("conv missing"))?
+            .shape
+            .clone();
         let (conv_ch, d_conv) = (cw[0], *cw.last().unwrap_or(&0));
-        if n_group == 0 || ip.len() != 2 || conv_ch < d_inner || (conv_ch - d_inner) % (2 * n_group) != 0 {
+        if n_group == 0
+            || ip.len() != 2
+            || conv_ch < d_inner
+            || (conv_ch - d_inner) % (2 * n_group) != 0
+        {
             return Err(bad("mamba2: inconsistent dimensions"));
         }
         let d_state = (conv_ch - d_inner) / (2 * n_group);
@@ -1098,7 +1409,11 @@ impl Mamba2Mixer {
             n_group,
             in_proj: read_shaped(m, &format!("{prefix}in_proj.weight"), &ip)?,
             conv_w: read_shaped(m, &format!("{prefix}conv1d.weight"), &[conv_ch, 1, d_conv])?,
-            conv_b: if m.tensor_info(&format!("{prefix}conv1d.bias")).is_some() { Some(read_shaped(m, &format!("{prefix}conv1d.bias"), &[conv_ch])?) } else { None },
+            conv_b: if m.tensor_info(&format!("{prefix}conv1d.bias")).is_some() {
+                Some(read_shaped(m, &format!("{prefix}conv1d.bias"), &[conv_ch])?)
+            } else {
+                None
+            },
             dt_bias: read_shaped(m, &format!("{prefix}dt_bias"), &[n_head])?,
             // HF stores A_log; the kernel takes A = -exp(A_log) (the GGUF convention).
             a: a_log.iter().map(|v| -v.exp()).collect(),
@@ -1111,7 +1426,12 @@ impl Mamba2Mixer {
 
     pub fn forward_seq(&self, xs: &[Vec<f32>]) -> Result<Vec<Vec<f32>>> {
         let conv_ch = self.d_inner + 2 * self.n_group * self.d_state;
-        let mut st = nexus_ternary_kernels::ssm::SsmLayerState::new_mamba2(self.d_inner, conv_ch, self.d_conv, self.d_state)?;
+        let mut st = nexus_ternary_kernels::ssm::SsmLayerState::new_mamba2(
+            self.d_inner,
+            conv_ch,
+            self.d_conv,
+            self.d_state,
+        )?;
         let w = nexus_ternary_kernels::ssm::Mamba2Weights {
             conv_weight: &self.conv_w,
             conv_bias: self.conv_b.as_deref(),
@@ -1170,8 +1490,16 @@ pub struct RgLru {
 
 impl RgLru {
     pub fn load(m: &nexus_ollama::safetensors::SafetensorsModel, prefix: &str) -> Result<Self> {
-        let rp = m.tensor_info(&format!("{prefix}recurrent_param")).ok_or_else(|| bad("recurrent_param missing"))?.shape.clone();
-        let ig = m.tensor_info(&format!("{prefix}input_gate_weight")).ok_or_else(|| bad("input gate missing"))?.shape.clone();
+        let rp = m
+            .tensor_info(&format!("{prefix}recurrent_param"))
+            .ok_or_else(|| bad("recurrent_param missing"))?
+            .shape
+            .clone();
+        let ig = m
+            .tensor_info(&format!("{prefix}input_gate_weight"))
+            .ok_or_else(|| bad("input gate missing"))?
+            .shape
+            .clone();
         if rp.len() != 1 || ig.len() != 3 || ig[1] != ig[2] || ig[0] * ig[1] != rp[0] {
             return Err(bad("rg-lru: gate weights must be [heads, block, block]"));
         }
@@ -1182,7 +1510,11 @@ impl RgLru {
             recurrent_param: read_shaped(m, &format!("{prefix}recurrent_param"), &[width])?,
             in_w: read_shaped(m, &format!("{prefix}input_gate_weight"), &[heads, bw, bw])?,
             in_b: read_shaped(m, &format!("{prefix}input_gate_bias"), &[heads, bw])?,
-            rec_w: read_shaped(m, &format!("{prefix}recurrent_gate_weight"), &[heads, bw, bw])?,
+            rec_w: read_shaped(
+                m,
+                &format!("{prefix}recurrent_gate_weight"),
+                &[heads, bw, bw],
+            )?,
             rec_b: read_shaped(m, &format!("{prefix}recurrent_gate_bias"), &[heads, bw])?,
         })
     }
@@ -1213,7 +1545,11 @@ impl RgLru {
             for c in 0..self.width {
                 let log_a = -8.0 * rg[c] * softplus(self.recurrent_param[c]);
                 let a = log_a.exp();
-                let mult = if t == 0 { 1.0 } else { (1.0 - (2.0 * log_a).exp()).max(0.0).sqrt() };
+                let mult = if t == 0 {
+                    1.0
+                } else {
+                    (1.0 - (2.0 * log_a).exp()).max(0.0).sqrt()
+                };
                 h[c] = a * h[c] + mult * (x[c] * ig[c]);
             }
             outs.push(h.clone());
@@ -1235,15 +1571,42 @@ pub struct Rwkv7TimeMix {
 }
 
 impl Rwkv7TimeMix {
-    pub fn load(m: &nexus_ollama::safetensors::SafetensorsModel, prefix: &str, head: usize) -> Result<Self> {
+    pub fn load(
+        m: &nexus_ollama::safetensors::SafetensorsModel,
+        prefix: &str,
+        head: usize,
+    ) -> Result<Self> {
         let mut t = BTreeMap::new();
-        for n in ["receptance.weight", "key.weight", "value.weight", "w0", "w1", "w2", "a0", "a1", "a2", "k_k", "k_a", "r_k", "x_r", "x_w", "x_k", "x_v", "x_a"] {
+        for n in [
+            "receptance.weight",
+            "key.weight",
+            "value.weight",
+            "w0",
+            "w1",
+            "w2",
+            "a0",
+            "a1",
+            "a2",
+            "k_k",
+            "k_a",
+            "r_k",
+            "x_r",
+            "x_w",
+            "x_k",
+            "x_v",
+            "x_a",
+        ] {
             let name = format!("{prefix}{n}");
-            let info = m.tensor_info(&name).ok_or_else(|| bad(format!("rwkv7: missing {name}")))?;
+            let info = m
+                .tensor_info(&name)
+                .ok_or_else(|| bad(format!("rwkv7: missing {name}")))?;
             if info.num_elements > 1 << 24 {
                 return Err(sec("rwkv7: tensor too large"));
             }
-            t.insert(n.to_string(), (info.shape.clone(), m.read_tensor_f32(&name)?));
+            t.insert(
+                n.to_string(),
+                (info.shape.clone(), m.read_tensor_f32(&name)?),
+            );
         }
         let c = t["receptance.weight"].0[0];
         if head == 0 || c % head != 0 || t["k_k"].1.len() != c || t["r_k"].1.len() != c {
@@ -1266,7 +1629,9 @@ impl Rwkv7TimeMix {
             }
         }
         let b = self.v(w2);
-        (0..c).map(|o| (0..d).map(|j| mid[j] * b[j * c + o]).sum()).collect()
+        (0..c)
+            .map(|o| (0..d).map(|j| mid[j] * b[j * c + o]).sum())
+            .collect()
     }
     pub fn forward_seq(&self, xs: &[Vec<f32>]) -> Result<Vec<Vec<f32>>> {
         let (c, n) = (self.c, self.head);
@@ -1278,18 +1643,29 @@ impl Rwkv7TimeMix {
             if x.len() != c {
                 return Err(bad("rwkv7: token width"));
             }
-            let mix = |name: &str| -> Vec<f32> { (0..c).map(|i| x[i] + (prev[i] - x[i]) * self.v(name)[i]).collect() };
+            let mix = |name: &str| -> Vec<f32> {
+                (0..c)
+                    .map(|i| x[i] + (prev[i] - x[i]) * self.v(name)[i])
+                    .collect()
+            };
             let (xr, xw, xk, xv, xa) = (mix("x_r"), mix("x_w"), mix("x_k"), mix("x_v"), mix("x_a"));
             let r = matvec_rm(self.v("receptance.weight"), c, c, &xr);
             let mut k = matvec_rm(self.v("key.weight"), c, c, &xk);
             let v = matvec_rm(self.v("value.weight"), c, c, &xv);
             let wl = self.lora(&xw, "w1", "w2", true);
-            let w: Vec<f32> = (0..c).map(|i| (-(-softplus(-(self.v("w0")[i] + wl[i])) - 0.5).exp()).exp()).collect();
+            let w: Vec<f32> = (0..c)
+                .map(|i| (-(-softplus(-(self.v("w0")[i] + wl[i])) - 0.5).exp()).exp())
+                .collect();
             let al = self.lora(&xa, "a1", "a2", false);
             let a: Vec<f32> = (0..c).map(|i| sigmoid(self.v("a0")[i] + al[i])).collect();
             let mut kk: Vec<f32> = (0..c).map(|i| k[i] * self.v("k_k")[i]).collect();
             for h in 0..hcount {
-                let nrm = kk[h * n..(h + 1) * n].iter().map(|z| z * z).sum::<f32>().sqrt().max(1e-12);
+                let nrm = kk[h * n..(h + 1) * n]
+                    .iter()
+                    .map(|z| z * z)
+                    .sum::<f32>()
+                    .sqrt()
+                    .max(1e-12);
                 kk[h * n..(h + 1) * n].iter_mut().for_each(|z| *z /= nrm);
             }
             for i in 0..c {
@@ -1303,11 +1679,14 @@ impl Rwkv7TimeMix {
                     // row i (value index): sa = S_i . kk
                     let sa: f32 = (0..n).map(|j| s[i * n + j] * kk[o + j]).sum();
                     for j in 0..n {
-                        s[i * n + j] = s[i * n + j] * w[o + j] - sa * kk[o + j] * a[o + j] + v[o + i] * k[o + j];
+                        s[i * n + j] = s[i * n + j] * w[o + j] - sa * kk[o + j] * a[o + j]
+                            + v[o + i] * k[o + j];
                     }
                     y[o + i] = (0..n).map(|j| s[i * n + j] * r[o + j]).sum();
                 }
-                let bonus: f32 = (0..n).map(|j| r[o + j] * k[o + j] * self.v("r_k")[o + j]).sum();
+                let bonus: f32 = (0..n)
+                    .map(|j| r[o + j] * k[o + j] * self.v("r_k")[o + j])
+                    .sum();
                 for i in 0..n {
                     y[o + i] += bonus * v[o + i];
                 }
@@ -1358,32 +1737,64 @@ pub struct CodecHeader {
 /// `visual.`) or audio encoder (Whisper `model.encoder.` / `encoder.`).
 pub fn select_encoder_tensors(names: &[String], kind: &str) -> Vec<String> {
     let pats: &[&str] = match kind {
-        "vision" => &["vision_model.", "vision_tower.", "visual.", "multi_modal_projector."],
+        "vision" => &[
+            "vision_model.",
+            "vision_tower.",
+            "visual.",
+            "multi_modal_projector.",
+        ],
         "audio" => &["model.encoder.", "audio_tower.", "audio_encoder."],
         _ => &[],
     };
-    names.iter().filter(|n| pats.iter().any(|p| n.starts_with(p) || n.contains(&format!(".{p}")))).cloned().collect()
+    names
+        .iter()
+        .filter(|n| {
+            pats.iter()
+                .any(|p| n.starts_with(p) || n.contains(&format!(".{p}")))
+        })
+        .cloned()
+        .collect()
 }
 
 /// Packs encoders into a SEG 6 payload: magic, u64 header length, JSON header, then each tensor
 /// (little-endian f32) at a 4096-byte aligned offset.
 /// SECURITY: name/shape validation and a 4 GiB cap (CWE-20, CWE-400).
-pub fn pack_seg6_codecs(encoders: &[(String, String, BTreeMap<String, f64>, BTreeMap<String, (Vec<usize>, Vec<f32>)>)]) -> Result<Vec<u8>> {
-    let mut header = CodecHeader { encoders: Vec::new() };
+pub fn pack_seg6_codecs(
+    encoders: &[(
+        String,
+        String,
+        BTreeMap<String, f64>,
+        BTreeMap<String, (Vec<usize>, Vec<f32>)>,
+    )],
+) -> Result<Vec<u8>> {
+    let mut header = CodecHeader {
+        encoders: Vec::new(),
+    };
     let mut payload: Vec<(u64, Vec<u8>)> = Vec::new();
     let mut cursor = 0u64;
     for (name, kind, config, tensors) in encoders {
         if kind != "vision" && kind != "audio" {
             return Err(bad("codec kind must be vision or audio"));
         }
-        let mut enc = CodecEncoder { name: name.clone(), kind: kind.clone(), config: config.clone(), tensors: Vec::new() };
+        let mut enc = CodecEncoder {
+            name: name.clone(),
+            kind: kind.clone(),
+            config: config.clone(),
+            tensors: Vec::new(),
+        };
         for (tn, (shape, vals)) in tensors {
             if shape.iter().product::<usize>() != vals.len() || tn.is_empty() || tn.len() > 512 {
                 return Err(bad(format!("codec tensor {tn}: shape/size mismatch")));
             }
             let bytes: Vec<u8> = vals.iter().flat_map(|v| v.to_le_bytes()).collect();
             let sha = sha_hex("NX-SEG6-TENSOR", &[&bytes]);
-            enc.tensors.push(CodecTensor { name: tn.clone(), shape: shape.clone(), offset: cursor, len: bytes.len() as u64, sha256: sha });
+            enc.tensors.push(CodecTensor {
+                name: tn.clone(),
+                shape: shape.clone(),
+                offset: cursor,
+                len: bytes.len() as u64,
+                sha256: sha,
+            });
             cursor += (bytes.len() as u64).div_ceil(CODEC_PAGE as u64) * CODEC_PAGE as u64;
             if cursor > 4 << 30 {
                 return Err(sec("SEG 6 pack larger than 4 GiB"));
@@ -1447,14 +1858,24 @@ impl<'a> Seg6Codecs<'a> {
         let header: CodecHeader = serde_json::from_slice(&bytes[16..16 + hl])?;
         for e in &header.encoders {
             for t in &e.tensors {
-                let end = t.offset.checked_add(t.len).ok_or_else(|| bad("SEG 6: offset overflow"))?;
-                if t.offset as usize % CODEC_PAGE != 0 || end as usize > bytes.len() || t.offset < (16 + hl) as u64 {
-                    return Err(sec(format!("SEG 6: tensor {} out of bounds or unaligned", t.name)));
+                let end = t
+                    .offset
+                    .checked_add(t.len)
+                    .ok_or_else(|| bad("SEG 6: offset overflow"))?;
+                if t.offset as usize % CODEC_PAGE != 0
+                    || end as usize > bytes.len()
+                    || t.offset < (16 + hl) as u64
+                {
+                    return Err(sec(format!(
+                        "SEG 6: tensor {} out of bounds or unaligned",
+                        t.name
+                    )));
                 }
                 if t.shape.iter().product::<usize>() * 4 != t.len as usize {
                     return Err(bad(format!("SEG 6: tensor {} size/shape mismatch", t.name)));
                 }
-                if sha_hex("NX-SEG6-TENSOR", &[&bytes[t.offset as usize..end as usize]]) != t.sha256 {
+                if sha_hex("NX-SEG6-TENSOR", &[&bytes[t.offset as usize..end as usize]]) != t.sha256
+                {
                     return Err(sec(format!("SEG 6: tensor {} digest mismatch", t.name)));
                 }
             }
@@ -1463,15 +1884,41 @@ impl<'a> Seg6Codecs<'a> {
     }
     /// Zero-copy view of a tensor's bytes plus decoded values.
     pub fn tensor(&self, encoder: &str, name: &str) -> Result<(Vec<usize>, Vec<f32>)> {
-        let t = self.header.encoders.iter().filter(|e| e.name == encoder).flat_map(|e| &e.tensors).find(|t| t.name == name).ok_or_else(|| bad(format!("SEG 6: no tensor {name}")))?;
+        let t = self
+            .header
+            .encoders
+            .iter()
+            .filter(|e| e.name == encoder)
+            .flat_map(|e| &e.tensors)
+            .find(|t| t.name == name)
+            .ok_or_else(|| bad(format!("SEG 6: no tensor {name}")))?;
         let raw = &self.bytes[t.offset as usize..(t.offset + t.len) as usize];
-        Ok((t.shape.clone(), raw.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()))
+        Ok((
+            t.shape.clone(),
+            raw.chunks_exact(4)
+                .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                .collect(),
+        ))
     }
 }
 
 /// ViT patch embedding (conv with kernel = stride = patch) on a CHW image; returns one row per patch.
-pub fn vit_patch_embed(img: &[f32], c: usize, h: usize, w: usize, weight: &[f32], bias: Option<&[f32]>, d: usize, patch: usize) -> Result<Vec<Vec<f32>>> {
-    if patch == 0 || h % patch != 0 || w % patch != 0 || img.len() != c * h * w || weight.len() != d * c * patch * patch {
+pub fn vit_patch_embed(
+    img: &[f32],
+    c: usize,
+    h: usize,
+    w: usize,
+    weight: &[f32],
+    bias: Option<&[f32]>,
+    d: usize,
+    patch: usize,
+) -> Result<Vec<Vec<f32>>> {
+    if patch == 0
+        || h % patch != 0
+        || w % patch != 0
+        || img.len() != c * h * w
+        || weight.len() != d * c * patch * patch
+    {
         return Err(bad("patch embed: shapes"));
     }
     let mut out = Vec::new();
@@ -1483,7 +1930,8 @@ pub fn vit_patch_embed(img: &[f32], c: usize, h: usize, w: usize, weight: &[f32]
                 for ch in 0..c {
                     for ky in 0..patch {
                         for kx in 0..patch {
-                            acc += weight[((o * c + ch) * patch + ky) * patch + kx] * img[(ch * h + py * patch + ky) * w + px * patch + kx];
+                            acc += weight[((o * c + ch) * patch + ky) * patch + kx]
+                                * img[(ch * h + py * patch + ky) * w + px * patch + kx];
                         }
                     }
                 }
@@ -1500,7 +1948,15 @@ fn gelu(x: f32) -> f32 {
 }
 
 /// 1-D conv (kernel 3, padding 1) over `[cin, t]`, then GELU; returns `[cout, t_out]`.
-fn conv1d_k3(x: &[f32], cin: usize, t: usize, w: &[f32], b: &[f32], cout: usize, stride: usize) -> Vec<f32> {
+fn conv1d_k3(
+    x: &[f32],
+    cin: usize,
+    t: usize,
+    w: &[f32],
+    b: &[f32],
+    cout: usize,
+    stride: usize,
+) -> Vec<f32> {
     let t_out = (t + 2 - 3) / stride + 1;
     let mut out = vec![0.0f32; cout * t_out];
     for o in 0..cout {
@@ -1522,14 +1978,31 @@ fn conv1d_k3(x: &[f32], cin: usize, t: usize, w: &[f32], b: &[f32], cout: usize,
 
 /// Whisper encoder front end: conv1 (stride 1) + GELU, conv2 (stride 2) + GELU. Input `[n_mels, t]`;
 /// returns `[t/2]` frames of width `d` (time-major).
-pub fn whisper_conv_frontend(mel: &[f32], n_mels: usize, t: usize, w1: &[f32], b1: &[f32], w2: &[f32], b2: &[f32], d: usize) -> Result<Vec<Vec<f32>>> {
-    if mel.len() != n_mels * t || w1.len() != d * n_mels * 3 || w2.len() != d * d * 3 || b1.len() != d || b2.len() != d || t == 0 {
+pub fn whisper_conv_frontend(
+    mel: &[f32],
+    n_mels: usize,
+    t: usize,
+    w1: &[f32],
+    b1: &[f32],
+    w2: &[f32],
+    b2: &[f32],
+    d: usize,
+) -> Result<Vec<Vec<f32>>> {
+    if mel.len() != n_mels * t
+        || w1.len() != d * n_mels * 3
+        || w2.len() != d * d * 3
+        || b1.len() != d
+        || b2.len() != d
+        || t == 0
+    {
         return Err(bad("whisper front end: shapes"));
     }
     let h1 = conv1d_k3(mel, n_mels, t, w1, b1, d, 1);
     let h2 = conv1d_k3(&h1, d, t, w2, b2, d, 2);
     let t2 = (t - 1) / 2 + 1;
-    Ok((0..t2).map(|ti| (0..d).map(|o| h2[o * t2 + ti]).collect()).collect())
+    Ok((0..t2)
+        .map(|ti| (0..d).map(|o| h2[o * t2 + ti]).collect())
+        .collect())
 }
 
 // =============================================================================
@@ -1563,22 +2036,48 @@ pub struct ChatFormatter {
 pub const MAX_TEMPLATE_BYTES: usize = 64 << 10;
 
 /// Renders a chat template in minijinja's sandbox (no loader, no filesystem, fuel-limited).
-pub fn render_chat_template(template: &str, messages: &[(String, String)], add_generation_prompt: bool, bos: &str, eos: &str) -> Result<String> {
+pub fn render_chat_template(
+    template: &str,
+    messages: &[(String, String)],
+    add_generation_prompt: bool,
+    bos: &str,
+    eos: &str,
+) -> Result<String> {
     if template.len() > MAX_TEMPLATE_BYTES {
         return Err(sec("chat template too large"));
     }
     let mut env = minijinja::Environment::new();
     // SECURITY: bounded evaluation so a hostile template cannot spin forever (CWE-400, CWE-835).
     env.set_fuel(Some(200_000));
-    env.add_function("raise_exception", |msg: String| -> std::result::Result<String, minijinja::Error> { Err(minijinja::Error::new(minijinja::ErrorKind::InvalidOperation, msg)) });
-    let tmpl = env.template_from_str(template).map_err(|e| bad(format!("chat template: {e}")))?;
-    let msgs: Vec<BTreeMap<String, String>> = messages.iter().map(|(r, c)| BTreeMap::from([("role".to_string(), r.clone()), ("content".to_string(), c.clone())])).collect();
+    env.add_function(
+        "raise_exception",
+        |msg: String| -> std::result::Result<String, minijinja::Error> {
+            Err(minijinja::Error::new(
+                minijinja::ErrorKind::InvalidOperation,
+                msg,
+            ))
+        },
+    );
+    let tmpl = env
+        .template_from_str(template)
+        .map_err(|e| bad(format!("chat template: {e}")))?;
+    let msgs: Vec<BTreeMap<String, String>> = messages
+        .iter()
+        .map(|(r, c)| {
+            BTreeMap::from([
+                ("role".to_string(), r.clone()),
+                ("content".to_string(), c.clone()),
+            ])
+        })
+        .collect();
     tmpl.render(minijinja::context! { messages => msgs, add_generation_prompt => add_generation_prompt, bos_token => bos, eos_token => eos })
         .map_err(|e| bad(format!("chat template render: {e}")))
 }
 
 fn split_around<'a>(text: &'a str, marker: &str) -> Result<(&'a str, &'a str)> {
-    let i = text.find(marker).ok_or_else(|| bad(format!("template dropped content {marker}")))?;
+    let i = text
+        .find(marker)
+        .ok_or_else(|| bad(format!("template dropped content {marker}")))?;
     if text[i + marker.len()..].contains(marker) {
         return Err(bad("template repeats message content"));
     }
@@ -1589,30 +2088,60 @@ impl ChatFormatter {
     /// Compiles a Jinja chat template by probing it with marker conversations, then verifies the
     /// compiled formatter against the template on `verify_conversations` (fail closed on any
     /// difference).
-    pub fn compile(template: &str, bos: &str, eos: &str, verify_conversations: &[Vec<(String, String)>]) -> Result<Self> {
-        let r = |m: &[(&str, &str)], g: bool| render_chat_template(template, &m.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>(), g, bos, eos);
+    pub fn compile(
+        template: &str,
+        bos: &str,
+        eos: &str,
+        verify_conversations: &[Vec<(String, String)>],
+    ) -> Result<Self> {
+        let r = |m: &[(&str, &str)], g: bool| {
+            render_chat_template(
+                template,
+                &m.iter()
+                    .map(|(a, b)| (a.to_string(), b.to_string()))
+                    .collect::<Vec<_>>(),
+                g,
+                bos,
+                eos,
+            )
+        };
         let (u1, a1, u2, s1) = ("QXUSERONEQX", "QXASSTONEQX", "QXUSERTWOQX", "QXSYSONEQX");
         let one = r(&[("user", u1)], false)?;
         let gen = r(&[("user", u1)], true)?;
         // The two endings (closing text vs generation prompt) start where the renderings diverge.
-        let mut cp = one.bytes().zip(gen.bytes()).take_while(|(a, b)| a == b).count();
+        let mut cp = one
+            .bytes()
+            .zip(gen.bytes())
+            .take_while(|(a, b)| a == b)
+            .count();
         while !one.is_char_boundary(cp) || !gen.is_char_boundary(cp) {
             cp -= 1;
         }
         let closing = one[cp..].to_string();
         let generation_prompt = gen[cp..].to_string();
         let (lead_without_system, user_suffix_closed) = split_around(&one, u1)?;
-        let user_suffix = user_suffix_closed.strip_suffix(closing.as_str()).ok_or_else(|| bad("closing text not at the end"))?;
-        let trims_content = !r(&[("user", &format!("  {u1}  "))], false)?.contains(&format!("  {u1}  "));
+        let user_suffix = user_suffix_closed
+            .strip_suffix(closing.as_str())
+            .ok_or_else(|| bad("closing text not at the end"))?;
+        let trims_content =
+            !r(&[("user", &format!("  {u1}  "))], false)?.contains(&format!("  {u1}  "));
         let ua = r(&[("user", u1), ("assistant", a1)], false)?;
         let (_, after_u1) = split_around(&ua, u1)?;
         let (between, assistant_suffix_closed) = split_around(after_u1, a1)?;
-        let assistant_suffix = assistant_suffix_closed.strip_suffix(closing.as_str()).ok_or_else(|| bad("closing text not at the end"))?;
-        let assistant_prefix = between.strip_prefix(user_suffix).ok_or_else(|| bad("user suffix not stable"))?.to_string();
+        let assistant_suffix = assistant_suffix_closed
+            .strip_suffix(closing.as_str())
+            .ok_or_else(|| bad("closing text not at the end"))?;
+        let assistant_prefix = between
+            .strip_prefix(user_suffix)
+            .ok_or_else(|| bad("user suffix not stable"))?
+            .to_string();
         let uau = r(&[("user", u1), ("assistant", a1), ("user", u2)], false)?;
         let (_, after_a1) = split_around(&uau, a1)?;
         let (gap2, _) = split_around(after_a1, u2)?;
-        let user_prefix = gap2.strip_prefix(assistant_suffix).ok_or_else(|| bad("assistant suffix not stable"))?.to_string();
+        let user_prefix = gap2
+            .strip_prefix(assistant_suffix)
+            .ok_or_else(|| bad("assistant suffix not stable"))?
+            .to_string();
         let (lead_with_system, system_to_user) = match r(&[("system", s1), ("user", u1)], false) {
             Ok(t) => {
                 let (lead, rest) = split_around(&t, s1)?;
@@ -1648,13 +2177,26 @@ impl ChatFormatter {
 
     /// Formats a conversation: optional leading system message, then strictly alternating
     /// user/assistant turns starting with user (the state machine of the compiled formatter).
-    pub fn format(&self, messages: &[(String, String)], add_generation_prompt: bool) -> Result<String> {
+    pub fn format(
+        &self,
+        messages: &[(String, String)],
+        add_generation_prompt: bool,
+    ) -> Result<String> {
         let mut out = String::new();
         let mut it = messages.iter().peekable();
-        let content = |c: &str| if self.trims_content { c.trim().to_string() } else { c.to_string() };
+        let content = |c: &str| {
+            if self.trims_content {
+                c.trim().to_string()
+            } else {
+                c.to_string()
+            }
+        };
         match it.peek() {
             Some((r, c)) if r == "system" => {
-                let lead = self.lead_with_system.as_ref().ok_or_else(|| bad("this template has no system role"))?;
+                let lead = self
+                    .lead_with_system
+                    .as_ref()
+                    .ok_or_else(|| bad("this template has no system role"))?;
                 out.push_str(lead);
                 out.push_str(&content(c));
                 out.push_str(&self.system_to_user);
@@ -1707,7 +2249,9 @@ impl ChatFormatter {
         Ok(v)
     }
     pub fn from_seg5(b: &[u8]) -> Result<Self> {
-        let body = b.strip_prefix(b"NXSEG5-CHATFMT-V1\n").ok_or_else(|| bad("SEG 5: not a chat formatter"))?;
+        let body = b
+            .strip_prefix(b"NXSEG5-CHATFMT-V1\n")
+            .ok_or_else(|| bad("SEG 5: not a chat formatter"))?;
         if body.len() > 1 << 20 {
             return Err(sec("SEG 5 formatter too large"));
         }
@@ -1769,7 +2313,11 @@ pub fn detect_layout_by_shapes(ts: &[AnonTensor]) -> Result<ShapeLayout> {
     }
     let mut ts = ts.to_vec();
     ts.sort_by_key(|t| t.order);
-    let ones: Vec<usize> = ts.iter().filter(|t| t.shape.len() == 1).map(|t| t.shape[0]).collect();
+    let ones: Vec<usize> = ts
+        .iter()
+        .filter(|t| t.shape.len() == 1)
+        .map(|t| t.shape[0])
+        .collect();
     let d = *ones.first().ok_or_else(|| bad("no 1-D tensors (norms)"))?;
     if ones.iter().any(|x| *x != d) {
         return Err(bad("1-D tensors disagree on d_model"));
@@ -1778,13 +2326,28 @@ pub fn detect_layout_by_shapes(ts: &[AnonTensor]) -> Result<ShapeLayout> {
     // The embedding comes first in storage order, so it fixes the vocabulary even when
     // vocab == d_ff (tiny models). d_ff = the x of `[d, x]` down projections whose `[x, d]`
     // gate/up partners occur at least twice as often.
-    let vocab = ts.iter().min_by_key(|t| t.order).filter(|t| t.shape.len() == 2 && t.shape[1] == d).map(|t| t.shape[0]).ok_or_else(|| bad("first tensor is not a [vocab, d] embedding"))?;
+    let vocab = ts
+        .iter()
+        .min_by_key(|t| t.order)
+        .filter(|t| t.shape.len() == 2 && t.shape[1] == d)
+        .map(|t| t.shape[0])
+        .ok_or_else(|| bad("first tensor is not a [vocab, d] embedding"))?;
     let count = |s: [usize; 2]| mats.iter().filter(|t| t.shape[..] == s[..]).count();
-    let d_ff = mats.iter().filter(|t| t.shape[0] == d && t.shape[1] != d).map(|t| t.shape[1]).find(|&x| count([x, d]) >= 2 * count([d, x])).ok_or_else(|| bad("no FFN down projection"))?;
+    let d_ff = mats
+        .iter()
+        .filter(|t| t.shape[0] == d && t.shape[1] != d)
+        .map(|t| t.shape[1])
+        .find(|&x| count([x, d]) >= 2 * count([d, x]))
+        .ok_or_else(|| bad("no FFN down projection"))?;
     if !mats.iter().any(|t| t.shape == vec![d_ff, d]) {
         return Err(bad("FFN in/out shapes do not pair"));
     }
-    let kv_dim = mats.iter().filter(|t| t.shape[1] == d && t.shape[0] < d).map(|t| t.shape[0]).min().unwrap_or(d);
+    let kv_dim = mats
+        .iter()
+        .filter(|t| t.shape[1] == d && t.shape[0] < d)
+        .map(|t| t.shape[0])
+        .min()
+        .unwrap_or(d);
     let mut roles = BTreeMap::new();
     let first = ts.first().ok_or_else(|| bad("empty"))?;
     if first.shape != vec![vocab, d] {
@@ -1795,19 +2358,51 @@ pub fn detect_layout_by_shapes(ts: &[AnonTensor]) -> Result<ShapeLayout> {
     let mut layer = 0;
     while i < ts.len() {
         // a layer runs from an attention norm to the down projection
-        if ts[i].shape == vec![d] && ts.get(i + 1).is_some_and(|t| t.shape.len() == 2 && t.shape != vec![vocab, d]) {
+        if ts[i].shape == vec![d]
+            && ts
+                .get(i + 1)
+                .is_some_and(|t| t.shape.len() == 2 && t.shape != vec![vocab, d])
+        {
             let start = i;
-            let end = (i..ts.len()).find(|&j| ts[j].shape == vec![d, d_ff]).ok_or_else(|| bad(format!("layer {layer}: no down projection")))?;
+            let end = (i..ts.len())
+                .find(|&j| ts[j].shape == vec![d, d_ff])
+                .ok_or_else(|| bad(format!("layer {layer}: no down projection")))?;
             let block = &ts[start..=end];
-            let norms: Vec<usize> = block.iter().enumerate().filter(|(_, t)| t.shape.len() == 1).map(|(k, _)| k).collect();
+            let norms: Vec<usize> = block
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.shape.len() == 1)
+                .map(|(k, _)| k)
+                .collect();
             if norms.len() != 2 {
                 return Err(bad(format!("layer {layer}: expected 2 norms")));
             }
-            let squares: Vec<usize> = block[..norms[1]].iter().enumerate().filter(|(_, t)| t.shape == vec![d, d]).map(|(k, _)| k).collect();
-            let kvs: Vec<usize> = if kv_dim < d { block[..norms[1]].iter().enumerate().filter(|(_, t)| t.shape == vec![kv_dim, d]).map(|(k, _)| k).collect() } else { squares[1..squares.len().saturating_sub(1)].to_vec() };
-            let ins: Vec<usize> = block.iter().enumerate().filter(|(_, t)| t.shape == vec![d_ff, d]).map(|(k, _)| k).collect();
+            let squares: Vec<usize> = block[..norms[1]]
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.shape == vec![d, d])
+                .map(|(k, _)| k)
+                .collect();
+            let kvs: Vec<usize> = if kv_dim < d {
+                block[..norms[1]]
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, t)| t.shape == vec![kv_dim, d])
+                    .map(|(k, _)| k)
+                    .collect()
+            } else {
+                squares[1..squares.len().saturating_sub(1)].to_vec()
+            };
+            let ins: Vec<usize> = block
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.shape == vec![d_ff, d])
+                .map(|(k, _)| k)
+                .collect();
             if squares.len() < 2 || kvs.len() != 2 || ins.len() != 2 {
-                return Err(bad(format!("layer {layer}: attention/FFN shapes do not match a llama block")));
+                return Err(bad(format!(
+                    "layer {layer}: attention/FFN shapes do not match a llama block"
+                )));
             }
             let mut put = |k: usize, r: ShapeRole| {
                 roles.insert(block[k].order, (Some(layer), r));
@@ -1830,13 +2425,23 @@ pub fn detect_layout_by_shapes(ts: &[AnonTensor]) -> Result<ShapeLayout> {
             roles.insert(ts[i].order, (None, ShapeRole::LmHead));
             i += 1;
         } else {
-            return Err(bad(format!("unexpected tensor shape {:?} at order {}", ts[i].shape, ts[i].order)));
+            return Err(bad(format!(
+                "unexpected tensor shape {:?} at order {}",
+                ts[i].shape, ts[i].order
+            )));
         }
     }
     if layer == 0 {
         return Err(bad("no decoder layers found"));
     }
-    Ok(ShapeLayout { d_model: d, vocab, d_ff, kv_dim, n_layers: layer, roles })
+    Ok(ShapeLayout {
+        d_model: d,
+        vocab,
+        d_ff,
+        kv_dim,
+        n_layers: layer,
+        roles,
+    })
 }
 
 // =============================================================================
@@ -1859,7 +2464,12 @@ fn silu(x: f32) -> f32 {
 
 impl SwigluFfn {
     pub fn validate(&self) -> Result<()> {
-        if self.d == 0 || self.d_ff == 0 || self.wg.len() != self.d * self.d_ff || self.wu.len() != self.wg.len() || self.wd.len() != self.wg.len() {
+        if self.d == 0
+            || self.d_ff == 0
+            || self.wg.len() != self.d * self.d_ff
+            || self.wu.len() != self.wg.len()
+            || self.wd.len() != self.wg.len()
+        {
             return Err(bad("ffn: shapes"));
         }
         Ok(())
@@ -1872,11 +2482,23 @@ impl SwigluFfn {
     }
     pub fn forward(&self, x: &[f32]) -> Vec<f32> {
         let a = self.activations(x);
-        (0..self.d).map(|o| (0..self.d_ff).map(|n| self.wd[o * self.d_ff + n] * a[n]).sum()).collect()
+        (0..self.d)
+            .map(|o| {
+                (0..self.d_ff)
+                    .map(|n| self.wd[o * self.d_ff + n] * a[n])
+                    .sum()
+            })
+            .collect()
     }
     /// Keeps only the listed neurons.
     pub fn keep(&self, neurons: &[usize]) -> Self {
-        let mut f = Self { d: self.d, d_ff: neurons.len(), wg: Vec::new(), wu: Vec::new(), wd: vec![0.0; self.d * neurons.len()] };
+        let mut f = Self {
+            d: self.d,
+            d_ff: neurons.len(),
+            wg: Vec::new(),
+            wu: Vec::new(),
+            wd: vec![0.0; self.d * neurons.len()],
+        };
         for &n in neurons {
             f.wg.extend_from_slice(&self.wg[n * self.d..(n + 1) * self.d]);
             f.wu.extend_from_slice(&self.wu[n * self.d..(n + 1) * self.d]);
@@ -1908,7 +2530,10 @@ pub fn engram_key(tokens: &[u32]) -> u64 {
 impl EngramIndex {
     /// O(log n) lookup.
     pub fn get(&self, key: u64) -> Option<&[f32]> {
-        self.keys.binary_search(&key).ok().map(|i| &self.values[i * self.d..(i + 1) * self.d])
+        self.keys
+            .binary_search(&key)
+            .ok()
+            .map(|i| &self.values[i * self.d..(i + 1) * self.d])
     }
     /// SEG 4 bytes: magic, d u32, n u64, keys, values (little endian).
     pub fn to_seg4(&self) -> Vec<u8> {
@@ -1933,11 +2558,17 @@ impl EngramIndex {
         if d == 0 || d > 1 << 16 || n > 1 << 26 || b.len() != 20 + n * 8 + n * d * 4 {
             return Err(bad("SEG 4: bad length"));
         }
-        let keys: Vec<u64> = b[20..20 + n * 8].chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap_or([0; 8]))).collect();
+        let keys: Vec<u64> = b[20..20 + n * 8]
+            .chunks_exact(8)
+            .map(|c| u64::from_le_bytes(c.try_into().unwrap_or([0; 8])))
+            .collect();
         if keys.windows(2).any(|w| w[0] >= w[1]) {
             return Err(bad("SEG 4: keys must be sorted and unique"));
         }
-        let values = b[20 + n * 8..].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        let values = b[20 + n * 8..]
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
         Ok(Self { d, keys, values })
     }
 }
@@ -1953,9 +2584,19 @@ pub struct FactOffload {
 /// Finds neurons that fire for exactly one fact key (normalised activation entropy over the fact
 /// probes below `max_entropy`, and below `general_eps` on every general probe), stores each key's
 /// contribution of those neurons as an engram, and prunes them from the FFN.
-pub fn offload_fact_circuits(ffn: &SwigluFfn, facts: &[(Vec<u32>, Vec<f32>)], general: &[Vec<f32>], max_entropy: f32, general_eps: f32) -> Result<FactOffload> {
+pub fn offload_fact_circuits(
+    ffn: &SwigluFfn,
+    facts: &[(Vec<u32>, Vec<f32>)],
+    general: &[Vec<f32>],
+    max_entropy: f32,
+    general_eps: f32,
+) -> Result<FactOffload> {
     ffn.validate()?;
-    if facts.is_empty() || facts.len() > 1 << 20 || facts.iter().any(|(_, x)| x.len() != ffn.d) || general.iter().any(|x| x.len() != ffn.d) {
+    if facts.is_empty()
+        || facts.len() > 1 << 20
+        || facts.iter().any(|(_, x)| x.len() != ffn.d)
+        || general.iter().any(|x| x.len() != ffn.d)
+    {
         return Err(bad("fact offload: probe shapes"));
     }
     let fact_acts: Vec<Vec<f32>> = facts.iter().map(|(_, x)| ffn.activations(x)).collect();
@@ -1968,13 +2609,23 @@ pub fn offload_fact_circuits(ffn: &SwigluFfn, facts: &[(Vec<u32>, Vec<f32>)], ge
         if total <= 1e-6 {
             continue;
         }
-        let ent: f32 = mags.iter().filter(|m| **m > 0.0).map(|m| {
-            let p = m / total;
-            -p * p.ln()
-        }).sum::<f32>() / (facts.len() as f32).ln().max(1e-6);
+        let ent: f32 = mags
+            .iter()
+            .filter(|m| **m > 0.0)
+            .map(|m| {
+                let p = m / total;
+                -p * p.ln()
+            })
+            .sum::<f32>()
+            / (facts.len() as f32).ln().max(1e-6);
         let quiet = gen_acts.iter().all(|a| a[n].abs() <= general_eps);
         if ent <= max_entropy && quiet {
-            let best = mags.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal)).map(|x| x.0).unwrap_or(0);
+            let best = mags
+                .iter()
+                .enumerate()
+                .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+                .map(|x| x.0)
+                .unwrap_or(0);
             offload.push(n);
             owner.insert(n, best);
         }
@@ -1998,8 +2649,16 @@ pub fn offload_fact_circuits(ffn: &SwigluFfn, facts: &[(Vec<u32>, Vec<f32>)], ge
             }
         }
     }
-    let engrams = EngramIndex { d: ffn.d, keys: entries.keys().copied().collect(), values: entries.values().flatten().copied().collect() };
-    Ok(FactOffload { pruned: ffn.keep(&keep), engrams, offloaded_neurons: offload })
+    let engrams = EngramIndex {
+        d: ffn.d,
+        keys: entries.keys().copied().collect(),
+        values: entries.values().flatten().copied().collect(),
+    };
+    Ok(FactOffload {
+        pruned: ffn.keep(&keep),
+        engrams,
+        offloaded_neurons: offload,
+    })
 }
 
 /// Forward with the engram path: pruned FFN plus the looked-up engram for `key` (if any).
@@ -2041,20 +2700,71 @@ pub struct MicroProbe {
 /// The built-in probe set (math, JSON schema, tool calling, code completion).
 pub fn builtin_micro_probes() -> Vec<MicroProbe> {
     let mut v = Vec::new();
-    for (a, b) in [(17i64, 25i64), (123, 456), (999, 1), (-40, 72), (12, 12), (7, 8)] {
-        v.push(MicroProbe { category: "math".into(), prompt: format!("What is {a} + {b}? Answer with the number only."), check: ProbeCheck::Integer(a + b) });
+    for (a, b) in [
+        (17i64, 25i64),
+        (123, 456),
+        (999, 1),
+        (-40, 72),
+        (12, 12),
+        (7, 8),
+    ] {
+        v.push(MicroProbe {
+            category: "math".into(),
+            prompt: format!("What is {a} + {b}? Answer with the number only."),
+            check: ProbeCheck::Integer(a + b),
+        });
     }
     for (a, b) in [(6i64, 7i64), (12, 11)] {
-        v.push(MicroProbe { category: "math".into(), prompt: format!("What is {a} * {b}? Answer with the number only."), check: ProbeCheck::Integer(a * b) });
+        v.push(MicroProbe {
+            category: "math".into(),
+            prompt: format!("What is {a} * {b}? Answer with the number only."),
+            check: ProbeCheck::Integer(a * b),
+        });
     }
-    for keys in [vec!["name", "age"], vec!["city"], vec!["id", "tags", "score"], vec!["ok"]] {
-        v.push(MicroProbe { category: "json_schema".into(), prompt: format!("Return a JSON object with exactly the keys {}.", keys.join(", ")), check: ProbeCheck::JsonKeys(keys.iter().map(|s| s.to_string()).collect()) });
+    for keys in [
+        vec!["name", "age"],
+        vec!["city"],
+        vec!["id", "tags", "score"],
+        vec!["ok"],
+    ] {
+        v.push(MicroProbe {
+            category: "json_schema".into(),
+            prompt: format!(
+                "Return a JSON object with exactly the keys {}.",
+                keys.join(", ")
+            ),
+            check: ProbeCheck::JsonKeys(keys.iter().map(|s| s.to_string()).collect()),
+        });
     }
-    for (name, args) in [("get_weather", vec!["city"]), ("add", vec!["a", "b"]), ("search", vec!["query", "limit"]), ("now", vec![])] {
-        v.push(MicroProbe { category: "tool_call".into(), prompt: format!("Call the tool {name} with arguments {}.", args.join(", ")), check: ProbeCheck::ToolCall { name: name.into(), args: args.iter().map(|s| s.to_string()).collect() } });
+    for (name, args) in [
+        ("get_weather", vec!["city"]),
+        ("add", vec!["a", "b"]),
+        ("search", vec!["query", "limit"]),
+        ("now", vec![]),
+    ] {
+        v.push(MicroProbe {
+            category: "tool_call".into(),
+            prompt: format!("Call the tool {name} with arguments {}.", args.join(", ")),
+            check: ProbeCheck::ToolCall {
+                name: name.into(),
+                args: args.iter().map(|s| s.to_string()).collect(),
+            },
+        });
     }
-    for (p, c) in [("Complete: fn add(a: i32, b: i32) -> i32 {", vec!["a + b", "}"]), ("Complete: def square(x):\n    return", vec!["x * x"]), ("Complete: for i in 0..", vec!["{"]), ("Complete: let v: Vec<u8> = Vec::", vec!["new()"])] {
-        v.push(MicroProbe { category: "code".into(), prompt: p.into(), check: ProbeCheck::Contains(c.iter().map(|s| s.to_string()).collect()) });
+    for (p, c) in [
+        (
+            "Complete: fn add(a: i32, b: i32) -> i32 {",
+            vec!["a + b", "}"],
+        ),
+        ("Complete: def square(x):\n    return", vec!["x * x"]),
+        ("Complete: for i in 0..", vec!["{"]),
+        ("Complete: let v: Vec<u8> = Vec::", vec!["new()"]),
+    ] {
+        v.push(MicroProbe {
+            category: "code".into(),
+            prompt: p.into(),
+            check: ProbeCheck::Contains(c.iter().map(|s| s.to_string()).collect()),
+        });
     }
     v
 }
@@ -2085,17 +2795,33 @@ impl ProbeCheck {
         }
         match self {
             ProbeCheck::Integer(want) => {
-                let t: String = answer.chars().skip_while(|c| !(c.is_ascii_digit() || *c == '-')).take_while(|c| c.is_ascii_digit() || *c == '-').collect();
+                let t: String = answer
+                    .chars()
+                    .skip_while(|c| !(c.is_ascii_digit() || *c == '-'))
+                    .take_while(|c| c.is_ascii_digit() || *c == '-')
+                    .collect();
                 t.parse::<i64>().ok() == Some(*want)
             }
-            ProbeCheck::JsonKeys(keys) => first_json_object(answer).and_then(|v| v.as_object().map(|o| {
-                let have: BTreeSet<&str> = o.keys().map(|k| k.as_str()).collect();
-                have == keys.iter().map(|k| k.as_str()).collect()
-            })).unwrap_or(false),
-            ProbeCheck::ToolCall { name, args } => first_json_object(answer).map(|v| {
-                v.get("name").and_then(|n| n.as_str()) == Some(name.as_str())
-                    && v.get("arguments").and_then(|a| a.as_object()).map(|o| o.keys().map(|k| k.as_str()).collect::<BTreeSet<_>>() == args.iter().map(|k| k.as_str()).collect()).unwrap_or(false)
-            }).unwrap_or(false),
+            ProbeCheck::JsonKeys(keys) => first_json_object(answer)
+                .and_then(|v| {
+                    v.as_object().map(|o| {
+                        let have: BTreeSet<&str> = o.keys().map(|k| k.as_str()).collect();
+                        have == keys.iter().map(|k| k.as_str()).collect()
+                    })
+                })
+                .unwrap_or(false),
+            ProbeCheck::ToolCall { name, args } => first_json_object(answer)
+                .map(|v| {
+                    v.get("name").and_then(|n| n.as_str()) == Some(name.as_str())
+                        && v.get("arguments")
+                            .and_then(|a| a.as_object())
+                            .map(|o| {
+                                o.keys().map(|k| k.as_str()).collect::<BTreeSet<_>>()
+                                    == args.iter().map(|k| k.as_str()).collect()
+                            })
+                            .unwrap_or(false)
+                })
+                .unwrap_or(false),
             ProbeCheck::Contains(parts) => parts.iter().all(|p| answer.contains(p.as_str())),
         }
     }
@@ -2114,12 +2840,21 @@ pub struct CapabilityScorecard {
 
 impl CapabilityScorecard {
     fn message(&self) -> Result<Vec<u8>> {
-        Ok(serde_json::to_vec(&(&self.model_sha256, &self.probe_set_sha256, &self.results))?)
+        Ok(serde_json::to_vec(&(
+            &self.model_sha256,
+            &self.probe_set_sha256,
+            &self.results,
+        ))?)
     }
 }
 
 /// Runs every probe through `generate` and signs the result (Ed25519, PKCS#8 key).
-pub fn run_capability_scorecard(model_sha256: &str, probes: &[MicroProbe], mut generate: impl FnMut(&str) -> String, pkcs8: &[u8]) -> Result<CapabilityScorecard> {
+pub fn run_capability_scorecard(
+    model_sha256: &str,
+    probes: &[MicroProbe],
+    mut generate: impl FnMut(&str) -> String,
+    pkcs8: &[u8],
+) -> Result<CapabilityScorecard> {
     use ring::signature::{Ed25519KeyPair, KeyPair};
     if probes.is_empty() || probes.len() > 10_000 || model_sha256.len() != 64 {
         return Err(bad("scorecard: bad probes or model digest"));
@@ -2146,21 +2881,36 @@ pub fn run_capability_scorecard(model_sha256: &str, probes: &[MicroProbe], mut g
 }
 
 /// Verifies a scorecard against a trusted key and the model digest. SECURITY: CWE-347.
-pub fn verify_capability_scorecard(sc: &CapabilityScorecard, trusted_public_key_hex: &str, model_sha256: &str) -> Result<()> {
+pub fn verify_capability_scorecard(
+    sc: &CapabilityScorecard,
+    trusted_public_key_hex: &str,
+    model_sha256: &str,
+) -> Result<()> {
     use ring::signature::{UnparsedPublicKey, ED25519};
     if sc.public_key_hex != trusted_public_key_hex || sc.model_sha256 != model_sha256 {
         return Err(sec("scorecard: untrusted key or different model"));
     }
     let pk = hex::decode(&sc.public_key_hex).map_err(|_| sec("scorecard key"))?;
     let sig = hex::decode(&sc.signature_hex).map_err(|_| sec("scorecard signature"))?;
-    UnparsedPublicKey::new(&ED25519, pk).verify(&sc.message()?, &sig).map_err(|_| sec("scorecard signature invalid"))
+    UnparsedPublicKey::new(&ED25519, pk)
+        .verify(&sc.message()?, &sig)
+        .map_err(|_| sec("scorecard signature invalid"))
 }
 
 /// Writes the scorecard into SEG 0 of a `.nxm` v2 container (key `capability_scorecard`) and
 /// recomputes the container's Merkle root. The model digest is over SEG 1..=7 (everything but SEG 0).
-pub fn stamp_scorecard(c: &mut nexus_ollama::safetensors_nx::NxmV2Container, sc: &CapabilityScorecard) -> Result<()> {
-    let mut seg0: serde_json::Value = if c.seg0_superblock_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&c.seg0_superblock_json)? };
-    seg0.as_object_mut().ok_or_else(|| bad("SEG 0 is not a JSON object"))?.insert("capability_scorecard".into(), serde_json::to_value(sc)?);
+pub fn stamp_scorecard(
+    c: &mut nexus_ollama::safetensors_nx::NxmV2Container,
+    sc: &CapabilityScorecard,
+) -> Result<()> {
+    let mut seg0: serde_json::Value = if c.seg0_superblock_json.trim().is_empty() {
+        serde_json::json!({})
+    } else {
+        serde_json::from_str(&c.seg0_superblock_json)?
+    };
+    seg0.as_object_mut()
+        .ok_or_else(|| bad("SEG 0 is not a JSON object"))?
+        .insert("capability_scorecard".into(), serde_json::to_value(sc)?);
     c.seg0_superblock_json = serde_json::to_string(&seg0)?;
     c.global_merkle_root = c.compute_global_merkle_root();
     Ok(())
@@ -2168,16 +2918,34 @@ pub fn stamp_scorecard(c: &mut nexus_ollama::safetensors_nx::NxmV2Container, sc:
 
 /// Digest of a container's model content (SEG 1..=7), what a scorecard binds to.
 pub fn nxm_model_digest(c: &nexus_ollama::safetensors_nx::NxmV2Container) -> String {
-    sha_hex("NX-NXM-MODEL", &[c.seg1_execution_dag_json.as_bytes(), &c.seg2_tiled_weights, &c.seg3_ssm_state_templates, &c.seg4_spatial_engram_index, &c.seg5_verifier_grammar_contracts, &c.seg6_multimodal_codecs, &c.seg7_cow_episodic_adapter_ring])
+    sha_hex(
+        "NX-NXM-MODEL",
+        &[
+            c.seg1_execution_dag_json.as_bytes(),
+            &c.seg2_tiled_weights,
+            &c.seg3_ssm_state_templates,
+            &c.seg4_spatial_engram_index,
+            &c.seg5_verifier_grammar_contracts,
+            &c.seg6_multimodal_codecs,
+            &c.seg7_cow_episodic_adapter_ring,
+        ],
+    )
 }
 
 /// Reads and verifies the scorecard of a container.
-pub fn read_verified_scorecard(c: &nexus_ollama::safetensors_nx::NxmV2Container, trusted_public_key_hex: &str) -> Result<CapabilityScorecard> {
+pub fn read_verified_scorecard(
+    c: &nexus_ollama::safetensors_nx::NxmV2Container,
+    trusted_public_key_hex: &str,
+) -> Result<CapabilityScorecard> {
     if !c.verify_global_merkle_root() {
         return Err(sec("container Merkle root mismatch"));
     }
     let seg0: serde_json::Value = serde_json::from_str(&c.seg0_superblock_json)?;
-    let sc: CapabilityScorecard = serde_json::from_value(seg0.get("capability_scorecard").cloned().ok_or_else(|| bad("no scorecard in SEG 0"))?)?;
+    let sc: CapabilityScorecard = serde_json::from_value(
+        seg0.get("capability_scorecard")
+            .cloned()
+            .ok_or_else(|| bad("no scorecard in SEG 0"))?,
+    )?;
     verify_capability_scorecard(&sc, trusted_public_key_hex, &nxm_model_digest(c))?;
     Ok(sc)
 }
@@ -2200,21 +2968,28 @@ pub struct MoeTeacher {
 impl MoeTeacher {
     fn expert_out(&self, x: &[f32]) -> Vec<f32> {
         let scores = matvec_rm(&self.router, self.experts.len(), self.din, x);
-        let e = scores.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal)).map(|x| x.0).unwrap_or(0);
+        let e = scores
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+            .map(|x| x.0)
+            .unwrap_or(0);
         matvec_rm(&self.experts[e], self.dout, self.din, x)
     }
     pub fn run(&self, xs: &[Vec<f32>]) -> Vec<Vec<f32>> {
         let mut prev: Option<Vec<f32>> = None;
-        xs.iter().map(|x| {
-            let mut y = self.expert_out(x);
-            if let Some(p) = &prev {
-                for (a, b) in y.iter_mut().zip(p) {
-                    *a += self.mem * b;
+        xs.iter()
+            .map(|x| {
+                let mut y = self.expert_out(x);
+                if let Some(p) = &prev {
+                    for (a, b) in y.iter_mut().zip(p) {
+                        *a += self.mem * b;
+                    }
                 }
-            }
-            prev = Some(self.expert_out(x));
-            y
-        }).collect()
+                prev = Some(self.expert_out(x));
+                y
+            })
+            .collect()
     }
 }
 
@@ -2233,20 +3008,41 @@ pub struct HybridStudent {
 
 impl HybridStudent {
     pub fn new(din: usize, dstate: usize, dout: usize, seed: u64) -> Self {
-        let lift = crate::fourth_mode_backbones::seeded_vec(seed, dstate * din, 1.0 / (din as f32).sqrt());
-        let decay = (0..dstate).map(|i| 0.2 + 0.7 * (i as f32 / dstate.max(1) as f32)).collect();
-        Self { din, dstate, dout, lift, decay, readout: Vec::new() }
+        let lift =
+            crate::fourth_mode_backbones::seeded_vec(seed, dstate * din, 1.0 / (din as f32).sqrt());
+        let decay = (0..dstate)
+            .map(|i| 0.2 + 0.7 * (i as f32 / dstate.max(1) as f32))
+            .collect();
+        Self {
+            din,
+            dstate,
+            dout,
+            lift,
+            decay,
+            readout: Vec::new(),
+        }
     }
     fn features(&self, xs: &[Vec<f32>]) -> Result<Vec<Vec<f32>>> {
         let mut h = vec![0.0f32; self.dstate];
         let mut feats = Vec::new();
-        let cfg = crate::fourth_mode_backbones::NsaConfig { block: 4, top_blocks: 2, window: 4, gates: [0.0, 0.5, 0.5] };
+        let cfg = crate::fourth_mode_backbones::NsaConfig {
+            block: 4,
+            top_blocks: 2,
+            window: 4,
+            gates: [0.0, 0.5, 0.5],
+        };
         for t in 0..xs.len() {
             let u = matvec_rm(&self.lift, self.dstate, self.din, &xs[t]);
             for i in 0..self.dstate {
                 h[i] = self.decay[i] * h[i] + u[i];
             }
-            let attn = crate::fourth_mode_backbones::native_sparse_attention(&xs[t], &xs[..=t], &xs[..=t], &cfg)?.out;
+            let attn = crate::fourth_mode_backbones::native_sparse_attention(
+                &xs[t],
+                &xs[..=t],
+                &xs[..=t],
+                &cfg,
+            )?
+            .out;
             let mut f = xs[t].clone();
             f.extend_from_slice(&h);
             // Rectified lifts of the input and of the state: piecewise-linear features that let the
@@ -2259,7 +3055,11 @@ impl HybridStudent {
         Ok(feats)
     }
     /// Fits the readout on trajectories (inputs, teacher outputs).
-    pub fn fit(&mut self, trajectories: &[(Vec<Vec<f32>>, Vec<Vec<f32>>)], lambda: f64) -> Result<()> {
+    pub fn fit(
+        &mut self,
+        trajectories: &[(Vec<Vec<f32>>, Vec<Vec<f32>>)],
+        lambda: f64,
+    ) -> Result<()> {
         let mut fx = Vec::new();
         let mut fy: Vec<Vec<f32>> = Vec::new();
         for (xs, ys) in trajectories {
@@ -2269,25 +3069,46 @@ impl HybridStudent {
         if fx.is_empty() {
             return Err(bad("student: no training rows"));
         }
-        self.readout = (0..self.dout).map(|o| ridge_fit(&fx, &fy.iter().map(|y| y[o]).collect::<Vec<f32>>(), lambda)).collect::<Result<_>>()?;
+        self.readout = (0..self.dout)
+            .map(|o| ridge_fit(&fx, &fy.iter().map(|y| y[o]).collect::<Vec<f32>>(), lambda))
+            .collect::<Result<_>>()?;
         Ok(())
     }
     pub fn run(&self, xs: &[Vec<f32>]) -> Result<Vec<Vec<f32>>> {
         let feats = self.features(xs)?;
-        Ok(feats.iter().map(|f| self.readout.iter().map(|w| {
-            let n = f.len();
-            (f.iter().zip(w).map(|(a, b)| *a as f64 * b).sum::<f64>() + w.get(n).copied().unwrap_or(0.0)) as f32
-        }).collect()).collect())
+        Ok(feats
+            .iter()
+            .map(|f| {
+                self.readout
+                    .iter()
+                    .map(|w| {
+                        let n = f.len();
+                        (f.iter().zip(w).map(|(a, b)| *a as f64 * b).sum::<f64>()
+                            + w.get(n).copied().unwrap_or(0.0)) as f32
+                    })
+                    .collect()
+            })
+            .collect())
     }
 }
 
 /// Distils only the trajectories whose ledger row verifies (`verified[i]`): the bridge refuses to
 /// learn from unverified sweep output.
-pub fn distill_through_ledger(student: &mut HybridStudent, trajectories: &[(Vec<Vec<f32>>, Vec<Vec<f32>>)], verified: &[bool], lambda: f64) -> Result<usize> {
+pub fn distill_through_ledger(
+    student: &mut HybridStudent,
+    trajectories: &[(Vec<Vec<f32>>, Vec<Vec<f32>>)],
+    verified: &[bool],
+    lambda: f64,
+) -> Result<usize> {
     if verified.len() != trajectories.len() {
         return Err(bad("bridge: one verification flag per trajectory"));
     }
-    let keep: Vec<_> = trajectories.iter().zip(verified).filter(|(_, v)| **v).map(|(t, _)| t.clone()).collect();
+    let keep: Vec<_> = trajectories
+        .iter()
+        .zip(verified)
+        .filter(|(_, v)| **v)
+        .map(|(t, _)| t.clone())
+        .collect();
     student.fit(&keep, lambda)?;
     Ok(keep.len())
 }
@@ -2298,7 +3119,9 @@ pub fn distill_through_ledger(student: &mut HybridStudent, trajectories: &[(Vec<
 
 /// Frequencies of a head: `theta^(-2i/dh)` for `i < dh/2`.
 pub fn rope_freqs(theta: f64, dh: usize) -> Vec<f64> {
-    (0..dh / 2).map(|i| theta.powf(-2.0 * i as f64 / dh as f64)).collect()
+    (0..dh / 2)
+        .map(|i| theta.powf(-2.0 * i as f64 / dh as f64))
+        .collect()
 }
 
 /// Harmonisation of one merged cell onto a shared RoPE base: per-dimension rescale factors (the
@@ -2318,17 +3141,32 @@ pub struct RopeHarmonization {
 
 /// Computes the factors that make base `theta_dst` reproduce base `theta_src` for a head of `dh`.
 pub fn harmonize_rope(theta_src: f64, theta_dst: f64, dh: usize) -> Result<RopeHarmonization> {
-    if dh == 0 || dh % 2 != 0 || dh > 4096 || !(theta_src > 1.0) || !(theta_dst > 1.0) || !theta_src.is_finite() || !theta_dst.is_finite() {
+    if dh == 0
+        || dh % 2 != 0
+        || dh > 4096
+        || !(theta_src > 1.0)
+        || !(theta_dst > 1.0)
+        || !theta_src.is_finite()
+        || !theta_dst.is_finite()
+    {
         return Err(bad("rope harmonise: bad base or head size"));
     }
     let fs = rope_freqs(theta_src, dh);
     let fd = rope_freqs(theta_dst, dh);
-    Ok(RopeHarmonization { theta_dst, dh, factors: fs.iter().zip(&fd).map(|(a, b)| a / b).collect() })
+    Ok(RopeHarmonization {
+        theta_dst,
+        dh,
+        factors: fs.iter().zip(&fd).map(|(a, b)| a / b).collect(),
+    })
 }
 
 /// Frequencies a harmonised cell uses.
 pub fn harmonized_freqs(h: &RopeHarmonization) -> Vec<f64> {
-    rope_freqs(h.theta_dst, h.dh).iter().zip(&h.factors).map(|(f, s)| f * s).collect()
+    rope_freqs(h.theta_dst, h.dh)
+        .iter()
+        .zip(&h.factors)
+        .map(|(f, s)| f * s)
+        .collect()
 }
 
 /// Attention logit with an explicit frequency table (NeoX half-split pairs).
@@ -2338,7 +3176,12 @@ pub fn rope_score_with_freqs(q: &[f32], k: &[f32], m: usize, n: usize, freqs: &[
     for i in 0..half.min(freqs.len()) {
         let ang = freqs[i] * (m as f64 - n as f64);
         let (c, sn) = (ang.cos(), ang.sin());
-        let (q1, q2, k1, k2) = (q[i] as f64, q[i + half] as f64, k[i] as f64, k[i + half] as f64);
+        let (q1, q2, k1, k2) = (
+            q[i] as f64,
+            q[i + half] as f64,
+            k[i] as f64,
+            k[i + half] as f64,
+        );
         // rot(q, m) . rot(k, n) = (q1 k1 + q2 k2) cos(d) + (q1 k2 - q2 k1) sin(d), d = f (m - n).
         s += (q1 * k1 + q2 * k2) * c + (q1 * k2 - q2 * k1) * sn;
     }
@@ -2354,7 +3197,12 @@ pub fn rope_score(q: &[f32], k: &[f32], m: usize, n: usize, theta: f64) -> f64 {
     for i in 0..half {
         let ang = f[i] * (m as f64 - n as f64);
         let (c, sn) = (ang.cos(), ang.sin());
-        let (q1, q2, k1, k2) = (q[i] as f64, q[i + half] as f64, k[i] as f64, k[i + half] as f64);
+        let (q1, q2, k1, k2) = (
+            q[i] as f64,
+            q[i + half] as f64,
+            k[i] as f64,
+            k[i + half] as f64,
+        );
         // rot(q, m) . rot(k, n) = (q1 k1 + q2 k2) cos(d) + (q1 k2 - q2 k1) sin(d), d = f (m - n).
         s += (q1 * k1 + q2 * k2) * c + (q1 * k2 - q2 * k1) * sn;
     }
@@ -2446,7 +3294,9 @@ fn parse_st_head(b: &[u8]) -> Result<Option<Vec<PlanTensor>>> {
         return Ok(None);
     }
     let v: serde_json::Value = serde_json::from_slice(&b[8..8 + hl])?;
-    let obj = v.as_object().ok_or_else(|| bad("safetensors header is not an object"))?;
+    let obj = v
+        .as_object()
+        .ok_or_else(|| bad("safetensors header is not an object"))?;
     let base = (8 + hl) as u64;
     let mut ts = Vec::new();
     for (name, t) in obj {
@@ -2455,14 +3305,35 @@ fn parse_st_head(b: &[u8]) -> Result<Option<Vec<PlanTensor>>> {
         }
         let dt = t["dtype"].as_str().ok_or_else(|| bad("dtype"))?;
         let ty = st_dtype(dt).ok_or_else(|| bad(format!("unsupported safetensors dtype {dt}")))?;
-        let shape: Vec<usize> = t["shape"].as_array().ok_or_else(|| bad("shape"))?.iter().map(|x| x.as_u64().map(|v| v as usize).ok_or_else(|| bad("shape"))).collect::<Result<_>>()?;
+        let shape: Vec<usize> = t["shape"]
+            .as_array()
+            .ok_or_else(|| bad("shape"))?
+            .iter()
+            .map(|x| x.as_u64().map(|v| v as usize).ok_or_else(|| bad("shape")))
+            .collect::<Result<_>>()?;
         let off = t["data_offsets"].as_array().ok_or_else(|| bad("offsets"))?;
-        let (s, e) = (off.first().and_then(|x| x.as_u64()).ok_or_else(|| bad("offsets"))?, off.get(1).and_then(|x| x.as_u64()).ok_or_else(|| bad("offsets"))?);
-        let n: usize = shape.iter().try_fold(1usize, |a, d| a.checked_mul(*d)).ok_or_else(|| bad("shape overflow"))?;
+        let (s, e) = (
+            off.first()
+                .and_then(|x| x.as_u64())
+                .ok_or_else(|| bad("offsets"))?,
+            off.get(1)
+                .and_then(|x| x.as_u64())
+                .ok_or_else(|| bad("offsets"))?,
+        );
+        let n: usize = shape
+            .iter()
+            .try_fold(1usize, |a, d| a.checked_mul(*d))
+            .ok_or_else(|| bad("shape overflow"))?;
         if e < s || ty.byte_size(n)? as u64 != e - s {
             return Err(bad(format!("tensor {name}: offsets do not match shape")));
         }
-        ts.push(PlanTensor { name: name.clone(), ty, shape, start: base + s, end: base + e });
+        ts.push(PlanTensor {
+            name: name.clone(),
+            ty,
+            shape,
+            start: base + s,
+            end: base + e,
+        });
     }
     ts.sort_by_key(|t| t.start);
     if ts.windows(2).any(|w| w[1].start < w[0].end) {
@@ -2482,10 +3353,12 @@ impl Cur<'_> {
         Some(s)
     }
     fn u32(&mut self) -> Option<u32> {
-        self.take(4).map(|s| u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+        self.take(4)
+            .map(|s| u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
     }
     fn u64(&mut self) -> Option<u64> {
-        self.take(8).map(|s| u64::from_le_bytes(s.try_into().unwrap_or([0; 8])))
+        self.take(8)
+            .map(|s| u64::from_le_bytes(s.try_into().unwrap_or([0; 8])))
     }
     fn string(&mut self) -> Option<std::result::Result<String, ()>> {
         let n = self.u64()?;
@@ -2499,7 +3372,11 @@ impl Cur<'_> {
 }
 
 /// Skips one GGUF metadata value of type `t`; `None` = need more bytes, `Some(Err)` = malformed.
-fn gguf_skip_value(c: &mut Cur<'_>, t: u32, depth: u32) -> Option<std::result::Result<Option<u64>, ()>> {
+fn gguf_skip_value(
+    c: &mut Cur<'_>,
+    t: u32,
+    depth: u32,
+) -> Option<std::result::Result<Option<u64>, ()>> {
     let fixed = match t {
         0 | 1 | 7 => 1,
         2 | 3 => 2,
@@ -2549,7 +3426,9 @@ fn gguf_skip_value(c: &mut Cur<'_>, t: u32, depth: u32) -> Option<std::result::R
 /// Parses a GGUF (v2/v3) header from the start of a stream; `Ok(None)` = need more bytes.
 fn parse_gguf_head(b: &[u8]) -> Result<Option<Vec<PlanTensor>>> {
     let mut c = Cur { b, p: 0 };
-    let Some(magic) = c.take(4) else { return Ok(None) };
+    let Some(magic) = c.take(4) else {
+        return Ok(None);
+    };
     if magic != b"GGUF" {
         return Err(bad("not a GGUF stream"));
     }
@@ -2557,7 +3436,9 @@ fn parse_gguf_head(b: &[u8]) -> Result<Option<Vec<PlanTensor>>> {
     if !(2..=3).contains(&ver) {
         return Err(bad("unsupported GGUF version"));
     }
-    let (Some(nt), Some(nkv)) = (c.u64(), c.u64()) else { return Ok(None) };
+    let (Some(nt), Some(nkv)) = (c.u64(), c.u64()) else {
+        return Ok(None);
+    };
     if nt > 1 << 20 || nkv > 1 << 20 {
         return Err(sec("GGUF counts too large"));
     }
@@ -2595,12 +3476,23 @@ fn parse_gguf_head(b: &[u8]) -> Result<Option<Vec<PlanTensor>>> {
             let Some(d) = c.u64() else { return Ok(None) };
             ne.push(d as usize);
         }
-        let (Some(ty), Some(off)) = (c.u32(), c.u64()) else { return Ok(None) };
+        let (Some(ty), Some(off)) = (c.u32(), c.u64()) else {
+            return Ok(None);
+        };
         let ty = nexus_ollama::quant::GgmlType::from_id(ty)?;
-        let n: usize = ne.iter().try_fold(1usize, |a, d| a.checked_mul(*d)).ok_or_else(|| bad("GGUF shape overflow"))?;
+        let n: usize = ne
+            .iter()
+            .try_fold(1usize, |a, d| a.checked_mul(*d))
+            .ok_or_else(|| bad("GGUF shape overflow"))?;
         let size = ty.byte_size(n)? as u64;
         ne.reverse(); // GGUF ne[0] is the innermost dimension; report row-major shape
-        ts.push(PlanTensor { name, ty, shape: ne, start: off, end: off + size });
+        ts.push(PlanTensor {
+            name,
+            ty,
+            shape: ne,
+            start: off,
+            end: off + size,
+        });
     }
     let data_start = (c.p as u64).div_ceil(align) * align;
     for t in &mut ts {
@@ -2621,7 +3513,21 @@ impl<W: std::io::Write> PushTranscoder<W> {
         if cell_values == 0 || cell_values % 4 != 0 || ceiling < 4096 {
             return Err(bad("push transcoder: bad cell size or ceiling"));
         }
-        Ok(Self { fmt, out, cell_values, ceiling, head: Vec::new(), plan: None, cur: 0, pos: 0, tbuf: Vec::new(), written: 0, index: Vec::new(), peak: 0, sha_in: sha2::Sha256::new() })
+        Ok(Self {
+            fmt,
+            out,
+            cell_values,
+            ceiling,
+            head: Vec::new(),
+            plan: None,
+            cur: 0,
+            pos: 0,
+            tbuf: Vec::new(),
+            written: 0,
+            index: Vec::new(),
+            peak: 0,
+            sha_in: sha2::Sha256::new(),
+        })
     }
 
     fn flush_tensor(&mut self) -> Result<()> {
@@ -2637,7 +3543,13 @@ impl<W: std::io::Write> PushTranscoder<W> {
             self.written += rec.len() as u64;
             cells += 1;
         }
-        self.index.push(TranscodedTensor { name: t.name.clone(), shape: t.shape.clone(), cells, offset, len: self.written - offset });
+        self.index.push(TranscodedTensor {
+            name: t.name.clone(),
+            shape: t.shape.clone(),
+            cells,
+            offset,
+            len: self.written - offset,
+        });
         self.tbuf.clear();
         self.cur += 1;
         Ok(())
@@ -2649,7 +3561,9 @@ impl<W: std::io::Write> PushTranscoder<W> {
         self.sha_in.update(chunk);
         while !chunk.is_empty() {
             if self.plan.is_none() {
-                let take = chunk.len().min(MAX_HEADER_BYTES + 8 - self.head.len().min(MAX_HEADER_BYTES + 8));
+                let take = chunk
+                    .len()
+                    .min(MAX_HEADER_BYTES + 8 - self.head.len().min(MAX_HEADER_BYTES + 8));
                 if take == 0 {
                     return Err(sec("header larger than 64 MiB"));
                 }
@@ -2666,8 +3580,14 @@ impl<W: std::io::Write> PushTranscoder<W> {
                         continue;
                     }
                     Some(plan) => {
-                        if let Some(big) = plan.iter().find(|t| (t.end - t.start) as usize > self.ceiling) {
-                            return Err(sec(format!("tensor {} is larger than the RAM ceiling", big.name)));
+                        if let Some(big) = plan
+                            .iter()
+                            .find(|t| (t.end - t.start) as usize > self.ceiling)
+                        {
+                            return Err(sec(format!(
+                                "tensor {} is larger than the RAM ceiling",
+                                big.name
+                            )));
                         }
                         // bytes of this chunk past what the header consumed belong to the data area:
                         // rewind to the stream position right after `head`, then replay the remainder.
@@ -2692,7 +3612,9 @@ impl<W: std::io::Write> PushTranscoder<W> {
 
     fn consume_data(&mut self, mut c: &[u8]) -> Result<()> {
         while !c.is_empty() {
-            let Some(plan) = self.plan.as_ref() else { return Err(bad("no plan")) };
+            let Some(plan) = self.plan.as_ref() else {
+                return Err(bad("no plan"));
+            };
             if self.cur >= plan.len() {
                 // trailing bytes after the last tensor are ignored (padding)
                 self.pos += c.len() as u64;
@@ -2722,16 +3644,28 @@ impl<W: std::io::Write> PushTranscoder<W> {
     /// (`index JSON`, u64 length, `NXTI`) and returns the report.
     pub fn finish(mut self) -> Result<(W, PushReport)> {
         use sha2::Digest;
-        let plan = self.plan.as_ref().ok_or_else(|| bad("stream ended inside the header"))?;
+        let plan = self
+            .plan
+            .as_ref()
+            .ok_or_else(|| bad("stream ended inside the header"))?;
         if self.cur != plan.len() {
-            return Err(bad(format!("stream ended inside tensor {}", plan.get(self.cur).map(|t| t.name.as_str()).unwrap_or("?"))));
+            return Err(bad(format!(
+                "stream ended inside tensor {}",
+                plan.get(self.cur).map(|t| t.name.as_str()).unwrap_or("?")
+            )));
         }
         let idx = serde_json::to_vec(&self.index)?;
         self.out.write_all(&idx)?;
         self.out.write_all(&(idx.len() as u64).to_le_bytes())?;
         self.out.write_all(b"NXTI")?;
         self.out.flush()?;
-        let report = PushReport { tensors: self.index, bytes_in: self.pos, input_sha256: hex::encode(self.sha_in.finalize()), output_bytes: self.written + idx.len() as u64 + 12, peak_buffered_bytes: self.peak };
+        let report = PushReport {
+            tensors: self.index,
+            bytes_in: self.pos,
+            input_sha256: hex::encode(self.sha_in.finalize()),
+            output_bytes: self.written + idx.len() as u64 + 12,
+            peak_buffered_bytes: self.peak,
+        };
         Ok((self.out, report))
     }
 }
@@ -2749,7 +3683,17 @@ pub struct PullPolicy {
 impl Default for PullPolicy {
     fn default() -> Self {
         Self {
-            allowed_host_suffixes: ["huggingface.co", "hf.co", "ollama.ai", "ollama.com", "r2.cloudflarestorage.com", "xethub.hf.co"].iter().map(|s| s.to_string()).collect(),
+            allowed_host_suffixes: [
+                "huggingface.co",
+                "hf.co",
+                "ollama.ai",
+                "ollama.com",
+                "r2.cloudflarestorage.com",
+                "xethub.hf.co",
+            ]
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
             allow_loopback_http: false,
             max_bytes: 512 << 30,
         }
@@ -2760,18 +3704,38 @@ impl Default for PullPolicy {
 /// (SSRF, CWE-918).
 pub fn check_pull_url(url: &str, p: &PullPolicy) -> Result<reqwest::Url> {
     let u = reqwest::Url::parse(url).map_err(|_| sec("pull: bad URL"))?;
-    let host = u.host_str().ok_or_else(|| sec("pull: URL has no host"))?.to_ascii_lowercase();
+    let host = u
+        .host_str()
+        .ok_or_else(|| sec("pull: URL has no host"))?
+        .to_ascii_lowercase();
     let loopback = host == "127.0.0.1" || host == "[::1]" || host == "::1";
     match u.scheme() {
-        "https" if p.allowed_host_suffixes.iter().any(|s| host == *s || host.ends_with(&format!(".{s}"))) => Ok(u),
+        "https"
+            if p.allowed_host_suffixes
+                .iter()
+                .any(|s| host == *s || host.ends_with(&format!(".{s}"))) =>
+        {
+            Ok(u)
+        }
         "http" if p.allow_loopback_http && loopback => Ok(u),
-        _ => Err(sec(format!("pull: host {host} / scheme {} not allowed", u.scheme()))),
+        _ => Err(sec(format!(
+            "pull: host {host} / scheme {} not allowed",
+            u.scheme()
+        ))),
     }
 }
 
 /// Streams `url` through the transcoder into `out_path` (temp file + rename). The source bytes are
 /// hashed as they pass; when `expected_sha256` is given and differs, nothing is kept.
-pub async fn pull_and_transcode(url: &str, expected_sha256: Option<&str>, fmt: StreamFormat, out_path: &Path, cell_values: usize, ceiling: usize, policy: &PullPolicy) -> Result<PushReport> {
+pub async fn pull_and_transcode(
+    url: &str,
+    expected_sha256: Option<&str>,
+    fmt: StreamFormat,
+    out_path: &Path,
+    cell_values: usize,
+    ceiling: usize,
+    policy: &PullPolicy,
+) -> Result<PushReport> {
     use futures_util::StreamExt;
     let u = check_pull_url(url, policy)?;
     let pol = policy.clone();
@@ -2786,7 +3750,11 @@ pub async fn pull_and_transcode(url: &str, expected_sha256: Option<&str>, fmt: S
         .connect_timeout(Duration::from_secs(20))
         .build()
         .map_err(|e| bad(format!("http client: {e}")))?;
-    let resp = client.get(u).send().await.map_err(|e| bad(format!("pull: {e}")))?;
+    let resp = client
+        .get(u)
+        .send()
+        .await
+        .map_err(|e| bad(format!("pull: {e}")))?;
     if !resp.status().is_success() {
         return Err(bad(format!("pull: HTTP {}", resp.status())));
     }
@@ -2807,7 +3775,9 @@ pub async fn pull_and_transcode(url: &str, expected_sha256: Option<&str>, fmt: S
         let (_, rep) = tx.finish()?;
         if let Some(want) = expected_sha256 {
             if !rep.input_sha256.eq_ignore_ascii_case(want) {
-                return Err(sec("pull: source sha256 does not match the expected digest"));
+                return Err(sec(
+                    "pull: source sha256 does not match the expected digest",
+                ));
             }
         }
         Ok(rep)
@@ -2826,37 +3796,100 @@ pub async fn pull_and_transcode(url: &str, expected_sha256: Option<&str>, fmt: S
 }
 
 fn valid_ref(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 128 && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-/".contains(c)) && !s.contains("..") && !s.starts_with('/')
+    !s.is_empty()
+        && s.len() <= 128
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._-/".contains(c))
+        && !s.contains("..")
+        && !s.starts_with('/')
 }
 
 /// Resolves an Ollama registry model to its GGUF blob URL, digest and size.
-pub async fn ollama_registry_blob(model: &str, tag: &str, policy: &PullPolicy) -> Result<(String, String, u64)> {
+pub async fn ollama_registry_blob(
+    model: &str,
+    tag: &str,
+    policy: &PullPolicy,
+) -> Result<(String, String, u64)> {
     if !valid_ref(model) || !valid_ref(tag) || tag.contains('/') {
         return Err(sec("ollama ref: invalid characters"));
     }
-    let ns = if model.contains('/') { model.to_string() } else { format!("library/{model}") };
+    let ns = if model.contains('/') {
+        model.to_string()
+    } else {
+        format!("library/{model}")
+    };
     let url = format!("https://registry.ollama.ai/v2/{ns}/manifests/{tag}");
     check_pull_url(&url, policy)?;
-    let client = nexus_tls::http_client_builder().connect_timeout(Duration::from_secs(20)).build().map_err(|e| bad(format!("http client: {e}")))?;
-    let v: serde_json::Value = client.get(&url).header("Accept", "application/vnd.docker.distribution.manifest.v2+json").send().await.map_err(|e| bad(format!("manifest: {e}")))?.json().await.map_err(|e| bad(format!("manifest: {e}")))?;
-    let layer = v["layers"].as_array().and_then(|ls| ls.iter().find(|l| l["mediaType"] == "application/vnd.ollama.image.model")).ok_or_else(|| bad("manifest has no model layer"))?;
+    let client = nexus_tls::http_client_builder()
+        .connect_timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|e| bad(format!("http client: {e}")))?;
+    let v: serde_json::Value = client
+        .get(&url)
+        .header(
+            "Accept",
+            "application/vnd.docker.distribution.manifest.v2+json",
+        )
+        .send()
+        .await
+        .map_err(|e| bad(format!("manifest: {e}")))?
+        .json()
+        .await
+        .map_err(|e| bad(format!("manifest: {e}")))?;
+    let layer = v["layers"]
+        .as_array()
+        .and_then(|ls| {
+            ls.iter()
+                .find(|l| l["mediaType"] == "application/vnd.ollama.image.model")
+        })
+        .ok_or_else(|| bad("manifest has no model layer"))?;
     let digest = layer["digest"].as_str().ok_or_else(|| bad("digest"))?;
-    let hexd = digest.strip_prefix("sha256:").filter(|h| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit())).ok_or_else(|| sec("bad digest"))?;
-    Ok((format!("https://registry.ollama.ai/v2/{ns}/blobs/{digest}"), hexd.to_string(), layer["size"].as_u64().unwrap_or(0)))
+    let hexd = digest
+        .strip_prefix("sha256:")
+        .filter(|h| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit()))
+        .ok_or_else(|| sec("bad digest"))?;
+    Ok((
+        format!("https://registry.ollama.ai/v2/{ns}/blobs/{digest}"),
+        hexd.to_string(),
+        layer["size"].as_u64().unwrap_or(0),
+    ))
 }
 
 /// Resolves a HuggingFace file to its download URL, LFS sha256 and size.
-pub async fn huggingface_file(repo: &str, file: &str, policy: &PullPolicy) -> Result<(String, String, u64)> {
+pub async fn huggingface_file(
+    repo: &str,
+    file: &str,
+    policy: &PullPolicy,
+) -> Result<(String, String, u64)> {
     if !valid_ref(repo) || !valid_ref(file) {
         return Err(sec("hf ref: invalid characters"));
     }
     let api = format!("https://huggingface.co/api/models/{repo}?blobs=true");
     check_pull_url(&api, policy)?;
-    let client = nexus_tls::http_client_builder().connect_timeout(Duration::from_secs(20)).build().map_err(|e| bad(format!("http client: {e}")))?;
-    let v: serde_json::Value = client.get(&api).send().await.map_err(|e| bad(format!("hf api: {e}")))?.json().await.map_err(|e| bad(format!("hf api: {e}")))?;
-    let s = v["siblings"].as_array().and_then(|a| a.iter().find(|s| s["rfilename"] == file)).ok_or_else(|| bad("file not in repo"))?;
-    let sha = s["lfs"]["sha256"].as_str().ok_or_else(|| bad("file is not an LFS file (no sha256)"))?;
-    Ok((format!("https://huggingface.co/{repo}/resolve/main/{file}"), sha.to_string(), s["lfs"]["size"].as_u64().unwrap_or(0)))
+    let client = nexus_tls::http_client_builder()
+        .connect_timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|e| bad(format!("http client: {e}")))?;
+    let v: serde_json::Value = client
+        .get(&api)
+        .send()
+        .await
+        .map_err(|e| bad(format!("hf api: {e}")))?
+        .json()
+        .await
+        .map_err(|e| bad(format!("hf api: {e}")))?;
+    let s = v["siblings"]
+        .as_array()
+        .and_then(|a| a.iter().find(|s| s["rfilename"] == file))
+        .ok_or_else(|| bad("file not in repo"))?;
+    let sha = s["lfs"]["sha256"]
+        .as_str()
+        .ok_or_else(|| bad("file is not an LFS file (no sha256)"))?;
+    Ok((
+        format!("https://huggingface.co/{repo}/resolve/main/{file}"),
+        sha.to_string(),
+        s["lfs"]["size"].as_u64().unwrap_or(0),
+    ))
 }
 
 // =============================================================================
@@ -2873,7 +3906,10 @@ pub struct NxTensorEntry {
 }
 
 /// Builds a `.nxm` v2 container holding f32 tensors (SEG 2) with their table in SEG 0.
-pub fn build_tensor_nxm(tensors: &BTreeMap<String, (Vec<usize>, Vec<f32>)>, arch: &str) -> Result<nexus_ollama::safetensors_nx::NxmV2Container> {
+pub fn build_tensor_nxm(
+    tensors: &BTreeMap<String, (Vec<usize>, Vec<f32>)>,
+    arch: &str,
+) -> Result<nexus_ollama::safetensors_nx::NxmV2Container> {
     let mut seg2 = Vec::new();
     let mut table = Vec::new();
     for (name, (shape, vals)) in tensors {
@@ -2883,7 +3919,12 @@ pub fn build_tensor_nxm(tensors: &BTreeMap<String, (Vec<usize>, Vec<f32>)>, arch
         seg2.resize(seg2.len().div_ceil(64) * 64, 0);
         let off = seg2.len() as u64;
         seg2.extend(vals.iter().flat_map(|v| v.to_le_bytes()));
-        table.push(NxTensorEntry { name: name.clone(), shape: shape.clone(), offset: off, len: vals.len() as u64 * 4 });
+        table.push(NxTensorEntry {
+            name: name.clone(),
+            shape: shape.clone(),
+            offset: off,
+            len: vals.len() as u64 * 4,
+        });
     }
     let seg0 = serde_json::json!({ "format": "nxm-v2", "architecture": arch, "nx_tensors": table });
     let mut c = nexus_ollama::safetensors_nx::NxmV2Container {
@@ -2903,13 +3944,27 @@ pub fn build_tensor_nxm(tensors: &BTreeMap<String, (Vec<usize>, Vec<f32>)>, arch
 }
 
 /// Reads and validates the tensor table. SECURITY: every entry must lie inside SEG 2 (CWE-125).
-pub fn nxm_tensor_table(c: &nexus_ollama::safetensors_nx::NxmV2Container) -> Result<(String, Vec<NxTensorEntry>)> {
+pub fn nxm_tensor_table(
+    c: &nexus_ollama::safetensors_nx::NxmV2Container,
+) -> Result<(String, Vec<NxTensorEntry>)> {
     let v: serde_json::Value = serde_json::from_str(&c.seg0_superblock_json)?;
     let arch = v["architecture"].as_str().unwrap_or("unknown").to_string();
-    let t: Vec<NxTensorEntry> = serde_json::from_value(v.get("nx_tensors").cloned().ok_or_else(|| bad("SEG 0 has no nx_tensors table"))?)?;
+    let t: Vec<NxTensorEntry> = serde_json::from_value(
+        v.get("nx_tensors")
+            .cloned()
+            .ok_or_else(|| bad("SEG 0 has no nx_tensors table"))?,
+    )?;
     for e in &t {
-        let n = e.shape.iter().try_fold(1u64, |a, d| a.checked_mul(*d as u64)).ok_or_else(|| bad("shape overflow"))?;
-        if n * 4 != e.len || e.offset.checked_add(e.len).is_none_or(|end| end > c.seg2_tiled_weights.len() as u64) {
+        let n = e
+            .shape
+            .iter()
+            .try_fold(1u64, |a, d| a.checked_mul(*d as u64))
+            .ok_or_else(|| bad("shape overflow"))?;
+        if n * 4 != e.len
+            || e.offset
+                .checked_add(e.len)
+                .is_none_or(|end| end > c.seg2_tiled_weights.len() as u64)
+        {
             return Err(sec(format!("tensor {} outside SEG 2", e.name)));
         }
     }
@@ -2965,7 +4020,11 @@ impl LegacyProjection {
         hj.resize(hj.len().div_ceil(8) * 8, b' ');
         let mut head = (hj.len() as u64).to_le_bytes().to_vec();
         head.extend_from_slice(&hj);
-        let mut p = Self { pieces: Vec::new(), seg2: Arc::new(c.seg2_tiled_weights.clone()), total: 0 };
+        let mut p = Self {
+            pieces: Vec::new(),
+            seg2: Arc::new(c.seg2_tiled_weights.clone()),
+            total: 0,
+        };
         p.push(head.len() as u64, Piece::Owned(Arc::new(head)));
         for e in &table {
             p.push(e.len, Piece::Seg2 { offset: e.offset });
@@ -3007,7 +4066,11 @@ impl LegacyProjection {
             off = (off + e.len).div_ceil(32) * 32;
         }
         h.resize(h.len().div_ceil(32) * 32, 0);
-        let mut p = Self { pieces: Vec::new(), seg2: Arc::new(c.seg2_tiled_weights.clone()), total: 0 };
+        let mut p = Self {
+            pieces: Vec::new(),
+            seg2: Arc::new(c.seg2_tiled_weights.clone()),
+            total: 0,
+        };
         p.push(h.len() as u64, Piece::Owned(Arc::new(h)));
         let mut pos = 0u64;
         for (o, e) in layout {
@@ -3072,7 +4135,10 @@ impl std::io::Seek for ProjectionReader<'_> {
             std::io::SeekFrom::Current(o) => self.pos as i128 + o as i128,
         };
         if new < 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "seek before start"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "seek before start",
+            ));
         }
         self.pos = new as u64;
         Ok(self.pos)
@@ -3084,7 +4150,12 @@ impl std::io::Seek for ProjectionReader<'_> {
 /// SECURITY: loopback-only listener unless `allow_non_loopback`; request head capped at 8 KiB;
 /// 5 s read timeout; at most 16 concurrent connections; names are exact-match only (no paths,
 /// CWE-22, CWE-400).
-pub fn serve_projections(listener: std::net::TcpListener, files: Arc<BTreeMap<String, Arc<LegacyProjection>>>, stop: Arc<AtomicBool>, allow_non_loopback: bool) -> Result<()> {
+pub fn serve_projections(
+    listener: std::net::TcpListener,
+    files: Arc<BTreeMap<String, Arc<LegacyProjection>>>,
+    stop: Arc<AtomicBool>,
+    allow_non_loopback: bool,
+) -> Result<()> {
     if !allow_non_loopback && !listener.local_addr()?.ip().is_loopback() {
         return Err(sec("projection server must bind to loopback"));
     }
@@ -3104,14 +4175,19 @@ pub fn serve_projections(listener: std::net::TcpListener, files: Arc<BTreeMap<St
                     active.fetch_sub(1, Ordering::AcqRel);
                 });
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(2)),
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                std::thread::sleep(Duration::from_millis(2))
+            }
             Err(e) => return Err(e.into()),
         }
     }
     Ok(())
 }
 
-fn handle_projection_conn(mut s: std::net::TcpStream, files: &BTreeMap<String, Arc<LegacyProjection>>) -> std::io::Result<()> {
+fn handle_projection_conn(
+    mut s: std::net::TcpStream,
+    files: &BTreeMap<String, Arc<LegacyProjection>>,
+) -> std::io::Result<()> {
     use std::io::{Read, Write};
     s.set_nonblocking(false)?;
     s.set_read_timeout(Some(Duration::from_secs(5)))?;
@@ -3127,9 +4203,19 @@ fn handle_projection_conn(mut s: std::net::TcpStream, files: &BTreeMap<String, A
     let text = String::from_utf8_lossy(&head);
     let mut lines = text.split("\r\n");
     let req: Vec<&str> = lines.next().unwrap_or("").split(' ').collect();
-    let (method, path) = (req.first().copied().unwrap_or(""), req.get(1).copied().unwrap_or(""));
-    let range = lines.find_map(|l| l.strip_prefix("Range: ").or_else(|| l.strip_prefix("range: "))).map(|r| r.trim().to_string());
-    let reply = |s: &mut std::net::TcpStream, code: &str, hdrs: &str| s.write_all(format!("HTTP/1.1 {code}\r\n{hdrs}Connection: close\r\n\r\n").as_bytes());
+    let (method, path) = (
+        req.first().copied().unwrap_or(""),
+        req.get(1).copied().unwrap_or(""),
+    );
+    let range = lines
+        .find_map(|l| {
+            l.strip_prefix("Range: ")
+                .or_else(|| l.strip_prefix("range: "))
+        })
+        .map(|r| r.trim().to_string());
+    let reply = |s: &mut std::net::TcpStream, code: &str, hdrs: &str| {
+        s.write_all(format!("HTTP/1.1 {code}\r\n{hdrs}Connection: close\r\n\r\n").as_bytes())
+    };
     if method != "GET" && method != "HEAD" {
         return reply(&mut s, "405 Method Not Allowed", "Content-Length: 0\r\n");
     }
@@ -3142,18 +4228,44 @@ fn handle_projection_conn(mut s: std::net::TcpStream, files: &BTreeMap<String, A
             let (a, z) = r.split_once('-').unwrap_or(("", ""));
             let a: u64 = match a.parse() {
                 Ok(v) => v,
-                Err(_) => return reply(&mut s, "416 Range Not Satisfiable", &format!("Content-Range: bytes */{total}\r\nContent-Length: 0\r\n")),
+                Err(_) => {
+                    return reply(
+                        &mut s,
+                        "416 Range Not Satisfiable",
+                        &format!("Content-Range: bytes */{total}\r\nContent-Length: 0\r\n"),
+                    )
+                }
             };
-            let z: u64 = if z.is_empty() { total.saturating_sub(1) } else { z.parse().unwrap_or(u64::MAX) };
+            let z: u64 = if z.is_empty() {
+                total.saturating_sub(1)
+            } else {
+                z.parse().unwrap_or(u64::MAX)
+            };
             if a >= total || z < a {
-                return reply(&mut s, "416 Range Not Satisfiable", &format!("Content-Range: bytes */{total}\r\nContent-Length: 0\r\n"));
+                return reply(
+                    &mut s,
+                    "416 Range Not Satisfiable",
+                    &format!("Content-Range: bytes */{total}\r\nContent-Length: 0\r\n"),
+                );
             }
             (a, z.min(total - 1) + 1, true)
         }
         None => (0, total, false),
     };
-    let hdrs = if partial { format!("Content-Range: bytes {start}-{}/{total}\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\n", end - 1, end - start) } else { format!("Content-Length: {total}\r\nAccept-Ranges: bytes\r\n") };
-    reply(&mut s, if partial { "206 Partial Content" } else { "200 OK" }, &hdrs)?;
+    let hdrs = if partial {
+        format!("Content-Range: bytes {start}-{}/{total}\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\n", end - 1, end - start)
+    } else {
+        format!("Content-Length: {total}\r\nAccept-Ranges: bytes\r\n")
+    };
+    reply(
+        &mut s,
+        if partial {
+            "206 Partial Content"
+        } else {
+            "200 OK"
+        },
+        &hdrs,
+    )?;
     if method == "HEAD" {
         return Ok(());
     }
@@ -3177,7 +4289,10 @@ fn handle_projection_conn(mut s: std::net::TcpStream, files: &BTreeMap<String, A
 #[cfg(all(unix, feature = "fuse-mount"))]
 pub mod legacy_fuse {
     use super::LegacyProjection;
-    use fuser::{Config, Errno, FileAttr, FileHandle, FileType, Filesystem, Generation, INodeNo, LockOwner, MountOption, OpenFlags, ReplyAttr, ReplyData, ReplyDirectory, ReplyEntry, Request};
+    use fuser::{
+        Config, Errno, FileAttr, FileHandle, FileType, Filesystem, Generation, INodeNo, LockOwner,
+        MountOption, OpenFlags, ReplyAttr, ReplyData, ReplyDirectory, ReplyEntry, Request,
+    };
     use std::ffi::OsStr;
     use std::sync::Arc;
     use std::time::{Duration, UNIX_EPOCH};
@@ -3190,7 +4305,27 @@ pub mod legacy_fuse {
     }
 
     fn attr(ino: u64, kind: FileType, size: u64) -> FileAttr {
-        FileAttr { ino: INodeNo(ino), size, blocks: size.div_ceil(512), atime: UNIX_EPOCH, mtime: UNIX_EPOCH, ctime: UNIX_EPOCH, crtime: UNIX_EPOCH, kind, perm: if kind == FileType::Directory { 0o555 } else { 0o444 }, nlink: 1, uid: 0, gid: 0, rdev: 0, flags: 0, blksize: 4096 }
+        FileAttr {
+            ino: INodeNo(ino),
+            size,
+            blocks: size.div_ceil(512),
+            atime: UNIX_EPOCH,
+            mtime: UNIX_EPOCH,
+            ctime: UNIX_EPOCH,
+            crtime: UNIX_EPOCH,
+            kind,
+            perm: if kind == FileType::Directory {
+                0o555
+            } else {
+                0o444
+            },
+            nlink: 1,
+            uid: 0,
+            gid: 0,
+            rdev: 0,
+            flags: 0,
+            blksize: 4096,
+        }
     }
 
     impl ProjectionFs {
@@ -3209,7 +4344,11 @@ pub mod legacy_fuse {
                 return reply.error(Errno::ENOENT);
             }
             match self.files.iter().position(|(n, _)| OsStr::new(n) == name) {
-                Some(i) => reply.entry(&TTL, &attr(i as u64 + 2, FileType::RegularFile, self.files[i].1.len()), Generation(0)),
+                Some(i) => reply.entry(
+                    &TTL,
+                    &attr(i as u64 + 2, FileType::RegularFile, self.files[i].1.len()),
+                    Generation(0),
+                ),
                 None => reply.error(Errno::ENOENT),
             }
         }
@@ -3218,14 +4357,28 @@ pub mod legacy_fuse {
                 return reply.attr(&TTL, &attr(1, FileType::Directory, 0));
             }
             match self.file(ino) {
-                Some((_, p)) => reply.attr(&TTL, &attr(u64::from(ino), FileType::RegularFile, p.len())),
+                Some((_, p)) => {
+                    reply.attr(&TTL, &attr(u64::from(ino), FileType::RegularFile, p.len()))
+                }
                 None => reply.error(Errno::ENOENT),
             }
         }
-        fn read(&self, _r: &Request, ino: INodeNo, _fh: FileHandle, offset: u64, size: u32, _f: OpenFlags, _l: Option<LockOwner>, reply: ReplyData) {
+        fn read(
+            &self,
+            _r: &Request,
+            ino: INodeNo,
+            _fh: FileHandle,
+            offset: u64,
+            size: u32,
+            _f: OpenFlags,
+            _l: Option<LockOwner>,
+            reply: ReplyData,
+        ) {
             match self.file(ino) {
                 Some((_, p)) => {
-                    let n = (size as u64).min(p.len().saturating_sub(offset)).min(16 << 20) as usize;
+                    let n = (size as u64)
+                        .min(p.len().saturating_sub(offset))
+                        .min(16 << 20) as usize;
                     let mut buf = vec![0u8; n];
                     let got = p.read_at(offset, &mut buf);
                     reply.data(&buf[..got]);
@@ -3233,12 +4386,27 @@ pub mod legacy_fuse {
                 None => reply.error(Errno::ENOENT),
             }
         }
-        fn readdir(&self, _r: &Request, ino: INodeNo, _fh: FileHandle, offset: u64, mut reply: ReplyDirectory) {
+        fn readdir(
+            &self,
+            _r: &Request,
+            ino: INodeNo,
+            _fh: FileHandle,
+            offset: u64,
+            mut reply: ReplyDirectory,
+        ) {
             if u64::from(ino) != 1 {
                 return reply.error(Errno::ENOENT);
             }
-            let mut entries = vec![(1u64, FileType::Directory, ".".to_string()), (1, FileType::Directory, "..".to_string())];
-            entries.extend(self.files.iter().enumerate().map(|(i, (n, _))| (i as u64 + 2, FileType::RegularFile, n.clone())));
+            let mut entries = vec![
+                (1u64, FileType::Directory, ".".to_string()),
+                (1, FileType::Directory, "..".to_string()),
+            ];
+            entries.extend(
+                self.files
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (n, _))| (i as u64 + 2, FileType::RegularFile, n.clone())),
+            );
             for (i, (ino, kind, name)) in entries.into_iter().enumerate().skip(offset as usize) {
                 if reply.add(INodeNo(ino), (i + 1) as u64, kind, name) {
                     break;
@@ -3250,14 +4418,19 @@ pub mod legacy_fuse {
 
     /// Mounts the projections read-only at `mountpoint`; unmounts when the session is dropped.
     /// SECURITY: file names must be single path components (CWE-22).
-    pub fn mount_projections(files: Vec<(String, Arc<LegacyProjection>)>, mountpoint: &std::path::Path) -> crate::error::Result<fuser::BackgroundSession> {
+    pub fn mount_projections(
+        files: Vec<(String, Arc<LegacyProjection>)>,
+        mountpoint: &std::path::Path,
+    ) -> crate::error::Result<fuser::BackgroundSession> {
         for (n, _) in &files {
             crate::fourth_mode_assimilation::safe_component(n)?;
         }
         let mut cfg = Config::default();
         cfg.mount_options.push(MountOption::RO);
-        cfg.mount_options.push(MountOption::FSName("nexus-nxm".into()));
-        fuser::spawn_mount(ProjectionFs { files }, mountpoint, &cfg).map_err(crate::error::RuntimeError::Io)
+        cfg.mount_options
+            .push(MountOption::FSName("nexus-nxm".into()));
+        fuser::spawn_mount(ProjectionFs { files }, mountpoint, &cfg)
+            .map_err(crate::error::RuntimeError::Io)
     }
 }
 
@@ -3288,16 +4461,27 @@ fn normalise(v: &[f32]) -> Vec<f32> {
 /// Balanced k-means of the FFN's gate rows into `k` clusters of exactly `d_ff / k` neurons.
 /// Assignment is a greedy capacity-constrained matching by cosine (largest similarities first),
 /// so balance is exact; `iters` Lloyd rounds refine the centroids. Deterministic (seeded init).
-pub fn balanced_kmeans_decompose(ffn: &SwigluFfn, k: usize, iters: usize, seed: u64) -> Result<FfnDecomposition> {
+pub fn balanced_kmeans_decompose(
+    ffn: &SwigluFfn,
+    k: usize,
+    iters: usize,
+    seed: u64,
+) -> Result<FfnDecomposition> {
     ffn.validate()?;
     if k == 0 || ffn.d_ff % k != 0 || k > 4096 || iters > 100 {
-        return Err(bad("k-means decompose: k must divide d_ff (<= 4096 clusters, <= 100 iterations)"));
+        return Err(bad(
+            "k-means decompose: k must divide d_ff (<= 4096 clusters, <= 100 iterations)",
+        ));
     }
     let cap = ffn.d_ff / k;
-    let rows: Vec<Vec<f32>> = (0..ffn.d_ff).map(|n| normalise(&ffn.wg[n * ffn.d..(n + 1) * ffn.d])).collect();
+    let rows: Vec<Vec<f32>> = (0..ffn.d_ff)
+        .map(|n| normalise(&ffn.wg[n * ffn.d..(n + 1) * ffn.d]))
+        .collect();
     // Seeded init: k distinct rows chosen by a stride walk.
     let stride = (seed as usize % ffn.d_ff).max(1) | 1;
-    let mut centroids: Vec<Vec<f32>> = (0..k).map(|i| rows[(i * stride * cap + seed as usize) % ffn.d_ff].clone()).collect();
+    let mut centroids: Vec<Vec<f32>> = (0..k)
+        .map(|i| rows[(i * stride * cap + seed as usize) % ffn.d_ff].clone())
+        .collect();
     let mut clusters = vec![Vec::new(); k];
     let mut done = 0;
     for it in 0..=iters {
@@ -3307,7 +4491,12 @@ pub fn balanced_kmeans_decompose(ffn: &SwigluFfn, k: usize, iters: usize, seed: 
                 pairs.push((cosine(r, cen), n, c));
             }
         }
-        pairs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+        pairs.sort_by(|a, b| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.1.cmp(&b.1))
+                .then(a.2.cmp(&b.2))
+        });
         let mut owner = vec![usize::MAX; ffn.d_ff];
         let mut fill = vec![0usize; k];
         for (_, n, c) in pairs {
@@ -3323,7 +4512,16 @@ pub fn balanced_kmeans_decompose(ffn: &SwigluFfn, k: usize, iters: usize, seed: 
         let stable = next == clusters;
         clusters = next;
         done = it;
-        centroids = clusters.iter().map(|ns| normalise(&(0..ffn.d).map(|j| ns.iter().map(|&n| rows[n][j]).sum::<f32>()).collect::<Vec<f32>>())).collect();
+        centroids = clusters
+            .iter()
+            .map(|ns| {
+                normalise(
+                    &(0..ffn.d)
+                        .map(|j| ns.iter().map(|&n| rows[n][j]).sum::<f32>())
+                        .collect::<Vec<f32>>(),
+                )
+            })
+            .collect();
         if stable {
             break;
         }
@@ -3332,23 +4530,62 @@ pub fn balanced_kmeans_decompose(ffn: &SwigluFfn, k: usize, iters: usize, seed: 
     let mut cell_bytes = Vec::with_capacity(k);
     for ns in &clusters {
         let sub = ffn.keep(ns);
-        let cells = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, sub.d, sub.d_ff, sub.d_ff, &sub.wg, &sub.wu, &sub.wd, "kmeans-decompose", "Apache-2.0").map_err(|e| bad(format!("cell compile: {e}")))?;
-        let raw: usize = cells.iter().map(|c| c.gate_packed.len() + c.up_packed.len() + c.down_transposed_packed.len() + 4 * (c.gate_scales.len() + c.up_scales.len() + c.down_scales.len())).sum();
+        let cells = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(
+            0,
+            sub.d,
+            sub.d_ff,
+            sub.d_ff,
+            &sub.wg,
+            &sub.wu,
+            &sub.wd,
+            "kmeans-decompose",
+            "Apache-2.0",
+        )
+        .map_err(|e| bad(format!("cell compile: {e}")))?;
+        let raw: usize = cells
+            .iter()
+            .map(|c| {
+                c.gate_packed.len()
+                    + c.up_packed.len()
+                    + c.down_transposed_packed.len()
+                    + 4 * (c.gate_scales.len() + c.up_scales.len() + c.down_scales.len())
+            })
+            .sum();
         cell_bytes.push(raw.div_ceil(CODEC_PAGE) * CODEC_PAGE);
     }
-    Ok(FfnDecomposition { d: ffn.d, d_ff: ffn.d_ff, clusters, centroids, cell_bytes, iterations: done })
+    Ok(FfnDecomposition {
+        d: ffn.d,
+        d_ff: ffn.d_ff,
+        clusters,
+        centroids,
+        cell_bytes,
+        iterations: done,
+    })
 }
 
 impl FfnDecomposition {
     /// Clusters chosen for `x`: the `top` largest centroid scores.
     pub fn route(&self, x: &[f32], top: usize) -> Vec<usize> {
-        let mut s: Vec<(f32, usize)> = self.centroids.iter().enumerate().map(|(c, cen)| (cen.iter().zip(x).map(|(a, b)| a * b).sum::<f32>(), c)).collect();
-        s.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+        let mut s: Vec<(f32, usize)> = self
+            .centroids
+            .iter()
+            .enumerate()
+            .map(|(c, cen)| (cen.iter().zip(x).map(|(a, b)| a * b).sum::<f32>(), c))
+            .collect();
+        s.sort_by(|a, b| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.1.cmp(&b.1))
+        });
         s.into_iter().take(top).map(|p| p.1).collect()
     }
     /// Sparse forward: only the routed clusters' neurons run.
     pub fn forward(&self, ffn: &SwigluFfn, x: &[f32], top: usize) -> Vec<f32> {
-        let mut keep: Vec<usize> = self.route(x, top).into_iter().flat_map(|c| self.clusters[c].iter().copied()).collect();
+        let mut keep: Vec<usize> = self
+            .route(x, top)
+            .into_iter()
+            .flat_map(|c| self.clusters[c].iter().copied())
+            .collect();
         keep.sort_unstable();
         ffn.keep(&keep).forward(x)
     }
@@ -3366,7 +4603,13 @@ impl FfnDecomposition {
                 }
             }
         }
-        if seen.iter().any(|s| !s) || self.centroids.len() != self.clusters.len() || self.centroids.iter().any(|c| c.len() != self.d || c.iter().any(|v| !v.is_finite())) {
+        if seen.iter().any(|s| !s)
+            || self.centroids.len() != self.clusters.len()
+            || self
+                .centroids
+                .iter()
+                .any(|c| c.len() != self.d || c.iter().any(|v| !v.is_finite()))
+        {
             return Err(bad("decomposition: centroids"));
         }
         Ok(())
@@ -3394,7 +4637,11 @@ impl BackgroundTileCompile {
         if neurons_per_tile == 0 || ffn.d_ff % neurons_per_tile != 0 {
             return Err(bad("tile compile: tile size must divide d_ff"));
         }
-        Ok(Self { ffn, neurons_per_tile, tile_digests: Vec::new() })
+        Ok(Self {
+            ffn,
+            neurons_per_tile,
+            tile_digests: Vec::new(),
+        })
     }
     pub fn total_tiles(&self) -> usize {
         self.ffn.d_ff / self.neurons_per_tile
@@ -3405,8 +4652,24 @@ impl BackgroundTileCompile {
     fn tile_digest(&self, t: usize) -> Result<String> {
         let ns: Vec<usize> = (t * self.neurons_per_tile..(t + 1) * self.neurons_per_tile).collect();
         let sub = self.ffn.keep(&ns);
-        let cells = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, sub.d, sub.d_ff, sub.d_ff, &sub.wg, &sub.wu, &sub.wd, "bg-compile", "Apache-2.0").map_err(|e| bad(format!("cell compile: {e}")))?;
-        Ok(hex::encode(cells.first().map(|c| c.merkle_leaf_sha256).unwrap_or([0; 32])))
+        let cells = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(
+            0,
+            sub.d,
+            sub.d_ff,
+            sub.d_ff,
+            &sub.wg,
+            &sub.wu,
+            &sub.wd,
+            "bg-compile",
+            "Apache-2.0",
+        )
+        .map_err(|e| bad(format!("cell compile: {e}")))?;
+        Ok(hex::encode(
+            cells
+                .first()
+                .map(|c| c.merkle_leaf_sha256)
+                .unwrap_or([0; 32]),
+        ))
     }
     /// Compiles the next tile (no-op when done). Returns true when a tile was compiled.
     pub fn step(&mut self) -> Result<bool> {

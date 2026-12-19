@@ -29,7 +29,11 @@ fn lab() -> QueryOptions {
 async fn start_responder(
     bind: &str,
     cfg: ResponderConfig,
-) -> Option<(SocketAddr, oneshot::Sender<()>, tokio::task::JoinHandle<responder::Stats>)> {
+) -> Option<(
+    SocketAddr,
+    oneshot::Sender<()>,
+    tokio::task::JoinHandle<responder::Stats>,
+)> {
     let sock = UdpSocket::bind(bind).await.ok()?;
     let addr = sock.local_addr().unwrap();
     let (tx, rx) = oneshot::channel::<()>();
@@ -44,7 +48,10 @@ async fn start_responder(
 
 /// LAN-mode responder configuration (answers loopback clients).
 fn lan() -> ResponderConfig {
-    ResponderConfig { public_only: false, ..Default::default() }
+    ResponderConfig {
+        public_only: false,
+        ..Default::default()
+    }
 }
 
 #[tokio::test]
@@ -52,7 +59,9 @@ async fn client_learns_its_address_from_the_nexus_responder() {
     let (server, stop, h) = start_responder("127.0.0.1:0", lan()).await.unwrap();
     let sock = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let mine = sock.local_addr().unwrap();
-    let seen = client::binding(&sock, server, &lab()).await.expect("answer");
+    let seen = client::binding(&sock, server, &lab())
+        .await
+        .expect("answer");
     assert_eq!(seen, mine);
     stop.send(()).unwrap();
     assert_eq!(h.await.unwrap().answered, 1);
@@ -67,7 +76,10 @@ async fn two_responders_classify_the_mapping() {
     };
     let sock = UdpSocket::bind("0.0.0.0:0").await.unwrap();
     let report = client::probe_mapping(&sock, &[a, b], &lab()).await;
-    assert!(report.observations.iter().all(|o| o.result.is_ok()), "{report:?}");
+    assert!(
+        report.observations.iter().all(|o| o.result.is_ok()),
+        "{report:?}"
+    );
     assert_ne!(report.behaviour, MappingBehaviour::Unknown);
     stop_a.send(()).unwrap();
     stop_b.send(()).unwrap();
@@ -123,18 +135,36 @@ async fn retransmits_after_a_lost_request() {
 async fn private_servers_are_refused_outside_lab_mode() {
     let (server, stop, _) = start_responder("127.0.0.1:0", lan()).await.unwrap();
     let sock = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-    let strict = QueryOptions { allow_private: false, ..lab() };
-    assert!(matches!(client::binding(&sock, server, &strict).await, Err(StunError::RefusedServer)));
-    assert!(matches!(client::resolve_server("localhost:3478", false).await, Err(StunError::NoAddress)));
+    let strict = QueryOptions {
+        allow_private: false,
+        ..lab()
+    };
+    assert!(matches!(
+        client::binding(&sock, server, &strict).await,
+        Err(StunError::RefusedServer)
+    ));
+    assert!(matches!(
+        client::resolve_server("localhost:3478", false).await,
+        Err(StunError::NoAddress)
+    ));
     stop.send(()).unwrap();
 }
 
 #[tokio::test]
 async fn public_mode_responder_ignores_loopback_clients() {
-    let (addr, stop, h) = start_responder("127.0.0.1:0", ResponderConfig::default()).await.unwrap();
+    let (addr, stop, h) = start_responder("127.0.0.1:0", ResponderConfig::default())
+        .await
+        .unwrap();
     let c = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-    let opts = QueryOptions { max_attempts: 2, total_timeout: Duration::from_millis(400), ..lab() };
-    assert!(matches!(client::binding(&c, addr, &opts).await, Err(StunError::Timeout)));
+    let opts = QueryOptions {
+        max_attempts: 2,
+        total_timeout: Duration::from_millis(400),
+        ..lab()
+    };
+    assert!(matches!(
+        client::binding(&c, addr, &opts).await,
+        Err(StunError::Timeout)
+    ));
     stop.send(()).unwrap();
     let stats = h.await.unwrap();
     assert_eq!(stats.answered, 0);

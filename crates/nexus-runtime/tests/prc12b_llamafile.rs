@@ -26,7 +26,8 @@ impl Drop for Scratch {
 }
 
 fn scratch(tag: &str) -> Scratch {
-    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("prc12b_{tag}_{}", std::process::id()));
+    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("prc12b_{tag}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p).unwrap();
     Scratch(p)
@@ -58,15 +59,28 @@ fn same_weights(a: &NexusFile, b: &NexusFile) -> usize {
         assert_eq!(ta.name, tb.name);
         assert_eq!(ta.dtype, tb.dtype);
         assert_eq!(ta.shape, tb.shape);
-        assert_eq!(a.tensor_bytes(ta).unwrap(), b.tensor_bytes(tb).unwrap(), "tensor {}", ta.name);
+        assert_eq!(
+            a.tensor_bytes(ta).unwrap(),
+            b.tensor_bytes(tb).unwrap(),
+            "tensor {}",
+            ta.name
+        );
     }
     ma.tensors.len()
 }
 
 fn greedy(path: &Path, prompt: &[u32]) -> Vec<u32> {
     let engine = NexusEngine::load(path, Some(512)).unwrap();
-    let p = GenParams { max_tokens: 16, temperature: 0.0, seed: 1, repetition_penalty: 1.0, ..GenParams::default() };
-    run(engine.begin_session(prompt.to_vec(), &p, SpecOptions::off()).unwrap())
+    let p = GenParams {
+        max_tokens: 16,
+        temperature: 0.0,
+        seed: 1,
+        repetition_penalty: 1.0,
+        ..GenParams::default()
+    };
+    run(engine
+        .begin_session(prompt.to_vec(), &p, SpecOptions::off())
+        .unwrap())
 }
 
 fn compare_pair(gguf: &Path, llamafile: &Path, prompt: &[u32]) -> (usize, Vec<u32>) {
@@ -93,10 +107,22 @@ fn synthetic_llamafile_loads_the_same_weights_and_tokens() {
     prefix.resize(4099, b'#');
     for zip64 in [false, true] {
         let lf = s.0.join(format!("dense-{zip64}.llamafile"));
-        fs::write(&lf, build_stored_zip(&prefix, &[(".args", b"-m\ndense.gguf\n", 0), ("dense.gguf", &bytes, 0)], true, zip64))
-            .unwrap();
+        fs::write(
+            &lf,
+            build_stored_zip(
+                &prefix,
+                &[(".args", b"-m\ndense.gguf\n", 0), ("dense.gguf", &bytes, 0)],
+                true,
+                zip64,
+            ),
+        )
+        .unwrap();
         let m = find_gguf_member(&lf).unwrap();
-        assert_ne!(m.offset % 4096, 0, "member offset is deliberately unaligned");
+        assert_ne!(
+            m.offset % 4096,
+            0,
+            "member offset is deliberately unaligned"
+        );
         let (n, _) = compare_pair(&gguf, &lf, &[3, 17, 42, 9, 5]);
         assert!(n > 0);
     }
@@ -109,12 +135,23 @@ fn runtime_lists_llamafiles_only_when_opted_in() {
     build_synthetic_transformer_gguf(&gguf).unwrap();
     let bytes = fs::read(&gguf).unwrap();
     let _ = fs::remove_file(&gguf);
-    fs::write(s.0.join("tiny.llamafile"), build_stored_zip(b"MZ", &[("tiny.gguf", &bytes, 0)], true, false)).unwrap();
+    fs::write(
+        s.0.join("tiny.llamafile"),
+        build_stored_zip(b"MZ", &[("tiny.gguf", &bytes, 0)], true, false),
+    )
+    .unwrap();
     std::env::remove_var("NEXUS_DIRECT_LLAMAFILE");
-    assert!(!nexus_runtime::direct_load::list_direct_models(&s.0).iter().any(|m| m.name == "tiny"));
+    assert!(!nexus_runtime::direct_load::list_direct_models(&s.0)
+        .iter()
+        .any(|m| m.name == "tiny"));
     std::env::set_var("NEXUS_DIRECT_LLAMAFILE", "1");
     let listed = nexus_runtime::direct_load::list_direct_models(&s.0);
-    assert!(listed.iter().any(|m| m.name == "tiny" && m.label == "tiny.llamafile"), "{listed:?}");
+    assert!(
+        listed
+            .iter()
+            .any(|m| m.name == "tiny" && m.label == "tiny.llamafile"),
+        "{listed:?}"
+    );
     std::env::remove_var("NEXUS_DIRECT_LLAMAFILE");
 }
 

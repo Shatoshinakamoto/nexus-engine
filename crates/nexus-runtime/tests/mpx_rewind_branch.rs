@@ -50,14 +50,23 @@ fn engine(dir: &Path) -> NexusEngine {
     compile_gguf(
         &src,
         &out,
-        &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false },
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
     )
     .unwrap();
     NexusEngine::load(&out, Some(512)).unwrap()
 }
 
 fn greedy(max_tokens: usize) -> GenParams {
-    GenParams { max_tokens, temperature: 0.0, repetition_penalty: 1.0, ..GenParams::default() }
+    GenParams {
+        max_tokens,
+        temperature: 0.0,
+        repetition_penalty: 1.0,
+        ..GenParams::default()
+    }
 }
 
 fn run_to(s: &mut nexus_runtime::GenSession<'_>, got: &mut Vec<u32>, k: usize) {
@@ -74,7 +83,9 @@ fn run_to(s: &mut nexus_runtime::GenSession<'_>, got: &mut Vec<u32>, k: usize) {
 }
 
 fn fresh(e: &NexusEngine, prompt: &[u32], budget: usize) -> Vec<u32> {
-    let mut s = e.begin_session(prompt.to_vec(), &greedy(budget), SpecOptions::off()).unwrap();
+    let mut s = e
+        .begin_session(prompt.to_vec(), &greedy(budget), SpecOptions::off())
+        .unwrap();
     let mut got = Vec::new();
     run_to(&mut s, &mut got, usize::MAX);
     got
@@ -84,7 +95,9 @@ fn fresh(e: &NexusEngine, prompt: &[u32], budget: usize) -> Vec<u32> {
 fn edits(e: &NexusEngine, n: usize) -> Vec<(Vec<u32>, Vec<u32>)> {
     let mut out = Vec::new();
     for i in 0..60u32 {
-        let a = e.prompt_token_ids(&format!("w{i} x{} y{}", i % 5, i % 3)).unwrap();
+        let a = e
+            .prompt_token_ids(&format!("w{i} x{} y{}", i % 5, i % 3))
+            .unwrap();
         let mut b = a[..a.len() - 1].to_vec();
         b.extend_from_slice(&[7, 11, 4]);
         if fresh(e, &a, 24).len() >= 12 && fresh(e, &b, 24).len() >= 2 {
@@ -103,16 +116,24 @@ fn session_rewind_keeps_the_shared_prefix_and_equals_a_fresh_run() {
     let s = Scratch::new("session");
     let e = engine(&s.0);
     for (a, b) in edits(&e, 4) {
-        let mut sess = e.begin_session(a.clone(), &greedy(24), SpecOptions::off()).unwrap();
+        let mut sess = e
+            .begin_session(a.clone(), &greedy(24), SpecOptions::off())
+            .unwrap();
         let mut got = Vec::new();
         run_to(&mut sess, &mut got, 6);
         let kept = sess.rewind(b.clone()).unwrap();
         assert_eq!(kept, a.len() - 1, "the shared prefix is kept");
         let mut after = Vec::new();
         run_to(&mut sess, &mut after, usize::MAX);
-        assert_eq!(after, fresh(&e, &b, 24), "rewound answer differs from a fresh run");
+        assert_eq!(
+            after,
+            fresh(&e, &b, 24),
+            "rewound answer differs from a fresh run"
+        );
         // Rewinding to the context so far plus more keeps everything already computed.
-        let mut sess = e.begin_session(a.clone(), &greedy(24), SpecOptions::off()).unwrap();
+        let mut sess = e
+            .begin_session(a.clone(), &greedy(24), SpecOptions::off())
+            .unwrap();
         let mut got = Vec::new();
         run_to(&mut sess, &mut got, 6);
         let mut longer = a.clone();
@@ -150,7 +171,10 @@ fn serial_rewind_restarts_the_answer() {
         })
         .unwrap();
     let want = fresh(&e, &b, 24);
-    assert_eq!(r.token_ids, want, "rewound request differs from a fresh run");
+    assert_eq!(
+        r.token_ids, want,
+        "rewound request differs from a fresh run"
+    );
     assert_eq!(inj.rewinds(), 1);
     assert_eq!(inj.undone_at(), vec![0]);
     assert_eq!(client, want, "the client's view after dropping");
@@ -219,14 +243,27 @@ fn branch_case(e: &NexusEngine) {
     let point = rx.unwrap().recv().unwrap().expect("dense model branches");
     assert!(point.tokens.starts_with(&a));
     let m = point.tokens.len() - a.len();
-    assert!(m >= 5 && point.tokens[a.len()..] == plain[..m], "branch point is the answer so far");
+    assert!(
+        m >= 5 && point.tokens[a.len()..] == plain[..m],
+        "branch point is the answer so far"
+    );
     let mut ids = point.tokens.clone();
     ids.extend_from_slice(&[6, 2, 8]);
     let inj2 = e.new_injector();
     inj2.set_resume(&point.id).unwrap();
-    let r2 = e.generate_ids_injectable(ids.clone(), &point.params, &inj2, |_, _| true).unwrap();
-    assert_eq!(r2.token_ids, fresh(e, &ids, 24), "branch differs from a separate run");
-    assert_eq!(inj2.resumed_tokens(), point.tokens.len(), "the branch reuses the shared KV");
+    let r2 = e
+        .generate_ids_injectable(ids.clone(), &point.params, &inj2, |_, _| true)
+        .unwrap();
+    assert_eq!(
+        r2.token_ids,
+        fresh(e, &ids, 24),
+        "branch differs from a separate run"
+    );
+    assert_eq!(
+        inj2.resumed_tokens(),
+        point.tokens.len(),
+        "the branch reuses the shared KV"
+    );
 }
 
 #[test]
@@ -234,8 +271,13 @@ fn branch_leaves_the_answer_and_equals_a_separate_run() {
     let s = Scratch::new("branch");
     let e = Arc::new(engine(&s.0));
     branch_case(&e);
-    e.enable_batching(BatchingConfig { enabled: true, kv_tokens: 256, max_running: 4, ..BatchingConfig::default() })
-        .unwrap();
+    e.enable_batching(BatchingConfig {
+        enabled: true,
+        kv_tokens: 256,
+        max_running: 4,
+        ..BatchingConfig::default()
+    })
+    .unwrap();
     branch_case(&e);
 }
 
@@ -245,11 +287,17 @@ fn branch_leaves_the_answer_and_equals_a_separate_run() {
 fn a_branch_asked_after_a_batched_request_ended_does_not_block() {
     let s = Scratch::new("late-branch");
     let e = Arc::new(engine(&s.0));
-    e.enable_batching(BatchingConfig { enabled: true, kv_tokens: 256, max_running: 4, ..BatchingConfig::default() })
-        .unwrap();
+    e.enable_batching(BatchingConfig {
+        enabled: true,
+        kv_tokens: 256,
+        max_running: 4,
+        ..BatchingConfig::default()
+    })
+    .unwrap();
     let a = e.prompt_token_ids("w1 x1").unwrap();
     let inj = e.new_injector();
-    e.generate_ids_injectable(a, &greedy(8), &inj, |_, _| true).unwrap();
+    e.generate_ids_injectable(a, &greedy(8), &inj, |_, _| true)
+        .unwrap();
     let rx = inj.request_branch().unwrap();
     assert!(matches!(
         rx.recv_timeout(std::time::Duration::from_secs(5)),

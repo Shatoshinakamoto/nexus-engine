@@ -688,9 +688,15 @@ fn nexus_container_decoder() {
         ("output_norm.weight", &[576]),
     ]);
     f.format = Some("nxm-v2".into());
-    f.metadata.insert("nexus.architecture.kind".into(), "dense_transformer".into());
-    f.metadata.insert("general.architecture".into(), "llama".into());
-    assert!(ids_of(&f).contains(&"text.decoder.nexus".to_string()), "{:?}", ids_of(&f));
+    f.metadata
+        .insert("nexus.architecture.kind".into(), "dense_transformer".into());
+    f.metadata
+        .insert("general.architecture".into(), "llama".into());
+    assert!(
+        ids_of(&f).contains(&"text.decoder.nexus".to_string()),
+        "{:?}",
+        ids_of(&f)
+    );
     // `layers` counts the distinct block indexes present (0 and 29 here).
     assert_eq!(prop(&f, "text.decoder.nexus", "layers"), Some(2));
     assert_eq!(prop(&f, "text.decoder.nexus", "hidden_width"), Some(576));
@@ -702,6 +708,8 @@ fn nexus_container_decoder() {
     no_kind.metadata.remove("nexus.architecture.kind");
     assert!(!ids_of(&no_kind).contains(&"text.decoder.nexus".to_string()));
     let mut bad_kind = f;
-    bad_kind.metadata.insert("nexus.architecture.kind".into(), "<script>".into());
+    bad_kind
+        .metadata
+        .insert("nexus.architecture.kind".into(), "<script>".into());
     assert!(!ids_of(&bad_kind).contains(&"text.decoder.nexus".to_string()));
 }

@@ -17,7 +17,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 fn lines(body: &str) -> Vec<serde_json::Value> {
-    body.lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+    body.lines()
+        .filter_map(|l| serde_json::from_str(l).ok())
+        .collect()
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -26,7 +28,8 @@ async fn authors_and_a_feed_on_a_real_model() {
         eprintln!("SKIP: NEXUS_REAL_AUTHORS_MODEL not set");
         return;
     };
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mpx12_real_{}", std::process::id()));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("mpx12_real_{}", std::process::id()));
     let models = dir.join("models");
     std::fs::create_dir_all(&models).unwrap();
     // A hard link keeps the file inside the models folder (the server refuses paths that leave it, CWE-22).
@@ -44,10 +47,21 @@ async fn authors_and_a_feed_on_a_real_model() {
     });
     let client = nexus_tls::http_client();
     // GGUF files are listed for direct loading under their own names; take the listed one.
-    let tags: serde_json::Value = client.get(format!("{base}/api/tags")).send().await.unwrap().json().await.unwrap();
+    let tags: serde_json::Value = client
+        .get(format!("{base}/api/tags"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let model = tags["models"]
         .as_array()
-        .and_then(|a| a.iter().filter_map(|m| m["name"].as_str()).find(|n| n.contains("chat")))
+        .and_then(|a| {
+            a.iter()
+                .filter_map(|m| m["name"].as_str())
+                .find(|n| n.contains("chat"))
+        })
         .expect("the linked model is listed")
         .to_string();
     eprintln!("MPX-AUTHORS listed as {model}");
@@ -56,16 +70,38 @@ async fn authors_and_a_feed_on_a_real_model() {
         "options": { "num_predict": 200, "temperature": 0.0 },
         "messages": [{ "role": "user", "content": "Write the numbers from one to fifteen as words, one per line." }],
     });
-    let mut resp = client.post(format!("{base}/api/chat")).json(&body).send().await.unwrap();
-    assert_eq!(resp.status(), 200, "{}", resp.text().await.unwrap_or_default());
+    let mut resp = client
+        .post(format!("{base}/api/chat"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        resp.status(),
+        200,
+        "{}",
+        resp.text().await.unwrap_or_default()
+    );
     let mut text = String::new();
     while !text.contains('\n') {
-        text.push_str(&String::from_utf8_lossy(&resp.chunk().await.unwrap().expect("stream ended early")));
+        text.push_str(&String::from_utf8_lossy(
+            &resp.chunk().await.unwrap().expect("stream ended early"),
+        ));
     }
-    let sid = lines(&text)[0]["nexus_session"].as_str().unwrap().to_string();
+    let sid = lines(&text)[0]["nexus_session"]
+        .as_str()
+        .unwrap()
+        .to_string();
     let authors = format!("{base}/v1/nexus/sessions/{sid}/authors");
-    let ana: serde_json::Value =
-        client.post(&authors).json(&serde_json::json!({ "label": "Ana" })).send().await.unwrap().json().await.unwrap();
+    let ana: serde_json::Value = client
+        .post(&authors)
+        .json(&serde_json::json!({ "label": "Ana" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let feed: serde_json::Value = client
         .post(&authors)
         .json(&serde_json::json!({ "label": "notes", "feed": true }))
@@ -104,16 +140,24 @@ async fn authors_and_a_feed_on_a_real_model() {
         text.push_str(&String::from_utf8_lossy(&chunk));
     }
     let all = lines(&text);
-    let answer: String = all.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
+    let answer: String = all
+        .iter()
+        .filter_map(|v| v["message"]["content"].as_str())
+        .collect();
     let last = all.last().unwrap();
     eprintln!("MPX-AUTHORS model={path}");
     eprintln!("MPX-AUTHORS answer={answer:?}");
     eprintln!(
         "MPX-AUTHORS applied={} follow_ups_applied={} dropped={}",
-        last["nexus_injections_applied"], last["nexus_follow_ups_applied"], last["nexus_follow_ups_dropped"]
+        last["nexus_injections_applied"],
+        last["nexus_follow_ups_applied"],
+        last["nexus_follow_ups_dropped"]
     );
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(last["done"], true);
-    assert_eq!(last["nexus_follow_ups_dropped"], 0, "Ana's follow-up was not attached");
+    assert_eq!(
+        last["nexus_follow_ups_dropped"], 0,
+        "Ana's follow-up was not attached"
+    );
     assert!(answer.contains("Paris"), "Ana's question was not answered");
 }

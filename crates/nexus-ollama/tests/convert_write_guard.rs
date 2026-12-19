@@ -83,7 +83,11 @@ fn a_guarded_conversion_writes_the_same_model_and_is_measured() {
     let rep = g.report();
     let payload = b.header().payload_len;
     assert!(payload > 0);
-    assert!(rep.bytes_written >= 2 * payload, "{} < 2 x {payload}", rep.bytes_written);
+    assert!(
+        rep.bytes_written >= 2 * payload,
+        "{} < 2 x {payload}",
+        rep.bytes_written
+    );
     assert_eq!(rep.cooldowns, 0);
     let _ = fs::remove_dir_all(&dir);
 }
@@ -129,7 +133,11 @@ fn an_nxm_conversion_is_guarded_too() {
         .unwrap();
     }
     let len = fs::metadata(&out).unwrap().len();
-    assert!(g.report().bytes_written >= len, "{} < {len}", g.report().bytes_written);
+    assert!(
+        g.report().bytes_written >= len,
+        "{} < {len}",
+        g.report().bytes_written
+    );
 
     // The same floor test for the .nxm path: nothing is published.
     let g2 = guard(WriteGuardConfig {
@@ -189,7 +197,9 @@ fn composite_store_copies_are_guarded() {
     let store = ComponentStore::open(&store_root).unwrap();
     let err = {
         let _scope = enter_scope(floor);
-        store.ingest_file(&src, DEFAULT_CHUNK_SIZE_BYTES).unwrap_err()
+        store
+            .ingest_file(&src, DEFAULT_CHUNK_SIZE_BYTES)
+            .unwrap_err()
     };
     assert!(err.to_string().contains("disk-floor:"), "{err}");
     let leftovers: Vec<_> = walk(&store_root.join("blobs"))
@@ -205,7 +215,10 @@ fn composite_store_copies_are_guarded() {
     };
     let len = fs::metadata(&src).unwrap().len();
     assert_eq!(g.report().bytes_written, len);
-    assert_eq!(fs::read(store.blob_path(&id.sha256).unwrap()).unwrap(), fs::read(&src).unwrap());
+    assert_eq!(
+        fs::read(store.blob_path(&id.sha256).unwrap()).unwrap(),
+        fs::read(&src).unwrap()
+    );
     let _ = fs::remove_dir_all(&dir);
 }
 

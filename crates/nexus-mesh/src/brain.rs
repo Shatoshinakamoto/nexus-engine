@@ -54,8 +54,16 @@ fn check_pass(p: &str) -> Result<()> {
 fn derive(pass: &str, salt: &[u8; 16], iters: u32) -> Result<LessSafeKey> {
     let mut k = [0u8; 32];
     let it = NonZeroU32::new(iters).ok_or(MeshError("bad_iterations"))?;
-    pbkdf2::derive(pbkdf2::PBKDF2_HMAC_SHA256, it, salt, pass.as_bytes(), &mut k);
-    Ok(LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &k).map_err(|_| MeshError("kdf"))?))
+    pbkdf2::derive(
+        pbkdf2::PBKDF2_HMAC_SHA256,
+        it,
+        salt,
+        pass.as_bytes(),
+        &mut k,
+    );
+    Ok(LessSafeKey::new(
+        UnboundKey::new(&AES_256_GCM, &k).map_err(|_| MeshError("kdf"))?,
+    ))
 }
 
 /// Everything a restore writes.
@@ -95,7 +103,10 @@ pub fn export(
         // SECURITY: the path is bound as a parameter, never spliced into SQL (CWE-89).
         store
             .conn()
-            .execute("VACUUM INTO ?1", rusqlite::params![snap.to_string_lossy().to_string()])
+            .execute(
+                "VACUUM INTO ?1",
+                rusqlite::params![snap.to_string_lossy().to_string()],
+            )
             .map_err(|_| MeshError("store"))?;
         std::fs::read(&snap).map_err(|_| MeshError("io"))
     })();
@@ -108,22 +119,30 @@ pub fn export(
     frame::put_field(&mut pt, config_text.as_bytes())?;
     let salt = rand16()?;
     let mut nonce = [0u8; 12];
-    SystemRandom::new().fill(&mut nonce).map_err(|_| MeshError("rng"))?;
+    SystemRandom::new()
+        .fill(&mut nonce)
+        .map_err(|_| MeshError("rng"))?;
     let mut header = Vec::with_capacity(40);
     header.extend_from_slice(MAGIC);
     header.extend_from_slice(&iterations.to_le_bytes());
     header.extend_from_slice(&salt);
     header.extend_from_slice(&nonce);
     let key = derive(pass, &salt, iterations)?;
-    key.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::from(&header), &mut pt)
-        .map_err(|_| MeshError("seal"))?;
+    key.seal_in_place_append_tag(
+        Nonce::assume_unique_for_key(nonce),
+        Aad::from(&header),
+        &mut pt,
+    )
+    .map_err(|_| MeshError("seal"))?;
     header.extend_from_slice(&pt);
     Ok(header)
 }
 
 fn rand16() -> Result<[u8; 16]> {
     let mut s = [0u8; 16];
-    SystemRandom::new().fill(&mut s).map_err(|_| MeshError("rng"))?;
+    SystemRandom::new()
+        .fill(&mut s)
+        .map_err(|_| MeshError("rng"))?;
     Ok(s)
 }
 
@@ -145,14 +164,28 @@ pub fn open(bytes: &[u8], pass: &str) -> Result<BrainContents> {
     let key = derive(pass, &salt, iters)?;
     let mut buf = bytes[40..].to_vec();
     let pt = key
-        .open_in_place(Nonce::assume_unique_for_key(nonce), Aad::from(&bytes[..40]), &mut buf)
+        .open_in_place(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(&bytes[..40]),
+            &mut buf,
+        )
         .map_err(|_| MeshError("brain_open"))?;
     let mut rd = FieldReader::new(pt);
-    let (db, mk, id, cfg) = (rd.field()?.to_vec(), rd.field()?.to_vec(), rd.field()?.to_vec(), rd.field()?.to_vec());
+    let (db, mk, id, cfg) = (
+        rd.field()?.to_vec(),
+        rd.field()?.to_vec(),
+        rd.field()?.to_vec(),
+        rd.field()?.to_vec(),
+    );
     if !rd.done() || !(mk.is_empty() || mk.len() == 32) {
         return Err(MeshError("brain_format"));
     }
-    Ok(BrainContents { db, master_key: mk, identity: id, config: String::from_utf8(cfg).map_err(|_| MeshError("brain_format"))? })
+    Ok(BrainContents {
+        db,
+        master_key: mk,
+        identity: id,
+        config: String::from_utf8(cfg).map_err(|_| MeshError("brain_format"))?,
+    })
 }
 
 /// Restores a backup into an empty mesh folder: `mesh.db`, `master.key`, `identity.pk8`,

@@ -25,7 +25,9 @@
 use crate::documents::DocumentIndex;
 use crate::error::{Result, RuntimeError};
 use crate::fourth_mode::NxDatasetRow;
-use crate::sweep_exec::{SweepSlice, MAX_SLICES, MAX_SLICE_BYTES, MAX_SLICE_ID_BYTES, MAX_TOTAL_BYTES};
+use crate::sweep_exec::{
+    SweepSlice, MAX_SLICES, MAX_SLICE_BYTES, MAX_SLICE_ID_BYTES, MAX_TOTAL_BYTES,
+};
 use serde::Serialize;
 use std::path::{Component, Path, PathBuf};
 
@@ -42,23 +44,62 @@ pub const ENV_SWEEP_ROOTS: &str = "NEXUS_SWEEP_ROOTS";
 
 /// File extensions read as source text (allow-list, CWE-434 style: anything else is skipped).
 const TEXT_EXTENSIONS: &[&str] = &[
-    "rs", "py", "js", "mjs", "cjs", "ts", "tsx", "jsx", "go", "java", "kt", "c", "h", "cc", "cpp", "hpp", "cs",
-    "rb", "php", "swift", "scala", "sh", "bash", "ps1", "sql", "md", "txt", "toml", "yaml", "yml", "json", "html",
-    "css", "lua", "zig", "dart", "r", "jl", "ex", "exs", "hs", "ml", "vue", "svelte",
+    "rs", "py", "js", "mjs", "cjs", "ts", "tsx", "jsx", "go", "java", "kt", "c", "h", "cc", "cpp",
+    "hpp", "cs", "rb", "php", "swift", "scala", "sh", "bash", "ps1", "sql", "md", "txt", "toml",
+    "yaml", "yml", "json", "html", "css", "lua", "zig", "dart", "r", "jl", "ex", "exs", "hs", "ml",
+    "vue", "svelte",
 ];
 
 /// Folder names never walked (build output, dependencies, VCS data): large and not the user's own code.
 const SKIP_DIRS: &[&str] = &[
-    ".git", ".hg", ".svn", "target", "node_modules", "dist", "build", ".venv", "venv", "__pycache__", ".next",
-    ".cache", "vendor",
+    ".git",
+    ".hg",
+    ".svn",
+    "target",
+    "node_modules",
+    "dist",
+    "build",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".next",
+    ".cache",
+    "vendor",
 ];
 
 /// Line starts that open a new top-level definition (language-agnostic heuristic for SWP-16 slicing).
 const DEF_STARTS: &[&str] = &[
-    "fn ", "pub fn ", "pub(crate) fn ", "async fn ", "pub async fn ", "impl ", "impl<", "struct ", "pub struct ",
-    "enum ", "pub enum ", "trait ", "pub trait ", "mod ", "pub mod ", "def ", "async def ", "class ", "function ",
-    "export function ", "export default function ", "export class ", "export const ", "export async function ",
-    "func ", "interface ", "export interface ", "type ", "export type ", "## ", "# ",
+    "fn ",
+    "pub fn ",
+    "pub(crate) fn ",
+    "async fn ",
+    "pub async fn ",
+    "impl ",
+    "impl<",
+    "struct ",
+    "pub struct ",
+    "enum ",
+    "pub enum ",
+    "trait ",
+    "pub trait ",
+    "mod ",
+    "pub mod ",
+    "def ",
+    "async def ",
+    "class ",
+    "function ",
+    "export function ",
+    "export default function ",
+    "export class ",
+    "export const ",
+    "export async function ",
+    "func ",
+    "interface ",
+    "export interface ",
+    "type ",
+    "export type ",
+    "## ",
+    "# ",
 ];
 
 fn bad(msg: impl Into<String>) -> RuntimeError {
@@ -133,14 +174,21 @@ pub fn slices_from_dataset<'a>(
                 continue;
             }
         }
-        let text = format!("[{}] {}", r.domain_tags.join(", "), r.verified_solution_dpo_positive);
+        let text = format!(
+            "[{}] {}",
+            r.domain_tags.join(", "),
+            r.verified_solution_dpo_positive
+        );
         let text = cut(&text, MAX_SLICE_BYTES).to_string();
         // SECURITY: stop at the executor's caps instead of failing late (CWE-400).
         if out.len() >= MAX_SLICES || total + text.len() > MAX_TOTAL_BYTES {
             break;
         }
         total += text.len();
-        out.push(SweepSlice { id: clean_id(&r.row_id), text });
+        out.push(SweepSlice {
+            id: clean_id(&r.row_id),
+            text,
+        });
     }
     if out.is_empty() {
         return Err(bad("no .nxdataset rows match"));
@@ -159,7 +207,10 @@ pub struct FolderSliceOptions {
 
 impl Default for FolderSliceOptions {
     fn default() -> Self {
-        Self { max_chars: 1500, any_extension: false }
+        Self {
+            max_chars: 1500,
+            any_extension: false,
+        }
     }
 }
 
@@ -195,7 +246,11 @@ pub fn safe_relative(rel: &str) -> Result<PathBuf> {
             Component::Normal(s) => out.push(s),
             Component::CurDir => {}
             // SECURITY: `..`, a root or a drive prefix could leave the approved root (CWE-22).
-            _ => return Err(bad("folder path must stay inside the approved root (no '..' or absolute parts)")),
+            _ => {
+                return Err(bad(
+                    "folder path must stay inside the approved root (no '..' or absolute parts)",
+                ))
+            }
         }
     }
     Ok(out)
@@ -204,7 +259,12 @@ pub fn safe_relative(rel: &str) -> Result<PathBuf> {
 /// The roots the server may sweep: `NEXUS_SWEEP_ROOTS` (OS path-list), each canonicalised; empty = none allowed.
 pub fn approved_roots_from_env() -> Vec<PathBuf> {
     std::env::var_os(ENV_SWEEP_ROOTS)
-        .map(|v| std::env::split_paths(&v).filter_map(|p| p.canonicalize().ok()).filter(|p| p.is_dir()).collect())
+        .map(|v| {
+            std::env::split_paths(&v)
+                .filter_map(|p| p.canonicalize().ok())
+                .filter(|p| p.is_dir())
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -219,7 +279,9 @@ pub fn approved_roots_from_env() -> Vec<PathBuf> {
 /// canonical prefix check after resolving, so a symbolic link inside the root cannot point outside (CWE-22/59).
 pub fn resolve_folder(roots: &[PathBuf], spec: &str) -> Result<PathBuf> {
     if roots.is_empty() {
-        return Err(bad(format!("folder sweeps are off: no folders are approved (set {ENV_SWEEP_ROOTS})")));
+        return Err(bad(format!(
+            "folder sweeps are off: no folders are approved (set {ENV_SWEEP_ROOTS})"
+        )));
     }
     let spec = spec.trim().trim_start_matches('/');
     let (name, rest) = spec.split_once('/').unwrap_or((spec, ""));
@@ -228,7 +290,10 @@ pub fn resolve_folder(roots: &[PathBuf], spec: &str) -> Result<PathBuf> {
         .find(|r| r.file_name().and_then(|n| n.to_str()) == Some(name))
         .ok_or_else(|| bad("that folder is not under an approved root"))?;
     let rel = safe_relative(rest)?;
-    let full = root.join(rel).canonicalize().map_err(|_| bad("folder not found"))?;
+    let full = root
+        .join(rel)
+        .canonicalize()
+        .map_err(|_| bad("folder not found"))?;
     if !full.starts_with(root) || !full.is_dir() {
         return Err(bad("that folder is not under an approved root"));
     }
@@ -247,7 +312,10 @@ pub fn resolve_folder(roots: &[PathBuf], spec: &str) -> Result<PathBuf> {
 /// # Security
 /// CWE-22/CWE-59: links are never followed (`symlink_metadata`), every entry is checked to stay under the
 /// canonical root; CWE-400: file, entry, depth, slice and byte caps decided before reading.
-pub fn slices_from_folder(root: &Path, opts: &FolderSliceOptions) -> Result<(Vec<SweepSlice>, FolderReport)> {
+pub fn slices_from_folder(
+    root: &Path,
+    opts: &FolderSliceOptions,
+) -> Result<(Vec<SweepSlice>, FolderReport)> {
     if !(200..=16_000).contains(&opts.max_chars) {
         return Err(bad("max_chars must be 200..=16000"));
     }
@@ -261,7 +329,9 @@ pub fn slices_from_folder(root: &Path, opts: &FolderSliceOptions) -> Result<(Vec
     // Iterative walk (no recursion limit surprises), depth-bounded.
     let mut stack = vec![(root.clone(), 0usize)];
     while let Some((dir, depth)) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
         let mut names: Vec<_> = rd.filter_map(|e| e.ok()).collect();
         names.sort_by_key(|e| e.file_name());
         for e in names {
@@ -272,7 +342,9 @@ pub fn slices_from_folder(root: &Path, opts: &FolderSliceOptions) -> Result<(Vec
             }
             let path = e.path();
             // SECURITY: symlink_metadata never follows a link (CWE-59).
-            let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
+            let Ok(meta) = std::fs::symlink_metadata(&path) else {
+                continue;
+            };
             let ft = meta.file_type();
             if ft.is_symlink() {
                 report.skipped_links += 1;
@@ -280,7 +352,10 @@ pub fn slices_from_folder(root: &Path, opts: &FolderSliceOptions) -> Result<(Vec
             }
             let name = e.file_name().to_string_lossy().to_string();
             if ft.is_dir() {
-                if depth + 1 <= MAX_FOLDER_DEPTH && !SKIP_DIRS.contains(&name.as_str()) && !name.starts_with('.') {
+                if depth + 1 <= MAX_FOLDER_DEPTH
+                    && !SKIP_DIRS.contains(&name.as_str())
+                    && !name.starts_with('.')
+                {
                     stack.push((path, depth + 1));
                 }
                 continue;
@@ -288,7 +363,11 @@ pub fn slices_from_folder(root: &Path, opts: &FolderSliceOptions) -> Result<(Vec
             if !ft.is_file() {
                 continue;
             }
-            let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("").to_ascii_lowercase();
+            let ext = path
+                .extension()
+                .and_then(|x| x.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
             if !opts.any_extension && !TEXT_EXTENSIONS.contains(&ext.as_str()) {
                 report.skipped_extension += 1;
                 continue;
@@ -315,7 +394,9 @@ pub fn slices_from_folder(root: &Path, opts: &FolderSliceOptions) -> Result<(Vec
         if !path.starts_with(&root) {
             continue;
         }
-        let Ok(bytes) = std::fs::read(&path) else { continue };
+        let Ok(bytes) = std::fs::read(&path) else {
+            continue;
+        };
         if bytes.len() as u64 > MAX_FOLDER_FILE_BYTES {
             report.skipped_large += 1;
             continue;
@@ -345,7 +426,10 @@ pub fn slices_from_folder(root: &Path, opts: &FolderSliceOptions) -> Result<(Vec
                 break 'files;
             }
             total += piece.len();
-            slices.push(SweepSlice { id: clean_id(&format!("{rel}:{line}")), text: piece });
+            slices.push(SweepSlice {
+                id: clean_id(&format!("{rel}:{line}")),
+                text: piece,
+            });
         }
     }
     if slices.is_empty() {
@@ -464,7 +548,10 @@ mod tests {
         std::fs::create_dir_all(d.join("proj/sub")).unwrap();
         let root = d.join("proj").canonicalize().unwrap();
         let roots = vec![root.clone()];
-        assert_eq!(resolve_folder(&roots, "proj/sub").unwrap(), root.join("sub"));
+        assert_eq!(
+            resolve_folder(&roots, "proj/sub").unwrap(),
+            root.join("sub")
+        );
         assert_eq!(resolve_folder(&roots, "proj").unwrap(), root);
         assert!(resolve_folder(&roots, "proj/../").is_err());
         assert!(resolve_folder(&roots, "proj/../../etc").is_err());
@@ -493,7 +580,10 @@ mod tests {
             merkle_lineage_hash: "m".into(),
             origin_peer_pubkey: "k".into(),
         };
-        let rows = vec![row("r1", "rust", "use Vec::with_capacity"), row("r2", "sql", "use parameters")];
+        let rows = vec![
+            row("r1", "rust", "use Vec::with_capacity"),
+            row("r2", "sql", "use parameters"),
+        ];
         let all = slices_from_dataset(&rows, None).unwrap();
         assert_eq!(all.len(), 2);
         assert!(!all[0].text.contains("wrong"));

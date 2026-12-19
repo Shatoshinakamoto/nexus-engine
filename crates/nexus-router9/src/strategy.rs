@@ -30,17 +30,46 @@ pub struct Needs {
 /// Reads the request's needs. Pictures count only in the latest user turn (9router rule: older pictures must not
 /// pin the whole session to a vision model).
 pub fn needs(body: &Value, prompt_tokens: u64, wants_thinking: bool) -> Needs {
-    let msgs = body.get("messages").and_then(Value::as_array).cloned().unwrap_or_default();
-    let last_user = msgs.iter().rev().find(|m| m.get("role").and_then(Value::as_str) == Some("user"));
+    let msgs = body
+        .get("messages")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let last_user = msgs
+        .iter()
+        .rev()
+        .find(|m| m.get("role").and_then(Value::as_str) == Some("user"));
     let vision = last_user
         .and_then(|m| m.get("content"))
         .and_then(Value::as_array)
-        .is_some_and(|a| a.iter().any(|p| p.get("type").and_then(Value::as_str) == Some("image_url")));
-    let text = last_user.and_then(|m| m.get("content")).map(|c| c.to_string()).unwrap_or_default();
-    let code_marks = ["```", "fn ", "def ", "class ", "import ", "error[", "Traceback", "stack trace", "compile", "refactor", "function", "bug"];
+        .is_some_and(|a| {
+            a.iter()
+                .any(|p| p.get("type").and_then(Value::as_str) == Some("image_url"))
+        });
+    let text = last_user
+        .and_then(|m| m.get("content"))
+        .map(|c| c.to_string())
+        .unwrap_or_default();
+    let code_marks = [
+        "```",
+        "fn ",
+        "def ",
+        "class ",
+        "import ",
+        "error[",
+        "Traceback",
+        "stack trace",
+        "compile",
+        "refactor",
+        "function",
+        "bug",
+    ];
     let code = code_marks.iter().any(|m| text.contains(m));
     Needs {
-        tools: body.get("tools").and_then(Value::as_array).is_some_and(|a| !a.is_empty()),
+        tools: body
+            .get("tools")
+            .and_then(Value::as_array)
+            .is_some_and(|a| !a.is_empty()),
         vision,
         prompt_tokens,
         code,
@@ -77,11 +106,15 @@ impl StrategyState {
                 self.sessions.clear();
             }
         }
-        self.sessions.insert((combo.to_string(), session.to_string()), (model.to_string(), Instant::now()));
+        self.sessions.insert(
+            (combo.to_string(), session.to_string()),
+            (model.to_string(), Instant::now()),
+        );
     }
     /// Forgets a session's model after it failed, so the next turn re-evaluates (9router behaviour).
     pub fn clear_sticky(&mut self, combo: &str, session: &str) {
-        self.sessions.remove(&(combo.to_string(), session.to_string()));
+        self.sessions
+            .remove(&(combo.to_string(), session.to_string()));
     }
 }
 
@@ -168,7 +201,12 @@ pub fn order(
         }
         Strategy::Swarm => {
             // Lead first (the member tagged `lead`, else the first listed); the rest are its helpers and fallbacks.
-            let lead = combo.models.iter().find(|m| m.tags().iter().any(|t| t == "lead")).map(|m| m.model().to_string()).unwrap_or_else(|| names[0].clone());
+            let lead = combo
+                .models
+                .iter()
+                .find(|m| m.tags().iter().any(|t| t == "lead"))
+                .map(|m| m.model().to_string())
+                .unwrap_or_else(|| names[0].clone());
             why = format!("swarm: lead {lead} with {} helper(s)", names.len() - 1);
             let mut l = vec![lead.clone()];
             l.extend(names.iter().filter(|m| **m != lead).cloned());
@@ -182,9 +220,17 @@ pub fn order(
             // NEXUS fix: rotating among cold local models reloads one model per request (the thrash seen with
             // 9router). With warm-only on, local members rotate only among the ones already in memory.
             let pool: Vec<String> = if warm_only_rr {
-                let warm_local: Vec<String> = names.iter().filter(|m| fact(m).local && is_warm(m)).cloned().collect();
+                let warm_local: Vec<String> = names
+                    .iter()
+                    .filter(|m| fact(m).local && is_warm(m))
+                    .cloned()
+                    .collect();
                 let cloud: Vec<String> = names.iter().filter(|m| !fact(m).local).cloned().collect();
-                let mut p: Vec<String> = names.iter().filter(|m| warm_local.contains(m) || cloud.contains(m)).cloned().collect();
+                let mut p: Vec<String> = names
+                    .iter()
+                    .filter(|m| warm_local.contains(m) || cloud.contains(m))
+                    .cloned()
+                    .collect();
                 if p.is_empty() {
                     p = names.clone();
                 }
@@ -200,13 +246,25 @@ pub fn order(
                 e.1 = 0;
             }
             let head = pool[i].clone();
-            why = format!("round robin -> {head} (pool of {}{})", pool.len(), if warm_only_rr && pool.len() < names.len() { ", warm local only" } else { "" });
+            why = format!(
+                "round robin -> {head} (pool of {}{})",
+                pool.len(),
+                if warm_only_rr && pool.len() < names.len() {
+                    ", warm local only"
+                } else {
+                    ""
+                }
+            );
             let mut l = vec![head.clone()];
             l.extend(names.iter().filter(|m| **m != head).cloned());
             l
         }
         Strategy::Smart => {
-            let scored: Vec<(String, f64)> = combo.models.iter().map(|m| (m.model().to_string(), smart_score(m, &fact(m.model()), n))).collect();
+            let scored: Vec<(String, f64)> = combo
+                .models
+                .iter()
+                .map(|m| (m.model().to_string(), smart_score(m, &fact(m.model()), n)))
+                .collect();
             let mut best = scored.clone();
             best.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
             let (top, top_s) = best[0].clone();
@@ -224,11 +282,16 @@ pub fn order(
                     cur
                 }
                 Some(cur) if cur != top && conf >= combo.smart.threshold => {
-                    why = format!("smart switch {cur} -> {top} (confidence {conf:.2} >= {:.2})", combo.smart.threshold);
+                    why = format!(
+                        "smart switch {cur} -> {top} (confidence {conf:.2} >= {:.2})",
+                        combo.smart.threshold
+                    );
                     top.clone()
                 }
                 Some(cur) => {
-                    why = format!("smart: kept {cur} for the session (warm cache; top {top} at {conf:.2})");
+                    why = format!(
+                        "smart: kept {cur} for the session (warm cache; top {top} at {conf:.2})"
+                    );
                     cur
                 }
                 None => {
@@ -251,7 +314,10 @@ pub fn order(
     if n.tools {
         list = float_up(list, |m| fact(m).tools != Some(false));
     }
-    if warm_first_everywhere && combo.strategy != Strategy::Fusion && !list.first().is_some_and(|m| is_warm(m) || !fact(m).local) {
+    if warm_first_everywhere
+        && combo.strategy != Strategy::Fusion
+        && !list.first().is_some_and(|m| is_warm(m) || !fact(m).local)
+    {
         list = float_up(list, |m| is_warm(m));
         why.push_str("; warm-first override");
     }
@@ -264,10 +330,26 @@ mod tests {
     use crate::config::SmartCfg;
 
     fn combo(strategy: Strategy, models: &[&str]) -> Combo {
-        Combo { name: "c".into(), strategy, models: models.iter().map(|m| Member::Plain(m.to_string())).collect(), sticky_limit: 1, smart: SmartCfg::default(), judge: None, swarm: Default::default() }
+        Combo {
+            name: "c".into(),
+            strategy,
+            models: models
+                .iter()
+                .map(|m| Member::Plain(m.to_string()))
+                .collect(),
+            sticky_limit: 1,
+            smart: SmartCfg::default(),
+            judge: None,
+            swarm: Default::default(),
+        }
     }
     fn local(warm: bool) -> MemberFacts {
-        MemberFacts { local: true, warm, tools: Some(true), ..Default::default() }
+        MemberFacts {
+            local: true,
+            warm,
+            tools: Some(true),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -293,27 +375,68 @@ mod tests {
     fn tools_and_vision_auto_switch() {
         let c = combo(Strategy::Fallback, &["o/notools", "o/tools"]);
         let mut f = HashMap::new();
-        f.insert("o/notools".to_string(), MemberFacts { local: true, tools: Some(false), ..Default::default() });
+        f.insert(
+            "o/notools".to_string(),
+            MemberFacts {
+                local: true,
+                tools: Some(false),
+                ..Default::default()
+            },
+        );
         f.insert("o/tools".to_string(), local(false));
-        let n = Needs { tools: true, ..Default::default() };
-        assert_eq!(order(&mut StrategyState::default(), &c, &n, &f, None, true, false).0[0], "o/tools");
+        let n = Needs {
+            tools: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            order(&mut StrategyState::default(), &c, &n, &f, None, true, false).0[0],
+            "o/tools"
+        );
     }
 
     #[test]
     fn smart_picks_by_tags_and_sticks_per_session() {
         let mut c = combo(Strategy::Smart, &[]);
-        c.models = vec![Member::Tagged { model: "o/chat".into(), tags: vec!["chat".into(), "fast".into()] }, Member::Tagged { model: "o/coder".into(), tags: vec!["code".into()] }];
+        c.models = vec![
+            Member::Tagged {
+                model: "o/chat".into(),
+                tags: vec!["chat".into(), "fast".into()],
+            },
+            Member::Tagged {
+                model: "o/coder".into(),
+                tags: vec!["code".into()],
+            },
+        ];
         let f = HashMap::new();
         let mut st = StrategyState::default();
-        let chat = Needs { prompt_tokens: 20, ..Default::default() };
-        let code = Needs { code: true, prompt_tokens: 20, ..Default::default() };
-        assert_eq!(order(&mut st, &c, &chat, &f, Some("s1"), true, false).0[0], "o/chat");
+        let chat = Needs {
+            prompt_tokens: 20,
+            ..Default::default()
+        };
+        let code = Needs {
+            code: true,
+            prompt_tokens: 20,
+            ..Default::default()
+        };
+        assert_eq!(
+            order(&mut st, &c, &chat, &f, Some("s1"), true, false).0[0],
+            "o/chat"
+        );
         // Code turn in the same session: coder 0.75 vs chat 0.65 -> confidence 0.6 < 0.8 -> keep the warm session model.
-        assert_eq!(order(&mut st, &c, &code, &f, Some("s1"), true, false).0[0], "o/chat");
+        assert_eq!(
+            order(&mut st, &c, &code, &f, Some("s1"), true, false).0[0],
+            "o/chat"
+        );
         c.smart.threshold = 0.55;
-        assert_eq!(order(&mut st, &c, &code, &f, Some("s1"), true, false).0[0], "o/coder");
+        assert_eq!(
+            order(&mut st, &c, &code, &f, Some("s1"), true, false).0[0],
+            "o/coder"
+        );
         c.smart.policy = "strict".into();
-        assert_eq!(order(&mut st, &c, &chat, &f, Some("s1"), true, false).0[0], "o/coder");
+        assert_eq!(
+            order(&mut st, &c, &chat, &f, Some("s1"), true, false).0[0],
+            "o/coder"
+        );
     }
 
     #[test]

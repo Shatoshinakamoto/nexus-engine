@@ -117,7 +117,11 @@ fn open(p: Part, absorb: bool, root: bool) -> Guard {
         let mut s = c.borrow_mut();
         // Parts count only inside a step (prefill and other work are not timed).
         let inside_absorbing = s.depth > 0 && s.open[s.depth - 1].1;
-        if (!root && s.depth == 0) || inside_absorbing || s.depth >= MAX_DEPTH || (root && s.depth > 0) {
+        if (!root && s.depth == 0)
+            || inside_absorbing
+            || s.depth >= MAX_DEPTH
+            || (root && s.depth > 0)
+        {
             s.skipped += 1;
             return Guard {
                 pushed: false,
@@ -287,7 +291,10 @@ mod tests {
             sum <= s.step_nanos + 1_000 && sum + 1_000_000 >= s.step_nanos,
             "parts add up: {s:?}"
         );
-        assert!(s.nanos[Part::Matvec as usize] >= 3_500_000 && s.nanos[Part::Matvec as usize] < 7_000_000);
+        assert!(
+            s.nanos[Part::Matvec as usize] >= 3_500_000
+                && s.nanos[Part::Matvec as usize] < 7_000_000
+        );
         assert!(s.nanos[Part::Head as usize] >= 3_500_000);
         assert!(s.nanos[Part::Other as usize] >= 1_500_000);
         // A part outside any step is not timed.

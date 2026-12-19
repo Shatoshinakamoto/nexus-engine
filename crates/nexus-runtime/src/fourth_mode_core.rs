@@ -86,7 +86,9 @@ impl T2GroupedTensor {
     /// Bounded sizes (CWE-400), finite-only input (CWE-20).
     pub fn encode(w: &[f32], group_size: usize) -> Result<Self> {
         if group_size == 0 || group_size > 4096 || group_size % 4 != 0 {
-            return Err(bad("T2_GROUPED group_size must be a multiple of 4 in 4..=4096"));
+            return Err(bad(
+                "T2_GROUPED group_size must be a multiple of 4 in 4..=4096",
+            ));
         }
         if w.len() > MAX_CORE_ELEMENTS {
             return Err(bad("T2_GROUPED tensor too large"));
@@ -111,7 +113,12 @@ impl T2GroupedTensor {
                 codes[i / 4] |= code << (2 * (i % 4));
             }
         }
-        Ok(Self { len: w.len(), group_size, codes, scales })
+        Ok(Self {
+            len: w.len(),
+            group_size,
+            codes,
+            scales,
+        })
     }
 
     /// Checks the internal lengths and that no reserved `0b11` code is present (CWE-20, CWE-125).
@@ -119,7 +126,9 @@ impl T2GroupedTensor {
         if self.group_size == 0 || self.group_size % 4 != 0 || self.group_size > 4096 {
             return Err(bad("T2_GROUPED bad group size"));
         }
-        if self.codes.len() != self.len.div_ceil(4) || self.scales.len() != self.len.div_ceil(self.group_size) {
+        if self.codes.len() != self.len.div_ceil(4)
+            || self.scales.len() != self.len.div_ceil(self.group_size)
+        {
             return Err(bad("T2_GROUPED length mismatch"));
         }
         if self.scales.iter().any(|s| !s.is_finite()) {
@@ -232,7 +241,10 @@ impl LayerPrecision {
 /// sensitive layers first. Every layer starts at ternary; if even that exceeds the budget, fail closed.
 ///
 /// `layers` is `(parameter_count, sensitivity)`; sensitivity must be finite and >= 0.
-pub fn assign_layer_precisions(layers: &[(u64, f64)], budget_bits: f64) -> Result<Vec<LayerPrecision>> {
+pub fn assign_layer_precisions(
+    layers: &[(u64, f64)],
+    budget_bits: f64,
+) -> Result<Vec<LayerPrecision>> {
     if layers.len() > 100_000 || !budget_bits.is_finite() || budget_bits < 0.0 {
         return Err(bad("precision plan: bad layer count or budget"));
     }
@@ -307,7 +319,15 @@ mod hex_bytes {
 }
 
 fn delta_record_hash(prev: &str, tensor: &str, offset: u64, bytes: &[u8]) -> String {
-    sha256_hex(&[b"NXDELTA_V1:", prev.as_bytes(), b"|", tensor.as_bytes(), b"|", &offset.to_le_bytes(), bytes])
+    sha256_hex(&[
+        b"NXDELTA_V1:",
+        prev.as_bytes(),
+        b"|",
+        tensor.as_bytes(),
+        b"|",
+        &offset.to_le_bytes(),
+        bytes,
+    ])
 }
 
 impl NxDeltaOverlay {
@@ -316,24 +336,42 @@ impl NxDeltaOverlay {
 
     /// New empty overlay for the base file whose bytes hash to `base_sha256`.
     pub fn new(base_sha256: impl Into<String>) -> Self {
-        Self { format: Self::FORMAT.into(), base_sha256: base_sha256.into(), records: Vec::new() }
+        Self {
+            format: Self::FORMAT.into(),
+            base_sha256: base_sha256.into(),
+            records: Vec::new(),
+        }
     }
 
     /// Appends a write. Tensor names are allow-listed (`[A-Za-z0-9._-]{1,256}`, CWE-20).
     pub fn append(&mut self, tensor: &str, offset: u64, bytes: &[u8]) -> Result<()> {
         if tensor.is_empty()
             || tensor.len() > 256
-            || !tensor.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+            || !tensor
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
         {
             return Err(bad("nxdelta: tensor name not allowed"));
         }
         if self.records.len() >= Self::MAX_RECORDS || bytes.len() > 64 * 1024 * 1024 {
             return Err(bad("nxdelta: overlay too large"));
         }
-        offset.checked_add(bytes.len() as u64).ok_or_else(|| bad("nxdelta: offset overflow"))?;
-        let prev = self.records.last().map(|r| r.hash.clone()).unwrap_or_else(|| self.base_sha256.clone());
+        offset
+            .checked_add(bytes.len() as u64)
+            .ok_or_else(|| bad("nxdelta: offset overflow"))?;
+        let prev = self
+            .records
+            .last()
+            .map(|r| r.hash.clone())
+            .unwrap_or_else(|| self.base_sha256.clone());
         let hash = delta_record_hash(&prev, tensor, offset, bytes);
-        self.records.push(NxDeltaRecord { tensor: tensor.into(), offset, bytes: bytes.to_vec(), prev, hash });
+        self.records.push(NxDeltaRecord {
+            tensor: tensor.into(),
+            offset,
+            bytes: bytes.to_vec(),
+            prev,
+            hash,
+        });
         Ok(())
     }
 
@@ -347,7 +385,8 @@ impl NxDeltaOverlay {
         }
         let mut prev = self.base_sha256.clone();
         for r in &self.records {
-            if r.prev != prev || r.hash != delta_record_hash(&r.prev, &r.tensor, r.offset, &r.bytes) {
+            if r.prev != prev || r.hash != delta_record_hash(&r.prev, &r.tensor, r.offset, &r.bytes)
+            {
                 return Err(bad("nxdelta: chain broken (tampered or reordered record)"));
             }
             prev = r.hash.clone();
@@ -361,7 +400,9 @@ impl NxDeltaOverlay {
         let mut out = base.to_vec();
         for r in self.records.iter().filter(|r| r.tensor == tensor) {
             let start = usize::try_from(r.offset).map_err(|_| bad("nxdelta: offset"))?;
-            let end = start.checked_add(r.bytes.len()).ok_or_else(|| bad("nxdelta: overflow"))?;
+            let end = start
+                .checked_add(r.bytes.len())
+                .ok_or_else(|| bad("nxdelta: overflow"))?;
             if end > out.len() {
                 return Err(bad("nxdelta: write past tensor end"));
             }
@@ -413,12 +454,23 @@ pub enum HotCoreClass {
 /// Classifies a tensor name into its hot-core class.
 pub fn classify_hot_core(name: &str) -> HotCoreClass {
     let n = name.to_ascii_lowercase();
-    if n.contains("norm") || n.contains("router") || n.contains(".gate.weight") && !n.contains("gate_proj") {
+    if n.contains("norm")
+        || n.contains("router")
+        || n.contains(".gate.weight") && !n.contains("gate_proj")
+    {
         HotCoreClass::Mandatory
-    } else if n.contains("embed") || n.contains("lm_head") || n.contains("wte") || n.contains("output.weight") {
+    } else if n.contains("embed")
+        || n.contains("lm_head")
+        || n.contains("wte")
+        || n.contains("output.weight")
+    {
         HotCoreClass::Embedding
-    } else if n.contains("attn") || n.contains("attention") || n.contains("q_proj") || n.contains("k_proj")
-        || n.contains("v_proj") || n.contains("o_proj")
+    } else if n.contains("attn")
+        || n.contains("attention")
+        || n.contains("q_proj")
+        || n.contains("k_proj")
+        || n.contains("v_proj")
+        || n.contains("o_proj")
     {
         HotCoreClass::Attention
     } else {
@@ -448,27 +500,46 @@ pub const HOT_CORE_DEFAULT_MAX: u64 = 280 * 1024 * 1024;
 ///
 /// # Errors
 /// Fails closed when the Mandatory tensors alone exceed `budget_max`, or the manifest is too large.
-pub fn plan_hot_core(tensors: &[TensorFootprint], budget_min: u64, budget_max: u64) -> Result<HotCorePlan> {
+pub fn plan_hot_core(
+    tensors: &[TensorFootprint],
+    budget_min: u64,
+    budget_max: u64,
+) -> Result<HotCorePlan> {
     if tensors.len() > 1_000_000 || budget_min > budget_max {
         return Err(bad("hot core: bad manifest size or budget band"));
     }
     let mut pinned = Vec::new();
     let mut streamed = Vec::new();
     let mut used: u64 = 0;
-    for class in [HotCoreClass::Mandatory, HotCoreClass::Embedding, HotCoreClass::Attention] {
-        for t in tensors.iter().filter(|t| classify_hot_core(&t.name) == class) {
-            let next = used.checked_add(t.bytes).ok_or_else(|| bad("hot core: size overflow"))?;
+    for class in [
+        HotCoreClass::Mandatory,
+        HotCoreClass::Embedding,
+        HotCoreClass::Attention,
+    ] {
+        for t in tensors
+            .iter()
+            .filter(|t| classify_hot_core(&t.name) == class)
+        {
+            let next = used
+                .checked_add(t.bytes)
+                .ok_or_else(|| bad("hot core: size overflow"))?;
             if next <= budget_max {
                 used = next;
                 pinned.push(t.name.clone());
             } else if class == HotCoreClass::Mandatory {
-                return Err(bad(format!("hot core: mandatory tensor '{}' does not fit the budget", t.name)));
+                return Err(bad(format!(
+                    "hot core: mandatory tensor '{}' does not fit the budget",
+                    t.name
+                )));
             } else {
                 streamed.push(t.name.clone());
             }
         }
     }
-    for t in tensors.iter().filter(|t| classify_hot_core(&t.name) == HotCoreClass::Streamed) {
+    for t in tensors
+        .iter()
+        .filter(|t| classify_hot_core(&t.name) == HotCoreClass::Streamed)
+    {
         streamed.push(t.name.clone());
     }
     Ok(HotCorePlan {
@@ -521,12 +592,20 @@ impl HorizonRouter {
 
     /// Predicts the `top_n` cells of each of the next `k` layers (k in 1..=8) from the current
     /// hidden state, ordered by layer then score, without duplicates. `k` is clamped at the last layer.
-    pub fn predict(&self, hidden: &[f32], current_layer: usize, k: usize, top_n: usize) -> Result<Vec<PrefetchEntry>> {
+    pub fn predict(
+        &self,
+        hidden: &[f32],
+        current_layer: usize,
+        k: usize,
+        top_n: usize,
+    ) -> Result<Vec<PrefetchEntry>> {
         if hidden.len() != self.dim || k == 0 || k > Self::MAX_HORIZON || top_n == 0 {
             return Err(bad("horizon router: hidden size, k (1..=8) or top_n"));
         }
         let mut out = Vec::new();
-        for layer in (current_layer + 1)..=(current_layer + k).min(self.centroids.len().saturating_sub(1)) {
+        for layer in
+            (current_layer + 1)..=(current_layer + k).min(self.centroids.len().saturating_sub(1))
+        {
             let mut scored: Vec<(usize, f32)> = self.centroids[layer]
                 .iter()
                 .enumerate()
@@ -552,7 +631,10 @@ pub struct PrefetchQueue {
 
 impl PrefetchQueue {
     pub fn new(capacity: usize) -> Self {
-        Self { capacity: capacity.clamp(1, 1 << 20), ..Default::default() }
+        Self {
+            capacity: capacity.clamp(1, 1 << 20),
+            ..Default::default()
+        }
     }
     /// Enqueues predictions, skipping duplicates and evicting the oldest past capacity (CWE-400).
     pub fn push_all(&mut self, entries: &[PrefetchEntry]) {
@@ -617,7 +699,10 @@ impl DiagonalSsm {
 
     /// Serialises the state for handoff to the next section (little-endian f32 + SHA-256 tag).
     pub fn export_state(state: &[f32]) -> Result<Vec<u8>> {
-        let len = state.len().checked_mul(4).ok_or_else(|| bad("ssm: overflow"))?;
+        let len = state
+            .len()
+            .checked_mul(4)
+            .ok_or_else(|| bad("ssm: overflow"))?;
         if len + 32 > SSM_HANDOFF_MAX_BYTES {
             return Err(bad("ssm: state exceeds the 16 MB handoff bound"));
         }
@@ -639,7 +724,10 @@ impl DiagonalSsm {
         if Sha256::digest(body).as_slice() != tag {
             return Err(bad("ssm: handoff integrity tag mismatch"));
         }
-        Ok(body.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+        Ok(body
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect())
     }
 }
 
@@ -658,33 +746,58 @@ pub struct CarvedDelta {
 
 /// Compares a carved model's cells against the parent and keeps the ones whose content changed.
 /// A carved cell that does not exist in the parent is refused (CWE-20).
-pub fn extract_carved_delta(parent: &[CellMajorMicroCell], carved: &[CellMajorMicroCell]) -> Result<CarvedDelta> {
-    let index: HashMap<(u32, u32), &CellMajorMicroCell> = parent.iter().map(|c| ((c.layer_idx, c.cell_id), c)).collect();
+pub fn extract_carved_delta(
+    parent: &[CellMajorMicroCell],
+    carved: &[CellMajorMicroCell],
+) -> Result<CarvedDelta> {
+    let index: HashMap<(u32, u32), &CellMajorMicroCell> = parent
+        .iter()
+        .map(|c| ((c.layer_idx, c.cell_id), c))
+        .collect();
     let mut changed = Vec::new();
     for c in carved {
-        let p = index.get(&(c.layer_idx, c.cell_id)).ok_or_else(|| bad("carved cell not in parent"))?;
+        let p = index
+            .get(&(c.layer_idx, c.cell_id))
+            .ok_or_else(|| bad("carved cell not in parent"))?;
         if p.compute_leaf_digest() != c.compute_leaf_digest() {
             let mut cc = c.clone();
             cc.merkle_leaf_sha256 = cc.compute_leaf_digest();
             changed.push(cc);
         }
     }
-    Ok(CarvedDelta { parent_merkle_root: hex::encode(compute_cells_merkle_root(parent)), changed_cells: changed })
+    Ok(CarvedDelta {
+        parent_merkle_root: hex::encode(compute_cells_merkle_root(parent)),
+        changed_cells: changed,
+    })
 }
 
 /// Writes a carved delta back into the parent. Fails closed if the parent changed since carving
 /// (the delta's parent root no longer matches) or a cell's shape differs.
-pub fn reintegrate_carved_delta(parent: &[CellMajorMicroCell], delta: &CarvedDelta) -> Result<Vec<CellMajorMicroCell>> {
+pub fn reintegrate_carved_delta(
+    parent: &[CellMajorMicroCell],
+    delta: &CarvedDelta,
+) -> Result<Vec<CellMajorMicroCell>> {
     if hex::encode(compute_cells_merkle_root(parent)) != delta.parent_merkle_root {
-        return Err(bad("merge-delta: parent changed since the carve (root mismatch)"));
+        return Err(bad(
+            "merge-delta: parent changed since the carve (root mismatch)",
+        ));
     }
     let mut out = parent.to_vec();
-    let pos: HashMap<(u32, u32), usize> = out.iter().enumerate().map(|(i, c)| ((c.layer_idx, c.cell_id), i)).collect();
+    let pos: HashMap<(u32, u32), usize> = out
+        .iter()
+        .enumerate()
+        .map(|(i, c)| ((c.layer_idx, c.cell_id), i))
+        .collect();
     for c in &delta.changed_cells {
-        let i = *pos.get(&(c.layer_idx, c.cell_id)).ok_or_else(|| bad("delta cell not in parent"))?;
+        let i = *pos
+            .get(&(c.layer_idx, c.cell_id))
+            .ok_or_else(|| bad("delta cell not in parent"))?;
         let p = &out[i];
-        if p.neuron_count != c.neuron_count || p.d_model != c.d_model || p.neuron_start != c.neuron_start
-            || p.gate_packed.len() != c.gate_packed.len() || p.up_packed.len() != c.up_packed.len()
+        if p.neuron_count != c.neuron_count
+            || p.d_model != c.d_model
+            || p.neuron_start != c.neuron_start
+            || p.gate_packed.len() != c.gate_packed.len()
+            || p.up_packed.len() != c.up_packed.len()
             || p.down_transposed_packed.len() != c.down_transposed_packed.len()
         {
             return Err(bad("merge-delta: cell shape differs from parent"));
@@ -713,12 +826,18 @@ impl CasCellPool {
     /// Stores `payload` (or bumps its count) and returns its content address.
     pub fn insert(&mut self, payload: &[u8]) -> String {
         let key = sha256_hex(&[b"NXCAS_V1:", payload]);
-        self.blobs.entry(key.clone()).or_insert_with(|| (payload.to_vec(), 0)).1 += 1;
+        self.blobs
+            .entry(key.clone())
+            .or_insert_with(|| (payload.to_vec(), 0))
+            .1 += 1;
         key
     }
     /// Reads a blob and re-checks its address (detects in-memory corruption, SI-7).
     pub fn get(&self, key: &str) -> Result<&[u8]> {
-        let (b, _) = self.blobs.get(key).ok_or_else(|| bad("cas: unknown cell"))?;
+        let (b, _) = self
+            .blobs
+            .get(key)
+            .ok_or_else(|| bad("cas: unknown cell"))?;
         if sha256_hex(&[b"NXCAS_V1:", b]) != key {
             return Err(bad("cas: content does not match its address"));
         }
@@ -769,18 +888,32 @@ pub struct LowRankResidual {
 /// Computes a rank-`r` approximation of the row-major `rows x cols` matrix `m` by power iteration
 /// with deflation (deterministic start vector). Used to store the error of a ternary layer
 /// (`W - dequant(T2(W))`) as a small float correction.
-pub fn low_rank_residual(m: &[f32], rows: usize, cols: usize, rank: usize, iters: usize) -> Result<LowRankResidual> {
-    if rows == 0 || cols == 0 || rows.checked_mul(cols) != Some(m.len()) || m.len() > MAX_CORE_ELEMENTS {
+pub fn low_rank_residual(
+    m: &[f32],
+    rows: usize,
+    cols: usize,
+    rank: usize,
+    iters: usize,
+) -> Result<LowRankResidual> {
+    if rows == 0
+        || cols == 0
+        || rows.checked_mul(cols) != Some(m.len())
+        || m.len() > MAX_CORE_ELEMENTS
+    {
         return Err(bad("low-rank: shape"));
     }
     if rank == 0 || rank > rows.min(cols) || rank > 64 || iters == 0 || iters > 1000 {
-        return Err(bad("low-rank: rank must be 1..=min(rows, cols, 64); iters 1..=1000"));
+        return Err(bad(
+            "low-rank: rank must be 1..=min(rows, cols, 64); iters 1..=1000",
+        ));
     }
     let mut r: Vec<f64> = m.iter().map(|&x| x as f64).collect();
     let mut u_all = Vec::with_capacity(rows * rank);
     let mut v_all = vec![0f32; rank * cols];
     for k in 0..rank {
-        let mut v: Vec<f64> = (0..cols).map(|j| 1.0 + ((j * 7 + k * 13) % 11) as f64 * 0.1).collect();
+        let mut v: Vec<f64> = (0..cols)
+            .map(|j| 1.0 + ((j * 7 + k * 13) % 11) as f64 * 0.1)
+            .collect();
         let mut u = vec![0f64; rows];
         let mut sigma = 0.0;
         for _ in 0..iters {
@@ -821,7 +954,13 @@ pub fn low_rank_residual(m: &[f32], rows: usize, cols: usize, rank: usize, iters
             u_rm[i * rank + k] = u_all[k * rows + i];
         }
     }
-    Ok(LowRankResidual { rows, cols, u: u_rm, v: v_all, rank })
+    Ok(LowRankResidual {
+        rows,
+        cols,
+        u: u_rm,
+        v: v_all,
+        rank,
+    })
 }
 
 impl LowRankResidual {
@@ -879,7 +1018,12 @@ pub struct SwizzledTile {
 }
 
 /// Swizzles a row-major matrix into the profile's panel layout.
-pub fn swizzle_rows(m: &[f32], rows: usize, cols: usize, profile: SwizzleProfile) -> Result<SwizzledTile> {
+pub fn swizzle_rows(
+    m: &[f32],
+    rows: usize,
+    cols: usize,
+    profile: SwizzleProfile,
+) -> Result<SwizzledTile> {
     if rows.checked_mul(cols) != Some(m.len()) || m.len() > MAX_CORE_ELEMENTS {
         return Err(bad("swizzle: shape"));
     }
@@ -896,7 +1040,12 @@ pub fn swizzle_rows(m: &[f32], rows: usize, cols: usize, profile: SwizzleProfile
             }
         }
     }
-    Ok(SwizzledTile { profile, rows, cols, data })
+    Ok(SwizzledTile {
+        profile,
+        rows,
+        cols,
+        data,
+    })
 }
 
 impl SwizzledTile {
@@ -957,7 +1106,12 @@ pub fn streamed_swiglu_ffn(
     budget_bytes: usize,
 ) -> Result<StreamedFfnReport> {
     let d = x.len();
-    if d == 0 || d_ff == 0 || gate.len() != d_ff * d || up.len() != d_ff * d || down.len() != d * d_ff {
+    if d == 0
+        || d_ff == 0
+        || gate.len() != d_ff * d
+        || up.len() != d_ff * d
+        || down.len() != d * d_ff
+    {
         return Err(bad("streamed ffn: shape"));
     }
     // Per neuron: gate row + up row + down column, each d f32.
@@ -991,7 +1145,11 @@ pub fn streamed_swiglu_ffn(
             }
         }
     }
-    Ok(StreamedFfnReport { output: out, chunk_neurons: chunk, peak_working_bytes: peak })
+    Ok(StreamedFfnReport {
+        output: out,
+        chunk_neurons: chunk,
+        peak_working_bytes: peak,
+    })
 }
 
 // =============================================================================
@@ -1000,7 +1158,12 @@ pub fn streamed_swiglu_ffn(
 
 /// Logits for `active_ids` only (`lm_head` is `vocab x d` row-major). Ids are validated and
 /// de-duplicated; returns `(id, logit)` pairs in ascending id order.
-pub fn active_vocab_logits(hidden: &[f32], lm_head: &[f32], vocab: usize, active_ids: &[u32]) -> Result<Vec<(u32, f32)>> {
+pub fn active_vocab_logits(
+    hidden: &[f32],
+    lm_head: &[f32],
+    vocab: usize,
+    active_ids: &[u32],
+) -> Result<Vec<(u32, f32)>> {
     let d = hidden.len();
     if d == 0 || lm_head.len() != vocab * d {
         return Err(bad("active vocab: shape"));
@@ -1014,7 +1177,14 @@ pub fn active_vocab_logits(hidden: &[f32], lm_head: &[f32], vocab: usize, active
         if i >= vocab {
             return Err(bad("active vocab: id out of range"));
         }
-        out.push((id, lm_head[i * d..i * d + d].iter().zip(hidden).map(|(a, b)| a * b).sum()));
+        out.push((
+            id,
+            lm_head[i * d..i * d + d]
+                .iter()
+                .zip(hidden)
+                .map(|(a, b)| a * b)
+                .sum(),
+        ));
     }
     Ok(out)
 }
@@ -1027,11 +1197,22 @@ pub fn active_vocab_logits(hidden: &[f32], lm_head: &[f32], vocab: usize, active
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum LayerOp {
-    Run { layer: usize },
-    Skip { layer: usize },
-    Loop { layer: usize, times: u32 },
+    Run {
+        layer: usize,
+    },
+    Skip {
+        layer: usize,
+    },
+    Loop {
+        layer: usize,
+        times: u32,
+    },
     /// Runs `then_layer` when the first hidden component is >= `threshold`, else `else_layer`.
-    Branch { threshold: f32, then_layer: usize, else_layer: usize },
+    Branch {
+        threshold: f32,
+        then_layer: usize,
+        else_layer: usize,
+    },
 }
 
 /// Executes a schedule over `layers` (each a function of the hidden state). Total layer
@@ -1044,7 +1225,9 @@ pub fn execute_layer_schedule(
 ) -> Result<Vec<usize>> {
     let mut trace = Vec::new();
     let run = |l: usize, h: &mut Vec<f32>, trace: &mut Vec<usize>| -> Result<()> {
-        let f = layers.get(l).ok_or_else(|| bad("schedule: layer index out of range"))?;
+        let f = layers
+            .get(l)
+            .ok_or_else(|| bad("schedule: layer index out of range"))?;
         if trace.len() >= max_steps {
             return Err(bad("schedule: step cap reached"));
         }
@@ -1065,9 +1248,21 @@ pub fn execute_layer_schedule(
                     run(layer, hidden, &mut trace)?;
                 }
             }
-            LayerOp::Branch { threshold, then_layer, else_layer } => {
+            LayerOp::Branch {
+                threshold,
+                then_layer,
+                else_layer,
+            } => {
                 let first = hidden.first().copied().unwrap_or(0.0);
-                run(if first >= threshold { then_layer } else { else_layer }, hidden, &mut trace)?;
+                run(
+                    if first >= threshold {
+                        then_layer
+                    } else {
+                        else_layer
+                    },
+                    hidden,
+                    &mut trace,
+                )?;
             }
         }
     }
@@ -1108,7 +1303,12 @@ pub fn deterministic_dot_i8_chunked(a: &[i8], b: &[i8], chunks: usize) -> Result
 /// Maps a visited bitmap for slices of `old_b` billions onto slices of `new_b` over a model of
 /// `total_b`. A new slice counts as visited only when every part of its parameter range was inside
 /// visited old slices, so coverage is never overstated.
-pub fn remap_visited_on_resize(visited_old: &[bool], total_b: f64, old_b: f64, new_b: f64) -> Result<Vec<bool>> {
+pub fn remap_visited_on_resize(
+    visited_old: &[bool],
+    total_b: f64,
+    old_b: f64,
+    new_b: f64,
+) -> Result<Vec<bool>> {
     for v in [total_b, old_b, new_b] {
         if !v.is_finite() || v <= 0.0 {
             return Err(bad("resize: sizes must be positive"));
@@ -1149,9 +1349,17 @@ pub struct StripeDescriptor {
 
 /// Writes `data` round-robin in `stripe_bytes` extents across `members` (one file per drive).
 /// Paths are taken as given by the caller (a local admin choice); each file is created fresh.
-pub fn stripe_write(members: &[PathBuf], data: &[u8], stripe_bytes: usize) -> Result<StripeDescriptor> {
+pub fn stripe_write(
+    members: &[PathBuf],
+    data: &[u8],
+    stripe_bytes: usize,
+) -> Result<StripeDescriptor> {
     use std::io::Write;
-    if members.is_empty() || members.len() > 64 || stripe_bytes == 0 || stripe_bytes > 64 * 1024 * 1024 {
+    if members.is_empty()
+        || members.len() > 64
+        || stripe_bytes == 0
+        || stripe_bytes > 64 * 1024 * 1024
+    {
         return Err(bad("stripe: 1..=64 members and a stripe size up to 64 MiB"));
     }
     let mut files = members
@@ -1179,7 +1387,11 @@ pub fn stripe_read(desc: &StripeDescriptor) -> Result<Vec<u8>> {
     if desc.members.is_empty() || desc.stripe_bytes == 0 || desc.total_bytes > 1 << 34 {
         return Err(bad("stripe: bad descriptor"));
     }
-    let mut files = desc.members.iter().map(std::fs::File::open).collect::<std::io::Result<Vec<_>>>()?;
+    let mut files = desc
+        .members
+        .iter()
+        .map(std::fs::File::open)
+        .collect::<std::io::Result<Vec<_>>>()?;
     let mut out = Vec::with_capacity(desc.total_bytes);
     let mut i = 0;
     while out.len() < desc.total_bytes {
@@ -1248,7 +1460,9 @@ pub fn calibrate_hardware_profile() -> HardwareProfileHeader {
     // Rule of thumb: stream about 1/8 s of bandwidth per slice, in 0.5B steps (1 B params ~ 0.25 GB ternary).
     let slice = ((gib / 8.0 / 0.25) * 2.0).floor().clamp(1.0, 32.0) / 2.0;
     HardwareProfileHeader {
-        logical_cpus: std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
+        logical_cpus: std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1),
         memcpy_gib_per_s: gib,
         recommended_slice_b: slice,
         measured_at_unix: std::time::SystemTime::now()
@@ -1259,9 +1473,13 @@ pub fn calibrate_hardware_profile() -> HardwareProfileHeader {
 }
 
 /// Signs a profile with an Ed25519 key given as PKCS#8 bytes (caller keeps the key; never logged).
-pub fn sign_hardware_profile(profile: &HardwareProfileHeader, pkcs8: &[u8]) -> Result<SignedHardwareProfile> {
+pub fn sign_hardware_profile(
+    profile: &HardwareProfileHeader,
+    pkcs8: &[u8],
+) -> Result<SignedHardwareProfile> {
     use ring::signature::{Ed25519KeyPair, KeyPair};
-    let kp = Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| RuntimeError::Security("bad Ed25519 key".into()))?;
+    let kp = Ed25519KeyPair::from_pkcs8(pkcs8)
+        .map_err(|_| RuntimeError::Security("bad Ed25519 key".into()))?;
     let body = serde_json::to_vec(profile)?;
     let sig = kp.sign(&[b"NEXUS-HWPROFILE-V1\n".as_slice(), &body].concat());
     Ok(SignedHardwareProfile {
@@ -1272,10 +1490,15 @@ pub fn sign_hardware_profile(profile: &HardwareProfileHeader, pkcs8: &[u8]) -> R
 }
 
 /// Verifies a signed profile against the expected public key (fail closed, SC-13 / CWE-347).
-pub fn verify_hardware_profile(signed: &SignedHardwareProfile, expected_public_key_hex: &str) -> Result<()> {
+pub fn verify_hardware_profile(
+    signed: &SignedHardwareProfile,
+    expected_public_key_hex: &str,
+) -> Result<()> {
     use ring::signature::{UnparsedPublicKey, ED25519};
     if signed.public_key_hex != expected_public_key_hex {
-        return Err(RuntimeError::Security("hardware profile signed by an unexpected key".into()));
+        return Err(RuntimeError::Security(
+            "hardware profile signed by an unexpected key".into(),
+        ));
     }
     let pk = hex::decode(&signed.public_key_hex).map_err(|_| bad("hex"))?;
     let sig = hex::decode(&signed.signature_hex).map_err(|_| bad("hex"))?;
@@ -1301,5 +1524,13 @@ pub fn file_sha256(path: &Path) -> Result<String> {
 
 /// Helper used by tests and routes: order-stable map of cell keys to digests.
 pub fn cell_digest_map(cells: &[CellMajorMicroCell]) -> BTreeMap<(u32, u32), String> {
-    cells.iter().map(|c| ((c.layer_idx, c.cell_id), hex::encode(c.compute_leaf_digest()))).collect()
+    cells
+        .iter()
+        .map(|c| {
+            (
+                (c.layer_idx, c.cell_id),
+                hex::encode(c.compute_leaf_digest()),
+            )
+        })
+        .collect()
 }

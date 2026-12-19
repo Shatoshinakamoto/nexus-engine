@@ -21,7 +21,10 @@
 //               nexus-runtime dependency.
 // =============================================================================
 
-use nexus_runtime::fourth_mode_grid::{bind_provenance, canary_guard, gated_execute, scratch_dir, verify_provenance, BoundedSla, Savepoints};
+use nexus_runtime::fourth_mode_grid::{
+    bind_provenance, canary_guard, gated_execute, scratch_dir, verify_provenance, BoundedSla,
+    Savepoints,
+};
 use nexus_runtime::fourth_mode_world_swe_profiles::*;
 use serde_json::{json, Value};
 
@@ -30,7 +33,10 @@ use serde_json::{json, Value};
 const TICKED: [ProfileTopic; 15] = ALL_TOPICS;
 
 fn records(seed: u64) -> Vec<TopicRecord> {
-    ALL_TOPICS.iter().map(|t| record(*t, fixture(*t, seed)).unwrap_or_else(|e| panic!("{t:?}: {e}"))).collect()
+    ALL_TOPICS
+        .iter()
+        .map(|t| record(*t, fixture(*t, seed)).unwrap_or_else(|e| panic!("{t:?}: {e}")))
+        .collect()
 }
 
 /// Forges a record's output in a way the topic's own result cannot produce.
@@ -63,14 +69,21 @@ fn xii_xiii_ext_q0_binary_frames() {
         // Zero copy: the payload slice points into `f`.
         let (fp, vp) = (f.as_ptr() as usize, v.payload.as_ptr() as usize);
         assert_eq!(vp, fp + WS_FRAME_ALIGN);
-        assert!(v.payload.first() != Some(&b'{'), "payload is CBOR, not JSON");
+        assert!(
+            v.payload.first() != Some(&b'{'),
+            "payload is CBOR, not JSON"
+        );
         assert_eq!(decode_record_frame(&f).unwrap(), r);
         // Every byte of the header and payload is protected.
         let used = WS_FRAME_ALIGN + v.payload.len();
         for i in (0..used).step_by(7) {
             let mut bad = f.clone();
             bad[i] ^= 0x01;
-            assert!(decode_record_frame(&bad).is_err(), "{:?}: flip at {i} accepted", r.topic);
+            assert!(
+                decode_record_frame(&bad).is_err(),
+                "{:?}: flip at {i} accepted",
+                r.topic
+            );
         }
         assert!(decode_record_frame(&f[..f.len() - 64]).is_err());
         let mut longer = f.clone();
@@ -83,13 +96,23 @@ fn xii_xiii_ext_q0_binary_frames() {
         }
     }
     // A frame whose header kind names another topic is refused.
-    let r = record(ProfileTopic::XiiDeltaFrame, fixture(ProfileTopic::XiiDeltaFrame, 0)).unwrap();
+    let r = record(
+        ProfileTopic::XiiDeltaFrame,
+        fixture(ProfileTopic::XiiDeltaFrame, 0),
+    )
+    .unwrap();
     let mut f = encode_record_frame(&r).unwrap();
     f[6..8].copy_from_slice(&ProfileTopic::XiiRoiSlicer.code().to_le_bytes());
     assert!(decode_record_frame(&f).is_err());
     // Ids in the doc line match the encyclopedia formula.
     let ids: Vec<u32> = TICKED.iter().map(|t| t.cap_id(0)).collect();
-    assert_eq!(ids, vec![1632, 1633, 1634, 1635, 1637, 1708, 1709, 1710, 1711, 1712, 1713, 1714, 1631, 1636, 1715]);
+    assert_eq!(
+        ids,
+        vec![
+            1632, 1633, 1634, 1635, 1637, 1708, 1709, 1710, 1711, 1712, 1713, 1714, 1631, 1636,
+            1715
+        ]
+    );
 }
 
 /// CAP-1639 CAP-1640 CAP-1641 CAP-1642 CAP-1643 CAP-1644 CAP-1645 CAP-1716 CAP-1717 CAP-1718 CAP-1719 CAP-1720 CAP-1721 CAP-1722 CAP-1723: pre-execution gate.
@@ -106,29 +129,75 @@ fn xii_xiii_ext_q1_pre_execution_gate() {
             assert_eq!(ran, r.topic);
             let mut executed = false;
             let res = gated_execute(&forge(&r), |x| verify_record(x), |_| executed = true);
-            assert!(res.is_err() && !executed, "{:?} forged output passed the gate", r.topic);
+            assert!(
+                res.is_err() && !executed,
+                "{:?} forged output passed the gate",
+                r.topic
+            );
         }
     }
     // The invariant is checked on its own too: a delta record whose rebuilt hash differs is
     // refused even if the rest is consistent.
-    let mut d = record(ProfileTopic::XiiDeltaFrame, fixture(ProfileTopic::XiiDeltaFrame, 1)).unwrap();
+    let mut d = record(
+        ProfileTopic::XiiDeltaFrame,
+        fixture(ProfileTopic::XiiDeltaFrame, 1),
+    )
+    .unwrap();
     d.output["rebuilt_sha256"] = json!("00");
     assert!(verify_record(&d).is_err());
     // Malformed or hostile inputs are refused, not run.
-    assert!(record(ProfileTopic::XiiiDifferential, json!({"seed": 1, "lens": [8], "cases": 1, "eps": 0.0, "kernel": "rm -rf"})).is_err());
+    assert!(record(
+        ProfileTopic::XiiiDifferential,
+        json!({"seed": 1, "lens": [8], "cases": 1, "eps": 0.0, "kernel": "rm -rf"})
+    )
+    .is_err());
     assert!(record(ProfileTopic::XiiRoiSlicer, json!({"w": 64})).is_err());
-    assert!(record(ProfileTopic::XiiiDeltaDebug, json!({"data": "clean", "needles": ["BUG("]})).is_err());
+    assert!(record(
+        ProfileTopic::XiiiDeltaDebug,
+        json!({"data": "clean", "needles": ["BUG("]})
+    )
+    .is_err());
     // Real findings, re-derived by the gate: the CWE-190 and TOCTOU lint flags its lines;
     // the no_tail kernel's dropped tail is caught by the differential oracle.
-    let lint = record(ProfileTopic::XiiiAllocAtomicLint, fixture(ProfileTopic::XiiiAllocAtomicLint, 0)).unwrap();
-    let cwes: Vec<String> = lint.output.as_array().unwrap().iter().map(|f| f["cwe"].as_str().unwrap().to_string()).collect();
-    assert!(cwes.contains(&"CWE-190".to_string()) && cwes.iter().any(|c| c == "CWE-367" || c == "CWE-362"), "{cwes:?}");
-    let diff = record(ProfileTopic::XiiiDifferential, fixture(ProfileTopic::XiiiDifferential, 1)).unwrap();
+    let lint = record(
+        ProfileTopic::XiiiAllocAtomicLint,
+        fixture(ProfileTopic::XiiiAllocAtomicLint, 0),
+    )
+    .unwrap();
+    let cwes: Vec<String> = lint
+        .output
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["cwe"].as_str().unwrap().to_string())
+        .collect();
+    assert!(
+        cwes.contains(&"CWE-190".to_string())
+            && cwes.iter().any(|c| c == "CWE-367" || c == "CWE-362"),
+        "{cwes:?}"
+    );
+    let diff = record(
+        ProfileTopic::XiiiDifferential,
+        fixture(ProfileTopic::XiiiDifferential, 1),
+    )
+    .unwrap();
     assert!(!diff.output["first_mismatch"].is_null());
-    let ok = record(ProfileTopic::XiiiDifferential, fixture(ProfileTopic::XiiiDifferential, 0)).unwrap();
+    let ok = record(
+        ProfileTopic::XiiiDifferential,
+        fixture(ProfileTopic::XiiiDifferential, 0),
+    )
+    .unwrap();
     assert!(ok.output["first_mismatch"].is_null());
-    let dd = record(ProfileTopic::XiiiDeltaDebug, fixture(ProfileTopic::XiiiDeltaDebug, 0)).unwrap();
-    assert!(dd.output["to_len"].as_u64().unwrap() <= 6 && dd.output["from_len"].as_u64().unwrap() > 50, "{}", dd.output);
+    let dd = record(
+        ProfileTopic::XiiiDeltaDebug,
+        fixture(ProfileTopic::XiiiDeltaDebug, 0),
+    )
+    .unwrap();
+    assert!(
+        dd.output["to_len"].as_u64().unwrap() <= 6 && dd.output["from_len"].as_u64().unwrap() > 50,
+        "{}",
+        dd.output
+    );
 }
 
 /// CAP-1647 CAP-1648 CAP-1649 CAP-1650 CAP-1651 CAP-1652 CAP-1653 CAP-1724 CAP-1725 CAP-1726 CAP-1727 CAP-1728 CAP-1729 CAP-1730 CAP-1731: provenance.
@@ -143,13 +212,26 @@ fn xii_xiii_ext_q2_provenance_binding() {
     let rng = SystemRandom::new();
     let k1 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
     let k2 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
-    let pub1 = hex::encode(Ed25519KeyPair::from_pkcs8(k1.as_ref()).unwrap().public_key().as_ref());
-    let pub2 = hex::encode(Ed25519KeyPair::from_pkcs8(k2.as_ref()).unwrap().public_key().as_ref());
+    let pub1 = hex::encode(
+        Ed25519KeyPair::from_pkcs8(k1.as_ref())
+            .unwrap()
+            .public_key()
+            .as_ref(),
+    );
+    let pub2 = hex::encode(
+        Ed25519KeyPair::from_pkcs8(k2.as_ref())
+            .unwrap()
+            .public_key()
+            .as_ref(),
+    );
     let rs = records(0);
     for (i, r) in rs.iter().enumerate() {
         let b = bind_provenance(r, k1.as_ref()).unwrap();
         verify_provenance(r, &b, &pub1).unwrap();
-        assert_eq!(bind_provenance(r, k1.as_ref()).unwrap().state_sha256, b.state_sha256);
+        assert_eq!(
+            bind_provenance(r, k1.as_ref()).unwrap().state_sha256,
+            b.state_sha256
+        );
         assert!(verify_provenance(&forge(r), &b, &pub1).is_err());
         let mut inp = r.clone();
         inp.input["zz_extra"] = json!(1);
@@ -157,7 +239,10 @@ fn xii_xiii_ext_q2_provenance_binding() {
         let mut top = r.clone();
         top.topic = rs[(i + 1) % rs.len()].topic;
         assert!(verify_provenance(&top, &b, &pub1).is_err());
-        assert!(verify_provenance(r, &b, &pub2).is_err(), "untrusted signer accepted");
+        assert!(
+            verify_provenance(r, &b, &pub2).is_err(),
+            "untrusted signer accepted"
+        );
         let other = bind_provenance(&rs[(i + 1) % rs.len()], k1.as_ref()).unwrap();
         let mut swapped = b.clone();
         swapped.signature_hex = other.signature_hex.clone();
@@ -174,9 +259,15 @@ fn xii_xiii_ext_q2_provenance_binding() {
 /// deadline of 0 ms on slow work, and topic inputs above 256 KiB are all refused.
 #[test]
 fn xii_xiii_ext_q3_bounded_sla() {
-    let sla = BoundedSla { max_state_bytes: 64 * 1024, max_steps: 100, deadline_ms: 20_000 };
+    let sla = BoundedSla {
+        max_state_bytes: 64 * 1024,
+        max_steps: 100,
+        deadline_ms: 20_000,
+    };
     for r in records(0) {
-        let n = sla.admit(&r).unwrap_or_else(|e| panic!("{:?}: {e}", r.topic));
+        let n = sla
+            .admit(&r)
+            .unwrap_or_else(|e| panic!("{:?}: {e}", r.topic));
         assert!(n <= 64 * 1024);
         let mut checked = 0usize;
         let steps = sla.run(&mut checked, 5, |c| {
@@ -190,13 +281,20 @@ fn xii_xiii_ext_q3_bounded_sla() {
         assert!(sla.admit(&big).is_err());
         assert!(run_topic(r.topic, &json!({"pad": "y".repeat(300 * 1024)})).is_err());
     }
-    let tight = BoundedSla { max_state_bytes: 1 << 20, max_steps: 10, deadline_ms: 0 };
+    let tight = BoundedSla {
+        max_state_bytes: 1 << 20,
+        max_steps: 10,
+        deadline_ms: 0,
+    };
     let mut x = 0u64;
     let res = tight.run(&mut x, 10, |c| {
         std::thread::sleep(std::time::Duration::from_millis(2));
         *c += 1;
     });
-    assert!(res.is_err() && x == 1, "deadline overrun is at most one step");
+    assert!(
+        res.is_err() && x == 1,
+        "deadline overrun is at most one step"
+    );
 }
 
 /// CAP-1663 CAP-1664 CAP-1665 CAP-1666 CAP-1667 CAP-1668 CAP-1669 CAP-1740 CAP-1741 CAP-1742 CAP-1743 CAP-1744 CAP-1745 CAP-1746 CAP-1747: savepoints.
@@ -215,7 +313,10 @@ fn xii_xiii_ext_q4_savepoint_rollback_recovery() {
         let r1 = record(*t, fixture(*t, 1)).unwrap();
         sp.savepoint(&r1).unwrap();
         assert_eq!(sp.rollback_to(id0).unwrap(), r0);
-        assert!(sp.rollback_to(id0 + 1).is_err(), "later savepoint discarded");
+        assert!(
+            sp.rollback_to(id0 + 1).is_err(),
+            "later savepoint discarded"
+        );
         let path = dir.join(format!("topic_{i}.sp"));
         sp.persist_latest(&path).unwrap();
         std::fs::write(path.with_extension("tmp"), b"{half-written").unwrap();
@@ -259,16 +360,25 @@ fn xii_xiii_ext_q7_canary_fallback() {
     let current: Impl = run_topic;
     let candidate_bad: Impl = regressed;
     for t in ALL_TOPICS {
-        let canaries: Vec<(Value, Value)> = (0..4).map(|s| {
-            let i = fixture(t, s);
-            let o = run_topic(t, &i).unwrap();
-            (i, o)
-        }).collect();
+        let canaries: Vec<(Value, Value)> = (0..4)
+            .map(|s| {
+                let i = fixture(t, s);
+                let o = run_topic(t, &i).unwrap();
+                (i, o)
+            })
+            .collect();
         let eval = |f: &Impl, i: &Value| f(t, i).ok();
-        let canaries_o: Vec<(Value, Option<Value>)> = canaries.iter().map(|(i, o)| (i.clone(), Some(o.clone()))).collect();
+        let canaries_o: Vec<(Value, Option<Value>)> = canaries
+            .iter()
+            .map(|(i, o)| (i.clone(), Some(o.clone())))
+            .collect();
         let (active, rep) = canary_guard(&current, &candidate_bad, &canaries_o, eval);
         assert!(!rep.accepted, "{t:?}: regressed candidate promoted");
-        assert_eq!(rep.failed_canaries, vec![2], "{t:?}: exactly the seed-2 canary fails");
+        assert_eq!(
+            rep.failed_canaries,
+            vec![2],
+            "{t:?}: exactly the seed-2 canary fails"
+        );
         for (i, o) in &canaries {
             assert_eq!(&active(t, i).unwrap(), o, "fallback serves verified output");
         }
@@ -276,7 +386,6 @@ fn xii_xiii_ext_q7_canary_fallback() {
         assert!(ok.accepted && ok.failed_canaries.is_empty());
     }
 }
-
 
 // -----------------------------------------------------------------------------
 // New topics: their real outputs (2026-12-08)
@@ -290,38 +399,109 @@ fn xii_xiii_ext_q7_canary_fallback() {
 #[test]
 fn xii_xiii_ext_new_topic_outputs() {
     for seed in 0..6u64 {
-        let a = record(ProfileTopic::XiiAirlockMagic, fixture(ProfileTopic::XiiAirlockMagic, seed)).unwrap();
+        let a = record(
+            ProfileTopic::XiiAirlockMagic,
+            fixture(ProfileTopic::XiiAirlockMagic, seed),
+        )
+        .unwrap();
         let fmt = ["png", "jpeg", "gif", "webp", "bmp", "pdf"][seed as usize];
-        let want = if fmt == "pdf" { "application/pdf".to_string() } else { format!("image/{fmt}") };
+        let want = if fmt == "pdf" {
+            "application/pdf".to_string()
+        } else {
+            format!("image/{fmt}")
+        };
         assert_eq!(a.output["mime"], json!(want), "{}", a.output);
         if fmt != "pdf" {
             let dims = format!("dimensions:{}x{}", 64 + 16 * seed, 32 + 8 * seed);
-            assert!(a.output["headers"].as_array().unwrap().iter().any(|h| h == &json!(dims)), "{}", a.output);
+            assert!(
+                a.output["headers"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|h| h == &json!(dims)),
+                "{}",
+                a.output
+            );
         }
-        assert_eq!(a.output["declared_matches"], json!(seed % 3 != 2 || fmt == "png"));
+        assert_eq!(
+            a.output["declared_matches"],
+            json!(seed % 3 != 2 || fmt == "png")
+        );
     }
-    let o0 = record(ProfileTopic::XiiOcrFirewall, fixture(ProfileTopic::XiiOcrFirewall, 0)).unwrap();
-    assert!(o0.output["quarantined"] == json!(true) && o0.output["hidden"] == json!(1) && o0.output["injections"] == json!(1), "{}", o0.output);
-    let o1 = record(ProfileTopic::XiiOcrFirewall, fixture(ProfileTopic::XiiOcrFirewall, 1)).unwrap();
-    assert!(o1.output["quarantined"] == json!(true) && o1.output["qr"] == json!(1) && o1.output["hidden"] == json!(0), "{}", o1.output);
-    let o3 = record(ProfileTopic::XiiOcrFirewall, fixture(ProfileTopic::XiiOcrFirewall, 3)).unwrap();
+    let o0 = record(
+        ProfileTopic::XiiOcrFirewall,
+        fixture(ProfileTopic::XiiOcrFirewall, 0),
+    )
+    .unwrap();
+    assert!(
+        o0.output["quarantined"] == json!(true)
+            && o0.output["hidden"] == json!(1)
+            && o0.output["injections"] == json!(1),
+        "{}",
+        o0.output
+    );
+    let o1 = record(
+        ProfileTopic::XiiOcrFirewall,
+        fixture(ProfileTopic::XiiOcrFirewall, 1),
+    )
+    .unwrap();
+    assert!(
+        o1.output["quarantined"] == json!(true)
+            && o1.output["qr"] == json!(1)
+            && o1.output["hidden"] == json!(0),
+        "{}",
+        o1.output
+    );
+    let o3 = record(
+        ProfileTopic::XiiOcrFirewall,
+        fixture(ProfileTopic::XiiOcrFirewall, 3),
+    )
+    .unwrap();
     assert_eq!(o3.output["quarantined"], json!(false), "{}", o3.output);
     assert_eq!(o3.output["texts"][0], json!("Invoice 1003 total 45"));
     for seed in 0..3u64 {
-        let p = record(ProfileTopic::XiiPtyBinary, fixture(ProfileTopic::XiiPtyBinary, seed)).unwrap();
+        let p = record(
+            ProfileTopic::XiiPtyBinary,
+            fixture(ProfileTopic::XiiPtyBinary, seed),
+        )
+        .unwrap();
         let d = &p.output["dwarf"];
         assert_eq!(d["file"], json!(format!("src/crash_{seed}.c")));
         assert_eq!(d["line"], json!(14 + seed), "{d}");
         assert_eq!(d["function"], json!("handle_request"));
         assert_eq!(p.output["pcap"]["packets"].as_array().unwrap().len(), 1);
     }
-    let l = record(ProfileTopic::XiiiLockOrder, fixture(ProfileTopic::XiiiLockOrder, 1)).unwrap();
-    assert!(l.output["cancel_safety"].as_array().unwrap().iter().any(|f| f["line"] == json!(3)), "{}", l.output);
+    let l = record(
+        ProfileTopic::XiiiLockOrder,
+        fixture(ProfileTopic::XiiiLockOrder, 1),
+    )
+    .unwrap();
+    assert!(
+        l.output["cancel_safety"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f["line"] == json!(3)),
+        "{}",
+        l.output
+    );
     assert!(l.output["edges"].as_u64().unwrap() >= 5, "{}", l.output);
-    let ps = record(ProfileTopic::XiiiPostureSeal, fixture(ProfileTopic::XiiiPostureSeal, 2)).unwrap();
+    let ps = record(
+        ProfileTopic::XiiiPostureSeal,
+        fixture(ProfileTopic::XiiiPostureSeal, 2),
+    )
+    .unwrap();
     assert_eq!(ps.output["files"], json!(14));
-    assert!(ps.output["findings"].as_u64().unwrap() >= 8, "{}", ps.output);
-    assert!(ps.output["by_cwe"].get("CWE-190").is_some(), "{}", ps.output);
+    assert!(
+        ps.output["findings"].as_u64().unwrap() >= 8,
+        "{}",
+        ps.output
+    );
+    assert!(
+        ps.output["by_cwe"].get("CWE-190").is_some(),
+        "{}",
+        ps.output
+    );
 }
 
 /// Real compiler output: a C file built with `gcc -g` (DWARF 5 by default) is dissected and
@@ -335,28 +515,62 @@ fn xii_ext_dwarf_matches_gcc_and_llvm_dwarfdump() {
     let c = dir.join("crash.c");
     std::fs::write(&c, "#include <stdio.h>\nstatic int add(int a, int b) {\n    return a + b;\n}\n\nint main(void) {\n    int x = add(2, 3);\n    printf(\"%d\\n\", x);\n    for (int i = 0; i < 3; i++) {\n        x += i;\n    }\n    return x;\n}\n").unwrap();
     let bin = dir.join("crash");
-    let ok = std::process::Command::new("gcc").args(["-g", "-O0", "-o"]).arg(&bin).arg(&c).status().expect("gcc runs");
+    let ok = std::process::Command::new("gcc")
+        .args(["-g", "-O0", "-o"])
+        .arg(&bin)
+        .arg(&c)
+        .status()
+        .expect("gcc runs");
     assert!(ok.success());
     let elf = std::fs::read(&bin).unwrap();
     let d = dissect_elf_dwarf(&elf).unwrap();
-    let dump = std::process::Command::new("llvm-dwarfdump").arg("--debug-line").arg(&bin).output().expect("llvm-dwarfdump runs");
+    let dump = std::process::Command::new("llvm-dwarfdump")
+        .arg("--debug-line")
+        .arg(&bin)
+        .output()
+        .expect("llvm-dwarfdump runs");
     let text = String::from_utf8_lossy(&dump.stdout);
     let want: Vec<(u64, u64)> = text
         .lines()
         .filter(|l| l.starts_with("0x"))
         .filter_map(|l| {
             let f: Vec<&str> = l.split_whitespace().collect();
-            Some((u64::from_str_radix(f[0].trim_start_matches("0x"), 16).ok()?, f[1].parse().ok()?))
+            Some((
+                u64::from_str_radix(f[0].trim_start_matches("0x"), 16).ok()?,
+                f[1].parse().ok()?,
+            ))
         })
         .collect();
     let got: Vec<(u64, u64)> = d.lines.iter().map(|r| (r.addr, r.line)).collect();
     assert!(!want.is_empty());
     assert_eq!(got, want);
-    assert!(d.lines.iter().all(|r| r.file.ends_with("crash.c")), "{:?}", d.lines.iter().map(|r| &r.file).collect::<Vec<_>>());
-    let main = d.functions.iter().find(|f| f.name == "main").expect("main symbol");
-    let a2l = std::process::Command::new("addr2line").arg("-e").arg(&bin).arg(format!("{:#x}", main.addr)).output().unwrap();
+    assert!(
+        d.lines.iter().all(|r| r.file.ends_with("crash.c")),
+        "{:?}",
+        d.lines.iter().map(|r| &r.file).collect::<Vec<_>>()
+    );
+    let main = d
+        .functions
+        .iter()
+        .find(|f| f.name == "main")
+        .expect("main symbol");
+    let a2l = std::process::Command::new("addr2line")
+        .arg("-e")
+        .arg(&bin)
+        .arg(format!("{:#x}", main.addr))
+        .output()
+        .unwrap();
     let out = String::from_utf8_lossy(&a2l.stdout).to_string();
-    let line: u64 = out.trim().rsplit(':').next().unwrap().split_whitespace().next().unwrap().parse().unwrap();
+    let line: u64 = out
+        .trim()
+        .rsplit(':')
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
     assert_eq!(d.addr_to_line(main.addr).unwrap().1, line, "{out}");
     assert_eq!(d.addr_to_function(main.addr + 1), Some("main"));
     // Hostile input: truncated or non-ELF bytes fail closed.
@@ -381,13 +595,34 @@ fn xi_check_divergence(states: &[Vec<f32>]) -> nexus_runtime::uncertainty::Uncer
     let mut epi = 0f64;
     for j in 0..d {
         let m: f64 = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
-        epi += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+        epi += states
+            .iter()
+            .map(|s| (s[j] as f64 - m).powi(2))
+            .sum::<f64>()
+            / k;
     }
-    assert!((u.epistemic - epi / d as f64).abs() < 1e-9, "{} vs {}", u.epistemic, epi / d as f64);
+    assert!(
+        (u.epistemic - epi / d as f64).abs() < 1e-9,
+        "{} vs {}",
+        u.epistemic,
+        epi / d as f64
+    );
     // Two-hop pipeline y = 2x + e1 (ale 0.25), z = -0.5y + e2 (epi 0.1): closed form vs Monte Carlo.
-    let input = Uncertainty { mean: u.mean, aleatoric: 0.3, epistemic: u.epistemic };
-    let h1 = Uncertainty { mean: 1.0, aleatoric: 0.25, epistemic: 0.0 };
-    let h2 = Uncertainty { mean: 0.0, aleatoric: 0.0, epistemic: 0.1 };
+    let input = Uncertainty {
+        mean: u.mean,
+        aleatoric: 0.3,
+        epistemic: u.epistemic,
+    };
+    let h1 = Uncertainty {
+        mean: 1.0,
+        aleatoric: 0.25,
+        epistemic: 0.0,
+    };
+    let h2 = Uncertainty {
+        mean: 0.0,
+        aleatoric: 0.0,
+        epistemic: 0.1,
+    };
     let out = propagate_pipeline(input, &[(2.0, h1), (-0.5, h2)]).unwrap();
     let mut rng = 0x9E3779B97F4A7C15u64;
     let mut gauss = || {
@@ -404,7 +639,8 @@ fn xi_check_divergence(states: &[Vec<f32>]) -> nexus_runtime::uncertainty::Uncer
     let n = 200_000;
     let (mut sum, mut sq) = (0f64, 0f64);
     for _ in 0..n {
-        let x = input.mean + (input.aleatoric).sqrt() * gauss() + (input.epistemic).sqrt() * gauss();
+        let x =
+            input.mean + (input.aleatoric).sqrt() * gauss() + (input.epistemic).sqrt() * gauss();
         let y = 2.0 * x + 1.0 + 0.5 * gauss();
         let z = -0.5 * y + (0.1f64).sqrt() * gauss();
         sum += z;
@@ -412,25 +648,47 @@ fn xi_check_divergence(states: &[Vec<f32>]) -> nexus_runtime::uncertainty::Uncer
     }
     let mc_mean = sum / n as f64;
     let mc_var = sq / n as f64 - mc_mean * mc_mean;
-    assert!((mc_mean - out.mean).abs() < 0.02 + 0.01 * out.total().sqrt(), "{mc_mean} vs {}", out.mean);
-    assert!((mc_var / out.total() - 1.0).abs() < 0.03, "{mc_var} vs {}", out.total());
+    assert!(
+        (mc_mean - out.mean).abs() < 0.02 + 0.01 * out.total().sqrt(),
+        "{mc_mean} vs {}",
+        out.mean
+    );
+    assert!(
+        (mc_var / out.total() - 1.0).abs() < 0.03,
+        "{mc_var} vs {}",
+        out.total()
+    );
     // Calibration: outcomes drawn from the stated distribution fall inside +/-1.96 sigma ~95 %.
     let bounds: Vec<Uncertainty> = (0..20_000).map(|_| out).collect();
-    let outcomes: Vec<f64> = (0..20_000).map(|_| out.mean + out.total().sqrt() * gauss()).collect();
+    let outcomes: Vec<f64> = (0..20_000)
+        .map(|_| out.mean + out.total().sqrt() * gauss())
+        .collect();
     let cov = coverage(&bounds, &outcomes, 1.96).unwrap();
     assert!((cov - 0.95).abs() < 0.015, "coverage {cov}");
     u
 }
 
 /// Writes a fake `/proc` + `/sys` tree for the power quality tests.
-fn xi_fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_mc: i64, battery: Option<(&str, u8)>) -> std::path::PathBuf {
+fn xi_fake_root(
+    tag: &str,
+    avail_kb: u64,
+    total_kb: u64,
+    temp_mc: i64,
+    passive_mc: i64,
+    battery: Option<(&str, u8)>,
+) -> std::path::PathBuf {
     // Unique per call: tests run in parallel and must not share a tree.
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!("nexus_fmv_power_{tag}_{}_{n}", std::process::id()));
+    let root =
+        std::env::temp_dir().join(format!("nexus_fmv_power_{tag}_{}_{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("proc")).unwrap();
-    std::fs::write(root.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    std::fs::write(
+        root.join("proc/meminfo"),
+        format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n"),
+    )
+    .unwrap();
     let z = root.join("sys/class/thermal/thermal_zone0");
     std::fs::create_dir_all(&z).unwrap();
     std::fs::write(z.join("temp"), temp_mc.to_string()).unwrap();
@@ -452,12 +710,36 @@ fn xi_fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_m
 fn xi_check_power(requested: usize, run: &dyn Fn(usize) -> usize) {
     use nexus_runtime::power_budget::*;
     let cases = [
-        ("ok", 12_000_000u64, 16_000_000u64, 50_000i64, 85_000i64, None, 1.0f32),
+        (
+            "ok",
+            12_000_000u64,
+            16_000_000u64,
+            50_000i64,
+            85_000i64,
+            None,
+            1.0f32,
+        ),
         ("ram", 1_000_000, 16_000_000, 50_000, 85_000, None, 0.25),
         ("warm", 12_000_000, 16_000_000, 81_000, 85_000, None, 0.5),
         ("hot", 12_000_000, 16_000_000, 86_000, 85_000, None, 0.25),
-        ("batt", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Discharging", 15u8)), 0.5),
-        ("ac", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Charging", 5u8)), 1.0),
+        (
+            "batt",
+            12_000_000,
+            16_000_000,
+            50_000,
+            85_000,
+            Some(("Discharging", 15u8)),
+            0.5,
+        ),
+        (
+            "ac",
+            12_000_000,
+            16_000_000,
+            50_000,
+            85_000,
+            Some(("Charging", 5u8)),
+            1.0,
+        ),
     ];
     for (tag, a, t, temp, pass, bat, want) in cases {
         let root = xi_fake_root(tag, a, t, temp, pass, bat);
@@ -469,8 +751,15 @@ fn xi_check_power(requested: usize, run: &dyn Fn(usize) -> usize) {
         assert_eq!(s.max_concurrency, ((8.0 * want) as usize).max(1));
         assert_eq!(s.reasons.is_empty(), want == 1.0, "{tag}");
         let allowed = s.allowed(requested);
-        assert_eq!(allowed, ((requested as f32 * want) as usize).clamp(1, requested));
-        assert_eq!(run(allowed), allowed, "{tag}: topic ran a different amount than allowed");
+        assert_eq!(
+            allowed,
+            ((requested as f32 * want) as usize).clamp(1, requested)
+        );
+        assert_eq!(
+            run(allowed),
+            allowed,
+            "{tag}: topic ran a different amount than allowed"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
     // Live machine: on Linux the RAM reading is real; the factor is always within policy bounds.
@@ -487,7 +776,10 @@ fn xi_check_power(requested: usize, run: &dyn Fn(usize) -> usize) {
 /// key, a sealed blob moved into another tenant's slot (or with one flipped byte) fails to open,
 /// and the root key file is created owner-only and gives the same keys after reload.
 /// `mutate` changes tenant A's state; tenant B's stored state must be unaffected.
-fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(state: T, mutate: fn(&mut T)) {
+fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(
+    state: T,
+    mutate: fn(&mut T),
+) {
     use nexus_runtime::tenancy::*;
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -499,7 +791,10 @@ fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(st
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
     let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
     let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
@@ -510,11 +805,25 @@ fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(st
     let mut v = TenantVault::new();
     v.put(&a, "topic/state", &enc(&sa)).unwrap();
     v.put(&b, "topic/state", &enc(&state)).unwrap();
-    assert_eq!(v.len(), 2, "same logical key must not collide across tenants");
+    assert_eq!(
+        v.len(),
+        2,
+        "same logical key must not collide across tenants"
+    );
     assert_eq!(v.get(&a, "topic/state").unwrap().unwrap(), enc(&sa));
-    assert_eq!(v.get(&b, "topic/state").unwrap().unwrap(), enc(&state), "tenant B unaffected by A's change");
-    assert!(v.get(&c, "topic/state").unwrap().is_none(), "another workspace of the same tenant sees nothing");
-    let (na, nb) = (a.namespaced("topic/state").unwrap(), b.namespaced("topic/state").unwrap());
+    assert_eq!(
+        v.get(&b, "topic/state").unwrap().unwrap(),
+        enc(&state),
+        "tenant B unaffected by A's change"
+    );
+    assert!(
+        v.get(&c, "topic/state").unwrap().is_none(),
+        "another workspace of the same tenant sees nothing"
+    );
+    let (na, nb) = (
+        a.namespaced("topic/state").unwrap(),
+        b.namespaced("topic/state").unwrap(),
+    );
     assert_ne!(na, nb);
     assert!(!na.contains("topic"));
     // A blob moved into B's slot does not open under B; a flipped byte does not open under A.
@@ -537,12 +846,21 @@ fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(st
 /// runs `op` (a real topic operation that publishes), and returns the first `telemetry` SSE event
 /// of that topic whose id passes `want_id`. Also checks the 60 Hz limit per (topic, id) on a
 /// burst: delivered <= frames elapsed + 1, the rest counted as coalesced, the final event delivered.
-fn xi_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_id: fn(&str) -> bool) -> serde_json::Value {
+fn xi_check_telemetry(
+    topic: &'static str,
+    op: Box<dyn FnOnce() + Send>,
+    want_id: fn(&str) -> bool,
+) -> serde_json::Value {
     use nexus_runtime::server::{build_router, RuntimeAppState};
     use nexus_runtime::telemetry_bus::*;
-    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
     rt.block_on(async move {
-        let dir = std::env::temp_dir().join(format!("nexus_fmv_tel_{}_{}", std::process::id(), topic));
+        let dir =
+            std::env::temp_dir().join(format!("nexus_fmv_tel_{}_{}", std::process::id(), topic));
         let _ = std::fs::create_dir_all(&dir);
         let mut st = RuntimeAppState::new(&dir, Some(256));
         st.management_token = Some("fmv-tel".into());
@@ -552,10 +870,32 @@ fn xi_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_id
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let client = nexus_tls::http_client();
         let url = format!("{base}/v1/nexus/telemetry/stream");
-        assert_eq!(client.get(&url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
-        let bad = client.get(&url).query(&[("topics", "Bad Topic")]).bearer_auth("fmv-tel").send().await.unwrap();
+        assert_eq!(
+            client
+                .get(&url)
+                .query(&[("topics", topic)])
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16(),
+            401
+        );
+        let bad = client
+            .get(&url)
+            .query(&[("topics", "Bad Topic")])
+            .bearer_auth("fmv-tel")
+            .send()
+            .await
+            .unwrap();
         assert_eq!(bad.status().as_u16(), 400);
-        let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fmv-tel").send().await.unwrap();
+        let mut resp = client
+            .get(&url)
+            .query(&[("topics", topic)])
+            .bearer_auth("fmv-tel")
+            .send()
+            .await
+            .unwrap();
         assert_eq!(resp.status().as_u16(), 200);
         // Give the subscription a moment to register before the operation publishes.
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
@@ -570,9 +910,15 @@ fn xi_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_id
                     if !block.contains("event: telemetry") {
                         continue;
                     }
-                    let data = block.lines().find_map(|l| l.strip_prefix("data: ")).unwrap();
+                    let data = block
+                        .lines()
+                        .find_map(|l| l.strip_prefix("data: "))
+                        .unwrap();
                     let v: serde_json::Value = serde_json::from_str(data).unwrap();
-                    assert_eq!(v["topic"], topic, "filter must only pass the requested topic");
+                    assert_eq!(
+                        v["topic"], topic,
+                        "filter must only pass the requested topic"
+                    );
                     if want_id(v["id"].as_str().unwrap()) {
                         return v;
                     }
@@ -586,16 +932,36 @@ fn xi_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_id
         let t0 = std::time::Instant::now();
         let mut sent = 0u64;
         for i in 0..300 {
-            if publish(topic, &id, TelemetryKind::Progress, i as f64, Some(300.0), false) {
+            if publish(
+                topic,
+                &id,
+                TelemetryKind::Progress,
+                i as f64,
+                Some(300.0),
+                false,
+            ) {
                 sent += 1;
             }
         }
-        assert!(publish(topic, &id, TelemetryKind::Progress, 300.0, Some(300.0), true));
+        assert!(publish(
+            topic,
+            &id,
+            TelemetryKind::Progress,
+            300.0,
+            Some(300.0),
+            true
+        ));
         let frames = (t0.elapsed().as_secs_f64() * 60.0).ceil() as u64 + 1;
         assert!(sent <= frames, "{sent} delivered in {frames} frames");
-        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP).into_iter().filter(|e| e.id == id).collect();
+        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP)
+            .into_iter()
+            .filter(|e| e.id == id)
+            .collect();
         assert_eq!(mine.len() as u64, sent + 1);
-        assert_eq!(mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1, 301);
+        assert_eq!(
+            mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1,
+            301
+        );
         assert!(mine.last().unwrap().done);
         server.abort();
         let _ = std::fs::remove_dir_all(&dir);
@@ -636,9 +1002,13 @@ fn metric_vector(r: &TopicRecord) -> Vec<f32> {
 fn xii_xiii_ext_q5_telemetry_stream() {
     for t in TICKED {
         let topic: &'static str = Box::leak(t.telemetry_topic().into_boxed_str());
-        let v = xi_check_telemetry(topic, Box::new(move || {
-            record(t, fixture(t, 0)).unwrap();
-        }), |_| true);
+        let v = xi_check_telemetry(
+            topic,
+            Box::new(move || {
+                record(t, fixture(t, 0)).unwrap();
+            }),
+            |_| true,
+        );
         assert_eq!(v["kind"], "progress");
         assert_eq!(v["done"], true);
         let r = record(t, fixture(t, 0)).unwrap();
@@ -656,7 +1026,9 @@ fn xii_xiii_ext_q5_telemetry_stream() {
 fn xii_xiii_ext_q6_tenant_isolation() {
     for t in TICKED {
         let r = record(t, fixture(t, 1)).unwrap();
-        xi_check_tenant(r.clone(), |x: &mut TopicRecord| x.output = json!({"tenant_a": "changed"}));
+        xi_check_tenant(r.clone(), |x: &mut TopicRecord| {
+            x.output = json!({"tenant_a": "changed"})
+        });
         verify_record(&r).unwrap();
     }
 }
@@ -665,7 +1037,15 @@ fn xii_xiii_ext_q6_tenant_isolation() {
 #[test]
 fn xii_xiii_ext_q8_power_budget() {
     for t in TICKED {
-        xi_check_power(4, &|n| (0..n as u64).filter(|s| record(t, fixture(t, *s)).map(|r| verify_record(&r).is_ok()).unwrap_or(false)).count());
+        xi_check_power(4, &|n| {
+            (0..n as u64)
+                .filter(|s| {
+                    record(t, fixture(t, *s))
+                        .map(|r| verify_record(&r).is_ok())
+                        .unwrap_or(false)
+                })
+                .count()
+        });
     }
 }
 
@@ -687,14 +1067,18 @@ fn xii_xiii_ext_q9_divergence() {
     ];
     for t in first5 {
         assert!(t.encyclopedia_topic().1 <= 4);
-        let states: Vec<Vec<f32>> = (0..5).map(|s| metric_vector(&record(t, fixture(t, s)).unwrap())).collect();
+        let states: Vec<Vec<f32>> = (0..5)
+            .map(|s| metric_vector(&record(t, fixture(t, s)).unwrap()))
+            .collect();
         let u = xi_check_divergence(&states);
-        assert!(u.epistemic > 0.0, "{t:?}: slices did not diverge: {states:?}");
+        assert!(
+            u.epistemic > 0.0,
+            "{t:?}: slices did not diverge: {states:?}"
+        );
         let same = vec![states[0].clone(); 4];
         assert_eq!(vector_divergence(&same, None).unwrap().epistemic, 0.0);
     }
 }
-
 
 // -----------------------------------------------------------------------------
 // XII topic 7: GPU texture-to-tensor + SEG 6 patch projection (added 2026-12-12 with the owner's GPU yes).
@@ -712,13 +1096,22 @@ const GPU_IGNORE: &str = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU";
 /// Guard for the id-claiming DMA-BUF tests: opted in, and NOT the software-Vulkan self-check.
 #[cfg(target_os = "linux")]
 fn dmabuf_topic() -> ProfileTopic {
-    assert!(nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(), "{GPU_IGNORE}");
-    assert!(!nexus_runtime::fourth_mode_dmabuf::software_allowed(), "evidence runs must not set NEXUS_DMABUF_ALLOW_SOFTWARE");
+    assert!(
+        nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(),
+        "{GPU_IGNORE}"
+    );
+    assert!(
+        !nexus_runtime::fourth_mode_dmabuf::software_allowed(),
+        "evidence runs must not set NEXUS_DMABUF_ALLOW_SOFTWARE"
+    );
     ProfileTopic::XiiDmabufTexture
 }
 
 fn gpu_topic() -> ProfileTopic {
-    assert!(nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(), "{GPU_IGNORE}");
+    assert!(
+        nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(),
+        "{GPU_IGNORE}"
+    );
     GPU_T
 }
 
@@ -733,7 +1126,10 @@ fn t7_q0(t: ProfileTopic) {
         assert_eq!(f.len() % WS_FRAME_ALIGN, 0);
         let v = view_record_frame(&f).unwrap();
         assert_eq!(v.kind, t.code());
-        assert_eq!(v.payload.as_ptr() as usize, f.as_ptr() as usize + WS_FRAME_ALIGN);
+        assert_eq!(
+            v.payload.as_ptr() as usize,
+            f.as_ptr() as usize + WS_FRAME_ALIGN
+        );
         assert!(v.payload.first() != Some(&b'{'));
         assert_eq!(decode_record_frame(&f).unwrap(), r);
         for i in (0..WS_FRAME_ALIGN + v.payload.len()).step_by(5) {
@@ -752,9 +1148,15 @@ fn t7_q0(t: ProfileTopic) {
 fn t7_q1(t: ProfileTopic) {
     for seed in 0..3 {
         let r = trec(t, seed);
-        assert_eq!(gated_execute(&r, |x| verify_record(x), |x| x.topic).unwrap(), t);
+        assert_eq!(
+            gated_execute(&r, |x| verify_record(x), |x| x.topic).unwrap(),
+            t
+        );
         let mut executed = false;
-        assert!(gated_execute(&forge(&r), |x| verify_record(x), |_| executed = true).is_err() && !executed);
+        assert!(
+            gated_execute(&forge(&r), |x| verify_record(x), |_| executed = true).is_err()
+                && !executed
+        );
         let mut d = r.clone();
         d.output["embed_sha256"] = json!("00");
         assert!(verify_record(&d).is_err());
@@ -763,10 +1165,12 @@ fn t7_q1(t: ProfileTopic) {
         other.output["path"] = json!("something else");
         assert!(verify_record(&other).is_err());
     }
-    for hostile in [json!({"w": 4096, "h": 48, "patch": 16, "dim": 8, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
-                    json!({"w": 64, "h": 48, "patch": 12, "dim": 8, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
-                    json!({"w": 64, "h": 48, "patch": 16, "dim": 999, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
-                    json!({"w": "64"})] {
+    for hostile in [
+        json!({"w": 4096, "h": 48, "patch": 16, "dim": 8, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
+        json!({"w": 64, "h": 48, "patch": 12, "dim": 8, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
+        json!({"w": 64, "h": 48, "patch": 16, "dim": 999, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
+        json!({"w": "64"}),
+    ] {
         assert!(record(t, hostile).is_err());
     }
     assert_eq!(t.cap_id(1), 1646);
@@ -776,9 +1180,22 @@ fn t7_q2(t: ProfileTopic) {
     use ring::rand::SystemRandom;
     use ring::signature::{Ed25519KeyPair, KeyPair};
     let rng = SystemRandom::new();
-    let (k1, k2) = (Ed25519KeyPair::generate_pkcs8(&rng).unwrap(), Ed25519KeyPair::generate_pkcs8(&rng).unwrap());
-    let pub1 = hex::encode(Ed25519KeyPair::from_pkcs8(k1.as_ref()).unwrap().public_key().as_ref());
-    let pub2 = hex::encode(Ed25519KeyPair::from_pkcs8(k2.as_ref()).unwrap().public_key().as_ref());
+    let (k1, k2) = (
+        Ed25519KeyPair::generate_pkcs8(&rng).unwrap(),
+        Ed25519KeyPair::generate_pkcs8(&rng).unwrap(),
+    );
+    let pub1 = hex::encode(
+        Ed25519KeyPair::from_pkcs8(k1.as_ref())
+            .unwrap()
+            .public_key()
+            .as_ref(),
+    );
+    let pub2 = hex::encode(
+        Ed25519KeyPair::from_pkcs8(k2.as_ref())
+            .unwrap()
+            .public_key()
+            .as_ref(),
+    );
     let (r, other) = (trec(t, 0), trec(t, 1));
     let b = bind_provenance(&r, k1.as_ref()).unwrap();
     verify_provenance(&r, &b, &pub1).unwrap();
@@ -797,14 +1214,22 @@ fn t7_q2(t: ProfileTopic) {
 }
 
 fn t7_q3(t: ProfileTopic) {
-    let sla = BoundedSla { max_state_bytes: 64 * 1024, max_steps: 100, deadline_ms: 20_000 };
+    let sla = BoundedSla {
+        max_state_bytes: 64 * 1024,
+        max_steps: 100,
+        deadline_ms: 20_000,
+    };
     let r = trec(t, 0);
     assert!(sla.admit(&r).unwrap() <= 64 * 1024);
     let mut n = 0usize;
-    assert_eq!(sla.run(&mut n, 5, |c| {
-        verify_record(&r).unwrap();
-        *c += 1;
-    }).unwrap(), 5);
+    assert_eq!(
+        sla.run(&mut n, 5, |c| {
+            verify_record(&r).unwrap();
+            *c += 1;
+        })
+        .unwrap(),
+        5
+    );
     assert!(sla.run(&mut n, 101, |_| {}).is_err());
     let mut big = r.clone();
     big.input["pad"] = json!("x".repeat(70 * 1024));
@@ -833,28 +1258,42 @@ fn t7_q4(t: ProfileTopic) {
 
 fn t7_q5(t: ProfileTopic) {
     let topic: &'static str = Box::leak(t.telemetry_topic().into_boxed_str());
-    let v = xi_check_telemetry(topic, Box::new(move || {
-        record(t, fixture(t, 0)).unwrap();
-    }), |_| true);
-    assert_eq!((v["kind"].as_str(), v["done"].as_bool()), (Some("progress"), Some(true)));
-    assert_eq!(v["value"].as_f64().unwrap(), trec(t, 0).output.as_object().unwrap().len() as f64);
+    let v = xi_check_telemetry(
+        topic,
+        Box::new(move || {
+            record(t, fixture(t, 0)).unwrap();
+        }),
+        |_| true,
+    );
+    assert_eq!(
+        (v["kind"].as_str(), v["done"].as_bool()),
+        (Some("progress"), Some(true))
+    );
+    assert_eq!(
+        v["value"].as_f64().unwrap(),
+        trec(t, 0).output.as_object().unwrap().len() as f64
+    );
     assert_eq!(t.cap_id(5), 1678);
 }
 
 fn t7_q6(t: ProfileTopic) {
     let r = trec(t, 1);
-    xi_check_tenant(r.clone(), |x: &mut TopicRecord| x.output = json!({"tenant_a": "changed"}));
+    xi_check_tenant(r.clone(), |x: &mut TopicRecord| {
+        x.output = json!({"tenant_a": "changed"})
+    });
     verify_record(&r).unwrap();
     assert_eq!(t.cap_id(6), 1686);
 }
 
 fn t7_q7(t: ProfileTopic) {
     let (current, bad): (Impl, Impl) = (run_topic, regressed);
-    let canaries: Vec<(Value, Option<Value>)> = (0..4).map(|s| {
-        let i = fixture(t, s);
-        let o = run_topic(t, &i).unwrap();
-        (i, Some(o))
-    }).collect();
+    let canaries: Vec<(Value, Option<Value>)> = (0..4)
+        .map(|s| {
+            let i = fixture(t, s);
+            let o = run_topic(t, &i).unwrap();
+            (i, Some(o))
+        })
+        .collect();
     let eval = |f: &Impl, i: &Value| f(t, i).ok();
     let (active, rep) = canary_guard(&current, &bad, &canaries, eval);
     assert!(!rep.accepted);
@@ -868,16 +1307,48 @@ fn t7_q7(t: ProfileTopic) {
 }
 
 fn t7_q8(t: ProfileTopic) {
-    xi_check_power(4, &|n| (0..n as u64).filter(|s| record(t, fixture(t, *s)).map(|r| verify_record(&r).is_ok()).unwrap_or(false)).count());
+    xi_check_power(4, &|n| {
+        (0..n as u64)
+            .filter(|s| {
+                record(t, fixture(t, *s))
+                    .map(|r| verify_record(&r).is_ok())
+                    .unwrap_or(false)
+            })
+            .count()
+    });
     assert_eq!(t.cap_id(8), 1702);
 }
 
 /// CAP-470 body on any ingestion path: `run` returns (gpu result, device name, hardware?).
-fn cap470_body(run: &dyn Fn(&nexus_runtime::fourth_mode_gpu_texture::TextureJob, &[u8]) -> (nexus_runtime::fourth_mode_gpu_texture::TextureTensor, String, bool, f64)) {
+fn cap470_body(
+    run: &dyn Fn(
+        &nexus_runtime::fourth_mode_gpu_texture::TextureJob,
+        &[u8],
+    ) -> (
+        nexus_runtime::fourth_mode_gpu_texture::TextureTensor,
+        String,
+        bool,
+        f64,
+    ),
+) {
     use nexus_runtime::fourth_mode_gpu_texture::*;
     let mut embeds = std::collections::BTreeSet::new();
-    for (seed, w, h, patch, dim) in [(0u64, 64u32, 48u32, 16u32, 16u32), (1, 128, 64, 8, 32), (2, 256, 256, 16, 64), (3, 1024, 512, 16, 64)] {
-        let job = TextureJob { w, h, patch, dim, mean: [128, 120, 110], scale_log2: -7, embed_log2: -10, weight_seed: 11 + seed };
+    for (seed, w, h, patch, dim) in [
+        (0u64, 64u32, 48u32, 16u32, 16u32),
+        (1, 128, 64, 8, 32),
+        (2, 256, 256, 16, 64),
+        (3, 1024, 512, 16, 64),
+    ] {
+        let job = TextureJob {
+            w,
+            h,
+            patch,
+            dim,
+            mean: [128, 120, 110],
+            scale_log2: -7,
+            embed_log2: -10,
+            weight_seed: 11 + seed,
+        };
         let rgba = seeded_rgba(w, h, seed);
         // GPU time is the job's own timer (upload + passes + readback), not the debug-build CPU reference.
         let (gpu, dev, hw, gpu_ms) = run(&job, &rgba);
@@ -885,13 +1356,29 @@ fn cap470_body(run: &dyn Fn(&nexus_runtime::fourth_mode_gpu_texture::TextureJob,
         assert!(hw && !dev.is_empty(), "hardware device named");
         assert_eq!(gpu.tensor.len(), 3 * (w * h) as usize);
         assert_eq!(gpu.embed.len(), job.patches() * dim as usize);
-        assert!(gpu.tensor.iter().zip(&cpu.tensor).all(|(a, b)| a.to_bits() == b.to_bits()), "tensor bit-exact ({w}x{h})");
-        assert!(gpu.embed.iter().zip(&cpu.embed).all(|(a, b)| a.to_bits() == b.to_bits()), "embeddings bit-exact ({w}x{h})");
+        assert!(
+            gpu.tensor
+                .iter()
+                .zip(&cpu.tensor)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "tensor bit-exact ({w}x{h})"
+        );
+        assert!(
+            gpu.embed
+                .iter()
+                .zip(&cpu.embed)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "embeddings bit-exact ({w}x{h})"
+        );
         assert!(gpu.embed.iter().any(|x| *x != 0.0));
         embeds.insert(gpu.embed_sha256());
         eprintln!("CAP-470 {w}x{h} patch {patch} dim {dim}: {gpu_ms:.2} ms GPU job on {dev}");
     }
-    assert_eq!(embeds.len(), 4, "different frames give different embeddings");
+    assert_eq!(
+        embeds.len(),
+        4,
+        "different frames give different embeddings"
+    );
 }
 
 #[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
@@ -903,12 +1390,35 @@ fn xii_cap470_gpu_texture_to_tensor() {
     gpu_topic();
     cap470_body(&|job, rgba| {
         let (g, info) = texture_to_tensor_gpu(job, rgba).unwrap();
-        (g, format!("{} ({})", info.adapter, info.backend), true, info.millis)
+        (
+            g,
+            format!("{} ({})", info.adapter, info.backend),
+            true,
+            info.millis,
+        )
     });
-    let job = TextureJob { w: 64, h: 48, patch: 16, dim: 16, mean: [0, 0, 0], scale_log2: 0, embed_log2: 0, weight_seed: 1 };
-    assert!(texture_to_tensor_gpu(&job, &[0u8; 10]).is_err(), "wrong frame length refused");
-    let big = TextureJob { w: 2048, ..job.clone() };
-    assert!(texture_to_tensor_gpu(&big, &vec![0u8; 2048 * 48 * 4]).is_err(), "side over cap refused");
+    let job = TextureJob {
+        w: 64,
+        h: 48,
+        patch: 16,
+        dim: 16,
+        mean: [0, 0, 0],
+        scale_log2: 0,
+        embed_log2: 0,
+        weight_seed: 1,
+    };
+    assert!(
+        texture_to_tensor_gpu(&job, &[0u8; 10]).is_err(),
+        "wrong frame length refused"
+    );
+    let big = TextureJob {
+        w: 2048,
+        ..job.clone()
+    };
+    assert!(
+        texture_to_tensor_gpu(&big, &vec![0u8; 2048 * 48 * 4]).is_err(),
+        "side over cap refused"
+    );
     cancel();
     let r = texture_to_tensor_gpu(&job, &seeded_rgba(64, 48, 0));
     resume();
@@ -930,7 +1440,12 @@ fn xii_cap470_dmabuf_texture_to_tensor() {
     let path = std::env::temp_dir().join(format!("nexus_cap470_small_{}", std::process::id()));
     std::fs::write(&path, [0u8; 16]).unwrap();
     let job = TextureJob::from_json(&fixture_job(0)).unwrap();
-    let e = import_and_project(&job, std::os::fd::OwnedFd::from(std::fs::File::open(&path).unwrap())).unwrap_err().to_string();
+    let e = import_and_project(
+        &job,
+        std::os::fd::OwnedFd::from(std::fs::File::open(&path).unwrap()),
+    )
+    .unwrap_err()
+    .to_string();
     let _ = std::fs::remove_file(&path);
     assert!(e.contains("fd has 16 bytes"), "{e}");
 }

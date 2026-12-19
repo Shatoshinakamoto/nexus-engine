@@ -68,7 +68,10 @@ impl SliceStage for TernaryLinearStage {
         Ok((0..self.rows)
             .map(|r| {
                 let mut acc = 0.0f32;
-                for (w, v) in self.weights[r * self.cols..(r + 1) * self.cols].iter().zip(&x) {
+                for (w, v) in self.weights[r * self.cols..(r + 1) * self.cols]
+                    .iter()
+                    .zip(&x)
+                {
                     match w {
                         1 => acc += v,
                         -1 => acc -= v,
@@ -112,17 +115,27 @@ impl Pipe {
         }
         let mut stages = Vec::new();
         for part in spec.split("->").map(str::trim) {
-            let (size, name) = part.split_once(':').ok_or_else(|| bad("stage must be <size>:<name>"))?;
+            let (size, name) = part
+                .split_once(':')
+                .ok_or_else(|| bad("stage must be <size>:<name>"))?;
             let size = size.trim().to_ascii_lowercase();
             let name = name.trim();
             if !SIZES.contains(&size.as_str()) {
                 return Err(bad("unknown slice size"));
             }
             // SECURITY: allow-listed names only (CWE-20).
-            if name.is_empty() || name.len() > 48 || !name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') {
+            if name.is_empty()
+                || name.len() > 48
+                || !name
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            {
                 return Err(bad("stage name must be [a-z0-9-]{1,48}"));
             }
-            stages.push(StageRef { size, name: name.to_string() });
+            stages.push(StageRef {
+                size,
+                name: name.to_string(),
+            });
         }
         if stages.is_empty() || stages.len() > MAX_STAGES {
             return Err(bad("a pipe has 1..=8 stages"));
@@ -131,7 +144,11 @@ impl Pipe {
     }
 
     /// Runs the pipe; `registry` maps `size.name` to the stage implementation.
-    pub fn run(&self, registry: &mut BTreeMap<String, Box<dyn SliceStage>>, input: &[f32]) -> Result<PipeTrace> {
+    pub fn run(
+        &self,
+        registry: &mut BTreeMap<String, Box<dyn SliceStage>>,
+        input: &[f32],
+    ) -> Result<PipeTrace> {
         for s in &self.stages {
             if !registry.contains_key(&s.slice_id()) {
                 return Err(bad(&format!("no slice registered as {}", s.slice_id())));
@@ -145,22 +162,50 @@ impl Pipe {
             // Wire hop: encode -> bytes -> decode (validation + checksum on the receiving side).
             let bytes = packet.encode()?;
             let received = LatentPacket::decode(&bytes)?;
-            hops.push(Hop { from: received.sender.clone(), to: received.recipient.clone(), wire_bytes: bytes.len() });
-            let stage = registry.get_mut(&s.slice_id()).ok_or_else(|| bad("stage vanished"))?;
+            hops.push(Hop {
+                from: received.sender.clone(),
+                to: received.recipient.clone(),
+                wire_bytes: bytes.len(),
+            });
+            let stage = registry
+                .get_mut(&s.slice_id())
+                .ok_or_else(|| bad("stage vanished"))?;
             let out = stage.run(&received)?;
             if out.is_empty() || out.len() > 4096 || out.iter().any(|v| !v.is_finite()) {
-                return Err(bad(&format!("stage {} produced invalid anchors", s.slice_id())));
+                return Err(bad(&format!(
+                    "stage {} produced invalid anchors",
+                    s.slice_id()
+                )));
             }
             provenance = received.provenance_ids.clone();
             provenance.push(format!("stage:{}", s.slice_id()));
-            let next = self.stages.get(i + 1).map(|n| n.slice_id()).unwrap_or_else(|| "pipe.output".to_string());
+            let next = self
+                .stages
+                .get(i + 1)
+                .map(|n| n.slice_id())
+                .unwrap_or_else(|| "pipe.output".to_string());
             packet = LatentPacket::new(&s.slice_id(), &next, &out);
             packet.provenance_ids = provenance.clone();
-            crate::telemetry_bus::publish("slice_pipe.hop", &crate::telemetry_bus::id_of(&s.slice_id()), crate::telemetry_bus::TelemetryKind::Progress, (i + 1) as f64, Some(self.stages.len() as f64), i + 1 == self.stages.len());
+            crate::telemetry_bus::publish(
+                "slice_pipe.hop",
+                &crate::telemetry_bus::id_of(&s.slice_id()),
+                crate::telemetry_bus::TelemetryKind::Progress,
+                (i + 1) as f64,
+                Some(self.stages.len() as f64),
+                i + 1 == self.stages.len(),
+            );
         }
         let bytes = packet.encode()?;
         let last = LatentPacket::decode(&bytes)?;
-        hops.push(Hop { from: last.sender.clone(), to: last.recipient.clone(), wire_bytes: bytes.len() });
-        Ok(PipeTrace { output: last.anchors_f32(), hops, provenance })
+        hops.push(Hop {
+            from: last.sender.clone(),
+            to: last.recipient.clone(),
+            wire_bytes: bytes.len(),
+        });
+        Ok(PipeTrace {
+            output: last.anchors_f32(),
+            hops,
+            provenance,
+        })
     }
 }

@@ -146,7 +146,13 @@ pub struct Tombstone {
 
 impl Tombstone {
     fn body(&self) -> Vec<u8> {
-        crate::sha256(&[self.peer.as_bytes(), self.issuer.as_bytes(), &self.issued_ms.to_le_bytes(), self.reason.as_bytes()]).to_vec()
+        crate::sha256(&[
+            self.peer.as_bytes(),
+            self.issuer.as_bytes(),
+            &self.issued_ms.to_le_bytes(),
+            self.reason.as_bytes(),
+        ])
+        .to_vec()
     }
 
     /// Issues a tombstone.
@@ -155,7 +161,11 @@ impl Tombstone {
             peer: hex::encode(peer),
             issuer: issuer.public_hex(),
             issued_ms: now_ms,
-            reason: reason.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(32).collect(),
+            reason: reason
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .take(32)
+                .collect(),
             sig: String::new(),
         };
         t.sig = hex::encode(issuer.sign(Purpose::Tombstone, &t.body()));
@@ -179,12 +189,22 @@ pub struct PurgeCommand {
 
 impl PurgeCommand {
     fn body(&self) -> Vec<u8> {
-        crate::sha256(&[self.source_doc.as_bytes(), self.issuer.as_bytes(), &self.issued_ms.to_le_bytes()]).to_vec()
+        crate::sha256(&[
+            self.source_doc.as_bytes(),
+            self.issuer.as_bytes(),
+            &self.issued_ms.to_le_bytes(),
+        ])
+        .to_vec()
     }
 
     /// Issues a purge command.
     pub fn issue(issuer: &MeshIdentity, source_doc: &str, now_ms: u64) -> Self {
-        let mut p = Self { source_doc: source_doc.into(), issuer: issuer.public_hex(), issued_ms: now_ms, sig: String::new() };
+        let mut p = Self {
+            source_doc: source_doc.into(),
+            issuer: issuer.public_hex(),
+            issued_ms: now_ms,
+            sig: String::new(),
+        };
         p.sig = hex::encode(issuer.sign(Purpose::Purge, &p.body()));
         p
     }
@@ -224,7 +244,14 @@ impl TaskClaim {
     }
 
     /// Signs a claim.
-    pub fn issue(id: &MeshIdentity, target: &str, progress: u32, total: u32, now_ms: u64, ttl_ms: u64) -> Self {
+    pub fn issue(
+        id: &MeshIdentity,
+        target: &str,
+        progress: u32,
+        total: u32,
+        now_ms: u64,
+        ttl_ms: u64,
+    ) -> Self {
         let mut c = Self {
             target: target.into(),
             node: id.public_hex(),
@@ -331,7 +358,9 @@ pub struct Store {
 
 impl std::fmt::Debug for Store {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Store").field("node", &self.me.public_hex()).finish()
+        f.debug_struct("Store")
+            .field("node", &self.me.public_hex())
+            .finish()
     }
 }
 
@@ -342,7 +371,12 @@ pub fn item_id(kind: ItemType, namespace: &str, plaintext: &[u8]) -> String {
         ItemType::Row => b"row",
         ItemType::Claim => b"claim",
     };
-    hex::encode(crate::sha256(&[b"nexus-mesh-item-v1", k, namespace.as_bytes(), plaintext]))
+    hex::encode(crate::sha256(&[
+        b"nexus-mesh-item-v1",
+        k,
+        namespace.as_bytes(),
+        plaintext,
+    ]))
 }
 
 fn item_sig_body(kind: ItemType, id: &str, namespace: &str) -> Vec<u8> {
@@ -368,9 +402,15 @@ impl Store {
             crate::restrict_file(path);
         }
         // SECURITY: WAL + full sync for crash safety; the schema is a constant (no user input).
-        conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;").map_err(db)?;
+        conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")
+            .map_err(db)?;
         conn.execute_batch(SCHEMA).map_err(db)?;
-        Ok(Self { conn, keys, cfg, me })
+        Ok(Self {
+            conn,
+            keys,
+            cfg,
+            me,
+        })
     }
 
     /// This node's identity.
@@ -394,19 +434,36 @@ impl Store {
             [],
         )
         .map_err(db)?;
-        tx.query_row("SELECT value FROM counters WHERE name = 'seq'", [], |r| r.get(0)).map_err(db)
+        tx.query_row("SELECT value FROM counters WHERE name = 'seq'", [], |r| {
+            r.get(0)
+        })
+        .map_err(db)
     }
 
-    fn audit_tx(tx: &Transaction<'_>, event: &str, peer: &str, namespace: &str, detail: &serde_json::Value) -> Result<()> {
+    fn audit_tx(
+        tx: &Transaction<'_>,
+        event: &str,
+        peer: &str,
+        namespace: &str,
+        detail: &serde_json::Value,
+    ) -> Result<()> {
         let prev: String = tx
-            .query_row("SELECT hash FROM mesh_audit_log ORDER BY seq DESC LIMIT 1", [], |r| r.get(0))
+            .query_row(
+                "SELECT hash FROM mesh_audit_log ORDER BY seq DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
             .optional()
             .map_err(db)?
             .unwrap_or_else(|| "0".repeat(64));
         let ts = crate::now_ms() as i64;
         let detail = detail.to_string();
         let seq: i64 = tx
-            .query_row("SELECT COALESCE(MAX(seq), 0) + 1 FROM mesh_audit_log", [], |r| r.get(0))
+            .query_row(
+                "SELECT COALESCE(MAX(seq), 0) + 1 FROM mesh_audit_log",
+                [],
+                |r| r.get(0),
+            )
             .map_err(db)?;
         let hash = audit_hash(&prev, seq, ts, event, peer, namespace, &detail);
         tx.execute(
@@ -418,7 +475,13 @@ impl Store {
     }
 
     /// Appends an audit event in its own transaction.
-    pub fn audit(&mut self, event: &str, peer: &str, namespace: &str, detail: serde_json::Value) -> Result<()> {
+    pub fn audit(
+        &mut self,
+        event: &str,
+        peer: &str,
+        namespace: &str,
+        detail: serde_json::Value,
+    ) -> Result<()> {
         let tx = self.conn.transaction().map_err(db)?;
         Self::audit_tx(&tx, event, peer, namespace, &detail)?;
         tx.commit().map_err(db)
@@ -494,19 +557,34 @@ impl Store {
     /// Appends a local dataset row. The row is scrubbed and checked for raw conversation before
     /// it is stored, because everything in the mesh store may be synced (`CAP-207`, `CAP-208`).
     /// Returns the row id.
-    pub fn append_row(&mut self, ns: &str, rec: &GeneralizedRecord, source_doc: Option<&str>) -> Result<String> {
+    pub fn append_row(
+        &mut self,
+        ns: &str,
+        rec: &GeneralizedRecord,
+        source_doc: Option<&str>,
+    ) -> Result<String> {
         self.check_namespace(ns)?;
         let policy = Policy::from_config(&self.cfg.airlock);
         let (clean, rep) = scrubber::prepare_export(rec, &policy)?;
         let pt = serde_json::to_vec(&clean).map_err(|_| MeshError("encode"))?;
         let id = self.insert_local(ItemType::Row, ns, &pt, &clean.tags, source_doc, None)?;
-        self.audit("append_row", "", ns, serde_json::json!({"id": id, "redactions": rep.total()}))?;
+        self.audit(
+            "append_row",
+            "",
+            ns,
+            serde_json::json!({"id": id, "redactions": rep.total()}),
+        )?;
         Ok(id)
     }
 
     /// Adds a local claim (scrubbed like rows). Returns the claim id and how many conflict links
     /// it created (`CAP-222`).
-    pub fn add_claim(&mut self, ns: &str, c: &Claim, source_doc: Option<&str>) -> Result<(String, u32)> {
+    pub fn add_claim(
+        &mut self,
+        ns: &str,
+        c: &Claim,
+        source_doc: Option<&str>,
+    ) -> Result<(String, u32)> {
         self.check_namespace(ns)?;
         let policy = Policy::from_config(&self.cfg.airlock);
         let mut clean = c.clone();
@@ -519,13 +597,23 @@ impl Store {
         }
         let pt = serde_json::to_vec(&clean).map_err(|_| MeshError("encode"))?;
         let mut conflicts = 0;
-        let id = self.insert_local(ItemType::Claim, ns, &pt, &clean.tags, source_doc, Some((&clean, &mut conflicts)))?;
+        let id = self.insert_local(
+            ItemType::Claim,
+            ns,
+            &pt,
+            &clean.tags,
+            source_doc,
+            Some((&clean, &mut conflicts)),
+        )?;
         Ok((id, conflicts))
     }
 
     fn blind(&self, ns: &str, c: &Claim) -> Result<(String, String)> {
         let k = self.keys.index_key(ns)?;
-        let sp = ring::hmac::sign(&k, &crate::sha256(&[c.subject.as_bytes(), c.predicate.as_bytes()]));
+        let sp = ring::hmac::sign(
+            &k,
+            &crate::sha256(&[c.subject.as_bytes(), c.predicate.as_bytes()]),
+        );
         let ob = ring::hmac::sign(&k, &crate::sha256(&[b"object", c.object.as_bytes()]));
         Ok((hex::encode(sp.as_ref()), hex::encode(ob.as_ref())))
     }
@@ -581,7 +669,11 @@ impl Store {
             .map_err(db)?;
         let mut n = 0;
         for o in others {
-            let (a, b) = if *id < *o.as_str() { (id.to_string(), o) } else { (o, id.to_string()) };
+            let (a, b) = if *id < *o.as_str() {
+                (id.to_string(), o)
+            } else {
+                (o, id.to_string())
+            };
             n += tx
                 .execute("INSERT OR IGNORE INTO links(a, b, kind, namespace) VALUES(?1, ?2, 'contradicts', ?3)", params![a, b, ns])
                 .map_err(db)? as u32;
@@ -593,7 +685,10 @@ impl Store {
     /// purge propagation (`CAP-237`).
     pub fn record_derivation(&mut self, parent: &str, child: &str) -> Result<()> {
         self.conn
-            .execute("INSERT OR IGNORE INTO derivations(parent, child) VALUES(?1, ?2)", params![parent, child])
+            .execute(
+                "INSERT OR IGNORE INTO derivations(parent, child) VALUES(?1, ?2)",
+                params![parent, child],
+            )
             .map_err(db)?;
         Ok(())
     }
@@ -610,7 +705,11 @@ impl Store {
         self.decrypt_items(ns, ItemType::Row)
     }
 
-    fn decrypt_items<T: for<'de> Deserialize<'de>>(&self, ns: &str, kind: ItemType) -> Result<Vec<(String, T)>> {
+    fn decrypt_items<T: for<'de> Deserialize<'de>>(
+        &self,
+        ns: &str,
+        kind: ItemType,
+    ) -> Result<Vec<(String, T)>> {
         let mut st = self
             .conn
             .prepare("SELECT id, sealed FROM items WHERE namespace = ?1 AND kind = ?2 AND state = 'active' ORDER BY id LIMIT 100000")
@@ -623,7 +722,10 @@ impl Store {
         rows.into_iter()
             .map(|(id, s)| {
                 let pt = self.keys.open(ns, &id, &s)?;
-                Ok((id, serde_json::from_slice(&pt).map_err(|_| MeshError("decode"))?))
+                Ok((
+                    id,
+                    serde_json::from_slice(&pt).map_err(|_| MeshError("decode"))?,
+                ))
             })
             .collect()
     }
@@ -645,7 +747,11 @@ impl Store {
     /// Item state by id (`active`, `quarantine`, `tombstoned`) or None.
     pub fn item_state(&self, ns: &str, id: &str) -> Result<Option<String>> {
         self.conn
-            .query_row("SELECT state FROM items WHERE namespace = ?1 AND id = ?2", params![ns, id], |r| r.get(0))
+            .query_row(
+                "SELECT state FROM items WHERE namespace = ?1 AND id = ?2",
+                params![ns, id],
+                |r| r.get(0),
+            )
             .optional()
             .map_err(db)
     }
@@ -689,10 +795,17 @@ impl Store {
         let root = self.root(ns)?;
         let seq: i64 = self
             .conn
-            .query_row("SELECT COALESCE(MAX(seq), 0) FROM items WHERE namespace = ?1", params![ns], |r| r.get(0))
+            .query_row(
+                "SELECT COALESCE(MAX(seq), 0) FROM items WHERE namespace = ?1",
+                params![ns],
+                |r| r.get(0),
+            )
             .map_err(db)?;
         self.conn
-            .execute("INSERT OR REPLACE INTO roots(root, namespace, max_seq) VALUES(?1, ?2, ?3)", params![root, ns, seq])
+            .execute(
+                "INSERT OR REPLACE INTO roots(root, namespace, max_seq) VALUES(?1, ?2, ?3)",
+                params![root, ns, seq],
+            )
             .map_err(db)?;
         Ok(root)
     }
@@ -722,7 +835,11 @@ impl Store {
             None => 0,
             Some(r) => self
                 .conn
-                .query_row("SELECT max_seq FROM roots WHERE namespace = ?1 AND root = ?2", params![ns, r], |r| r.get(0))
+                .query_row(
+                    "SELECT max_seq FROM roots WHERE namespace = ?1 AND root = ?2",
+                    params![ns, r],
+                    |r| r.get(0),
+                )
                 .optional()
                 .map_err(db)?
                 .ok_or(MeshError("unknown_root"))?,
@@ -734,7 +851,12 @@ impl Store {
                     return Err(MeshError("bad_buckets"));
                 }
                 let mine = self.bucket_hashes(ns)?;
-                Some((0..256).filter(|i| mine[*i] != pb[*i]).map(|i| format!("{i:02x}")).collect())
+                Some(
+                    (0..256)
+                        .filter(|i| mine[*i] != pb[*i])
+                        .map(|i| format!("{i:02x}"))
+                        .collect(),
+                )
             }
         };
         let mut st = self
@@ -760,12 +882,20 @@ impl Store {
             let tags: String = r.get(4).map_err(db)?;
             let sealed: Vec<u8> = r.get(5).map_err(db)?;
             out.push(WireItem {
-                kind: if kind == "row" { ItemType::Row } else { ItemType::Claim },
+                kind: if kind == "row" {
+                    ItemType::Row
+                } else {
+                    ItemType::Claim
+                },
                 id,
                 namespace: ns.to_string(),
                 origin: r.get(2).map_err(db)?,
                 origin_sig: r.get(3).map_err(db)?,
-                tags: tags.split(',').filter(|t| !t.is_empty()).map(String::from).collect(),
+                tags: tags
+                    .split(',')
+                    .filter(|t| !t.is_empty())
+                    .map(String::from)
+                    .collect(),
                 sealed: hex::encode(sealed),
                 source_doc: r.get(6).map_err(db)?,
             });
@@ -777,7 +907,11 @@ impl Store {
 
     fn is_revoked(conn: &Connection, peer: &str) -> Result<bool> {
         Ok(conn
-            .query_row("SELECT 1 FROM tombstones WHERE peer = ?1", params![peer], |_| Ok(()))
+            .query_row(
+                "SELECT 1 FROM tombstones WHERE peer = ?1",
+                params![peer],
+                |_| Ok(()),
+            )
             .optional()
             .map_err(db)?
             .is_some())
@@ -789,17 +923,37 @@ impl Store {
     }
 
     fn rep_tx(tx: &Transaction<'_>, peer: &str, pass: bool, min_trust: f64) -> Result<()> {
-        tx.execute("INSERT OR IGNORE INTO peers(peer) VALUES(?1)", params![peer]).map_err(db)?;
+        tx.execute(
+            "INSERT OR IGNORE INTO peers(peer) VALUES(?1)",
+            params![peer],
+        )
+        .map_err(db)?;
         if pass {
-            tx.execute("UPDATE peers SET passes = passes + 1 WHERE peer = ?1", params![peer]).map_err(db)?;
+            tx.execute(
+                "UPDATE peers SET passes = passes + 1 WHERE peer = ?1",
+                params![peer],
+            )
+            .map_err(db)?;
         } else {
-            tx.execute("UPDATE peers SET fails = fails + 1 WHERE peer = ?1", params![peer]).map_err(db)?;
+            tx.execute(
+                "UPDATE peers SET fails = fails + 1 WHERE peer = ?1",
+                params![peer],
+            )
+            .map_err(db)?;
         }
         let (p, f): (i64, i64) = tx
-            .query_row("SELECT passes, fails FROM peers WHERE peer = ?1", params![peer], |r| Ok((r.get(0)?, r.get(1)?)))
+            .query_row(
+                "SELECT passes, fails FROM peers WHERE peer = ?1",
+                params![peer],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
             .map_err(db)?;
         if trust_of(p, f) < min_trust {
-            tx.execute("UPDATE peers SET quarantined = 1 WHERE peer = ?1", params![peer]).map_err(db)?;
+            tx.execute(
+                "UPDATE peers SET quarantined = 1 WHERE peer = ?1",
+                params![peer],
+            )
+            .map_err(db)?;
         }
         Ok(())
     }
@@ -808,18 +962,35 @@ impl Store {
     pub fn reputation(&self, peer: &str) -> Result<Reputation> {
         let r = self
             .conn
-            .query_row("SELECT passes, fails, quarantined FROM peers WHERE peer = ?1", params![peer], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?))
-            })
+            .query_row(
+                "SELECT passes, fails, quarantined FROM peers WHERE peer = ?1",
+                params![peer],
+                |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, i64>(1)?,
+                        r.get::<_, i64>(2)?,
+                    ))
+                },
+            )
             .optional()
             .map_err(db)?
             .unwrap_or((0, 0, 0));
-        Ok(Reputation { peer: peer.into(), passes: r.0, fails: r.1, trust: trust_of(r.0, r.1), quarantined: r.2 != 0 })
+        Ok(Reputation {
+            peer: peer.into(),
+            passes: r.0,
+            fails: r.1,
+            trust: trust_of(r.0, r.1),
+            quarantined: r.2 != 0,
+        })
     }
 
     /// All known peers' reputations.
     pub fn reputations(&self) -> Result<Vec<Reputation>> {
-        let mut st = self.conn.prepare("SELECT peer FROM peers ORDER BY peer").map_err(db)?;
+        let mut st = self
+            .conn
+            .prepare("SELECT peer FROM peers ORDER BY peer")
+            .map_err(db)?;
         let peers: Vec<String> = st
             .query_map([], |r| r.get(0))
             .map_err(db)?
@@ -885,11 +1056,25 @@ impl Store {
         let mut sender_pass = 0u32;
         for it in items {
             let origin: [u8; 32] = parse_hex(&it.origin)?;
-            if !identity::verify(&origin, Purpose::Item, &item_sig_body(it.kind, &it.id, &it.namespace), &hex::decode(&it.origin_sig).map_err(|_| MeshError("item_sig"))?) {
+            if !identity::verify(
+                &origin,
+                Purpose::Item,
+                &item_sig_body(it.kind, &it.id, &it.namespace),
+                &hex::decode(&it.origin_sig).map_err(|_| MeshError("item_sig"))?,
+            ) {
                 return Err(MeshError("item_sig"));
             }
             if Self::is_revoked(&self.conn, &it.origin)?
-                || self.conn.query_row("SELECT 1 FROM purged_ids WHERE id = ?1", params![it.id], |_| Ok(())).optional().map_err(db)?.is_some()
+                || self
+                    .conn
+                    .query_row(
+                        "SELECT 1 FROM purged_ids WHERE id = ?1",
+                        params![it.id],
+                        |_| Ok(()),
+                    )
+                    .optional()
+                    .map_err(db)?
+                    .is_some()
             {
                 rep.refused_revoked += 1;
                 continue;
@@ -910,14 +1095,28 @@ impl Store {
             // that ships secrets or PII is quarantined, not trusted (defence in depth, SI-3).
             let (state, blind) = match it.kind {
                 ItemType::Row => {
-                    let rec: GeneralizedRecord = serde_json::from_slice(&pt).map_err(|_| MeshError("decode"))?;
-                    let clean = scrubber::is_clean(&rec.problem, &policy) && scrubber::is_clean(&rec.solution_pattern, &policy);
-                    (if clean && verify_row(&rec) { "active" } else { "quarantine" }, None)
+                    let rec: GeneralizedRecord =
+                        serde_json::from_slice(&pt).map_err(|_| MeshError("decode"))?;
+                    let clean = scrubber::is_clean(&rec.problem, &policy)
+                        && scrubber::is_clean(&rec.solution_pattern, &policy);
+                    (
+                        if clean && verify_row(&rec) {
+                            "active"
+                        } else {
+                            "quarantine"
+                        },
+                        None,
+                    )
                 }
                 ItemType::Claim => {
                     let c: Claim = serde_json::from_slice(&pt).map_err(|_| MeshError("decode"))?;
-                    let clean = [&c.subject, &c.predicate, &c.object].iter().all(|f| scrubber::is_clean(f, &policy));
-                    (if clean { "active" } else { "quarantine" }, Some(self.blind(&it.namespace, &c)?))
+                    let clean = [&c.subject, &c.predicate, &c.object]
+                        .iter()
+                        .all(|f| scrubber::is_clean(f, &policy));
+                    (
+                        if clean { "active" } else { "quarantine" },
+                        Some(self.blind(&it.namespace, &c)?),
+                    )
                 }
             };
             if state == "active" {
@@ -925,12 +1124,21 @@ impl Store {
             } else {
                 sender_fail += 1;
             }
-            ready.push(Ready { item: it.clone(), sealed, state, blind });
+            ready.push(Ready {
+                item: it.clone(),
+                sealed,
+                state,
+                blind,
+            });
         }
         let tx = self.conn.transaction().map_err(db)?;
         for r in ready {
             let seq = Self::next_seq(&tx)?;
-            let (sp, ob) = r.blind.clone().map(|(a, b)| (Some(a), Some(b))).unwrap_or((None, None));
+            let (sp, ob) = r
+                .blind
+                .clone()
+                .map(|(a, b)| (Some(a), Some(b)))
+                .unwrap_or((None, None));
             let n = tx
                 .execute(
                     "INSERT OR IGNORE INTO items(id, namespace, kind, origin, origin_sig, batch, tags, sealed, source_doc, state, sp_index, obj_index, seq, added_ms)
@@ -948,7 +1156,8 @@ impl Store {
             if r.state == "active" {
                 rep.accepted += 1;
                 if let (Some(sp), Some(ob)) = (&sp, &ob) {
-                    rep.conflicts += Self::link_conflicts(&tx, &r.item.namespace, &r.item.id, sp, ob)?;
+                    rep.conflicts +=
+                        Self::link_conflicts(&tx, &r.item.namespace, &r.item.id, sp, ob)?;
                 }
             } else {
                 rep.quarantined += 1;
@@ -982,7 +1191,11 @@ impl Store {
     /// the held-out tests and the capsule is mounted only when the measured delta and perplexity
     /// regression are within `[quarantine]`. Otherwise it stays in quarantine and the publisher's
     /// reputation drops.
-    pub fn import_skill(&mut self, bytes: &[u8], bench: &dyn Fn(&Capsule) -> Bench) -> Result<SkillVerdict> {
+    pub fn import_skill(
+        &mut self,
+        bytes: &[u8],
+        bench: &dyn Fn(&Capsule) -> Bench,
+    ) -> Result<SkillVerdict> {
         let cap = Capsule::parse(bytes)?;
         let ns = cap.manifest.namespace.clone();
         self.check_namespace(&ns)?;
@@ -1004,8 +1217,20 @@ impl Store {
             None
         };
         let mounted = reason.is_none();
-        let verdict = SkillVerdict { capsule_id: cap.capsule_id.clone(), mounted, bench: b, reason };
-        crate::telemetry::emit("mesh.quarantine", &cap.capsule_id, crate::telemetry::Kind::Epistemic, f64::from(u8::from(mounted)), Some(1.0), true);
+        let verdict = SkillVerdict {
+            capsule_id: cap.capsule_id.clone(),
+            mounted,
+            bench: b,
+            reason,
+        };
+        crate::telemetry::emit(
+            "mesh.quarantine",
+            &cap.capsule_id,
+            crate::telemetry::Kind::Epistemic,
+            f64::from(u8::from(mounted)),
+            Some(1.0),
+            true,
+        );
         let me = self.me.public_hex();
         let min_trust = q.min_peer_trust;
         let tx = self.conn.transaction().map_err(db)?;
@@ -1028,14 +1253,23 @@ impl Store {
         if publisher != me {
             Self::rep_tx(&tx, &publisher, mounted, min_trust)?;
         }
-        Self::audit_tx(&tx, "import_skill", &publisher, &ns, &serde_json::json!({"capsule": cap.capsule_id, "mounted": mounted, "reason": reason}))?;
+        Self::audit_tx(
+            &tx,
+            "import_skill",
+            &publisher,
+            &ns,
+            &serde_json::json!({"capsule": cap.capsule_id, "mounted": mounted, "reason": reason}),
+        )?;
         tx.commit().map_err(db)?;
         Ok(verdict)
     }
 
     /// Mounted cell ids (across all capsules).
     pub fn mounted_cells(&self) -> Result<Vec<String>> {
-        let mut st = self.conn.prepare("SELECT DISTINCT cell_id FROM cells WHERE mounted = 1 ORDER BY cell_id").map_err(db)?;
+        let mut st = self
+            .conn
+            .prepare("SELECT DISTINCT cell_id FROM cells WHERE mounted = 1 ORDER BY cell_id")
+            .map_err(db)?;
         let v = st
             .query_map([], |r| r.get(0))
             .map_err(db)?
@@ -1072,14 +1306,48 @@ impl Store {
             params![t.peer, t.issuer, t.issued_ms as i64, t.reason, t.sig, mesh_wide as i64],
         )
         .map_err(db)?;
-        let n = tx.execute("UPDATE items SET state = 'tombstoned' WHERE origin = ?1", params![t.peer]).map_err(db)? as u64;
-        tx.execute("UPDATE cells SET mounted = 0 WHERE origin = ?1", params![t.peer]).map_err(db)?;
-        tx.execute("UPDATE skills SET state = 'revoked' WHERE publisher = ?1", params![t.peer]).map_err(db)?;
-        tx.execute("INSERT OR IGNORE INTO peers(peer) VALUES(?1)", params![t.peer]).map_err(db)?;
-        tx.execute("UPDATE peers SET quarantined = 1 WHERE peer = ?1", params![t.peer]).map_err(db)?;
-        Self::audit_tx(&tx, "tombstone", &t.peer, "", &serde_json::json!({"items": n, "mesh_wide": mesh_wide, "reason": t.reason}))?;
+        let n = tx
+            .execute(
+                "UPDATE items SET state = 'tombstoned' WHERE origin = ?1",
+                params![t.peer],
+            )
+            .map_err(db)? as u64;
+        tx.execute(
+            "UPDATE cells SET mounted = 0 WHERE origin = ?1",
+            params![t.peer],
+        )
+        .map_err(db)?;
+        tx.execute(
+            "UPDATE skills SET state = 'revoked' WHERE publisher = ?1",
+            params![t.peer],
+        )
+        .map_err(db)?;
+        tx.execute(
+            "INSERT OR IGNORE INTO peers(peer) VALUES(?1)",
+            params![t.peer],
+        )
+        .map_err(db)?;
+        tx.execute(
+            "UPDATE peers SET quarantined = 1 WHERE peer = ?1",
+            params![t.peer],
+        )
+        .map_err(db)?;
+        Self::audit_tx(
+            &tx,
+            "tombstone",
+            &t.peer,
+            "",
+            &serde_json::json!({"items": n, "mesh_wide": mesh_wide, "reason": t.reason}),
+        )?;
         tx.commit().map_err(db)?;
-        crate::telemetry::emit("mesh.tombstone", &t.peer, crate::telemetry::Kind::Progress, n as f64, None, true);
+        crate::telemetry::emit(
+            "mesh.tombstone",
+            &t.peer,
+            crate::telemetry::Kind::Progress,
+            n as f64,
+            None,
+            true,
+        );
         Ok(n)
     }
 
@@ -1091,7 +1359,13 @@ impl Store {
             .map_err(db)?;
         let v = st
             .query_map([], |r| {
-                Ok(Tombstone { peer: r.get(0)?, issuer: r.get(1)?, issued_ms: r.get::<_, i64>(2)? as u64, reason: r.get(3)?, sig: r.get(4)? })
+                Ok(Tombstone {
+                    peer: r.get(0)?,
+                    issuer: r.get(1)?,
+                    issued_ms: r.get::<_, i64>(2)? as u64,
+                    reason: r.get(3)?,
+                    sig: r.get(4)?,
+                })
             })
             .map_err(db)?
             .collect::<std::result::Result<_, _>>()
@@ -1120,8 +1394,12 @@ impl Store {
         let mut q: VecDeque<String> = VecDeque::new();
         q.push_back(p.source_doc.clone());
         {
-            let mut by_src = tx.prepare("SELECT id FROM items WHERE source_doc = ?1").map_err(db)?;
-            let mut kids = tx.prepare("SELECT child FROM derivations WHERE parent = ?1").map_err(db)?;
+            let mut by_src = tx
+                .prepare("SELECT id FROM items WHERE source_doc = ?1")
+                .map_err(db)?;
+            let mut kids = tx
+                .prepare("SELECT child FROM derivations WHERE parent = ?1")
+                .map_err(db)?;
             while let Some(n) = q.pop_front() {
                 if !seen.insert(n.clone()) {
                     continue;
@@ -1129,30 +1407,54 @@ impl Store {
                 if seen.len() > MAX_LINEAGE {
                     return Err(MeshError("lineage_too_large"));
                 }
-                for c in by_src.query_map(params![n], |r| r.get::<_, String>(0)).map_err(db)? {
+                for c in by_src
+                    .query_map(params![n], |r| r.get::<_, String>(0))
+                    .map_err(db)?
+                {
                     q.push_back(c.map_err(db)?);
                 }
-                for c in kids.query_map(params![n], |r| r.get::<_, String>(0)).map_err(db)? {
+                for c in kids
+                    .query_map(params![n], |r| r.get::<_, String>(0))
+                    .map_err(db)?
+                {
                     q.push_back(c.map_err(db)?);
                 }
             }
         }
         let mut purged = 0u64;
         for id in &seen {
-            let d = tx.execute("DELETE FROM items WHERE id = ?1", params![id]).map_err(db)? as u64;
-            tx.execute("DELETE FROM links WHERE a = ?1 OR b = ?1", params![id]).map_err(db)?;
-            let c = tx.execute("UPDATE cells SET mounted = 0 WHERE cell_id = ?1", params![id]).map_err(db)? as u64;
+            let d = tx
+                .execute("DELETE FROM items WHERE id = ?1", params![id])
+                .map_err(db)? as u64;
+            tx.execute("DELETE FROM links WHERE a = ?1 OR b = ?1", params![id])
+                .map_err(db)?;
+            let c = tx
+                .execute(
+                    "UPDATE cells SET mounted = 0 WHERE cell_id = ?1",
+                    params![id],
+                )
+                .map_err(db)? as u64;
             if d + c > 0 || id == &p.source_doc {
                 purged += d + c;
             }
-            tx.execute("INSERT OR IGNORE INTO purged_ids(id) VALUES(?1)", params![id]).map_err(db)?;
+            tx.execute(
+                "INSERT OR IGNORE INTO purged_ids(id) VALUES(?1)",
+                params![id],
+            )
+            .map_err(db)?;
         }
         tx.execute(
             "INSERT OR REPLACE INTO purges(source_doc, issuer, issued_ms, sig) VALUES(?1, ?2, ?3, ?4)",
             params![p.source_doc, p.issuer, p.issued_ms as i64, p.sig],
         )
         .map_err(db)?;
-        Self::audit_tx(&tx, "purge", "", "", &serde_json::json!({"ids": seen.len(), "removed": purged}))?;
+        Self::audit_tx(
+            &tx,
+            "purge",
+            "",
+            "",
+            &serde_json::json!({"ids": seen.len(), "removed": purged}),
+        )?;
         tx.commit().map_err(db)?;
         Ok(purged)
     }
@@ -1164,11 +1466,15 @@ impl Store {
     pub fn seed_honey(&mut self, ns: &str) -> Result<String> {
         self.check_namespace(ns)?;
         let mut r = [0u8; 12];
-        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut r).map_err(|_| MeshError("rng"))?;
+        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut r)
+            .map_err(|_| MeshError("rng"))?;
         let needle = format!("nxcanary{}", hex::encode(r));
         let token_id = hex::encode(&crate::sha256(&[needle.as_bytes()])[..8]);
         self.conn
-            .execute("INSERT INTO honey(token_id, namespace, needle) VALUES(?1, ?2, ?3)", params![token_id, ns, needle])
+            .execute(
+                "INSERT INTO honey(token_id, namespace, needle) VALUES(?1, ?2, ?3)",
+                params![token_id, ns, needle],
+            )
             .map_err(db)?;
         Ok(token_id)
     }
@@ -1176,7 +1482,11 @@ impl Store {
     /// The canary needle of a token (for the owner's alert tooling and tests).
     pub fn honey_needle(&self, token_id: &str) -> Result<String> {
         self.conn
-            .query_row("SELECT needle FROM honey WHERE token_id = ?1", params![token_id], |r| r.get(0))
+            .query_row(
+                "SELECT needle FROM honey WHERE token_id = ?1",
+                params![token_id],
+                |r| r.get(0),
+            )
             .map_err(db)
     }
 
@@ -1184,12 +1494,21 @@ impl Store {
     /// and when the query touches a canary needle it raises an audit alert and quarantines the
     /// peer (`CAP-233`). Returns matching claims (subject or object contains `needle`).
     pub fn peer_query(&mut self, peer: &str, ns: &str, needle: &str) -> Result<Vec<Claim>> {
-        Ok(self.peer_query_cited(peer, ns, needle)?.into_iter().map(|(_, c)| c).collect())
+        Ok(self
+            .peer_query_cited(peer, ns, needle)?
+            .into_iter()
+            .map(|(_, c)| c)
+            .collect())
     }
 
     /// Like [`Store::peer_query`] but keeps each claim's content id (the citation digest the
     /// asker can re-derive with [`item_id`], CAP-217).
-    pub fn peer_query_cited(&mut self, peer: &str, ns: &str, needle: &str) -> Result<Vec<(String, Claim)>> {
+    pub fn peer_query_cited(
+        &mut self,
+        peer: &str,
+        ns: &str,
+        needle: &str,
+    ) -> Result<Vec<(String, Claim)>> {
         self.sender_ok(ns, peer)?;
         if needle.is_empty() || needle.len() > 256 {
             return Err(MeshError("bad_query"));
@@ -1205,9 +1524,23 @@ impl Store {
             .map_err(db)?;
         if let Some(tok) = hit {
             let tx = self.conn.transaction().map_err(db)?;
-            tx.execute("INSERT OR IGNORE INTO peers(peer) VALUES(?1)", params![peer]).map_err(db)?;
-            tx.execute("UPDATE peers SET quarantined = 1 WHERE peer = ?1", params![peer]).map_err(db)?;
-            Self::audit_tx(&tx, "honey_token_alert", peer, ns, &serde_json::json!({"token": tok}))?;
+            tx.execute(
+                "INSERT OR IGNORE INTO peers(peer) VALUES(?1)",
+                params![peer],
+            )
+            .map_err(db)?;
+            tx.execute(
+                "UPDATE peers SET quarantined = 1 WHERE peer = ?1",
+                params![peer],
+            )
+            .map_err(db)?;
+            Self::audit_tx(
+                &tx,
+                "honey_token_alert",
+                peer,
+                ns,
+                &serde_json::json!({"token": tok}),
+            )?;
             tx.commit().map_err(db)?;
             return Err(MeshError("peer_quarantined"));
         }
@@ -1226,7 +1559,8 @@ impl Store {
         let node: [u8; 32] = parse_hex(&c.node)?;
         let _: [u8; 32] = parse_hex(&c.target)?;
         let sig: [u8; 64] = parse_hex(&c.sig)?;
-        let known = c.node == self.me.public_hex() || self.cfg.peers.iter().any(|p| p.node_pubkey == c.node);
+        let known = c.node == self.me.public_hex()
+            || self.cfg.peers.iter().any(|p| p.node_pubkey == c.node);
         if !known || self.revoked(&c.node)? {
             return Err(MeshError("peer_not_allowed"));
         }
@@ -1276,16 +1610,31 @@ impl Store {
     pub fn status(&self) -> Result<BTreeMap<String, i64>> {
         let mut m = BTreeMap::new();
         for (k, sql) in [
-            ("items_active", "SELECT COUNT(*) FROM items WHERE state='active'"),
-            ("items_quarantine", "SELECT COUNT(*) FROM items WHERE state='quarantine'"),
-            ("items_tombstoned", "SELECT COUNT(*) FROM items WHERE state='tombstoned'"),
+            (
+                "items_active",
+                "SELECT COUNT(*) FROM items WHERE state='active'",
+            ),
+            (
+                "items_quarantine",
+                "SELECT COUNT(*) FROM items WHERE state='quarantine'",
+            ),
+            (
+                "items_tombstoned",
+                "SELECT COUNT(*) FROM items WHERE state='tombstoned'",
+            ),
             ("skills", "SELECT COUNT(*) FROM skills"),
-            ("cells_mounted", "SELECT COUNT(DISTINCT cell_id) FROM cells WHERE mounted=1"),
+            (
+                "cells_mounted",
+                "SELECT COUNT(DISTINCT cell_id) FROM cells WHERE mounted=1",
+            ),
             ("tombstones", "SELECT COUNT(*) FROM tombstones"),
             ("conflicts", "SELECT COUNT(*) FROM links"),
             ("audit_events", "SELECT COUNT(*) FROM mesh_audit_log"),
         ] {
-            m.insert(k.to_string(), self.conn.query_row(sql, [], |r| r.get(0)).map_err(db)?);
+            m.insert(
+                k.to_string(),
+                self.conn.query_row(sql, [], |r| r.get(0)).map_err(db)?,
+            );
         }
         Ok(m)
     }
@@ -1307,7 +1656,15 @@ pub fn trust_of(passes: i64, fails: i64) -> f64 {
     (passes as f64 + 1.0) / (passes as f64 + 3.0 * fails as f64 + 2.0)
 }
 
-fn audit_hash(prev: &str, seq: i64, ts: i64, event: &str, peer: &str, ns: &str, detail: &str) -> String {
+fn audit_hash(
+    prev: &str,
+    seq: i64,
+    ts: i64,
+    event: &str,
+    peer: &str,
+    ns: &str,
+    detail: &str,
+) -> String {
     hex::encode(crate::sha256(&[
         b"nexus-mesh-audit-v1",
         prev.as_bytes(),

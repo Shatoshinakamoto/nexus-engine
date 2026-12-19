@@ -118,7 +118,8 @@ pub fn decode(wire: &[u8], max_message: usize) -> Result<Vec<u8>, FrameError> {
                 return Err(FrameError::Malformed);
             }
             // SECURITY: the inflater stops at `declared` bytes; more output is an error (CWE-409).
-            let out = decompress_to_vec_with_limit(payload, declared).map_err(|_| FrameError::Malformed)?;
+            let out = decompress_to_vec_with_limit(payload, declared)
+                .map_err(|_| FrameError::Malformed)?;
             if out.len() != declared {
                 return Err(FrameError::Malformed);
             }
@@ -170,7 +171,10 @@ mod tests {
         long[1..5].copy_from_slice(&2000u32.to_be_bytes());
         assert_eq!(decode(&long, MAX_MESSAGE_BYTES), Err(FrameError::Malformed));
         // Too large to send at all.
-        assert_eq!(encode(&vec![0u8; MAX_MESSAGE_BYTES + 1]), Err(FrameError::TooLarge));
+        assert_eq!(
+            encode(&vec![0u8; MAX_MESSAGE_BYTES + 1]),
+            Err(FrameError::TooLarge)
+        );
         // Over the absolute cap even if the caller asks for more.
         let mut huge = vec![1u8];
         huge.extend_from_slice(&(MAX_MESSAGE_BYTES as u32 + 1).to_be_bytes());
@@ -179,8 +183,14 @@ mod tests {
         assert_eq!(decode(&[1, 0, 0], 10), Err(FrameError::Malformed));
         assert_eq!(decode(&[9, 0, 0, 0, 0], 10), Err(FrameError::Malformed));
         assert_eq!(decode(&[1, 0, 0, 0, 2, 7], 10), Err(FrameError::Malformed));
-        assert_eq!(decode(&[2, 0, 0, 0, 2, 7, 7], 10), Err(FrameError::Malformed));
-        assert_eq!(decode(&[2, 0, 0, 0, 9, 0xff, 0xff], 10), Err(FrameError::Malformed));
+        assert_eq!(
+            decode(&[2, 0, 0, 0, 2, 7, 7], 10),
+            Err(FrameError::Malformed)
+        );
+        assert_eq!(
+            decode(&[2, 0, 0, 0, 9, 0xff, 0xff], 10),
+            Err(FrameError::Malformed)
+        );
         assert_eq!(max_wire_len(usize::MAX), HEADER_LEN + MAX_MESSAGE_BYTES);
     }
 }

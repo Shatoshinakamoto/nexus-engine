@@ -151,7 +151,9 @@ impl ConnCell {
         {
             let conn = self.lock();
             if !conn.is_autocommit() {
-                return Err(StoreError::Validation("a transaction is already open on this connection".into()));
+                return Err(StoreError::Validation(
+                    "a transaction is already open on this connection".into(),
+                ));
             }
             // SECURITY: constant savepoint name (CWE-89).
             conn.execute_batch(&format!("SAVEPOINT {TRANSITION_SAVEPOINT};"))?;
@@ -171,8 +173,14 @@ impl ConnCell {
                 conn.execute_batch(&format!("RELEASE SAVEPOINT {TRANSITION_SAVEPOINT};"))?;
                 Ok(TransitionOutcome::Committed(v))
             }
-            Ok(Ok(_)) => Ok(TransitionOutcome::RolledBack { rollback: rollback(self)?, error: None }),
-            Ok(Err(e)) => Ok(TransitionOutcome::RolledBack { rollback: rollback(self)?, error: Some(e.to_string()) }),
+            Ok(Ok(_)) => Ok(TransitionOutcome::RolledBack {
+                rollback: rollback(self)?,
+                error: None,
+            }),
+            Ok(Err(e)) => Ok(TransitionOutcome::RolledBack {
+                rollback: rollback(self)?,
+                error: Some(e.to_string()),
+            }),
             Err(p) => {
                 let _ = rollback(self);
                 std::panic::resume_unwind(p)
@@ -201,7 +209,10 @@ pub enum TransitionOutcome<T> {
     Committed(T),
     /// Body failed or was refused: the database is back at the pre-transition state.
     /// `rollback` is the time the ROLLBACK TO SAVEPOINT took; `error` the body's error text.
-    RolledBack { rollback: std::time::Duration, error: Option<String> },
+    RolledBack {
+        rollback: std::time::Duration,
+        error: Option<String>,
+    },
 }
 
 /// A write transaction: a real transaction outside a transition, a nested savepoint inside one.
@@ -241,7 +252,11 @@ pub(crate) const PROGRESS_EVERY: i32 = 1000;
 /// Composing (instead of each feature installing its own handler) means a sandbox step budget
 /// can never silently replace an SLA deadline or the other way round (CWE-400).
 #[cfg(feature = "sqlite-nx")]
-pub(crate) fn install_progress(conn: &mut Connection, deadline: Option<std::time::Instant>, budget: Option<u64>) -> rusqlite::Result<()> {
+pub(crate) fn install_progress(
+    conn: &mut Connection,
+    deadline: Option<std::time::Instant>,
+    budget: Option<u64>,
+) -> rusqlite::Result<()> {
     if deadline.is_none() && budget.is_none() {
         return conn.progress_handler(0, None::<fn() -> bool>);
     }
@@ -250,13 +265,17 @@ pub(crate) fn install_progress(conn: &mut Connection, deadline: Option<std::time
         PROGRESS_EVERY,
         Some(move || {
             calls += 1;
-            deadline.is_some_and(|d| std::time::Instant::now() > d) || budget.is_some_and(|b| calls > b)
+            deadline.is_some_and(|d| std::time::Instant::now() > d)
+                || budget.is_some_and(|b| calls > b)
         }),
     )
 }
 
 /// Opens a write transaction that nests inside an open transition.
-pub(crate) fn begin_write(conn: &mut Connection, behavior: TransactionBehavior) -> rusqlite::Result<WriteTx<'_>> {
+pub(crate) fn begin_write(
+    conn: &mut Connection,
+    behavior: TransactionBehavior,
+) -> rusqlite::Result<WriteTx<'_>> {
     if conn.is_autocommit() {
         Ok(WriteTx::Tx(conn.transaction_with_behavior(behavior)?))
     } else {

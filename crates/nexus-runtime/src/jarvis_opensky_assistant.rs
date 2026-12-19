@@ -88,9 +88,19 @@ impl JarvisAssistantState {
                 text: transcript.to_string(),
             });
         }
-        if self.config.wake_phrases.iter().any(|w| lower.contains(&w.to_lowercase())) {
+        if self
+            .config
+            .wake_phrases
+            .iter()
+            .any(|w| lower.contains(&w.to_lowercase()))
+        {
             self.awake = true;
-        } else if self.config.sleep_phrases.iter().any(|s| lower.contains(&s.to_lowercase())) {
+        } else if self
+            .config
+            .sleep_phrases
+            .iter()
+            .any(|s| lower.contains(&s.to_lowercase()))
+        {
             self.awake = false;
         }
         self.awake
@@ -120,7 +130,10 @@ impl JarvisAssistantState {
     }
 
     /// Send-Lock confirmation gate: irreversible actions require explicit user confirmation.
-    pub fn authorize_action(risk: ActionRisk, user_confirmed: bool) -> Result<&'static str, String> {
+    pub fn authorize_action(
+        risk: ActionRisk,
+        user_confirmed: bool,
+    ) -> Result<&'static str, String> {
         match risk {
             ActionRisk::ReadOnly | ActionRisk::DraftLocal => Ok("allowed"),
             ActionRisk::IrreversibleExternal => {
@@ -159,19 +172,35 @@ mod tests {
 
         assert!(!st.awake);
         assert!(st.process_transcript(100, "activate forge and check budget"));
-        assert!(st.emit_spoken_reply(150, "Budget total is off by $42.").is_some());
+        assert!(st
+            .emit_spoken_reply(150, "Budget total is off by $42.")
+            .is_some());
         assert_eq!(st.captions.len(), 2);
 
         assert!(st.on_screen_frame_hash(0xCAFE));
         assert!(!st.on_screen_frame_hash(0xCAFE)); // unchanged frame skipped
 
         assert!(JarvisAssistantState::authorize_action(ActionRisk::DraftLocal, false).is_ok());
-        assert!(JarvisAssistantState::authorize_action(ActionRisk::IrreversibleExternal, false).is_err());
-        assert!(JarvisAssistantState::authorize_action(ActionRisk::IrreversibleExternal, true).is_ok());
+        assert!(
+            JarvisAssistantState::authorize_action(ActionRisk::IrreversibleExternal, false)
+                .is_err()
+        );
+        assert!(
+            JarvisAssistantState::authorize_action(ActionRisk::IrreversibleExternal, true).is_ok()
+        );
 
-        assert_eq!(JarvisAssistantState::classify_air_touch(0.0, 0.02), AirTouchGesture::PinchConfirm);
-        assert_eq!(JarvisAssistantState::classify_air_touch(-0.15, 0.2), AirTouchGesture::ScrollUp);
-        assert_eq!(JarvisAssistantState::classify_air_touch(0.15, 0.2), AirTouchGesture::ScrollDown);
+        assert_eq!(
+            JarvisAssistantState::classify_air_touch(0.0, 0.02),
+            AirTouchGesture::PinchConfirm
+        );
+        assert_eq!(
+            JarvisAssistantState::classify_air_touch(-0.15, 0.2),
+            AirTouchGesture::ScrollUp
+        );
+        assert_eq!(
+            JarvisAssistantState::classify_air_touch(0.15, 0.2),
+            AirTouchGesture::ScrollDown
+        );
 
         assert!(!st.process_transcript(200, "goodbye jarvis"));
     }

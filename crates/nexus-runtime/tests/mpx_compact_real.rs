@@ -30,11 +30,19 @@ fn compacted_answer_continues_on_a_real_model() {
     }
     let msgs = [ChatMessageInput {
         role: "user".into(),
-        content: format!("{doc}\n\nList the stations that logged more than 6 millimetres of rain, one per line."),
+        content: format!(
+            "{doc}\n\nList the stations that logged more than 6 millimetres of rain, one per line."
+        ),
     }];
     let prompt = e.chat_prompt_token_ids(&msgs).unwrap();
-    let params = GenParams { max_tokens: 80, temperature: 0.0, ..GenParams::default() };
-    let mut s = e.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
+    let params = GenParams {
+        max_tokens: 80,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
+    let mut s = e
+        .begin_session(prompt.clone(), &params, SpecOptions::off())
+        .unwrap();
     s.set_compaction(24, 160).unwrap();
     let mut before = Vec::new();
     while s.needs_prefill() {
@@ -49,8 +57,15 @@ fn compacted_answer_continues_on_a_real_model() {
     }
     let r = s.compact().unwrap();
     let compacted = s.prompt_ids().to_vec();
-    eprintln!("MPX-COMPACT model={path} prompt={} report={r:?} compacted_context={}", prompt.len(), compacted.len());
-    eprintln!("MPX-COMPACT context={:?}", e.tokenizer().decode(&compacted, false));
+    eprintln!(
+        "MPX-COMPACT model={path} prompt={} report={r:?} compacted_context={}",
+        prompt.len(),
+        compacted.len()
+    );
+    eprintln!(
+        "MPX-COMPACT context={:?}",
+        e.tokenizer().decode(&compacted, false)
+    );
     let mut after = Vec::new();
     while s.needs_prefill() {
         s.prefill(256).unwrap();
@@ -63,14 +78,33 @@ fn compacted_answer_continues_on_a_real_model() {
         .unwrap();
     }
     let res = s.finish(&mut |_, _| true);
-    eprintln!("MPX-COMPACT before={:?}", e.tokenizer().decode(&before, true));
+    eprintln!(
+        "MPX-COMPACT before={:?}",
+        e.tokenizer().decode(&before, true)
+    );
     eprintln!("MPX-COMPACT after={:?}", e.tokenizer().decode(&after, true));
-    eprintln!("MPX-COMPACT whole={:?} finish={}", res.text, res.finish_reason);
-    assert_eq!(res.token_ids.len(), before.len() + after.len(), "the result holds the whole answer");
+    eprintln!(
+        "MPX-COMPACT whole={:?} finish={}",
+        res.text, res.finish_reason
+    );
+    assert_eq!(
+        res.token_ids.len(),
+        before.len() + after.len(),
+        "the result holds the whole answer"
+    );
     assert!(!after.is_empty(), "the answer did not go on");
     // Exact given the (lossy) compacted context.
     let left = params.max_tokens - before.len();
-    let mut f = e.begin_session(compacted, &GenParams { max_tokens: left, ..params.clone() }, SpecOptions::off()).unwrap();
+    let mut f = e
+        .begin_session(
+            compacted,
+            &GenParams {
+                max_tokens: left,
+                ..params.clone()
+            },
+            SpecOptions::off(),
+        )
+        .unwrap();
     let mut fresh = Vec::new();
     while f.needs_prefill() {
         f.prefill(256).unwrap();
@@ -82,5 +116,8 @@ fn compacted_answer_continues_on_a_real_model() {
         })
         .unwrap();
     }
-    assert_eq!(after, fresh, "continuation differs from a fresh run on the compacted context");
+    assert_eq!(
+        after, fresh,
+        "continuation differs from a fresh run on the compacted context"
+    );
 }

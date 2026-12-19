@@ -56,8 +56,14 @@ fn short(id: &str) -> String {
     let v: String = id
         .chars()
         .map(|c| c.to_ascii_lowercase())
-        .filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | ':' | '-'))
+        .filter(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | ':' | '-')
+        })
         .take(16)
         .collect();
-    if v.is_empty() { "x".into() } else { v }
+    if v.is_empty() {
+        "x".into()
+    } else {
+        v
+    }
 }

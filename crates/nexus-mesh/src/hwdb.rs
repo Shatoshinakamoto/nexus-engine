@@ -39,9 +39,17 @@ pub const MAX_IMAGE_BYTES: u64 = 1 << 30;
 ///
 /// Security: the key exists in memory only for the call (CWE-312); the image is written
 /// atomically and made owner-only (CWE-732).
-pub fn save_state_db(db: &SqliteNx, image_path: &Path, key_blob_path: &Path, sealer: &dyn Sealer, db_id: &[u8; 16]) -> Result<()> {
+pub fn save_state_db(
+    db: &SqliteNx,
+    image_path: &Path,
+    key_blob_path: &Path,
+    sealer: &dyn Sealer,
+    db_id: &[u8; 16],
+) -> Result<()> {
     let k = load_master(key_blob_path, sealer)?;
-    let blob = db.export_encrypted(&k, db_id).map_err(|_| MeshError("db_codec"))?;
+    let blob = db
+        .export_encrypted(&k, db_id)
+        .map_err(|_| MeshError("db_codec"))?;
     crate::write_atomic(image_path, &blob)?;
     crate::restrict_file(image_path);
     Ok(())
@@ -57,7 +65,12 @@ pub fn save_state_db(db: &SqliteNx, image_path: &Path, key_blob_path: &Path, sea
 /// wrong key), `io`.
 ///
 /// Security: fail closed; nothing is decrypted to disk (CWE-312, NIST SC-28).
-pub fn open_state_db(image_path: &Path, key_blob_path: &Path, sealer: &dyn Sealer, seal_key: &[u8]) -> Result<SqliteNx> {
+pub fn open_state_db(
+    image_path: &Path,
+    key_blob_path: &Path,
+    sealer: &dyn Sealer,
+    seal_key: &[u8],
+) -> Result<SqliteNx> {
     let meta = match std::fs::metadata(image_path) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(MeshError("db_missing")),
@@ -90,13 +103,20 @@ mod tests {
         fn seal(&self, key: &[u8; 32]) -> Result<Vec<u8>> {
             let k = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &self.0).unwrap());
             let mut out = key.to_vec();
-            k.seal_in_place_append_tag(Nonce::assume_unique_for_key([0; 12]), Aad::empty(), &mut out).unwrap();
+            k.seal_in_place_append_tag(
+                Nonce::assume_unique_for_key([0; 12]),
+                Aad::empty(),
+                &mut out,
+            )
+            .unwrap();
             Ok(out)
         }
         fn unseal(&self, blob: &[u8]) -> Result<[u8; 32]> {
             let k = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &self.0).unwrap());
             let mut b = blob.to_vec();
-            let p = k.open_in_place(Nonce::assume_unique_for_key([0; 12]), Aad::empty(), &mut b).map_err(|_| MeshError("tpm_unseal"))?;
+            let p = k
+                .open_in_place(Nonce::assume_unique_for_key([0; 12]), Aad::empty(), &mut b)
+                .map_err(|_| MeshError("tpm_unseal"))?;
             p.try_into().map_err(|_| MeshError("tpm_unseal"))
         }
     }
@@ -110,23 +130,62 @@ mod tests {
         let a = SoftSealer([1; 32]);
         let db = SqliteNx::open_in_memory(b"unit-test-ledger-chain-key-32-bytes!").unwrap();
         for i in 0..50 {
-            let c = ClaimInput { subject: format!("s{i}"), predicate: "p".into(), object: "plain-secret-text".into(), valid_from: 0, valid_until: None, span: None };
+            let c = ClaimInput {
+                subject: format!("s{i}"),
+                predicate: "p".into(),
+                object: "plain-secret-text".into(),
+                valid_from: 0,
+                valid_until: None,
+                span: None,
+            };
             db.record_claim("t", &c, 10 + i).unwrap();
         }
-        assert_eq!(open_state_db(&img, &kb, &a, b"unit-test-ledger-chain-key-32-bytes!").err().unwrap().0, "db_missing");
+        assert_eq!(
+            open_state_db(&img, &kb, &a, b"unit-test-ledger-chain-key-32-bytes!")
+                .err()
+                .unwrap()
+                .0,
+            "db_missing"
+        );
         save_state_db(&db, &img, &kb, &a, &[3; 16]).unwrap();
         let disk = std::fs::read(&img).unwrap();
         assert!(!disk.windows(17).any(|w| w == b"plain-secret-text"));
         let re = open_state_db(&img, &kb, &a, b"unit-test-ledger-chain-key-32-bytes!").unwrap();
-        assert_eq!(re.claims_as_of("t", "s7", None, 1, 1000).unwrap(), db.claims_as_of("t", "s7", None, 1, 1000).unwrap());
-        assert_eq!(open_state_db(&img, &kb, &SoftSealer([2; 32]), b"unit-test-ledger-chain-key-32-bytes!").err().unwrap().0, "tpm_unseal");
+        assert_eq!(
+            re.claims_as_of("t", "s7", None, 1, 1000).unwrap(),
+            db.claims_as_of("t", "s7", None, 1, 1000).unwrap()
+        );
+        assert_eq!(
+            open_state_db(
+                &img,
+                &kb,
+                &SoftSealer([2; 32]),
+                b"unit-test-ledger-chain-key-32-bytes!"
+            )
+            .err()
+            .unwrap()
+            .0,
+            "tpm_unseal"
+        );
         let mut bad = disk.clone();
         let n = bad.len();
         bad[n - 5] ^= 1;
         std::fs::write(&img, &bad).unwrap();
-        assert_eq!(open_state_db(&img, &kb, &a, b"unit-test-ledger-chain-key-32-bytes!").err().unwrap().0, "db_codec");
+        assert_eq!(
+            open_state_db(&img, &kb, &a, b"unit-test-ledger-chain-key-32-bytes!")
+                .err()
+                .unwrap()
+                .0,
+            "db_codec"
+        );
         std::fs::remove_file(&kb).unwrap();
-        assert_eq!(open_state_db(&img, &kb, &a, b"unit-test-ledger-chain-key-32-bytes!").err().unwrap().0, "db_key_missing");
+        assert_eq!(
+            open_state_db(&img, &kb, &a, b"unit-test-ledger-chain-key-32-bytes!")
+                .err()
+                .unwrap()
+                .0,
+            "db_key_missing"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -24,8 +24,8 @@
 // =============================================================================
 
 use crate::compiler::{
-    build_manifest, emit_gguf, emit_safetensors, ollama_stop_sequences, CompileOptions, EncodedTensor,
-    GgufTextMeta, QuantPolicy, TensorSink,
+    build_manifest, emit_gguf, emit_safetensors, ollama_stop_sequences, CompileOptions,
+    EncodedTensor, GgufTextMeta, QuantPolicy, TensorSink,
 };
 use crate::error::{fmt_err, Error, Result};
 use crate::gguf::GgufFile;
@@ -58,13 +58,22 @@ pub struct DirectLoadOptions {
 
 impl Default for DirectLoadOptions {
     fn default() -> Self {
-        Self { transcode: QuantPolicy::Q8_0, zero_copy: true, max_transcoded_bytes: None, verify_digest: false }
+        Self {
+            transcode: QuantPolicy::Q8_0,
+            zero_copy: true,
+            max_transcoded_bytes: None,
+            verify_digest: false,
+        }
     }
 }
 
 impl DirectLoadOptions {
     fn compile_opts(&self) -> CompileOptions {
-        CompileOptions { policy: self.transcode, group_size: 128, verify_digest: false }
+        CompileOptions {
+            policy: self.transcode,
+            group_size: 128,
+            verify_digest: false,
+        }
     }
 }
 
@@ -84,9 +93,15 @@ pub enum DirectSourceKind {
 pub fn sniff_direct_source(path: &Path) -> Option<DirectSourceKind> {
     if path.is_dir() {
         let has_config = path.join("config.json").is_file();
-        let has_weights = std::fs::read_dir(path).ok()?.flatten().take(10_000).any(|e| {
-            e.file_name().to_str().is_some_and(|n| n.ends_with(".safetensors") || n.ends_with(".safetensors.index.json"))
-        });
+        let has_weights = std::fs::read_dir(path)
+            .ok()?
+            .flatten()
+            .take(10_000)
+            .any(|e| {
+                e.file_name().to_str().is_some_and(|n| {
+                    n.ends_with(".safetensors") || n.ends_with(".safetensors.index.json")
+                })
+            });
         return (has_config && has_weights).then_some(DirectSourceKind::Safetensors);
     }
     let name = path.file_name()?.to_str()?.to_ascii_lowercase();
@@ -95,7 +110,9 @@ pub fn sniff_direct_source(path: &Path) -> Option<DirectSourceKind> {
     }
     // PRC-12b: a llamafile is recognised by name first (cheap), then by its content (a stored GGUF member).
     if crate::llamafile::has_llamafile_name(path) {
-        return crate::llamafile::find_gguf_member(path).ok().map(|_| DirectSourceKind::Llamafile);
+        return crate::llamafile::find_gguf_member(path)
+            .ok()
+            .map(|_| DirectSourceKind::Llamafile);
     }
     let mut magic = [0u8; 4];
     let mut f = File::open(path).ok()?;
@@ -113,7 +130,10 @@ pub fn open_direct(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFile> {
         }
         Some(DirectSourceKind::Safetensors) => open_safetensors_direct(path, opts),
         Some(DirectSourceKind::Llamafile) => open_llamafile_direct(path, opts),
-        None => fmt_err(format!("'{}' is not a GGUF or safetensors model", file_label(path))),
+        None => fmt_err(format!(
+            "'{}' is not a GGUF or safetensors model",
+            file_label(path)
+        )),
     }
 }
 
@@ -145,7 +165,10 @@ pub fn direct_source_files(path: &Path) -> Result<Vec<PathBuf>> {
         }
         Some(DirectSourceKind::Safetensors) => SafetensorsModel::resolve_shards(path),
         Some(DirectSourceKind::Llamafile) => Ok(vec![path.to_path_buf()]),
-        None => fmt_err(format!("'{}' is not a GGUF or safetensors model", file_label(path))),
+        None => fmt_err(format!(
+            "'{}' is not a GGUF or safetensors model",
+            file_label(path)
+        )),
     }
 }
 
@@ -171,7 +194,9 @@ pub fn open_nxdb_parts_direct(
     #[cfg(unix)]
     for &(part, off, len) in random_ranges {
         if let Some(m) = maps.get(part) {
-            let in_bounds = off.checked_add(len).is_some_and(|end| end <= m.len() as u64);
+            let in_bounds = off
+                .checked_add(len)
+                .is_some_and(|end| end <= m.len() as u64);
             if in_bounds && len > 0 {
                 let _ = m.advise_range(memmap2::Advice::Random, off as usize, len as usize);
             }
@@ -186,15 +211,32 @@ pub fn open_nxdb_parts_direct(
         quant_policy: opts.transcode.to_string(),
     };
     let mut sink = DirectSink::new(maps, opts);
-    let (architecture, layers, tokenizer, tally) =
-        emit_gguf(&gguf, None, GgufTextMeta::default(), &opts.compile_opts(), &mut sink)?;
+    let (architecture, layers, tokenizer, tally) = emit_gguf(
+        &gguf,
+        None,
+        GgufTextMeta::default(),
+        &opts.compile_opts(),
+        &mut sink,
+    )?;
     let (entries, regions) = sink.finish();
-    let manifest = build_manifest(entries, source, architecture, layers, tokenizer, &policy_label(opts), tally);
+    let manifest = build_manifest(
+        entries,
+        source,
+        architecture,
+        layers,
+        tokenizer,
+        &policy_label(opts),
+        tally,
+    );
     NexusFile::from_direct_parts(dir.to_path_buf(), manifest, regions)
 }
 
 /// Opens a GGUF model (optionally with its llama.cpp vision projector) directly.
-pub fn open_gguf_direct(path: &Path, mmproj: Option<&Path>, opts: &DirectLoadOptions) -> Result<NexusFile> {
+pub fn open_gguf_direct(
+    path: &Path,
+    mmproj: Option<&Path>,
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
     let source = NexusSourceInfo {
         format: "gguf-direct".into(),
         origin: file_label(path),
@@ -225,7 +267,11 @@ pub fn open_llamafile_direct(path: &Path, opts: &DirectLoadOptions) -> Result<Ne
 
 /// Opens an installed Ollama model (`name:tag`) directly from its blob, with the chat template, system prompt,
 /// stop words and vision projector its manifest names.
-pub fn open_ollama_direct(models_dir: &Path, model_ref: &str, opts: &DirectLoadOptions) -> Result<NexusFile> {
+pub fn open_ollama_direct(
+    models_dir: &Path,
+    model_ref: &str,
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
     let entry = crate::ollama::resolve_ollama_model(models_dir, model_ref)?;
     if opts.verify_digest {
         // SECURITY: content digest check before mapping (NIST SI-7, FIPS 180-4).
@@ -243,7 +289,13 @@ pub fn open_ollama_direct(models_dir: &Path, model_ref: &str, opts: &DirectLoadO
         digest: Some(entry.model_digest.clone()),
         quant_policy: opts.transcode.to_string(),
     };
-    load_gguf(&entry.model_blob_path, entry.projector_blob_path.as_deref(), meta, source, opts)
+    load_gguf(
+        &entry.model_blob_path,
+        entry.projector_blob_path.as_deref(),
+        meta,
+        source,
+        opts,
+    )
 }
 
 /// Opens a Hugging Face safetensors checkpoint (file, sharded index, or folder) directly.
@@ -255,7 +307,8 @@ pub fn open_safetensors_direct(path: &Path, opts: &DirectLoadOptions) -> Result<
         maps.push(map_file(p, None)?);
     }
     let mut sink = DirectSink::new(maps, opts);
-    let (architecture, layers, tokenizer, tally) = emit_safetensors(&st, &opts.compile_opts(), &mut sink)?;
+    let (architecture, layers, tokenizer, tally) =
+        emit_safetensors(&st, &opts.compile_opts(), &mut sink)?;
     let source = NexusSourceInfo {
         format: "safetensors-direct".into(),
         origin: file_label(path),
@@ -263,7 +316,15 @@ pub fn open_safetensors_direct(path: &Path, opts: &DirectLoadOptions) -> Result<
         quant_policy: opts.transcode.to_string(),
     };
     let (entries, regions) = sink.finish();
-    let manifest = build_manifest(entries, source, architecture, layers, tokenizer, &policy_label(opts), tally);
+    let manifest = build_manifest(
+        entries,
+        source,
+        architecture,
+        layers,
+        tokenizer,
+        &policy_label(opts),
+        tally,
+    );
     NexusFile::from_direct_parts(path.to_path_buf(), manifest, regions)
 }
 
@@ -296,21 +357,23 @@ fn load_parsed_gguf(
     }
     // A projector that does not fit is left out with a note, as the compiler does for Ollama models.
     let projector = match mmproj {
-        Some(p) => match GgufFile::open(p) {
-            Ok(mm) => match crate::arch::classify_gguf(&gguf)
-                .and_then(|(a, _)| crate::compiler::validate_mmproj(&mm, a.hidden_size))
-            {
-                Ok(_) => Some(mm),
+        Some(p) => {
+            match GgufFile::open(p) {
+                Ok(mm) => match crate::arch::classify_gguf(&gguf)
+                    .and_then(|(a, _)| crate::compiler::validate_mmproj(&mm, a.hidden_size))
+                {
+                    Ok(_) => Some(mm),
+                    Err(e) => {
+                        eprintln!("note: the projector (vision or audio) is not used ({e}); the model runs text-only");
+                        None
+                    }
+                },
                 Err(e) => {
-                    eprintln!("note: the projector (vision or audio) is not used ({e}); the model runs text-only");
+                    eprintln!("note: the vision projector could not be read ({e}); the model runs text-only");
                     None
                 }
-            },
-            Err(e) => {
-                eprintln!("note: the vision projector could not be read ({e}); the model runs text-only");
-                None
             }
-        },
+        }
         None => None,
     };
     // SECURITY: every shard's mapped length must equal the length it was parsed with (CWE-367).
@@ -329,7 +392,11 @@ fn load_parsed_gguf(
     // PRC-21b: a Gemma 3n GGUF picks up its audio tower from the original safetensors checkpoint beside it (public
     // GGUF builds hold the text model only). A source that is unreadable or not a Gemma 3n tower leaves the model
     // text-only with a note, like a projector that does not fit.
-    let audio_source = if gguf.architecture() == Some("gemma3n") { gemma3n_audio_source(path) } else { None };
+    let audio_source = if gguf.architecture() == Some("gemma3n") {
+        gemma3n_audio_source(path)
+    } else {
+        None
+    };
     let audio_base = maps.len();
     if let Some((src, _)) = audio_source.as_ref() {
         for p in SafetensorsModel::resolve_shards(&src.root_path)? {
@@ -337,16 +404,37 @@ fn load_parsed_gguf(
         }
     }
     let mut sink = DirectSink::new(maps, opts);
-    let (mut architecture, layers, tokenizer, tally) =
-        emit_gguf(&gguf, projector.as_ref(), meta, &opts.compile_opts(), &mut sink)?;
+    let (mut architecture, layers, tokenizer, tally) = emit_gguf(
+        &gguf,
+        projector.as_ref(),
+        meta,
+        &opts.compile_opts(),
+        &mut sink,
+    )?;
     if let Some((src, prefix)) = audio_source.as_ref() {
-        match crate::gemma3n_audio::attach(src, prefix, audio_base, architecture.hidden_size, &mut sink) {
+        match crate::gemma3n_audio::attach(
+            src,
+            prefix,
+            audio_base,
+            architecture.hidden_size,
+            &mut sink,
+        ) {
             Ok(spec) => architecture.variant.audio = Some(spec),
-            Err(e) => eprintln!("note: the Gemma 3n audio tower is not used ({e}); the model runs text-only"),
+            Err(e) => eprintln!(
+                "note: the Gemma 3n audio tower is not used ({e}); the model runs text-only"
+            ),
         }
     }
     let (entries, regions) = sink.finish();
-    let manifest = build_manifest(entries, source, architecture, layers, tokenizer, &policy_label(opts), tally);
+    let manifest = build_manifest(
+        entries,
+        source,
+        architecture,
+        layers,
+        tokenizer,
+        &policy_label(opts),
+        tally,
+    );
     NexusFile::from_direct_parts(path.to_path_buf(), manifest, regions)
 }
 
@@ -367,12 +455,23 @@ fn map_member(path: &Path, offset: u64, len: u64) -> Result<Mmap> {
     let file = File::open(path)?;
     let meta = file.metadata()?;
     if !meta.is_file() || offset.checked_add(len).is_none_or(|e| e > meta.len()) {
-        return fmt_err(format!("'{}' changed while it was being opened", file_label(path)));
+        return fmt_err(format!(
+            "'{}' changed while it was being opened",
+            file_label(path)
+        ));
     }
     // SAFETY: read-only map of a range of a regular file; every slice taken from it is bounds-checked.
-    let map = unsafe { memmap2::MmapOptions::new().offset(offset).len(len as usize).map(&file)? };
+    let map = unsafe {
+        memmap2::MmapOptions::new()
+            .offset(offset)
+            .len(len as usize)
+            .map(&file)?
+    };
     if map.len() as u64 != len {
-        return fmt_err(format!("'{}' changed while it was being opened", file_label(path)));
+        return fmt_err(format!(
+            "'{}' changed while it was being opened",
+            file_label(path)
+        ));
     }
     Ok(map)
 }
@@ -390,7 +489,10 @@ fn map_file(path: &Path, expected_len: Option<u64>) -> Result<Mmap> {
     if let Some(len) = expected_len {
         // SECURITY: a file that changed size between parse and map is refused (CWE-367).
         if map.len() as u64 != len {
-            return fmt_err(format!("'{}' changed while it was being opened", file_label(path)));
+            return fmt_err(format!(
+                "'{}' changed while it was being opened",
+                file_label(path)
+            ));
         }
     }
     Ok(map)
@@ -398,7 +500,9 @@ fn map_file(path: &Path, expected_len: Option<u64>) -> Result<Mmap> {
 
 /// A file name for messages (no directories, CWE-200).
 fn file_label(path: &Path) -> String {
-    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "model".into())
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "model".into())
 }
 
 /// PRC-21b: the Gemma 3n audio tower source next to `model` ([`crate::gemma3n_audio::sibling_source`]), opened, with
@@ -474,7 +578,10 @@ impl DirectSink {
         let mut regions: Vec<DirectRegion> = self
             .sources
             .into_iter()
-            .map(|(start, m)| DirectRegion { start, data: DirectRegionData::Mapped(m) })
+            .map(|(start, m)| DirectRegion {
+                start,
+                data: DirectRegionData::Mapped(m),
+            })
             .collect();
         regions.extend(self.owned);
         (self.entries, regions)
@@ -511,7 +618,10 @@ impl TensorSink for DirectSink {
             group_size: enc.group_size,
             scales_byte_len: enc.scales_byte_len,
         });
-        self.owned.push(DirectRegion { start, data: DirectRegionData::owned_from(&enc.bytes) });
+        self.owned.push(DirectRegion {
+            start,
+            data: DirectRegionData::owned_from(&enc.bytes),
+        });
         self.next = align_up(start + len);
         self.owned_total = total;
         Ok(())
@@ -533,7 +643,9 @@ impl TensorSink for DirectSink {
             return Ok(false);
         };
         // SECURITY: the borrowed range must lie inside the mapped source (CWE-125, CWE-190).
-        let end = offset.checked_add(len).ok_or_else(|| Error::Format(format!("tensor '{name}' range overflow")))?;
+        let end = offset
+            .checked_add(len)
+            .ok_or_else(|| Error::Format(format!("tensor '{name}' range overflow")))?;
         if end > map.len() as u64 {
             return fmt_err(format!("tensor '{name}' lies outside its source file"));
         }

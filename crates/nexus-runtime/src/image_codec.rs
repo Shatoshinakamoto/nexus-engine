@@ -383,7 +383,11 @@ pub fn decode_jpeg_rgb(jpg: &[u8]) -> Result<Rgb, &'static str> {
         }
         let mut pixels = vec![0u8; need];
         dec.decode_into(&mut pixels).map_err(|_| "jpeg-invalid")?;
-        Ok(Rgb { width: w as u32, height: h as u32, pixels })
+        Ok(Rgb {
+            width: w as u32,
+            height: h as u32,
+            pixels,
+        })
     };
     // SECURITY: a panic in third-party parsing code becomes a refusal, not a crashed worker (CWE-248).
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).unwrap_or(Err("jpeg-invalid"))
@@ -730,10 +734,16 @@ mod tests {
     fn jpeg_decodes_and_hostile_jpegs_are_refused() {
         let jpg = base64_decode(RED_16X8_JPEG, 1 << 20).unwrap();
         let img = decode_image_rgb(&jpg).unwrap();
-        assert_eq!((img.width, img.height, img.pixels.len()), (16, 8, 16 * 8 * 3));
+        assert_eq!(
+            (img.width, img.height, img.pixels.len()),
+            (16, 8, 16 * 8 * 3)
+        );
         for px in img.pixels.chunks(3) {
             let near = |a: u8, b: u8| (i16::from(a) - i16::from(b)).abs() <= 6;
-            assert!(near(px[0], 200) && near(px[1], 30) && near(px[2], 40), "pixel {px:?}");
+            assert!(
+                near(px[0], 200) && near(px[1], 30) && near(px[2], 40),
+                "pixel {px:?}"
+            );
         }
         // SECURITY: truncated, corrupted and oversized inputs are refused, never a panic (CWE-20, CWE-248, CWE-400).
         assert!(decode_image_rgb(&jpg[..40]).is_err());
@@ -742,12 +752,18 @@ mod tests {
         // SOF0 height/width live right after the 0xFFC0 marker's length and precision bytes.
         let sof = big.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
         big[sof + 5..sof + 9].copy_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF]);
-        assert!(decode_image_rgb(&big).is_err(), "65535 x 65535 must be refused before decoding");
+        assert!(
+            decode_image_rgb(&big).is_err(),
+            "65535 x 65535 must be refused before decoding"
+        );
         let mut junk = jpg.clone();
         for b in junk.iter_mut().skip(200) {
             *b ^= 0x5A;
         }
-        assert!(decode_image_rgb(&junk).is_err() || decode_image_rgb(&junk).is_ok(), "must not panic");
+        assert!(
+            decode_image_rgb(&junk).is_err() || decode_image_rgb(&junk).is_ok(),
+            "must not panic"
+        );
         assert!(decode_image_rgb(b"GIF89a").is_err());
     }
 }

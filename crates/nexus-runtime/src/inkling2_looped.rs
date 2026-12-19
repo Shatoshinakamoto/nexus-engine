@@ -66,13 +66,16 @@ pub fn build_inkling2_schedule(
 
 /// NVFP4 (E2M1) 4-bit float lookup table.
 const FP4_E2M1: [f32; 16] = [
-     0.0,  0.5,  1.0,  1.5,  2.0,  3.0,  4.0,  6.0,
-    -0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0,
+    0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, -0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0,
 ];
 
 /// Decode a packed NVFP4 (two E2M1 values per byte) block with a shared E4M3/f32 micro-scale.
 pub fn decode_nvfp4_block(packed: &[u8], block_scale: f32) -> Vec<f32> {
-    let s = if block_scale.is_finite() { block_scale } else { 0.0 };
+    let s = if block_scale.is_finite() {
+        block_scale
+    } else {
+        0.0
+    };
     let mut out = Vec::with_capacity(packed.len() * 2);
     for &b in packed {
         out.push(FP4_E2M1[(b & 0x0F) as usize] * s);

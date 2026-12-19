@@ -68,7 +68,11 @@ impl<'c> ToolSavepoint<'c> {
         let name = format!("nexus_tool_{id}");
         conn.execute_batch(&format!("SAVEPOINT {name};"))
             .map_err(|e| RuntimeError::InvalidInput(format!("tool savepoint failed: {e}")))?;
-        Ok(Self { conn, name, open: true })
+        Ok(Self {
+            conn,
+            name,
+            open: true,
+        })
     }
     /// Commits the tool's writes (`RELEASE`).
     pub fn commit(mut self) -> Result<()> {
@@ -84,7 +88,10 @@ impl<'c> ToolSavepoint<'c> {
         }
         self.open = false;
         self.conn
-            .execute_batch(&format!("ROLLBACK TO SAVEPOINT {0}; RELEASE SAVEPOINT {0};", self.name))
+            .execute_batch(&format!(
+                "ROLLBACK TO SAVEPOINT {0}; RELEASE SAVEPOINT {0};",
+                self.name
+            ))
             .is_ok()
     }
     /// True until committed or rolled back.
@@ -133,8 +140,10 @@ pub fn run_until_interrupt<'e, F: FnMut(u32, &str) -> bool>(
             let tool_rolled_back = tool.as_deref_mut().is_some_and(|t| t.rollback());
             let checkpoint = session.checkpoint();
             handle.clear();
-            let at_unix_ms =
-                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+            let at_unix_ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0);
             return Ok(RunOutcome::Interrupted(InterruptPoint {
                 generated: checkpoint.generated(),
                 checkpoint,
@@ -161,7 +170,11 @@ pub fn run_until_interrupt<'e, F: FnMut(u32, &str) -> bool>(
 /// control tokens) and size-capped by the session's injection mailbox (CWE-400).
 pub fn resume_with_correction(session: &mut GenSession<'_>, correction: &str) -> Result<()> {
     if correction.trim().is_empty() {
-        return Err(RuntimeError::InvalidInput("correction must not be empty".into()));
+        return Err(RuntimeError::InvalidInput(
+            "correction must not be empty".into(),
+        ));
     }
-    session.inject_user_turn(correction).or_else(|_| session.inject_text(correction))
+    session
+        .inject_user_turn(correction)
+        .or_else(|_| session.inject_text(correction))
 }

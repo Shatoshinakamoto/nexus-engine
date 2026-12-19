@@ -455,7 +455,12 @@ impl ContextPacker {
                 None,
                 store,
             )?;
-            if let nexus_airlock::AirlockOutcome::Intercepted { artifact_id, byte_size, .. } = outcome {
+            if let nexus_airlock::AirlockOutcome::Intercepted {
+                artifact_id,
+                byte_size,
+                ..
+            } = outcome
+            {
                 let head: Vec<&str> = turn.content.split_whitespace().take(40).collect();
                 turn.content = format!(
                     "{} ...\n[OFFLOADED {artifact_id}: {words} words, {byte_size} bytes; read slices with artifact.query]",
@@ -486,7 +491,13 @@ impl ContextPacker {
         provenance_id: &str,
         store: &NexusStore,
     ) -> Result<(String, String), PackerError> {
-        let fact_id = self.scrub_subgoal(session_id, subgoal_id, distilled_summary, provenance_id, store)?;
+        let fact_id = self.scrub_subgoal(
+            session_id,
+            subgoal_id,
+            distilled_summary,
+            provenance_id,
+            store,
+        )?;
         let memory_id = format!("mem_{fact_id}");
         let prov = provenance_id.trim();
         let now = current_unix_ms_i64();
@@ -503,7 +514,10 @@ impl ContextPacker {
             content: distilled_summary.to_string(),
             source_artifact_id: linked,
             confidence: 1.0,
-            embedding: Some(compute_deterministic_embedding(distilled_summary, self.config.embedding_dims)),
+            embedding: Some(compute_deterministic_embedding(
+                distilled_summary,
+                self.config.embedding_dims,
+            )),
             created_at: now,
         })?;
         Ok((fact_id, memory_id))
@@ -534,12 +548,18 @@ impl ContextPacker {
         provenance_id: &str,
         store: &NexusStore,
     ) -> Result<(String, String, String), PackerError> {
-        let words: Vec<&str> = summary.split_whitespace().take(Self::SUBGOAL_SUMMARY_WORDS).collect();
+        let words: Vec<&str> = summary
+            .split_whitespace()
+            .take(Self::SUBGOAL_SUMMARY_WORDS)
+            .collect();
         if words.is_empty() {
-            return Err(PackerError::InvalidToolArguments("summary must not be empty".to_string()));
+            return Err(PackerError::InvalidToolArguments(
+                "summary must not be empty".to_string(),
+            ));
         }
         let compact = words.join(" ");
-        let (fact_id, memory_id) = self.scrub_subgoal_to_memory(session_id, subgoal_id, &compact, provenance_id, store)?;
+        let (fact_id, memory_id) =
+            self.scrub_subgoal_to_memory(session_id, subgoal_id, &compact, provenance_id, store)?;
         Ok((fact_id, memory_id, compact))
     }
 
@@ -568,7 +588,12 @@ impl ContextPacker {
         signature: &str,
         store: &NexusStore,
     ) -> Result<Vec<String>, PackerError> {
-        let recalled = store.recall_memories(None, signature, None, self.config.episodic_recall_budget_tokens.max(64))?;
+        let recalled = store.recall_memories(
+            None,
+            signature,
+            None,
+            self.config.episodic_recall_budget_tokens.max(64),
+        )?;
         let mut picked: Vec<&nexus_store::ScoredMemory> = recalled
             .iter()
             .filter(|m| {
@@ -578,19 +603,31 @@ impl ContextPacker {
                     && m.bm25_score > 0.0
             })
             .collect();
-        picked.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+        picked.sort_by(|a, b| {
+            b.score
+                .partial_cmp(&a.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         picked.truncate(Self::MAX_TRANSFERRED_SKILLS);
         if picked.is_empty() {
             return Ok(Vec::new());
         }
         let lines: Vec<String> = picked
             .iter()
-            .map(|m| format!("- [from session {} memory {}] {}", m.memory.session_id, m.memory.id, m.memory.content))
+            .map(|m| {
+                format!(
+                    "- [from session {} memory {}] {}",
+                    m.memory.session_id, m.memory.id, m.memory.content
+                )
+            })
             .collect();
         self.push_turn(WorkingMemoryTurn {
             id: format!("skill-transfer:{session_id}"),
             role: "memory".to_string(),
-            content: format!("[SKILL_TRANSFER] earlier verified solutions for: {signature}\n{}", lines.join("\n")),
+            content: format!(
+                "[SKILL_TRANSFER] earlier verified solutions for: {signature}\n{}",
+                lines.join("\n")
+            ),
             subgoal_id: None,
         });
         Ok(picked.iter().map(|m| m.memory.id.clone()).collect())

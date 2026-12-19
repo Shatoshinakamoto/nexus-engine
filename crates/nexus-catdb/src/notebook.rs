@@ -844,8 +844,18 @@ mod tests {
         assert_eq!(PASSAGE_CHARS, 1000);
         // Heading match outranks body-only mention.
         let cands = vec![
-            (1, "docs".into(), "body.md".into(), "General notes about widgets and widgets and deployment.".into()),
-            (2, "docs".into(), "head.md".into(), "# Deployment Guide\nRun the binary.".into()),
+            (
+                1,
+                "docs".into(),
+                "body.md".into(),
+                "General notes about widgets and widgets and deployment.".into(),
+            ),
+            (
+                2,
+                "docs".into(),
+                "head.md".into(),
+                "# Deployment Guide\nRun the binary.".into(),
+            ),
         ];
         let top = bm25_top(&cands, "deployment", 2);
         assert_eq!(top[0], 1);

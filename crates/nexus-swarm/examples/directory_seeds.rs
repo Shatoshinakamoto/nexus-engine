@@ -16,9 +16,25 @@ fn main() {
     let dir = std::path::PathBuf::from(std::env::args().nth(1).expect("output folder"));
     std::fs::create_dir_all(&dir).expect("create folder");
     let id = NodeIdentity::ephemeral().unwrap();
-    let sw = CapabilitySwitches { enabled: true, seed: true, ..Default::default() };
-    let models = [ModelEntry { swarm: [7; 32], caps: vec![Capability::ShareSlices] }];
-    let ad = advert::build(&id, 1, 1_700_000_000, 120, &["192.0.2.1:4000".parse().unwrap()], &models, &sw).unwrap();
+    let sw = CapabilitySwitches {
+        enabled: true,
+        seed: true,
+        ..Default::default()
+    };
+    let models = [ModelEntry {
+        swarm: [7; 32],
+        caps: vec![Capability::ShareSlices],
+    }];
+    let ad = advert::build(
+        &id,
+        1,
+        1_700_000_000,
+        120,
+        &["192.0.2.1:4000".parse().unwrap()],
+        &models,
+        &sw,
+    )
+    .unwrap();
     let mut lookup = vec![0u8, 1];
     lookup.extend_from_slice(&(ad.len() as u16).to_be_bytes());
     lookup.extend_from_slice(&ad);
@@ -30,7 +46,16 @@ fn main() {
         ("lookup_truncated", lookup[..lookup.len() / 2].to_vec()),
         ("req_manifest", Request::Manifest { swarm: s }.encode()),
         ("req_have", Request::Have { swarm: s }.encode()),
-        ("req_chunk", Request::Chunk { swarm: s, slice: 3, offset: 4096, len: 65536 }.encode()),
+        (
+            "req_chunk",
+            Request::Chunk {
+                swarm: s,
+                slice: 3,
+                offset: 4096,
+                len: 65536,
+            }
+            .encode(),
+        ),
         ("lan_packet", discovery::lan_packet(&ad).unwrap()),
         ("answer_busy", vec![4]),
     ];

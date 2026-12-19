@@ -95,31 +95,45 @@ impl AnalyticsBuilder {
             .and_then(|c| c.with("autoinstall_known_extensions", "false"))
             .map_err(be)?;
         let conn = Connection::open_in_memory_with_flags(cfg).map_err(be)?;
-        conn.register_table_function::<ArrowVTab>("arrow").map_err(be)?;
+        conn.register_table_function::<ArrowVTab>("arrow")
+            .map_err(be)?;
         let roots = roots.iter().filter_map(|r| r.canonicalize().ok()).collect();
-        Ok(Self { conn, tables: BTreeSet::new(), limits, roots })
+        Ok(Self {
+            conn,
+            tables: BTreeSet::new(),
+            limits,
+            roots,
+        })
     }
 
     /// Resolves `p` and requires a regular file below an allowed root and within the size cap.
     fn vet_file(&self, p: &Path) -> Result<PathBuf> {
         // SECURITY: canonicalize resolves symlinks and `..` before the prefix test (CWE-22, CWE-59).
-        let c = p.canonicalize().map_err(|_| FedError::Invalid("file not found".into()))?;
+        let c = p
+            .canonicalize()
+            .map_err(|_| FedError::Invalid("file not found".into()))?;
         if !self.roots.iter().any(|r| c.starts_with(r)) {
             return Err(FedError::Denied("file is outside the allowed roots".into()));
         }
-        let md = std::fs::metadata(&c).map_err(|_| FedError::Invalid("file not readable".into()))?;
+        let md =
+            std::fs::metadata(&c).map_err(|_| FedError::Invalid("file not readable".into()))?;
         if !md.is_file() {
             return Err(FedError::Invalid("not a regular file".into()));
         }
         if md.len() > self.limits.max_input_bytes {
-            return Err(FedError::Limit(format!("input is larger than {} bytes", self.limits.max_input_bytes)));
+            return Err(FedError::Limit(format!(
+                "input is larger than {} bytes",
+                self.limits.max_input_bytes
+            )));
         }
         Ok(c)
     }
 
     fn claim(&mut self, name: &str) -> Result<()> {
         if !valid_ident(name) {
-            return Err(FedError::Invalid("table names are lowercase letters, digits and _ (max 48)".into()));
+            return Err(FedError::Invalid(
+                "table names are lowercase letters, digits and _ (max 48)".into(),
+            ));
         }
         if !self.tables.insert(name.to_string()) {
             return Err(FedError::Invalid("table name already used".into()));
@@ -129,8 +143,13 @@ impl AnalyticsBuilder {
 
     fn load_with(&mut self, name: &str, reader_fn: &str, extra: &str, file: &Path) -> Result<()> {
         self.claim(name)?;
-        let sql = format!("CREATE TABLE {} AS SELECT * FROM {reader_fn}(?{extra})", quote_ident(name));
-        let path = file.to_str().ok_or_else(|| FedError::Invalid("path is not UTF-8".into()))?;
+        let sql = format!(
+            "CREATE TABLE {} AS SELECT * FROM {reader_fn}(?{extra})",
+            quote_ident(name)
+        );
+        let path = file
+            .to_str()
+            .ok_or_else(|| FedError::Invalid("path is not UTF-8".into()))?;
         // SECURITY: the file name is a bound parameter, never spliced into SQL (CWE-89).
         self.conn.execute(&sql, [path]).map_err(be)?;
         Ok(())
@@ -156,7 +175,8 @@ impl AnalyticsBuilder {
 
     /// Adds a file the caller itself just wrote into a private temporary directory (not subject to the roots).
     pub(crate) fn add_private_file(&mut self, name: &str, kind: &str, path: &Path) -> Result<()> {
-        let md = std::fs::metadata(path).map_err(|_| FedError::Invalid("file not readable".into()))?;
+        let md =
+            std::fs::metadata(path).map_err(|_| FedError::Invalid("file not readable".into()))?;
         if md.len() > self.limits.max_input_bytes {
             return Err(FedError::Limit("input too large".into()));
         }
@@ -171,10 +191,14 @@ impl AnalyticsBuilder {
     /// # Errors
     /// `Invalid` when `batches` is empty or has differing schemas.
     pub fn add_batches(&mut self, name: &str, batches: Vec<RecordBatch>) -> Result<()> {
-        let first = batches.first().ok_or_else(|| FedError::Invalid("no record batches".into()))?;
+        let first = batches
+            .first()
+            .ok_or_else(|| FedError::Invalid("no record batches".into()))?;
         let schema = first.schema();
         if batches.iter().any(|b| b.schema() != schema) {
-            return Err(FedError::Invalid("record batches have different schemas".into()));
+            return Err(FedError::Invalid(
+                "record batches have different schemas".into(),
+            ));
         }
         self.claim(name)?;
         let t = quote_ident(name);
@@ -221,15 +245,24 @@ impl AnalyticsBuilder {
     /// `git` is run without a shell, with a fixed argument list, with global/system config disabled and a commit
     /// cap; author e-mail addresses are not read (data minimisation, GDPR Art. 5). The repo must be under a root.
     pub fn add_git_log(&mut self, name: &str, repo: &Path, max_commits: usize) -> Result<()> {
-        let dir = repo.canonicalize().map_err(|_| FedError::Invalid("repository not found".into()))?;
+        let dir = repo
+            .canonicalize()
+            .map_err(|_| FedError::Invalid("repository not found".into()))?;
         if !self.roots.iter().any(|r| dir.starts_with(r)) {
-            return Err(FedError::Denied("repository is outside the allowed roots".into()));
+            return Err(FedError::Denied(
+                "repository is outside the allowed roots".into(),
+            ));
         }
         let n = max_commits.clamp(1, 100_000);
         let out = std::process::Command::new("git")
             .arg("-C")
             .arg(&dir)
-            .args(["log", &format!("--max-count={n}"), "--no-color", "--format=%H%x1f%an%x1f%aI%x1f%s%x1e"])
+            .args([
+                "log",
+                &format!("--max-count={n}"),
+                "--no-color",
+                "--format=%H%x1f%an%x1f%aI%x1f%s%x1e",
+            ])
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_TERMINAL_PROMPT", "0")
@@ -250,10 +283,17 @@ impl AnalyticsBuilder {
             }
         }
         let schema = Arc::new(Schema::new(
-            ["hash", "author", "date", "subject"].iter().map(|n| Field::new(*n, DataType::Utf8, false)).collect::<Vec<_>>(),
+            ["hash", "author", "date", "subject"]
+                .iter()
+                .map(|n| Field::new(*n, DataType::Utf8, false))
+                .collect::<Vec<_>>(),
         ));
-        let cols: Vec<ArrayRef> = [h, a, d, s].into_iter().map(|v| Arc::new(StringArray::from(v)) as ArrayRef).collect();
-        let batch = RecordBatch::try_new(schema, cols).map_err(|e| FedError::Backend(e.to_string()))?;
+        let cols: Vec<ArrayRef> = [h, a, d, s]
+            .into_iter()
+            .map(|v| Arc::new(StringArray::from(v)) as ArrayRef)
+            .collect();
+        let batch =
+            RecordBatch::try_new(schema, cols).map_err(|e| FedError::Backend(e.to_string()))?;
         self.add_batches(name, vec![batch])
     }
 
@@ -262,8 +302,14 @@ impl AnalyticsBuilder {
     /// # Security
     /// `enable_external_access=false` and `lock_configuration=true` are one-way for the connection (CWE-73).
     pub fn seal(self) -> Result<Analytics> {
-        self.conn.execute_batch("SET enable_external_access=false; SET lock_configuration=true;").map_err(be)?;
-        Ok(Analytics { conn: self.conn, tables: self.tables, limits: self.limits })
+        self.conn
+            .execute_batch("SET enable_external_access=false; SET lock_configuration=true;")
+            .map_err(be)?;
+        Ok(Analytics {
+            conn: self.conn,
+            tables: self.tables,
+            limits: self.limits,
+        })
     }
 }
 
@@ -280,10 +326,14 @@ impl Analytics {
     /// # Security
     /// Read-only access mode, external access off, path under an allowed root (CWE-22, CWE-73).
     pub fn open_readonly(path: &Path, limits: Limits, roots: &[PathBuf]) -> Result<Self> {
-        let c = path.canonicalize().map_err(|_| FedError::Invalid("database file not found".into()))?;
+        let c = path
+            .canonicalize()
+            .map_err(|_| FedError::Invalid("database file not found".into()))?;
         let rs: Vec<PathBuf> = roots.iter().filter_map(|r| r.canonicalize().ok()).collect();
         if !rs.iter().any(|r| c.starts_with(r)) {
-            return Err(FedError::Denied("database file is outside the allowed roots".into()));
+            return Err(FedError::Denied(
+                "database file is outside the allowed roots".into(),
+            ));
         }
         let cfg = Config::default()
             .access_mode(AccessMode::ReadOnly)
@@ -296,10 +346,19 @@ impl Analytics {
         let mut stmt = conn
             .prepare("SELECT table_name FROM information_schema.tables WHERE table_schema='main' AND table_type='BASE TABLE'")
             .map_err(be)?;
-        let names: Vec<String> = stmt.query_map([], |r| r.get(0)).map_err(be)?.filter_map(|x| x.ok()).collect();
+        let names: Vec<String> = stmt
+            .query_map([], |r| r.get(0))
+            .map_err(be)?
+            .filter_map(|x| x.ok())
+            .collect();
         drop(stmt);
-        conn.execute_batch("SET lock_configuration=true;").map_err(be)?;
-        Ok(Self { conn, tables: names.into_iter().map(|n| n.to_ascii_lowercase()).collect(), limits })
+        conn.execute_batch("SET lock_configuration=true;")
+            .map_err(be)?;
+        Ok(Self {
+            conn,
+            tables: names.into_iter().map(|n| n.to_ascii_lowercase()).collect(),
+            limits,
+        })
     }
 
     /// Tables this engine exposes.
@@ -320,8 +379,15 @@ impl Analytics {
         let inner = sql.trim().trim_end_matches(';').to_string();
         // Column order: DESCRIBE plans the query without running it.
         let cols: Vec<String> = {
-            let mut st = self.conn.prepare(&format!("DESCRIBE {inner}")).map_err(be)?;
-            let v: Vec<String> = st.query_map([], |r| r.get(0)).map_err(be)?.filter_map(|x| x.ok()).collect();
+            let mut st = self
+                .conn
+                .prepare(&format!("DESCRIBE {inner}"))
+                .map_err(be)?;
+            let v: Vec<String> = st
+                .query_map([], |r| r.get(0))
+                .map_err(be)?
+                .filter_map(|x| x.ok())
+                .collect();
             v
         };
         let handle = self.conn.interrupt_handle();
@@ -335,7 +401,10 @@ impl Analytics {
             false
         });
         let al = crate::fresh_alias();
-        let wrapped = format!("SELECT to_json({al}) FROM ({inner}) {al} LIMIT {}", self.limits.max_rows + 1);
+        let wrapped = format!(
+            "SELECT to_json({al}) FROM ({inner}) {al} LIMIT {}",
+            self.limits.max_rows + 1
+        );
         let res = (|| -> std::result::Result<Vec<String>, duckdb::Error> {
             let mut st = self.conn.prepare(&wrapped)?;
             let it = st.query_map([], |r| r.get::<_, String>(0))?;
@@ -352,8 +421,15 @@ impl Analytics {
         let rows = raw
             .into_iter()
             .take(self.limits.max_rows)
-            .map(|s| serde_json::from_str::<Value>(&s).map_err(|_| FedError::Backend("unreadable row".into())))
+            .map(|s| {
+                serde_json::from_str::<Value>(&s)
+                    .map_err(|_| FedError::Backend("unreadable row".into()))
+            })
             .collect::<Result<Vec<_>>>()?;
-        Ok(QueryResult { columns: cols, rows, truncated })
+        Ok(QueryResult {
+            columns: cols,
+            rows,
+            truncated,
+        })
     }
 }

@@ -21,8 +21,15 @@ use crate::{invalid, Result};
 pub const MAX_SHARED: usize = 16 << 30;
 
 fn check_name(name: &str) -> Result<String> {
-    if name.is_empty() || name.len() > 48 || !name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') {
-        return Err(invalid("shared region name must be 1..=48 chars of [a-z0-9-]"));
+    if name.is_empty()
+        || name.len() > 48
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return Err(invalid(
+            "shared region name must be 1..=48 chars of [a-z0-9-]",
+        ));
     }
     Ok(format!("nexus-{name}"))
 }
@@ -77,7 +84,13 @@ impl SharedRegion {
         let cname = std::ffi::CString::new(format!("/{full}")).map_err(|_| invalid("name"))?;
         // SECURITY: O_EXCL refuses to reuse (and so to trust) an object someone else created (CWE-362).
         // SAFETY: valid C string.
-        let fd = unsafe { libc::shm_open(cname.as_ptr(), libc::O_CREAT | libc::O_EXCL | libc::O_RDWR | libc::O_CLOEXEC, 0o600) };
+        let fd = unsafe {
+            libc::shm_open(
+                cname.as_ptr(),
+                libc::O_CREAT | libc::O_EXCL | libc::O_RDWR | libc::O_CLOEXEC,
+                0o600,
+            )
+        };
         if fd < 0 {
             return Err(crate::os("shm_open(create)"));
         }
@@ -95,7 +108,16 @@ impl SharedRegion {
         }
         // Copy the bytes in once through a temporary writable mapping.
         // SAFETY: shared mapping of the object we sized above.
-        let w = unsafe { libc::mmap(std::ptr::null_mut(), data.len(), libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, fd, 0) };
+        let w = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                data.len(),
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_SHARED,
+                fd,
+                0,
+            )
+        };
         if w == libc::MAP_FAILED {
             return Err(cleanup(crate::os("mmap(write)")));
         }
@@ -110,7 +132,16 @@ impl SharedRegion {
             return Err(cleanup(crate::os("fchmod")));
         }
         // SAFETY: read-only shared mapping.
-        let p = unsafe { libc::mmap(std::ptr::null_mut(), data.len(), libc::PROT_READ, libc::MAP_SHARED, fd, 0) };
+        let p = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                data.len(),
+                libc::PROT_READ,
+                libc::MAP_SHARED,
+                fd,
+                0,
+            )
+        };
         // SAFETY: the mapping keeps the object alive; the fd is no longer needed.
         unsafe { libc::close(fd) };
         if p == libc::MAP_FAILED {
@@ -118,7 +149,12 @@ impl SharedRegion {
             unsafe { libc::shm_unlink(cname.as_ptr()) };
             return Err(crate::os("mmap(read)"));
         }
-        Ok(Self { ptr: p.cast(), len: data.len(), name: full, owner: true })
+        Ok(Self {
+            ptr: p.cast(),
+            len: data.len(),
+            name: full,
+            owner: true,
+        })
     }
 
     /// Maps an existing region read-only.
@@ -133,26 +169,49 @@ impl SharedRegion {
         // SAFETY: zeroed stat out-parameter.
         let mut st: libc::stat = unsafe { std::mem::zeroed() };
         // SAFETY: fd is ours.
-        if unsafe { libc::fstat(fd, &mut st) } != 0 || st.st_size <= 0 || st.st_size as u64 > MAX_SHARED as u64 {
+        if unsafe { libc::fstat(fd, &mut st) } != 0
+            || st.st_size <= 0
+            || st.st_size as u64 > MAX_SHARED as u64
+        {
             // SAFETY: fd is ours.
             unsafe { libc::close(fd) };
             return Err(invalid("shared region missing or oversized"));
         }
         let len = st.st_size as usize;
         // SAFETY: read-only shared mapping of an O_RDONLY descriptor (PROT_WRITE is impossible on it).
-        let p = unsafe { libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ, libc::MAP_SHARED, fd, 0) };
+        let p = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                len,
+                libc::PROT_READ,
+                libc::MAP_SHARED,
+                fd,
+                0,
+            )
+        };
         // SAFETY: fd is ours.
         unsafe { libc::close(fd) };
         if p == libc::MAP_FAILED {
             return Err(crate::os("mmap(attach)"));
         }
-        Ok(Self { ptr: p.cast(), len, name: full, owner: false })
+        Ok(Self {
+            ptr: p.cast(),
+            len,
+            name: full,
+            owner: false,
+        })
     }
 
     /// Tries to make this view writable; must fail (attach views come from read-only descriptors).
     pub fn try_make_writable(&self) -> bool {
         // SAFETY: mprotect on our own mapping; on success we immediately restore read-only.
-        let ok = unsafe { libc::mprotect(self.ptr as *mut _, self.len, libc::PROT_READ | libc::PROT_WRITE) } == 0;
+        let ok = unsafe {
+            libc::mprotect(
+                self.ptr as *mut _,
+                self.len,
+                libc::PROT_READ | libc::PROT_WRITE,
+            )
+        } == 0;
         if ok {
             // SAFETY: as above.
             unsafe { libc::mprotect(self.ptr as *mut _, self.len, libc::PROT_READ) };
@@ -192,7 +251,16 @@ impl SharedRegion {
         let w = Self::wide(&format!("Local\\{full}"));
         let size = data.len() as u64;
         // SAFETY: pagefile-backed mapping; default security descriptor (creator + SYSTEM + admins).
-        let h = unsafe { CreateFileMappingW(INVALID_HANDLE_VALUE, std::ptr::null(), PAGE_READWRITE, (size >> 32) as u32, size as u32, w.as_ptr()) };
+        let h = unsafe {
+            CreateFileMappingW(
+                INVALID_HANDLE_VALUE,
+                std::ptr::null(),
+                PAGE_READWRITE,
+                (size >> 32) as u32,
+                size as u32,
+                w.as_ptr(),
+            )
+        };
         if h.is_null() {
             return Err(crate::os("CreateFileMappingW"));
         }
@@ -219,7 +287,13 @@ impl SharedRegion {
             unsafe { CloseHandle(h) };
             return Err(crate::os("MapViewOfFile(read)"));
         }
-        Ok(Self { ptr: r.Value.cast(), len: data.len(), name: full, owner: true, handle: h })
+        Ok(Self {
+            ptr: r.Value.cast(),
+            len: data.len(),
+            name: full,
+            owner: true,
+            handle: h,
+        })
     }
 
     pub fn attach(name: &str) -> Result<Self> {
@@ -240,8 +314,20 @@ impl SharedRegion {
         }
         // SAFETY: zeroed POD out-parameter; query our own view's size.
         let mut mbi: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
-        unsafe { VirtualQuery(r.Value, &mut mbi, std::mem::size_of::<MEMORY_BASIC_INFORMATION>()) };
-        Ok(Self { ptr: r.Value.cast(), len: mbi.RegionSize.min(MAX_SHARED), name: full, owner: false, handle: h })
+        unsafe {
+            VirtualQuery(
+                r.Value,
+                &mut mbi,
+                std::mem::size_of::<MEMORY_BASIC_INFORMATION>(),
+            )
+        };
+        Ok(Self {
+            ptr: r.Value.cast(),
+            len: mbi.RegionSize.min(MAX_SHARED),
+            name: full,
+            owner: false,
+            handle: h,
+        })
     }
 
     pub fn try_make_writable(&self) -> bool {
@@ -259,7 +345,9 @@ impl Drop for SharedRegion {
         use windows_sys::Win32::System::Memory::{UnmapViewOfFile, MEMORY_MAPPED_VIEW_ADDRESS};
         // SAFETY: unmapping our view and closing our handle once.
         unsafe {
-            UnmapViewOfFile(MEMORY_MAPPED_VIEW_ADDRESS { Value: self.ptr as *mut _ });
+            UnmapViewOfFile(MEMORY_MAPPED_VIEW_ADDRESS {
+                Value: self.ptr as *mut _,
+            });
             CloseHandle(self.handle);
         }
     }
@@ -280,6 +368,9 @@ mod tests {
         assert!(SharedRegion::attach("Bad_Name").is_err());
         drop(a);
         drop(p);
-        assert!(SharedRegion::attach(&name).is_err(), "publisher unlinked the name");
+        assert!(
+            SharedRegion::attach(&name).is_err(),
+            "publisher unlinked the name"
+        );
     }
 }

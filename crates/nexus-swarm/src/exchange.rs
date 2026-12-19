@@ -58,7 +58,12 @@ pub enum Request {
     /// Which slices the server holds.
     Have { swarm: [u8; 32] },
     /// `len` bytes at `offset` inside slice `slice`.
-    Chunk { swarm: [u8; 32], slice: u32, offset: u64, len: u32 },
+    Chunk {
+        swarm: [u8; 32],
+        slice: u32,
+        offset: u64,
+        len: u32,
+    },
 }
 
 /// Answer status codes.
@@ -105,7 +110,12 @@ impl Request {
                 out.push(2);
                 out.extend_from_slice(swarm);
             }
-            Request::Chunk { swarm, slice, offset, len } => {
+            Request::Chunk {
+                swarm,
+                slice,
+                offset,
+                len,
+            } => {
                 out.push(3);
                 out.extend_from_slice(swarm);
                 out.extend_from_slice(&slice.to_be_bytes());
@@ -187,7 +197,12 @@ pub enum ExchangeError {
 /// Bytes `[offset, offset + len)` of a slice, as file pieces `(shard, file offset, length)`.
 ///
 /// Returns `None` when the request does not fit the slice (checked arithmetic, CWE-190).
-pub fn slice_pieces(m: &Manifest, slice: usize, offset: u64, len: u64) -> Option<Vec<(u32, u64, u64)>> {
+pub fn slice_pieces(
+    m: &Manifest,
+    slice: usize,
+    offset: u64,
+    len: u64,
+) -> Option<Vec<(u32, u64, u64)>> {
     let s = m.slices.get(slice)?;
     let end = offset.checked_add(len)?;
     if len == 0 || end > s.bytes {
@@ -222,7 +237,9 @@ fn read_pieces(files: &[PathBuf], pieces: &[(u32, u64, u64)]) -> std::io::Result
 fn write_pieces(files: &[PathBuf], pieces: &[(u32, u64, u64)], data: &[u8]) -> std::io::Result<()> {
     let mut at = 0usize;
     for &(shard, off, len) in pieces {
-        let mut f = std::fs::OpenOptions::new().write(true).open(&files[shard as usize])?;
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .open(&files[shard as usize])?;
         f.seek(SeekFrom::Start(off))?;
         f.write_all(&data[at..at + len as usize])?;
         at += len as usize;
@@ -251,7 +268,8 @@ struct Bucket {
 impl Bucket {
     fn take(&mut self, n: u64) -> bool {
         let now = Instant::now();
-        self.tokens = (self.tokens + now.duration_since(self.at).as_secs_f64() * self.rate).min(self.burst);
+        self.tokens =
+            (self.tokens + now.duration_since(self.at).as_secs_f64() * self.rate).min(self.burst);
         self.at = now;
         if self.tokens >= n as f64 {
             self.tokens -= n as f64;
@@ -273,14 +291,23 @@ pub struct SliceServer {
 
 impl SliceServer {
     /// A server with the user's switches, trusted peers and upload cap (kbit/s, at least 1).
-    pub fn new(switches: CapabilitySwitches, trusted: HashSet<[u8; 32]>, max_upload_kbps: u32) -> Self {
+    pub fn new(
+        switches: CapabilitySwitches,
+        trusted: HashSet<[u8; 32]>,
+        max_upload_kbps: u32,
+    ) -> Self {
         let rate = max_upload_kbps.max(1) as f64 * 1000.0 / 8.0;
         let burst = rate.max(CHUNK_BYTES as f64);
         Self {
             models: RwLock::new(HashMap::new()),
             switches: RwLock::new(switches),
             trusted: RwLock::new(trusted),
-            bucket: Mutex::new(Bucket { rate, burst, tokens: burst, at: Instant::now() }),
+            bucket: Mutex::new(Bucket {
+                rate,
+                burst,
+                tokens: burst,
+                at: Instant::now(),
+            }),
         }
     }
 
@@ -297,18 +324,32 @@ impl SliceServer {
     /// # Security
     /// The manifest must have been built from these files by this node (or verified against them); only sizes are
     /// checked here, so call it with your own manifest.
-    pub fn add_complete(&self, manifest: Manifest, files: Vec<PathBuf>) -> Result<[u8; 32], ExchangeError> {
+    pub fn add_complete(
+        &self,
+        manifest: Manifest,
+        files: Vec<PathBuf>,
+    ) -> Result<[u8; 32], ExchangeError> {
         let mut have = HaveMap::new(manifest.slices.len());
         (0..manifest.slices.len()).for_each(|i| have.set(i));
         self.add(manifest, files, have)
     }
 
     /// Share the verified slices of a partial model (for example a download in progress).
-    pub fn add_partial(&self, manifest: Manifest, files: Vec<PathBuf>, have: HaveMap) -> Result<[u8; 32], ExchangeError> {
+    pub fn add_partial(
+        &self,
+        manifest: Manifest,
+        files: Vec<PathBuf>,
+        have: HaveMap,
+    ) -> Result<[u8; 32], ExchangeError> {
         self.add(manifest, files, have)
     }
 
-    fn add(&self, manifest: Manifest, files: Vec<PathBuf>, have: HaveMap) -> Result<[u8; 32], ExchangeError> {
+    fn add(
+        &self,
+        manifest: Manifest,
+        files: Vec<PathBuf>,
+        have: HaveMap,
+    ) -> Result<[u8; 32], ExchangeError> {
         if files.len() != manifest.shards.len() || have.len() != manifest.slices.len() {
             return Err(ExchangeError::FileMismatch);
         }
@@ -320,14 +361,25 @@ impl SliceServer {
         }
         let id = manifest.swarm_id();
         let encoded = manifest.encode();
-        let model = SharedModel { manifest, encoded, files, have };
-        self.models.write().unwrap_or_else(|p| p.into_inner()).insert(id, Arc::new(model));
+        let model = SharedModel {
+            manifest,
+            encoded,
+            files,
+            have,
+        };
+        self.models
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(id, Arc::new(model));
         Ok(id)
     }
 
     /// Stop sharing a swarm.
     pub fn remove(&self, swarm: &[u8; 32]) {
-        self.models.write().unwrap_or_else(|p| p.into_inner()).remove(swarm);
+        self.models
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(swarm);
     }
 
     /// Whether `peer` may use `cap` now (the user's switches, trusted list and the kill switch). Shared with the topic
@@ -347,7 +399,10 @@ impl SliceServer {
 
     /// Take `n` bytes from the upload cap; shared with the topic server so one cap covers all uploads (CWE-770).
     pub(crate) fn take_upload(&self, n: u64) -> bool {
-        self.bucket.lock().unwrap_or_else(|p| p.into_inner()).take(n)
+        self.bucket
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take(n)
     }
 
     /// Answer one request from `peer` (its node key from the session handshake).
@@ -359,14 +414,26 @@ impl SliceServer {
         {
             let sw = self.switches.read().unwrap_or_else(|p| p.into_inner());
             let trusted = self.trusted.read().unwrap_or_else(|p| p.into_inner());
-            if sw.authorize(&Capability::ShareSlices, peer, &trusted).is_err() || crate::settings::kill::is_engaged() {
+            if sw
+                .authorize(&Capability::ShareSlices, peer, &trusted)
+                .is_err()
+                || crate::settings::kill::is_engaged()
+            {
                 return answer_err(Status::Denied);
             }
         }
         let swarm = match &req {
-            Request::Manifest { swarm } | Request::Have { swarm } | Request::Chunk { swarm, .. } => *swarm,
+            Request::Manifest { swarm }
+            | Request::Have { swarm }
+            | Request::Chunk { swarm, .. } => *swarm,
         };
-        let Some(model) = self.models.read().unwrap_or_else(|p| p.into_inner()).get(&swarm).cloned() else {
+        let Some(model) = self
+            .models
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&swarm)
+            .cloned()
+        else {
             return answer_err(Status::UnknownSwarm);
         };
         match req {
@@ -377,7 +444,9 @@ impl SliceServer {
                 answer_ok(&model.encoded)
             }
             Request::Have { .. } => answer_ok(&model.have.to_bytes()),
-            Request::Chunk { slice, offset, len, .. } => {
+            Request::Chunk {
+                slice, offset, len, ..
+            } => {
                 // SECURITY: every number is checked against the manifest before a file is opened (CWE-20, CWE-125).
                 if len == 0 || len > CHUNK_BYTES {
                     return answer_err(Status::BadRequest);
@@ -390,7 +459,12 @@ impl SliceServer {
                     return answer_err(Status::BadRequest);
                 };
                 // SECURITY: upload cap (CWE-770).
-                if !self.bucket.lock().unwrap_or_else(|p| p.into_inner()).take(len as u64) {
+                if !self
+                    .bucket
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .take(len as u64)
+                {
                     return answer_err(Status::Busy);
                 }
                 let files = model.files.clone();
@@ -421,7 +495,10 @@ impl SliceServer {
 /// Content addressing: the manifest's digest is bound into the swarm id, so a peer cannot substitute another
 /// manifest (CWE-345, SWM-D4).
 pub async fn fetch_manifest(session: &Session, swarm: [u8; 32]) -> Result<Manifest, ExchangeError> {
-    let raw = session.request(&Request::Manifest { swarm }.encode()).await.map_err(|_| ExchangeError::Closed)?;
+    let raw = session
+        .request(&Request::Manifest { swarm }.encode())
+        .await
+        .map_err(|_| ExchangeError::Closed)?;
     let payload = decode_answer(&raw).map_err(ExchangeError::Peer)?;
     let m = manifest::decode(payload).map_err(|_| ExchangeError::ManifestRefused)?;
     if m.swarm_id() != swarm {
@@ -443,7 +520,11 @@ pub struct DownloadOptions {
 
 impl Default for DownloadOptions {
     fn default() -> Self {
-        Self { chunk_bytes: 1 << 20, per_peer: 4, max_total_bytes: 50 << 30 }
+        Self {
+            chunk_bytes: 1 << 20,
+            per_peer: 4,
+            max_total_bytes: 50 << 30,
+        }
     }
 }
 
@@ -479,7 +560,10 @@ pub struct Download {
 
 /// A safe single file name: `[A-Za-z0-9._-]`, 1..=128 characters, not starting with `.`.
 fn valid_name(n: &str) -> bool {
-    (1..=128).contains(&n.len()) && !n.starts_with('.') && n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-')
+    (1..=128).contains(&n.len())
+        && !n.starts_with('.')
+        && n.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-')
 }
 
 fn atomic_write(path: &Path, data: &[u8]) -> std::io::Result<()> {
@@ -497,7 +581,12 @@ impl Download {
     /// # Security
     /// Names are single safe components (CWE-22); existing files are never overwritten; the partial folder is
     /// private (0700 on Unix); the disk cap is checked before space is reserved (CWE-400).
-    pub fn open(dest: &Path, manifest: Manifest, names: Vec<String>, options: DownloadOptions) -> Result<Self, ExchangeError> {
+    pub fn open(
+        dest: &Path,
+        manifest: Manifest,
+        names: Vec<String>,
+        options: DownloadOptions,
+    ) -> Result<Self, ExchangeError> {
         if names.len() != manifest.shards.len() || !names.iter().all(|n| valid_name(n)) {
             return Err(ExchangeError::BadName);
         }
@@ -513,7 +602,10 @@ impl Download {
             ..options
         };
         let final_paths: Vec<PathBuf> = names.iter().map(|n| dest.join(n)).collect();
-        if final_paths.iter().any(|p| std::fs::symlink_metadata(p).is_ok()) {
+        if final_paths
+            .iter()
+            .any(|p| std::fs::symlink_metadata(p).is_ok())
+        {
             return Err(ExchangeError::TargetExists);
         }
         let swarm = manifest.swarm_id();
@@ -523,13 +615,23 @@ impl Download {
         {
             use std::os::unix::fs::PermissionsExt;
             // SECURITY: unfinished model bytes are private to the user (CWE-732).
-            let _ = std::fs::set_permissions(dest.join(PARTIAL_DIR), std::fs::Permissions::from_mode(0o700));
-            std::fs::set_permissions(&partial, std::fs::Permissions::from_mode(0o700)).map_err(|_| ExchangeError::Io)?;
+            let _ = std::fs::set_permissions(
+                dest.join(PARTIAL_DIR),
+                std::fs::Permissions::from_mode(0o700),
+            );
+            std::fs::set_permissions(&partial, std::fs::Permissions::from_mode(0o700))
+                .map_err(|_| ExchangeError::Io)?;
         }
         let mut part_paths = Vec::new();
         for (i, s) in manifest.shards.iter().enumerate() {
             let p = partial.join(format!("shard-{i}.part"));
-            let f = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&p).map_err(|_| ExchangeError::Io)?;
+            let f = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .open(&p)
+                .map_err(|_| ExchangeError::Io)?;
             let len = f.metadata().map_err(|_| ExchangeError::Io)?.len();
             if len != s.bytes {
                 f.set_len(s.bytes).map_err(|_| ExchangeError::Io)?;
@@ -539,8 +641,20 @@ impl Download {
         let have_path = partial.join("have.bin");
         let n = manifest.slices.len();
         // A damaged or foreign progress file just means starting over (fail safe).
-        let have = std::fs::read(&have_path).ok().and_then(|b| HaveMap::from_bytes(n, &b)).unwrap_or_else(|| HaveMap::new(n));
-        Ok(Self { manifest: Arc::new(manifest), swarm, final_paths, part_paths, have_path, partial, have, options })
+        let have = std::fs::read(&have_path)
+            .ok()
+            .and_then(|b| HaveMap::from_bytes(n, &b))
+            .unwrap_or_else(|| HaveMap::new(n));
+        Ok(Self {
+            manifest: Arc::new(manifest),
+            swarm,
+            final_paths,
+            part_paths,
+            have_path,
+            partial,
+            have,
+            options,
+        })
     }
 
     /// The swarm id.
@@ -565,12 +679,22 @@ impl Download {
     /// not match the manifest (the partial files are then left for inspection, nothing is moved).
     pub async fn run(&mut self, peers: Vec<Session>) -> Result<Report, ExchangeError> {
         let n = self.manifest.slices.len();
-        let mut report = Report { total: n, ..Default::default() };
+        let mut report = Report {
+            total: n,
+            ..Default::default()
+        };
         // Ask each peer what it holds; drop peers that answer badly.
         let mut peer_maps: Vec<(Session, HaveMap)> = Vec::new();
         for s in peers {
-            let Ok(raw) = s.request(&Request::Have { swarm: self.swarm }.encode()).await else { continue };
-            let Ok(payload) = decode_answer(&raw) else { continue };
+            let Ok(raw) = s
+                .request(&Request::Have { swarm: self.swarm }.encode())
+                .await
+            else {
+                continue;
+            };
+            let Ok(payload) = decode_answer(&raw) else {
+                continue;
+            };
             if let Some(h) = HaveMap::from_bytes(n, payload) {
                 peer_maps.push((s, h));
             }
@@ -605,7 +729,11 @@ impl Download {
         while tasks.join_next().await.is_some() {}
         let st = state.lock().unwrap_or_else(|p| p.into_inner());
         self.have = st.have.clone();
-        report.fetched = st.fetched.iter().map(|(k, v)| (hex::encode(k), *v)).collect();
+        report.fetched = st
+            .fetched
+            .iter()
+            .map(|(k, v)| (hex::encode(k), *v))
+            .collect();
         report.banned = st.banned.iter().map(hex::encode).collect();
         report.banned.sort();
         report.held = self.have.count();
@@ -633,7 +761,13 @@ impl Download {
         }
         for (p, f) in self.part_paths.iter().zip(&self.final_paths) {
             // SECURITY: hard_link fails if the target exists, so nothing is overwritten (CWE-367).
-            std::fs::hard_link(p, f).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { ExchangeError::TargetExists } else { ExchangeError::Io })?;
+            std::fs::hard_link(p, f).map_err(|e| {
+                if e.kind() == std::io::ErrorKind::AlreadyExists {
+                    ExchangeError::TargetExists
+                } else {
+                    ExchangeError::Io
+                }
+            })?;
             let _ = std::fs::remove_file(p);
         }
         let _ = std::fs::remove_file(&self.have_path);
@@ -736,10 +870,18 @@ impl Worker {
         let mut offset = 0u64;
         while offset < slice.bytes {
             let len = (slice.bytes - offset).min(self.chunk as u64) as u32;
-            let req = Request::Chunk { swarm: self.swarm, slice: i as u32, offset, len }.encode();
+            let req = Request::Chunk {
+                swarm: self.swarm,
+                slice: i as u32,
+                offset,
+                len,
+            }
+            .encode();
             let mut tries = 0;
             let data = loop {
-                let Ok(raw) = self.session.request(&req).await else { return SliceOutcome::Gone };
+                let Ok(raw) = self.session.request(&req).await else {
+                    return SliceOutcome::Gone;
+                };
                 match decode_answer(&raw) {
                     Ok(p) => break p.to_vec(),
                     Err(Status::Busy) if tries < BUSY_RETRIES => {
@@ -754,7 +896,9 @@ impl Worker {
                 return SliceOutcome::Lied;
             }
             h.update(&data);
-            let Some(pieces) = slice_pieces(&self.manifest, i, offset, len as u64) else { return SliceOutcome::Io };
+            let Some(pieces) = slice_pieces(&self.manifest, i, offset, len as u64) else {
+                return SliceOutcome::Io;
+            };
             let parts = self.parts.clone();
             match tokio::task::spawn_blocking(move || write_pieces(&parts, &pieces, &data)).await {
                 Ok(Ok(())) => {}
@@ -779,7 +923,16 @@ mod tests {
     #[test]
     fn requests_round_trip_and_bad_ones_are_refused() {
         let s = [5u8; 32];
-        for r in [Request::Manifest { swarm: s }, Request::Have { swarm: s }, Request::Chunk { swarm: s, slice: 7, offset: 1 << 40, len: 99 }] {
+        for r in [
+            Request::Manifest { swarm: s },
+            Request::Have { swarm: s },
+            Request::Chunk {
+                swarm: s,
+                slice: 7,
+                offset: 1 << 40,
+                len: 99,
+            },
+        ] {
             assert_eq!(Request::decode(&r.encode()), Some(r));
         }
         let mut b = Request::Have { swarm: s }.encode();
@@ -802,20 +955,46 @@ mod tests {
     #[test]
     fn pieces_map_slice_offsets_to_files() {
         let f: Vec<Vec<u8>> = vec![vec![1; 1000], vec![2; 300]];
-        let shards = f.iter().map(|x| Shard { bytes: x.len() as u64, sha256: Sha256::digest(x).into() }).collect();
+        let shards = f
+            .iter()
+            .map(|x| Shard {
+                bytes: x.len() as u64,
+                sha256: Sha256::digest(x).into(),
+            })
+            .collect();
         let m = manifest::build(
             SourceFormat::Gguf,
             [0; 32],
             shards,
-            vec![("blk.0.core".into(), vec![Range { shard: 0, offset: 900, len: 100 }, Range { shard: 1, offset: 0, len: 50 }])],
+            vec![(
+                "blk.0.core".into(),
+                vec![
+                    Range {
+                        shard: 0,
+                        offset: 900,
+                        len: 100,
+                    },
+                    Range {
+                        shard: 1,
+                        offset: 0,
+                        len: 50,
+                    },
+                ],
+            )],
             |s, o, b| {
                 b.copy_from_slice(&f[s as usize][o as usize..o as usize + b.len()]);
                 Ok(())
             },
         )
         .unwrap();
-        assert_eq!(slice_pieces(&m, 0, 90, 20), Some(vec![(0, 990, 10), (1, 0, 10)]));
-        assert_eq!(slice_pieces(&m, 0, 0, 150), Some(vec![(0, 900, 100), (1, 0, 50)]));
+        assert_eq!(
+            slice_pieces(&m, 0, 90, 20),
+            Some(vec![(0, 990, 10), (1, 0, 10)])
+        );
+        assert_eq!(
+            slice_pieces(&m, 0, 0, 150),
+            Some(vec![(0, 900, 100), (1, 0, 50)])
+        );
         assert_eq!(slice_pieces(&m, 0, 100, 50), Some(vec![(1, 0, 50)]));
         assert_eq!(slice_pieces(&m, 0, 100, 51), None);
         assert_eq!(slice_pieces(&m, 0, 0, 0), None);

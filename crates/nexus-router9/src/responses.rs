@@ -78,16 +78,21 @@ pub fn responses_to_internal(raw: &Value) -> Result<(Value, Vec<String>), String
                         match it.get("role").and_then(Value::as_str).unwrap_or("user") {
                             // Leading developer/system text goes into the one system message (chat templates of
                             // small local models expect a single system turn at the start).
-                            "developer" | "system" if msgs.is_empty() => push_system(&mut system, &text),
-                            "developer" | "system" => {
-                                msgs.push(json!({"role":"user","content":format!("[instructions]\n{text}")}))
+                            "developer" | "system" if msgs.is_empty() => {
+                                push_system(&mut system, &text)
                             }
+                            "developer" | "system" => msgs.push(
+                                json!({"role":"user","content":format!("[instructions]\n{text}")}),
+                            ),
                             "assistant" => msgs.push(json!({"role":"assistant","content":text})),
                             _ => msgs.push(json!({"role":"user","content":text})),
                         }
                     }
                     "function_call" | "custom_tool_call" => {
-                        let call_id = it.get("call_id").and_then(Value::as_str).unwrap_or("call_0");
+                        let call_id = it
+                            .get("call_id")
+                            .and_then(Value::as_str)
+                            .unwrap_or("call_0");
                         let name = it.get("name").and_then(Value::as_str).unwrap_or("tool");
                         let args = match (it.get("arguments"), it.get("input")) {
                             (Some(Value::String(a)), _) => capped(a),
@@ -97,19 +102,27 @@ pub fn responses_to_internal(raw: &Value) -> Result<(Value, Vec<String>), String
                         let call = json!({"id":call_id,"type":"function","function":{"name":name,"arguments":args}});
                         // Consecutive calls belong to one assistant turn.
                         match msgs.last_mut() {
-                            Some(m) if m["role"] == "assistant" && m.get("tool_calls").is_some() => {
+                            Some(m)
+                                if m["role"] == "assistant" && m.get("tool_calls").is_some() =>
+                            {
                                 if let Some(a) = m["tool_calls"].as_array_mut() {
                                     a.push(call);
                                 }
                             }
-                            Some(m) if m["role"] == "assistant" && m.get("tool_calls").is_none() => {
+                            Some(m)
+                                if m["role"] == "assistant" && m.get("tool_calls").is_none() =>
+                            {
                                 m["tool_calls"] = json!([call]);
                             }
-                            _ => msgs.push(json!({"role":"assistant","content":"","tool_calls":[call]})),
+                            _ => msgs
+                                .push(json!({"role":"assistant","content":"","tool_calls":[call]})),
                         }
                     }
                     "function_call_output" | "custom_tool_call_output" => {
-                        let call_id = it.get("call_id").and_then(Value::as_str).unwrap_or("call_0");
+                        let call_id = it
+                            .get("call_id")
+                            .and_then(Value::as_str)
+                            .unwrap_or("call_0");
                         let out = content_text(it.get("output").unwrap_or(&Value::Null));
                         msgs.push(json!({"role":"tool","tool_call_id":call_id,"content":out}));
                     }
@@ -143,7 +156,10 @@ pub fn responses_to_internal(raw: &Value) -> Result<(Value, Vec<String>), String
         }
     }
     let mut body = Map::new();
-    body.insert("model".into(), raw.get("model").cloned().unwrap_or(Value::Null));
+    body.insert(
+        "model".into(),
+        raw.get("model").cloned().unwrap_or(Value::Null),
+    );
     body.insert("messages".into(), Value::Array(msgs));
     body.insert(
         "stream".into(),
@@ -252,7 +268,11 @@ impl ResponsesEncoder {
     fn close_calls(&mut self) -> String {
         let mut s = String::new();
         for (_, id, idx, call_id, name, args) in std::mem::take(&mut self.calls) {
-            let args = if args.trim().is_empty() { "{}".to_string() } else { args };
+            let args = if args.trim().is_empty() {
+                "{}".to_string()
+            } else {
+                args
+            };
             let item = json!({"id":id,"type":"function_call","status":"completed","call_id":call_id,"name":name,"arguments":args});
             s.push_str(&self.ev(
                 "response.function_call_arguments.done",
@@ -269,7 +289,11 @@ impl ResponsesEncoder {
 
     /// A keep-alive the client ignores (SSE comment). SECURITY: single line, capped (CWE-93).
     pub fn heartbeat(&self, status: &str) -> String {
-        let s: String = status.chars().filter(|c| !c.is_control()).take(200).collect();
+        let s: String = status
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(200)
+            .collect();
         format!(": nexus-router9 {s}\n\n")
     }
 
@@ -311,7 +335,11 @@ impl ResponsesEncoder {
                 let item_id = rand_id("fc_");
                 let idx = self.next_index;
                 self.next_index += 1;
-                let call_id = if id.is_empty() { rand_id("call_") } else { id.clone() };
+                let call_id = if id.is_empty() {
+                    rand_id("call_")
+                } else {
+                    id.clone()
+                };
                 s.push_str(&self.ev("response.output_item.added", json!({"output_index":idx,
                     "item":{"id":item_id,"type":"function_call","status":"in_progress","call_id":call_id,"name":name,"arguments":""}})));
                 self.calls
@@ -338,7 +366,11 @@ impl ResponsesEncoder {
                 s.push_str(&self.close_text());
                 s.push_str(&self.close_calls());
                 let (i, o) = (prompt_tokens.unwrap_or(0), completion_tokens.unwrap_or(0));
-                let mut r = self.response(if finish == "length" { "incomplete" } else { "completed" });
+                let mut r = self.response(if finish == "length" {
+                    "incomplete"
+                } else {
+                    "completed"
+                });
                 if finish == "length" {
                     r["incomplete_details"] = json!({"reason":"max_output_tokens"});
                 }
@@ -414,7 +446,10 @@ mod tests {
         assert_eq!(m[0], json!({"role":"system","content":"be careful"}));
         assert_eq!(m[1]["role"], "user");
         assert_eq!(m[2]["tool_calls"][0]["function"]["name"], "exec_command");
-        assert_eq!(m[3], json!({"role":"tool","tool_call_id":"call_1","content":"a.txt"}));
+        assert_eq!(
+            m[3],
+            json!({"role":"tool","tool_call_id":"call_1","content":"a.txt"})
+        );
         assert_eq!(b["tools"].as_array().unwrap().len(), 1);
         assert_eq!(dropped, vec!["namespace:goals", "web_search:-"]);
         assert_eq!(b["stream"], true);
@@ -439,7 +474,10 @@ mod tests {
             prompt_tokens: Some(5),
             completion_tokens: Some(3),
         });
-        let kinds: Vec<&str> = s.lines().filter_map(|l| l.strip_prefix("event: ")).collect();
+        let kinds: Vec<&str> = s
+            .lines()
+            .filter_map(|l| l.strip_prefix("event: "))
+            .collect();
         assert_eq!(
             kinds,
             vec![
@@ -482,7 +520,9 @@ mod tests {
         );
         assert!(responses_to_internal(&json!({"model":"m","input":many})).is_err());
         assert!(responses_to_internal(&json!({"model":"m"})).is_err());
-        let (b, _) = responses_to_internal(&json!({"model":"m","input":[{"type":"evil","cmd":"rm -rf /"}]})).unwrap();
+        let (b, _) =
+            responses_to_internal(&json!({"model":"m","input":[{"type":"evil","cmd":"rm -rf /"}]}))
+                .unwrap();
         assert!(
             b["messages"].as_array().unwrap().is_empty(),
             "unknown item types are dropped"

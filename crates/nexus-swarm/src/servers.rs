@@ -61,7 +61,9 @@ fn valid_entries(stun: &[String], rendezvous: &[String]) -> bool {
     stun.len() <= MAX_LIST_ENTRIES
         && rendezvous.len() <= MAX_LIST_ENTRIES
         && stun.iter().all(|s| crate::settings::valid_host_port(s))
-        && rendezvous.iter().all(|r| crate::settings::parse_rendezvous(r).is_some())
+        && rendezvous
+            .iter()
+            .all(|r| crate::settings::parse_rendezvous(r).is_some())
 }
 
 /// Sign a server list with `key` (the NEXUS list key, kept offline).
@@ -69,7 +71,14 @@ fn valid_entries(stun: &[String], rendezvous: &[String]) -> bool {
 /// # Errors
 /// [`ListError::BadEntry`] for malformed or too many entries, [`ListError::Window`] for a validity window that is
 /// empty or longer than [`MAX_LIST_VALIDITY_SECS`].
-pub fn sign_list(key: &NodeIdentity, seq: u64, issued: u64, expires: u64, stun: &[String], rendezvous: &[String]) -> Result<Vec<u8>, ListError> {
+pub fn sign_list(
+    key: &NodeIdentity,
+    seq: u64,
+    issued: u64,
+    expires: u64,
+    stun: &[String],
+    rendezvous: &[String],
+) -> Result<Vec<u8>, ListError> {
     if !valid_entries(stun, rendezvous) {
         return Err(ListError::BadEntry);
     }
@@ -105,17 +114,32 @@ pub fn verify_list(wire: &[u8], pinned: &[[u8; 32]], now: u64) -> Result<ServerL
     }
     let num = |k: &str| m[k].as_u64().ok_or(ListError::BadBody);
     let strings = |k: &str| -> Result<Vec<String>, ListError> {
-        m[k].as_array().ok_or(ListError::BadBody)?.iter().map(|v| v.as_str().map(str::to_string).ok_or(ListError::BadBody)).collect()
+        m[k].as_array()
+            .ok_or(ListError::BadBody)?
+            .iter()
+            .map(|v| v.as_str().map(str::to_string).ok_or(ListError::BadBody))
+            .collect()
     };
     let (seq, issued, expires) = (num("seq")?, num("issued")?, num("expires")?);
     let (stun, rendezvous) = (strings("stun")?, strings("rendezvous")?);
     if !valid_entries(&stun, &rendezvous) {
         return Err(ListError::BadEntry);
     }
-    if expires <= issued || expires - issued > MAX_LIST_VALIDITY_SECS || now + 60 < issued || now >= expires {
+    if expires <= issued
+        || expires - issued > MAX_LIST_VALIDITY_SECS
+        || now + 60 < issued
+        || now >= expires
+    {
         return Err(ListError::Window);
     }
-    Ok(ServerList { signer: o.node, seq, issued, expires, stun, rendezvous })
+    Ok(ServerList {
+        signer: o.node,
+        seq,
+        issued,
+        expires,
+        stun,
+        rendezvous,
+    })
 }
 
 /// The list as JSON, for printing.
@@ -138,7 +162,10 @@ mod tests {
     use super::*;
 
     fn entries() -> (Vec<String>, Vec<String>) {
-        (vec!["stun.example.org:3478".into()], vec![format!("{}@rv.example.org:3479", "ab".repeat(32))])
+        (
+            vec!["stun.example.org:3478".into()],
+            vec![format!("{}@rv.example.org:3479", "ab".repeat(32))],
+        )
     }
 
     #[test]
@@ -148,28 +175,68 @@ mod tests {
         let (s, r) = entries();
         let w = sign_list(&k, 3, 1000, 2000, &s, &r).unwrap();
         let l = verify_list(&w, &[k.public_key()], 1500).unwrap();
-        assert_eq!((l.seq, l.stun.clone(), l.rendezvous.clone()), (3, s.clone(), r.clone()));
-        assert_eq!(verify_list(&w, &[other.public_key()], 1500).unwrap_err(), ListError::UntrustedSigner);
-        assert_eq!(verify_list(&w, &[k.public_key()], 2000).unwrap_err(), ListError::Window);
-        assert_eq!(verify_list(&w, &[k.public_key()], 900).unwrap_err(), ListError::Window);
+        assert_eq!(
+            (l.seq, l.stun.clone(), l.rendezvous.clone()),
+            (3, s.clone(), r.clone())
+        );
+        assert_eq!(
+            verify_list(&w, &[other.public_key()], 1500).unwrap_err(),
+            ListError::UntrustedSigner
+        );
+        assert_eq!(
+            verify_list(&w, &[k.public_key()], 2000).unwrap_err(),
+            ListError::Window
+        );
+        assert_eq!(
+            verify_list(&w, &[k.public_key()], 900).unwrap_err(),
+            ListError::Window
+        );
         // Tampering breaks the signature.
-        let t = String::from_utf8(w.clone()).unwrap().replace("stun.example.org", "evil.example.org");
-        assert!(matches!(verify_list(t.as_bytes(), &[k.public_key()], 1500), Err(ListError::Envelope(_))));
+        let t = String::from_utf8(w.clone())
+            .unwrap()
+            .replace("stun.example.org", "evil.example.org");
+        assert!(matches!(
+            verify_list(t.as_bytes(), &[k.public_key()], 1500),
+            Err(ListError::Envelope(_))
+        ));
         // An advert envelope is not a list.
-        assert!(matches!(verify_list(&crate::envelope::seal(&k, MessageType::Advert, &json!({})).unwrap(), &[k.public_key()], 1500), Err(ListError::Envelope(_))));
+        assert!(matches!(
+            verify_list(
+                &crate::envelope::seal(&k, MessageType::Advert, &json!({})).unwrap(),
+                &[k.public_key()],
+                1500
+            ),
+            Err(ListError::Envelope(_))
+        ));
     }
 
     #[test]
     fn bad_lists_are_not_signed_or_accepted() {
         let k = NodeIdentity::ephemeral().unwrap();
         let (s, r) = entries();
-        assert_eq!(sign_list(&k, 1, 10, 10, &s, &r).unwrap_err(), ListError::Window);
-        assert_eq!(sign_list(&k, 1, 0, MAX_LIST_VALIDITY_SECS + 1, &s, &r).unwrap_err(), ListError::Window);
-        assert_eq!(sign_list(&k, 1, 0, 10, &["no-port".into()], &r).unwrap_err(), ListError::BadEntry);
-        assert_eq!(sign_list(&k, 1, 0, 10, &s, &["rv.example.org:1".into()]).unwrap_err(), ListError::BadEntry);
+        assert_eq!(
+            sign_list(&k, 1, 10, 10, &s, &r).unwrap_err(),
+            ListError::Window
+        );
+        assert_eq!(
+            sign_list(&k, 1, 0, MAX_LIST_VALIDITY_SECS + 1, &s, &r).unwrap_err(),
+            ListError::Window
+        );
+        assert_eq!(
+            sign_list(&k, 1, 0, 10, &["no-port".into()], &r).unwrap_err(),
+            ListError::BadEntry
+        );
+        assert_eq!(
+            sign_list(&k, 1, 0, 10, &s, &["rv.example.org:1".into()]).unwrap_err(),
+            ListError::BadEntry
+        );
         // A correctly signed body with an extra key is refused.
-        let body = json!({"seq": 1, "issued": 0, "expires": 10, "stun": s, "rendezvous": r, "extra": 1});
+        let body =
+            json!({"seq": 1, "issued": 0, "expires": 10, "stun": s, "rendezvous": r, "extra": 1});
         let w = crate::envelope::seal(&k, MessageType::ServerList, &body).unwrap();
-        assert_eq!(verify_list(&w, &[k.public_key()], 5).unwrap_err(), ListError::BadBody);
+        assert_eq!(
+            verify_list(&w, &[k.public_key()], 5).unwrap_err(),
+            ListError::BadBody
+        );
     }
 }

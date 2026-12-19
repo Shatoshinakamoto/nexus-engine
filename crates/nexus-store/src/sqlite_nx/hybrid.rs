@@ -19,7 +19,10 @@
 // =============================================================================
 
 use super::{validate_tenant, validate_text, SqliteNx, MAX_BODY_BYTES, TIME_MAX};
-use crate::{compute_deterministic_embedding, cosine_similarity, decode_embedding_blob, encode_embedding_blob, StoreError};
+use crate::{
+    compute_deterministic_embedding, cosine_similarity, decode_embedding_blob,
+    encode_embedding_blob, StoreError,
+};
 use rusqlite::{params, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -64,7 +67,15 @@ pub struct HybridQuery {
 impl Default for HybridQuery {
     /// Same defaults as the JSON form: depth 2, k 10, everything else empty / latest.
     fn default() -> Self {
-        Self { text: String::new(), vector: None, seeds: Vec::new(), depth: default_depth(), k: default_k(), valid_at: None, known_at: None }
+        Self {
+            text: String::new(),
+            vector: None,
+            seeds: Vec::new(),
+            depth: default_depth(),
+            k: default_k(),
+            valid_at: None,
+            known_at: None,
+        }
     }
 }
 
@@ -178,7 +189,9 @@ impl SqliteNx {
             |r| r.get(0),
         )?;
         if newer > 0 {
-            return Err(StoreError::Validation("now must be after the current version".into()));
+            return Err(StoreError::Validation(
+                "now must be after the current version".into(),
+            ));
         }
         tx.execute(
             "UPDATE nx_docs SET superseded_at = ?1 WHERE tenant = ?2 AND doc_id = ?3 AND superseded_at = ?4",
@@ -194,12 +207,20 @@ impl SqliteNx {
     }
 
     /// Adds a document edge (`links`, `cites`, `contradicts`).
-    pub fn link_docs(&self, tenant: &str, src: &str, dst: &str, relation: &str) -> Result<(), StoreError> {
+    pub fn link_docs(
+        &self,
+        tenant: &str,
+        src: &str,
+        dst: &str,
+        relation: &str,
+    ) -> Result<(), StoreError> {
         validate_tenant(tenant)?;
         validate_text("src", src, 256)?;
         validate_text("dst", dst, 256)?;
         if !DOC_RELATIONS.contains(&relation) || src == dst {
-            return Err(StoreError::Validation("relation must be links|cites|contradicts, src != dst".into()));
+            return Err(StoreError::Validation(
+                "relation must be links|cites|contradicts, src != dst".into(),
+            ));
         }
         self.lock().execute(
             "INSERT OR IGNORE INTO nx_doc_edges (tenant, src, dst, relation) VALUES (?1,?2,?3,?4)",
@@ -228,7 +249,12 @@ impl SqliteNx {
         probe: &mut dyn FnMut(&str),
     ) -> Result<HybridResult, StoreError> {
         validate_tenant(tenant)?;
-        if q.text.len() > 4096 || q.k == 0 || q.k > MAX_K || q.depth > MAX_DEPTH || q.seeds.len() > MAX_SEEDS {
+        if q.text.len() > 4096
+            || q.k == 0
+            || q.k > MAX_K
+            || q.depth > MAX_DEPTH
+            || q.seeds.len() > MAX_SEEDS
+        {
             return Err(StoreError::Validation(format!(
                 "text <= 4096 bytes, 1 <= k <= {MAX_K}, depth <= {MAX_DEPTH}, seeds <= {MAX_SEEDS}"
             )));
@@ -252,18 +278,27 @@ impl SqliteNx {
                  ORDER BY bm25(nx_docs_fts), d.doc_id LIMIT ?5",
             )?;
             lexical = st
-                .query_map(params![m, tenant, valid_at, known_at, ENGINE_CANDIDATES as i64], |r| r.get(0))?
+                .query_map(
+                    params![m, tenant, valid_at, known_at, ENGINE_CANDIDATES as i64],
+                    |r| r.get(0),
+                )?
                 .collect::<Result<_, _>>()?;
         } else {
             // Pin the snapshot even without lexical terms.
-            tx.query_row("SELECT COUNT(*) FROM nx_docs WHERE tenant = ?1", params![tenant], |r| r.get::<_, i64>(0))?;
+            tx.query_row(
+                "SELECT COUNT(*) FROM nx_docs WHERE tenant = ?1",
+                params![tenant],
+                |r| r.get::<_, i64>(0),
+            )?;
         }
         probe("lexical");
 
         // --- Engine 2: cosine over visible documents.
         let qvec = match &q.vector {
             Some(v) => Some(v.clone()),
-            None if !q.text.is_empty() => Some(compute_deterministic_embedding(&q.text, DEFAULT_DIMS)),
+            None if !q.text.is_empty() => {
+                Some(compute_deterministic_embedding(&q.text, DEFAULT_DIMS))
+            }
             None => None,
         };
         let mut vector: Vec<String> = Vec::new();
@@ -273,9 +308,10 @@ impl SqliteNx {
                  AND recorded_at <= ?3 AND ?3 < superseded_at LIMIT ?4",
             )?;
             let rows = st
-                .query_map(params![tenant, valid_at, known_at, MAX_VECTOR_SCAN as i64], |r| {
-                    Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
-                })?
+                .query_map(
+                    params![tenant, valid_at, known_at, MAX_VECTOR_SCAN as i64],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)),
+                )?
                 .collect::<Result<Vec<_>, _>>()?;
             let mut scored: Vec<(f64, String)> = Vec::new();
             for (id, blob) in rows {
@@ -285,7 +321,11 @@ impl SqliteNx {
                 }
             }
             scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-            vector = scored.into_iter().take(ENGINE_CANDIDATES).map(|x| x.1).collect();
+            vector = scored
+                .into_iter()
+                .take(ENGINE_CANDIDATES)
+                .map(|x| x.1)
+                .collect();
         }
         probe("vector");
 
@@ -310,7 +350,14 @@ impl SqliteNx {
             )?;
             graph = st
                 .query_map(
-                    params![seeds_json, tenant, q.depth as i64, valid_at, known_at, ENGINE_CANDIDATES as i64],
+                    params![
+                        seeds_json,
+                        tenant,
+                        q.depth as i64,
+                        valid_at,
+                        known_at,
+                        ENGINE_CANDIDATES as i64
+                    ],
                     |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize)),
                 )?
                 .collect::<Result<_, _>>()?;
@@ -344,7 +391,9 @@ impl SqliteNx {
             "SELECT src, dst FROM nx_doc_edges WHERE tenant = ?1 AND relation = 'contradicts' ORDER BY src, dst",
         )?;
         let contradictions = st
-            .query_map(params![tenant], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+            .query_map(params![tenant], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })?
             .collect::<Result<Vec<_>, _>>()?
             .into_iter()
             .filter(|(a, b)| hit_ids.contains(a.as_str()) || hit_ids.contains(b.as_str()))
@@ -352,8 +401,24 @@ impl SqliteNx {
         drop(st);
         tx.commit()?;
         // Telemetry (off unless enabled): how many of the three engines contributed (coverage).
-        let engines = [!lexical.is_empty(), !vector.is_empty(), !graph.is_empty()].iter().filter(|x| **x).count();
-        crate::telemetry::publish("db.hybrid", "query", crate::telemetry::TelemetryKind::Coverage, engines as f64, Some(3.0), true);
-        Ok(HybridResult { hits, contradictions, lexical, vector, graph })
+        let engines = [!lexical.is_empty(), !vector.is_empty(), !graph.is_empty()]
+            .iter()
+            .filter(|x| **x)
+            .count();
+        crate::telemetry::publish(
+            "db.hybrid",
+            "query",
+            crate::telemetry::TelemetryKind::Coverage,
+            engines as f64,
+            Some(3.0),
+            true,
+        );
+        Ok(HybridResult {
+            hits,
+            contradictions,
+            lexical,
+            vector,
+            graph,
+        })
     }
 }

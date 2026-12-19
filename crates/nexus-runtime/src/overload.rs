@@ -46,19 +46,34 @@ pub fn split_asks(request: &str) -> Vec<String> {
         let t = l.trim_start();
         t.starts_with("- ") || t.starts_with("* ") || {
             let digits: String = t.chars().take_while(|c| c.is_ascii_digit()).collect();
-            !digits.is_empty() && (t[digits.len()..].starts_with(". ") || t[digits.len()..].starts_with(") "))
+            !digits.is_empty()
+                && (t[digits.len()..].starts_with(". ") || t[digits.len()..].starts_with(") "))
         }
     };
     let lines: Vec<&str> = request.lines().filter(|l| !l.trim().is_empty()).collect();
     if lines.iter().filter(|l| is_item(l)).count() >= 2 {
         for l in lines.iter().filter(|l| is_item(l)) {
-            let t = l.trim_start().trim_start_matches(|c: char| c.is_ascii_digit() || c == '.' || c == ')' || c == '-' || c == '*').trim();
+            let t = l
+                .trim_start()
+                .trim_start_matches(|c: char| {
+                    c.is_ascii_digit() || c == '.' || c == ')' || c == '-' || c == '*'
+                })
+                .trim();
             asks.push(t.to_string());
         }
     } else {
-        let mut s = request.replace("; ", "\n").replace(". Also ", "\n").replace(", then ", "\n").replace(". Then ", "\n").replace(" and also ", "\n");
+        let mut s = request
+            .replace("; ", "\n")
+            .replace(". Also ", "\n")
+            .replace(", then ", "\n")
+            .replace(". Then ", "\n")
+            .replace(" and also ", "\n");
         s = s.replace(". ", ".\n");
-        for part in s.lines().map(str::trim).filter(|p| p.split_whitespace().count() >= 2) {
+        for part in s
+            .lines()
+            .map(str::trim)
+            .filter(|p| p.split_whitespace().count() >= 2)
+        {
             asks.push(part.trim_end_matches('.').to_string());
         }
     }
@@ -76,7 +91,10 @@ pub struct SizeProbe;
 
 impl PlanProbe for SizeProbe {
     fn distribution(&mut self, asks: &[String]) -> Vec<f64> {
-        let w: Vec<f64> = asks.iter().map(|a| a.split_whitespace().count().max(1) as f64).collect();
+        let w: Vec<f64> = asks
+            .iter()
+            .map(|a| a.split_whitespace().count().max(1) as f64)
+            .collect();
         let s: f64 = w.iter().sum();
         w.into_iter().map(|x| x / s).collect()
     }
@@ -91,7 +109,11 @@ pub fn entropy_bits(p: &[f64]) -> Result<f64> {
     if (s - 1.0).abs() > 1e-6 {
         return Err(bad("probe distribution does not sum to 1"));
     }
-    Ok(-p.iter().filter(|x| **x > 0.0).map(|x| x * x.log2()).sum::<f64>())
+    Ok(-p
+        .iter()
+        .filter(|x| **x > 0.0)
+        .map(|x| x * x.log2())
+        .sum::<f64>())
 }
 
 /// Result of the load check.
@@ -108,38 +130,94 @@ pub fn assess(request: &str, probe: &mut dyn PlanProbe, tau_bits: f64) -> Result
         return Err(bad("request must be 1 byte ..= 64 KiB"));
     }
     let asks = split_asks(request);
-    let entropy = if asks.len() <= 1 { 0.0 } else { entropy_bits(&probe.distribution(&asks))? };
+    let entropy = if asks.len() <= 1 {
+        0.0
+    } else {
+        entropy_bits(&probe.distribution(&asks))?
+    };
     let overloaded = entropy > tau_bits;
-    crate::telemetry_bus::publish("overload.assess", "plan", crate::telemetry_bus::TelemetryKind::Epistemic, entropy, Some(tau_bits), true);
-    Ok(LoadReport { asks, entropy_bits: entropy, overloaded })
+    crate::telemetry_bus::publish(
+        "overload.assess",
+        "plan",
+        crate::telemetry_bus::TelemetryKind::Epistemic,
+        entropy,
+        Some(tau_bits),
+        true,
+    );
+    Ok(LoadReport {
+        asks,
+        entropy_bits: entropy,
+        overloaded,
+    })
 }
 
 fn depends_on_previous(ask: &str) -> bool {
     let a = ask.to_ascii_lowercase();
-    ["then ", "after that", "using the result", "using that", "with the result", "based on that", "once that"].iter().any(|k| a.contains(k))
+    [
+        "then ",
+        "after that",
+        "using the result",
+        "using that",
+        "with the result",
+        "based on that",
+        "once that",
+    ]
+    .iter()
+    .any(|k| a.contains(k))
 }
 
 /// Writes the DAG: Goal + Subgoals + edges. Returns the sub-goal ids in execution order.
 pub fn decompose(store: &NexusStore, session: &str, report: &LoadReport) -> Result<Vec<String>> {
-    if session.is_empty() || session.len() > 128 || !session.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
+    if session.is_empty()
+        || session.len() > 128
+        || !session
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    {
         return Err(bad("session id must be 1..=128 of [A-Za-z0-9_-]"));
     }
     let goal = format!("{session}:goal");
     let summary: String = report.asks.join(" | ").chars().take(2048).collect();
     store
-        .upsert_task_node(&TaskNode { id: goal.clone(), session_id: session.into(), node_type: "Goal".into(), status: "active".into(), summary, provenance_id: None })
+        .upsert_task_node(&TaskNode {
+            id: goal.clone(),
+            session_id: session.into(),
+            node_type: "Goal".into(),
+            status: "active".into(),
+            summary,
+            provenance_id: None,
+        })
         .map_err(|e| bad(&format!("store: {e}")))?;
     let mut ids: Vec<String> = Vec::new();
     for (i, ask) in report.asks.iter().enumerate() {
         let id = format!("{session}:sub{i:02}");
         let text: String = ask.chars().filter(|c| !c.is_control()).take(2048).collect();
         store
-            .upsert_task_node(&TaskNode { id: id.clone(), session_id: session.into(), node_type: "Subgoal".into(), status: "active".into(), summary: text, provenance_id: None })
+            .upsert_task_node(&TaskNode {
+                id: id.clone(),
+                session_id: session.into(),
+                node_type: "Subgoal".into(),
+                status: "active".into(),
+                summary: text,
+                provenance_id: None,
+            })
             .map_err(|e| bad(&format!("store: {e}")))?;
-        store.insert_task_edge(&TaskEdge { source_id: goal.clone(), target_id: id.clone(), relation: "depends_on".into() }).map_err(|e| bad(&format!("store: {e}")))?;
+        store
+            .insert_task_edge(&TaskEdge {
+                source_id: goal.clone(),
+                target_id: id.clone(),
+                relation: "depends_on".into(),
+            })
+            .map_err(|e| bad(&format!("store: {e}")))?;
         // SECURITY: only backward edges (i -> i-1), acyclic by construction (CWE-835).
         if i > 0 && depends_on_previous(ask) {
-            store.insert_task_edge(&TaskEdge { source_id: id.clone(), target_id: ids[i - 1].clone(), relation: "depends_on".into() }).map_err(|e| bad(&format!("store: {e}")))?;
+            store
+                .insert_task_edge(&TaskEdge {
+                    source_id: id.clone(),
+                    target_id: ids[i - 1].clone(),
+                    relation: "depends_on".into(),
+                })
+                .map_err(|e| bad(&format!("store: {e}")))?;
         }
         ids.push(id);
     }
@@ -165,13 +243,30 @@ pub fn execute(
     exec: &mut dyn FnMut(&str) -> Result<String>,
     verify: &mut dyn FnMut(&str, &str) -> bool,
 ) -> Result<RunReport> {
-    let (nodes, edges) = store.get_session_task_graph(session).map_err(|e| bad(&format!("store: {e}")))?;
+    let (nodes, edges) = store
+        .get_session_task_graph(session)
+        .map_err(|e| bad(&format!("store: {e}")))?;
     let summary: BTreeMap<String, String> = nodes.into_iter().map(|n| (n.id, n.summary)).collect();
-    let mut rep = RunReport { verified: vec![], failed: vec![], skipped: vec![], head: repo.head_commit_id.clone() };
+    let mut rep = RunReport {
+        verified: vec![],
+        failed: vec![],
+        skipped: vec![],
+        head: repo.head_commit_id.clone(),
+    };
     for id in subgoals {
-        let ask = summary.get(id).ok_or_else(|| bad("sub-goal missing from the store"))?.clone();
-        let deps: Vec<&String> = edges.iter().filter(|e| &e.source_id == id && e.relation == "depends_on").map(|e| &e.target_id).collect();
-        if deps.iter().any(|d| rep.failed.contains(d) || rep.skipped.contains(d)) {
+        let ask = summary
+            .get(id)
+            .ok_or_else(|| bad("sub-goal missing from the store"))?
+            .clone();
+        let deps: Vec<&String> = edges
+            .iter()
+            .filter(|e| &e.source_id == id && e.relation == "depends_on")
+            .map(|e| &e.target_id)
+            .collect();
+        if deps
+            .iter()
+            .any(|d| rep.failed.contains(d) || rep.skipped.contains(d))
+        {
             rep.skipped.push(id.clone());
             continue;
         }
@@ -189,19 +284,34 @@ pub fn execute(
                 let verified_commit = repo.fork(&format!("{branch}/verified"), &[], done)?;
                 let merged = repo.merge(&verified_commit, &base, 1.0)?;
                 let _ = child;
-                store.complete_subgoal(session, id, &text.chars().take(2048).collect::<String>(), &merged).map_err(|e| bad(&format!("store: {e}")))?;
+                store
+                    .complete_subgoal(
+                        session,
+                        id,
+                        &text.chars().take(2048).collect::<String>(),
+                        &merged,
+                    )
+                    .map_err(|e| bad(&format!("store: {e}")))?;
                 rep.verified.push(id.clone());
             }
             other => {
                 // Fail closed: restore the pre-fork state with the lesson; never merge.
                 let lesson = match other {
                     Ok(_) => "verifier rejected the output".to_string(),
-                    Err(e) => format!("executor failed: {}", e.to_string().chars().take(200).collect::<String>()),
+                    Err(e) => format!(
+                        "executor failed: {}",
+                        e.to_string().chars().take(200).collect::<String>()
+                    ),
                 };
                 repo.revert(&base, Some(lesson))?;
-                let mut n = store.get_task_node(id).map_err(|e| bad(&format!("store: {e}")))?.ok_or_else(|| bad("sub-goal vanished"))?;
+                let mut n = store
+                    .get_task_node(id)
+                    .map_err(|e| bad(&format!("store: {e}")))?
+                    .ok_or_else(|| bad("sub-goal vanished"))?;
                 n.status = "failed".into();
-                store.upsert_task_node(&n).map_err(|e| bad(&format!("store: {e}")))?;
+                store
+                    .upsert_task_node(&n)
+                    .map_err(|e| bad(&format!("store: {e}")))?;
                 rep.failed.push(id.clone());
             }
         }

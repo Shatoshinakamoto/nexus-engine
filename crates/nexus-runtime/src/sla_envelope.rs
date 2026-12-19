@@ -125,14 +125,20 @@ impl SlaEnvelope {
     /// RAM cap in bytes after the power profile's derating.
     pub fn effective_ram_cap_bytes(&self) -> Option<u64> {
         self.max_ram_mb.map(|mb| {
-            let mb = if self.power_profile == Some(PowerProfile::BatterySaver) { mb / 2 } else { mb };
+            let mb = if self.power_profile == Some(PowerProfile::BatterySaver) {
+                mb / 2
+            } else {
+                mb
+            };
             mb.saturating_mul(1024 * 1024)
         })
     }
 
     /// True when the answer body must be read (speed, confidence or receipt).
     pub fn needs_response_body(&self) -> bool {
-        self.target_tok_per_sec.is_some() || self.min_epistemic_confidence.is_some() || self.require_proof_receipt
+        self.target_tok_per_sec.is_some()
+            || self.min_epistemic_confidence.is_some()
+            || self.require_proof_receipt
     }
 }
 
@@ -162,9 +168,14 @@ pub fn extract(body: &[u8]) -> Result<Option<(SlaEnvelope, Vec<u8>)>, String> {
     if !body.windows(needle.len()).any(|w| w == needle) {
         return Ok(None);
     }
-    let mut v: serde_json::Value = serde_json::from_slice(body).map_err(|_| "body is not valid JSON".to_string())?;
-    let Some(obj) = v.as_object_mut() else { return Ok(None) };
-    let Some(raw) = obj.remove(SLA_KEY) else { return Ok(None) };
+    let mut v: serde_json::Value =
+        serde_json::from_slice(body).map_err(|_| "body is not valid JSON".to_string())?;
+    let Some(obj) = v.as_object_mut() else {
+        return Ok(None);
+    };
+    let Some(raw) = obj.remove(SLA_KEY) else {
+        return Ok(None);
+    };
     let env: SlaEnvelope = serde_json::from_value(raw).map_err(|e| format!("sla_contract: {e}"))?;
     env.validate()?;
     let stream = obj.get("stream").and_then(|s| s.as_bool()).unwrap_or(false);
@@ -180,7 +191,9 @@ pub fn extract(body: &[u8]) -> Result<Option<(SlaEnvelope, Vec<u8>)>, String> {
 /// Pulls `(completion tokens, confidence)` out of an answer: OpenAI `usage.completion_tokens`,
 /// Ollama `eval_count`; `nexus_telemetry.confidence.mean_top1` or `confidence.mean_top1`.
 pub fn answer_metrics(body: &[u8]) -> (Option<u64>, Option<f64>) {
-    let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) else { return (None, None) };
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return (None, None);
+    };
     let tokens = v
         .pointer("/usage/completion_tokens")
         .or_else(|| v.get("eval_count"))
@@ -214,18 +227,26 @@ fn process_ram_bytes() -> Option<u64> {
 }
 
 fn refuse(status: StatusCode, code: &str, message: &str, report: Option<&SlaReport>) -> Response {
-    let mut body = serde_json::json!({"error": {"code": code, "message": message, "type": "sla_contract"}});
+    let mut body =
+        serde_json::json!({"error": {"code": code, "message": message, "type": "sla_contract"}});
     if let Some(r) = report {
         body["sla_report"] = serde_json::to_value(r).unwrap_or_default();
     }
     let mut resp = (status, axum::Json(body)).into_response();
-    resp.headers_mut().insert("x-nexus-sla-verdict", HeaderValue::from_static("violated"));
+    resp.headers_mut()
+        .insert("x-nexus-sla-verdict", HeaderValue::from_static("violated"));
     resp
 }
 
 fn is_json(ct: Option<&HeaderValue>) -> bool {
     ct.and_then(|v| v.to_str().ok())
-        .map(|v| v.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("application/json"))
+        .map(|v| {
+            v.split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .eq_ignore_ascii_case("application/json")
+        })
         .unwrap_or(false)
 }
 
@@ -242,10 +263,19 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
     let (mut parts, body) = request.into_parts();
     // SECURITY: bounded buffering (CWE-400); outer layers already applied the per-route caps.
     let Ok(bytes) = to_bytes(body, MAX_SLA_BUFFER_BYTES).await else {
-        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "sla_body_too_large", "request body exceeds 64 MiB", None);
+        return refuse(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "sla_body_too_large",
+            "request body exceeds 64 MiB",
+            None,
+        );
     };
     let (env, new_body) = match extract(&bytes) {
-        Ok(None) => return next.run(Request::from_parts(parts, Body::from(bytes))).await,
+        Ok(None) => {
+            return next
+                .run(Request::from_parts(parts, Body::from(bytes)))
+                .await
+        }
         Ok(Some(x)) => x,
         Err(msg) => return refuse(StatusCode::BAD_REQUEST, "sla_contract_invalid", &msg, None),
     };
@@ -255,7 +285,12 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
         match process_ram_bytes() {
             // SECURITY: fail closed when the cap cannot be checked on this platform.
             None => {
-                return refuse(StatusCode::SERVICE_UNAVAILABLE, "sla_ram_unmeasurable", "process memory cannot be measured here", None)
+                return refuse(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "sla_ram_unmeasurable",
+                    "process memory cannot be measured here",
+                    None,
+                )
             }
             Some(now) if now > cap => {
                 let r = SlaReport {
@@ -264,7 +299,12 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
                     violations: vec!["max_ram_mb".into()],
                     ..SlaReport::default()
                 };
-                return refuse(StatusCode::SERVICE_UNAVAILABLE, "sla_ram_exceeded", "process memory is already above max_ram_mb", Some(&r));
+                return refuse(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "sla_ram_exceeded",
+                    "process memory is already above max_ram_mb",
+                    Some(&r),
+                );
             }
             Some(_) => {}
         }
@@ -282,13 +322,21 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
                     violations: vec!["max_latency_ms".into()],
                     ..SlaReport::default()
                 };
-                return refuse(StatusCode::GATEWAY_TIMEOUT, "sla_latency_exceeded", "the request did not finish within max_latency_ms", Some(&r));
+                return refuse(
+                    StatusCode::GATEWAY_TIMEOUT,
+                    "sla_latency_exceeded",
+                    "the request did not finish within max_latency_ms",
+                    Some(&r),
+                );
             }
         },
         None => fut.await,
     };
     let elapsed = started.elapsed();
-    let mut report = SlaReport { latency_ms: elapsed.as_millis() as u64, ..SlaReport::default() };
+    let mut report = SlaReport {
+        latency_ms: elapsed.as_millis() as u64,
+        ..SlaReport::default()
+    };
     if cap.is_some() {
         let after = process_ram_bytes();
         report.ram_mb_after = after.map(|b| b / (1024 * 1024));
@@ -304,10 +352,20 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
     if env.needs_response_body() {
         let success = rparts.status.is_success();
         if !is_json(rparts.headers.get(header::CONTENT_TYPE)) && success {
-            return refuse(StatusCode::UNPROCESSABLE_ENTITY, "sla_unmeasurable_response", "this route's answer is not JSON, so the contract cannot be checked", None);
+            return refuse(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "sla_unmeasurable_response",
+                "this route's answer is not JSON, so the contract cannot be checked",
+                None,
+            );
         }
         let Ok(b) = to_bytes(rbody.take().unwrap_or_default(), MAX_SLA_BUFFER_BYTES).await else {
-            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "sla_body_too_large", "response body exceeds 64 MiB", None);
+            return refuse(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "sla_body_too_large",
+                "response body exceeds 64 MiB",
+                None,
+            );
         };
         let (tokens, conf) = answer_metrics(&b);
         report.confidence = conf;
@@ -340,9 +398,21 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
         }
         out_body = Some(b);
     }
-    report.verdict = if report.violations.is_empty() { "met" } else { "violated" }.into();
+    report.verdict = if report.violations.is_empty() {
+        "met"
+    } else {
+        "violated"
+    }
+    .into();
     let h = &mut rparts.headers;
-    h.insert("x-nexus-sla-verdict", HeaderValue::from_static(if report.violations.is_empty() { "met" } else { "violated" }));
+    h.insert(
+        "x-nexus-sla-verdict",
+        HeaderValue::from_static(if report.violations.is_empty() {
+            "met"
+        } else {
+            "violated"
+        }),
+    );
     let report_json = serde_json::to_string(&report).unwrap_or_default();
     if let Ok(v) = HeaderValue::from_str(&report_json) {
         h.insert("x-nexus-sla-report", v);
@@ -358,7 +428,9 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
     match out_body {
         Some(b) => {
             if env.require_proof_receipt {
-                if let Ok(v) = HeaderValue::from_str(&receipt(&new_body, &b, report_json.as_bytes())) {
+                if let Ok(v) =
+                    HeaderValue::from_str(&receipt(&new_body, &b, report_json.as_bytes()))
+                {
                     rparts.headers.insert("x-nexus-sla-receipt", v);
                 }
             }
@@ -375,14 +447,18 @@ mod tests {
 
     #[test]
     fn extract_strips_and_validates() {
-        let (env, body) = extract(br#"{"model":"m","sla_contract":{"max_latency_ms":5}}"#).unwrap().unwrap();
+        let (env, body) = extract(br#"{"model":"m","sla_contract":{"max_latency_ms":5}}"#)
+            .unwrap()
+            .unwrap();
         assert_eq!(env.max_latency_ms, Some(5));
         assert_eq!(body, br#"{"model":"m"}"#.to_vec());
         assert!(extract(br#"{"model":"m"}"#).unwrap().is_none());
         assert!(extract(br#"{"sla_contract":{"max_latency_ms":0}}"#).is_err());
         assert!(extract(br#"{"sla_contract":{"bogus":1}}"#).is_err());
         assert!(extract(br#"{"sla_contract":{"power_profile":"turbo"}}"#).is_err());
-        assert!(extract(br#"{"stream":true,"sla_contract":{"require_proof_receipt":true}}"#).is_err());
+        assert!(
+            extract(br#"{"stream":true,"sla_contract":{"require_proof_receipt":true}}"#).is_err()
+        );
         assert!(extract(br#"{"stream":true,"sla_contract":{"max_latency_ms":10}}"#).is_ok());
     }
 

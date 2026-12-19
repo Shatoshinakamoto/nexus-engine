@@ -44,8 +44,15 @@ pub struct ProofHandle {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Frame {
-    Executive { text: String, proofs: Vec<ProofHandle> },
-    Proof { id: String, title: String, text: String },
+    Executive {
+        text: String,
+        proofs: Vec<ProofHandle>,
+    },
+    Proof {
+        id: String,
+        title: String,
+        text: String,
+    },
 }
 
 fn clean_title(t: &str) -> String {
@@ -55,15 +62,27 @@ fn clean_title(t: &str) -> String {
 /// Handle id of a section body.
 pub fn handle_of(body: &str) -> String {
     use sha2::{Digest, Sha256};
-    format!("{HANDLE_PREFIX}{}", &hex::encode(Sha256::digest(body.as_bytes()))[..24])
+    format!(
+        "{HANDLE_PREFIX}{}",
+        &hex::encode(Sha256::digest(body.as_bytes()))[..24]
+    )
 }
 
 /// Archives the sections and returns the executive frame (send it first).
-pub fn publish(store: &nexus_store::NexusStore, executive: &str, sections: &[(String, String)], now_ms: i64) -> Result<Frame> {
+pub fn publish(
+    store: &nexus_store::NexusStore,
+    executive: &str,
+    sections: &[(String, String)],
+    now_ms: i64,
+) -> Result<Frame> {
     if executive.trim().is_empty() || executive.len() > 2000 {
         return Err(bad("executive answer must be 1..=2000 bytes"));
     }
-    if sections.len() > 64 || sections.iter().any(|(_, b)| b.is_empty() || b.len() > (1 << 20)) {
+    if sections.len() > 64
+        || sections
+            .iter()
+            .any(|(_, b)| b.is_empty() || b.len() > (1 << 20))
+    {
         return Err(bad("at most 64 proof sections of 1..=1 MiB"));
     }
     let mut proofs = Vec::with_capacity(sections.len());
@@ -81,29 +100,55 @@ pub fn publish(store: &nexus_store::NexusStore, executive: &str, sections: &[(St
             ttl: None,
         };
         // Same content -> same id: an existing identical artifact is fine.
-        if !store.artifact_exists(&id, now_ms).map_err(|e| bad(&format!("store: {e}")))? {
-            store.insert_artifact(&art).map_err(|e| bad(&format!("store: {e}")))?;
+        if !store
+            .artifact_exists(&id, now_ms)
+            .map_err(|e| bad(&format!("store: {e}")))?
+        {
+            store
+                .insert_artifact(&art)
+                .map_err(|e| bad(&format!("store: {e}")))?;
         }
-        proofs.push(ProofHandle { id, title, bytes: body.len() });
+        proofs.push(ProofHandle {
+            id,
+            title,
+            bytes: body.len(),
+        });
     }
-    Ok(Frame::Executive { text: executive.to_string(), proofs })
+    Ok(Frame::Executive {
+        text: executive.to_string(),
+        proofs,
+    })
 }
 
 /// Expands a handle from the archive (no model call) and re-checks its hash.
 pub fn expand(store: &nexus_store::NexusStore, handle: &str, now_ms: i64) -> Result<Frame> {
     // SECURITY: strict handle syntax before any lookup (CWE-20).
-    let ok = handle.strip_prefix(HANDLE_PREFIX).is_some_and(|h| h.len() == 24 && h.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+    let ok = handle.strip_prefix(HANDLE_PREFIX).is_some_and(|h| {
+        h.len() == 24
+            && h.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    });
     if !ok {
         return Err(bad("not a proof handle"));
     }
-    let art = store.get_artifact(handle, now_ms).map_err(|e| bad(&format!("store: {e}")))?.ok_or_else(|| bad("unknown proof handle"))?;
+    let art = store
+        .get_artifact(handle, now_ms)
+        .map_err(|e| bad(&format!("store: {e}")))?
+        .ok_or_else(|| bad("unknown proof handle"))?;
     let text = String::from_utf8(art.raw_payload).map_err(|_| bad("proof is not text"))?;
     // SECURITY: integrity re-check (SI-7, CWE-345).
     if handle_of(&text) != handle {
         return Err(bad("proof content does not match its handle"));
     }
-    let title = serde_json::from_str::<serde_json::Value>(&art.structure_map).ok().and_then(|v| v["title"].as_str().map(clean_title)).unwrap_or_default();
-    Ok(Frame::Proof { id: handle.to_string(), title, text })
+    let title = serde_json::from_str::<serde_json::Value>(&art.structure_map)
+        .ok()
+        .and_then(|v| v["title"].as_str().map(clean_title))
+        .unwrap_or_default();
+    Ok(Frame::Proof {
+        id: handle.to_string(),
+        title,
+        text,
+    })
 }
 
 /// A stream the client can interrupt: `next()` yields the executive frame, then the requested
@@ -117,7 +162,12 @@ pub struct HierStream<'a> {
 
 impl<'a> HierStream<'a> {
     pub fn new(store: &'a nexus_store::NexusStore, executive: Frame, now_ms: i64) -> Self {
-        Self { store, first: Some(executive), wanted: Default::default(), now_ms }
+        Self {
+            store,
+            first: Some(executive),
+            wanted: Default::default(),
+            now_ms,
+        }
     }
 
     /// Queues an expansion request (click on a handle).

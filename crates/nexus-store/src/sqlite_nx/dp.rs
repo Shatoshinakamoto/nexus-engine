@@ -78,7 +78,8 @@ fn ident_ok(s: &str) -> bool {
 /// One Laplace(0, b) draw from the OS CSPRNG (inverse CDF).
 pub fn laplace_noise(rng: &SystemRandom, b: f64) -> Result<f64, StoreError> {
     let mut buf = [0u8; 8];
-    rng.fill(&mut buf).map_err(|_| StoreError::Validation("CSPRNG unavailable".into()))?;
+    rng.fill(&mut buf)
+        .map_err(|_| StoreError::Validation("CSPRNG unavailable".into()))?;
     // 53 random bits -> u in (0, 1), never exactly 0 or 1.
     let bits = u64::from_le_bytes(buf) >> 11;
     let u = (bits as f64 + 0.5) / (1u64 << 53) as f64 - 0.5; // (-0.5, 0.5)
@@ -88,7 +89,12 @@ pub fn laplace_noise(rng: &SystemRandom, b: f64) -> Result<f64, StoreError> {
 impl SqliteNx {
     /// Marks `table` (an existing table with a `tenant` column) as restricted with a per-session
     /// epsilon `budget`. Operator API: not exposed to models.
-    pub fn dp_register_table(&self, tenant: &str, table: &str, budget: f64) -> Result<(), StoreError> {
+    pub fn dp_register_table(
+        &self,
+        tenant: &str,
+        table: &str,
+        budget: f64,
+    ) -> Result<(), StoreError> {
         validate_tenant(tenant)?;
         if !ident_ok(table) || !(budget.is_finite() && budget > 0.0) {
             return Err(StoreError::Validation("bad table name or budget".into()));
@@ -96,7 +102,9 @@ impl SqliteNx {
         let conn = self.lock();
         let cols = table_columns(&conn, table)?;
         if !cols.iter().any(|c| c == "tenant") {
-            return Err(StoreError::Validation("restricted table needs a tenant column".into()));
+            return Err(StoreError::Validation(
+                "restricted table needs a tenant column".into(),
+            ));
         }
         conn.execute(
             "INSERT INTO nx_dp_tables(tenant, table_name, budget) VALUES (?1, ?2, ?3)
@@ -110,13 +118,22 @@ impl SqliteNx {
     pub fn dp_is_restricted(&self, tenant: &str, table: &str) -> Result<bool, StoreError> {
         let conn = self.lock();
         Ok(conn
-            .query_row("SELECT 1 FROM nx_dp_tables WHERE tenant = ?1 AND table_name = ?2", params![tenant, table], |_| Ok(()))
+            .query_row(
+                "SELECT 1 FROM nx_dp_tables WHERE tenant = ?1 AND table_name = ?2",
+                params![tenant, table],
+                |_| Ok(()),
+            )
             .optional()?
             .is_some())
     }
 
     /// Spent epsilon and query count of a session on a table.
-    pub fn dp_spent(&self, tenant: &str, session: &str, table: &str) -> Result<(f64, i64), StoreError> {
+    pub fn dp_spent(
+        &self,
+        tenant: &str,
+        session: &str,
+        table: &str,
+    ) -> Result<(f64, i64), StoreError> {
         let conn = self.lock();
         Ok(conn
             .query_row(
@@ -154,9 +171,15 @@ impl SqliteNx {
         let mut conn = self.lock();
         let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Immediate)?;
         let budget: f64 = tx
-            .query_row("SELECT budget FROM nx_dp_tables WHERE tenant = ?1 AND table_name = ?2", params![tenant, table], |r| r.get(0))
+            .query_row(
+                "SELECT budget FROM nx_dp_tables WHERE tenant = ?1 AND table_name = ?2",
+                params![tenant, table],
+                |r| r.get(0),
+            )
             .optional()?
-            .ok_or_else(|| StoreError::Validation("table is not a registered restricted table".into()))?;
+            .ok_or_else(|| {
+                StoreError::Validation("table is not a registered restricted table".into())
+            })?;
         let cols = table_columns(&tx, table)?;
         let check_col = |c: &str| -> Result<(), StoreError> {
             if ident_ok(c) && cols.iter().any(|x| x == c) {
@@ -183,11 +206,16 @@ impl SqliteNx {
             DpAggregate::Sum { column, lo, hi } => {
                 check_col(column)?;
                 if !(lo.is_finite() && hi.is_finite() && lo < hi) {
-                    return Err(StoreError::Validation("clamp bounds must be finite with lo < hi".into()));
+                    return Err(StoreError::Validation(
+                        "clamp bounds must be finite with lo < hi".into(),
+                    ));
                 }
                 // SECURITY: column checked against PRAGMA table_info + ident allow-list (CWE-89);
                 // the clamp bounds are bound parameters ?3 / ?4.
-                (format!("COALESCE(SUM(MIN(MAX(CAST(\"{column}\" AS REAL), ?3), ?4)), 0)"), lo.abs().max(hi.abs()))
+                (
+                    format!("COALESCE(SUM(MIN(MAX(CAST(\"{column}\" AS REAL), ?3), ?4)), 0)"),
+                    lo.abs().max(hi.abs()),
+                )
             }
         };
         let (lo, hi) = match agg {
@@ -209,7 +237,9 @@ impl SqliteNx {
         let sql = format!("SELECT {select} FROM \"{table}\" WHERE tenant = ?1{where_extra}");
         let mut st = tx.prepare(&sql)?;
         let truth: f64 = match agg {
-            DpAggregate::Count => st.query_row(params![tenant, fval], |r| r.get::<_, i64>(0))? as f64,
+            DpAggregate::Count => {
+                st.query_row(params![tenant, fval], |r| r.get::<_, i64>(0))? as f64
+            }
             DpAggregate::Sum { .. } => st.query_row(params![tenant, fval, lo, hi], |r| r.get(0))?,
         };
         drop(st);
@@ -223,7 +253,13 @@ impl SqliteNx {
             params![tenant, session, table, new_spent, queries + 1],
         )?;
         tx.commit()?;
-        Ok(DpAnswer { value, epsilon, scale, spent: new_spent, remaining: (budget - new_spent).max(0.0) })
+        Ok(DpAnswer {
+            value,
+            epsilon,
+            scale,
+            spent: new_spent,
+            remaining: (budget - new_spent).max(0.0),
+        })
     }
 }
 
@@ -233,7 +269,9 @@ fn table_columns(conn: &rusqlite::Connection, table: &str) -> Result<Vec<String>
         return Err(StoreError::Validation("bad table name".into()));
     }
     let mut st = conn.prepare("SELECT name FROM pragma_table_info(?1)")?;
-    let cols: Vec<String> = st.query_map(params![table], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    let cols: Vec<String> = st
+        .query_map(params![table], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
     if cols.is_empty() {
         return Err(StoreError::Validation("no such table".into()));
     }

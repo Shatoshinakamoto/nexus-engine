@@ -56,10 +56,14 @@ pub fn run_heal_job(
     lifetime_s: i64,
 ) -> Result<HealJobReport, String> {
     if !matches!(source_relation, "grow" | "merge" | "fused") {
-        return Err(format!("heal: unsupported source relation '{source_relation}'"));
+        return Err(format!(
+            "heal: unsupported source relation '{source_relation}'"
+        ));
     }
     if steps == 0 || steps > MAX_HEAL_DISTIL_STEPS {
-        return Err(format!("heal: steps must be in 1..={MAX_HEAL_DISTIL_STEPS}"));
+        return Err(format!(
+            "heal: steps must be in 1..={MAX_HEAL_DISTIL_STEPS}"
+        ));
     }
 
     let (delta, eval) = train_category_lora(
@@ -147,7 +151,9 @@ pub fn run_distil_job(
     lifetime_s: i64,
 ) -> Result<DistilJobReport, String> {
     if steps == 0 || steps > MAX_HEAL_DISTIL_STEPS {
-        return Err(format!("distil: steps must be in 1..={MAX_HEAL_DISTIL_STEPS}"));
+        return Err(format!(
+            "distil: steps must be in 1..={MAX_HEAL_DISTIL_STEPS}"
+        ));
     }
     if heldout_pairs.is_empty() {
         return Err("distil: heldout_pairs must not be empty".into());
@@ -191,8 +197,8 @@ pub fn run_distil_job(
         .map_err(|e| format!("distil nxu verify failed: {e}"))?;
     let update_id = sha256_hex(&nxu_bytes);
 
-    let heldout_improved =
-        heldout_after_mse < heldout_before_mse && (heldout_after_cosine + 1e-3 >= heldout_before_cosine);
+    let heldout_improved = heldout_after_mse < heldout_before_mse
+        && (heldout_after_cosine + 1e-3 >= heldout_before_cosine);
 
     Ok(DistilJobReport {
         relation: "distilled".to_string(),
@@ -262,7 +268,8 @@ mod tests {
             0.0, 0.0, 1.0, 0.0, //
             0.0, 0.0, 0.0, 1.0,
         ];
-        let (base_ref, base_view) = make_base(&dir, "blk.0.attn_q.weight", &base_w, out_dim, in_dim);
+        let (base_ref, base_view) =
+            make_base(&dir, "blk.0.attn_q.weight", &base_w, out_dim, in_dim);
         let key = SigningKey::load_or_create_at(&dir.join("k.pk8")).unwrap();
 
         let heal_pairs = vec![
@@ -290,7 +297,10 @@ mod tests {
         .unwrap();
 
         assert_eq!(rep.source_relation, "grow");
-        assert!(rep.healed_improved, "expected heal score improvement: {rep:?}");
+        assert!(
+            rep.healed_improved,
+            "expected heal score improvement: {rep:?}"
+        );
         assert!(rep.after_score > rep.before_score);
         assert!(nxu::verify(&rep.nxu_bytes, &base_view, &VerifyPolicy::at(1_700_000_000)).is_ok());
         let _ = fs::remove_dir_all(&dir);
@@ -306,7 +316,8 @@ mod tests {
             0.0, 0.0, 1.0, 0.0, //
             0.0, 0.0, 0.0, 1.0,
         ];
-        let (base_ref, base_view) = make_base(&dir, "blk.0.attn_q.weight", &base_w, out_dim, in_dim);
+        let (base_ref, base_view) =
+            make_base(&dir, "blk.0.attn_q.weight", &base_w, out_dim, in_dim);
         let key = SigningKey::load_or_create_at(&dir.join("k.pk8")).unwrap();
 
         // Teacher maps x -> 1.05 * x; held-out set tests generalization on unseen combinations
@@ -314,9 +325,7 @@ mod tests {
             (vec![1.0, 0.0, 0.0, 0.0], vec![1.05, 0.0, 0.0, 0.0]),
             (vec![0.0, 1.0, 0.0, 0.0], vec![0.0, 1.05, 0.0, 0.0]),
         ];
-        let heldout_pairs = vec![
-            (vec![0.5, 0.5, 0.0, 0.0], vec![0.525, 0.525, 0.0, 0.0]),
-        ];
+        let heldout_pairs = vec![(vec![0.5, 0.5, 0.0, 0.0], vec![0.525, 0.525, 0.0, 0.0])];
 
         let rep = run_distil_job(
             "blk.0.attn_q.weight",

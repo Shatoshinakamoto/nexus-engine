@@ -64,7 +64,9 @@ impl StepCacheMode {
         if t.is_empty() || t.eq_ignore_ascii_case("off") {
             return Ok(Self::Off);
         }
-        let (k, v) = t.split_once('=').ok_or("step cache must be off, every=<n> or adaptive=<threshold>")?;
+        let (k, v) = t
+            .split_once('=')
+            .ok_or("step cache must be off, every=<n> or adaptive=<threshold>")?;
         match k.trim().to_ascii_lowercase().as_str() {
             "every" => match v.trim().parse::<u32>() {
                 Ok(n) if (2..=4).contains(&n) => Ok(Self::Every(n)),
@@ -78,13 +80,19 @@ impl StepCacheMode {
                 // SECURITY: both numbers are allow-listed ranges (CWE-20).
                 let (n, d) = v.trim().split_once(':').unwrap_or((v.trim(), "1"));
                 match (n.trim().parse::<u32>(), d.trim().parse::<u32>()) {
-                    (Ok(n), Ok(d)) if (2..=5).contains(&n) && (1..=crate::unet_deepcache::MAX_DEPTH as u32).contains(&d) => {
+                    (Ok(n), Ok(d))
+                        if (2..=5).contains(&n)
+                            && (1..=crate::unet_deepcache::MAX_DEPTH as u32).contains(&d) =>
+                    {
                         Ok(Self::Deep { every: n, depth: d })
                     }
                     _ => Err("step cache deep must be deep=<2..5> or deep=<2..5>:<1|2>".into()),
                 }
             }
-            _ => Err("step cache must be off, every=<n>, adaptive=<threshold> or deep=<n>[:<depth>]".into()),
+            _ => Err(
+                "step cache must be off, every=<n>, adaptive=<threshold> or deep=<n>[:<depth>]"
+                    .into(),
+            ),
         }
     }
 
@@ -123,7 +131,16 @@ pub struct StepCache {
 impl StepCache {
     /// New state for a run of `steps` steps.
     pub fn new(mode: StepCacheMode, steps: usize) -> Self {
-        Self { mode, steps, last_fresh: None, last_fresh_step: 0, rate: f32::INFINITY, accum: 0.0, run: 0, skipping: false }
+        Self {
+            mode,
+            steps,
+            last_fresh: None,
+            last_fresh_step: 0,
+            rate: f32::INFINITY,
+            accum: 0.0,
+            run: 0,
+            skipping: false,
+        }
     }
 
     /// Whether step `i` should reuse the previous prediction. Never true for the warm-up steps or the last step.
@@ -134,11 +151,17 @@ impl StepCache {
                 StepCacheMode::Off | StepCacheMode::Deep { .. } => false,
                 StepCacheMode::Every(n) => (i - WARMUP_STEPS) % n as usize != 0,
                 StepCacheMode::Adaptive(th) => {
-                    self.run < MAX_CONSECUTIVE_SKIPS && self.rate.is_finite() && self.accum + self.rate < th
+                    self.run < MAX_CONSECUTIVE_SKIPS
+                        && self.rate.is_finite()
+                        && self.accum + self.rate < th
                 }
             };
         if skip {
-            self.accum += if self.rate.is_finite() { self.rate } else { 0.0 };
+            self.accum += if self.rate.is_finite() {
+                self.rate
+            } else {
+                0.0
+            };
             self.run += 1;
         } else {
             self.accum = 0.0;
@@ -156,9 +179,17 @@ impl StepCache {
         }
         if let Some(prev) = &self.last_fresh {
             if prev.len() == eps.len() && i > self.last_fresh_step {
-                let num: f64 = prev.iter().zip(eps).map(|(a, b)| f64::from((a - b).abs())).sum();
+                let num: f64 = prev
+                    .iter()
+                    .zip(eps)
+                    .map(|(a, b)| f64::from((a - b).abs()))
+                    .sum();
                 let den: f64 = prev.iter().map(|a| f64::from(a.abs())).sum();
-                let r = if den > 0.0 { (num / den) as f32 } else { f32::INFINITY };
+                let r = if den > 0.0 {
+                    (num / den) as f32
+                } else {
+                    f32::INFINITY
+                };
                 let r = r / (i - self.last_fresh_step) as f32;
                 self.rate = if r.is_finite() { r } else { f32::INFINITY };
             }
@@ -172,7 +203,11 @@ impl StepCache {
 ///
 /// # Errors
 /// Any pipeline error (range checks, model errors), as its stable text code.
-pub fn generate_cached(pipeline: &SdPipeline, req: &SdRequest<'_>, mode: StepCacheMode) -> Result<SdOutput, String> {
+pub fn generate_cached(
+    pipeline: &SdPipeline,
+    req: &SdRequest<'_>,
+    mode: StepCacheMode,
+) -> Result<SdOutput, String> {
     if mode == StepCacheMode::Off {
         return pipeline.generate_with_hooks(req, None, None);
     }
@@ -183,19 +218,31 @@ pub fn generate_cached(pipeline: &SdPipeline, req: &SdRequest<'_>, mode: StepCac
     }
     let cache = RefCell::new(StepCache::new(mode, req.steps as usize));
     let mut skip = |i: usize, _t: usize| cache.borrow_mut().should_skip(i);
-    let mut post = |i: usize, _t: usize, _x: &Tensor, eps: &Tensor| -> Result<Option<Tensor>, String> {
-        let v = eps.flatten_all().and_then(|e| e.to_vec1::<f32>()).map_err(|_| "step-cache-read".to_string())?;
-        cache.borrow_mut().observe(i, &v);
-        Ok(None)
-    };
+    let mut post =
+        |i: usize, _t: usize, _x: &Tensor, eps: &Tensor| -> Result<Option<Tensor>, String> {
+            let v = eps
+                .flatten_all()
+                .and_then(|e| e.to_vec1::<f32>())
+                .map_err(|_| "step-cache-read".to_string())?;
+            cache.borrow_mut().observe(i, &v);
+            Ok(None)
+        };
     pipeline.generate_with_hooks(req, Some(&mut skip), Some(&mut post))
 }
 
 /// DeepCache step plan: the warm-up steps, the last step and one step in `every` after the warm-up run the whole
 /// U-Net; the others are shallow passes of `depth` blocks.
-pub fn deep_plan(i: usize, steps: usize, every: u32, depth: u32) -> crate::image_diffusion_sd::StepPlan {
+pub fn deep_plan(
+    i: usize,
+    steps: usize,
+    every: u32,
+    depth: u32,
+) -> crate::image_diffusion_sd::StepPlan {
     use crate::image_diffusion_sd::StepPlan;
-    if i < WARMUP_STEPS || i + 1 >= steps || (i - WARMUP_STEPS).is_multiple_of(every.max(1) as usize) {
+    if i < WARMUP_STEPS
+        || i + 1 >= steps
+        || (i - WARMUP_STEPS).is_multiple_of(every.max(1) as usize)
+    {
         StepPlan::Full
     } else {
         StepPlan::Shallow(depth as usize)
@@ -210,10 +257,22 @@ mod tests {
     fn parse_accepts_the_grammar_and_refuses_the_rest() {
         assert_eq!(StepCacheMode::parse("off").unwrap(), StepCacheMode::Off);
         assert_eq!(StepCacheMode::parse("").unwrap(), StepCacheMode::Off);
-        assert_eq!(StepCacheMode::parse("every=2").unwrap(), StepCacheMode::Every(2));
-        assert_eq!(StepCacheMode::parse(" Adaptive = 0.1 ").unwrap(), StepCacheMode::Adaptive(0.1));
-        assert_eq!(StepCacheMode::parse("deep=3").unwrap(), StepCacheMode::Deep { every: 3, depth: 1 });
-        assert_eq!(StepCacheMode::parse("deep=2:2").unwrap(), StepCacheMode::Deep { every: 2, depth: 2 });
+        assert_eq!(
+            StepCacheMode::parse("every=2").unwrap(),
+            StepCacheMode::Every(2)
+        );
+        assert_eq!(
+            StepCacheMode::parse(" Adaptive = 0.1 ").unwrap(),
+            StepCacheMode::Adaptive(0.1)
+        );
+        assert_eq!(
+            StepCacheMode::parse("deep=3").unwrap(),
+            StepCacheMode::Deep { every: 3, depth: 1 }
+        );
+        assert_eq!(
+            StepCacheMode::parse("deep=2:2").unwrap(),
+            StepCacheMode::Deep { every: 2, depth: 2 }
+        );
         {
             use crate::image_diffusion_sd::StepPlan;
             let plans: Vec<StepPlan> = (0..8).map(|i| deep_plan(i, 8, 3, 1)).collect();
@@ -222,8 +281,23 @@ mod tests {
             assert_eq!(plans[5], StepPlan::Full);
             assert_eq!(plans[7], StepPlan::Full);
         }
-        for bad in ["deep=1", "deep=6", "deep=3:0", "deep=3:3", "deep=x", "deep=3:", "every=1", "every=5", "every=x", "adaptive=0", "adaptive=2", "adaptive=nan", "skip=1", "on",
-            &"x".repeat(40)] {
+        for bad in [
+            "deep=1",
+            "deep=6",
+            "deep=3:0",
+            "deep=3:3",
+            "deep=x",
+            "deep=3:",
+            "every=1",
+            "every=5",
+            "every=x",
+            "adaptive=0",
+            "adaptive=2",
+            "adaptive=nan",
+            "skip=1",
+            "on",
+            &"x".repeat(40),
+        ] {
             assert!(StepCacheMode::parse(bad).is_err(), "{bad}");
         }
     }
@@ -245,8 +319,14 @@ mod tests {
 
     #[test]
     fn every_protects_warmup_and_last_step() {
-        assert_eq!(run(StepCacheMode::Every(2), 10, |i| vec![i as f32; 4]), vec![3, 5, 7]);
-        assert_eq!(run(StepCacheMode::Every(3), 10, |i| vec![i as f32; 4]), vec![3, 4, 6, 7]);
+        assert_eq!(
+            run(StepCacheMode::Every(2), 10, |i| vec![i as f32; 4]),
+            vec![3, 5, 7]
+        );
+        assert_eq!(
+            run(StepCacheMode::Every(3), 10, |i| vec![i as f32; 4]),
+            vec![3, 4, 6, 7]
+        );
         assert!(run(StepCacheMode::Off, 10, |i| vec![i as f32; 4]).is_empty());
         assert!(run(StepCacheMode::Every(2), 2, |i| vec![i as f32; 4]).is_empty());
     }
@@ -254,17 +334,26 @@ mod tests {
     #[test]
     fn adaptive_skips_only_slow_changes_and_caps_runs() {
         // Prediction barely changes: skips, but never more than MAX_CONSECUTIVE_SKIPS in a row.
-        let slow = run(StepCacheMode::Adaptive(0.5), 20, |i| vec![10.0 + 0.01 * i as f32; 8]);
+        let slow = run(StepCacheMode::Adaptive(0.5), 20, |i| {
+            vec![10.0 + 0.01 * i as f32; 8]
+        });
         assert!(!slow.is_empty());
         assert!(!slow.contains(&0) && !slow.contains(&1) && !slow.contains(&19));
         let mut longest = 0;
         let mut cur = 0;
         for i in 0..20 {
-            if slow.contains(&i) { cur += 1; longest = longest.max(cur); } else { cur = 0; }
+            if slow.contains(&i) {
+                cur += 1;
+                longest = longest.max(cur);
+            } else {
+                cur = 0;
+            }
         }
         assert!(longest <= MAX_CONSECUTIVE_SKIPS);
         // Prediction changes a lot every step: nothing is skipped.
-        let fast = run(StepCacheMode::Adaptive(0.05), 20, |i| vec![if i % 2 == 0 { 1.0 } else { -1.0 }; 8]);
+        let fast = run(StepCacheMode::Adaptive(0.05), 20, |i| {
+            vec![if i % 2 == 0 { 1.0 } else { -1.0 }; 8]
+        });
         assert!(fast.is_empty(), "{fast:?}");
     }
 }

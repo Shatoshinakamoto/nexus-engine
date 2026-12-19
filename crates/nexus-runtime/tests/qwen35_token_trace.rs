@@ -20,7 +20,10 @@ use nexus_runtime::{ChatMessageInput, NexusEngine};
 fn top_k(logits: &[f32], k: usize) -> Vec<(u32, f32)> {
     let mut idx: Vec<u32> = (0..logits.len() as u32).collect();
     idx.sort_by(|a, b| logits[*b as usize].total_cmp(&logits[*a as usize]));
-    idx.into_iter().take(k).map(|i| (i, logits[i as usize])).collect()
+    idx.into_iter()
+        .take(k)
+        .map(|i| (i, logits[i as usize]))
+        .collect()
 }
 
 #[test]
@@ -41,10 +44,18 @@ fn qwen35_greedy_chat_trace() {
     let prompt = std::env::var("NEXUS_QWEN35_TRACE_PROMPT")
         .unwrap_or_else(|_| "What is 17 + 25? Answer with the number only.".into());
 
-    let file = open_gguf_direct(std::path::Path::new(&path), None, &DirectLoadOptions::default()).unwrap();
+    let file = open_gguf_direct(
+        std::path::Path::new(&path),
+        None,
+        &DirectLoadOptions::default(),
+    )
+    .unwrap();
     let engine = NexusEngine::from_direct_file(file, None).unwrap();
     let tok = engine.tokenizer();
-    let msgs = vec![ChatMessageInput { role: "user".into(), content: prompt.clone() }];
+    let msgs = vec![ChatMessageInput {
+        role: "user".into(),
+        content: prompt.clone(),
+    }];
     let prompt_ids = engine.chat_prompt_token_ids(&msgs).unwrap();
 
     let t0 = std::time::Instant::now();
@@ -72,16 +83,31 @@ fn qwen35_greedy_chat_trace() {
         if Some(next) == eos || tok.is_stop_token(next) {
             break;
         }
-        logits = engine.forward_token(next, prompt_ids.len() + i, &mut st).unwrap();
+        logits = engine
+            .forward_token(next, prompt_ids.len() + i, &mut st)
+            .unwrap();
     }
     let secs = t0.elapsed().as_secs_f64();
     let text = tok.decode(&answer, false);
-    eprintln!("trace: {} answer tokens in {secs:.1} s: {text:?}", answer.len());
+    eprintln!(
+        "trace: {} answer tokens in {secs:.1} s: {text:?}",
+        answer.len()
+    );
     // The ten narrowest decisions, for a quick look in the log.
     let mut narrow: Vec<&serde_json::Value> = steps.iter().collect();
-    narrow.sort_by(|a, b| a["margin"].as_f64().unwrap().total_cmp(&b["margin"].as_f64().unwrap()));
+    narrow.sort_by(|a, b| {
+        a["margin"]
+            .as_f64()
+            .unwrap()
+            .total_cmp(&b["margin"].as_f64().unwrap())
+    });
     for s in narrow.iter().take(10) {
-        eprintln!("narrow: step {} chose {:?} margin {:.4}", s["step"], s["text"], s["margin"].as_f64().unwrap());
+        eprintln!(
+            "narrow: step {} chose {:?} margin {:.4}",
+            s["step"],
+            s["text"],
+            s["margin"].as_f64().unwrap()
+        );
     }
     let doc = serde_json::json!({
         "model": std::path::Path::new(&path).file_name().map(|f| f.to_string_lossy().to_string()),

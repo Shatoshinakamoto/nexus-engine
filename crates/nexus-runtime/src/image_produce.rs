@@ -116,7 +116,11 @@ pub fn check_limits_sdxl(req: &ImageRequest) -> Option<String> {
     if req.prompt.trim().is_empty() || req.prompt.chars().count() > 2000 {
         return Some("prompt-length-invalid".into());
     }
-    if req.negative.as_deref().is_some_and(|n| n.chars().count() > MAX_NEGATIVE_CHARS) {
+    if req
+        .negative
+        .as_deref()
+        .is_some_and(|n| n.chars().count() > MAX_NEGATIVE_CHARS)
+    {
         return Some("negative-prompt-too-long".into());
     }
     let (w, h) = (req.width, req.height);
@@ -138,7 +142,10 @@ pub fn check_limits_sdxl(req: &ImageRequest) -> Option<String> {
     let g = req.guidance.unwrap_or(SDXL_DEFAULT_GUIDANCE);
     // SECURITY: NaN and infinities fail the range check too.
     if !(1.0..=xl::MAX_SDXL_GUIDANCE).contains(&g) {
-        return Some(format!("guidance-out-of-range:1.0..={}", xl::MAX_SDXL_GUIDANCE));
+        return Some(format!(
+            "guidance-out-of-range:1.0..={}",
+            xl::MAX_SDXL_GUIDANCE
+        ));
     }
     None
 }
@@ -156,7 +163,10 @@ pub fn wants_multistep(req: &ImageRequest) -> bool {
     req.init.is_none()
         && (req.steps.is_some_and(|s| s > sd::MAX_STEPS)
             || req.guidance.is_some_and(|g| g > 1.0)
-            || req.negative.as_deref().is_some_and(|n| !n.trim().is_empty())
+            || req
+                .negative
+                .as_deref()
+                .is_some_and(|n| !n.trim().is_empty())
             || req.sampler.is_some()
             || !req.adapters.is_empty())
 }
@@ -183,7 +193,11 @@ pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<
         None
     };
     match (turbo, multi) {
-        (Some(t), Some(m)) => Some(if wants_multistep(req) { Backend::MultiStep(m) } else { Backend::Turbo(t) }),
+        (Some(t), Some(m)) => Some(if wants_multistep(req) {
+            Backend::MultiStep(m)
+        } else {
+            Backend::Turbo(t)
+        }),
         (Some(t), None) => Some(Backend::Turbo(t)),
         (None, Some(m)) => Some(Backend::MultiStep(m)),
         (None, None) => None,
@@ -203,7 +217,11 @@ pub fn check_limits_multistep(req: &ImageRequest) -> Option<String> {
     if req.prompt.trim().is_empty() || req.prompt.chars().count() > 2000 {
         return Some("prompt-length-invalid".into());
     }
-    if req.negative.as_deref().is_some_and(|n| n.chars().count() > MAX_NEGATIVE_CHARS) {
+    if req
+        .negative
+        .as_deref()
+        .is_some_and(|n| n.chars().count() > MAX_NEGATIVE_CHARS)
+    {
         return Some("negative-prompt-too-long".into());
     }
     let (w, h) = (req.width, req.height);
@@ -281,7 +299,8 @@ pub fn backend_installed(state: &RuntimeAppState) -> bool {
     sd::find_sd_dir(&state.models_dir).is_some()
         || sdm::find_sd2_multistep_dir(&state.models_dir).is_some()
         || crate::image_instruct_edit::find_dir(&state.models_dir).is_some()
-        || (sdxl_enabled() && crate::image_diffusion_sdxl::find_sdxl_dir(&state.models_dir).is_some())
+        || (sdxl_enabled()
+            && crate::image_diffusion_sdxl::find_sdxl_dir(&state.models_dir).is_some())
 }
 
 /// The size, steps and prompt limits of the backend, as a named refusal or `None`.
@@ -332,7 +351,10 @@ async fn run(
     // SECURITY: adapters are merged only into the multi-step SD 2 backend; any other backend refuses them rather
     // than silently rendering without them (CWE-20, honest refusal).
     if !req.adapters.is_empty() && !matches!(backend, Backend::MultiStep(_)) {
-        return Err((StatusCode::BAD_REQUEST, "adapters-need-multistep-text-to-image".into()));
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "adapters-need-multistep-text-to-image".into(),
+        ));
     }
     if req.adapters.len() > crate::image_lora::MAX_ADAPTERS {
         return Err((StatusCode::BAD_REQUEST, "adapters-cap-hit".into()));
@@ -346,19 +368,32 @@ async fn run(
         .collect::<Result<_, _>>()
         .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
     let limits = match &backend {
-        Backend::Turbo(_) => check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1)),
+        Backend::Turbo(_) => {
+            check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1))
+        }
         Backend::MultiStep(_) => check_limits_multistep(&req),
         Backend::Sdxl(_) => check_limits_sdxl(&req),
         Backend::Instruct(_) => check_limits_multistep(&req).or_else(|| {
             if req.init.is_none() {
                 Some("instruction-editing-needs-a-picture".into())
-            } else if req.steps.is_some_and(|s| s > crate::image_instruct_edit::MAX_STEPS) {
-                Some(format!("steps-out-of-range:1..={}", crate::image_instruct_edit::MAX_STEPS))
+            } else if req
+                .steps
+                .is_some_and(|s| s > crate::image_instruct_edit::MAX_STEPS)
+            {
+                Some(format!(
+                    "steps-out-of-range:1..={}",
+                    crate::image_instruct_edit::MAX_STEPS
+                ))
             } else {
-                let g = req.instruct.unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE);
+                let g = req
+                    .instruct
+                    .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE);
                 // SECURITY: NaN/inf fail the range check (CWE-20).
                 (!(1.0..=crate::image_instruct_edit::MAX_IMAGE_GUIDANCE).contains(&g)).then(|| {
-                    format!("image-guidance-out-of-range:1.0..={}", crate::image_instruct_edit::MAX_IMAGE_GUIDANCE)
+                    format!(
+                        "image-guidance-out-of-range:1.0..={}",
+                        crate::image_instruct_edit::MAX_IMAGE_GUIDANCE
+                    )
                 })
             }
         }),
@@ -496,11 +531,13 @@ async fn run(
     let st = state.clone();
     let (prompt, w, h, strength) = (req.prompt.clone(), req.width, req.height, req.strength);
     let negative = req.negative.clone().unwrap_or_default();
-    let guidance = req.guidance.unwrap_or(if matches!(backend, Backend::Sdxl(_)) {
-        SDXL_DEFAULT_GUIDANCE
-    } else {
-        MULTISTEP_DEFAULT_GUIDANCE
-    });
+    let guidance = req
+        .guidance
+        .unwrap_or(if matches!(backend, Backend::Sdxl(_)) {
+            SDXL_DEFAULT_GUIDANCE
+        } else {
+            MULTISTEP_DEFAULT_GUIDANCE
+        });
     let sdxl_scheduler = sdxl_scheduler_for(req.sampler.as_deref());
     let scheduler = scheduler_for(req.sampler.as_deref());
     let preview = req.preview;
@@ -508,133 +545,157 @@ async fn run(
         // OGEC-14: the provenance record names the preview decoder.
         Backend::Turbo(_) if preview => ("sd-turbo", "candle-sd-turbo-tiny-decode"),
         Backend::Turbo(_) => ("sd-turbo", "candle-sd-turbo"),
-        Backend::MultiStep(_) if !adapters.is_empty() => ("sd2-multistep+lora", "candle-sd2-multistep-lora"),
+        Backend::MultiStep(_) if !adapters.is_empty() => {
+            ("sd2-multistep+lora", "candle-sd2-multistep-lora")
+        }
         Backend::MultiStep(_) => ("sd2-multistep", "candle-sd2-multistep"),
         Backend::Instruct(_) => ("instruct-pix2pix", "candle-instruct-pix2pix"),
         Backend::Sdxl(_) => ("sdxl", "nexus-sdxl-native"),
     };
     let image_guidance = req.instruct;
     let req_steps = req.steps;
-    let generated = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, String, Vec<(String, String, f64)>), String> {
-        match backend {
-            Backend::Turbo(dir) => {
-                let steps = req_steps.unwrap_or(1);
-                // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
-                let _in_use = st.generator_use.touch_guard(crate::ogec_lazy::Kind::ImageTurbo);
-                let mut slot = st
-                    .image_engine
-                    .lock()
-                    .map_err(|_| "engine-lock-poisoned".to_string())?;
-                if slot.is_none() {
-                    *slot = Some(SdTurbo::load(&dir)?);
-                }
-                let engine = slot.as_ref().ok_or("engine-missing")?;
-                let rgb = match init_px.as_deref() {
-                    Some(px) if preview => {
-                        engine.generate_preview(&prompt, w, h, steps, seed, Some((px, strength)))?
+    let generated = tokio::task::spawn_blocking(
+        move || -> Result<(Vec<u8>, String, Vec<(String, String, f64)>), String> {
+            match backend {
+                Backend::Turbo(dir) => {
+                    let steps = req_steps.unwrap_or(1);
+                    // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                    let _in_use = st
+                        .generator_use
+                        .touch_guard(crate::ogec_lazy::Kind::ImageTurbo);
+                    let mut slot = st
+                        .image_engine
+                        .lock()
+                        .map_err(|_| "engine-lock-poisoned".to_string())?;
+                    if slot.is_none() {
+                        *slot = Some(SdTurbo::load(&dir)?);
                     }
-                    None if preview => engine.generate_preview(&prompt, w, h, steps, seed, None)?,
-                    Some(px) => engine.generate_img2img(&prompt, w, h, steps, seed, px, strength)?,
-                    None => engine.generate(&prompt, w, h, steps, seed)?,
-                };
-                Ok((rgb, engine.model_sha256.clone(), Vec::new()))
-            }
-            Backend::Instruct(dir) => {
-                // SECURITY: the picture was decoded, resized and pixel-gated above; refuse rather than guess.
-                let px = init_px.as_deref().ok_or("instruction-editing-needs-a-picture")?;
-                let mut slot = crate::image_instruct_edit::ENGINE
-                    .lock()
-                    .map_err(|_| "engine-lock-poisoned".to_string())?;
-                if slot.is_none() {
-                    *slot = Some(crate::image_instruct_edit::Pix2Pix::load(&dir)?);
+                    let engine = slot.as_ref().ok_or("engine-missing")?;
+                    let rgb = match init_px.as_deref() {
+                        Some(px) if preview => engine.generate_preview(
+                            &prompt,
+                            w,
+                            h,
+                            steps,
+                            seed,
+                            Some((px, strength)),
+                        )?,
+                        None if preview => {
+                            engine.generate_preview(&prompt, w, h, steps, seed, None)?
+                        }
+                        Some(px) => {
+                            engine.generate_img2img(&prompt, w, h, steps, seed, px, strength)?
+                        }
+                        None => engine.generate(&prompt, w, h, steps, seed)?,
+                    };
+                    Ok((rgb, engine.model_sha256.clone(), Vec::new()))
                 }
-                let engine = slot.as_ref().ok_or("engine-missing")?;
-                let rgb = engine.edit(&crate::image_instruct_edit::EditRequest {
-                    instruction: &prompt,
-                    picture: px,
-                    width: w,
-                    height: h,
-                    steps: req_steps.unwrap_or(crate::image_instruct_edit::DEFAULT_STEPS),
-                    text_guidance: guidance,
-                    image_guidance: image_guidance.unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE),
-                    seed,
-                })?;
-                Ok((rgb, engine.model_sha256.clone(), Vec::new()))
-            }
-            Backend::MultiStep(dir) => {
-                // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
-                if init_px.is_some() {
-                    return Err("image-to-image-unsupported-by-multistep-backend".into());
+                Backend::Instruct(dir) => {
+                    // SECURITY: the picture was decoded, resized and pixel-gated above; refuse rather than guess.
+                    let px = init_px
+                        .as_deref()
+                        .ok_or("instruction-editing-needs-a-picture")?;
+                    let mut slot = crate::image_instruct_edit::ENGINE
+                        .lock()
+                        .map_err(|_| "engine-lock-poisoned".to_string())?;
+                    if slot.is_none() {
+                        *slot = Some(crate::image_instruct_edit::Pix2Pix::load(&dir)?);
+                    }
+                    let engine = slot.as_ref().ok_or("engine-missing")?;
+                    let rgb = engine.edit(&crate::image_instruct_edit::EditRequest {
+                        instruction: &prompt,
+                        picture: px,
+                        width: w,
+                        height: h,
+                        steps: req_steps.unwrap_or(crate::image_instruct_edit::DEFAULT_STEPS),
+                        text_guidance: guidance,
+                        image_guidance: image_guidance
+                            .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE),
+                        seed,
+                    })?;
+                    Ok((rgb, engine.model_sha256.clone(), Vec::new()))
                 }
-                // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
-                let _in_use = st.generator_use.touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
-                let mut slot = st
-                    .image_sd2_engine
-                    .lock()
-                    .map_err(|_| "engine-lock-poisoned".to_string())?;
-                // UNX-RUN-09 G4: one SD 2 pipeline stays loaded; a request with a different adapter set drops it
-                // FIRST (so two copies never sit in memory, CWE-400) and loads the merged one.
-                let key = crate::image_lora::cache_key(&adapters);
-                if slot.as_ref().is_some_and(|e| e.adapter_key != key) {
-                    *slot = None;
+                Backend::MultiStep(dir) => {
+                    // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
+                    if init_px.is_some() {
+                        return Err("image-to-image-unsupported-by-multistep-backend".into());
+                    }
+                    // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                    let _in_use = st
+                        .generator_use
+                        .touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
+                    let mut slot = st
+                        .image_sd2_engine
+                        .lock()
+                        .map_err(|_| "engine-lock-poisoned".to_string())?;
+                    // UNX-RUN-09 G4: one SD 2 pipeline stays loaded; a request with a different adapter set drops it
+                    // FIRST (so two copies never sit in memory, CWE-400) and loads the merged one.
+                    let key = crate::image_lora::cache_key(&adapters);
+                    if slot.as_ref().is_some_and(|e| e.adapter_key != key) {
+                        *slot = None;
+                    }
+                    if slot.is_none() {
+                        *slot = Some(SdPipeline::load_with_adapters(&dir, &adapters)?);
+                    }
+                    let engine = slot.as_ref().ok_or("engine-missing")?;
+                    // NNS-7 step cache: off unless NEXUS_NNS_STEP_CACHE turns it on (NNS-SR-1); `off` runs every step,
+                    // exactly like `generate`. An invalid value leaves it off with a warning (NNS-SR-2).
+                    let rgb = crate::neuro_step_cache::generate_cached(
+                        engine,
+                        &SdRequest {
+                            prompt: &prompt,
+                            negative: &negative,
+                            width: w,
+                            height: h,
+                            steps: req_steps.unwrap_or(MULTISTEP_DEFAULT_STEPS),
+                            guidance,
+                            scheduler,
+                            seed,
+                        },
+                        crate::neuro_step_cache::StepCacheMode::from_env(),
+                    )?
+                    .pixels;
+                    Ok((rgb, engine.model_sha256.clone(), engine.adapters.clone()))
                 }
-                if slot.is_none() {
-                    *slot = Some(SdPipeline::load_with_adapters(&dir, &adapters)?);
-                }
-                let engine = slot.as_ref().ok_or("engine-missing")?;
-                // NNS-7 step cache: off unless NEXUS_NNS_STEP_CACHE turns it on (NNS-SR-1); `off` runs every step,
-                // exactly like `generate`. An invalid value leaves it off with a warning (NNS-SR-2).
-                let rgb = crate::neuro_step_cache::generate_cached(
-                    engine,
-                    &SdRequest {
+                Backend::Sdxl(dir) => {
+                    use crate::image_diffusion_sdxl as xl;
+                    // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
+                    if init_px.is_some() {
+                        return Err("image-to-image-unsupported-by-sdxl-backend".into());
+                    }
+                    let _in_use = st
+                        .generator_use
+                        .touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
+                    let xreq = xl::SdxlRequest {
                         prompt: &prompt,
                         negative: &negative,
                         width: w,
                         height: h,
                         steps: req_steps.unwrap_or(MULTISTEP_DEFAULT_STEPS),
                         guidance,
-                        scheduler,
+                        scheduler: sdxl_scheduler,
                         seed,
-                    },
-                    crate::neuro_step_cache::StepCacheMode::from_env(),
-                )?
-                .pixels;
-                Ok((rgb, engine.model_sha256.clone(), engine.adapters.clone()))
-            }
-            Backend::Sdxl(dir) => {
-                use crate::image_diffusion_sdxl as xl;
-                // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
-                if init_px.is_some() {
-                    return Err("image-to-image-unsupported-by-sdxl-backend".into());
+                    };
+                    let out = if sdxl_low_memory() {
+                        xl::generate_low_memory(&dir, &xreq)?
+                    } else {
+                        // One resident pipeline, one request at a time (the lock); loaded on first use.
+                        let mut slot = xl::ENGINE
+                            .lock()
+                            .map_err(|_| "engine-lock-poisoned".to_string())?;
+                        if slot.as_ref().is_some_and(|p| p.folder.dir != dir) {
+                            *slot = None;
+                        }
+                        if slot.is_none() {
+                            *slot = Some(xl::SdxlPipeline::load(&dir)?);
+                        }
+                        slot.as_ref().ok_or("engine-missing")?.generate(&xreq)?
+                    };
+                    Ok((out.pixels, out.model_sha256, Vec::new()))
                 }
-                let _in_use = st.generator_use.touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
-                let xreq = xl::SdxlRequest {
-                    prompt: &prompt,
-                    negative: &negative,
-                    width: w,
-                    height: h,
-                    steps: req_steps.unwrap_or(MULTISTEP_DEFAULT_STEPS),
-                    guidance,
-                    scheduler: sdxl_scheduler,
-                    seed,
-                };
-                let out = if sdxl_low_memory() {
-                    xl::generate_low_memory(&dir, &xreq)?
-                } else {
-                    // One resident pipeline, one request at a time (the lock); loaded on first use.
-                    let mut slot = xl::ENGINE.lock().map_err(|_| "engine-lock-poisoned".to_string())?;
-                    if slot.as_ref().is_some_and(|p| p.folder.dir != dir) {
-                        *slot = None;
-                    }
-                    if slot.is_none() {
-                        *slot = Some(xl::SdxlPipeline::load(&dir)?);
-                    }
-                    slot.as_ref().ok_or("engine-missing")?.generate(&xreq)?
-                };
-                Ok((out.pixels, out.model_sha256, Vec::new()))
             }
-        }
-    })
+        },
+    )
     .await
     .map_err(|_| {
         (
@@ -738,14 +799,27 @@ mod tests {
     fn sdxl_limits_allow_1024_and_refuse_out_of_range() {
         assert!(check_limits_sdxl(&sdxl_req(1024, 1024, None, None)).is_none());
         assert!(check_limits_sdxl(&sdxl_req(1024, 768, Some(30), Some(7.0))).is_none());
-        assert!(check_limits_sdxl(&sdxl_req(1088, 1024, None, None)).unwrap().starts_with("size-unsupported"));
-        assert!(check_limits_sdxl(&sdxl_req(1000, 1024, None, None)).unwrap().starts_with("size-unsupported"));
-        assert!(check_limits_sdxl(&sdxl_req(512, 512, Some(0), None)).unwrap().starts_with("steps-out-of-range"));
-        assert!(check_limits_sdxl(&sdxl_req(512, 512, Some(101), None)).unwrap().starts_with("steps-out-of-range"));
-        assert!(check_limits_sdxl(&sdxl_req(512, 512, None, Some(f64::NAN))).unwrap().starts_with("guidance-out-of-range"));
+        assert!(check_limits_sdxl(&sdxl_req(1088, 1024, None, None))
+            .unwrap()
+            .starts_with("size-unsupported"));
+        assert!(check_limits_sdxl(&sdxl_req(1000, 1024, None, None))
+            .unwrap()
+            .starts_with("size-unsupported"));
+        assert!(check_limits_sdxl(&sdxl_req(512, 512, Some(0), None))
+            .unwrap()
+            .starts_with("steps-out-of-range"));
+        assert!(check_limits_sdxl(&sdxl_req(512, 512, Some(101), None))
+            .unwrap()
+            .starts_with("steps-out-of-range"));
+        assert!(check_limits_sdxl(&sdxl_req(512, 512, None, Some(f64::NAN)))
+            .unwrap()
+            .starts_with("guidance-out-of-range"));
         let mut r = sdxl_req(512, 512, None, None);
         r.prompt = " ".into();
-        assert_eq!(check_limits_sdxl(&r).as_deref(), Some("prompt-length-invalid"));
+        assert_eq!(
+            check_limits_sdxl(&r).as_deref(),
+            Some("prompt-length-invalid")
+        );
     }
 
     #[test]
@@ -755,7 +829,10 @@ mod tests {
         assert_eq!(sdxl_scheduler_for(Some("Euler")), SdxlScheduler::Euler);
         assert_eq!(sdxl_scheduler_for(Some("DDIM")), SdxlScheduler::Ddim);
         assert_eq!(sdxl_scheduler_for(Some("UniPC")), SdxlScheduler::UniPc);
-        assert_eq!(sdxl_scheduler_for(Some("DPM++ 2M; rm -rf /")), SdxlScheduler::Euler);
+        assert_eq!(
+            sdxl_scheduler_for(Some("DPM++ 2M; rm -rf /")),
+            SdxlScheduler::Euler
+        );
     }
 
     #[test]
@@ -842,19 +919,33 @@ mod tests {
     fn multistep_limits_are_named() {
         assert!(check_limits_multistep(&req(None)).is_none());
         assert!(check_limits_multistep(&req(Some(100))).is_none());
-        assert!(check_limits_multistep(&req(Some(101))).unwrap().starts_with("steps-out-of-range"));
-        assert!(check_limits_multistep(&req(Some(0))).unwrap().starts_with("steps-out-of-range"));
+        assert!(check_limits_multistep(&req(Some(101)))
+            .unwrap()
+            .starts_with("steps-out-of-range"));
+        assert!(check_limits_multistep(&req(Some(0)))
+            .unwrap()
+            .starts_with("steps-out-of-range"));
         for g in [0.5, 20.5, f64::NAN, f64::INFINITY] {
             let mut r = req(None);
             r.guidance = Some(g);
-            assert!(check_limits_multistep(&r).unwrap().starts_with("guidance-out-of-range"), "{g}");
+            assert!(
+                check_limits_multistep(&r)
+                    .unwrap()
+                    .starts_with("guidance-out-of-range"),
+                "{g}"
+            );
         }
         let mut r = req(None);
         r.negative = Some("n".repeat(2001));
-        assert_eq!(check_limits_multistep(&r).unwrap(), "negative-prompt-too-long");
+        assert_eq!(
+            check_limits_multistep(&r).unwrap(),
+            "negative-prompt-too-long"
+        );
         let mut r = req(None);
         r.width = 520;
-        assert!(check_limits_multistep(&r).unwrap().starts_with("size-unsupported"));
+        assert!(check_limits_multistep(&r)
+            .unwrap()
+            .starts_with("size-unsupported"));
     }
 
     #[test]
@@ -866,19 +957,41 @@ mod tests {
         assert!(pick_backend(&d, &req(Some(20))).is_none());
         // A multi-step SD 2 folder alone serves every text-to-image request, but never image-to-image.
         let m = d.join("sd21-base");
-        for f in ["text_encoder/model.fp16.safetensors", "unet/diffusion_pytorch_model.fp16.safetensors",
-                  "vae/diffusion_pytorch_model.fp16.safetensors", "tokenizer/vocab.json", "tokenizer/merges.txt"] {
+        for f in [
+            "text_encoder/model.fp16.safetensors",
+            "unet/diffusion_pytorch_model.fp16.safetensors",
+            "vae/diffusion_pytorch_model.fp16.safetensors",
+            "tokenizer/vocab.json",
+            "tokenizer/merges.txt",
+        ] {
             std::fs::create_dir_all(m.join(f).parent().unwrap()).unwrap();
             std::fs::write(m.join(f), b"x").unwrap();
         }
-        std::fs::write(m.join("unet/config.json"), br#"{"cross_attention_dim":1024}"#).unwrap();
+        std::fs::write(
+            m.join("unet/config.json"),
+            br#"{"cross_attention_dim":1024}"#,
+        )
+        .unwrap();
         std::fs::create_dir_all(m.join("scheduler")).unwrap();
-        std::fs::write(m.join("scheduler/scheduler_config.json"), br#"{"timestep_spacing":"leading"}"#).unwrap();
-        assert!(matches!(pick_backend(&d, &req(None)), Some(Backend::MultiStep(_))));
-        assert!(matches!(pick_backend(&d, &req(Some(30))), Some(Backend::MultiStep(_))));
+        std::fs::write(
+            m.join("scheduler/scheduler_config.json"),
+            br#"{"timestep_spacing":"leading"}"#,
+        )
+        .unwrap();
+        assert!(matches!(
+            pick_backend(&d, &req(None)),
+            Some(Backend::MultiStep(_))
+        ));
+        assert!(matches!(
+            pick_backend(&d, &req(Some(30))),
+            Some(Backend::MultiStep(_))
+        ));
         let mut r = req(None);
         r.init = Some(InitSource::Output("x".into()));
-        assert!(pick_backend(&d, &r).is_none(), "image-to-image needs SD-Turbo");
+        assert!(
+            pick_backend(&d, &r).is_none(),
+            "image-to-image needs SD-Turbo"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -894,7 +1007,8 @@ mod tests {
             _: &[u8],
             _: u32,
             _: u32,
-        ) -> Result<Vec<crate::media_content_gate::Finding>, crate::media_content_gate::ClassifyError> {
+        ) -> Result<Vec<crate::media_content_gate::Finding>, crate::media_content_gate::ClassifyError>
+        {
             Ok(Vec::new())
         }
     }
@@ -915,9 +1029,11 @@ mod tests {
         // The folder itself must be a real directory (symlinked model folders are skipped); its parts may link.
         for part in ["text_encoder", "tokenizer", "unet", "vae", "scheduler"] {
             #[cfg(unix)]
-            std::os::unix::fs::symlink(std::path::Path::new(&src).join(part), m.join(part)).unwrap();
+            std::os::unix::fs::symlink(std::path::Path::new(&src).join(part), m.join(part))
+                .unwrap();
             #[cfg(windows)]
-            std::os::windows::fs::symlink_dir(std::path::Path::new(&src).join(part), m.join(part)).unwrap();
+            std::os::windows::fs::symlink_dir(std::path::Path::new(&src).join(part), m.join(part))
+                .unwrap();
         }
         let state = Arc::new(RuntimeAppState::new(&base, Some(2048)));
         {
@@ -930,18 +1046,32 @@ mod tests {
         r.negative = Some("blurry, low quality".into());
         r.sampler = Some("DDIM".into());
         let t0 = std::time::Instant::now();
-        let out = produce_image(&state, r).await.expect("a backend").expect("generated");
-        eprintln!("multi-step route: 12 DDIM steps, guided, {:.1} s", t0.elapsed().as_secs_f64());
+        let out = produce_image(&state, r)
+            .await
+            .expect("a backend")
+            .expect("generated");
+        eprintln!(
+            "multi-step route: 12 DDIM steps, guided, {:.1} s",
+            t0.elapsed().as_secs_f64()
+        );
         assert_eq!(out.record.model, "sd2-multistep");
         assert_eq!(out.record.backend, "candle-sd2-multistep");
         assert_eq!(out.seed, 1);
         assert!(out.png.starts_with(b"\x89PNG"), "a PNG comes back");
-        assert!(out.checked_by.iter().any(|c| c == "test-allow-all"), "{:?}", out.checked_by);
+        assert!(
+            out.checked_by.iter().any(|c| c == "test-allow-all"),
+            "{:?}",
+            out.checked_by
+        );
         let mut bad = req(Some(20));
         bad.guidance = Some(25.0);
         let refused = produce_image(&state, bad).await.unwrap().err().unwrap();
         assert_eq!(refused.0, StatusCode::BAD_REQUEST);
-        assert!(refused.1.starts_with("guidance-out-of-range"), "{}", refused.1);
+        assert!(
+            refused.1.starts_with("guidance-out-of-range"),
+            "{}",
+            refused.1
+        );
         let _ = std::fs::remove_dir_all(&base);
     }
 }

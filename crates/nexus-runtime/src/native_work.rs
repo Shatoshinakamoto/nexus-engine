@@ -420,17 +420,23 @@ impl NativeWork {
     /// The settings of an `Aggregate` work order (`None` for every other op).
     pub fn aggregate_settings(&self) -> Option<crate::aggregate_job::AggregateSettings> {
         match self {
-            NativeWork::Aggregate { method, trim, krum_f, rank, min_updates, max_rel_norm, .. } => {
-                Some(crate::aggregate_job::AggregateSettings {
-                    method: method.clone(),
-                    trim: *trim,
-                    krum_f: *krum_f,
-                    rank: *rank,
-                    min_updates: *min_updates,
-                    max_rel_norm: *max_rel_norm,
-                    ..Default::default()
-                })
-            }
+            NativeWork::Aggregate {
+                method,
+                trim,
+                krum_f,
+                rank,
+                min_updates,
+                max_rel_norm,
+                ..
+            } => Some(crate::aggregate_job::AggregateSettings {
+                method: method.clone(),
+                trim: *trim,
+                krum_f: *krum_f,
+                rank: *rank,
+                min_updates: *min_updates,
+                max_rel_norm: *max_rel_norm,
+                ..Default::default()
+            }),
             _ => None,
         }
     }
@@ -439,9 +445,10 @@ impl NativeWork {
     pub fn job_kind(&self) -> crate::production_job::ProductionJobKind {
         use crate::production_job::ProductionJobKind as K;
         match self {
-            NativeWork::Merge { .. } | NativeWork::Fuse { .. } | NativeWork::LoraMerge { .. } | NativeWork::Grow { .. } => {
-                K::Merge
-            }
+            NativeWork::Merge { .. }
+            | NativeWork::Fuse { .. }
+            | NativeWork::LoraMerge { .. }
+            | NativeWork::Grow { .. } => K::Merge,
             NativeWork::Quantize { .. } => K::Quantize,
             NativeWork::Train { .. } => K::Train,
             NativeWork::FineTune { .. }
@@ -510,7 +517,10 @@ impl NativeWork {
                 eval_path,
                 ..
             } => {
-                let mut v = vec![(model_path.as_str(), "nexus"), (dataset_path.as_str(), "jsonl")];
+                let mut v = vec![
+                    (model_path.as_str(), "nexus"),
+                    (dataset_path.as_str(), "jsonl"),
+                ];
                 if let Some(e) = eval_path {
                     v.push((e.as_str(), "jsonl"));
                 }
@@ -521,8 +531,12 @@ impl NativeWork {
             NativeWork::Grow { plan, .. } => {
                 let mut v: Vec<(&str, &'static str)> = vec![(plan.base.as_str(), FUSE_MODEL)];
                 let extra: Vec<&String> = match plan.method {
-                    crate::grow_native::GrowMethod::Depth => plan.segments.iter().map(|s| &s.model).collect(),
-                    crate::grow_native::GrowMethod::Widen => plan.ffn_sources.iter().map(|s| &s.model).collect(),
+                    crate::grow_native::GrowMethod::Depth => {
+                        plan.segments.iter().map(|s| &s.model).collect()
+                    }
+                    crate::grow_native::GrowMethod::Widen => {
+                        plan.ffn_sources.iter().map(|s| &s.model).collect()
+                    }
                     crate::grow_native::GrowMethod::Moe => plan.experts.iter().collect(),
                 };
                 for p in extra {
@@ -535,7 +549,12 @@ impl NativeWork {
             // SECURITY: the model is a `.nexus` file and every update a `.nxu`; each is validated (regular file, no
             // link, size-capped) and digested by the runner, and the job reads only those copies (CWE-22, CWE-59).
             // Order: model, updates, then the optional reference.
-            NativeWork::Aggregate { model_path, update_paths, reference_path, .. } => {
+            NativeWork::Aggregate {
+                model_path,
+                update_paths,
+                reference_path,
+                ..
+            } => {
                 let mut v = vec![(model_path.as_str(), "nexus")];
                 v.extend(update_paths.iter().map(|p| (p.as_str(), "nxu")));
                 if let Some(r) = reference_path {
@@ -700,19 +719,36 @@ impl NativeWork {
                 .validate()?;
             }
             // SECURITY: every LoRA setting is allow-listed before the job is accepted (CWE-20, CWE-400).
-            NativeWork::LoraTrain { dp_noise, dp_clip, dp_delta, dp_max_epsilon, .. } => {
+            NativeWork::LoraTrain {
+                dp_noise,
+                dp_clip,
+                dp_delta,
+                dp_max_epsilon,
+                ..
+            } => {
                 // SECURITY: a clip or delta without the noise multiplier would look private but train without DP;
                 // refuse it so nobody gets a silent non-DP update (fail closed, CWE-693).
-                if dp_noise.is_none() && (dp_clip.is_some() || dp_delta.is_some() || dp_max_epsilon.is_some()) {
+                if dp_noise.is_none()
+                    && (dp_clip.is_some() || dp_delta.is_some() || dp_max_epsilon.is_some())
+                {
                     return Err("lora-dp-noise-missing");
                 }
-                self.lora_settings().ok_or("lora-settings-missing")?.validate()?;
+                self.lora_settings()
+                    .ok_or("lora-settings-missing")?
+                    .validate()?;
             }
             // SECURITY: the plan's ranges (segments, sources, experts, router) are checked before any file is read
             // (CWE-20); `nxm:` component sources need a store and are refused here (job inputs are plain files).
             // SECURITY: settings allow-listed and the update count capped before any file is read (CWE-20, CWE-400).
-            NativeWork::Aggregate { update_paths, reference_path, .. } => {
-                self.aggregate_settings().ok_or("aggregate-settings-missing")?.validate().map_err(|_| "aggregate-settings-out-of-range")?;
+            NativeWork::Aggregate {
+                update_paths,
+                reference_path,
+                ..
+            } => {
+                self.aggregate_settings()
+                    .ok_or("aggregate-settings-missing")?
+                    .validate()
+                    .map_err(|_| "aggregate-settings-out-of-range")?;
                 if update_paths.len() < 3 || update_paths.len() > MAX_AGGREGATE_UPDATES {
                     return Err("an aggregate needs 3 to 256 updates");
                 }
@@ -729,7 +765,11 @@ impl NativeWork {
                 if plan.model_paths().len() > 64 {
                     return Err("a grow may read at most 64 distinct models");
                 }
-                if plan.model_paths().iter().any(|p| !std::path::Path::new(p).is_absolute()) {
+                if plan
+                    .model_paths()
+                    .iter()
+                    .any(|p| !std::path::Path::new(p).is_absolute())
+                {
                     return Err("grow model paths must be absolute files");
                 }
             }
@@ -953,9 +993,15 @@ fn execute(
             };
             let mut models = Vec::with_capacity(inputs.len());
             for p in inputs {
-                models.push(crate::fuse_native::validate_model_path(&p.to_string_lossy())?);
+                models.push(crate::fuse_native::validate_model_path(
+                    &p.to_string_lossy(),
+                )?);
             }
-            let base = if base_path.is_some() { models.pop() } else { None };
+            let base = if base_path.is_some() {
+                models.pop()
+            } else {
+                None
+            };
             if models.len() != input_paths.len() {
                 return Err("fuse-input-count-mismatch".into());
             }
@@ -964,7 +1010,14 @@ fn execute(
                 crate::fuse_native::max_tensor_elements(&models)?,
                 models.len() + 3,
             )?;
-            let rep = crate::fuse_native::run_fuse(&models, base.as_ref(), &params, out, max_bytes, stop)?;
+            let rep = crate::fuse_native::run_fuse(
+                &models,
+                base.as_ref(),
+                &params,
+                out,
+                max_bytes,
+                stop,
+            )?;
             let measured = finite(
                 rep.mean_cosine_to_parents
                     .iter()
@@ -1147,7 +1200,12 @@ fn execute(
         NativeWork::Grow { plan, .. } => {
             // SECURITY: the plan reads the runner's validated, digested copies of its inputs, never the request's
             // strings: each plan path is swapped for the input at the same position (CWE-345, CWE-367).
-            let declared: Vec<String> = job.work.input_files().iter().map(|(p, _)| p.to_string()).collect();
+            let declared: Vec<String> = job
+                .work
+                .input_files()
+                .iter()
+                .map(|(p, _)| p.to_string())
+                .collect();
             if declared.len() != inputs.len() {
                 return Err("grow-input-count-mismatch".into());
             }
@@ -1172,8 +1230,12 @@ fn execute(
             // SECURITY: the person's growth limits (parameter cap, storage cap, free-disk floor) apply to jobs as
             // to the command line (owner rule 2026-11-30); a broken policy refuses the job (fail closed, CWE-636).
             let (limits, _) = crate::growth_limits::resolve(None, &Default::default())?;
-            let gate = crate::grow_native::GrowGate { limits: &limits, existing_bytes: 0 };
-            let rep = crate::grow_native::run_grow_capped(&plan, out, max_bytes, Some(&gate), stop)?;
+            let gate = crate::grow_native::GrowGate {
+                limits: &limits,
+                existing_bytes: 0,
+            };
+            let rep =
+                crate::grow_native::run_grow_capped(&plan, out, max_bytes, Some(&gate), stop)?;
             Ok(Outcome {
                 report: serde_json::to_value(&rep).unwrap_or_default(),
                 // A finished grow is kept: what it changes is measured (parameters, kinship, function-preserving)
@@ -1194,9 +1256,16 @@ fn execute(
                 dataset_inputs: vec![],
             })
         }
-        NativeWork::Aggregate { update_paths, reference_path, .. } => {
+        NativeWork::Aggregate {
+            update_paths,
+            reference_path,
+            ..
+        } => {
             use crate::lora_overlay::{file_sha256, NexusBase};
-            let settings = job.work.aggregate_settings().ok_or("aggregate-settings-missing")?;
+            let settings = job
+                .work
+                .aggregate_settings()
+                .ok_or("aggregate-settings-missing")?;
             if inputs.len() != 1 + update_paths.len() + usize::from(reference_path.is_some()) {
                 return Err("aggregate-input-count-mismatch".into());
             }
@@ -1210,19 +1279,33 @@ fn execute(
             }
             // SECURITY: the base is the runner's validated copy of the model; its own hash and shapes are what
             // every update is checked against (CWE-345).
-            let file = nexus_ollama::NexusFile::open(&inputs[0]).map_err(|_| "the model is not a readable .nexus file".to_string())?;
-            let base = NexusBase::new(&file, file_sha256(&inputs[0]).map_err(|_| "the model could not be read".to_string())?);
+            let file = nexus_ollama::NexusFile::open(&inputs[0])
+                .map_err(|_| "the model is not a readable .nexus file".to_string())?;
+            let base = NexusBase::new(
+                &file,
+                file_sha256(&inputs[0]).map_err(|_| "the model could not be read".to_string())?,
+            );
             let arch = base.arch_id().to_string();
             let n = update_paths.len();
             let files: Vec<PathBuf> = inputs[1..=n].to_vec();
             // Refused files are reported by the name the person chose, not the runner's copy.
             let labels: Vec<String> = update_paths
                 .iter()
-                .map(|p| Path::new(p).file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default())
+                .map(|p| {
+                    Path::new(p)
+                        .file_name()
+                        .map(|x| x.to_string_lossy().to_string())
+                        .unwrap_or_default()
+                })
                 .collect();
-            let reference = if reference_path.is_some() { inputs.get(n + 1).map(PathBuf::as_path) } else { None };
-            let combined =
-                crate::aggregate_job::combine_updates(&base, &arch, &files, &labels, reference, &settings, &signing)?;
+            let reference = if reference_path.is_some() {
+                inputs.get(n + 1).map(PathBuf::as_path)
+            } else {
+                None
+            };
+            let combined = crate::aggregate_job::combine_updates(
+                &base, &arch, &files, &labels, reference, &settings, &signing,
+            )?;
             if combined.bytes.len() as u64 > max_bytes {
                 return Err("the combined update is larger than the disk cap".into());
             }
@@ -1249,7 +1332,11 @@ fn execute(
             // SECURITY: the node's own signing key (owner-only file, created if missing); never a request value.
             let key = crate::nxu::default_key_path()
                 .ok_or("no signing key path on this machine; set the runtime's key file")?;
-            let eval = if eval_path.is_some() { inputs.get(2).map(PathBuf::as_path) } else { None };
+            let eval = if eval_path.is_some() {
+                inputs.get(2).map(PathBuf::as_path)
+            } else {
+                None
+            };
             // A `.nxu` is small, but the trainer holds the base: refuse a base the memory cap cannot hold resident
             // unless sweeping is allowed (the trainer re-checks with its own estimate).
             let mut settings = settings;
@@ -1292,7 +1379,11 @@ fn execute(
                 )
             };
             let output_sha256 = sha256_file(out)?;
-            let dataset_inputs = if eval_path.is_some() { vec![1, 2] } else { vec![1] };
+            let dataset_inputs = if eval_path.is_some() {
+                vec![1, 2]
+            } else {
+                vec![1]
+            };
             Ok(Outcome {
                 report: serde_json::to_value(&rep).unwrap_or_default(),
                 verdict,
@@ -1301,7 +1392,10 @@ fn execute(
                 output_score: after,
                 weight_cosine: None,
                 metric,
-                not_measured: vec!["generation-quality".into(), "downstream-task-behaviour".into()],
+                not_measured: vec![
+                    "generation-quality".into(),
+                    "downstream-task-behaviour".into(),
+                ],
                 output_sha256,
                 accepted_below: false,
                 dataset_inputs,
@@ -1530,7 +1624,11 @@ fn link_or_copy(src: &Path, dest: &Path) -> std::io::Result<&'static str> {
 ///   convert job can turn into `.nxm`.
 ///
 /// Returns a small JSON status for the result file.
-fn publish_to_models(models_dir: &Path, out_path: &Path, first_input: Option<&Path>) -> serde_json::Value {
+fn publish_to_models(
+    models_dir: &Path,
+    out_path: &Path,
+    first_input: Option<&Path>,
+) -> serde_json::Value {
     let fail = |reason: &str| serde_json::json!({ "ok": false, "reason": reason });
     let Some(name) = out_path.file_name().and_then(|n| n.to_str()) else {
         return fail("no file name");
@@ -1562,7 +1660,9 @@ fn publish_to_models(models_dir: &Path, out_path: &Path, first_input: Option<&Pa
             for side in FUSE_SIDECARS {
                 let src = dir.join(side);
                 // Only regular, non-symlinked, bounded files are copied.
-                let Ok(md) = std::fs::symlink_metadata(&src) else { continue };
+                let Ok(md) = std::fs::symlink_metadata(&src) else {
+                    continue;
+                };
                 if !md.is_file() || md.file_type().is_symlink() || md.len() > MAX_SIDECAR_BYTES {
                     continue;
                 }
@@ -1768,7 +1868,9 @@ pub async fn run_native_job(
                 | NativeWork::Fuse { .. }
                 | NativeWork::LoraMerge { .. } => "merge",
                 NativeWork::Quantize { .. } => "quantized",
-                NativeWork::FineTune { .. } | NativeWork::LoraTrain { .. } | NativeWork::Aggregate { .. } => "adapter",
+                NativeWork::FineTune { .. }
+                | NativeWork::LoraTrain { .. }
+                | NativeWork::Aggregate { .. } => "adapter",
                 NativeWork::Grow { .. } => "grow",
                 NativeWork::Connector { .. } => {
                     if i == 0 {

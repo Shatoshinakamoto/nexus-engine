@@ -68,12 +68,18 @@ pub struct Translated {
 /// SECURITY: allow-listed characters and a length cap (CWE-20); unknown methods are refused.
 pub fn parse_target(rest: &str) -> Result<(String, Method), String> {
     let rest = rest.strip_prefix("models/").unwrap_or(rest);
-    let (model, method) = rest.rsplit_once(':').ok_or("the path needs {model}:{method}")?;
+    let (model, method) = rest
+        .rsplit_once(':')
+        .ok_or("the path needs {model}:{method}")?;
     let method = match method {
         "generateContent" => Method::Generate,
         "streamGenerateContent" => Method::Stream,
         "countTokens" => Method::CountTokens,
-        _ => return Err("unknown method (generateContent, streamGenerateContent, countTokens)".into()),
+        _ => {
+            return Err(
+                "unknown method (generateContent, streamGenerateContent, countTokens)".into(),
+            )
+        }
     };
     let ok_char = |c: char| c.is_ascii_alphanumeric() || "-._:/@+".contains(c);
     if model.is_empty() || model.len() > MAX_MODEL || !model.chars().all(ok_char) {
@@ -104,7 +110,10 @@ fn clean_id(v: Option<&Value>) -> String {
 
 /// OpenAI function-name rule (`^[a-zA-Z0-9_-]{1,64}$`), which every upstream format accepts.
 fn good_tool_name(n: &str) -> bool {
-    !n.is_empty() && n.len() <= 64 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    !n.is_empty()
+        && n.len() <= 64
+        && n.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
 /// Gemini `parameters` use OpenAPI types in capitals (`OBJECT`, `STRING`); JSON Schema wants lower case.
@@ -154,7 +163,10 @@ pub fn gemini_to_internal(model: &str, raw: &Value, stream: bool) -> Result<Tran
     let mut msgs: Vec<Value> = Vec::new();
     let mut dropped: Vec<String> = Vec::new();
     // System instruction: a Content ({parts:[{text}]}) or, from older clients, a plain string.
-    let system = match raw.get("systemInstruction").or_else(|| raw.get("system_instruction")) {
+    let system = match raw
+        .get("systemInstruction")
+        .or_else(|| raw.get("system_instruction"))
+    {
         Some(Value::String(s)) => capped(s),
         Some(v) => capped(
             &v.get("parts")
@@ -203,7 +215,11 @@ pub fn gemini_to_internal(model: &str, raw: &Value, stream: bool) -> Result<Tran
                     text.push(capped(t));
                 }
             } else if let Some(fc) = p.get("functionCall") {
-                let name = fc.get("name").and_then(Value::as_str).unwrap_or("tool").to_string();
+                let name = fc
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("tool")
+                    .to_string();
                 let mut id = clean_id(fc.get("id"));
                 if id.is_empty() {
                     id = rand_id("call_");
@@ -213,9 +229,15 @@ pub fn gemini_to_internal(model: &str, raw: &Value, stream: bool) -> Result<Tran
                     _ => "{}".into(),
                 };
                 open.push((id.clone(), name.clone()));
-                calls.push(json!({"id":id,"type":"function","function":{"name":name,"arguments":args}}));
+                calls.push(
+                    json!({"id":id,"type":"function","function":{"name":name,"arguments":args}}),
+                );
             } else if let Some(fr) = p.get("functionResponse") {
-                let name = fr.get("name").and_then(Value::as_str).unwrap_or("tool").to_string();
+                let name = fr
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("tool")
+                    .to_string();
                 let given = clean_id(fr.get("id"));
                 let pos = open
                     .iter()
@@ -227,10 +249,10 @@ pub fn gemini_to_internal(model: &str, raw: &Value, stream: bool) -> Result<Tran
                     None => rand_id("call_"),
                 };
                 tool_msgs.push(json!({"role":"tool","tool_call_id":id,"content":response_text(fr.get("response"))}));
-            } else if let Some(k) = p
-                .as_object()
-                .and_then(|o| o.keys().find(|k| *k != "thoughtSignature" && *k != "thought"))
-            {
+            } else if let Some(k) = p.as_object().and_then(|o| {
+                o.keys()
+                    .find(|k| *k != "thoughtSignature" && *k != "thought")
+            }) {
                 // inlineData, fileData, executableCode, codeExecutionResult, videoMetadata, ...: not forwarded.
                 note(
                     &mut dropped,
@@ -305,7 +327,11 @@ pub fn gemini_to_internal(model: &str, raw: &Value, stream: bool) -> Result<Tran
     if !tools.is_empty() {
         let names: Vec<String> = tools
             .iter()
-            .filter_map(|t| t.pointer("/function/name").and_then(Value::as_str).map(str::to_string))
+            .filter_map(|t| {
+                t.pointer("/function/name")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
             .collect();
         body.insert("tools".into(), Value::Array(tools));
         let fcc = raw.pointer("/toolConfig/functionCallingConfig");
@@ -433,9 +459,11 @@ impl GeminiEncoder {
         if let Some(f) = finish {
             cand["finishReason"] = json!(f);
         }
-        let mut o = json!({"candidates":[cand],"modelVersion":self.model,"responseId":self.response_id});
+        let mut o =
+            json!({"candidates":[cand],"modelVersion":self.model,"responseId":self.response_id});
         if let Some((i, out)) = usage {
-            o["usageMetadata"] = json!({"promptTokenCount":i,"candidatesTokenCount":out,"totalTokenCount":i+out});
+            o["usageMetadata"] =
+                json!({"promptTokenCount":i,"candidatesTokenCount":out,"totalTokenCount":i+out});
         }
         o
     }
@@ -447,7 +475,9 @@ impl GeminiEncoder {
 
     fn flush_text(&mut self) -> String {
         match self.held.take() {
-            Some(t) if !t.is_empty() => Self::frame(&self.object(vec![json!({"text":t})], None, None)),
+            Some(t) if !t.is_empty() => {
+                Self::frame(&self.object(vec![json!({"text":t})], None, None))
+            }
             _ => String::new(),
         }
     }
@@ -477,7 +507,8 @@ impl GeminiEncoder {
             }
             Ev::ToolStart { index, id, name } => {
                 let s = self.flush_text();
-                self.calls.push((*index, id.clone(), name.clone(), String::new()));
+                self.calls
+                    .push((*index, id.clone(), name.clone(), String::new()));
                 s
             }
             Ev::ToolArgs { index, delta } => {
@@ -629,8 +660,12 @@ mod tests {
         assert_eq!(m[2]["content"], "");
         assert_eq!(m[2]["tool_calls"][0]["id"], "write_file_1_0");
         assert_eq!(m[2]["tool_calls"][0]["function"]["name"], "write_file");
-        let args: Value =
-            serde_json::from_str(m[2]["tool_calls"][0]["function"]["arguments"].as_str().unwrap()).unwrap();
+        let args: Value = serde_json::from_str(
+            m[2]["tool_calls"][0]["function"]["arguments"]
+                .as_str()
+                .unwrap(),
+        )
+        .unwrap();
         assert_eq!(args["file_path"], "hello.py");
         assert_eq!(
             m[3],
@@ -716,7 +751,12 @@ mod tests {
         assert!(gemini_to_internal("m", &json!({}), false).is_err());
         assert!(gemini_to_internal("m", &json!({"contents":"x"}), false).is_err());
         let parts = Value::Array((0..MAX_PARTS + 1).map(|_| json!({"text":"x"})).collect());
-        assert!(gemini_to_internal("m", &json!({"contents":[{"role":"user","parts":parts}]}), false).is_err());
+        assert!(gemini_to_internal(
+            "m",
+            &json!({"contents":[{"role":"user","parts":parts}]}),
+            false
+        )
+        .is_err());
         // Images and code execution parts are dropped and named, never forwarded.
         let t = gemini_to_internal(
             "m",
@@ -736,7 +776,9 @@ mod tests {
         .unwrap();
         assert_eq!(t.body["messages"][0]["tool_calls"][0]["id"], "abc");
         // Too many tools: the rest are dropped.
-        let decls: Vec<Value> = (0..MAX_TOOLS + 3).map(|i| json!({"name":format!("t{i}")})).collect();
+        let decls: Vec<Value> = (0..MAX_TOOLS + 3)
+            .map(|i| json!({"name":format!("t{i}")}))
+            .collect();
         let t = gemini_to_internal(
             "m",
             &json!({"contents":[],"tools":[{"functionDeclarations":decls}]}),
@@ -795,8 +837,14 @@ mod tests {
             frames[0]["candidates"][0]["content"]["parts"][0],
             json!({"text":"hmm","thought":true})
         );
-        assert_eq!(frames[1]["candidates"][0]["content"]["parts"][0]["text"], "Hel");
-        assert_eq!(frames[2]["candidates"][0]["content"]["parts"][0]["text"], "lo");
+        assert_eq!(
+            frames[1]["candidates"][0]["content"]["parts"][0]["text"],
+            "Hel"
+        );
+        assert_eq!(
+            frames[2]["candidates"][0]["content"]["parts"][0]["text"],
+            "lo"
+        );
         let last = &frames[3]["candidates"][0];
         assert_eq!(last["finishReason"], "STOP");
         assert_eq!(
@@ -808,7 +856,9 @@ mod tests {
             json!({"name":"f","args":{"arguments":"not json"}})
         );
         assert_eq!(frames[3]["usageMetadata"]["totalTokenCount"], 10);
-        assert!(frames.iter().all(|f| f["candidates"][0]["content"]["role"] == "model"));
+        assert!(frames
+            .iter()
+            .all(|f| f["candidates"][0]["content"]["role"] == "model"));
     }
 
     #[test]
@@ -821,7 +871,10 @@ mod tests {
             prompt_tokens: None,
             completion_tokens: None,
         });
-        assert!(!s.contains("hidden"), "thoughts only when the client asked for them");
+        assert!(
+            !s.contains("hidden"),
+            "thoughts only when the client asked for them"
+        );
         let frames: Vec<&str> = s.split("\n\n").filter(|f| !f.is_empty()).collect();
         assert_eq!(frames.len(), 1);
         let v: Value = serde_json::from_str(frames[0].strip_prefix("data: ").unwrap()).unwrap();
@@ -858,7 +911,10 @@ mod tests {
         assert_eq!(v["error"]["code"], 503);
         assert_eq!(v["error"]["status"], "UNAVAILABLE");
         assert!(!v["error"]["message"].as_str().unwrap().contains('\n'));
-        assert!(s.starts_with("data: "), "text already produced is sent first");
+        assert!(
+            s.starts_with("data: "),
+            "text already produced is sent first"
+        );
     }
 
     #[test]

@@ -12,19 +12,26 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use nexus_ollama::{build_synthetic_moe_safetensors, compile_safetensors, CompileOptions, QuantPolicy};
+use nexus_ollama::{
+    build_synthetic_moe_safetensors, compile_safetensors, CompileOptions, QuantPolicy,
+};
 use nexus_runtime::residency::ResidencyPolicy;
 use nexus_runtime::RuntimeAppState;
 
 /// Builds `models/<name>.nexus` copies of the synthetic MoE fixture and returns the models folder.
 fn models_dir(label: &str, names: &[&str]) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("residency_{label}_{}", std::process::id()));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("residency_{label}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let (src, models) = (dir.join("src"), dir.join("models"));
     std::fs::create_dir_all(&src).unwrap();
     std::fs::create_dir_all(&models).unwrap();
     build_synthetic_moe_safetensors(&src).unwrap();
-    let opts = CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false };
+    let opts = CompileOptions {
+        policy: QuantPolicy::Q8_0,
+        group_size: 32,
+        verify_digest: false,
+    };
     for n in names {
         compile_safetensors(&src, &models.join(format!("{n}.nexus")), &opts).unwrap();
     }
@@ -32,14 +39,22 @@ fn models_dir(label: &str, names: &[&str]) -> PathBuf {
 }
 
 fn budget(bytes: u64, pins: &[&str]) -> ResidencyPolicy {
-    ResidencyPolicy { budget_bytes: Some(bytes), pinned: pins.iter().map(|s| s.to_string()).collect() }
+    ResidencyPolicy {
+        budget_bytes: Some(bytes),
+        pinned: pins.iter().map(|s| s.to_string()).collect(),
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn models_that_fit_stay_loaded_and_alternate_without_reload() {
     let models = models_dir("fit", &["a", "b"]);
     let state = RuntimeAppState::new(&models, Some(1024));
-    let fp = state.get_or_load_engine("a").await.unwrap().tier_plan().estimated_ram_footprint_bytes;
+    let fp = state
+        .get_or_load_engine("a")
+        .await
+        .unwrap()
+        .tier_plan()
+        .estimated_ram_footprint_bytes;
     assert!(fp > 0);
     state.residency.set_policy(budget(3 * fp, &[]));
     for i in 0..6 {
@@ -55,7 +70,12 @@ async fn models_that_fit_stay_loaded_and_alternate_without_reload() {
 async fn over_budget_unloads_least_recently_used_idle_model() {
     let models = models_dir("lru", &["a", "b", "c"]);
     let state = RuntimeAppState::new(&models, Some(1024));
-    let fp = state.get_or_load_engine("a").await.unwrap().tier_plan().estimated_ram_footprint_bytes;
+    let fp = state
+        .get_or_load_engine("a")
+        .await
+        .unwrap()
+        .tier_plan()
+        .estimated_ram_footprint_bytes;
     // Room for two models.
     state.residency.set_policy(budget(2 * fp + fp / 2, &[]));
     state.get_or_load_engine("b").await.unwrap();
@@ -69,7 +89,11 @@ async fn over_budget_unloads_least_recently_used_idle_model() {
     state.get_or_load_engine("a").await.unwrap();
     assert_eq!(state.load_flight_stats().0, loads, "a stayed loaded");
     state.get_or_load_engine("b").await.unwrap();
-    assert_eq!(state.load_flight_stats().0, loads + 1, "b was unloaded and reloads");
+    assert_eq!(
+        state.load_flight_stats().0,
+        loads + 1,
+        "b was unloaded and reloads"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

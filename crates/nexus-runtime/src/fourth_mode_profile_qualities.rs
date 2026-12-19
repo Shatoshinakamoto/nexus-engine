@@ -64,7 +64,11 @@ pub struct SlaContract {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 pub enum SlaOutcome {
-    Ok { event: TypedEvent, latency_us: u64, frame_bytes: usize },
+    Ok {
+        event: TypedEvent,
+        latency_us: u64,
+        frame_bytes: usize,
+    },
     /// Refused before running (input over the contract).
     Refused { reason: String },
     /// Ran but broke the contract (`latency` or `output`), or failed.
@@ -80,27 +84,51 @@ where
 {
     // SECURITY: bound the work before doing any of it (CWE-400).
     if input_bytes > c.max_input_bytes {
-        return SlaOutcome::Refused { reason: format!("input {input_bytes} B over the {} B contract", c.max_input_bytes) };
+        return SlaOutcome::Refused {
+            reason: format!(
+                "input {input_bytes} B over the {} B contract",
+                c.max_input_bytes
+            ),
+        };
     }
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
     let start = Instant::now();
-    let spawned = std::thread::Builder::new().name("fm-sla".into()).spawn(move || {
-        let _ = tx.send(op());
-    });
+    let spawned = std::thread::Builder::new()
+        .name("fm-sla".into())
+        .spawn(move || {
+            let _ = tx.send(op());
+        });
     if spawned.is_err() {
-        return SlaOutcome::Breach { kind: "spawn".into(), detail: "worker could not start".into() };
+        return SlaOutcome::Breach {
+            kind: "spawn".into(),
+            detail: "worker could not start".into(),
+        };
     }
     match rx.recv_timeout(c.max_latency) {
-        Err(_) => SlaOutcome::Breach { kind: "latency".into(), detail: format!("no result within {} ms", c.max_latency.as_millis()) },
-        Ok(Err(e)) => SlaOutcome::Breach { kind: "error".into(), detail: e.to_string() },
+        Err(_) => SlaOutcome::Breach {
+            kind: "latency".into(),
+            detail: format!("no result within {} ms", c.max_latency.as_millis()),
+        },
+        Ok(Err(e)) => SlaOutcome::Breach {
+            kind: "error".into(),
+            detail: e.to_string(),
+        },
         Ok(Ok(ev)) => {
             let latency_us = start.elapsed().as_micros() as u64;
             match encode_frame(&ev) {
-                Err(e) => SlaOutcome::Breach { kind: "output".into(), detail: e.to_string() },
-                Ok(f) if f.len() > c.max_output_bytes => {
-                    SlaOutcome::Breach { kind: "output".into(), detail: format!("frame {} B over {} B", f.len(), c.max_output_bytes) }
-                }
-                Ok(f) => SlaOutcome::Ok { event: ev, latency_us, frame_bytes: f.len() },
+                Err(e) => SlaOutcome::Breach {
+                    kind: "output".into(),
+                    detail: e.to_string(),
+                },
+                Ok(f) if f.len() > c.max_output_bytes => SlaOutcome::Breach {
+                    kind: "output".into(),
+                    detail: format!("frame {} B over {} B", f.len(), c.max_output_bytes),
+                },
+                Ok(f) => SlaOutcome::Ok {
+                    event: ev,
+                    latency_us,
+                    frame_bytes: f.len(),
+                },
             }
         }
     }
@@ -153,11 +181,22 @@ impl EventJournal {
     /// I/O errors, a symlink path, or a file over [`MAX_JOURNAL`].
     pub fn open(path: &Path) -> Result<(Self, Recovered)> {
         let rec = Self::recover(path)?;
-        let file = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| bad(format!("journal: {e}")))?;
-        let mut j = EventJournal { path: path.to_path_buf(), file, next_savepoint: rec.savepoint.map_or(0, |s| s + 1), savepoints: vec![] };
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .map_err(|e| bad(format!("journal: {e}")))?;
+        let mut j = EventJournal {
+            path: path.to_path_buf(),
+            file,
+            next_savepoint: rec.savepoint.map_or(0, |s| s + 1),
+            savepoints: vec![],
+        };
         // rebuild savepoint offsets
         j.savepoints = scan(&std::fs::read(path).map_err(|e| bad(e.to_string()))?).1;
-        j.file.seek(SeekFrom::End(0)).map_err(|e| bad(e.to_string()))?;
+        j.file
+            .seek(SeekFrom::End(0))
+            .map_err(|e| bad(e.to_string()))?;
         Ok((j, rec))
     }
 
@@ -170,7 +209,9 @@ impl EventJournal {
         if f.len() > MAX_RECORD {
             return Err(bad("event frame too large for the journal"));
         }
-        self.file.write_all(&record(REC_FRAME, &f)).map_err(|e| bad(e.to_string()))
+        self.file
+            .write_all(&record(REC_FRAME, &f))
+            .map_err(|e| bad(e.to_string()))
     }
 
     /// Writes a savepoint and fsyncs: everything appended so far survives a crash.
@@ -179,10 +220,15 @@ impl EventJournal {
     /// I/O errors.
     pub fn savepoint(&mut self) -> Result<u64> {
         let id = self.next_savepoint;
-        self.file.write_all(&record(REC_SAVEPOINT, &id.to_le_bytes())).map_err(|e| bad(e.to_string()))?;
+        self.file
+            .write_all(&record(REC_SAVEPOINT, &id.to_le_bytes()))
+            .map_err(|e| bad(e.to_string()))?;
         // SECURITY/DURABILITY: the savepoint is only reported after it is on disk (NIST CP-10).
         self.file.sync_all().map_err(|e| bad(e.to_string()))?;
-        let off = self.file.stream_position().map_err(|e| bad(e.to_string()))?;
+        let off = self
+            .file
+            .stream_position()
+            .map_err(|e| bad(e.to_string()))?;
         self.savepoints.push((id, off));
         self.next_savepoint += 1;
         Ok(id)
@@ -193,10 +239,17 @@ impl EventJournal {
     /// # Errors
     /// Unknown savepoint or I/O errors.
     pub fn rollback_to(&mut self, id: u64) -> Result<()> {
-        let off = self.savepoints.iter().find(|(s, _)| *s == id).map(|(_, o)| *o).ok_or_else(|| bad("unknown savepoint"))?;
+        let off = self
+            .savepoints
+            .iter()
+            .find(|(s, _)| *s == id)
+            .map(|(_, o)| *o)
+            .ok_or_else(|| bad("unknown savepoint"))?;
         self.file.set_len(off).map_err(|e| bad(e.to_string()))?;
         self.file.sync_all().map_err(|e| bad(e.to_string()))?;
-        self.file.seek(SeekFrom::Start(off)).map_err(|e| bad(e.to_string()))?;
+        self.file
+            .seek(SeekFrom::Start(off))
+            .map_err(|e| bad(e.to_string()))?;
         self.savepoints.retain(|(s, _)| *s <= id);
         self.next_savepoint = id + 1;
         Ok(())
@@ -222,18 +275,27 @@ impl EventJournal {
             std::fs::write(path, b"").map_err(|e| bad(e.to_string()))?;
         }
         let mut buf = Vec::new();
-        std::fs::File::open(path).and_then(|mut f| f.read_to_end(&mut buf)).map_err(|e| bad(e.to_string()))?;
+        std::fs::File::open(path)
+            .and_then(|mut f| f.read_to_end(&mut buf))
+            .map_err(|e| bad(e.to_string()))?;
         let (good_end, sps, events) = {
             let (end, sps) = scan(&buf);
             (end, sps, events_until(&buf, end)?)
         };
         let discarded = buf.len() as u64 - good_end;
         if discarded > 0 {
-            let f = std::fs::OpenOptions::new().write(true).open(path).map_err(|e| bad(e.to_string()))?;
+            let f = std::fs::OpenOptions::new()
+                .write(true)
+                .open(path)
+                .map_err(|e| bad(e.to_string()))?;
             f.set_len(good_end).map_err(|e| bad(e.to_string()))?;
             f.sync_all().map_err(|e| bad(e.to_string()))?;
         }
-        Ok(Recovered { events, savepoint: sps.last().map(|s| s.0), discarded_bytes: discarded })
+        Ok(Recovered {
+            events,
+            savepoint: sps.last().map(|s| s.0),
+            discarded_bytes: discarded,
+        })
     }
 }
 
@@ -244,8 +306,12 @@ fn scan(buf: &[u8]) -> (u64, Vec<(u64, u64)>) {
     let mut sps = Vec::new();
     while off + 5 + 32 <= buf.len() {
         let tag = buf[off];
-        let len = u32::from_le_bytes([buf[off + 1], buf[off + 2], buf[off + 3], buf[off + 4]]) as usize;
-        if len > MAX_RECORD || off + 5 + len + 32 > buf.len() || !(tag == REC_FRAME || tag == REC_SAVEPOINT) {
+        let len =
+            u32::from_le_bytes([buf[off + 1], buf[off + 2], buf[off + 3], buf[off + 4]]) as usize;
+        if len > MAX_RECORD
+            || off + 5 + len + 32 > buf.len()
+            || !(tag == REC_FRAME || tag == REC_SAVEPOINT)
+        {
             break;
         }
         let body = &buf[off..off + 5 + len];
@@ -267,7 +333,8 @@ fn events_until(buf: &[u8], end: u64) -> Result<Vec<TypedEvent>> {
     let mut out = Vec::new();
     while (off as u64) < end {
         let tag = buf[off];
-        let len = u32::from_le_bytes([buf[off + 1], buf[off + 2], buf[off + 3], buf[off + 4]]) as usize;
+        let len =
+            u32::from_le_bytes([buf[off + 1], buf[off + 2], buf[off + 3], buf[off + 4]]) as usize;
         if tag == REC_FRAME {
             out.push(decode_frame(&buf[off + 5..off + 5 + len])?);
         }
@@ -288,21 +355,52 @@ pub const TELEMETRY_TOPIC: &str = "fourth_mode_ix_x";
 pub fn publish_event(ev: &TypedEvent) -> bool {
     let (kind, value) = match ev {
         TypedEvent::Uncertainty { split, .. } => (TelemetryKind::Epistemic, split.epistemic),
-        TypedEvent::Head { ports, .. } => (TelemetryKind::Epistemic, ports.h_epistemic.sigma_epistemic as f64),
-        TypedEvent::Math { value, .. } | TypedEvent::Interrupt { value, .. } => (TelemetryKind::Progress, *value),
-        TypedEvent::Sat { assignment, .. } => (TelemetryKind::Progress, f64::from(u8::from(assignment.is_some()))),
+        TypedEvent::Head { ports, .. } => (
+            TelemetryKind::Epistemic,
+            ports.h_epistemic.sigma_epistemic as f64,
+        ),
+        TypedEvent::Math { value, .. } | TypedEvent::Interrupt { value, .. } => {
+            (TelemetryKind::Progress, *value)
+        }
+        TypedEvent::Sat { assignment, .. } => (
+            TelemetryKind::Progress,
+            f64::from(u8::from(assignment.is_some())),
+        ),
         TypedEvent::Regex { ok, .. } => (TelemetryKind::Progress, f64::from(u8::from(*ok))),
         TypedEvent::CopySpan { tag, .. } => (TelemetryKind::Progress, tag.len as f64),
-        TypedEvent::Proof { receipt, .. } => (TelemetryKind::Progress, f64::from(u8::from(receipt.verified))),
+        TypedEvent::Proof { receipt, .. } => (
+            TelemetryKind::Progress,
+            f64::from(u8::from(receipt.verified)),
+        ),
         TypedEvent::Contradicts(_) => (TelemetryKind::Progress, 1.0),
-        TypedEvent::Firewall { admitted, .. } => (TelemetryKind::Progress, f64::from(u8::from(*admitted))),
-        TypedEvent::Bisect { first_bad, generations, .. } => (TelemetryKind::Progress, *first_bad as f64 / (*generations).max(1) as f64),
-        TypedEvent::SupplyGuard { allowed, .. } => (TelemetryKind::Progress, f64::from(u8::from(*allowed))),
+        TypedEvent::Firewall { admitted, .. } => {
+            (TelemetryKind::Progress, f64::from(u8::from(*admitted)))
+        }
+        TypedEvent::Bisect {
+            first_bad,
+            generations,
+            ..
+        } => (
+            TelemetryKind::Progress,
+            *first_bad as f64 / (*generations).max(1) as f64,
+        ),
+        TypedEvent::SupplyGuard { allowed, .. } => {
+            (TelemetryKind::Progress, f64::from(u8::from(*allowed)))
+        }
         TypedEvent::TypeTrap { traps, .. } => (TelemetryKind::Progress, traps.len() as f64),
         TypedEvent::Contrastive { token, .. } => (TelemetryKind::Progress, *token as f64),
-        TypedEvent::Abstain { abstained, .. } => (TelemetryKind::Epistemic, f64::from(u8::from(*abstained))),
-        TypedEvent::Ec05 { accepted, .. } => (TelemetryKind::Progress, f64::from(u8::from(*accepted))),
-        TypedEvent::Unlearn { rows, remaining, .. } => (TelemetryKind::Coverage, (rows.len() - remaining.len().min(rows.len())) as f64),
+        TypedEvent::Abstain { abstained, .. } => {
+            (TelemetryKind::Epistemic, f64::from(u8::from(*abstained)))
+        }
+        TypedEvent::Ec05 { accepted, .. } => {
+            (TelemetryKind::Progress, f64::from(u8::from(*accepted)))
+        }
+        TypedEvent::Unlearn {
+            rows, remaining, ..
+        } => (
+            TelemetryKind::Coverage,
+            (rows.len() - remaining.len().min(rows.len())) as f64,
+        ),
     };
     let value = if value.is_finite() { value } else { 0.0 };
     publish(TELEMETRY_TOPIC, ev.kind_name(), kind, value, None, true)
@@ -362,7 +460,10 @@ impl TenantEventLog {
 ///
 /// # Errors
 /// The first operation error.
-pub fn run_power_scaled(scale: &PowerScale, ops: Vec<Box<dyn FnOnce() -> Result<TypedEvent> + Send>>) -> Result<Vec<TypedEvent>> {
+pub fn run_power_scaled(
+    scale: &PowerScale,
+    ops: Vec<Box<dyn FnOnce() -> Result<TypedEvent> + Send>>,
+) -> Result<Vec<TypedEvent>> {
     let allowed = scale.allowed(ops.len());
     let width = scale.max_concurrency.max(1);
     let mut out = Vec::with_capacity(allowed);
@@ -374,7 +475,9 @@ pub fn run_power_scaled(scale: &PowerScale, ops: Vec<Box<dyn FnOnce() -> Result<
         }
         let results: Vec<Result<TypedEvent>> = std::thread::scope(|s| {
             let hs: Vec<_> = wave.into_iter().map(|f| s.spawn(f)).collect();
-            hs.into_iter().map(|h| h.join().unwrap_or_else(|_| Err(bad("operation panicked")))).collect()
+            hs.into_iter()
+                .map(|h| h.join().unwrap_or_else(|_| Err(bad("operation panicked"))))
+                .collect()
         });
         for r in results {
             out.push(r?);
@@ -390,10 +493,16 @@ pub fn run_power_scaled(scale: &PowerScale, ops: Vec<Box<dyn FnOnce() -> Result<
 /// Numeric output vector of an event, when it has one.
 pub fn event_vector(ev: &TypedEvent) -> Option<Vec<f32>> {
     match ev {
-        TypedEvent::Math { value, .. } | TypedEvent::Interrupt { value, .. } => Some(vec![*value as f32]),
-        TypedEvent::Head { hidden_state, .. } | TypedEvent::Abstain { hidden_state, .. } => Some(hidden_state.clone()),
+        TypedEvent::Math { value, .. } | TypedEvent::Interrupt { value, .. } => {
+            Some(vec![*value as f32])
+        }
+        TypedEvent::Head { hidden_state, .. } | TypedEvent::Abstain { hidden_state, .. } => {
+            Some(hidden_state.clone())
+        }
         TypedEvent::Contrastive { expert, .. } => Some(expert.clone()),
-        TypedEvent::Uncertainty { split, .. } => Some(vec![split.aleatoric as f32, split.epistemic as f32]),
+        TypedEvent::Uncertainty { split, .. } => {
+            Some(vec![split.aleatoric as f32, split.epistemic as f32])
+        }
         _ => None,
     }
 }
@@ -433,17 +542,36 @@ pub fn event_divergence(events: &[TypedEvent]) -> Result<Divergence> {
     let mut distinct: Vec<&String> = claims.iter().collect();
     distinct.sort();
     distinct.dedup();
-    let top = distinct.iter().map(|d| claims.iter().filter(|c| c == d).count()).max().unwrap_or(0);
+    let top = distinct
+        .iter()
+        .map(|d| claims.iter().filter(|c| c == d).count())
+        .max()
+        .unwrap_or(0);
     let agreement = top as f64 / claims.len() as f64;
     let vecs: Option<Vec<Vec<f32>>> = events.iter().map(event_vector).collect();
     if let Some(v) = vecs {
         let u: Uncertainty = vector_divergence(&v, None)?;
-        return Ok(Divergence { method: "vector".into(), epistemic: u.epistemic, aleatoric: u.aleatoric, agreement });
+        return Ok(Divergence {
+            method: "vector".into(),
+            epistemic: u.epistemic,
+            aleatoric: u.aleatoric,
+            agreement,
+        });
     }
     let dists: Vec<Vec<f32>> = claims
         .iter()
-        .map(|c| distinct.iter().map(|d| if *d == c { 1.0 } else { 0.0 }).collect())
+        .map(|c| {
+            distinct
+                .iter()
+                .map(|d| if *d == c { 1.0 } else { 0.0 })
+                .collect()
+        })
         .collect();
     let cu = decompose_categorical(&dists)?;
-    Ok(Divergence { method: "votes".into(), epistemic: cu.epistemic, aleatoric: cu.aleatoric, agreement })
+    Ok(Divergence {
+        method: "votes".into(),
+        epistemic: cu.epistemic,
+        aleatoric: cu.aleatoric,
+        agreement,
+    })
 }

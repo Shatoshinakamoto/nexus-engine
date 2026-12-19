@@ -29,7 +29,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let t0 = Instant::now();
         let ppl = nexus_runtime::nxn::perplexity(&engine, &ids)?;
         let ms = t0.elapsed().as_secs_f64() * 1000.0 / ids.len().max(1) as f64;
-        let name = Path::new(file).file_name().and_then(|n| n.to_str()).unwrap_or("?");
+        let name = Path::new(file)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("?");
         println!(
             "{}",
             serde_json::json!({"file": name, "tokens": ids.len(), "ppl": ppl, "ms_per_token": ms})

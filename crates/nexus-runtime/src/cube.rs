@@ -188,7 +188,8 @@ impl NexusEngine {
         // yet, so such models are refused here rather than run without them (fail closed, CWE-754).
         if arch.variant.ple_dim.is_some() {
             return Err(RuntimeError::InvalidInput(
-                "sliced passes do not support per-layer-embedding models (Gemma 4 E2B/E4B) yet".into(),
+                "sliced passes do not support per-layer-embedding models (Gemma 4 E2B/E4B) yet"
+                    .into(),
             ));
         }
         if items.is_empty() || items.len() > crate::MAX_BATCH_ITEMS {

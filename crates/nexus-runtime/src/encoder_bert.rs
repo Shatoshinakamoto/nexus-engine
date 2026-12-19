@@ -81,8 +81,15 @@ struct MoeMlp {
 }
 
 enum BlockFfn {
-    Dense { up: Linear, gate: Option<Linear>, down: Linear },
-    ModernGlu { up: Linear, down: Linear },
+    Dense {
+        up: Linear,
+        gate: Option<Linear>,
+        down: Linear,
+    },
+    ModernGlu {
+        up: Linear,
+        down: Linear,
+    },
     Moe(MoeMlp),
 }
 
@@ -137,7 +144,12 @@ pub fn jina_alibi_slopes(n_heads: usize) -> Vec<f64> {
     }
     let closest = 1usize << (n_heads as f64).log2().floor() as u32;
     let mut out = pow2(closest);
-    let b: Vec<f64> = jina_alibi_slopes(2 * closest).into_iter().step_by(2).take(n_heads - closest).map(|x| x / 2.0).collect();
+    let b: Vec<f64> = jina_alibi_slopes(2 * closest)
+        .into_iter()
+        .step_by(2)
+        .take(n_heads - closest)
+        .map(|x| x / 2.0)
+        .collect();
     out.extend(b);
     out
 }
@@ -149,14 +161,18 @@ impl BertEncoder {
     /// Invalid geometry, a missing required tensor or a shape that differs from `spec` (fail closed, CWE-754).
     pub fn load(file: &NexusFile, spec: &EncoderSpec, vocab: usize) -> Result<Self> {
         // SECURITY: re-check the manifest geometry (CWE-20, CWE-400).
-        spec.validate(vocab).map_err(|e| RuntimeError::Format(e.to_string()))?;
+        spec.validate(vocab)
+            .map_err(|e| RuntimeError::Format(e.to_string()))?;
         let device = Device::Cpu;
         let (h, f) = (spec.hidden, spec.ff);
         let get = |name: &str, shape: &[usize]| -> Result<Option<Tensor>> {
-            let Some(entry) = file.tensor_entry(name) else { return Ok(None) };
+            let Some(entry) = file.tensor_entry(name) else {
+                return Ok(None);
+            };
             let n: usize = shape.iter().product();
             // A one-row head weight may be stored 1-D; anything else must match exactly.
-            let same = entry.shape == shape || (shape.len() == 2 && shape[0] == 1 && entry.shape == [shape[1]]);
+            let same = entry.shape == shape
+                || (shape.len() == 2 && shape[0] == 1 && entry.shape == [shape[1]]);
             if !same {
                 return Err(RuntimeError::Format(format!(
                     "encoder: tensor '{name}' has shape {:?}, expected {shape:?}",
@@ -165,18 +181,27 @@ impl BertEncoder {
             }
             let data = file.read_tensor_f32_entry(entry)?;
             if data.len() != n {
-                return Err(RuntimeError::Format(format!("encoder: tensor '{name}' has the wrong element count")));
+                return Err(RuntimeError::Format(format!(
+                    "encoder: tensor '{name}' has the wrong element count"
+                )));
             }
             Ok(Some(Tensor::from_vec(data, shape, &device).map_err(ce)?))
         };
         let need = |name: &str, shape: &[usize]| -> Result<Tensor> {
-            get(name, shape)?.ok_or_else(|| RuntimeError::Format(format!("encoder: missing tensor '{name}'")))
+            get(name, shape)?
+                .ok_or_else(|| RuntimeError::Format(format!("encoder: missing tensor '{name}'")))
         };
         let lin = |name: &str, rows: usize, cols: usize| -> Result<Linear> {
-            Ok(Linear { w: need(&format!("{name}.weight"), &[rows, cols])?, b: get(&format!("{name}.bias"), &[rows])? })
+            Ok(Linear {
+                w: need(&format!("{name}.weight"), &[rows, cols])?,
+                b: get(&format!("{name}.bias"), &[rows])?,
+            })
         };
         let norm = |name: &str, width: usize| -> Result<Norm> {
-            Ok(Norm { w: need(&format!("{name}.weight"), &[width])?, b: get(&format!("{name}.bias"), &[width])? })
+            Ok(Norm {
+                w: need(&format!("{name}.weight"), &[width])?,
+                b: get(&format!("{name}.bias"), &[width])?,
+            })
         };
         let modern = spec.is_modern();
         let mut blocks = Vec::with_capacity(spec.layers);
@@ -185,7 +210,11 @@ impl BertEncoder {
             let qkv = if spec.is_nomic() || modern {
                 vec![lin(&p("attn_qkv"), 3 * h, h)?]
             } else {
-                vec![lin(&p("attn_q"), h, h)?, lin(&p("attn_k"), h, h)?, lin(&p("attn_v"), h, h)?]
+                vec![
+                    lin(&p("attn_q"), h, h)?,
+                    lin(&p("attn_k"), h, h)?,
+                    lin(&p("attn_v"), h, h)?,
+                ]
             };
             blocks.push(if modern {
                 Block {
@@ -196,9 +225,14 @@ impl BertEncoder {
                     } else if i == 0 {
                         None
                     } else {
-                        return Err(RuntimeError::Format(format!("encoder: missing tensor 'blk.{i}.attn_norm.weight'")));
+                        return Err(RuntimeError::Format(format!(
+                            "encoder: missing tensor 'blk.{i}.attn_norm.weight'"
+                        )));
                     },
-                    ffn: BlockFfn::ModernGlu { up: lin(&p("ffn_up"), 2 * f, h)?, down: lin(&p("ffn_down"), h, f)? },
+                    ffn: BlockFfn::ModernGlu {
+                        up: lin(&p("ffn_up"), 2 * f, h)?,
+                        down: lin(&p("ffn_down"), h, f)?,
+                    },
                     out_norm: norm(&p("ffn_norm"), h)?,
                 }
             } else if spec.layer_is_moe(i) {
@@ -224,7 +258,11 @@ impl BertEncoder {
                     attn_norm: Some(norm(&p("attn_output_norm"), h)?),
                     ffn: BlockFfn::Dense {
                         up: lin(&p("ffn_up"), f, h)?,
-                        gate: if spec.is_nomic() || spec.is_jina() { Some(lin(&p("ffn_gate"), f, h)?) } else { None },
+                        gate: if spec.is_nomic() || spec.is_jina() {
+                            Some(lin(&p("ffn_gate"), f, h)?)
+                        } else {
+                            None
+                        },
                         down: lin(&p("ffn_down"), h, f)?,
                     },
                     out_norm: norm(&p("layer_output_norm"), h)?,
@@ -235,7 +273,11 @@ impl BertEncoder {
             0 => None,
             n => Some(need("token_types.weight", &[n, h])?),
         };
-        let positions = if spec.positions > 0 { Some(need("position_embd.weight", &[spec.positions, h])?) } else { None };
+        let positions = if spec.positions > 0 {
+            Some(need("position_embd.weight", &[spec.positions, h])?)
+        } else {
+            None
+        };
         let head = match &spec.rank_head {
             None => None,
             Some(rh) => {
@@ -243,8 +285,16 @@ impl BertEncoder {
                 Some(Head {
                     spec: rh.clone(),
                     dense: lin("cls", d, h)?,
-                    norm: if rh.norm { Some(norm("cls.norm", d)?) } else { None },
-                    output: if rh.has_output { Some(lin("cls.output", rh.labels, d)?) } else { None },
+                    norm: if rh.norm {
+                        Some(norm("cls.norm", d)?)
+                    } else {
+                        None
+                    },
+                    output: if rh.has_output {
+                        Some(lin("cls.output", rh.labels, d)?)
+                    } else {
+                        None
+                    },
                 })
             }
         };
@@ -253,9 +303,18 @@ impl BertEncoder {
             types,
             positions,
             embd_norm: norm("token_embd_norm", h)?,
-            final_norm: if modern { Some(norm("output_norm", h)?) } else { None },
+            final_norm: if modern {
+                Some(norm("output_norm", h)?)
+            } else {
+                None
+            },
             blocks,
-            alibi: spec.is_jina().then(|| jina_alibi_slopes(spec.heads).into_iter().map(|m| -m).collect()),
+            alibi: spec.is_jina().then(|| {
+                jina_alibi_slopes(spec.heads)
+                    .into_iter()
+                    .map(|m| -m)
+                    .collect()
+            }),
             head,
             device,
         })
@@ -286,15 +345,27 @@ impl BertEncoder {
     /// # Errors
     /// An empty or over-long sequence, rows of the wrong width, a type id outside the model's table, or non-finite
     /// output (CWE-20, CWE-754).
-    pub fn forward_typed(&self, embeds: &[Vec<f32>], types: Option<&[u32]>) -> Result<Vec<Vec<f32>>> {
+    pub fn forward_typed(
+        &self,
+        embeds: &[Vec<f32>],
+        types: Option<&[u32]>,
+    ) -> Result<Vec<Vec<f32>>> {
         let (h, n) = (self.spec.hidden, embeds.len());
-        if n == 0 || self.max_tokens().is_some_and(|m| n > m) || embeds.iter().any(|e| e.len() != h) {
-            return Err(RuntimeError::InvalidInput("encoder: input length or width out of range".into()));
+        if n == 0 || self.max_tokens().is_some_and(|m| n > m) || embeds.iter().any(|e| e.len() != h)
+        {
+            return Err(RuntimeError::InvalidInput(
+                "encoder: input length or width out of range".into(),
+            ));
         }
         if let Some(t) = types {
             // SECURITY: segment ids index the type table; out-of-range ids are refused (CWE-129).
-            if t.len() != n || t.iter().any(|&id| id as usize >= self.spec.token_types.max(1)) {
-                return Err(RuntimeError::InvalidInput("encoder: token type ids out of range".into()));
+            if t.len() != n
+                || t.iter()
+                    .any(|&id| id as usize >= self.spec.token_types.max(1))
+            {
+                return Err(RuntimeError::InvalidInput(
+                    "encoder: token type ids out of range".into(),
+                ));
             }
         }
         let eps = self.spec.eps;
@@ -322,7 +393,15 @@ impl BertEncoder {
         let window_mask = if modern && self.spec.sliding_window > 0 {
             let half = (self.spec.sliding_window / 2) as i64;
             let m: Vec<f32> = (0..n)
-                .flat_map(|i| (0..n).map(move |j| if (i as i64 - j as i64).abs() <= half { 0.0 } else { f32::NEG_INFINITY }))
+                .flat_map(|i| {
+                    (0..n).map(move |j| {
+                        if (i as i64 - j as i64).abs() <= half {
+                            0.0
+                        } else {
+                            f32::NEG_INFINITY
+                        }
+                    })
+                })
                 .collect();
             Some(Tensor::from_vec(m, (n, n), &self.device).map_err(ce)?)
         } else {
@@ -344,27 +423,42 @@ impl BertEncoder {
                     qkv.narrow(1, 2 * h, h).map_err(ce)?,
                 )
             } else {
-                (b.qkv[0].forward(&attn_in)?, b.qkv[1].forward(&attn_in)?, b.qkv[2].forward(&attn_in)?)
+                (
+                    b.qkv[0].forward(&attn_in)?,
+                    b.qkv[1].forward(&attn_in)?,
+                    b.qkv[2].forward(&attn_in)?,
+                )
             };
             let windowed = self.spec.layer_is_windowed(li);
-            let rope = if windowed { rope_local.as_ref() } else { rope_global.as_ref() };
+            let rope = if windowed {
+                rope_local.as_ref()
+            } else {
+                rope_global.as_ref()
+            };
             let mut outs = Vec::with_capacity(heads);
             for head in 0..heads {
                 let qh = q.narrow(1, head * hd, hd).map_err(ce)?;
                 let kh = k.narrow(1, head * hd, hd).map_err(ce)?;
-                let vh = v.narrow(1, head * hd, hd).map_err(ce)?.contiguous().map_err(ce)?;
+                let vh = v
+                    .narrow(1, head * hd, hd)
+                    .map_err(ce)?
+                    .contiguous()
+                    .map_err(ce)?;
                 let (qh, kh) = match rope {
                     Some((cos, sin)) => (apply_neox(&qh, cos, sin)?, apply_neox(&kh, cos, sin)?),
                     None => (qh.contiguous().map_err(ce)?, kh.contiguous().map_err(ce)?),
                 };
                 // Bidirectional attention: every token sees every token of the same text (one sequence).
-                let mut scores = (qh.matmul(&kh.t().map_err(ce)?).map_err(ce)? * scale).map_err(ce)?;
+                let mut scores =
+                    (qh.matmul(&kh.t().map_err(ce)?).map_err(ce)? * scale).map_err(ce)?;
                 if let Some(slopes) = &self.alibi {
                     // ALiBi (Jina): bias = -slope * |i - j|, added after scaling, as Hugging Face does.
                     let m = slopes[head];
-                    let bias: Vec<f32> =
-                        (0..n).flat_map(|i| (0..n).map(move |j| (m * (i as f64 - j as f64).abs()) as f32)).collect();
-                    scores = (scores + Tensor::from_vec(bias, (n, n), &self.device).map_err(ce)?).map_err(ce)?;
+                    let bias: Vec<f32> = (0..n)
+                        .flat_map(|i| (0..n).map(move |j| (m * (i as f64 - j as f64).abs()) as f32))
+                        .collect();
+                    scores = (scores + Tensor::from_vec(bias, (n, n), &self.device).map_err(ce)?)
+                        .map_err(ce)?;
                 }
                 if let (true, Some(mask)) = (windowed, &window_mask) {
                     scores = (scores + mask).map_err(ce)?;
@@ -378,12 +472,17 @@ impl BertEncoder {
                 x = (x + o).map_err(ce)?;
                 let m = b.out_norm.forward(&x, eps)?;
                 let BlockFfn::ModernGlu { up: u, down: d } = &b.ffn else {
-                    return Err(RuntimeError::Format("encoder: expected ModernGlu FFN".into()));
+                    return Err(RuntimeError::Format(
+                        "encoder: expected ModernGlu FFN".into(),
+                    ));
                 };
                 let up = u.forward(&m)?;
                 let ff = self.spec.ff;
                 // Hugging Face `ModernBertMLP`: `input, gate = Wi(x).chunk(2)`; `act(input) * gate`.
-                let (inp, gate) = (up.narrow(1, 0, ff).map_err(ce)?, up.narrow(1, ff, ff).map_err(ce)?);
+                let (inp, gate) = (
+                    up.narrow(1, 0, ff).map_err(ce)?,
+                    up.narrow(1, ff, ff).map_err(ce)?,
+                );
                 let act = match self.spec.glu_act.as_str() {
                     "silu" => candle_nn::ops::silu(&inp).map_err(ce)?,
                     _ => inp.gelu_erf().map_err(ce)?,
@@ -392,16 +491,23 @@ impl BertEncoder {
                 x = (x + ffn).map_err(ce)?;
                 continue;
             }
-            let attn_norm = b.attn_norm.as_ref().ok_or_else(|| RuntimeError::Format("encoder: missing norm".into()))?;
+            let attn_norm = b
+                .attn_norm
+                .as_ref()
+                .ok_or_else(|| RuntimeError::Format("encoder: missing norm".into()))?;
             x = attn_norm.forward(&(x + o).map_err(ce)?, eps)?;
             let ffn = match &b.ffn {
                 BlockFfn::Dense { up: u, gate, down } => {
                     let up = u.forward(&x)?;
                     let act = match (gate, self.spec.is_jina()) {
                         // Jina GeGLU: gelu(gate) * up (Hugging Face `gated_layers` first half is the activated one).
-                        (Some(g), true) => (g.forward(&x)?.gelu_erf().map_err(ce)? * up).map_err(ce)?,
+                        (Some(g), true) => {
+                            (g.forward(&x)?.gelu_erf().map_err(ce)? * up).map_err(ce)?
+                        }
                         // nomic-bert SwiGLU: silu(gate) * up (Hugging Face `fc12` is the gate, `fc11` the value).
-                        (Some(g), false) => (candle_nn::ops::silu(&g.forward(&x)?).map_err(ce)? * up).map_err(ce)?,
+                        (Some(g), false) => {
+                            (candle_nn::ops::silu(&g.forward(&x)?).map_err(ce)? * up).map_err(ce)?
+                        }
                         // BERT: exact (erf) GELU, as Hugging Face `hidden_act = "gelu"`.
                         (None, _) => up.gelu_erf().map_err(ce)?,
                     };
@@ -413,7 +519,8 @@ impl BertEncoder {
                     let prob_rows: Vec<Vec<f32>> = probs.to_vec2().map_err(ce)?;
                     let mut tok_outs = Vec::with_capacity(n);
                     for (t, row) in prob_rows.iter().enumerate() {
-                        let mut indexed: Vec<(usize, f32)> = row.iter().copied().enumerate().collect();
+                        let mut indexed: Vec<(usize, f32)> =
+                            row.iter().copied().enumerate().collect();
                         indexed.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
                         let x_t = x.narrow(0, t, 1).map_err(ce)?;
                         let mut acc = Tensor::zeros((1, h), x.dtype(), &self.device).map_err(ce)?;
@@ -421,9 +528,15 @@ impl BertEncoder {
                             let g_w = moe.gate_exps.get(e).map_err(ce)?;
                             let u_w = moe.up_exps.get(e).map_err(ce)?;
                             let d_w = moe.down_exps.get(e).map_err(ce)?;
-                            let g = candle_nn::ops::silu(&x_t.matmul(&g_w.t().map_err(ce)?).map_err(ce)?).map_err(ce)?;
+                            let g = candle_nn::ops::silu(
+                                &x_t.matmul(&g_w.t().map_err(ce)?).map_err(ce)?,
+                            )
+                            .map_err(ce)?;
                             let u = x_t.matmul(&u_w.t().map_err(ce)?).map_err(ce)?;
-                            let o_e = (g * u).map_err(ce)?.matmul(&d_w.t().map_err(ce)?).map_err(ce)?;
+                            let o_e = (g * u)
+                                .map_err(ce)?
+                                .matmul(&d_w.t().map_err(ce)?)
+                                .map_err(ce)?;
                             acc = (acc + (o_e * (w as f64)).map_err(ce)?).map_err(ce)?;
                         }
                         tok_outs.push(acc);
@@ -431,7 +544,9 @@ impl BertEncoder {
                     Tensor::cat(&tok_outs, 0).map_err(ce)?
                 }
                 BlockFfn::ModernGlu { .. } => {
-                    return Err(RuntimeError::Format("encoder: unexpected ModernGlu FFN in post-LN block".into()));
+                    return Err(RuntimeError::Format(
+                        "encoder: unexpected ModernGlu FFN in post-LN block".into(),
+                    ));
                 }
             };
             x = b.out_norm.forward(&(x + ffn).map_err(ce)?, eps)?;
@@ -454,17 +569,24 @@ impl BertEncoder {
     /// # Errors
     /// The model has no head, the hidden states are empty or of the wrong width, or a logit is not finite (CWE-754).
     pub fn score(&self, hidden: &[Vec<f32>]) -> Result<Vec<f32>> {
-        let head = self.head.as_ref().ok_or_else(|| RuntimeError::InvalidInput("this model is not a reranker".into()))?;
+        let head = self
+            .head
+            .as_ref()
+            .ok_or_else(|| RuntimeError::InvalidInput("this model is not a reranker".into()))?;
         let h = self.spec.hidden;
         if hidden.is_empty() || hidden.iter().any(|r| r.len() != h) {
-            return Err(RuntimeError::InvalidInput("encoder: hidden states out of range".into()));
+            return Err(RuntimeError::InvalidInput(
+                "encoder: hidden states out of range".into(),
+            ));
         }
         let pooled: Vec<f32> = if head.spec.pool == "mean" {
             let mut acc = vec![0.0f64; h];
             for r in hidden {
                 acc.iter_mut().zip(r).for_each(|(a, b)| *a += f64::from(*b));
             }
-            acc.iter().map(|a| (*a / hidden.len() as f64) as f32).collect()
+            acc.iter()
+                .map(|a| (*a / hidden.len() as f64) as f32)
+                .collect()
         } else {
             hidden[0].clone()
         };
@@ -519,7 +641,10 @@ fn apply_neox(x: &Tensor, cos: &Tensor, sin: &Tensor) -> Result<Tensor> {
     let x2 = x.narrow(1, half, half).map_err(ce)?;
     let r1 = ((&x1 * cos).map_err(ce)? - (&x2 * sin).map_err(ce)?).map_err(ce)?;
     let r2 = ((&x2 * cos).map_err(ce)? + (&x1 * sin).map_err(ce)?).map_err(ce)?;
-    Tensor::cat(&[r1, r2], 1).map_err(ce)?.contiguous().map_err(ce)
+    Tensor::cat(&[r1, r2], 1)
+        .map_err(ce)?
+        .contiguous()
+        .map_err(ce)
 }
 
 #[cfg(test)]
@@ -535,7 +660,13 @@ mod tests {
         assert!((s8[0] - 0.5).abs() < 1e-12 && (s8[7] - 0.5f64.powi(8)).abs() < 1e-12);
         let s12 = jina_alibi_slopes(12);
         assert_eq!(&s12[..8], &s8[..]);
-        let want = [2f64.powf(-0.5), 2f64.powf(-1.5), 2f64.powf(-2.5), 2f64.powf(-3.5)].map(|x| x / 2.0);
+        let want = [
+            2f64.powf(-0.5),
+            2f64.powf(-1.5),
+            2f64.powf(-2.5),
+            2f64.powf(-3.5),
+        ]
+        .map(|x| x / 2.0);
         for (a, b) in s12[8..].iter().zip(want) {
             assert!((a - b).abs() < 1e-12, "{a} vs {b}");
         }
@@ -545,7 +676,8 @@ mod tests {
     #[test]
     fn neox_rotation_preserves_norm() {
         let d = Device::Cpu;
-        let x = Tensor::from_vec(vec![1.0f32, 2.0, 3.0, 4.0, 0.5, -1.0, 2.0, 0.0], (2, 4), &d).unwrap();
+        let x =
+            Tensor::from_vec(vec![1.0f32, 2.0, 3.0, 4.0, 0.5, -1.0, 2.0, 0.0], (2, 4), &d).unwrap();
         let (cos, sin) = {
             let mut c = Vec::new();
             let mut s = Vec::new();
@@ -556,7 +688,10 @@ mod tests {
                     s.push(a.sin() as f32);
                 }
             }
-            (Tensor::from_vec(c, (2, 2), &d).unwrap(), Tensor::from_vec(s, (2, 2), &d).unwrap())
+            (
+                Tensor::from_vec(c, (2, 2), &d).unwrap(),
+                Tensor::from_vec(s, (2, 2), &d).unwrap(),
+            )
         };
         let y: Vec<Vec<f32>> = apply_neox(&x, &cos, &sin).unwrap().to_vec2().unwrap();
         assert_eq!(y[0], vec![1.0, 2.0, 3.0, 4.0]);
@@ -606,25 +741,52 @@ mod tests {
             final_norm: None,
             blocks: vec![
                 Block {
-                    qkv: vec![Linear { w: w(3 * h, h, 0.1), b: None }],
-                    out: Linear { w: w(h, h, 0.1), b: None },
+                    qkv: vec![Linear {
+                        w: w(3 * h, h, 0.1),
+                        b: None,
+                    }],
+                    out: Linear {
+                        w: w(h, h, 0.1),
+                        b: None,
+                    },
                     attn_norm: Some(norm1(h)),
                     ffn: BlockFfn::Dense {
-                        up: Linear { w: w(ff, h, 0.1), b: None },
-                        gate: Some(Linear { w: w(ff, h, 0.1), b: None }),
-                        down: Linear { w: w(h, ff, 0.1), b: None },
+                        up: Linear {
+                            w: w(ff, h, 0.1),
+                            b: None,
+                        },
+                        gate: Some(Linear {
+                            w: w(ff, h, 0.1),
+                            b: None,
+                        }),
+                        down: Linear {
+                            w: w(h, ff, 0.1),
+                            b: None,
+                        },
                     },
                     out_norm: norm1(h),
                 },
                 Block {
-                    qkv: vec![Linear { w: w(3 * h, h, 0.1), b: None }],
-                    out: Linear { w: w(h, h, 0.1), b: None },
+                    qkv: vec![Linear {
+                        w: w(3 * h, h, 0.1),
+                        b: None,
+                    }],
+                    out: Linear {
+                        w: w(h, h, 0.1),
+                        b: None,
+                    },
                     attn_norm: Some(norm1(h)),
                     ffn: BlockFfn::Moe(MoeMlp {
-                        router: Linear { w: w(ne, h, 0.25), b: None },
-                        gate_exps: Tensor::from_vec(vec![0.1f32; ne * ef * h], (ne, ef, h), &d).unwrap(),
-                        up_exps: Tensor::from_vec(vec![0.1f32; ne * ef * h], (ne, ef, h), &d).unwrap(),
-                        down_exps: Tensor::from_vec(vec![0.1f32; ne * h * ef], (ne, h, ef), &d).unwrap(),
+                        router: Linear {
+                            w: w(ne, h, 0.25),
+                            b: None,
+                        },
+                        gate_exps: Tensor::from_vec(vec![0.1f32; ne * ef * h], (ne, ef, h), &d)
+                            .unwrap(),
+                        up_exps: Tensor::from_vec(vec![0.1f32; ne * ef * h], (ne, ef, h), &d)
+                            .unwrap(),
+                        down_exps: Tensor::from_vec(vec![0.1f32; ne * h * ef], (ne, h, ef), &d)
+                            .unwrap(),
                         top_k,
                     }),
                     out_norm: norm1(h),
@@ -634,7 +796,9 @@ mod tests {
             head: None,
             device: d,
         };
-        let out = enc.forward(&[vec![1.0, -0.5, 0.25, 0.75], vec![-0.25, 0.5, 1.0, -0.5]]).unwrap();
+        let out = enc
+            .forward(&[vec![1.0, -0.5, 0.25, 0.75], vec![-0.25, 0.5, 1.0, -0.5]])
+            .unwrap();
         assert_eq!(out.len(), 2);
         assert_eq!(out[0].len(), h);
         assert!(out.iter().flatten().all(|v| v.is_finite()));

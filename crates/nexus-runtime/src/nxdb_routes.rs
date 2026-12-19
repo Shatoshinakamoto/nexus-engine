@@ -489,7 +489,6 @@ fn run_child(
     Ok((status, out))
 }
 
-
 /// Runs `helper <args>` with `body` on stdin in the read-only jail and returns at most `max_out` bytes of stdout.
 ///
 /// # Errors
@@ -566,7 +565,10 @@ pub fn compose_via_helper(
         "-".into(),
         "--chat".into(),
         "--budget".into(),
-        budget.clamp(*BUDGET_RANGE.start(), *BUDGET_RANGE.end()).to_string().into(),
+        budget
+            .clamp(*BUDGET_RANGE.start(), *BUDGET_RANGE.end())
+            .to_string()
+            .into(),
     ];
     let out = run_helper_jailed(helper, &args, body, MAX_ANSWER_BYTES, timeout)?;
     parse_answer(&out)
@@ -809,7 +811,9 @@ pub fn sweep_slices_via_helper(
     question: &str,
     timeout: Duration,
 ) -> Result<Vec<crate::sweep_exec::SweepSlice>, NxdbError> {
-    use crate::sweep_exec::{chunk_text, SweepSlice, MAX_QUESTION_BYTES as Q, MAX_SLICES, MAX_TOTAL_BYTES};
+    use crate::sweep_exec::{
+        chunk_text, SweepSlice, MAX_QUESTION_BYTES as Q, MAX_SLICES, MAX_TOTAL_BYTES,
+    };
     let mut cut = question.len().min(Q);
     while !question.is_char_boundary(cut) {
         cut -= 1;
@@ -824,7 +828,13 @@ pub fn sweep_slices_via_helper(
         (MAX_TOTAL_BYTES / 2).to_string().into(),
     ];
     // JSON escapes can double the text, so allow three times the text cap for text, ids and framing.
-    let out = run_helper_jailed(helper, &args, question.as_bytes()[..cut].to_vec(), MAX_TOTAL_BYTES * 3, timeout)?;
+    let out = run_helper_jailed(
+        helper,
+        &args,
+        question.as_bytes()[..cut].to_vec(),
+        MAX_TOTAL_BYTES * 3,
+        timeout,
+    )?;
     #[derive(Deserialize)]
     struct Raw {
         id: String,
@@ -838,7 +848,8 @@ pub fn sweep_slices_via_helper(
     let mut slices: Vec<SweepSlice> = Vec::new();
     let mut total = 0usize;
     for r in o.slices {
-        let id_ok = (1..=100).contains(&r.id.len()) && r.id.bytes().all(|b| (0x21..0x7f).contains(&b));
+        let id_ok =
+            (1..=100).contains(&r.id.len()) && r.id.bytes().all(|b| (0x21..0x7f).contains(&b));
         if !id_ok {
             return Err(NxdbError("bad_answer"));
         }
@@ -850,7 +861,10 @@ pub fn sweep_slices_via_helper(
             break;
         }
         if r.text.len() <= 1500 {
-            slices.push(SweepSlice { id: r.id, text: r.text });
+            slices.push(SweepSlice {
+                id: r.id,
+                text: r.text,
+            });
         } else {
             slices.extend(chunk_text(&r.id, &r.text, 1500).map_err(|_| NxdbError("bad_answer"))?);
         }
@@ -1943,23 +1957,43 @@ mod tests {
         let d = dir("sweepslices");
         let s = fake_store(&d);
         let ok = r#"{"slices":[{"id":"A/B/c/s000#2","text":"river delta text"},{"id":"A/B/c/s001#3","text":"second"}],"partitions_read":2,"truncated":false,"unreadable":[]}"#;
-        let h = script(&d, &format!("[ \"$(/bin/cat)\" = 'where is the river' ] || exit 5\nprintf '%s' '{ok}'"));
-        let v = sweep_slices_via_helper(&h, &s, "where is the river", Duration::from_secs(10)).unwrap();
+        let h = script(
+            &d,
+            &format!("[ \"$(/bin/cat)\" = 'where is the river' ] || exit 5\nprintf '%s' '{ok}'"),
+        );
+        let v =
+            sweep_slices_via_helper(&h, &s, "where is the river", Duration::from_secs(10)).unwrap();
         assert_eq!(v.len(), 2);
         assert_eq!(v[0].id, "A/B/c/s000#2");
         assert_eq!(v[0].text, "river delta text");
         // A 4,000-character document becomes several slices with `#n` ids.
-        let long = format!(r#"{{"slices":[{{"id":"P#1","text":"{}"}}]}}"#, "word. ".repeat(700));
+        let long = format!(
+            r#"{{"slices":[{{"id":"P#1","text":"{}"}}]}}"#,
+            "word. ".repeat(700)
+        );
         let h = script(&d, &format!("printf '%s' '{long}'"));
         let v = sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap();
-        assert!(v.len() >= 3 && v.iter().all(|x| x.text.chars().count() <= 1500), "{}", v.len());
+        assert!(
+            v.len() >= 3 && v.iter().all(|x| x.text.chars().count() <= 1500),
+            "{}",
+            v.len()
+        );
         // Unprintable or oversized ids, bad JSON and an empty store are refused with fixed codes.
         let h = script(&d, r#"printf '%s' '{"slices":[{"id":"a b","text":"x"}]}'"#);
-        assert_eq!(sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(), NxdbError("bad_answer"));
+        assert_eq!(
+            sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(),
+            NxdbError("bad_answer")
+        );
         let h = script(&d, "printf 'nope'");
-        assert_eq!(sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(), NxdbError("bad_answer"));
+        assert_eq!(
+            sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(),
+            NxdbError("bad_answer")
+        );
         let h = script(&d, r#"printf '%s' '{"slices":[]}'"#);
-        assert_eq!(sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(), NxdbError("not_found"));
+        assert_eq!(
+            sweep_slices_via_helper(&h, &s, "q", Duration::from_secs(10)).unwrap_err(),
+            NxdbError("not_found")
+        );
         // A question over the sweep's 4096-byte cap is cut before it is sent.
         let h = script(&d, &format!("[ ${{#q}} -eq 4096 ] || [ \"$(/bin/cat | /usr/bin/wc -c)\" -eq 4096 ] || exit 5\nprintf '%s' '{ok}'"));
         sweep_slices_via_helper(&h, &s, &"é".repeat(40_000), Duration::from_secs(10)).unwrap();
@@ -1971,11 +2005,17 @@ mod tests {
     fn sweep_source_needs_the_master_switch() {
         let d = dir("sweepoff");
         let s = fake_store(&d);
-        assert_eq!(sweep_slices_for_store(&d, "notes", "q").unwrap_err(), NxdbError("nxdb_disabled"));
+        assert_eq!(
+            sweep_slices_for_store(&d, "notes", "q").unwrap_err(),
+            NxdbError("nxdb_disabled")
+        );
         let mut cfg = cfg_with(&s, None);
         cfg.enabled = true;
         save_config(&d, &cfg).unwrap();
-        assert_eq!(sweep_slices_for_store(&d, "nope", "q").unwrap_err(), NxdbError("not_found"));
+        assert_eq!(
+            sweep_slices_for_store(&d, "nope", "q").unwrap_err(),
+            NxdbError("not_found")
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 

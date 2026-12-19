@@ -43,12 +43,20 @@ const MAX_WORKSPACES: usize = 64;
 const MAX_OBS: usize = 100_000;
 
 fn refuse(status: StatusCode, msg: &str) -> Response {
-    (status, Json(json!({"error": {"message": msg, "type": "invalid_request_error"}}))).into_response()
+    (
+        status,
+        Json(json!({"error": {"message": msg, "type": "invalid_request_error"}})),
+    )
+        .into_response()
 }
 
 /// `[a-z0-9_.-]{1,64}`.
 pub fn valid_name(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-'))
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-')
+        })
 }
 
 /// One verifier observation.
@@ -72,7 +80,12 @@ pub fn calibration_report(obs: &VecDeque<Observation>, bins: usize) -> serde_jso
     for b in 0..bins {
         let lo = b as f64 / bins as f64;
         let hi = (b + 1) as f64 / bins as f64;
-        let inb: Vec<&&Observation> = answered.iter().filter(|o| o.confidence >= lo && (o.confidence < hi || (b + 1 == bins && o.confidence <= hi))).collect();
+        let inb: Vec<&&Observation> = answered
+            .iter()
+            .filter(|o| {
+                o.confidence >= lo && (o.confidence < hi || (b + 1 == bins && o.confidence <= hi))
+            })
+            .collect();
         let n = inb.len();
         curve.push(json!({
             "lo": lo, "hi": hi, "count": n,
@@ -84,8 +97,16 @@ pub fn calibration_report(obs: &VecDeque<Observation>, bins: usize) -> serde_jso
     let abst: Vec<&Observation> = obs.iter().filter(|o| o.abstained).collect();
     let tp = abst.iter().filter(|o| !o.verified).count();
     let wrong_total = obs.iter().filter(|o| !o.verified).count();
-    let precision = if abst.is_empty() { None } else { Some(tp as f64 / abst.len() as f64) };
-    let recall = if wrong_total == 0 { None } else { Some(tp as f64 / wrong_total as f64) };
+    let precision = if abst.is_empty() {
+        None
+    } else {
+        Some(tp as f64 / abst.len() as f64)
+    };
+    let recall = if wrong_total == 0 {
+        None
+    } else {
+        Some(tp as f64 / wrong_total as f64)
+    };
     let mut per: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     for o in &answered {
         let e = per.entry(o.domain.as_str()).or_default();
@@ -94,9 +115,18 @@ pub fn calibration_report(obs: &VecDeque<Observation>, bins: usize) -> serde_jso
     }
     let per_domain: serde_json::Map<String, serde_json::Value> = per
         .into_iter()
-        .map(|(d, (n, ok))| (d.to_string(), json!({"answered": n, "verifier_pass_rate": ok as f64 / n as f64})))
+        .map(|(d, (n, ok))| {
+            (
+                d.to_string(),
+                json!({"answered": n, "verifier_pass_rate": ok as f64 / n as f64}),
+            )
+        })
         .collect();
-    let t = if answered.len() >= 10 { ledger.fit_temperature() } else { 1.0 };
+    let t = if answered.len() >= 10 {
+        ledger.fit_temperature()
+    } else {
+        1.0
+    };
     json!({
         "observations": obs.len(),
         "answered": answered.len(),
@@ -135,23 +165,41 @@ fn default_ws() -> String {
 /// `POST /v1/nexus/epistemic/observe`: records one verifier outcome.
 pub async fn handle_epistemic_observe(Json(req): Json<ObserveRequest>) -> Response {
     if !valid_name(&req.workspace) || !valid_name(&req.domain) {
-        return refuse(StatusCode::BAD_REQUEST, "workspace and domain must be [a-z0-9_.-]{1,64}");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "workspace and domain must be [a-z0-9_.-]{1,64}",
+        );
     }
     if !req.confidence.is_finite() || !(0.0..=1.0).contains(&req.confidence) {
         return refuse(StatusCode::BAD_REQUEST, "confidence must be in [0, 1]");
     }
     let mut l = ledgers().lock().unwrap_or_else(|p| p.into_inner());
     if !l.contains_key(&req.workspace) && l.len() >= MAX_WORKSPACES {
-        return refuse(StatusCode::TOO_MANY_REQUESTS, "too many workspaces (max 64)");
+        return refuse(
+            StatusCode::TOO_MANY_REQUESTS,
+            "too many workspaces (max 64)",
+        );
     }
     let q = l.entry(req.workspace.clone()).or_default();
     if q.len() >= MAX_OBS {
         q.pop_front();
     }
-    q.push_back(Observation { domain: req.domain, confidence: req.confidence, verified: req.verified, abstained: req.abstained });
+    q.push_back(Observation {
+        domain: req.domain,
+        confidence: req.confidence,
+        verified: req.verified,
+        abstained: req.abstained,
+    });
     let n = q.len();
     drop(l);
-    crate::telemetry_bus::publish("epistemic.observe", &crate::telemetry_bus::id_of(&req.workspace), crate::telemetry_bus::TelemetryKind::Epistemic, req.confidence, None, false);
+    crate::telemetry_bus::publish(
+        "epistemic.observe",
+        &crate::telemetry_bus::id_of(&req.workspace),
+        crate::telemetry_bus::TelemetryKind::Epistemic,
+        req.confidence,
+        None,
+        false,
+    );
     Json(json!({"workspace": req.workspace, "observations": n})).into_response()
 }
 
@@ -163,13 +211,18 @@ pub struct CalibrationQuery {
 }
 
 /// `GET /v1/nexus/epistemic/calibration?workspace=&bins=`.
-pub async fn handle_epistemic_calibration(q: Result<Query<CalibrationQuery>, axum::extract::rejection::QueryRejection>) -> Response {
+pub async fn handle_epistemic_calibration(
+    q: Result<Query<CalibrationQuery>, axum::extract::rejection::QueryRejection>,
+) -> Response {
     let Ok(Query(q)) = q else {
         return refuse(StatusCode::BAD_REQUEST, "invalid query");
     };
     let ws = q.workspace.unwrap_or_else(default_ws);
     if !valid_name(&ws) {
-        return refuse(StatusCode::BAD_REQUEST, "workspace must be [a-z0-9_.-]{1,64}");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "workspace must be [a-z0-9_.-]{1,64}",
+        );
     }
     let l = ledgers().lock().unwrap_or_else(|p| p.into_inner());
     let empty = VecDeque::new();
@@ -213,32 +266,68 @@ fn quantile(v: &[f64], q: f64) -> f64 {
 /// Peak resident set (VmHWM) of this process in KiB (Linux), else None.
 pub fn peak_rss_kib() -> Option<u64> {
     let s = std::fs::read_to_string("/proc/self/status").ok()?;
-    s.lines().find(|l| l.starts_with("VmHWM:"))?.split_whitespace().nth(1)?.parse().ok()
+    s.lines()
+        .find(|l| l.starts_with("VmHWM:"))?
+        .split_whitespace()
+        .nth(1)?
+        .parse()
+        .ok()
 }
 
 /// `POST /v1/nexus/eval/canary`.
-pub async fn handle_eval_canary(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<CanaryRequest>) -> Response {
-    if req.suite.is_empty() || req.suite.len() > 256 || req.suite.iter().any(|c| c.prompt.is_empty() || c.prompt.len() > 4096 || c.expect.len() > 4096) {
-        return refuse(StatusCode::BAD_REQUEST, "suite must have 1..=256 prompts of 1..=4096 bytes");
+pub async fn handle_eval_canary(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CanaryRequest>,
+) -> Response {
+    if req.suite.is_empty()
+        || req.suite.len() > 256
+        || req
+            .suite
+            .iter()
+            .any(|c| c.prompt.is_empty() || c.prompt.len() > 4096 || c.expect.len() > 4096)
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "suite must have 1..=256 prompts of 1..=4096 bytes",
+        );
     }
     let max_tokens = req.max_tokens.unwrap_or(16);
-    if !(1..=256).contains(&max_tokens) || !req.tolerance.is_finite() || !(0.0..=1.0).contains(&req.tolerance) {
-        return refuse(StatusCode::BAD_REQUEST, "max_tokens 1..=256, tolerance 0..=1");
+    if !(1..=256).contains(&max_tokens)
+        || !req.tolerance.is_finite()
+        || !(0.0..=1.0).contains(&req.tolerance)
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "max_tokens 1..=256, tolerance 0..=1",
+        );
     }
     if let Some(b) = req.baseline_pass_rate {
         if !(0.0..=1.0).contains(&b) {
-            return refuse(StatusCode::BAD_REQUEST, "baseline_pass_rate must be in [0, 1]");
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "baseline_pass_rate must be in [0, 1]",
+            );
         }
     }
-    let prompts: Vec<(String, String)> = req.suite.iter().map(|c| (c.prompt.clone(), c.expect.clone())).collect();
-    let suite = match crate::fourth_mode_growth::CanarySuite::seal(prompts, req.baseline_pass_rate.unwrap_or(0.0)) {
+    let prompts: Vec<(String, String)> = req
+        .suite
+        .iter()
+        .map(|c| (c.prompt.clone(), c.expect.clone()))
+        .collect();
+    let suite = match crate::fourth_mode_growth::CanarySuite::seal(
+        prompts,
+        req.baseline_pass_rate.unwrap_or(0.0),
+    ) {
         Ok(s) => s,
         Err(e) => return crate::server::api_error_response(e),
     };
     // SECURITY: tamper evidence against the hash sealed at build time (CWE-345).
     if let Some(h) = &req.sealed_sha256 {
         if !h.eq_ignore_ascii_case(&suite.sealed_sha256) {
-            return refuse(StatusCode::UNPROCESSABLE_ENTITY, "canary suite does not match its sealed hash");
+            return refuse(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "canary suite does not match its sealed hash",
+            );
         }
     }
     // SECURITY: model resolved strictly inside the models folder (CWE-22).
@@ -249,7 +338,14 @@ pub async fn handle_eval_canary(State(state): State<Arc<RuntimeAppState>>, Json(
         Ok(e) => e,
         Err(e) => return crate::server::api_error_response(e),
     };
-    let params = GenParams { max_tokens, temperature: 0.0, top_k: 0, top_p: 1.0, seed: req.seed.unwrap_or(0), ..GenParams::default() };
+    let params = GenParams {
+        max_tokens,
+        temperature: 0.0,
+        top_k: 0,
+        top_p: 1.0,
+        seed: req.seed.unwrap_or(0),
+        ..GenParams::default()
+    };
     let gate_tol = req.tolerance;
     let gated = req.baseline_pass_rate.is_some();
     let ran = tokio::task::spawn_blocking(move || -> crate::Result<serde_json::Value> {
@@ -297,7 +393,14 @@ pub async fn handle_eval_canary(State(state): State<Arc<RuntimeAppState>>, Json(
     .await;
     match ran {
         Ok(Ok(v)) => {
-            crate::telemetry_bus::publish("eval.canary", "suite", crate::telemetry_bus::TelemetryKind::Coverage, v["pass_rate"].as_f64().unwrap_or(0.0), Some(1.0), true);
+            crate::telemetry_bus::publish(
+                "eval.canary",
+                "suite",
+                crate::telemetry_bus::TelemetryKind::Coverage,
+                v["pass_rate"].as_f64().unwrap_or(0.0),
+                Some(1.0),
+                true,
+            );
             Json(v).into_response()
         }
         Ok(Err(e)) => crate::server::api_error_response(e),

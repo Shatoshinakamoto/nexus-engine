@@ -22,7 +22,11 @@ use nexus_swarm::transport::{EndpointOptions, SwarmEndpoint};
 const SWARM: [u8; 32] = [0x5a; 32];
 
 fn on() -> CapabilitySwitches {
-    CapabilitySwitches { enabled: true, seed: true, ..Default::default() }
+    CapabilitySwitches {
+        enabled: true,
+        seed: true,
+        ..Default::default()
+    }
 }
 
 struct Node {
@@ -34,19 +38,46 @@ struct Node {
 fn node() -> Node {
     let id = Arc::new(NodeIdentity::ephemeral().unwrap());
     let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    let ep = Arc::new(SwarmEndpoint::bind(sock, Arc::clone(&id), &on(), EndpointOptions { lab: true, ..Default::default() }).unwrap());
+    let ep = Arc::new(
+        SwarmEndpoint::bind(
+            sock,
+            Arc::clone(&id),
+            &on(),
+            EndpointOptions {
+                lab: true,
+                ..Default::default()
+            },
+        )
+        .unwrap(),
+    );
     let table = Arc::new(PeerTable::new(id.public_key(), 1000));
     Node { id, ep, table }
 }
 
 fn advert_of(n: &Node, seq: u64) -> Vec<u8> {
-    let models = [ModelEntry { swarm: SWARM, caps: vec![Capability::ShareSlices] }];
-    advert::build(&n.id, seq, discovery::unix_now(), 120, &[n.ep.local_addr().unwrap()], &models, &on()).unwrap()
+    let models = [ModelEntry {
+        swarm: SWARM,
+        caps: vec![Capability::ShareSlices],
+    }];
+    advert::build(
+        &n.id,
+        seq,
+        discovery::unix_now(),
+        120,
+        &[n.ep.local_addr().unwrap()],
+        &models,
+        &on(),
+    )
+    .unwrap()
 }
 
 /// Serve the directory (and nothing else) on every session this node accepts.
 fn serve(n: &Node, rendezvous: bool, allowed: Arc<AtomicBool>) -> Arc<Directory> {
-    let dir = Arc::new(Directory::new(Arc::clone(&n.table), rendezvous, move || allowed.load(Ordering::SeqCst)));
+    let dir = Arc::new(Directory::new(
+        Arc::clone(&n.table),
+        rendezvous,
+        move || allowed.load(Ordering::SeqCst),
+    ));
     let (ep, d) = (Arc::clone(&n.ep), Arc::clone(&dir));
     tokio::spawn(async move {
         while let Some(s) = ep.accept().await {
@@ -70,18 +101,45 @@ async fn nodes_find_each_other_on_the_lan_and_connect() {
     tokio::spawn(discovery::lan_listen(Arc::clone(&sb), Arc::clone(&b.table)));
     let seq = Arc::new(std::sync::atomic::AtomicU64::new(1));
     let a_ad = {
-        let (id, addr, seq) = (Arc::clone(&a.id), a.ep.local_addr().unwrap(), Arc::clone(&seq));
+        let (id, addr, seq) = (
+            Arc::clone(&a.id),
+            a.ep.local_addr().unwrap(),
+            Arc::clone(&seq),
+        );
         move || {
-            let models = [ModelEntry { swarm: SWARM, caps: vec![Capability::ShareSlices] }];
-            advert::build(&id, seq.fetch_add(1, Ordering::SeqCst), discovery::unix_now(), 120, &[addr], &models, &on()).ok()
+            let models = [ModelEntry {
+                swarm: SWARM,
+                caps: vec![Capability::ShareSlices],
+            }];
+            advert::build(
+                &id,
+                seq.fetch_add(1, Ordering::SeqCst),
+                discovery::unix_now(),
+                120,
+                &[addr],
+                &models,
+                &on(),
+            )
+            .ok()
         }
     };
     let target = std::net::SocketAddr::from((LAN_GROUP_V4, port));
-    tokio::spawn(discovery::lan_announce(sa, target, Duration::from_millis(200), || true, a_ad));
+    tokio::spawn(discovery::lan_announce(
+        sa,
+        target,
+        Duration::from_millis(200),
+        || true,
+        a_ad,
+    ));
     // B hears A without any address typed.
     let mut found = None;
     for _ in 0..50 {
-        if let Some(p) = b.table.offering(&SWARM, &Capability::ShareSlices, discovery::unix_now()).into_iter().next() {
+        if let Some(p) = b
+            .table
+            .offering(&SWARM, &Capability::ShareSlices, discovery::unix_now())
+            .into_iter()
+            .next()
+        {
             found = Some(p);
             break;
         }
@@ -90,7 +148,10 @@ async fn nodes_find_each_other_on_the_lan_and_connect() {
     let peer = found.expect("B heard A on the LAN");
     assert_eq!(peer.advert.node, a.id.public_key());
     // ... and opens an authenticated session using only what the advert said.
-    let s = b.ep.punch_connect(&peer.candidates(), peer.advert.node, Duration::from_secs(5)).await.unwrap();
+    let s =
+        b.ep.punch_connect(&peer.candidates(), peer.advert.node, Duration::from_secs(5))
+            .await
+            .unwrap();
     assert_eq!(s.peer_key(), a.id.public_key());
 }
 
@@ -105,12 +166,21 @@ async fn no_announcing_without_consent() {
     let s2 = Arc::clone(&sent);
     let ad = advert_of(&a, 1);
     let target = std::net::SocketAddr::from((LAN_GROUP_V4, port));
-    tokio::spawn(discovery::lan_announce(sa, target, Duration::from_millis(100), || false, move || {
-        s2.store(true, Ordering::SeqCst);
-        Some(ad.clone())
-    }));
+    tokio::spawn(discovery::lan_announce(
+        sa,
+        target,
+        Duration::from_millis(100),
+        || false,
+        move || {
+            s2.store(true, Ordering::SeqCst);
+            Some(ad.clone())
+        },
+    ));
     tokio::time::sleep(Duration::from_millis(1200)).await;
-    assert!(!sent.load(Ordering::SeqCst), "no advert is even built without consent");
+    assert!(
+        !sent.load(Ordering::SeqCst),
+        "no advert is even built without consent"
+    );
     assert!(b.table.is_empty());
 }
 
@@ -126,23 +196,46 @@ async fn rendezvous_introduces_two_nodes_and_refuses_forgeries() {
     let ar = a.ep.connect(r_addr, r_key).await.unwrap();
     let br = b.ep.connect(r_addr, r_key).await.unwrap();
     let seen = discovery::register(&ar, &advert_of(&a, 1)).await.unwrap();
-    assert_eq!(seen, Some(a.ep.local_addr().unwrap()), "the rendezvous reports where it saw A");
+    assert_eq!(
+        seen,
+        Some(a.ep.local_addr().unwrap()),
+        "the rendezvous reports where it saw A"
+    );
     // B may not register A's advert.
-    assert_eq!(discovery::register(&br, &advert_of(&a, 2)).await.unwrap_err(), Status::Denied);
+    assert_eq!(
+        discovery::register(&br, &advert_of(&a, 2))
+            .await
+            .unwrap_err(),
+        Status::Denied
+    );
     // A replayed advert is accepted quietly but changes nothing.
     assert!(discovery::register(&ar, &advert_of(&a, 1)).await.is_ok());
     // B looks up the swarm and finds A, then connects with what the directory returned.
     assert_eq!(discovery::lookup(&br, &SWARM, &b.table).await.unwrap(), 1);
     let pa = b.table.get(&a.id.public_key()).unwrap();
-    let s = b.ep.punch_connect(&pa.candidates(), pa.advert.node, Duration::from_secs(5)).await.unwrap();
+    let s =
+        b.ep.punch_connect(&pa.candidates(), pa.advert.node, Duration::from_secs(5))
+            .await
+            .unwrap();
     assert_eq!(s.peer_key(), a.id.public_key());
     // Peer exchange: A's own directory (not a rendezvous) answers from what it heard: nothing about itself.
-    let ca = c.ep.connect(a.ep.local_addr().unwrap(), a.id.public_key()).await.unwrap();
+    let ca =
+        c.ep.connect(a.ep.local_addr().unwrap(), a.id.public_key())
+            .await
+            .unwrap();
     assert_eq!(discovery::lookup(&ca, &SWARM, &c.table).await.unwrap(), 0);
-    assert_eq!(discovery::register(&ca, &advert_of(&c, 1)).await.unwrap_err(), Status::BadRequest);
+    assert_eq!(
+        discovery::register(&ca, &advert_of(&c, 1))
+            .await
+            .unwrap_err(),
+        Status::BadRequest
+    );
     // Without consent the rendezvous answers nothing.
     allowed.store(false, Ordering::SeqCst);
-    assert_eq!(discovery::lookup(&br, &SWARM, &b.table).await.unwrap_err(), Status::Denied);
+    assert_eq!(
+        discovery::lookup(&br, &SWARM, &b.table).await.unwrap_err(),
+        Status::Denied
+    );
 }
 
 #[tokio::test]
@@ -172,7 +265,11 @@ async fn a_directory_cannot_invent_or_alter_peers() {
         }
     });
     let me = node();
-    let s = me.ep.connect(fake.ep.local_addr().unwrap(), fake.id.public_key()).await.unwrap();
+    let s = me
+        .ep
+        .connect(fake.ep.local_addr().unwrap(), fake.id.public_key())
+        .await
+        .unwrap();
     assert_eq!(discovery::lookup(&s, &SWARM, &me.table).await.unwrap(), 1);
     assert!(me.table.get(&a.id.public_key()).is_some());
     assert!(me.table.get(&b.id.public_key()).is_none());

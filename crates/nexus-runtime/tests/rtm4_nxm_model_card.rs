@@ -30,14 +30,19 @@ impl Drop for Scratch {
 }
 
 fn scratch(tag: &str) -> Scratch {
-    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("rtm4_{tag}_{}", std::process::id()));
+    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("rtm4_{tag}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p).unwrap();
     Scratch(p)
 }
 
 fn opts() -> CompileOptions {
-    CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }
+    CompileOptions {
+        policy: QuantPolicy::Q8_0,
+        group_size: 32,
+        verify_digest: false,
+    }
 }
 
 /// Model card for the synthetic GGUF, filled from header facts the way `nexus-fit --card model` does.
@@ -76,7 +81,9 @@ fn embedded_card_round_trips_and_feeds_fit_facts() {
     assert!(key.is_none(), "unsigned card");
 
     let facts = model_facts(&out, RuntimeLayout::Nexus).unwrap();
-    let CardBody::Model(m) = &card.card else { unreachable!() };
+    let CardBody::Model(m) = &card.card else {
+        unreachable!()
+    };
     assert_eq!(facts.resident_bytes, m.resident_bytes);
     assert_eq!(facts.kv_bytes_per_token, m.kv_bytes_per_token);
     assert_eq!(facts.active_bytes_per_token, m.active_bytes_per_token);
@@ -93,8 +100,14 @@ fn signed_card_verifies_and_an_edited_one_is_refused() {
     card.sign(&k).unwrap();
 
     let good = s.0.join("good.nxm");
-    compile_gguf_to_nxm_v2_with_card(&src, &good, &opts(), 64 << 20, Some(&serde_json::to_value(&card).unwrap()))
-        .unwrap();
+    compile_gguf_to_nxm_v2_with_card(
+        &src,
+        &good,
+        &opts(),
+        64 << 20,
+        Some(&serde_json::to_value(&card).unwrap()),
+    )
+    .unwrap();
     let (_, key) = nxm_model_card(&good).unwrap().unwrap();
     assert!(key.is_some(), "signed card reports its key id");
 
@@ -116,7 +129,9 @@ fn compile_refuses_non_cards_and_plain_nxm_has_no_card() {
     // SECURITY: arbitrary JSON and oversized cards are refused before anything is written (CWE-20, CWE-400).
     let not_card = serde_json::json!({"format": "something-else"});
     let out = s.0.join("x.nxm");
-    assert!(compile_gguf_to_nxm_v2_with_card(&src, &out, &opts(), 64 << 20, Some(&not_card)).is_err());
+    assert!(
+        compile_gguf_to_nxm_v2_with_card(&src, &out, &opts(), 64 << 20, Some(&not_card)).is_err()
+    );
     let huge = serde_json::json!({"format": "nexus-fit-card-v1", "pad": "x".repeat(MAX_EMBEDDED_FIT_CARD_BYTES)});
     assert!(compile_gguf_to_nxm_v2_with_card(&src, &out, &opts(), 64 << 20, Some(&huge)).is_err());
     assert!(!out.exists());
@@ -129,6 +144,9 @@ fn compile_refuses_non_cards_and_plain_nxm_has_no_card() {
     let nexus = s.0.join("dense.nexus");
     nexus_ollama::compile_gguf(&src, &nexus, &opts()).unwrap();
     let nx = model_facts(&nexus, RuntimeLayout::Nexus).unwrap();
-    assert_eq!((nxm.resident_bytes, nxm.kv_bytes_per_token, nxm.params), (nx.resident_bytes, nx.kv_bytes_per_token, nx.params));
+    assert_eq!(
+        (nxm.resident_bytes, nxm.kv_bytes_per_token, nxm.params),
+        (nx.resident_bytes, nx.kv_bytes_per_token, nx.params)
+    );
     assert!(nxm.resident_bytes > 0);
 }

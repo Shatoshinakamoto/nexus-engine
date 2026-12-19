@@ -71,8 +71,15 @@ CREATE TABLE IF NOT EXISTS nx_filter_stats (
 /// Filter reports before an index is learned.
 pub const LEARNED_INDEX_THRESHOLD: i64 = 8;
 /// Tables a learned index may be put on.
-pub const LEARNABLE_TABLES: &[&str] =
-    &["nx_claims", "nx_docs", "nx_twin_symbols", "nx_twin_calls", "nx_vectors", "nx_entities", "nx_entity_aliases"];
+pub const LEARNABLE_TABLES: &[&str] = &[
+    "nx_claims",
+    "nx_docs",
+    "nx_twin_symbols",
+    "nx_twin_calls",
+    "nx_vectors",
+    "nx_entities",
+    "nx_entity_aliases",
+];
 const MAX_DEPS: usize = 1_024;
 
 /// Whether a view was served from cache.
@@ -86,7 +93,11 @@ pub struct ViewResult {
 
 /// Canonical hash of a query: whitespace collapsed, case folded, SHA-256 hex.
 pub fn query_canonical_hash(query: &str) -> String {
-    let canon = query.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+    let canon = query
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
     hex::encode(Sha256::digest(canon.as_bytes()))
 }
 
@@ -97,9 +108,15 @@ fn ident_ok(s: &str) -> bool {
 impl SqliteNx {
     /// Merkle root over the twin's current (path, sha256) for `deps`; a missing file contributes
     /// the hash "missing", so a deleted dependency changes the root too.
-    fn deps_root(&self, conn: &rusqlite::Connection, tenant: &str, deps: &[String]) -> Result<String, StoreError> {
+    fn deps_root(
+        &self,
+        conn: &rusqlite::Connection,
+        tenant: &str,
+        deps: &[String],
+    ) -> Result<String, StoreError> {
         let mut m = BTreeMap::new();
-        let mut st = conn.prepare_cached("SELECT sha256 FROM nx_twin_files WHERE tenant = ?1 AND path = ?2")?;
+        let mut st = conn
+            .prepare_cached("SELECT sha256 FROM nx_twin_files WHERE tenant = ?1 AND path = ?2")?;
         for p in deps {
             let h: Option<String> = st.query_row(params![tenant, p], |r| r.get(0)).optional()?;
             m.insert(p.clone(), h.unwrap_or_else(|| "missing".into()));
@@ -128,7 +145,9 @@ impl SqliteNx {
         super::validate_text("query", query, 64 * 1024)?;
         super::validate_text("acl_scope", acl_scope, 256)?;
         if deps.is_empty() || deps.len() > MAX_DEPS {
-            return Err(StoreError::Validation(format!("deps must list 1..={MAX_DEPS} source paths")));
+            return Err(StoreError::Validation(format!(
+                "deps must list 1..={MAX_DEPS} source paths"
+            )));
         }
         let mut deps: Vec<String> = deps.to_vec();
         deps.sort();
@@ -138,15 +157,29 @@ impl SqliteNx {
             let conn = self.lock();
             self.deps_root(&conn, tenant, &deps)?
         };
-        let key = hex::encode(Sha256::digest(format!("{qh}\0{root}\0{acl_scope}").as_bytes()));
+        let key = hex::encode(Sha256::digest(
+            format!("{qh}\0{root}\0{acl_scope}").as_bytes(),
+        ));
         {
             let conn = self.lock();
             let cached: Option<String> = conn
-                .query_row("SELECT result FROM nx_matviews WHERE tenant = ?1 AND view_key = ?2", params![tenant, key], |r| r.get(0))
+                .query_row(
+                    "SELECT result FROM nx_matviews WHERE tenant = ?1 AND view_key = ?2",
+                    params![tenant, key],
+                    |r| r.get(0),
+                )
                 .optional()?;
             if let Some(res) = cached {
-                conn.execute("UPDATE nx_matviews SET hits = hits + 1 WHERE tenant = ?1 AND view_key = ?2", params![tenant, key])?;
-                return Ok(ViewResult { value: serde_json::from_str(&res)?, hit: true, view_key: key, source_root: root });
+                conn.execute(
+                    "UPDATE nx_matviews SET hits = hits + 1 WHERE tenant = ?1 AND view_key = ?2",
+                    params![tenant, key],
+                )?;
+                return Ok(ViewResult {
+                    value: serde_json::from_str(&res)?,
+                    hit: true,
+                    view_key: key,
+                    source_root: root,
+                });
             }
         }
         // Run the program without holding the connection lock (it may query this engine).
@@ -170,19 +203,30 @@ impl SqliteNx {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![tenant, key, qh, acl_scope, root, text, now],
             )?;
-            let mut st = tx.prepare("INSERT OR IGNORE INTO nx_matview_deps(tenant, view_key, path) VALUES (?1, ?2, ?3)")?;
+            let mut st = tx.prepare(
+                "INSERT OR IGNORE INTO nx_matview_deps(tenant, view_key, path) VALUES (?1, ?2, ?3)",
+            )?;
             for p in &deps {
                 st.execute(params![tenant, key, p])?;
             }
         }
         tx.commit()?;
-        Ok(ViewResult { value, hit: false, view_key: key, source_root: root })
+        Ok(ViewResult {
+            value,
+            hit: false,
+            view_key: key,
+            source_root: root,
+        })
     }
 
     /// Number of live materialized views of a tenant.
     pub fn matview_count(&self, tenant: &str) -> Result<i64, StoreError> {
         let conn = self.lock();
-        Ok(conn.query_row("SELECT COUNT(*) FROM nx_matviews WHERE tenant = ?1", params![tenant], |r| r.get(0))?)
+        Ok(conn.query_row(
+            "SELECT COUNT(*) FROM nx_matviews WHERE tenant = ?1",
+            params![tenant],
+            |r| r.get(0),
+        )?)
     }
 
     /// Reports one filter on `table.column`. Returns `Some(index_name)` when this report made
@@ -190,14 +234,25 @@ impl SqliteNx {
     ///
     /// # Security
     /// Table must be in `LEARNABLE_TABLES`, column must exist in it (CWE-89).
-    pub fn observe_filter(&self, tenant: &str, table: &str, column: &str) -> Result<Option<String>, StoreError> {
+    pub fn observe_filter(
+        &self,
+        tenant: &str,
+        table: &str,
+        column: &str,
+    ) -> Result<Option<String>, StoreError> {
         validate_tenant(tenant)?;
         if !LEARNABLE_TABLES.contains(&table) || !ident_ok(column) {
-            return Err(StoreError::Validation("table not learnable or bad column".into()));
+            return Err(StoreError::Validation(
+                "table not learnable or bad column".into(),
+            ));
         }
         let conn = self.lock();
         let exists: bool = conn
-            .query_row("SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2", params![table, column], |_| Ok(()))
+            .query_row(
+                "SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2",
+                params![table, column],
+                |_| Ok(()),
+            )
             .optional()?
             .is_some();
         if !exists || column == "tenant" {
@@ -218,7 +273,9 @@ impl SqliteNx {
         }
         let name = format!("nx_learned_{table}_{column}");
         // SECURITY: table from the allow-list, column checked in table_info + ident_ok (CWE-89).
-        conn.execute_batch(&format!("CREATE INDEX IF NOT EXISTS {name} ON {table}(tenant, {column});"))?;
+        conn.execute_batch(&format!(
+            "CREATE INDEX IF NOT EXISTS {name} ON {table}(tenant, {column});"
+        ))?;
         conn.execute(
             "UPDATE nx_filter_stats SET index_name = ?4 WHERE tenant = ?1 AND table_name = ?2 AND column_name = ?3",
             params![tenant, table, column, name],
@@ -242,7 +299,11 @@ impl SqliteNx {
         let mut st = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}"))?;
         let n = st.parameter_count();
         let nulls: Vec<rusqlite::types::Value> = vec![rusqlite::types::Value::Null; n];
-        let v = st.query_map(rusqlite::params_from_iter(nulls.iter()), |r| r.get::<_, String>(3))?.collect::<Result<_, _>>()?;
+        let v = st
+            .query_map(rusqlite::params_from_iter(nulls.iter()), |r| {
+                r.get::<_, String>(3)
+            })?
+            .collect::<Result<_, _>>()?;
         Ok(v)
     }
 }

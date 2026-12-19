@@ -88,7 +88,9 @@ struct Slot {
 
 fn slot() -> MutexGuard<'static, Slot> {
     static SLOT: OnceLock<Mutex<Slot>> = OnceLock::new();
-    SLOT.get_or_init(|| Mutex::new(Slot::default())).lock().unwrap_or_else(|e| e.into_inner())
+    SLOT.get_or_init(|| Mutex::new(Slot::default()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
 }
 
 fn store() -> &'static MemStore {
@@ -104,7 +106,11 @@ fn off() -> Option<Response> {
     if crate::p2p_control::enabled() {
         None
     } else {
-        Some(refuse(StatusCode::NOT_FOUND, "p2p_control_off", "P2P control is off; start the runtime with --enable-p2p-control"))
+        Some(refuse(
+            StatusCode::NOT_FOUND,
+            "p2p_control_off",
+            "P2P control is off; start the runtime with --enable-p2p-control",
+        ))
     }
 }
 
@@ -128,9 +134,19 @@ fn account_error(e: &AccountError) -> Response {
 
 fn parse_body<T: for<'de> Deserialize<'de>>(body: &Bytes) -> Result<T, Box<Response>> {
     if body.len() > crate::p2p_control::MAX_BODY_BYTES {
-        return Err(Box::new(refuse(StatusCode::PAYLOAD_TOO_LARGE, "body_too_large", "the request body is over 64 KiB")));
+        return Err(Box::new(refuse(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "body_too_large",
+            "the request body is over 64 KiB",
+        )));
     }
-    serde_json::from_slice(body).map_err(|_| Box::new(refuse(StatusCode::BAD_REQUEST, "bad_json", "the body is not the expected JSON")))
+    serde_json::from_slice(body).map_err(|_| {
+        Box::new(refuse(
+            StatusCode::BAD_REQUEST,
+            "bad_json",
+            "the body is not the expected JSON",
+        ))
+    })
 }
 
 /// An empty JSON object: the only accepted body of cancel and sign-out.
@@ -158,20 +174,27 @@ async fn blocking<F>(f: F) -> Response
 where
     F: FnOnce() -> Response + Send + 'static,
 {
-    tokio::task::spawn_blocking(f)
-        .await
-        .unwrap_or_else(|_| refuse(StatusCode::INTERNAL_SERVER_ERROR, "internal", "the account call stopped unexpectedly"))
+    tokio::task::spawn_blocking(f).await.unwrap_or_else(|_| {
+        refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "the account call stopped unexpectedly",
+        )
+    })
 }
 
 /// The home in the gateway setup's `.env` (`P2P_ACCOUNTS_HOMES`), to prefill the sign-in box. Regular, small file only.
 fn suggested_home() -> String {
-    let Some(dir) = crate::p2p_gateway_admin::setup_dir() else { return String::new() };
+    let Some(dir) = crate::p2p_gateway_admin::setup_dir() else {
+        return String::new();
+    };
     let p = dir.join(".env");
     // SECURITY: a regular file under 256 KiB, never a link (CWE-59, CWE-400); only the home URL is taken from it.
     match std::fs::symlink_metadata(&p) {
-        Ok(m) if m.file_type().is_file() && m.len() < 256 * 1024 => {
-            std::fs::read_to_string(&p).ok().and_then(|e| account::home_from_env(&e)).unwrap_or_default()
-        }
+        Ok(m) if m.file_type().is_file() && m.len() < 256 * 1024 => std::fs::read_to_string(&p)
+            .ok()
+            .and_then(|e| account::home_from_env(&e))
+            .unwrap_or_default(),
         _ => String::new(),
     }
 }
@@ -210,7 +233,9 @@ pub async fn handle_status() -> Response {
             match signed.profile(store()) {
                 Ok(p) => profile = Some(profile_json(&p)),
                 // The home is busy or away: stay signed in and say so.
-                Err(e @ (AccountError::Busy | AccountError::Unreachable | AccountError::Answer)) => warning = e.to_string(),
+                Err(
+                    e @ (AccountError::Busy | AccountError::Unreachable | AccountError::Answer),
+                ) => warning = e.to_string(),
                 Err(AccountError::MustChange) => {}
                 Err(e) => ended = Some(e),
             }
@@ -256,7 +281,11 @@ pub async fn handle_begin(body: Bytes) -> Response {
     blocking(move || {
         let mut s = slot();
         if s.signed.is_some() {
-            return refuse(StatusCode::CONFLICT, "already_signed_in", "sign out first, then sign in with another account");
+            return refuse(
+                StatusCode::CONFLICT,
+                "already_signed_in",
+                "sign out first, then sign in with another account",
+            );
         }
         // SECURITY: the home is checked by the core (allow-list) before any listener or request exists (CWE-20, CWE-918).
         let pending = match account::start(&b.home) {
@@ -272,34 +301,44 @@ pub async fn handle_begin(body: Bytes) -> Response {
         let cancel = Arc::new(AtomicBool::new(false));
         let url = pending.url.clone();
         let host = account::home_host(&account::home_url(&b.home).unwrap_or_default());
-        s.wait = Some(Wait { cancel: cancel.clone(), url: url.clone() });
+        s.wait = Some(Wait {
+            cancel: cancel.clone(),
+            url: url.clone(),
+        });
         s.notice.clear();
         let flag = cancel.clone();
-        let spawned = std::thread::Builder::new().name("p2p-account-signin".into()).spawn(move || {
-            // The wait runs outside the lock: status and cancel stay answerable for the whole five minutes.
-            let result = pending.finish(&flag, account::SIGN_IN_WAIT);
-            let mut s = slot();
-            if s.generation != generation {
-                // Cancelled or replaced meanwhile: store nothing (CWE-362).
-                return;
-            }
-            s.wait = None;
-            match result {
-                Ok(signed) => {
-                    if signed.persist(store()).is_ok() {
-                        s.signed = Some(signed);
-                    } else {
-                        s.notice = AccountError::Keychain.to_string();
-                    }
+        let spawned = std::thread::Builder::new()
+            .name("p2p-account-signin".into())
+            .spawn(move || {
+                // The wait runs outside the lock: status and cancel stay answerable for the whole five minutes.
+                let result = pending.finish(&flag, account::SIGN_IN_WAIT);
+                let mut s = slot();
+                if s.generation != generation {
+                    // Cancelled or replaced meanwhile: store nothing (CWE-362).
+                    return;
                 }
-                Err(e) => s.notice = e.to_string(),
-            }
-        });
+                s.wait = None;
+                match result {
+                    Ok(signed) => {
+                        if signed.persist(store()).is_ok() {
+                            s.signed = Some(signed);
+                        } else {
+                            s.notice = AccountError::Keychain.to_string();
+                        }
+                    }
+                    Err(e) => s.notice = e.to_string(),
+                }
+            });
         if spawned.is_err() {
             s.wait = None;
-            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "internal", "the sign-in could not be started");
+            return refuse(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "internal",
+                "the sign-in could not be started",
+            );
         }
-        Json(json!({ "url": url, "host": host, "wait_seconds": account::SIGN_IN_WAIT.as_secs() })).into_response()
+        Json(json!({ "url": url, "host": host, "wait_seconds": account::SIGN_IN_WAIT.as_secs() }))
+            .into_response()
     })
     .await
 }
@@ -386,7 +425,9 @@ pub async fn handle_end_session(body: Bytes) -> Response {
     };
     blocking(move || {
         let mut s = slot();
-        let Some(signed) = s.signed.as_mut() else { return account_error(&AccountError::NotSignedIn) };
+        let Some(signed) = s.signed.as_mut() else {
+            return account_error(&AccountError::NotSignedIn);
+        };
         // SECURITY: the id is checked by the core (`[A-Za-z0-9_-]{1,80}`) before it joins a request path (CWE-22).
         match signed.end_session(store(), &b.id) {
             Ok(()) => Json(json!({ "ok": true })).into_response(),
@@ -408,7 +449,10 @@ mod tests {
 
     #[test]
     fn bodies_refuse_unknown_fields() {
-        assert!(serde_json::from_str::<BeginBody>(r#"{"home":"https://a.example","token":"x"}"#).is_err());
+        assert!(
+            serde_json::from_str::<BeginBody>(r#"{"home":"https://a.example","token":"x"}"#)
+                .is_err()
+        );
         assert!(serde_json::from_str::<EndBody>(r#"{"id":"a","x":1}"#).is_err());
         assert!(serde_json::from_str::<Empty>(r#"{"force":true}"#).is_err());
         assert!(serde_json::from_str::<Empty>("{}").is_ok());

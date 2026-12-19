@@ -18,7 +18,9 @@ use std::time::Duration;
 use nexus_runtime::media_signing::SigningKey;
 use nexus_runtime::native_io::{encode, write_streaming, Dt, PlannedTensor};
 use nexus_runtime::network_training::{pack_for_wire, Inbox, NetworkPolicy, Verdict};
-use nexus_runtime::nxu::{self, AdapterTensor, BaseRef, BaseView, SafetensorsBase, SignRequest, Stats};
+use nexus_runtime::nxu::{
+    self, AdapterTensor, BaseRef, BaseView, SafetensorsBase, SignRequest, Stats,
+};
 use nexus_swarm::capability::CapabilitySwitches;
 use nexus_swarm::discovery::{self, Directory, PeerTable};
 use nexus_swarm::identity::NodeIdentity;
@@ -30,7 +32,10 @@ use nexus_swarm::transport::{EndpointOptions, PeerPolicy, SwarmEndpoint};
 
 const OUT: usize = 8;
 const INP: usize = 6;
-const T: [&str; 2] = ["model.layers.0.self_attn.q_proj.weight", "model.layers.0.mlp.down_proj.weight"];
+const T: [&str; 2] = [
+    "model.layers.0.self_attn.q_proj.weight",
+    "model.layers.0.mlp.down_proj.weight",
+];
 const WORK: u8 = 12;
 
 struct Scratch(PathBuf);
@@ -42,16 +47,38 @@ impl Drop for Scratch {
 
 fn endpoint() -> Arc<SwarmEndpoint> {
     let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    let sw = CapabilitySwitches { enabled: true, ..Default::default() };
-    let opts = EndpointOptions { lab: true, policy: PeerPolicy::AnyAuthenticated, ..Default::default() };
-    Arc::new(SwarmEndpoint::bind(sock, Arc::new(NodeIdentity::ephemeral().unwrap()), &sw, opts).unwrap())
+    let sw = CapabilitySwitches {
+        enabled: true,
+        ..Default::default()
+    };
+    let opts = EndpointOptions {
+        lab: true,
+        policy: PeerPolicy::AnyAuthenticated,
+        ..Default::default()
+    };
+    Arc::new(
+        SwarmEndpoint::bind(
+            sock,
+            Arc::new(NodeIdentity::ephemeral().unwrap()),
+            &sw,
+            opts,
+        )
+        .unwrap(),
+    )
 }
 
 fn pin(ep: &SwarmEndpoint) -> String {
     format!("{}@{}", ep.node_id(), ep.local_addr().unwrap())
 }
 
-async fn node(dir: &Path, tag: &str, rv: &str, relay: &str, stamp: bool, require: bool) -> SwarmManager {
+async fn node(
+    dir: &Path,
+    tag: &str,
+    rv: &str,
+    relay: &str,
+    stamp: bool,
+    require: bool,
+) -> SwarmManager {
     let s = SwarmSettings {
         enabled: true,
         consent_version: CONSENT_VERSION,
@@ -64,7 +91,11 @@ async fn node(dir: &Path, tag: &str, rv: &str, relay: &str, stamp: bool, require
         ..Default::default()
     };
     s.validate().unwrap();
-    let mut cfg = ManagerConfig::new(s, Arc::new(NodeIdentity::ephemeral().unwrap()), dir.join(format!("{tag}-state")));
+    let mut cfg = ManagerConfig::new(
+        s,
+        Arc::new(NodeIdentity::ephemeral().unwrap()),
+        dir.join(format!("{tag}-state")),
+    );
     cfg.bind = "127.0.0.1:0".parse().unwrap();
     cfg.lan = None;
     cfg.announce_every = Duration::from_millis(200);
@@ -143,7 +174,8 @@ async fn recv(rx: &mut tokio::sync::mpsc::Receiver<ReceivedBlob>) -> ReceivedBlo
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn training_updates_cross_the_relay_and_unstamped_keys_are_ignored() {
-    let dir = Scratch(std::env::temp_dir().join(format!("nexus_nt_relay_lab_{}", std::process::id())));
+    let dir =
+        Scratch(std::env::temp_dir().join(format!("nexus_nt_relay_lab_{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     std::fs::create_dir_all(&dir.0).unwrap();
     let b = base(&dir.0);
@@ -152,11 +184,19 @@ async fn training_updates_cross_the_relay_and_unstamped_keys_are_ignored() {
     // A NEXUS rendezvous (discovery only) and a NEXUS relay (data path).
     let rv = endpoint();
     let rv_key: [u8; 32] = hex::decode(rv.node_id()).unwrap().try_into().unwrap();
-    let directory = Arc::new(Directory::new(Arc::new(PeerTable::new(rv_key, 1000)), true, || true));
+    let directory = Arc::new(Directory::new(
+        Arc::new(PeerTable::new(rv_key, 1000)),
+        true,
+        || true,
+    ));
     let rv2 = Arc::clone(&rv);
     tokio::spawn(async move {
         while let Some(s) = rv2.accept().await {
-            tokio::spawn(discovery::serve_node_session(s, None, Some(Arc::clone(&directory))));
+            tokio::spawn(discovery::serve_node_session(
+                s,
+                None,
+                Some(Arc::clone(&directory)),
+            ));
         }
     });
     let relay_ep = endpoint();
@@ -185,7 +225,12 @@ async fn training_updates_cross_the_relay_and_unstamped_keys_are_ignored() {
     a.publish_blob(topic, wire).unwrap();
     // C holds an update on the same topic too, so its advert names the topic at the rendezvous.
     let c_signer = SigningKey::load_or_create_at(&dir.0.join("kc.pk8")).unwrap();
-    cheap.publish_blob(topic, pack_for_wire(&update(&c_signer, &b, 2, Some(3000))).unwrap()).unwrap();
+    cheap
+        .publish_blob(
+            topic,
+            pack_for_wire(&update(&c_signer, &b, 2, Some(3000))).unwrap(),
+        )
+        .unwrap();
     for _ in 0..3 {
         a.refresh().await;
         node_b.refresh().await;
@@ -196,28 +241,66 @@ async fn training_updates_cross_the_relay_and_unstamped_keys_are_ignored() {
     let got = recv(&mut rb).await;
     // SECURITY: only A's update can arrive at B; C is not in B's table, so B never fetches from it.
     let a_key: [u8; 32] = hex::decode(a.status().node_id).unwrap().try_into().unwrap();
-    assert_eq!(got.from_node, a_key, "the sender is the authenticated session key, not the relay");
+    assert_eq!(
+        got.from_node, a_key,
+        "the sender is the authenticated session key, not the relay"
+    );
     let inbox = Inbox::open(&dir.0.join("b-models"), "tiny").unwrap();
     let v = inbox
-        .offer(&NetworkPolicy::default(), &b, "llama", &got.bytes, got.from_node, |_| None, nxu::unix_now())
+        .offer(
+            &NetworkPolicy::default(),
+            &b,
+            "llama",
+            &got.bytes,
+            got.from_node,
+            |_| None,
+            nxu::unix_now(),
+        )
         .unwrap();
     assert!(matches!(v, Verdict::Accepted { .. }), "{v:?}");
     let c = relay.counters();
-    assert!(c.splices >= 1 && c.bytes_forwarded > 0, "the update crossed the relay: {c:?}");
+    assert!(
+        c.splices >= 1 && c.bytes_forwarded > 0,
+        "the update crossed the relay: {c:?}"
+    );
 
     // NT-10: B (the subscriber, which looks the topic up at the rendezvous) keeps A's stamped advert and drops the
     // unstamped node C, although C holds the same topic.
-    let c_key: [u8; 32] = hex::decode(cheap.status().node_id).unwrap().try_into().unwrap();
+    let c_key: [u8; 32] = hex::decode(cheap.status().node_id)
+        .unwrap()
+        .try_into()
+        .unwrap();
     let now = discovery::unix_now();
-    let seen_by_b: Vec<[u8; 32]> = node_b.peers().live(now, 16).iter().map(|p| p.advert.node).collect();
+    let seen_by_b: Vec<[u8; 32]> = node_b
+        .peers()
+        .live(now, 16)
+        .iter()
+        .map(|p| p.advert.node)
+        .collect();
     assert!(seen_by_b.contains(&a_key), "{seen_by_b:?}");
-    assert!(!seen_by_b.contains(&c_key), "an unstamped key must be ignored");
+    assert!(
+        !seen_by_b.contains(&c_key),
+        "an unstamped key must be ignored"
+    );
     // Negative control: C itself (which requires stamps too) still sees the stamped A, so C's absence above is the
     // work rule, not a discovery failure.
-    let seen_by_c: Vec<[u8; 32]> = cheap.peers().live(now, 16).iter().map(|p| p.advert.node).collect();
+    let seen_by_c: Vec<[u8; 32]> = cheap
+        .peers()
+        .live(now, 16)
+        .iter()
+        .map(|p| p.advert.node)
+        .collect();
     assert!(seen_by_c.contains(&a_key), "{seen_by_c:?}");
-    let seen_by_d: Vec<[u8; 32]> = open.peers().live(now, 16).iter().map(|p| p.advert.node).collect();
-    assert!(seen_by_d.contains(&c_key), "a node that requires no stamp sees C: {seen_by_d:?}");
+    let seen_by_d: Vec<[u8; 32]> = open
+        .peers()
+        .live(now, 16)
+        .iter()
+        .map(|p| p.advert.node)
+        .collect();
+    assert!(
+        seen_by_d.contains(&c_key),
+        "a node that requires no stamp sees C: {seen_by_d:?}"
+    );
     a.stop();
     node_b.stop();
     cheap.stop();

@@ -32,7 +32,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Result, RuntimeError};
 use crate::fourth_mode_core::{HorizonRouter, PrefetchEntry};
-use crate::fourth_mode_decode_controls::{ponder_decode_step, PonderConfig, PonderStack, TokenTrace};
+use crate::fourth_mode_decode_controls::{
+    ponder_decode_step, PonderConfig, PonderStack, TokenTrace,
+};
 use crate::power_budget::Headroom;
 
 /// Dimension of the proprioception embedding (matches the 64-D router centroids).
@@ -64,7 +66,14 @@ pub struct ProprioVector {
 impl ProprioVector {
     /// An unloaded machine: everything free, nothing queued, on target.
     pub fn idle() -> Self {
-        Self { free_ram_ratio: 1.0, vram_pressure: 0.0, nvme_fault_latency_ms: 0.0, gpu_queue_depth: 0.0, battery_watts: 0.0, target_tok_s_error: 0.0 }
+        Self {
+            free_ram_ratio: 1.0,
+            vram_pressure: 0.0,
+            nvme_fault_latency_ms: 0.0,
+            gpu_queue_depth: 0.0,
+            battery_watts: 0.0,
+            target_tok_s_error: 0.0,
+        }
     }
 
     /// Validates every field (finite and in range).
@@ -75,7 +84,12 @@ impl ProprioVector {
         let checks: [(&str, f32, f32, f32); N_READINGS] = [
             ("free_ram_ratio", self.free_ram_ratio, 0.0, 1.0),
             ("vram_pressure", self.vram_pressure, 0.0, 1.0),
-            ("nvme_fault_latency_ms", self.nvme_fault_latency_ms, 0.0, 10_000.0),
+            (
+                "nvme_fault_latency_ms",
+                self.nvme_fault_latency_ms,
+                0.0,
+                10_000.0,
+            ),
             ("gpu_queue_depth", self.gpu_queue_depth, 0.0, 4096.0),
             ("battery_watts", self.battery_watts, 0.0, 1000.0),
             ("target_tok_s_error", self.target_tok_s_error, -10.0, 10.0),
@@ -92,7 +106,14 @@ impl ProprioVector {
     /// Builds the vector from a live `Headroom` reading plus caller-supplied numbers.
     /// RAM unknown counts as free (1.0); a discharging battery with no wattage reading
     /// counts as 15 W (typical laptop draw) so battery use still registers as pressure.
-    pub fn from_headroom(h: &Headroom, vram_pressure: f32, nvme_fault_latency_ms: f32, gpu_queue_depth: f32, battery_watts: Option<f32>, target_tok_s_error: f32) -> Result<Self> {
+    pub fn from_headroom(
+        h: &Headroom,
+        vram_pressure: f32,
+        nvme_fault_latency_ms: f32,
+        gpu_queue_depth: f32,
+        battery_watts: Option<f32>,
+        target_tok_s_error: f32,
+    ) -> Result<Self> {
         let free = match (h.ram_available_mb, h.ram_total_mb) {
             (Some(a), Some(t)) if t > 0 => (a as f64 / t as f64).clamp(0.0, 1.0) as f32,
             _ => 1.0,
@@ -102,7 +123,14 @@ impl ProprioVector {
             (None, Some(true)) => 15.0,
             _ => 0.0,
         };
-        let v = Self { free_ram_ratio: free, vram_pressure, nvme_fault_latency_ms, gpu_queue_depth, battery_watts: watts, target_tok_s_error };
+        let v = Self {
+            free_ram_ratio: free,
+            vram_pressure,
+            nvme_fault_latency_ms,
+            gpu_queue_depth,
+            battery_watts: watts,
+            target_tok_s_error,
+        };
         v.validate()?;
         Ok(v)
     }
@@ -177,7 +205,12 @@ pub struct Modulation {
 /// Policy: work shrinks linearly with pressure, never grows.
 /// horizon and top_n scale by (1 - 0.75 p) (at least 1); tau_exit drops by up to 0.3 (not below
 /// 0.5); p_max scales by (1 - p). Policy constants, not measured optima.
-pub fn modulate(p: &ProprioVector, base_k: usize, base_top_n: usize, base: &PonderConfig) -> Result<Modulation> {
+pub fn modulate(
+    p: &ProprioVector,
+    base_k: usize,
+    base_top_n: usize,
+    base: &PonderConfig,
+) -> Result<Modulation> {
     p.validate()?;
     let pr = p.pressure();
     let shrink = |n: usize, f: f32| (((n as f32) * f).floor() as usize).clamp(1, n.max(1));
@@ -201,19 +234,41 @@ pub struct ProprioState {
 
 impl ProprioState {
     /// Builds the state from a vector and base controller settings.
-    pub fn new(vector: ProprioVector, base_k: usize, base_top_n: usize, base: &PonderConfig) -> Result<Self> {
+    pub fn new(
+        vector: ProprioVector,
+        base_k: usize,
+        base_top_n: usize,
+        base: &PonderConfig,
+    ) -> Result<Self> {
         let modulation = modulate(&vector, base_k, base_top_n, base)?;
         // Telemetry quality: each sample is published as `proprioception.sample` (value = overall
         // pressure 0..=1). SECURITY: numbers only, no host names or paths (CWE-200).
-        crate::telemetry_bus::publish("proprioception.sample", "p_hw", crate::telemetry_bus::TelemetryKind::Progress, modulation.pressure as f64, Some(1.0), true);
-        Ok(Self { vector, embedding: vector.embed().to_vec(), modulation })
+        crate::telemetry_bus::publish(
+            "proprioception.sample",
+            "p_hw",
+            crate::telemetry_bus::TelemetryKind::Progress,
+            modulation.pressure as f64,
+            Some(1.0),
+            true,
+        );
+        Ok(Self {
+            vector,
+            embedding: vector.embed().to_vec(),
+            modulation,
+        })
     }
 
     /// The state is consistent: vector valid, embedding is exactly `embed(vector)`, modulation is
     /// exactly what the policy gives (for the stored base values implied by the modulation).
     pub fn check(&self, base_k: usize, base_top_n: usize, base: &PonderConfig) -> Result<()> {
         self.vector.validate()?;
-        if self.embedding.len() != EMBED_DIM || self.embedding.iter().zip(self.vector.embed()).any(|(a, b)| *a != b) {
+        if self.embedding.len() != EMBED_DIM
+            || self
+                .embedding
+                .iter()
+                .zip(self.vector.embed())
+                .any(|(a, b)| *a != b)
+        {
             return Err(bad("embedding does not match the vector"));
         }
         if modulate(&self.vector, base_k, base_top_n, base)? != self.modulation {
@@ -226,14 +281,26 @@ impl ProprioState {
 /// Router prediction with `p_hw` injected: the horizon and top_n come from the modulation, and
 /// when the router is 64-D the embedding is added to the query with `gain` (0 keeps the model's
 /// own routing; a router trained with a proprioception head uses its trained gain).
-pub fn predict_with_proprio(router: &HorizonRouter, hidden: &[f32], layer: usize, base_k: usize, base_top_n: usize, p: &ProprioVector, gain: f32) -> Result<(Vec<PrefetchEntry>, Modulation)> {
+pub fn predict_with_proprio(
+    router: &HorizonRouter,
+    hidden: &[f32],
+    layer: usize,
+    base_k: usize,
+    base_top_n: usize,
+    p: &ProprioVector,
+    gain: f32,
+) -> Result<(Vec<PrefetchEntry>, Modulation)> {
     if !gain.is_finite() || !(0.0..=4.0).contains(&gain) {
         return Err(bad("gain must be finite and in 0..=4"));
     }
     let m = modulate(p, base_k, base_top_n, &PonderConfig::default())?;
     let q: Vec<f32> = if router.dim == EMBED_DIM && gain > 0.0 {
         let e = p.embed();
-        hidden.iter().zip(e.iter()).map(|(h, x)| h + gain * x).collect()
+        hidden
+            .iter()
+            .zip(e.iter())
+            .map(|(h, x)| h + gain * x)
+            .collect()
     } else {
         hidden.to_vec()
     };
@@ -243,7 +310,13 @@ pub fn predict_with_proprio(router: &HorizonRouter, hidden: &[f32], layer: usize
 /// Decodes `n_tokens` tokens, reading `p_hw` from `source` before EVERY token and running the
 /// `H_halt` controller with the modulated threshold and ponder budget.
 /// Returns each token's trace with the modulation used for it.
-pub fn decode_with_proprio<S: PonderStack>(stack: &S, base: &PonderConfig, source: &mut dyn FnMut(usize) -> ProprioVector, h: &mut [f32], n_tokens: usize) -> Result<Vec<(TokenTrace, Modulation)>> {
+pub fn decode_with_proprio<S: PonderStack>(
+    stack: &S,
+    base: &PonderConfig,
+    source: &mut dyn FnMut(usize) -> ProprioVector,
+    h: &mut [f32],
+    n_tokens: usize,
+) -> Result<Vec<(TokenTrace, Modulation)>> {
     if n_tokens == 0 || n_tokens > 65_536 {
         return Err(bad("n_tokens must be 1..=65536"));
     }
@@ -251,7 +324,11 @@ pub fn decode_with_proprio<S: PonderStack>(stack: &S, base: &PonderConfig, sourc
     for t in 0..n_tokens {
         let p = source(t);
         let m = modulate(&p, 1, 1, base)?;
-        let cfg = PonderConfig { tau_exit: m.tau_exit, p_max: m.p_max, ..*base };
+        let cfg = PonderConfig {
+            tau_exit: m.tau_exit,
+            p_max: m.p_max,
+            ..*base
+        };
         out.push((ponder_decode_step(stack, &cfg, h)?, m));
     }
     Ok(out)
@@ -277,7 +354,10 @@ mod tests {
 
     #[test]
     fn embedding_is_deterministic_and_bounded() {
-        let v = ProprioVector { free_ram_ratio: 0.2, ..ProprioVector::idle() };
+        let v = ProprioVector {
+            free_ram_ratio: 0.2,
+            ..ProprioVector::idle()
+        };
         assert_eq!(v.embed(), v.embed());
         assert!(v.embed().iter().all(|x| x.abs() <= 1.0));
         assert_ne!(v.embed(), ProprioVector::idle().embed());

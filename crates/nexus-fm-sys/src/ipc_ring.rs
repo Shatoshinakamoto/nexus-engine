@@ -49,13 +49,19 @@ pub fn crc32(data: &[u8]) -> u32 {
         for (i, e) in t.iter_mut().enumerate() {
             let mut c = i as u32;
             for _ in 0..8 {
-                c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+                c = if c & 1 != 0 {
+                    0xEDB8_8320 ^ (c >> 1)
+                } else {
+                    c >> 1
+                };
             }
             *e = c;
         }
         t
     });
-    !data.iter().fold(!0u32, |c, b| t[((c ^ *b as u32) & 0xFF) as usize] ^ (c >> 8))
+    !data.iter().fold(!0u32, |c, b| {
+        t[((c ^ *b as u32) & 0xFF) as usize] ^ (c >> 8)
+    })
 }
 
 /// What a ring operation can report besides OS errors.
@@ -85,11 +91,16 @@ pub struct Ring {
 unsafe impl Send for Ring {}
 
 fn dir_ok(dir: &Path) -> Result<()> {
-    let m = std::fs::symlink_metadata(dir).map_err(|e| crate::SysError::Os { op: "stat ring dir", source: e })?;
+    let m = std::fs::symlink_metadata(dir).map_err(|e| crate::SysError::Os {
+        op: "stat ring dir",
+        source: e,
+    })?;
     // SAFETY: geteuid has no preconditions.
     let euid = unsafe { libc::geteuid() };
     if !m.file_type().is_dir() || m.uid() != euid || m.mode() & 0o077 != 0 {
-        return Err(invalid("ring directory must be a real directory owned by the caller with mode 0700"));
+        return Err(invalid(
+            "ring directory must be a real directory owned by the caller with mode 0700",
+        ));
     }
     Ok(())
 }
@@ -97,9 +108,18 @@ fn dir_ok(dir: &Path) -> Result<()> {
 /// Creates (or re-checks) a private ring directory: mode 0700, owned by the caller.
 pub fn make_ring_dir(dir: &Path) -> Result<()> {
     use std::os::unix::fs::DirBuilderExt;
-    match std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir) {
+    match std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir)
+    {
         Ok(()) => {}
-        Err(e) => return Err(crate::SysError::Os { op: "create ring dir", source: e }),
+        Err(e) => {
+            return Err(crate::SysError::Os {
+                op: "create ring dir",
+                source: e,
+            })
+        }
     }
     dir_ok(dir)
 }
@@ -109,24 +129,61 @@ impl Ring {
         let map_len = HEADER + slots as usize * slot_size;
         // SAFETY: valid fd, length matches the file size checked/set by the caller; MAP_SHARED so the
         // other process (and pread/pwrite peers) see every store.
-        let p = unsafe { libc::mmap(std::ptr::null_mut(), map_len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, file.as_raw_fd(), 0) };
+        let p = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                map_len,
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_SHARED,
+                file.as_raw_fd(),
+                0,
+            )
+        };
         if p == libc::MAP_FAILED {
             return Err(os("mmap ring"));
         }
-        Ok(Self { base: p as *mut u8, map_len, slots, slot_size, pos: 0, producer, dropped: 0, _file: file })
+        Ok(Self {
+            base: p as *mut u8,
+            map_len,
+            slots,
+            slot_size,
+            pos: 0,
+            producer,
+            dropped: 0,
+            _file: file,
+        })
     }
 
     /// Creates a new ring file (O_EXCL, mode 0600) and returns the PRODUCER end when `producer`, else the
     /// consumer end. `slot_size` includes the 16-byte slot header.
     pub fn create(path: &Path, slots: u32, slot_size: usize, producer: bool) -> Result<Self> {
-        if !(2..=MAX_SLOTS).contains(&slots) || !(64..=MAX_SLOT).contains(&slot_size) || slot_size % 8 != 0 {
-            return Err(invalid("ring: slots 2..=4096, slot size 64..=1 MiB and a multiple of 8"));
+        if !(2..=MAX_SLOTS).contains(&slots)
+            || !(64..=MAX_SLOT).contains(&slot_size)
+            || slot_size % 8 != 0
+        {
+            return Err(invalid(
+                "ring: slots 2..=4096, slot size 64..=1 MiB and a multiple of 8",
+            ));
         }
         if let Some(d) = path.parent() {
             dir_ok(d)?;
         }
-        let f = OpenOptions::new().read(true).write(true).create_new(true).mode(0o600).custom_flags(libc::O_NOFOLLOW).open(path).map_err(|e| crate::SysError::Os { op: "create ring file", source: e })?;
-        f.set_len((HEADER + slots as usize * slot_size) as u64).map_err(|e| crate::SysError::Os { op: "size ring file", source: e })?;
+        let f = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(path)
+            .map_err(|e| crate::SysError::Os {
+                op: "create ring file",
+                source: e,
+            })?;
+        f.set_len((HEADER + slots as usize * slot_size) as u64)
+            .map_err(|e| crate::SysError::Os {
+                op: "size ring file",
+                source: e,
+            })?;
         let r = Self::map(f, slots, slot_size, producer)?;
         // SAFETY: header bytes lie inside the fresh mapping.
         unsafe {
@@ -139,17 +196,43 @@ impl Ring {
 
     /// Opens an existing ring file (checks owner, mode, magic, geometry and file size first).
     pub fn open(path: &Path, producer: bool) -> Result<Self> {
-        let f = OpenOptions::new().read(true).write(true).custom_flags(libc::O_NOFOLLOW).open(path).map_err(|e| crate::SysError::Os { op: "open ring file", source: e })?;
-        let m = f.metadata().map_err(|e| crate::SysError::Os { op: "stat ring file", source: e })?;
+        let f = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(path)
+            .map_err(|e| crate::SysError::Os {
+                op: "open ring file",
+                source: e,
+            })?;
+        let m = f.metadata().map_err(|e| crate::SysError::Os {
+            op: "stat ring file",
+            source: e,
+        })?;
         // SAFETY: geteuid has no preconditions.
-        if m.uid() != unsafe { libc::geteuid() } || m.mode() & 0o077 != 0 || !m.file_type().is_file() {
-            return Err(invalid("ring file must be a regular file owned by the caller with mode 0600"));
+        if m.uid() != unsafe { libc::geteuid() }
+            || m.mode() & 0o077 != 0
+            || !m.file_type().is_file()
+        {
+            return Err(invalid(
+                "ring file must be a regular file owned by the caller with mode 0600",
+            ));
         }
         let mut h = [0u8; HEADER];
-        std::os::unix::fs::FileExt::read_exact_at(&f, &mut h, 0).map_err(|e| crate::SysError::Os { op: "read ring header", source: e })?;
+        std::os::unix::fs::FileExt::read_exact_at(&f, &mut h, 0).map_err(|e| {
+            crate::SysError::Os {
+                op: "read ring header",
+                source: e,
+            }
+        })?;
         let slots = u32::from_le_bytes([h[8], h[9], h[10], h[11]]);
         let slot_size = u32::from_le_bytes([h[12], h[13], h[14], h[15]]) as usize;
-        if &h[..8] != MAGIC || !(2..=MAX_SLOTS).contains(&slots) || !(64..=MAX_SLOT).contains(&slot_size) || slot_size % 8 != 0 || m.len() != (HEADER + slots as usize * slot_size) as u64 {
+        if &h[..8] != MAGIC
+            || !(2..=MAX_SLOTS).contains(&slots)
+            || !(64..=MAX_SLOT).contains(&slot_size)
+            || slot_size % 8 != 0
+            || m.len() != (HEADER + slots as usize * slot_size) as u64
+        {
             return Err(invalid("ring header or size is not valid"));
         }
         Self::map(f, slots, slot_size, producer)
@@ -174,7 +257,10 @@ impl Ring {
     }
     fn slot(&self, pos: u64) -> *mut u8 {
         // SAFETY: index reduced modulo the slot count, inside the mapping.
-        unsafe { self.base.add(HEADER + (pos % self.slots as u64) as usize * self.slot_size) }
+        unsafe {
+            self.base
+                .add(HEADER + (pos % self.slots as u64) as usize * self.slot_size)
+        }
     }
 
     /// Producer: queues one message. `WouldBlock` when every slot is unconsumed.
@@ -217,13 +303,19 @@ impl Ring {
                 return Ok(None);
             }
             // SAFETY: reads stay inside the slot; length is bounded before slicing.
-            let (len, crc) = unsafe { (u32::from_le(std::ptr::read(s.add(8) as *const u32)) as usize, u32::from_le(std::ptr::read(s.add(12) as *const u32))) };
+            let (len, crc) = unsafe {
+                (
+                    u32::from_le(std::ptr::read(s.add(8) as *const u32)) as usize,
+                    u32::from_le(std::ptr::read(s.add(12) as *const u32)),
+                )
+            };
             let good = len <= self.max_payload() && {
                 // SAFETY: len <= slot payload size.
                 let p = unsafe { std::slice::from_raw_parts(s.add(SLOT_HEADER), len) };
                 crc32(p) == crc
             };
-            let out = good.then(|| unsafe { std::slice::from_raw_parts(s.add(SLOT_HEADER), len) }.to_vec());
+            let out = good
+                .then(|| unsafe { std::slice::from_raw_parts(s.add(SLOT_HEADER), len) }.to_vec());
             self.pos += 1;
             // Release the slot to the producer only after the copy above.
             self.tail().store(self.pos, Ordering::Release);
@@ -279,7 +371,10 @@ struct Backoff {
 }
 impl Backoff {
     fn new() -> Self {
-        Self { started: Instant::now(), n: 0 }
+        Self {
+            started: Instant::now(),
+            n: 0,
+        }
     }
     fn wait(&mut self) {
         self.n += 1;
@@ -289,7 +384,11 @@ impl Backoff {
         } else if e < Duration::from_micros(500) {
             std::thread::yield_now();
         } else {
-            std::thread::sleep(Duration::from_micros(if e < Duration::from_millis(20) { 100 } else { 1000 }));
+            std::thread::sleep(Duration::from_micros(if e < Duration::from_millis(20) {
+                100
+            } else {
+                1000
+            }));
         }
     }
 }
@@ -303,7 +402,11 @@ pub const DEFAULT_SLOTS: u32 = 64;
 pub const DEFAULT_SLOT: usize = 64 * 1024;
 
 fn valid_client_id(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 48 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    !id.is_empty()
+        && id.len() <= 48
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
 /// A client: creates its own request/response ring pair in the server's directory.
@@ -321,10 +424,17 @@ impl RingClient {
             return Err(invalid("client id must be 1..=48 chars of [a-z0-9-]"));
         }
         dir_ok(dir)?;
-        let (rp, qp) = (dir.join(format!("{id}.resp")), dir.join(format!("{id}.req")));
+        let (rp, qp) = (
+            dir.join(format!("{id}.resp")),
+            dir.join(format!("{id}.req")),
+        );
         let resp = Ring::create(&rp, DEFAULT_SLOTS, DEFAULT_SLOT, false)?;
         let req = Ring::create(&qp, DEFAULT_SLOTS, DEFAULT_SLOT, true)?;
-        Ok(Self { req, resp, paths: [rp, qp] })
+        Ok(Self {
+            req,
+            resp,
+            paths: [rp, qp],
+        })
     }
 
     /// Sends one message and waits for the answer. `None` on timeout (server absent or slow).
@@ -355,32 +465,51 @@ impl RingServer {
     /// Creates the private directory and starts the discovery thread; one thread per attached client.
     pub fn start(dir: &Path, handler: Arc<dyn Fn(&[u8]) -> Vec<u8> + Send + Sync>) -> Result<Self> {
         make_ring_dir(dir)?;
-        let (stop, served) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicU64::new(0)));
+        let (stop, served) = (
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicU64::new(0)),
+        );
         let (d, st, sv) = (dir.to_path_buf(), stop.clone(), served.clone());
-        let scanner = std::thread::Builder::new().name("nexus-ring-scan".into()).spawn(move || {
-            let mut attached: std::collections::BTreeSet<String> = Default::default();
-            while !st.load(Ordering::Relaxed) {
-                if let Ok(rd) = std::fs::read_dir(&d) {
-                    for e in rd.flatten() {
-                        let name = e.file_name().to_string_lossy().to_string();
-                        let Some(id) = name.strip_suffix(".req") else { continue };
-                        if !valid_client_id(id) || attached.contains(id) {
-                            continue;
+        let scanner = std::thread::Builder::new()
+            .name("nexus-ring-scan".into())
+            .spawn(move || {
+                let mut attached: std::collections::BTreeSet<String> = Default::default();
+                while !st.load(Ordering::Relaxed) {
+                    if let Ok(rd) = std::fs::read_dir(&d) {
+                        for e in rd.flatten() {
+                            let name = e.file_name().to_string_lossy().to_string();
+                            let Some(id) = name.strip_suffix(".req") else {
+                                continue;
+                            };
+                            if !valid_client_id(id) || attached.contains(id) {
+                                continue;
+                            }
+                            let (qp, rp) =
+                                (d.join(format!("{id}.req")), d.join(format!("{id}.resp")));
+                            // SECURITY: a malformed or foreign file is skipped, never mapped (CWE-20, CWE-59).
+                            let (Ok(req), Ok(resp)) =
+                                (Ring::open(&qp, false), Ring::open(&rp, true))
+                            else {
+                                continue;
+                            };
+                            attached.insert(id.to_string());
+                            let (h, st2, sv2, qp2) =
+                                (handler.clone(), st.clone(), sv.clone(), qp.clone());
+                            let _ = std::thread::Builder::new()
+                                .name(format!("nexus-ring-{id}"))
+                                .spawn(move || serve_one(req, resp, qp2, h, st2, sv2));
                         }
-                        let (qp, rp) = (d.join(format!("{id}.req")), d.join(format!("{id}.resp")));
-                        // SECURITY: a malformed or foreign file is skipped, never mapped (CWE-20, CWE-59).
-                        let (Ok(req), Ok(resp)) = (Ring::open(&qp, false), Ring::open(&rp, true)) else { continue };
-                        attached.insert(id.to_string());
-                        let (h, st2, sv2, qp2) = (handler.clone(), st.clone(), sv.clone(), qp.clone());
-                        let _ = std::thread::Builder::new().name(format!("nexus-ring-{id}")).spawn(move || serve_one(req, resp, qp2, h, st2, sv2));
+                        // Forget clients whose files are gone so an id can be reused.
+                        attached.retain(|id| d.join(format!("{id}.req")).exists());
                     }
-                    // Forget clients whose files are gone so an id can be reused.
-                    attached.retain(|id| d.join(format!("{id}.req")).exists());
+                    std::thread::sleep(Duration::from_millis(5));
                 }
-                std::thread::sleep(Duration::from_millis(5));
-            }
-        });
-        Ok(Self { stop, scanner: scanner.ok(), served })
+            });
+        Ok(Self {
+            stop,
+            scanner: scanner.ok(),
+            served,
+        })
     }
     /// Requests answered so far.
     pub fn served(&self) -> u64 {
@@ -388,7 +517,14 @@ impl RingServer {
     }
 }
 
-fn serve_one(mut req: Ring, mut resp: Ring, path: PathBuf, handler: Arc<dyn Fn(&[u8]) -> Vec<u8> + Send + Sync>, stop: Arc<AtomicBool>, served: Arc<AtomicU64>) {
+fn serve_one(
+    mut req: Ring,
+    mut resp: Ring,
+    path: PathBuf,
+    handler: Arc<dyn Fn(&[u8]) -> Vec<u8> + Send + Sync>,
+    stop: Arc<AtomicBool>,
+    served: Arc<AtomicU64>,
+) {
     let mut idle = Backoff::new();
     let mut last_check = Instant::now();
     while !stop.load(Ordering::Relaxed) {

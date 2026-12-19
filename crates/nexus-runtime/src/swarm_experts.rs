@@ -73,14 +73,22 @@ pub struct RemoteExperts {
 ///
 /// # Errors
 /// `InvalidInput` when the model has no sharded MoE layer or `peers` is 0 or more than the experts of a layer.
-pub fn shard_experts(engine: &NexusEngine, peers: usize, keep_local: bool) -> Result<Vec<Vec<(usize, usize)>>> {
+pub fn shard_experts(
+    engine: &NexusEngine,
+    peers: usize,
+    keep_local: bool,
+) -> Result<Vec<Vec<(usize, usize)>>> {
     let layers = engine.moe_layer_experts()?;
     if layers.is_empty() {
-        return Err(RuntimeError::InvalidInput("the model has no sharded MoE layers".into()));
+        return Err(RuntimeError::InvalidInput(
+            "the model has no sharded MoE layers".into(),
+        ));
     }
     let shares = peers + usize::from(keep_local);
     if peers == 0 || layers.iter().any(|&(_, e)| e < shares) {
-        return Err(RuntimeError::InvalidInput("peer count must be between 1 and the experts per layer".into()));
+        return Err(RuntimeError::InvalidInput(
+            "peer count must be between 1 and the experts per layer".into(),
+        ));
     }
     let mut out = vec![Vec::new(); peers];
     for (layer, experts) in layers {
@@ -105,17 +113,25 @@ impl RemoteExperts {
     ///
     /// # Security
     /// The placement is checked against the model before any token runs (CWE-20, CWE-129).
-    pub fn new(engine: &NexusEngine, shards: Vec<(RemoteStage, Vec<(usize, usize)>)>) -> Result<Arc<Self>> {
+    pub fn new(
+        engine: &NexusEngine,
+        shards: Vec<(RemoteStage, Vec<(usize, usize)>)>,
+    ) -> Result<Arc<Self>> {
         let bad = |m: &str| RuntimeError::InvalidInput(m.to_string());
         let counts: HashMap<usize, usize> = engine.moe_layer_experts()?.into_iter().collect();
-        let handle = tokio::runtime::Handle::try_current().map_err(|_| bad("expert shards need a tokio runtime"))?;
+        let handle = tokio::runtime::Handle::try_current()
+            .map_err(|_| bad("expert shards need a tokio runtime"))?;
         let mut owner = HashMap::new();
         let mut peers = Vec::new();
         for (i, (stage, pairs)) in shards.into_iter().enumerate() {
             for (layer, expert) in pairs {
                 // SECURITY: only experts the model has, in the stage's own range, each owned once (CWE-20).
-                if counts.get(&layer).is_none_or(|&n| expert >= n) || !stage.layers.contains(&(layer as u32)) {
-                    return Err(bad("expert placement does not match the model or the stage"));
+                if counts.get(&layer).is_none_or(|&n| expert >= n)
+                    || !stage.layers.contains(&(layer as u32))
+                {
+                    return Err(bad(
+                        "expert placement does not match the model or the stage",
+                    ));
                 }
                 if owner.insert((layer, expert), i).is_some() {
                     return Err(bad("an expert is placed twice"));
@@ -124,7 +140,16 @@ impl RemoteExperts {
             peers.push(Arc::new(stage));
         }
         let n = peers.len();
-        Ok(Arc::new(Self { peers, owner, handle, stats: Mutex::new(ExpertShardStats { peers: n, experts_per_peer: vec![0; n], ..Default::default() }) }))
+        Ok(Arc::new(Self {
+            peers,
+            owner,
+            handle,
+            stats: Mutex::new(ExpertShardStats {
+                peers: n,
+                experts_per_peer: vec![0; n],
+                ..Default::default()
+            }),
+        }))
     }
 
     /// Counts so far.
@@ -154,7 +179,10 @@ impl ExpertOffload for RemoteExperts {
         // Group by peer, keeping each expert's slot in the answer.
         let mut groups: Vec<(usize, Vec<u16>, Vec<usize>)> = Vec::new();
         for (slot, &e) in experts.iter().enumerate() {
-            let p = *self.owner.get(&(layer, e)).ok_or_else(|| fail("expert not placed"))?;
+            let p = *self
+                .owner
+                .get(&(layer, e))
+                .ok_or_else(|| fail("expert not placed"))?;
             let id = u16::try_from(e).map_err(|_| fail("expert index too large"))?;
             match groups.iter_mut().find(|g| g.0 == p) {
                 Some(g) => {
@@ -179,7 +207,9 @@ impl ExpertOffload for RemoteExperts {
         // SECURITY: the engine's layer code is synchronous; wait for the network on this worker with
         // `block_in_place` (multi-thread runtime only). A current-thread runtime would deadlock: refuse (fail closed).
         let answers = match tokio::runtime::Handle::try_current().map(|h| h.runtime_flavor()) {
-            Ok(tokio::runtime::RuntimeFlavor::MultiThread) => tokio::task::block_in_place(|| self.handle.block_on(all)),
+            Ok(tokio::runtime::RuntimeFlavor::MultiThread) => {
+                tokio::task::block_in_place(|| self.handle.block_on(all))
+            }
             Ok(_) => return Err(fail("expert shards need a multi-thread runtime")),
             Err(_) => self.handle.block_on(all),
         };

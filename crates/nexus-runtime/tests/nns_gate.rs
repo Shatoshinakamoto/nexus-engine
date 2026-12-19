@@ -18,7 +18,8 @@ use nexus_runtime::NexusEngine;
 use std::path::PathBuf;
 
 fn synthetic_q8(label: &str) -> NexusEngine {
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nns_{label}_{}", std::process::id()));
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("nns_{label}_{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     let (src, out) = (d.join("s.gguf"), d.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
@@ -88,13 +89,28 @@ fn input_major_modes_stay_close_to_dense_when_nothing_is_dropped() {
     let engine = synthetic_q8("im");
     let dense = logits(&engine, &SEQ);
     for setting in ["sdown=1", "sffn=1"] {
-        engine.set_activation_gate(ActivationGate { mode: ActivationGate::parse_mode(setting).unwrap(), profile: false });
+        engine.set_activation_gate(ActivationGate {
+            mode: ActivationGate::parse_mode(setting).unwrap(),
+            profile: false,
+        });
         let got = logits(&engine, &SEQ);
         // Only the Q8_0 re-quantisation along the other axis differs (or nothing, when the synthetic sizes are not
         // multiples of 32 and the dense fallback runs).
-        let max = dense.iter().flatten().zip(got.iter().flatten()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
-        let scale = dense.iter().flatten().map(|v| v.abs()).fold(0.0f32, f32::max);
-        assert!(max <= 0.05 * (1.0 + scale), "{setting}: logits moved by {max} (scale {scale})");
+        let max = dense
+            .iter()
+            .flatten()
+            .zip(got.iter().flatten())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f32, f32::max);
+        let scale = dense
+            .iter()
+            .flatten()
+            .map(|v| v.abs())
+            .fold(0.0f32, f32::max);
+        assert!(
+            max <= 0.05 * (1.0 + scale),
+            "{setting}: logits moved by {max} (scale {scale})"
+        );
     }
     engine.set_activation_gate(ActivationGate::default());
     assert_eq!(logits(&engine, &SEQ), dense);
@@ -106,21 +122,45 @@ fn predicted_neurons_stay_close_at_full_keep_and_off_restores_dense() {
     // drops half the neurons and must still give finite logits; turning the gate off restores dense bit for bit.
     let engine = synthetic_q8("pred");
     let dense = logits(&engine, &SEQ);
-    let scale = dense.iter().flatten().map(|v| v.abs()).fold(0.0f32, f32::max);
-    engine.set_activation_gate(ActivationGate { mode: ActivationGate::parse_mode("pred=1").unwrap(), profile: false });
+    let scale = dense
+        .iter()
+        .flatten()
+        .map(|v| v.abs())
+        .fold(0.0f32, f32::max);
+    engine.set_activation_gate(ActivationGate {
+        mode: ActivationGate::parse_mode("pred=1").unwrap(),
+        profile: false,
+    });
     let full = logits(&engine, &SEQ);
-    let max = dense.iter().flatten().zip(full.iter().flatten()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
-    assert!(max <= 0.05 * (1.0 + scale), "pred=1: logits moved by {max} (scale {scale})");
-    engine.set_activation_gate(ActivationGate { mode: ActivationGate::parse_mode("pred=0.5").unwrap(), profile: false });
+    let max = dense
+        .iter()
+        .flatten()
+        .zip(full.iter().flatten())
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0f32, f32::max);
+    assert!(
+        max <= 0.05 * (1.0 + scale),
+        "pred=1: logits moved by {max} (scale {scale})"
+    );
+    engine.set_activation_gate(ActivationGate {
+        mode: ActivationGate::parse_mode("pred=0.5").unwrap(),
+        profile: false,
+    });
     let half = logits(&engine, &SEQ);
-    assert!(half.iter().flatten().all(|v| v.is_finite()), "pred=0.5 gave a non-finite logit");
+    assert!(
+        half.iter().flatten().all(|v| v.is_finite()),
+        "pred=0.5 gave a non-finite logit"
+    );
     engine.set_activation_gate(ActivationGate::default());
     assert_eq!(logits(&engine, &SEQ), dense);
     // Range checks (NNS-SR-2).
     for bad in ["pred=0", "pred=1.5", "pred=x", "pred=nan"] {
         assert!(ActivationGate::parse_mode(bad).is_err(), "{bad}");
     }
-    assert_eq!(ActivationGate::parse_mode("pred=0.5").unwrap(), GateMode::Predict(0.5));
+    assert_eq!(
+        ActivationGate::parse_mode("pred=0.5").unwrap(),
+        GateMode::Predict(0.5)
+    );
     assert_eq!(GateMode::Predict(0.5).setting(), "pred=0.5");
 }
 
@@ -147,14 +187,24 @@ fn real_model_gate_quality_and_speed() {
     let ids = engine.prompt_token_ids(PASSAGE).expect("tokenize");
     assert!(ids.len() > 64, "passage too short: {}", ids.len());
     // NEXUS_NNS_SETTINGS (comma-separated gate settings, `off` first) narrows a run; the default covers every mode.
-    let default = "off,keep=0.9,keep=0.75,keep=0.5,tau=0.1,tau=0.3,ekeep=0.75,ekeep=0.5,ekeep=0.35,\
+    let default =
+        "off,keep=0.9,keep=0.75,keep=0.5,tau=0.1,tau=0.3,ekeep=0.75,ekeep=0.5,ekeep=0.35,\
                    sdown=1,sdown=0.6,sdown=0.5,sdown=0.4,sffn=0.75,sffn=0.6,sffn=0.5";
     let list = std::env::var("NEXUS_NNS_SETTINGS").unwrap_or_else(|_| default.to_string());
     let settings: Vec<(String, GateMode)> = list
         .split(',')
-        .map(|t| (t.trim().to_string(), ActivationGate::parse_mode(t).expect("valid setting")))
+        .map(|t| {
+            (
+                t.trim().to_string(),
+                ActivationGate::parse_mode(t).expect("valid setting"),
+            )
+        })
         .collect();
-    assert_eq!(settings[0].1, GateMode::Off, "the first setting must be off (the reference)");
+    assert_eq!(
+        settings[0].1,
+        GateMode::Off,
+        "the first setting must be off (the reference)"
+    );
     let mut base_argmax: Vec<usize> = Vec::new();
     let mut base_ms = 0.0f64;
     let mut rows = Vec::new();
@@ -251,7 +301,8 @@ fn real_model_projection_microbench() {
             }
             t.elapsed().as_secs_f64() * 1e6 / reps as f64
         };
-        let dense_us = time(&mut || nexus_runtime::engine::matvec_tensor(nf, &name, &x, &mut out).unwrap());
+        let dense_us =
+            time(&mut || nexus_runtime::engine::matvec_tensor(nf, &name, &x, &mut out).unwrap());
         for keep in [1.0f32, 0.5, 0.35, 0.25] {
             let mut xs = x.clone();
             let mut idx = Vec::new();
@@ -280,12 +331,29 @@ fn calibrated_profile_runs_and_off_restores_dense() {
     let engine = synthetic_q8("cal");
     let dense = logits(&engine, &SEQ);
     let profile = engine.calibrate_gate(&SEQ, 0.1, 0.9).unwrap();
-    assert!(!profile.layers.is_empty(), "every dense FFN layer is calibrated");
-    assert_eq!(engine.activation_gate().mode, GateMode::Off, "calibration restores the previous gate");
-    assert_eq!(logits(&engine, &SEQ), dense, "calibration itself runs dense");
+    assert!(
+        !profile.layers.is_empty(),
+        "every dense FFN layer is calibrated"
+    );
+    assert_eq!(
+        engine.activation_gate().mode,
+        GateMode::Off,
+        "calibration restores the previous gate"
+    );
+    assert_eq!(
+        logits(&engine, &SEQ),
+        dense,
+        "calibration itself runs dense"
+    );
     engine.set_gate_profile(Some(profile));
-    engine.set_activation_gate(ActivationGate { mode: GateMode::Profile, profile: false });
-    assert!(logits(&engine, &SEQ).iter().flatten().all(|v| v.is_finite()));
+    engine.set_activation_gate(ActivationGate {
+        mode: GateMode::Profile,
+        profile: false,
+    });
+    assert!(logits(&engine, &SEQ)
+        .iter()
+        .flatten()
+        .all(|v| v.is_finite()));
     engine.set_activation_gate(ActivationGate::default());
     assert_eq!(logits(&engine, &SEQ), dense);
     assert!(engine.calibrate_gate(&[], 0.1, 0.9).is_err());
@@ -313,7 +381,13 @@ fn real_model_calibrated_profile() {
         for (p, l) in all.iter().enumerate() {
             let m = l.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
             let lse = m as f64 + l.iter().map(|v| ((v - m) as f64).exp()).sum::<f64>().ln();
-            am.push(l.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|x| x.0).unwrap());
+            am.push(
+                l.iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.total_cmp(b.1))
+                    .map(|x| x.0)
+                    .unwrap(),
+            );
             if p + 1 < ids.len() {
                 nll += lse - l[ids[p + 1] as usize] as f64;
             }
@@ -322,7 +396,8 @@ fn real_model_calibrated_profile() {
     };
     let (ppl0, am0, ms0) = measure(&engine);
     eprintln!("       off: ppl {ppl0:8.3}  {ms0:7.2} ms/tok");
-    let mut rows = vec![serde_json::json!({"setting": "off", "perplexity": ppl0, "ms_per_token": ms0})];
+    let mut rows =
+        vec![serde_json::json!({"setting": "off", "perplexity": ppl0, "ms_per_token": ms0})];
     for eps in eps_list.split(',') {
         let eps: f32 = eps.trim().parse().unwrap();
         let t = std::time::Instant::now();
@@ -334,7 +409,10 @@ fn real_model_calibrated_profile() {
             std::fs::write(f, serde_json::to_string_pretty(&profile).unwrap()).unwrap();
         }
         engine.set_gate_profile(Some(profile));
-        engine.set_activation_gate(ActivationGate { mode: GateMode::Profile, profile: false });
+        engine.set_activation_gate(ActivationGate {
+            mode: GateMode::Profile,
+            profile: false,
+        });
         let (ppl, am, ms) = measure(&engine);
         engine.set_activation_gate(ActivationGate::default());
         let agree = am.iter().zip(&am0).filter(|(a, b)| a == b).count() as f64 / am.len() as f64;

@@ -106,7 +106,15 @@ impl FitSummary {
     /// A copy with only the decode rows for `listed` swarms, so an advert never carries rows readers would refuse
     /// (a swarm left or its capability switched off since the summary was written).
     pub fn restricted_to(&self, listed: &[[u8; 32]]) -> FitSummary {
-        FitSummary { decode: self.decode.iter().filter(|(s, _)| listed.contains(s)).cloned().collect(), ..self.clone() }
+        FitSummary {
+            decode: self
+                .decode
+                .iter()
+                .filter(|(s, _)| listed.contains(s))
+                .cloned()
+                .collect(),
+            ..self.clone()
+        }
     }
 }
 
@@ -123,7 +131,12 @@ pub fn load_summary(path: &std::path::Path) -> Option<FitSummary> {
     let v: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
     // The swarms named in the file's own rows are the advertised set for this check; the manager narrows them to
     // the swarms it lists when it builds each advert.
-    let own: Vec<[u8; 32]> = v.get("decode")?.as_array()?.iter().filter_map(|r| r.get("swarm")?.as_str().and_then(hex32)).collect();
+    let own: Vec<[u8; 32]> = v
+        .get("decode")?
+        .as_array()?
+        .iter()
+        .filter_map(|r| r.get("swarm")?.as_str().and_then(hex32))
+        .collect();
     parse(&v, &own).ok()
 }
 

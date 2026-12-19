@@ -90,12 +90,19 @@ fn ce(e: candle_core::Error) -> RuntimeError {
 /// # Security
 /// Zero sizes and aspect ratios above 200 are refused (CWE-20); the grid is at most `max_edge / p` per side
 /// (CWE-400).
-pub fn pixtral_grid(width: usize, height: usize, max_edge: usize, p: usize) -> Result<(usize, usize)> {
+pub fn pixtral_grid(
+    width: usize,
+    height: usize,
+    max_edge: usize,
+    p: usize,
+) -> Result<(usize, usize)> {
     if width == 0 || height == 0 || p == 0 || max_edge < p {
         return Err(RuntimeError::InvalidInput("picture has no pixels".into()));
     }
     if height.max(width) > 200 * height.min(width) {
-        return Err(RuntimeError::InvalidInput("picture aspect ratio is above 200".into()));
+        return Err(RuntimeError::InvalidInput(
+            "picture aspect ratio is above 200".into(),
+        ));
     }
     let ratio = (height as f64 / max_edge as f64).max(width as f64 / max_edge as f64);
     let (mut h, mut w) = (height, width);
@@ -114,21 +121,24 @@ impl PixtralVision {
     /// `4 * params` bytes of RAM (Pixtral 12B's 0.4B tower: ~1.7 GB), so it happens on the first picture only.
     pub fn load(file: &NexusFile, spec: &VisionSpec, text_hidden: usize) -> Result<Self> {
         // SECURITY: re-check the manifest geometry (CWE-400).
-        spec.validate(text_hidden).map_err(|e| RuntimeError::Format(format!("vision encoder: {e}")))?;
+        spec.validate(text_hidden)
+            .map_err(|e| RuntimeError::Format(format!("vision encoder: {e}")))?;
         let merge = spec.merge_factor();
         if spec.projector != "pixtral"
             || spec.hidden % spec.heads != 0
             || (spec.hidden / spec.heads) % 4 != 0
             || !(1..=2).contains(&merge)
         {
-            return Err(RuntimeError::Format("vision encoder: not a Pixtral geometry".into()));
+            return Err(RuntimeError::Format(
+                "vision encoder: not a Pixtral geometry".into(),
+            ));
         }
         let device = Device::Cpu;
         let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
         let get = |name: &str, shape: &[usize]| -> Result<Tensor> {
-            let entry = file
-                .tensor_entry(name)
-                .ok_or_else(|| RuntimeError::Format(format!("vision encoder: missing tensor '{name}'")))?;
+            let entry = file.tensor_entry(name).ok_or_else(|| {
+                RuntimeError::Format(format!("vision encoder: missing tensor '{name}'"))
+            })?;
             if entry.shape != shape {
                 return Err(RuntimeError::Format(format!(
                     "vision encoder: tensor '{name}' has shape {:?}, expected {shape:?}",
@@ -152,16 +162,29 @@ impl PixtralVision {
                 down_w: t("ffn_down.weight", &[h, f])?,
             });
         }
-        let img_break = get("v.token_embd.img_break", &[text_hidden])?.to_vec1::<f32>().map_err(ce)?;
+        let img_break = get("v.token_embd.img_break", &[text_hidden])?
+            .to_vec1::<f32>()
+            .map_err(ce)?;
         // Pixtral 12B: projector with biases, no merger. Mistral 3 (merge 2): RMSNorm + merger, no biases.
         let merger = if merge > 1 {
-            Some((get("mm.input_norm.weight", &[h])?, get("mm.patch_merger.weight", &[h, h * merge * merge])?))
+            Some((
+                get("mm.input_norm.weight", &[h])?,
+                get("mm.patch_merger.weight", &[h, h * merge * merge])?,
+            ))
         } else {
             None
         };
-        let bias = |name: &str| if merge > 1 { Ok(None) } else { get(name, &[text_hidden]).map(Some) };
+        let bias = |name: &str| {
+            if merge > 1 {
+                Ok(None)
+            } else {
+                get(name, &[text_hidden]).map(Some)
+            }
+        };
         Ok(Self {
-            patch_w: get("v.patch_embd.weight", &[h, 3, p, p])?.reshape((h, 3 * p * p)).map_err(ce)?,
+            patch_w: get("v.patch_embd.weight", &[h, 3, p, p])?
+                .reshape((h, 3 * p * p))
+                .map_err(ce)?,
             pre_ln: get("v.pre_ln.weight", &[h])?,
             blocks,
             merge,
@@ -251,7 +274,11 @@ impl PixtralVision {
         for t in 0..n {
             let (py, px) = (t / pcs, t % pcs);
             for k in 0..half {
-                let ang = if k < quarter { py as f64 * inv(2 * k) } else { px as f64 * inv(2 * (k - quarter) + 1) };
+                let ang = if k < quarter {
+                    py as f64 * inv(2 * k)
+                } else {
+                    px as f64 * inv(2 * (k - quarter) + 1)
+                };
                 cos[t * half + k] = ang.cos() as f32;
                 sin[t * half + k] = ang.sin() as f32;
             }
@@ -262,9 +289,17 @@ impl PixtralVision {
             let x = x.reshape((n, half, 2)).map_err(ce)?;
             let a = x.narrow(2, 0, 1).map_err(ce)?;
             let b = x.narrow(2, 1, 1).map_err(ce)?;
-            let ra = a.broadcast_mul(&cos).and_then(|t| t.sub(&b.broadcast_mul(&sin)?)).map_err(ce)?;
-            let rb = b.broadcast_mul(&cos).and_then(|t| t.add(&a.broadcast_mul(&sin)?)).map_err(ce)?;
-            Tensor::cat(&[&ra, &rb], 2).and_then(|t| t.reshape((n, hd))).map_err(ce)
+            let ra = a
+                .broadcast_mul(&cos)
+                .and_then(|t| t.sub(&b.broadcast_mul(&sin)?))
+                .map_err(ce)?;
+            let rb = b
+                .broadcast_mul(&cos)
+                .and_then(|t| t.add(&a.broadcast_mul(&sin)?))
+                .map_err(ce)?;
+            Tensor::cat(&[&ra, &rb], 2)
+                .and_then(|t| t.reshape((n, hd)))
+                .map_err(ce)
         };
         let scale = 1.0 / (hd as f64).sqrt();
         for b in &self.blocks {
@@ -275,9 +310,20 @@ impl PixtralVision {
             // One head at a time keeps the score matrix at n x n floats (CWE-400). One picture: no mask.
             let mut outs = Vec::with_capacity(heads);
             for hi in 0..heads {
-                let qh = rope(&q.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?)?;
-                let kh = rope(&k.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?)?;
-                let vh = v.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?;
+                let qh = rope(
+                    &q.narrow(1, hi * hd, hd)
+                        .and_then(|t| t.contiguous())
+                        .map_err(ce)?,
+                )?;
+                let kh = rope(
+                    &k.narrow(1, hi * hd, hd)
+                        .and_then(|t| t.contiguous())
+                        .map_err(ce)?,
+                )?;
+                let vh = v
+                    .narrow(1, hi * hd, hd)
+                    .and_then(|t| t.contiguous())
+                    .map_err(ce)?;
                 let scores = qh
                     .matmul(&kh.t().map_err(ce)?.contiguous().map_err(ce)?)
                     .and_then(|t| t.affine(scale, 0.0))
@@ -286,7 +332,9 @@ impl PixtralVision {
                 outs.push(probs.matmul(&vh).map_err(ce)?);
             }
             let attn = Tensor::cat(&outs, 1).map_err(ce)?;
-            x = x.add(&attn.matmul(&b.o_w.t().map_err(ce)?).map_err(ce)?).map_err(ce)?;
+            x = x
+                .add(&attn.matmul(&b.o_w.t().map_err(ce)?).map_err(ce)?)
+                .map_err(ce)?;
             // SwiGLU MLP without biases: down(silu(gate y) * up y).
             let y = candle_nn::ops::rms_norm(&x, &b.ffn_norm, eps).map_err(ce)?;
             let g = y.matmul(&b.gate_w.t().map_err(ce)?).map_err(ce)?;
@@ -332,7 +380,9 @@ impl PixtralVision {
         }
         // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
         if out.iter().flatten().any(|v| !v.is_finite()) {
-            return Err(RuntimeError::Format("vision encoder produced non-finite values".into()));
+            return Err(RuntimeError::Format(
+                "vision encoder produced non-finite values".into(),
+            ));
         }
         Ok((out, (rows, cols)))
     }

@@ -207,8 +207,14 @@ pub fn translate_anthropic_messages(body: &Value) -> Result<(Value, Vec<String>)
                             if role != "assistant" {
                                 return Err("tool_use-block-outside-assistant-turn".to_string());
                             }
-                            let id = block.get("id").and_then(Value::as_str).ok_or("tool_use-without-id")?;
-                            let name = block.get("name").and_then(Value::as_str).ok_or("tool_use-without-name")?;
+                            let id = block
+                                .get("id")
+                                .and_then(Value::as_str)
+                                .ok_or("tool_use-without-id")?;
+                            let name = block
+                                .get("name")
+                                .and_then(Value::as_str)
+                                .ok_or("tool_use-without-name")?;
                             let input = block.get("input").cloned().unwrap_or_else(|| json!({}));
                             calls.push(json!({
                                 "id": id, "type": "function",
@@ -223,11 +229,14 @@ pub fn translate_anthropic_messages(body: &Value) -> Result<(Value, Vec<String>)
                                 .get("tool_use_id")
                                 .and_then(Value::as_str)
                                 .ok_or("tool_result-without-tool_use_id")?;
-                            let mut text = block_text(block.get("content").unwrap_or(&Value::Null))?;
+                            let mut text =
+                                block_text(block.get("content").unwrap_or(&Value::Null))?;
                             if block.get("is_error").and_then(Value::as_bool) == Some(true) {
                                 text = format!("[tool error] {text}");
                             }
-                            messages.push(json!({ "role": "tool", "tool_call_id": id, "content": text }));
+                            messages.push(
+                                json!({ "role": "tool", "tool_call_id": id, "content": text }),
+                            );
                         }
                         // Thinking from an earlier turn carries a provider-bound signature; a local model cannot
                         // use it, so it is left out and named.
@@ -318,7 +327,9 @@ pub fn translate_anthropic_messages(body: &Value) -> Result<(Value, Vec<String>)
                     Some("none") => json!("none"),
                     Some("tool") => json!({ "type": "function", "function": {
                         "name": tc.get("name").and_then(Value::as_str).ok_or("tool_choice-tool-without-name")? } }),
-                    Some(other) => return Err(format!("tool_choice-unsupported:{}", note_token(other))),
+                    Some(other) => {
+                        return Err(format!("tool_choice-unsupported:{}", note_token(other)))
+                    }
                 };
                 obj.insert("tool_choice".into(), choice);
             }
@@ -368,7 +379,10 @@ fn push_note(notes: &mut Vec<String>, note: &str) {
 /// A client-supplied word made safe for a note: printable ASCII letters, digits, `_`, `-`, `.`, at most 40.
 /// SECURITY: notes are echoed in responses and logs; this keeps them to one short plain token (CWE-117).
 fn note_token(s: &str) -> String {
-    s.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.')).take(40).collect()
+    s.chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+        .take(40)
+        .collect()
 }
 
 /// Text of an Anthropic `tool_result` content (a string or text blocks). Images inside a tool result are refused
@@ -382,7 +396,12 @@ fn block_text(v: &Value) -> Result<String, String> {
             for b in blocks {
                 match b.get("type").and_then(Value::as_str) {
                     Some("text") => out.push(b.get("text").and_then(Value::as_str).unwrap_or("")),
-                    Some(other) => return Err(format!("tool_result-block-unsupported:{}", note_token(other))),
+                    Some(other) => {
+                        return Err(format!(
+                            "tool_result-block-unsupported:{}",
+                            note_token(other)
+                        ))
+                    }
                     None => return Err("tool_result-block-type-required".to_string()),
                 }
             }
@@ -413,13 +432,20 @@ pub fn chat_to_anthropic_message(resp: &Value, model: &str) -> Value {
                 // NTI-100: each OpenAI tool call becomes an Anthropic `tool_use` block. Arguments that are not a
                 // JSON object (a small model's slip) are passed as `{"input": "<text>"}` rather than dropped.
                 for c in calls {
-                    let raw = c.pointer("/function/arguments").and_then(Value::as_str).unwrap_or("{}");
+                    let raw = c
+                        .pointer("/function/arguments")
+                        .and_then(Value::as_str)
+                        .unwrap_or("{}");
                     let input = match serde_json::from_str::<Value>(raw) {
                         Ok(v @ Value::Object(_)) => v,
                         _ => json!({ "input": raw }),
                     };
                     let id = c.get("id").and_then(Value::as_str).unwrap_or("call_0");
-                    let id = if id.starts_with("toolu_") { id.to_string() } else { format!("toolu_{}", note_token(id.trim_start_matches("call_"))) };
+                    let id = if id.starts_with("toolu_") {
+                        id.to_string()
+                    } else {
+                        format!("toolu_{}", note_token(id.trim_start_matches("call_")))
+                    };
                     content.push(json!({
                         "type": "tool_use", "id": id,
                         "name": c.pointer("/function/name").cloned().unwrap_or(json!("tool")),
@@ -498,22 +524,38 @@ pub fn translate_responses(body: &Value) -> Result<(Value, Vec<String>), String>
             for item in items {
                 // NTI-100: Codex-style item lists: messages (with `developer` instructions), function calls and
                 // their outputs. Reasoning items are provider-encrypted and left out by name.
-                let kind = item.get("type").and_then(Value::as_str).unwrap_or("message");
+                let kind = item
+                    .get("type")
+                    .and_then(Value::as_str)
+                    .unwrap_or("message");
                 match kind {
                     "message" => {}
                     "function_call" => {
-                        let call_id = item.get("call_id").and_then(Value::as_str).ok_or("function_call-without-call_id")?;
-                        let name = item.get("name").and_then(Value::as_str).ok_or("function_call-without-name")?;
-                        let args = item.get("arguments").and_then(Value::as_str).unwrap_or("{}");
+                        let call_id = item
+                            .get("call_id")
+                            .and_then(Value::as_str)
+                            .ok_or("function_call-without-call_id")?;
+                        let name = item
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .ok_or("function_call-without-name")?;
+                        let args = item
+                            .get("arguments")
+                            .and_then(Value::as_str)
+                            .unwrap_or("{}");
                         let call = json!({ "id": call_id, "type": "function",
                                            "function": { "name": name, "arguments": args } });
                         // Consecutive calls belong to one assistant turn.
                         match messages.last_mut() {
-                            Some(m) if m["role"] == "assistant" => match m.get_mut("tool_calls").and_then(Value::as_array_mut) {
-                                Some(calls) => calls.push(call),
-                                None => m["tool_calls"] = json!([call]),
-                            },
-                            _ => messages.push(json!({ "role": "assistant", "content": "", "tool_calls": [call] })),
+                            Some(m) if m["role"] == "assistant" => {
+                                match m.get_mut("tool_calls").and_then(Value::as_array_mut) {
+                                    Some(calls) => calls.push(call),
+                                    None => m["tool_calls"] = json!([call]),
+                                }
+                            }
+                            _ => messages.push(
+                                json!({ "role": "assistant", "content": "", "tool_calls": [call] }),
+                            ),
                         }
                         push_note(&mut notes, "function_call:mapped-to-tool_calls");
                         continue;
@@ -528,14 +570,18 @@ pub fn translate_responses(body: &Value) -> Result<(Value, Vec<String>), String>
                             Some(v @ Value::Array(_)) => responses_parts_text(v)?,
                             _ => return Err("function_call_output-without-output".to_string()),
                         };
-                        messages.push(json!({ "role": "tool", "tool_call_id": call_id, "content": out }));
+                        messages.push(
+                            json!({ "role": "tool", "tool_call_id": call_id, "content": out }),
+                        );
                         continue;
                     }
                     "reasoning" => {
                         push_note(&mut notes, "reasoning-item:ignored");
                         continue;
                     }
-                    other => return Err(format!("input-item-type-unsupported:{}", note_token(other))),
+                    other => {
+                        return Err(format!("input-item-type-unsupported:{}", note_token(other)))
+                    }
                 }
                 let raw_role = item
                     .get("role")
@@ -550,7 +596,9 @@ pub fn translate_responses(body: &Value) -> Result<(Value, Vec<String>), String>
                         push_note(&mut notes, "developer:mapped-to-system");
                         "system"
                     }
-                    other => return Err(format!("input-item-role-unsupported:{}", note_token(other))),
+                    other => {
+                        return Err(format!("input-item-role-unsupported:{}", note_token(other)))
+                    }
                 };
                 let content_value = match item.get("content") {
                     Some(Value::String(text)) => Value::String(text.clone()),
@@ -600,13 +648,19 @@ pub fn translate_responses(body: &Value) -> Result<(Value, Vec<String>), String>
                     if messages.iter().all(|m| m["role"] == "system") {
                         match messages.first_mut() {
                             Some(first) => {
-                                let joined = format!("{}\n\n{}", first["content"].as_str().unwrap_or(""), text);
+                                let joined = format!(
+                                    "{}\n\n{}",
+                                    first["content"].as_str().unwrap_or(""),
+                                    text
+                                );
                                 first["content"] = Value::String(joined);
                             }
                             None => messages.push(json!({ "role": "system", "content": text })),
                         }
                     } else {
-                        messages.push(json!({ "role": "user", "content": format!("[instructions]\n{text}") }));
+                        messages.push(
+                            json!({ "role": "user", "content": format!("[instructions]\n{text}") }),
+                        );
                     }
                 } else if role == "assistant" {
                     // Assistant history is plain text in the neutral chat (tool calls ride `tool_calls`).
@@ -665,14 +719,27 @@ pub fn translate_responses(body: &Value) -> Result<(Value, Vec<String>), String>
                     obj.insert("tool_choice".into(), json!(c));
                 }
                 Some(c) if c.get("type").and_then(Value::as_str) == Some("function") => {
-                    let name = c.get("name").and_then(Value::as_str).ok_or("tool_choice-function-without-name")?;
-                    obj.insert("tool_choice".into(), json!({ "type": "function", "function": { "name": name } }));
+                    let name = c
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .ok_or("tool_choice-function-without-name")?;
+                    obj.insert(
+                        "tool_choice".into(),
+                        json!({ "type": "function", "function": { "name": name } }),
+                    );
                 }
                 Some(_) => return Err("tool_choice-unsupported".to_string()),
             }
         }
     }
-    for ignored in ["parallel_tool_calls", "store", "include", "prompt_cache_key", "text", "service_tier"] {
+    for ignored in [
+        "parallel_tool_calls",
+        "store",
+        "include",
+        "prompt_cache_key",
+        "text",
+        "service_tier",
+    ] {
         if body.get(ignored).is_some() {
             push_note(&mut notes, &format!("{ignored}:ignored"));
         }
@@ -692,7 +759,9 @@ fn responses_parts_text(v: &Value) -> Result<String, String> {
     let mut out: Vec<&str> = Vec::new();
     for p in v.as_array().into_iter().flatten() {
         match p.get("type").and_then(Value::as_str) {
-            Some("input_text") | Some("output_text") => out.push(p.get("text").and_then(Value::as_str).unwrap_or("")),
+            Some("input_text") | Some("output_text") => {
+                out.push(p.get("text").and_then(Value::as_str).unwrap_or(""))
+            }
             Some(other) => return Err(format!("text-only-part-unsupported:{}", note_token(other))),
             None => return Err("input-part-type-required".to_string()),
         }
@@ -727,7 +796,11 @@ pub fn chat_to_responses(resp: &Value, model: &str) -> Value {
             if let Some(t) = message.get("content").and_then(Value::as_str) {
                 text = t.to_string();
             }
-            calls = message.get("tool_calls").and_then(Value::as_array).cloned().unwrap_or_default();
+            calls = message
+                .get("tool_calls")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
         }
     }
     if !text.is_empty() {
@@ -740,7 +813,11 @@ pub fn chat_to_responses(resp: &Value, model: &str) -> Value {
     }
     // NTI-100: tool calls come back as `function_call` output items.
     for (i, c) in calls.iter().enumerate() {
-        let call_id = c.get("id").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| format!("call_{i}"));
+        let call_id = c
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("call_{i}"));
         output.push(json!({
             "type": "function_call",
             "id": format!("fc_{}", note_token(&call_id)),
@@ -1026,7 +1103,11 @@ mod tests {
         });
         let (neutral, notes) = translate_anthropic_messages(&body).expect("translates");
         assert_eq!(neutral["stream"], true);
-        assert_eq!(neutral["tools"].as_array().unwrap().len(), 1, "server tool left out");
+        assert_eq!(
+            neutral["tools"].as_array().unwrap().len(),
+            1,
+            "server tool left out"
+        );
         assert_eq!(neutral["tools"][0]["function"]["name"], "Write");
         assert_eq!(neutral["tool_choice"], "auto");
         let msgs = neutral["messages"].as_array().unwrap();
@@ -1034,13 +1115,18 @@ mod tests {
         assert_eq!(msgs[2]["role"], "assistant");
         assert_eq!(msgs[2]["content"], "Writing it.");
         assert_eq!(msgs[2]["tool_calls"][0]["id"], "toolu_1");
-        assert_eq!(msgs[2]["tool_calls"][0]["function"]["arguments"], json!({ "file_path": "hello.py" }).to_string());
+        assert_eq!(
+            msgs[2]["tool_calls"][0]["function"]["arguments"],
+            json!({ "file_path": "hello.py" }).to_string()
+        );
         // The tool result comes right after the assistant turn, before the user's own text.
         assert_eq!(msgs[3]["role"], "tool");
         assert_eq!(msgs[3]["tool_call_id"], "toolu_1");
         assert_eq!(msgs[3]["content"], "ok");
         assert_eq!(msgs[4]["role"], "user");
-        assert!(notes.iter().any(|n| n == "server-tool:ignored:web_search_20250305"));
+        assert!(notes
+            .iter()
+            .any(|n| n == "server-tool:ignored:web_search_20250305"));
         assert!(notes.iter().any(|n| n == "thinking-block:ignored"));
 
         // Answers with tool calls map to tool_use blocks.
@@ -1048,7 +1134,12 @@ mod tests {
             "tool_calls": [ { "id": "call_ab", "type": "function", "function": { "name": "Write", "arguments": "{\"file_path\":\"a.py\"}" } } ] } } ] });
         let m = chat_to_anthropic_message(&chat, "m");
         assert_eq!(m["stop_reason"], "tool_use");
-        let tu = m["content"].as_array().unwrap().iter().find(|b| b["type"] == "tool_use").unwrap();
+        let tu = m["content"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["type"] == "tool_use")
+            .unwrap();
         assert_eq!(tu["id"], "toolu_ab");
         assert_eq!(tu["input"]["file_path"], "a.py");
 
@@ -1076,9 +1167,11 @@ mod tests {
         assert_eq!(msgs[2]["role"], "user");
         assert_eq!(msgs[2]["content"], "[instructions]\nC.");
         assert!(notes.iter().any(|n| n == "thinking:ignored"));
-        assert!(translate_anthropic_messages(&json!({ "max_tokens": 8, "messages": [ { "role": "critic", "content": "x" } ] }))
-            .unwrap_err()
-            .contains("message-role-unsupported:critic"));
+        assert!(translate_anthropic_messages(
+            &json!({ "max_tokens": 8, "messages": [ { "role": "critic", "content": "x" } ] })
+        )
+        .unwrap_err()
+        .contains("message-role-unsupported:critic"));
     }
 
     #[test]
@@ -1112,19 +1205,26 @@ mod tests {
         assert_eq!(msgs[3]["content"], "a.py");
         assert_eq!(msgs[4]["content"], "One file.");
         assert_eq!(msgs[5]["role"], "user");
-        assert!(msgs[5]["content"].as_str().unwrap().starts_with("[instructions]"));
+        assert!(msgs[5]["content"]
+            .as_str()
+            .unwrap()
+            .starts_with("[instructions]"));
         assert_eq!(neutral["tools"].as_array().unwrap().len(), 1);
         assert_eq!(neutral["tool_choice"], "auto");
         assert!(notes.iter().any(|n| n == "developer:mapped-to-system"));
         assert!(notes.iter().any(|n| n == "reasoning-item:ignored"));
         assert!(notes.iter().any(|n| n == "tool-type:ignored:web_search"));
         // An unknown role or item type is refused by name.
-        assert!(translate_responses(&json!({ "input": [ { "role": "critic", "content": "x" } ] }))
-            .unwrap_err()
-            .contains("input-item-role-unsupported:critic"));
-        assert!(translate_responses(&json!({ "input": [ { "type": "computer_call" } ] }))
-            .unwrap_err()
-            .contains("input-item-type-unsupported:computer_call"));
+        assert!(
+            translate_responses(&json!({ "input": [ { "role": "critic", "content": "x" } ] }))
+                .unwrap_err()
+                .contains("input-item-role-unsupported:critic")
+        );
+        assert!(
+            translate_responses(&json!({ "input": [ { "type": "computer_call" } ] }))
+                .unwrap_err()
+                .contains("input-item-type-unsupported:computer_call")
+        );
 
         // Tool calls in an answer come back as function_call items.
         let chat = json!({ "choices": [ { "message": { "role": "assistant", "content": null,

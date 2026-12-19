@@ -27,7 +27,10 @@ use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine};
 use std::path::PathBuf;
 
 fn msg(role: &str, content: &str) -> ChatMessageInput {
-    ChatMessageInput { role: role.into(), content: content.into() }
+    ChatMessageInput {
+        role: role.into(),
+        content: content.into(),
+    }
 }
 
 fn json(var: &str) -> Option<serde_json::Value> {
@@ -36,11 +39,19 @@ fn json(var: &str) -> Option<serde_json::Value> {
 }
 
 fn ids_of(v: &serde_json::Value) -> Vec<u32> {
-    v.as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as u32).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_u64().unwrap() as u32)
+        .collect()
 }
 
 fn argmax(v: &[f32]) -> usize {
-    v.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0
+    v.iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .unwrap()
+        .0
 }
 
 #[test]
@@ -55,38 +66,88 @@ fn ministral3_matches_references() {
     assert_eq!(arch.variant.rope_yarn_factor, Some(16.0));
 
     if let Some(r) = json("NEXUS_MINISTRAL3_REF") {
-        let chat = [msg("system", r["system"].as_str().unwrap()), msg("user", r["question"].as_str().unwrap())];
+        let chat = [
+            msg("system", r["system"].as_str().unwrap()),
+            msg("user", r["question"].as_str().unwrap()),
+        ];
         let ids = engine.chat_prompt_token_ids(&chat).unwrap();
-        assert_eq!(ids, ids_of(&r["ids"]), "chat ids differ from the Hugging Face template");
+        assert_eq!(
+            ids,
+            ids_of(&r["ids"]),
+            "chat ids differ from the Hugging Face template"
+        );
         for case in r["cases"].as_array().unwrap() {
             let shift = case["shift"].as_u64().unwrap() as usize;
             let mut state = engine.new_state().unwrap();
             state.start_rotary_positions_at(shift).unwrap();
             let logits = engine.forward_chain(&ids, 0, &mut state, true).unwrap();
-            let want_arg: Vec<usize> = case["argmax"].as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as usize).collect();
+            let want_arg: Vec<usize> = case["argmax"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_u64().unwrap() as usize)
+                .collect();
             let got_arg: Vec<usize> = logits.iter().map(|l| argmax(l)).collect();
-            assert_eq!(got_arg, want_arg, "per-position argmax differs at rotary offset {shift}");
-            let want: Vec<f32> = case["last_logits"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap() as f32).collect();
+            assert_eq!(
+                got_arg, want_arg,
+                "per-position argmax differs at rotary offset {shift}"
+            );
+            let want: Vec<f32> = case["last_logits"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_f64().unwrap() as f32)
+                .collect();
             let got = logits.last().unwrap();
-            let range = want.iter().cloned().fold(f32::MIN, f32::max) - want.iter().cloned().fold(f32::MAX, f32::min);
-            let d = got.iter().zip(&want).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+            let range = want.iter().cloned().fold(f32::MIN, f32::max)
+                - want.iter().cloned().fold(f32::MAX, f32::min);
+            let d = got
+                .iter()
+                .zip(&want)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0f32, f32::max);
             eprintln!("offset {shift}: {} positions, argmax equal; last logits max |diff| {d:.3e} on range {range:.2} ({:.2e})", ids.len(), d / range);
-            assert!(d < 1e-3 * range, "last logits differ by {d} at rotary offset {shift}");
+            assert!(
+                d < 1e-3 * range,
+                "last logits differ by {d} at rotary offset {shift}"
+            );
         }
     }
 
-    let Some(v) = json("NEXUS_MINISTRAL3_VISION_REF") else { return };
-    let dir = PathBuf::from(std::env::var("NEXUS_REAL_PICS").expect("NEXUS_REAL_PICS names the picture folder"));
+    let Some(v) = json("NEXUS_MINISTRAL3_VISION_REF") else {
+        return;
+    };
+    let dir = PathBuf::from(
+        std::env::var("NEXUS_REAL_PICS").expect("NEXUS_REAL_PICS names the picture folder"),
+    );
     let pic = decode_png_rgb(&std::fs::read(dir.join("shapes-392x252.png")).unwrap()).unwrap();
-    let chat = [msg("system", v["system"].as_str().unwrap()), msg("user", v["question"].as_str().unwrap())];
-    let (ids, spans) = engine.chat_prompt_with_images(&chat, &[(0, pic.clone())]).unwrap();
-    assert_eq!(ids, ids_of(&v["ids"]), "prompt ids differ from PixtralProcessor");
-    let (rows, cols) = (v["rows"].as_u64().unwrap() as usize, v["cols"].as_u64().unwrap() as usize);
+    let chat = [
+        msg("system", v["system"].as_str().unwrap()),
+        msg("user", v["question"].as_str().unwrap()),
+    ];
+    let (ids, spans) = engine
+        .chat_prompt_with_images(&chat, &[(0, pic.clone())])
+        .unwrap();
+    assert_eq!(
+        ids,
+        ids_of(&v["ids"]),
+        "prompt ids differ from PixtralProcessor"
+    );
+    let (rows, cols) = (
+        v["rows"].as_u64().unwrap() as usize,
+        v["cols"].as_u64().unwrap() as usize,
+    );
     let want: Vec<Vec<f64>> = v["tokens"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|row| row.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect())
+        .map(|row| {
+            row.as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_f64().unwrap())
+                .collect()
+        })
         .collect();
     let got = &spans[0].embeds;
     assert_eq!(got.len(), rows * cols + rows - 1);
@@ -107,17 +168,30 @@ fn ministral3_matches_references() {
     eprintln!("prompt {} ids equal; span {rows}x{cols} (+{} breaks): max |diff| {d:.3e}, range {range:.3}, worst cosine {worst_cos:.7}", ids.len(), rows - 1);
     assert!(d < 1e-3 * range, "span differs from the reference by {d}");
 
-    let params = GenParams { max_tokens: 48, temperature: 0.0, ..GenParams::default() };
+    let params = GenParams {
+        max_tokens: 48,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
     let t0 = std::time::Instant::now();
-    let r = engine.generate_chat_images(&chat, &[(0, pic)], &params, |_, _| true).unwrap();
+    let r = engine
+        .generate_chat_images(&chat, &[(0, pic)], &params, |_, _| true)
+        .unwrap();
     eprintln!("answer {:?} ({:.1} s)", r.text, t0.elapsed().as_secs_f64());
     if let Ok(p) = std::env::var("NEXUS_MINISTRAL3_REF_ANSWER") {
         let want = std::fs::read_to_string(p).unwrap();
-        assert_eq!(r.text.trim(), want.trim(), "greedy answer differs from the llama.cpp reference");
+        assert_eq!(
+            r.text.trim(),
+            want.trim(),
+            "greedy answer differs from the llama.cpp reference"
+        );
         eprintln!("greedy answer equals the llama.cpp reference answer");
     }
     // Shapes and colours, in order (the picture holds a red circle, a blue square and a green triangle).
     let a = r.text.to_lowercase();
-    let found = ["red", "blue", "green"].iter().filter(|c| a.contains(*c)).count();
+    let found = ["red", "blue", "green"]
+        .iter()
+        .filter(|c| a.contains(*c))
+        .count();
     assert!(found >= 2, "{a}");
 }

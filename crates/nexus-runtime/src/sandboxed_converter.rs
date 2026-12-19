@@ -382,34 +382,124 @@ mod linux {
         ];
         let mut p = Vec::new();
         // SECURITY: verify architecture is x86_64 and reject x32 ABI (CWE-693).
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 4 });
-        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 1, jf: 0, k: AUDIT_ARCH_X86_64 });
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
-        p.push(SockFilter { code: BPF_JMP_JGE_K, jt: 0, jf: 1, k: X32_SYSCALL_BIT });
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 4,
+        });
+        p.push(SockFilter {
+            code: BPF_JMP_JEQ_K,
+            jt: 1,
+            jf: 0,
+            k: AUDIT_ARCH_X86_64,
+        });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ERRNO_EPERM,
+        });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 0,
+        });
+        p.push(SockFilter {
+            code: BPF_JMP_JGE_K,
+            jt: 0,
+            jf: 1,
+            k: X32_SYSCALL_BIT,
+        });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ERRNO_EPERM,
+        });
 
         for nr in CHILD_DENIED {
-            p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: 1, k: *nr });
-            p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+            p.push(SockFilter {
+                code: BPF_JMP_JEQ_K,
+                jt: 0,
+                jf: 1,
+                k: *nr,
+            });
+            p.push(SockFilter {
+                code: BPF_RET_K,
+                jt: 0,
+                jf: 0,
+                k: SECCOMP_RET_ERRNO_EPERM,
+            });
         }
 
         // SECURITY: deny `open` (nr=2) if args[1] (offset 24) has any write/create flag (CWE-250).
-        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: 3, k: 2 });
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 24 });
-        p.push(SockFilter { code: BPF_JMP_JSET_K, jt: 0, jf: 1, k: OPEN_WRITE_FLAGS_MASK });
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        p.push(SockFilter {
+            code: BPF_JMP_JEQ_K,
+            jt: 0,
+            jf: 3,
+            k: 2,
+        });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 24,
+        });
+        p.push(SockFilter {
+            code: BPF_JMP_JSET_K,
+            jt: 0,
+            jf: 1,
+            k: OPEN_WRITE_FLAGS_MASK,
+        });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ERRNO_EPERM,
+        });
         // Reload nr in case `open` matched read-only (falls through to allow).
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 0,
+        });
 
         // SECURITY: deny `openat` (nr=257) if args[2] (offset 32) has any write/create flag (CWE-250).
-        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: 3, k: 257 });
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 32 });
-        p.push(SockFilter { code: BPF_JMP_JSET_K, jt: 0, jf: 1, k: OPEN_WRITE_FLAGS_MASK });
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        p.push(SockFilter {
+            code: BPF_JMP_JEQ_K,
+            jt: 0,
+            jf: 3,
+            k: 257,
+        });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 32,
+        });
+        p.push(SockFilter {
+            code: BPF_JMP_JSET_K,
+            jt: 0,
+            jf: 1,
+            k: OPEN_WRITE_FLAGS_MASK,
+        });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ERRNO_EPERM,
+        });
 
         // default: allow
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ALLOW });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ALLOW,
+        });
         p
     }
 
@@ -742,7 +832,9 @@ impl SandboxedConverter {
 
             Spawned::Std(cmd.spawn().map_err(|e| SandboxRefusal {
                 outcome: "converter-failed",
-                reason: format!("the converter could not be spawned under the sandbox profile: {e}"),
+                reason: format!(
+                    "the converter could not be spawned under the sandbox profile: {e}"
+                ),
             })?)
         };
         // Windows: a per-run folder is the only place the AppContainer may
@@ -754,7 +846,9 @@ impl SandboxedConverter {
         let mut child = {
             let fail = |what: &str, e: std::io::Error| SandboxRefusal {
                 outcome: "converter-failed",
-                reason: format!("the converter could not be spawned under the sandbox profile ({what}: {e})"),
+                reason: format!(
+                    "the converter could not be spawned under the sandbox profile ({what}: {e})"
+                ),
             };
             let nanos = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -764,11 +858,22 @@ impl SandboxedConverter {
             std::fs::create_dir(&dir).map_err(|e| fail("run folder", e))?;
             _run_dir = RunDir(dir.clone());
             crate::sandbox_windows::prepare_run_dir(&dir).map_err(|e| fail("appcontainer", e))?;
-            let staged = crate::sandbox_windows::stage_converter(&converter, &dir).map_err(|e| fail("stage", e))?;
-            let limits = crate::sandbox_windows::Limits { memory_bytes: RLIMIT_AS_BYTES, cpu_seconds: RLIMIT_CPU_SECONDS };
+            let staged = crate::sandbox_windows::stage_converter(&converter, &dir)
+                .map_err(|e| fail("stage", e))?;
+            let limits = crate::sandbox_windows::Limits {
+                memory_bytes: RLIMIT_AS_BYTES,
+                cpu_seconds: RLIMIT_CPU_SECONDS,
+            };
             Spawned::Win(
-                crate::sandbox_windows::spawn(&staged, CONVERTER_PROTOCOL_FLAG, &input_file, &output_file, &dir, limits)
-                    .map_err(|e| fail("spawn", e))?,
+                crate::sandbox_windows::spawn(
+                    &staged,
+                    CONVERTER_PROTOCOL_FLAG,
+                    &input_file,
+                    &output_file,
+                    &dir,
+                    limits,
+                )
+                .map_err(|e| fail("spawn", e))?,
             )
         };
         // Collect bounded, sanitised stderr while the child runs.
@@ -797,7 +902,11 @@ impl SandboxedConverter {
         let exit_code = loop {
             // SECURITY (CWE-400): Windows has no RLIMIT_FSIZE; the output size is
             // watched instead and the converter is killed past the same cap.
-            if cfg!(windows) && std::fs::metadata(output).map(|m| m.len() > RLIMIT_FSIZE_BYTES).unwrap_or(false) {
+            if cfg!(windows)
+                && std::fs::metadata(output)
+                    .map(|m| m.len() > RLIMIT_FSIZE_BYTES)
+                    .unwrap_or(false)
+            {
                 child.kill();
                 let _ = std::fs::remove_file(output);
                 return Err(SandboxRefusal {
@@ -1061,7 +1170,10 @@ fn looks_like_path(word: &str) -> bool {
     w.starts_with('/')
         || w.starts_with('~')
         || w.contains('\\')
-        || (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/'))
+        || (b.len() >= 3
+            && b[0].is_ascii_alphabetic()
+            && b[1] == b':'
+            && (b[2] == b'\\' || b[2] == b'/'))
         || w.matches('/').count() >= 2
 }
 
@@ -1092,8 +1204,14 @@ mod tests {
         );
         assert!(r.contains("blk.N.attn_qkv.weight"), "{r}");
         assert!(!r.contains("/home"), "{r}");
-        let w = display_safe_reason("open C:\\Users\\pat\\x.gguf failed; also \"D:/m/a.gguf\" and ~/x and \\\\srv\\s", 300);
-        assert!(!w.contains("Users") && !w.contains("D:/") && !w.contains("~/") && !w.contains("srv"), "{w}");
+        let w = display_safe_reason(
+            "open C:\\Users\\pat\\x.gguf failed; also \"D:/m/a.gguf\" and ~/x and \\\\srv\\s",
+            300,
+        );
+        assert!(
+            !w.contains("Users") && !w.contains("D:/") && !w.contains("~/") && !w.contains("srv"),
+            "{w}"
+        );
         assert!(display_safe_reason("bad\u{1b}[31m type id 39\n", 300).contains("type id 39"));
         assert!(display_safe_reason(&"x".repeat(1000), 50).len() <= 53);
     }
@@ -1240,7 +1358,9 @@ mod tests {
         // The platform label is honest about what this build applies.
         match platform_profile() {
             PlatformProfile::LinuxX86_64 => assert!(profile_label().contains("seccomp")),
-            PlatformProfile::WindowsAppContainer => assert!(profile_label().contains("appcontainer")),
+            PlatformProfile::WindowsAppContainer => {
+                assert!(profile_label().contains("appcontainer"))
+            }
             PlatformProfile::Unsupported { platform } => {
                 assert!(profile_label().starts_with("unsupported"));
                 assert!(!platform.is_empty());
@@ -1568,7 +1688,10 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
     #[test]
     fn child_hardening_seccomp_filter_blocks_exec_write_unlink_and_network() {
         let prog = linux::build_child_seccomp_program();
-        assert!(prog.len() > 80, "child filter must cover exec, fs-mutation, and open/openat write flags");
+        assert!(
+            prog.len() > 80,
+            "child filter must cover exec, fs-mutation, and open/openat write flags"
+        );
         assert_eq!(prog.last().unwrap().k, linux::SECCOMP_RET_ALLOW);
 
         // Live kernel enforcement check in an isolated forked child so the test runner
@@ -1583,7 +1706,8 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
         }
         let tmp = std::env::temp_dir().join(format!("nexus-sec03-child-{}", std::process::id()));
         std::fs::write(&tmp, b"read-ok").unwrap();
-        let write_target = std::env::temp_dir().join(format!("nexus-sec03-write-{}", std::process::id()));
+        let write_target =
+            std::env::temp_dir().join(format!("nexus-sec03-write-{}", std::process::id()));
 
         // SAFETY: forked child immediately installs seccomp and calls only simple syscalls + `_exit`.
         let pid = unsafe { fork() };
@@ -1593,11 +1717,19 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
                 unsafe { _exit(10) };
             }
             // 1. Read-only open must still work (needed for `/proc/self/fd/0`).
-            if std::fs::read(&tmp).map(|b| b == b"read-ok").unwrap_or(false) == false {
+            if std::fs::read(&tmp)
+                .map(|b| b == b"read-ok")
+                .unwrap_or(false)
+                == false
+            {
                 unsafe { _exit(11) };
             }
             // 2. Write/create open must fail with EPERM (errno = 1).
-            match std::fs::OpenOptions::new().write(true).create(true).open(&write_target) {
+            match std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .open(&write_target)
+            {
                 Err(e) if e.raw_os_error() == Some(1) => {}
                 _ => unsafe { _exit(12) },
             }
@@ -1627,7 +1759,12 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
         let _ = std::fs::remove_file(&tmp);
         let _ = std::fs::remove_file(&write_target);
         assert_eq!(w, pid, "waitpid failed");
-        assert_eq!(status, 0, "child hardening check failed with wait status {status} (exit {})", (status >> 8) & 0xff);
+        assert_eq!(
+            status,
+            0,
+            "child hardening check failed with wait status {status} (exit {})",
+            (status >> 8) & 0xff
+        );
     }
 }
 

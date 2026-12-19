@@ -375,7 +375,13 @@ unsafe fn weighted_values_avx2(weights: &[f32], rows: HeadRows<'_>, out: &mut [f
 /// # Safety
 /// aarch64 only (NEON is baseline); every row has `q.len()` elements (checked slicing in `HeadRows`).
 #[cfg(target_arch = "aarch64")]
-unsafe fn scores_neon(q: &[f32], mut rows: HeadRows<'_>, scale: f32, softcap: Option<f32>, scores: &mut [f32]) {
+unsafe fn scores_neon(
+    q: &[f32],
+    mut rows: HeadRows<'_>,
+    scale: f32,
+    softcap: Option<f32>,
+    scores: &mut [f32],
+) {
     let finish = |raw: f32| match softcap {
         Some(cap) => cap * (raw / cap).tanh(),
         None => raw,
@@ -383,7 +389,12 @@ unsafe fn scores_neon(q: &[f32], mut rows: HeadRows<'_>, scale: f32, softcap: Op
     let n = scores.len();
     let mut i = 0;
     while i + 4 <= n {
-        let ks = [rows.next_row(), rows.next_row(), rows.next_row(), rows.next_row()];
+        let ks = [
+            rows.next_row(),
+            rows.next_row(),
+            rows.next_row(),
+            rows.next_row(),
+        ];
         let d = dot4_neon(q, ks);
         for j in 0..4 {
             scores[i + j] = finish(d[j] * scale);

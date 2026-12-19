@@ -73,13 +73,21 @@ fn hash_source(src: &mut dyn ReadSeek) -> Result<BaseRef, Error> {
         h.update(&buf[..n]);
         left -= n as u64;
     }
-    Ok(BaseRef { len, sha256: h.finalize().into() })
+    Ok(BaseRef {
+        len,
+        sha256: h.finalize().into(),
+    })
 }
 
 /// XORs `buf` (original offset `off`) with the base bytes at the same offset; bytes past the base's end are kept.
 ///
 /// Security: reads at most `buf.len()` bytes, offsets checked (CWE-190).
-fn xor_with_base(base: &mut dyn ReadSeek, base_len: u64, off: u64, buf: &mut [u8]) -> Result<(), Error> {
+fn xor_with_base(
+    base: &mut dyn ReadSeek,
+    base_len: u64,
+    off: u64,
+    buf: &mut [u8],
+) -> Result<(), Error> {
     if off >= base_len {
         return Ok(());
     }
@@ -914,7 +922,11 @@ fn pack_inner<R: Read + Seek, W: Write>(
         None => None,
     };
     dst.write_all(MAGIC)?;
-    dst.write_all(&[if base_ref.is_some() { VERSION_DELTA } else { VERSION }])?;
+    dst.write_all(&[if base_ref.is_some() {
+        VERSION_DELTA
+    } else {
+        VERSION
+    }])?;
     dst.write_all(&(opts.tile as u32).to_le_bytes())?;
     let mut comp_pos = HEADER_LEN;
     if let Some(r) = base_ref {
@@ -1135,9 +1147,13 @@ impl<R: Read + Seek> Reader<R> {
     /// # Errors
     /// Not a delta file, or a base that does not match.
     pub fn attach_base(&mut self, mut base: Box<dyn ReadSeek>) -> Result<(), Error> {
-        let want = self.base.ok_or(Error::Format("not a delta file; no base needed"))?;
+        let want = self
+            .base
+            .ok_or(Error::Format("not a delta file; no base needed"))?;
         if hash_source(base.as_mut())? != want {
-            return Err(Error::Integrity("base file does not match the one this delta was packed against"));
+            return Err(Error::Integrity(
+                "base file does not match the one this delta was packed against",
+            ));
         }
         self.base_src = Some(base);
         Ok(())
@@ -1272,7 +1288,9 @@ pub fn unpack_with_base<R: Read + Seek, W: Write>(
     let mut rd = Reader::open(src, max_output)?;
     match base {
         Some(b) => rd.attach_base(b)?,
-        None if rd.base.is_some() => return Err(Error::Format("delta file: attach the base first (--base)")),
+        None if rd.base.is_some() => {
+            return Err(Error::Format("delta file: attach the base first (--base)"))
+        }
         None => {}
     }
     let mut whole = Sha256::new();
@@ -1303,7 +1321,9 @@ pub fn unpack_with_base<R: Read + Seek, W: Write>(
                 bufs.push((t.clone(), b, t.codec, n, bb));
             }
         }
-        let decoded = par_map(&bufs, threads, |(t, b, _, _, bb)| verify_tile_with(t, b, bb.as_deref()));
+        let decoded = par_map(&bufs, threads, |(t, b, _, _, bb)| {
+            verify_tile_with(t, b, bb.as_deref())
+        });
         for ((_, _, codec, stored, _), d) in bufs.iter().zip(decoded) {
             let d = d?;
             whole.update(&d);
@@ -1579,33 +1599,73 @@ mod tests {
         let first: Vec<u8> = tuned[..tile].to_vec();
         tuned[tile..2 * tile].copy_from_slice(&first);
         tuned.extend_from_slice(&[9u8; 5000]);
-        let opts = PackOptions { tile, threads: 2, ..Default::default() };
+        let opts = PackOptions {
+            tile,
+            threads: 2,
+            ..Default::default()
+        };
         let mut plain = Vec::new();
         pack(Cursor::new(&tuned), tuned.len() as u64, &mut plain, &opts).unwrap();
         let mut delta = Vec::new();
         let mut b = Cursor::new(base.clone());
-        let st = pack_delta(Cursor::new(&tuned), tuned.len() as u64, &mut b, &mut delta, &opts).unwrap();
-        assert!(delta.len() < plain.len() * 6 / 10, "delta {} vs plain {}", delta.len(), plain.len());
+        let st = pack_delta(
+            Cursor::new(&tuned),
+            tuned.len() as u64,
+            &mut b,
+            &mut delta,
+            &opts,
+        )
+        .unwrap();
+        assert!(
+            delta.len() < plain.len() * 6 / 10,
+            "delta {} vs plain {}",
+            delta.len(),
+            plain.len()
+        );
         assert_eq!(delta[4], VERSION_DELTA);
-        assert!(st.per_codec[Codec::Ref as usize].2 >= 1, "dedup still works in delta mode");
+        assert!(
+            st.per_codec[Codec::Ref as usize].2 >= 1,
+            "dedup still works in delta mode"
+        );
         // Restores exactly with the base.
         let mut back = Vec::new();
-        unpack_with_base(Cursor::new(&delta), &mut back, u64::MAX, 2, Some(Box::new(Cursor::new(base.clone()))))
-            .unwrap();
+        unpack_with_base(
+            Cursor::new(&delta),
+            &mut back,
+            u64::MAX,
+            2,
+            Some(Box::new(Cursor::new(base.clone()))),
+        )
+        .unwrap();
         assert_eq!(back, tuned);
         // Range read across the end of the base.
         let mut r = Reader::open(Cursor::new(&delta), u64::MAX).unwrap();
         assert!(r.read_range(0, 10).is_err(), "no base attached yet");
         r.attach_base(Box::new(Cursor::new(base.clone()))).unwrap();
         let off = base.len() as u64 - 100;
-        assert_eq!(r.read_range(off, 300).unwrap(), tuned[off as usize..off as usize + 300]);
+        assert_eq!(
+            r.read_range(off, 300).unwrap(),
+            tuned[off as usize..off as usize + 300]
+        );
         // Missing base, wrong base, base on a plain file: all refused.
         assert!(unpack(Cursor::new(&delta), Vec::new(), u64::MAX, 2).is_err());
         let mut wrong = base.clone();
         wrong[123] ^= 1;
-        assert!(unpack_with_base(Cursor::new(&delta), Vec::new(), u64::MAX, 2, Some(Box::new(Cursor::new(wrong))))
-            .is_err());
-        assert!(unpack_with_base(Cursor::new(&plain), Vec::new(), u64::MAX, 2, Some(Box::new(Cursor::new(base))))
-            .is_err());
+        assert!(unpack_with_base(
+            Cursor::new(&delta),
+            Vec::new(),
+            u64::MAX,
+            2,
+            Some(Box::new(Cursor::new(wrong)))
+        )
+        .is_err());
+        assert!(unpack_with_base(
+            Cursor::new(&plain),
+            Vec::new(),
+            u64::MAX,
+            2,
+            Some(Box::new(Cursor::new(base)))
+        )
+        .is_err());
     }
 }

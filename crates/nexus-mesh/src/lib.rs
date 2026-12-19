@@ -38,13 +38,13 @@
 pub mod advisory;
 pub mod anchor;
 pub mod brain;
-/// Fourth mode Domain VI deep-grid engines (CAP-6861..7860), opt-in, test-fixture keys only.
-pub mod deep;
 pub mod branch;
 pub mod bundle;
 pub mod cas;
 pub mod config;
 pub mod consult;
+/// Fourth mode Domain VI deep-grid engines (CAP-6861..7860), opt-in, test-fixture keys only.
+pub mod deep;
 pub mod diloco;
 pub mod dp;
 pub mod frame;
@@ -116,7 +116,11 @@ pub fn sha256(parts: &[&[u8]]) -> [u8; 32] {
 /// Validates a lower-case hex string of exactly `bytes` bytes and decodes it.
 pub fn parse_hex<const N: usize>(s: &str) -> Result<[u8; N]> {
     // SECURITY: strict allow-list (lower-case hex, exact length) at the trust boundary (CWE-20).
-    if s.len() != N * 2 || !s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+    if s.len() != N * 2
+        || !s
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return Err(MeshError("bad_hex"));
     }
     let v = hex::decode(s).map_err(|_| MeshError("bad_hex"))?;

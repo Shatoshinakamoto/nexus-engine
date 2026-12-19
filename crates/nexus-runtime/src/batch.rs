@@ -588,13 +588,19 @@ mod tests {
     #[test]
     fn shortest_first_admission_is_bounded() {
         let mut s = sched(256, 1, VictimPolicy::Fifo);
-        assert!(s.admit_shortest || std::env::var("NEXUS_BATCH_ADMIT").is_ok(), "shortest-first by default");
+        assert!(
+            s.admit_shortest || std::env::var("NEXUS_BATCH_ADMIT").is_ok(),
+            "shortest-first by default"
+        );
         s.enqueue(req("long", 100, 1)).unwrap();
         s.enqueue(req("s1", 5, 1)).unwrap();
         s.enqueue(req("s2", 3, 1)).unwrap();
         // max_running 4: all fit; admitted order is shortest first.
         let rep = s.service().unwrap();
-        assert_eq!(rep.admitted, vec!["s2".to_string(), "s1".to_string(), "long".to_string()]);
+        assert_eq!(
+            rep.admitted,
+            vec!["s2".to_string(), "s1".to_string(), "long".to_string()]
+        );
         for id in ["s2", "s1", "long"] {
             s.retire(id).unwrap();
         }
@@ -630,7 +636,10 @@ mod tests {
             }
         }
         let round = admitted_big_after.expect("big must not starve");
-        assert!(round <= ADMIT_MAX_SKIPS, "big admitted after {round} rounds");
+        assert!(
+            round <= ADMIT_MAX_SKIPS,
+            "big admitted after {round} rounds"
+        );
     }
 
     #[allow(clippy::field_reassign_with_default)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass

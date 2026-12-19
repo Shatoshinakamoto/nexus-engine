@@ -35,14 +35,18 @@ fn argmax(v: &[f32]) -> u32 {
 
 /// Distinct fixed prompts so sessions do not decode identical text.
 fn prompt(k: usize) -> Vec<u32> {
-    (0..8).map(|i| (100 + 37 * k as u32 + 11 * i as u32) % 5000 + 10).collect()
+    (0..8)
+        .map(|i| (100 + 37 * k as u32 + 11 * i as u32) % 5000 + 10)
+        .collect()
 }
 
 /// Prefills one session (untimed) and returns (state, next token, next position).
 fn prefill(engine: &NexusEngine, k: usize) -> (InferenceState, u32, usize) {
     let mut st = engine.new_state().expect("state");
     let p = prompt(k);
-    let logits = engine.forward_chain(&p, 0, &mut st, false).expect("prefill");
+    let logits = engine
+        .forward_chain(&p, 0, &mut st, false)
+        .expect("prefill");
     (st, argmax(logits.last().expect("logits")), p.len())
 }
 
@@ -62,7 +66,12 @@ enum Msg {
 /// Starts a decode tile for every session of a group (one token each).
 fn begin_mut(engine: &NexusEngine, g: &mut Group) -> CubeTile {
     let items: Vec<BatchToken> = (0..g.ids.len())
-        .map(|i| BatchToken { state: i, token: g.next[i], pos: g.pos[i], want_logits: true })
+        .map(|i| BatchToken {
+            state: i,
+            token: g.next[i],
+            pos: g.pos[i],
+            want_logits: true,
+        })
         .collect();
     let refs: Vec<&mut InferenceState> = g.states.iter_mut().collect();
     engine.cube_begin(&refs, &items).expect("cube_begin")
@@ -76,8 +85,16 @@ fn main() {
     }
     let mode = args[2].as_str();
     // SECURITY: bounded numeric arguments (CWE-20, CWE-400).
-    let n: usize = args[3].parse().ok().filter(|v| (1..=64).contains(v)).expect("SESSIONS 1..=64");
-    let t: usize = args[4].parse().ok().filter(|v| (1..=512).contains(v)).expect("TOKENS 1..=512");
+    let n: usize = args[3]
+        .parse()
+        .ok()
+        .filter(|v| (1..=64).contains(v))
+        .expect("SESSIONS 1..=64");
+    let t: usize = args[4]
+        .parse()
+        .ok()
+        .filter(|v| (1..=512).contains(v))
+        .expect("TOKENS 1..=512");
     let slices: usize = args.get(5).and_then(|v| v.parse().ok()).unwrap_or(4);
     let engine = NexusEngine::load(&args[1], None).expect("load model");
     let mut groups_out: Vec<Vec<u32>> = vec![Vec::new(); n];
@@ -101,12 +118,18 @@ fn main() {
                 let items: Vec<BatchToken> = pre
                     .iter()
                     .enumerate()
-                    .map(|(k, (_, next, pos))| BatchToken { state: k, token: *next, pos: *pos, want_logits: true })
+                    .map(|(k, (_, next, pos))| BatchToken {
+                        state: k,
+                        token: *next,
+                        pos: *pos,
+                        want_logits: true,
+                    })
                     .collect();
                 for (k, (_, next, _)) in pre.iter().enumerate() {
                     groups_out[k].push(*next);
                 }
-                let mut refs: Vec<&mut InferenceState> = pre.iter_mut().map(|(s, _, _)| s).collect();
+                let mut refs: Vec<&mut InferenceState> =
+                    pre.iter_mut().map(|(s, _, _)| s).collect();
                 let logits = engine.forward_batch(&mut refs, &items).expect("batch");
                 for ((_, next, pos), l) in pre.iter_mut().zip(logits) {
                     *pos += 1;
@@ -119,7 +142,13 @@ fn main() {
             let s = plan.len();
             let groups = s.min(n);
             let mut gs: Vec<Group> = (0..groups)
-                .map(|_| Group { ids: vec![], states: vec![], next: vec![], pos: vec![], out: vec![] })
+                .map(|_| Group {
+                    ids: vec![],
+                    states: vec![],
+                    next: vec![],
+                    pos: vec![],
+                    out: vec![],
+                })
                 .collect();
             for (k, (st, next, pos)) in pre.drain(..).enumerate() {
                 let g = &mut gs[k % groups];
@@ -152,7 +181,9 @@ fn main() {
                                 return;
                             };
                             let mut refs: Vec<&mut InferenceState> = g.states.iter_mut().collect();
-                            engine_ref.cube_advance(&mut refs, &mut tile, &plan_ref[stage]).expect("advance");
+                            engine_ref
+                                .cube_advance(&mut refs, &mut tile, &plan_ref[stage])
+                                .expect("advance");
                             if stage + 1 < s {
                                 drop(refs);
                                 to_next.send(Msg::Work(g, tile)).expect("send");

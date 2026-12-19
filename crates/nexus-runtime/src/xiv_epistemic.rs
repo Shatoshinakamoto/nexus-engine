@@ -38,13 +38,29 @@ use crate::xiv_layer::HopUncertainty;
 /// the rate is unknown: mean 0, aleatoric 0.5, epistemic 0.5.
 pub fn sweep_hop(visited: usize, total: usize, findings: usize) -> HopUncertainty {
     if visited == 0 || total == 0 {
-        return HopUncertainty { mean: 0.0, aleatoric: 0.5, epistemic: 0.5, slices: 0, model: "sweep-poisson-fpc" };
+        return HopUncertainty {
+            mean: 0.0,
+            aleatoric: 0.5,
+            epistemic: 0.5,
+            slices: 0,
+            model: "sweep-poisson-fpc",
+        };
     }
     let n = visited.min(total) as f64;
     let rate = findings as f64 / n;
     let var = rate.max(0.5 / n);
-    let fpc = if total > 1 { (total as f64 - n) / (total as f64 - 1.0) } else { 0.0 };
-    HopUncertainty { mean: rate, aleatoric: var, epistemic: var / n * fpc.max(0.0), slices: visited, model: "sweep-poisson-fpc" }
+    let fpc = if total > 1 {
+        (total as f64 - n) / (total as f64 - 1.0)
+    } else {
+        0.0
+    };
+    HopUncertainty {
+        mean: rate,
+        aleatoric: var,
+        epistemic: var / n * fpc.max(0.0),
+        slices: visited,
+        model: "sweep-poisson-fpc",
+    }
 }
 
 /// Branch group estimator over the given commits (SSM state vector + latent scratchpad rows each).
@@ -56,7 +72,10 @@ pub fn branch_hop(branches: &[(&[f32], &[Vec<f32>])]) -> Option<HopUncertainty> 
     let noise: Vec<f64> = branches
         .iter()
         .map(|(_, rows)| {
-            let rows: Vec<&Vec<f32>> = rows.iter().filter(|r| r.len() == d && r.iter().all(|x| x.is_finite())).collect();
+            let rows: Vec<&Vec<f32>> = rows
+                .iter()
+                .filter(|r| r.len() == d && r.iter().all(|x| x.is_finite()))
+                .collect();
             if rows.len() < 2 {
                 return 0.0;
             }
@@ -71,9 +90,14 @@ pub fn branch_hop(branches: &[(&[f32], &[Vec<f32>])]) -> Option<HopUncertainty> 
         })
         .collect();
     let u = crate::uncertainty::vector_divergence(&states, Some(&noise)).ok()?;
-    Some(HopUncertainty { mean: u.mean, aleatoric: u.aleatoric, epistemic: u.epistemic, slices: branches.len(), model: "branch-divergence" })
+    Some(HopUncertainty {
+        mean: u.mean,
+        aleatoric: u.aleatoric,
+        epistemic: u.epistemic,
+        slices: branches.len(),
+        model: "branch-divergence",
+    })
 }
-
 
 /// Slicer group, `slices/configure`: worst-case variance bound of the finding rate after one cycle of the plan.
 ///
@@ -81,15 +105,28 @@ pub fn branch_hop(branches: &[(&[f32], &[Vec<f32>])]) -> Option<HopUncertainty> 
 /// cycle). Aleatoric = 0.25 (Bernoulli worst case per slice). Epistemic = 0.25 / n * (N - n) / (N - 1), 0 at full
 /// coverage. Returns `None` for a degenerate plan (no slice).
 pub fn plan_hop(total_b: f64, trunk_b: f64, slice_b: f64, m: usize) -> Option<HopUncertainty> {
-    if !(total_b.is_finite() && trunk_b.is_finite() && slice_b.is_finite()) || slice_b <= 0.0 || m == 0 {
+    if !(total_b.is_finite() && trunk_b.is_finite() && slice_b.is_finite())
+        || slice_b <= 0.0
+        || m == 0
+    {
         return None;
     }
     let body = (total_b - trunk_b).max(0.0);
     // SECURITY: the slice count is bounded before the cast (CWE-190); plans are already RAM-fitted by the handler.
     let big_n = (body / slice_b).ceil().clamp(1.0, 1e12);
     let n = (m as f64).min(big_n);
-    let fpc = if big_n > 1.0 { (big_n - n) / (big_n - 1.0) } else { 0.0 };
-    Some(HopUncertainty { mean: n / big_n, aleatoric: 0.25, epistemic: 0.25 / n * fpc.max(0.0), slices: n as usize, model: "plan-fpc-bound" })
+    let fpc = if big_n > 1.0 {
+        (big_n - n) / (big_n - 1.0)
+    } else {
+        0.0
+    };
+    Some(HopUncertainty {
+        mean: n / big_n,
+        aleatoric: 0.25,
+        epistemic: 0.25 / n * fpc.max(0.0),
+        slices: n as usize,
+        model: "plan-fpc-bound",
+    })
 }
 
 /// Deterministic standard-normal stream (SplitMix64 + Box-Muller); probes are reproducible, not secret.
@@ -114,10 +151,20 @@ impl ProbeRng {
 }
 
 /// Float SwiGLU FFN reference: y[m] = sum_k down[m * d_ff + k] * silu(gate_k . x) * (up_k . x).
-pub(crate) fn ffn_float(x: &[f32], gate: &[f32], up: &[f32], down: &[f32], d_model: usize, d_ff: usize) -> Vec<f64> {
+pub(crate) fn ffn_float(
+    x: &[f32],
+    gate: &[f32],
+    up: &[f32],
+    down: &[f32],
+    d_model: usize,
+    d_ff: usize,
+) -> Vec<f64> {
     let mut y = vec![0f64; d_model];
     for k in 0..d_ff {
-        let (g, u) = (&gate[k * d_model..(k + 1) * d_model], &up[k * d_model..(k + 1) * d_model]);
+        let (g, u) = (
+            &gate[k * d_model..(k + 1) * d_model],
+            &up[k * d_model..(k + 1) * d_model],
+        );
         let gx: f64 = g.iter().zip(x).map(|(a, b)| *a as f64 * *b as f64).sum();
         let ux: f64 = u.iter().zip(x).map(|(a, b)| *a as f64 * *b as f64).sum();
         let h = gx / (1.0 + (-gx).exp()) * ux;
@@ -161,7 +208,11 @@ pub fn carve_gaps(
         let x: Vec<f32> = (0..d_model).map(|_| (rng.normal() * sd) as f32).collect();
         let yf = ffn_float(&x, gate, up, down, d_model, d_ff);
         let yp = nexus_ollama::safetensors_nx::execute_cell_major_swiglu(&x, parent, &all).ok()?;
-        let yc = if carved_idx.is_empty() { vec![0f32; d_model] } else { nexus_ollama::safetensors_nx::execute_cell_major_swiglu(&x, parent, carved_idx).ok()? };
+        let yc = if carved_idx.is_empty() {
+            vec![0f32; d_model]
+        } else {
+            nexus_ollama::safetensors_nx::execute_cell_major_swiglu(&x, parent, carved_idx).ok()?
+        };
         for m in 0..d_model {
             let (p, c) = (yp[m] as f64, yc[m] as f64);
             trunc += (p - c).powi(2);
@@ -186,7 +237,27 @@ pub fn carve_hop(
     d_model: usize,
     d_ff: usize,
 ) -> Option<HopUncertainty> {
-    let (trunc, quant, e_c, e_p) = carve_gaps(parent, carved_idx, gate, up, down, d_model, d_ff, CARVE_SEED, CARVE_PROBES)?;
-    let kept = if e_p > 0.0 { (e_c / e_p).clamp(0.0, 1.0) } else { 1.0 };
-    Some(HopUncertainty { mean: kept, aleatoric: quant, epistemic: trunc, slices: carved_idx.len(), model: "carve-truncation-mc" })
+    let (trunc, quant, e_c, e_p) = carve_gaps(
+        parent,
+        carved_idx,
+        gate,
+        up,
+        down,
+        d_model,
+        d_ff,
+        CARVE_SEED,
+        CARVE_PROBES,
+    )?;
+    let kept = if e_p > 0.0 {
+        (e_c / e_p).clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    Some(HopUncertainty {
+        mean: kept,
+        aleatoric: quant,
+        epistemic: trunc,
+        slices: carved_idx.len(),
+        model: "carve-truncation-mc",
+    })
 }

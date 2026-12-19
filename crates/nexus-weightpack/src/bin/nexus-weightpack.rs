@@ -23,7 +23,8 @@
 //! CWE-367 best effort); decoded size capped by `--max-output` (default 1 TiB, CWE-400); no shell, no network.
 
 use nexus_weightpack::{
-    pack, pack_delta, unpack, unpack_with_base, Codec, PackOptions, ReadSeek, Reader, Stats, DEFAULT_TILE,
+    pack, pack_delta, unpack, unpack_with_base, Codec, PackOptions, ReadSeek, Reader, Stats,
+    DEFAULT_TILE,
 };
 use sha2::{Digest, Sha256};
 use std::fs::{File, OpenOptions};
@@ -116,7 +117,9 @@ fn parse(args: &[String]) -> Flags {
             }
             "--base" => {
                 i += 1;
-                f.base = Some(PathBuf::from(args.get(i).cloned().unwrap_or_else(|| usage())));
+                f.base = Some(PathBuf::from(
+                    args.get(i).cloned().unwrap_or_else(|| usage()),
+                ));
             }
             "--no-self-check" => f.self_check = false,
             s if s.starts_with("--") => usage(),
@@ -214,7 +217,8 @@ fn run() -> Result<(), String> {
                 self_check: f.self_check,
                 min_gain_pct: f.min_gain,
             };
-            let input = BufReader::with_capacity(4 << 20, File::open(src).map_err(|e| e.to_string())?);
+            let input =
+                BufReader::with_capacity(4 << 20, File::open(src).map_err(|e| e.to_string())?);
             let output = BufWriter::with_capacity(4 << 20, out);
             let r = match open_base(&f) {
                 Ok(Some(mut b)) => pack_delta(input, len, b.as_mut(), output, &opts),
@@ -276,8 +280,9 @@ fn run() -> Result<(), String> {
                         Ok(())
                     }
                 }
-                let s = unpack_with_base(input, H(&mut sink), f.max_output, f.threads, open_base(&f)?)
-                    .map_err(|e| e.to_string())?;
+                let s =
+                    unpack_with_base(input, H(&mut sink), f.max_output, f.threads, open_base(&f)?)
+                        .map_err(|e| e.to_string())?;
                 (s, Some(hex(&sink.finalize())))
             };
             if let (Some(want), Some(got)) = (&f.expect, &digest) {

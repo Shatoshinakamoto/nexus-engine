@@ -52,9 +52,37 @@ pub const SANDBOX_VIEWS: &[(&str, &str, &str)] = &[
 
 /// Pure, deterministic SQL functions a sandboxed query may call.
 pub const SANDBOX_FUNCTIONS: &[&str] = &[
-    "count", "sum", "total", "avg", "min", "max", "group_concat", "abs", "round", "length", "lower",
-    "upper", "substr", "substring", "trim", "ltrim", "rtrim", "instr", "replace", "coalesce", "ifnull",
-    "nullif", "iif", "typeof", "like", "glob", "printf", "format", "cast", "row_number", "rank",
+    "count",
+    "sum",
+    "total",
+    "avg",
+    "min",
+    "max",
+    "group_concat",
+    "abs",
+    "round",
+    "length",
+    "lower",
+    "upper",
+    "substr",
+    "substring",
+    "trim",
+    "ltrim",
+    "rtrim",
+    "instr",
+    "replace",
+    "coalesce",
+    "ifnull",
+    "nullif",
+    "iif",
+    "typeof",
+    "like",
+    "glob",
+    "printf",
+    "format",
+    "cast",
+    "row_number",
+    "rank",
     "dense_rank",
 ];
 
@@ -107,23 +135,47 @@ pub fn table_concept_map(columns: &[String], rows: &[Vec<Value>]) -> ConceptMap 
     let n = rows.len();
     let mut profiles = Vec::with_capacity(columns.len());
     for (ci, name) in columns.iter().enumerate() {
-        let cells: Vec<&Value> = rows.iter().map(|r| r.get(ci).unwrap_or(&Value::Null)).collect();
+        let cells: Vec<&Value> = rows
+            .iter()
+            .map(|r| r.get(ci).unwrap_or(&Value::Null))
+            .collect();
         let nulls = cells.iter().filter(|v| v.is_null()).count();
-        let kinds: BTreeSet<&str> = cells.iter().filter(|v| !v.is_null()).map(|v| kind_of(v)).collect();
+        let kinds: BTreeSet<&str> = cells
+            .iter()
+            .filter(|v| !v.is_null())
+            .map(|v| kind_of(v))
+            .collect();
         let kind = match kinds.len() {
             0 => "null".to_string(),
-            1 => kinds.iter().next().map(|s| s.to_string()).unwrap_or_default(),
+            1 => kinds
+                .iter()
+                .next()
+                .map(|s| s.to_string())
+                .unwrap_or_default(),
             _ if kinds.iter().all(|k| *k == "integer" || *k == "real") => "real".to_string(),
             _ => "mixed".to_string(),
         };
-        let distinct = cells.iter().filter(|v| !v.is_null()).map(|v| v.to_string()).collect::<BTreeSet<_>>().len();
-        let mut nums: Vec<f64> = cells.iter().filter_map(|v| v.as_f64()).filter(|x| x.is_finite()).collect();
+        let distinct = cells
+            .iter()
+            .filter(|v| !v.is_null())
+            .map(|v| v.to_string())
+            .collect::<BTreeSet<_>>()
+            .len();
+        let mut nums: Vec<f64> = cells
+            .iter()
+            .filter_map(|v| v.as_f64())
+            .filter(|x| x.is_finite())
+            .collect();
         nums.sort_by(f64::total_cmp);
         let (min, median, max) = if nums.is_empty() {
             (None, None, None)
         } else {
             let m = nums.len();
-            let med = if m % 2 == 1 { nums[m / 2] } else { (nums[m / 2 - 1] + nums[m / 2]) / 2.0 };
+            let med = if m % 2 == 1 {
+                nums[m / 2]
+            } else {
+                (nums[m / 2 - 1] + nums[m / 2]) / 2.0
+            };
             (Some(nums[0]), Some(med), Some(nums[m - 1]))
         };
         profiles.push(ColumnProfile {
@@ -136,14 +188,20 @@ pub fn table_concept_map(columns: &[String], rows: &[Vec<Value>]) -> ConceptMap 
             max,
         });
     }
-    ConceptMap { row_count: n, columns: profiles, sample_rows: rows.iter().take(3).cloned().collect() }
+    ConceptMap {
+        row_count: n,
+        columns: profiles,
+        sample_rows: rows.iter().take(3).cloned().collect(),
+    }
 }
 
 pub(crate) fn to_json(v: ValueRef<'_>) -> Value {
     match v {
         ValueRef::Null => Value::Null,
         ValueRef::Integer(i) => Value::from(i),
-        ValueRef::Real(f) => serde_json::Number::from_f64(f).map(Value::Number).unwrap_or(Value::Null),
+        ValueRef::Real(f) => serde_json::Number::from_f64(f)
+            .map(Value::Number)
+            .unwrap_or(Value::Null),
         ValueRef::Text(t) => Value::String(String::from_utf8_lossy(t).into_owned()),
         ValueRef::Blob(b) => Value::String(format!("<blob {} bytes>", b.len())),
     }
@@ -157,7 +215,11 @@ pub(crate) fn to_sql(v: &Value) -> Result<rusqlite::types::Value, StoreError> {
         Value::Number(n) if n.is_i64() => V::Integer(n.as_i64().unwrap_or(0)),
         Value::Number(n) => V::Real(n.as_f64().unwrap_or(0.0)),
         Value::String(s) if s.len() <= 4096 => V::Text(s.clone()),
-        _ => return Err(StoreError::Validation("params must be null/bool/number/string<=4096".into())),
+        _ => {
+            return Err(StoreError::Validation(
+                "params must be null/bool/number/string<=4096".into(),
+            ))
+        }
     })
 }
 
@@ -201,7 +263,9 @@ fn migration_decision(ctx: &AuthContext<'_>) -> Authorization {
         | AuthAction::CreateVtable { .. }
         | AuthAction::DropVtable { .. }
         | AuthAction::Unknown { .. } => Authorization::Deny,
-        AuthAction::Function { function_name } if function_name.eq_ignore_ascii_case("load_extension") => {
+        AuthAction::Function { function_name }
+            if function_name.eq_ignore_ascii_case("load_extension") =>
+        {
             Authorization::Deny
         }
         _ => Authorization::Allow,
@@ -211,7 +275,10 @@ fn migration_decision(ctx: &AuthContext<'_>) -> Authorization {
 /// Installs a step budget; returns nothing, clears with `clear_limits`.
 /// `deadline` is the caller's SLA deadline (if any): the composed handler honours both, so the
 /// sandbox budget never drops an SLA in force (qualities.rs, CAP-1277).
-fn set_step_budget(conn: &mut Connection, deadline: Option<std::time::Instant>) -> Result<(), StoreError> {
+fn set_step_budget(
+    conn: &mut Connection,
+    deadline: Option<std::time::Instant>,
+) -> Result<(), StoreError> {
     crate::conncell::install_progress(conn, deadline, Some(SANDBOX_STEP_BUDGET))?;
     Ok(())
 }
@@ -225,10 +292,15 @@ fn clear_limits(conn: &mut Connection, deadline: Option<std::time::Instant>) {
 /// Rejects SQL containing VACUUM (VACUUM INTO writes a new file) or NUL bytes.
 fn precheck_sql(sql: &str) -> Result<(), StoreError> {
     if sql.is_empty() || sql.len() > MAX_SQL_BYTES || sql.contains('\0') {
-        return Err(StoreError::Validation(format!("sql must be 1..={MAX_SQL_BYTES} bytes")));
+        return Err(StoreError::Validation(format!(
+            "sql must be 1..={MAX_SQL_BYTES} bytes"
+        )));
     }
     let lower = sql.to_ascii_lowercase();
-    if lower.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|t| t == "vacuum") {
+    if lower
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .any(|t| t == "vacuum")
+    {
         return Err(StoreError::Validation("VACUUM is not allowed".into()));
     }
     Ok(())
@@ -255,7 +327,10 @@ impl Drop for SavepointGuard<'_> {
             let _ = self
                 .conn
                 // SECURITY: savepoint name is built from a u32 counter only (CWE-89).
-                .execute_batch(&format!("ROLLBACK TO SAVEPOINT {0}; RELEASE SAVEPOINT {0};", self.name));
+                .execute_batch(&format!(
+                    "ROLLBACK TO SAVEPOINT {0}; RELEASE SAVEPOINT {0};",
+                    self.name
+                ));
         }
     }
 }
@@ -278,7 +353,11 @@ pub fn subgoal<S: Clone, T>(
     let snapshot = state.clone();
     // SECURITY: savepoint name is built from a u32 counter only (CWE-89).
     conn.execute_batch(&format!("SAVEPOINT {name};"))?;
-    let mut guard = SavepointGuard { conn, name: name.clone(), done: false };
+    let mut guard = SavepointGuard {
+        conn,
+        name: name.clone(),
+        done: false,
+    };
     let restore = |state: &mut S| *state = snapshot.clone();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| body(conn, state)));
     match result {
@@ -334,7 +413,10 @@ fn migration_token(image: &[u8; 32], sql: &str) -> String {
 }
 
 /// Runs the migration on `conn` under the migration authorizer + step budget, then checks.
-fn run_and_check(conn: &mut Connection, sql: &str) -> (Option<String>, Vec<(String, i64, String)>, String) {
+fn run_and_check(
+    conn: &mut Connection,
+    sql: &str,
+) -> (Option<String>, Vec<(String, i64, String)>, String) {
     let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
     let setup = conn
         .authorizer(Some(|c: AuthContext<'_>| migration_decision(&c)))
@@ -347,7 +429,13 @@ fn run_and_check(conn: &mut Connection, sql: &str) -> (Option<String>, Vec<(Stri
     clear_limits(conn, None);
     let mut fk = Vec::new();
     if let Ok(mut st) = conn.prepare("PRAGMA foreign_key_check") {
-        if let Ok(rows) = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(-1), r.get::<_, String>(2)?))) {
+        if let Ok(rows) = st.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, Option<i64>>(1)?.unwrap_or(-1),
+                r.get::<_, String>(2)?,
+            ))
+        }) {
             fk = rows.filter_map(Result::ok).collect();
         }
     }
@@ -391,7 +479,13 @@ pub struct ActrWeights {
 impl Default for ActrWeights {
     /// decay 0.5 is the ACT-R standard value (Anderson & Lebiere 1998).
     fn default() -> Self {
-        Self { bm25: 1.0, cosine: 1.0, activation: 0.25, confidence: 0.5, decay: 0.5 }
+        Self {
+            bm25: 1.0,
+            cosine: 1.0,
+            activation: 0.25,
+            confidence: 0.5,
+            decay: 0.5,
+        }
     }
 }
 
@@ -402,7 +496,13 @@ pub fn rank_actr(cands: &[ActrCandidate], now_ms: i64, w: ActrWeights) -> Vec<(S
         .iter()
         .map(|c| {
             let a = actr_activation(now_ms, &c.access_ms, w.decay).max(-10.0);
-            (c.id.clone(), w.bm25 * c.bm25_norm + w.cosine * c.cosine + w.activation * a + w.confidence * c.confidence)
+            (
+                c.id.clone(),
+                w.bm25 * c.bm25_norm
+                    + w.cosine * c.cosine
+                    + w.activation * a
+                    + w.confidence * c.confidence,
+            )
         })
         .collect();
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
@@ -418,20 +518,29 @@ impl SqliteNx {
     ///   the tenant views, allow-listed functions and recursive CTEs (CWE-89, NIST AC-6).
     /// - A progress-handler step budget interrupts runaway queries; rows capped (CWE-400).
     /// - Only one statement: rusqlite refuses trailing statements.
-    pub fn sandboxed_select(&self, tenant: &str, sql: &str, params: &[Value], max_rows: usize) -> Result<TableResult, StoreError> {
+    pub fn sandboxed_select(
+        &self,
+        tenant: &str,
+        sql: &str,
+        params: &[Value],
+        max_rows: usize,
+    ) -> Result<TableResult, StoreError> {
         validate_tenant(tenant)?;
         precheck_sql(sql)?;
         if params.len() > MAX_SANDBOX_PARAMS {
             return Err(StoreError::Validation("too many params".into()));
         }
         let max_rows = max_rows.clamp(1, MAX_SANDBOX_ROWS);
-        let bound: Vec<rusqlite::types::Value> = params.iter().map(to_sql).collect::<Result<_, _>>()?;
+        let bound: Vec<rusqlite::types::Value> =
+            params.iter().map(to_sql).collect::<Result<_, _>>()?;
         let mut conn = self.lock();
         // CAP-270: tables under a differential-privacy budget are never exposed as raw rows;
         // their sandbox view is simply not created, so a query naming it is refused.
         let restricted: BTreeSet<String> = {
             let mut st = conn.prepare("SELECT table_name FROM nx_dp_tables WHERE tenant = ?1")?;
-            let v = st.query_map([tenant], |r| r.get::<_, String>(0))?.collect::<Result<_, _>>()?;
+            let v = st
+                .query_map([tenant], |r| r.get::<_, String>(0))?
+                .collect::<Result<_, _>>()?;
             v
         };
         let mut ddl = String::new();
@@ -459,7 +568,9 @@ impl SqliteNx {
                 )
             })?;
             if !st.readonly() {
-                return Err(StoreError::Validation("only read-only statements are allowed".into()));
+                return Err(StoreError::Validation(
+                    "only read-only statements are allowed".into(),
+                ));
             }
             let columns: Vec<String> = st.column_names().map(String::from).collect();
             let ncol = columns.len();
@@ -467,7 +578,9 @@ impl SqliteNx {
             let mut truncated = false;
             let mut q = st
                 .query(rusqlite::params_from_iter(bound.iter()))
-                .map_err(|_| StoreError::Validation("query parameters do not match the statement".into()))?;
+                .map_err(|_| {
+                    StoreError::Validation("query parameters do not match the statement".into())
+                })?;
             let step_err = |e: rusqlite::Error| match e.sqlite_error_code() {
                 Some(rusqlite::ErrorCode::OperationInterrupted) => {
                     StoreError::Validation("query stopped: sandbox step budget exceeded".into())
@@ -479,12 +592,28 @@ impl SqliteNx {
                     truncated = true;
                     break;
                 }
-                rows.push((0..ncol).map(|i| r.get_ref(i).map(to_json)).collect::<Result<Vec<_>, _>>()?);
+                rows.push(
+                    (0..ncol)
+                        .map(|i| r.get_ref(i).map(to_json))
+                        .collect::<Result<Vec<_>, _>>()?,
+                );
             }
             let concept_map = table_concept_map(&columns, &rows);
             // Telemetry (off unless enabled): rows returned; never the SQL or the values (CWE-200).
-            crate::telemetry::publish("db.sandbox", "select", crate::telemetry::TelemetryKind::Progress, rows.len() as f64, Some(max_rows as f64), true);
-            Ok(TableResult { columns, rows, truncated, concept_map })
+            crate::telemetry::publish(
+                "db.sandbox",
+                "select",
+                crate::telemetry::TelemetryKind::Progress,
+                rows.len() as f64,
+                Some(max_rows as f64),
+                true,
+            );
+            Ok(TableResult {
+                columns,
+                rows,
+                truncated,
+                concept_map,
+            })
         })();
         clear_limits(&mut conn, deadline);
         let mut drop_ddl = String::new();
@@ -509,7 +638,14 @@ impl SqliteNx {
         let out = subgoal(&conn, k, state, body, verify);
         // Telemetry (off unless enabled): 1 = committed, 0 = rolled back or failed.
         let committed = matches!(out, Ok(SubgoalOutcome::Committed(_)));
-        crate::telemetry::publish("db.subgoal", &format!("subgoal-{k}"), crate::telemetry::TelemetryKind::Progress, committed as u8 as f64, Some(1.0), true);
+        crate::telemetry::publish(
+            "db.subgoal",
+            &format!("subgoal-{k}"),
+            crate::telemetry::TelemetryKind::Progress,
+            committed as u8 as f64,
+            Some(1.0),
+            true,
+        );
         out
     }
 
@@ -548,12 +684,18 @@ impl SqliteNx {
     /// # Preconditions
     /// The caller is an authenticated human operator (the HTTP layer requires the management
     /// token); a model must not call this.
-    pub fn approve_migration(&self, token: &str, approver: &str, now: i64) -> Result<(), StoreError> {
+    pub fn approve_migration(
+        &self,
+        token: &str,
+        approver: &str,
+        now: i64,
+    ) -> Result<(), StoreError> {
         if token.len() != 64 || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(StoreError::Validation("token must be 64 hex chars".into()));
         }
         super::validate_text("approver", approver, 128)?;
-        self.signoffs().insert(token.to_ascii_lowercase(), (approver.to_string(), now));
+        self.signoffs()
+            .insert(token.to_ascii_lowercase(), (approver.to_string(), now));
         Ok(())
     }
 
@@ -566,7 +708,8 @@ impl SqliteNx {
         let token = migration_token(&image_hash(&mut conn)?, sql);
         if !self.signoffs().contains_key(&token) {
             return Err(StoreError::Validation(
-                "no sign-off for this migration on this database state; simulate and approve first".into(),
+                "no sign-off for this migration on this database state; simulate and approve first"
+                    .into(),
             ));
         }
         conn.execute_batch("SAVEPOINT nexus_migration;")?;
@@ -576,8 +719,17 @@ impl SqliteNx {
             conn.execute_batch("RELEASE SAVEPOINT nexus_migration;")?;
             self.signoffs().remove(&token);
         } else {
-            conn.execute_batch("ROLLBACK TO SAVEPOINT nexus_migration; RELEASE SAVEPOINT nexus_migration;")?;
+            conn.execute_batch(
+                "ROLLBACK TO SAVEPOINT nexus_migration; RELEASE SAVEPOINT nexus_migration;",
+            )?;
         }
-        Ok(MigrationReport { token, executed: error.is_none(), error, fk_violations, integrity, ok })
+        Ok(MigrationReport {
+            token,
+            executed: error.is_none(),
+            error,
+            fk_violations,
+            integrity,
+            ok,
+        })
     }
 }

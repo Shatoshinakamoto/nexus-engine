@@ -18,13 +18,16 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use nexus_ollama::{build_synthetic_moe_safetensors, compile_safetensors, CompileOptions, QuantPolicy};
+use nexus_ollama::{
+    build_synthetic_moe_safetensors, compile_safetensors, CompileOptions, QuantPolicy,
+};
 use nexus_runtime::{build_router, RuntimeAppState};
 use serde_json::Value;
 
 /// Per-test folder under Cargo's target temp dir (never a shared system temp path).
 fn tmp(label: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nns_server_{label}_{}", std::process::id()));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("nns_server_{label}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -37,14 +40,21 @@ fn models_dir(label: &str) -> PathBuf {
     std::fs::create_dir_all(&src).unwrap();
     std::fs::create_dir_all(&models).unwrap();
     build_synthetic_moe_safetensors(&src).unwrap();
-    let opts = CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false };
+    let opts = CompileOptions {
+        policy: QuantPolicy::Q8_0,
+        group_size: 32,
+        verify_digest: false,
+    };
     compile_safetensors(&src, &models.join("moe.nexus"), &opts).unwrap();
     models
 }
 
 /// Starts the router on an ephemeral loopback port with `moe` already loaded; returns the base URL and task.
 async fn serve(state: RuntimeAppState) -> (String, tokio::task::JoinHandle<()>) {
-    state.get_or_load_engine("moe").await.expect("synthetic model loads");
+    state
+        .get_or_load_engine("moe")
+        .await
+        .expect("synthetic model loads");
     let app = build_router(Arc::new(state));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -68,7 +78,11 @@ async fn post(c: &reqwest::Client, base: &str, body: &str, token: Option<&str>) 
 }
 
 async fn get(c: &reqwest::Client, base: &str) -> Value {
-    let r = c.get(format!("{base}/v1/nexus/neuro")).send().await.unwrap();
+    let r = c
+        .get(format!("{base}/v1/nexus/neuro"))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status(), 200);
     r.json().await.unwrap()
 }
@@ -89,7 +103,13 @@ async fn neuro_settings_read_change_and_refuse_bad_values() {
     assert!(m["profile"].is_null());
 
     // Change both.
-    let (s, b) = post(&c, &base, r#"{"model":"moe","gate":"sffn=0.5","expert_mass":0.8}"#, None).await;
+    let (s, b) = post(
+        &c,
+        &base,
+        r#"{"model":"moe","gate":"sffn=0.5","expert_mass":0.8}"#,
+        None,
+    )
+    .await;
     assert_eq!(s, 200, "{b}");
     assert_eq!(b["gate"], "sffn=0.5");
     assert!((b["expert_mass"].as_f64().unwrap() - 0.8).abs() < 1e-6);
@@ -109,7 +129,10 @@ async fn neuro_settings_read_change_and_refuse_bad_values() {
         assert!((400..500).contains(&s), "{bad} gave {s}");
         let m = &get(&c, &base).await["models"][0];
         assert_eq!(m["gate"], "sffn=0.5", "{bad} changed the gate");
-        assert!((m["expert_mass"].as_f64().unwrap() - 0.8).abs() < 1e-6, "{bad} changed the mass");
+        assert!(
+            (m["expert_mass"].as_f64().unwrap() - 0.8).abs() < 1e-6,
+            "{bad} changed the mass"
+        );
     }
 
     // A field left out keeps its value; `null` turns the expert mass off.
@@ -135,7 +158,11 @@ async fn neuro_set_needs_the_management_token() {
     let body = r#"{"model":"moe","gate":"sffn=0.5"}"#;
     assert_eq!(post(&c, &base, body, None).await.0, 401);
     assert_eq!(post(&c, &base, body, Some("wrong")).await.0, 401);
-    assert_eq!(get(&c, &base).await["models"][0]["gate"], "off", "refused calls changed nothing");
+    assert_eq!(
+        get(&c, &base).await["models"][0]["gate"],
+        "off",
+        "refused calls changed nothing"
+    );
 
     let (s, b) = post(&c, &base, body, Some("test-token")).await;
     assert_eq!(s, 200, "{b}");

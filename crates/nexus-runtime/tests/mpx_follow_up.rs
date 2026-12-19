@@ -506,7 +506,10 @@ fn boundary_detector_recognizes_sentence_line_and_cap() {
     assert!(is_boundary_ready("really?", 1));
     assert!(is_boundary_ready("done. Next", 2));
     assert!(is_boundary_ready("line one\nline two", 2));
-    assert!(is_boundary_ready("no punctuation at all", MAX_BOUNDARY_WAIT_TOKENS));
+    assert!(is_boundary_ready(
+        "no punctuation at all",
+        MAX_BOUNDARY_WAIT_TOKENS
+    ));
 }
 
 /// MPX-6: `InjectWhen::Boundary` waits up to `MAX_BOUNDARY_WAIT_TOKENS` (32) tokens (or until a sentence/line end)
@@ -542,21 +545,21 @@ fn boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt() {
     let mut serial_ids = Vec::new();
     let mut serial_pieces = Vec::new();
     let r_serial = serial_engine
-        .generate_injectable(
-            &prompt_text,
-            &params(budget),
-            &inj,
-            |t, p| {
-                seen_serial += 1;
-                serial_ids.push(t);
-                serial_pieces.push(p.to_string());
-                if seen_serial == 2 {
-                    inj.inject_with(&delta, Vec::new(), InjectWhen::Boundary, InjectBudget::default())
-                        .unwrap();
-                }
-                true
-            },
-        )
+        .generate_injectable(&prompt_text, &params(budget), &inj, |t, p| {
+            seen_serial += 1;
+            serial_ids.push(t);
+            serial_pieces.push(p.to_string());
+            if seen_serial == 2 {
+                inj.inject_with(
+                    &delta,
+                    Vec::new(),
+                    InjectWhen::Boundary,
+                    InjectBudget::default(),
+                )
+                .unwrap();
+            }
+            true
+        })
         .unwrap();
     let at_serial = inj.applied_at();
     assert_eq!(at_serial.len(), 1, "boundary injection must apply once");
@@ -595,8 +598,13 @@ fn boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt() {
         .submit_batched(prompt_encoded.clone(), &params(budget))
         .unwrap();
     let binj = req.injector();
-    binj.inject_with(&delta, Vec::new(), InjectWhen::Boundary, InjectBudget::default())
-        .unwrap();
+    binj.inject_with(
+        &delta,
+        Vec::new(),
+        InjectWhen::Boundary,
+        InjectBudget::default(),
+    )
+    .unwrap();
     let mut batch_ids = Vec::new();
     let r_batch = req
         .wait(|t, _| {
@@ -605,7 +613,11 @@ fn boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt() {
         })
         .unwrap();
     let at_batch = binj.applied_at();
-    assert_eq!(at_batch.len(), 1, "batched boundary injection must apply once");
+    assert_eq!(
+        at_batch.len(),
+        1,
+        "batched boundary injection must apply once"
+    );
     let b_n = at_batch[0];
     assert!(
         b_n >= 1 && b_n < batch_ids.len(),
@@ -627,8 +639,13 @@ fn boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt() {
 
     // Waiting boundary injection can be dequeued by undo before it fires.
     let uinj = serial_engine.new_injector();
-    uinj.inject_with(&delta, Vec::new(), InjectWhen::Boundary, InjectBudget::default())
-        .unwrap();
+    uinj.inject_with(
+        &delta,
+        Vec::new(),
+        InjectWhen::Boundary,
+        InjectBudget::default(),
+    )
+    .unwrap();
     assert_eq!(uinj.pending(), 1);
     assert_eq!(uinj.request_undo().unwrap(), UndoRequest::Dequeued);
     assert_eq!(uinj.pending(), 0);

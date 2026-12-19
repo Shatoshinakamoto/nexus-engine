@@ -30,9 +30,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::placement::{
-    PlacementKind, PlacementPlan, PlacementRoutingReport, PlacementStrategy,
-};
+use crate::placement::{PlacementKind, PlacementPlan, PlacementRoutingReport, PlacementStrategy};
 
 /// Safety/consent gates that must all be satisfied before a plan may be
 /// executed on GPU devices. All default to false (deny by default).
@@ -74,7 +72,10 @@ impl ExecutionGate {
             r.push("parity probe not proven for target device/kernels (MDC-SR-5)".to_string());
         }
         if !self.per_device_safety_approved {
-            r.push("per-device GPU safety not approved/active (MDC-D5 pending owner approval)".to_string());
+            r.push(
+                "per-device GPU safety not approved/active (MDC-D5 pending owner approval)"
+                    .to_string(),
+            );
         }
         r
     }
@@ -159,7 +160,8 @@ impl ExecutionRoutingPlan {
                 device_groups: Vec::new(),
                 gpu_candidate_layers: 0,
                 legacy_layers: 0,
-                note: "no placement plan available; legacy execution path authoritative".to_string(),
+                note: "no placement plan available; legacy execution path authoritative"
+                    .to_string(),
             };
         };
 
@@ -182,7 +184,10 @@ impl ExecutionRoutingPlan {
                     } else {
                         gate_blocking_reasons.join("; ")
                     };
-                    LayerRouteDecision::BlockedByGate { device_id: a.device_id.clone(), reason }
+                    LayerRouteDecision::BlockedByGate {
+                        device_id: a.device_id.clone(),
+                        reason,
+                    }
                 }
                 PlacementKind::CpuPinned | PlacementKind::CpuStreamed => {
                     legacy_layers += 1;
@@ -243,8 +248,12 @@ impl ExecutionRoutingPlan {
     /// CWE-693). No device is created and no tensor is uploaded.
     pub fn from_report(report: &PlacementRoutingReport, gate: ExecutionGate) -> Self {
         let gate_blocking_reasons = gate.blocking_reasons();
-        let plan_available = report.planned_gpu_device_ids.len() + report.planned_cpu_device_ids.len() > 0
-            || report.planned_gpu_layers + report.planned_cpu_pinned_layers + report.planned_cpu_streamed_layers > 0;
+        let plan_available =
+            report.planned_gpu_device_ids.len() + report.planned_cpu_device_ids.len() > 0
+                || report.planned_gpu_layers
+                    + report.planned_cpu_pinned_layers
+                    + report.planned_cpu_streamed_layers
+                    > 0;
         if !plan_available {
             return Self {
                 execution_consumed: false,
@@ -255,7 +264,8 @@ impl ExecutionRoutingPlan {
                 device_groups: Vec::new(),
                 gpu_candidate_layers: 0,
                 legacy_layers: 0,
-                note: "no placement plan available; legacy execution path authoritative".to_string(),
+                note: "no placement plan available; legacy execution path authoritative"
+                    .to_string(),
             };
         }
 
@@ -284,7 +294,8 @@ impl ExecutionRoutingPlan {
         for _ in 0..gpu_layers {
             gpu_candidate_layers += 1;
             let reason = if gate.allows_gpu_execution() {
-                "multi-device executor not implemented; legacy path authoritative (scaffolding)".to_string()
+                "multi-device executor not implemented; legacy path authoritative (scaffolding)"
+                    .to_string()
             } else if gate_blocking_reasons.is_empty() {
                 "gate closed".to_string()
             } else {
@@ -294,7 +305,10 @@ impl ExecutionRoutingPlan {
                 layer_index,
                 planned_placement: PlacementKind::GpuResident,
                 planned_device_id: gpu_device.clone(),
-                decision: LayerRouteDecision::BlockedByGate { device_id: gpu_device.clone(), reason },
+                decision: LayerRouteDecision::BlockedByGate {
+                    device_id: gpu_device.clone(),
+                    reason,
+                },
             });
             layer_index += 1;
         }
@@ -331,7 +345,8 @@ impl ExecutionRoutingPlan {
                 total_bytes: 0,
             });
         }
-        let cpu_span = (gpu_layers..gpu_layers + cpu_pinned_layers + cpu_streamed_layers).collect::<Vec<usize>>();
+        let cpu_span = (gpu_layers..gpu_layers + cpu_pinned_layers + cpu_streamed_layers)
+            .collect::<Vec<usize>>();
         for device in &cpu_devices {
             device_groups.push(DeviceExecutionGroup {
                 device_id: device.clone(),
@@ -448,12 +463,18 @@ mod tests {
     #[test]
     fn routing_plan_blocks_gpu_layers_when_gate_closed() {
         let m = model(4, 1024 * 1024 * 1024);
-        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let devs = vec![
+            gpu("wgpu:0", "7900 XT", 24, 100.0),
+            DeviceBudget::cpu(32 * 1024 * 1024 * 1024),
+        ];
         let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
         let routing = ExecutionRoutingPlan::from_plan(Some(&plan), ExecutionGate::default());
         assert!(!routing.execution_consumed);
         assert_eq!(routing.gpu_candidate_layers, 4);
-        assert!(routing.routes.iter().all(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. })));
+        assert!(routing
+            .routes
+            .iter()
+            .all(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. })));
         assert!(routing.note.contains("blocked by safety gates"));
     }
 
@@ -464,7 +485,10 @@ mod tests {
         let routing = ExecutionRoutingPlan::from_plan(Some(&plan), ExecutionGate::default());
         assert!(!routing.execution_consumed);
         assert_eq!(routing.gpu_candidate_layers, 0);
-        assert!(routing.routes.iter().all(|r| matches!(r.decision, LayerRouteDecision::UseLegacy)));
+        assert!(routing
+            .routes
+            .iter()
+            .all(|r| matches!(r.decision, LayerRouteDecision::UseLegacy)));
     }
 
     #[test]
@@ -477,26 +501,39 @@ mod tests {
     #[test]
     fn from_report_never_consumes_and_keeps_routes_blocked() {
         let m = model(4, 1024 * 1024 * 1024);
-        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let devs = vec![
+            gpu("wgpu:0", "7900 XT", 24, 100.0),
+            DeviceBudget::cpu(32 * 1024 * 1024 * 1024),
+        ];
         let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
         let report = PlacementRoutingReport::from_plan(Some(&plan));
         assert!(!report.execution_consumed);
         let routing = ExecutionRoutingPlan::from_report(&report, ExecutionGate::default());
         assert!(!routing.execution_consumed);
         assert_eq!(routing.gpu_candidate_layers, report.planned_gpu_layers);
-        assert_eq!(routing.legacy_layers, report.planned_cpu_pinned_layers + report.planned_cpu_streamed_layers);
-        assert_eq!(routing.routes.len(), report.planned_gpu_layers + report.planned_cpu_pinned_layers + report.planned_cpu_streamed_layers);
-        assert!(routing
-            .routes
-            .iter()
-            .all(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. } | LayerRouteDecision::UseLegacy)));
+        assert_eq!(
+            routing.legacy_layers,
+            report.planned_cpu_pinned_layers + report.planned_cpu_streamed_layers
+        );
+        assert_eq!(
+            routing.routes.len(),
+            report.planned_gpu_layers
+                + report.planned_cpu_pinned_layers
+                + report.planned_cpu_streamed_layers
+        );
+        assert!(routing.routes.iter().all(|r| matches!(
+            r.decision,
+            LayerRouteDecision::BlockedByGate { .. } | LayerRouteDecision::UseLegacy
+        )));
         // GPU candidates are still blocked (no execution), not consumed.
-        assert!(routing
-            .routes
-            .iter()
-            .filter(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. }))
-            .count()
-            == report.planned_gpu_layers);
+        assert!(
+            routing
+                .routes
+                .iter()
+                .filter(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. }))
+                .count()
+                == report.planned_gpu_layers
+        );
         // The report-derived plan has no execution-consumed or device creation.
         assert!(!routing.note.is_empty());
     }
@@ -521,18 +558,17 @@ mod tests {
     #[test]
     fn device_groups_are_contiguous_per_device() {
         let m = model(6, 1024 * 1024 * 1024);
-        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let devs = vec![
+            gpu("wgpu:0", "7900 XT", 24, 100.0),
+            DeviceBudget::cpu(32 * 1024 * 1024 * 1024),
+        ];
         let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
         let routing = ExecutionRoutingPlan::from_plan(Some(&plan), ExecutionGate::default());
         assert!(!routing.device_groups.is_empty());
         // Each group is contiguous in the plan and sums to its layer bytes.
         for g in &routing.device_groups {
             assert!(!g.layer_indices.is_empty());
-            let expect: u64 = g
-                .layer_indices
-                .iter()
-                .map(|&i| m.layers[i].bytes)
-                .sum();
+            let expect: u64 = g.layer_indices.iter().map(|&i| m.layers[i].bytes).sum();
             assert_eq!(g.total_bytes, expect, "group byte sum mismatch");
             // No other group may interleave the same device + placement.
             let same_device: Vec<usize> = plan
@@ -559,14 +595,21 @@ mod tests {
             .iter()
             .filter(|g| matches!(g.placement, PlacementKind::GpuResident))
             .count();
-        let expect_gpu_groups = if routing.gpu_candidate_layers > 0 { 1usize } else { 0usize };
+        let expect_gpu_groups = if routing.gpu_candidate_layers > 0 {
+            1usize
+        } else {
+            0usize
+        };
         assert_eq!(gpu_groups, expect_gpu_groups);
     }
 
     #[test]
     fn even_open_gate_does_not_consume_in_scaffolding() {
         let m = model(2, 1024 * 1024 * 1024);
-        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let devs = vec![
+            gpu("wgpu:0", "7900 XT", 24, 100.0),
+            DeviceBudget::cpu(32 * 1024 * 1024 * 1024),
+        ];
         let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
         let gate = ExecutionGate {
             owner_gpu_consent: true,
@@ -576,7 +619,10 @@ mod tests {
         let routing = ExecutionRoutingPlan::from_plan(Some(&plan), gate);
         // Scaffolding: still not consumed/executed.
         assert!(!routing.execution_consumed);
-        assert!(routing.routes.iter().all(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. })));
+        assert!(routing
+            .routes
+            .iter()
+            .all(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. })));
         assert!(routing.note.contains("scaffolding-only"));
     }
 }

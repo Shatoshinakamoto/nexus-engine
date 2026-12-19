@@ -26,31 +26,96 @@ fn cap280_tpm_keyed_page_encrypted_state_db() {
     let a = open_tpm("fmpcvii3-a").expect("TPM ECDH key (P-384 or P-256)");
     let db = SqliteNx::open_in_memory(b"fmpc-vii3-ledger-chain-key-32-bytes!").unwrap();
     for i in 0..200 {
-        let c = ClaimInput { subject: format!("s{i}"), predicate: "p".into(), object: "plaintext-row-marker".into(), valid_from: 0, valid_until: None, span: None };
+        let c = ClaimInput {
+            subject: format!("s{i}"),
+            predicate: "p".into(),
+            object: "plaintext-row-marker".into(),
+            valid_from: 0,
+            valid_until: None,
+            span: None,
+        };
         db.record_claim("t", &c, 10 + i).unwrap();
     }
     save_state_db(&db, &img, &kb, a.as_ref(), &[0x42; 16]).unwrap();
     let disk = std::fs::read(&img).unwrap();
     let key_blob = std::fs::read(&kb).unwrap();
-    eprintln!("CAP-280: image {} B, sealed key {} B", disk.len(), key_blob.len());
-    assert!(!disk.windows(20).any(|w| w == b"plaintext-row-marker"), "no plaintext row on disk");
-    assert!(!disk.windows(16).any(|w| w == b"SQLite format 3\0"), "no plaintext SQLite header on disk");
-    let re = open_state_db(&img, &kb, a.as_ref(), b"fmpc-vii3-ledger-chain-key-32-bytes!").unwrap();
-    assert_eq!(re.claims_as_of("t", "s123", None, 1, 1000).unwrap(), db.claims_as_of("t", "s123", None, 1, 1000).unwrap());
+    eprintln!(
+        "CAP-280: image {} B, sealed key {} B",
+        disk.len(),
+        key_blob.len()
+    );
+    assert!(
+        !disk.windows(20).any(|w| w == b"plaintext-row-marker"),
+        "no plaintext row on disk"
+    );
+    assert!(
+        !disk.windows(16).any(|w| w == b"SQLite format 3\0"),
+        "no plaintext SQLite header on disk"
+    );
+    let re = open_state_db(
+        &img,
+        &kb,
+        a.as_ref(),
+        b"fmpc-vii3-ledger-chain-key-32-bytes!",
+    )
+    .unwrap();
+    assert_eq!(
+        re.claims_as_of("t", "s123", None, 1, 1000).unwrap(),
+        db.claims_as_of("t", "s123", None, 1, 1000).unwrap()
+    );
     assert!(re.verify_chain("t").unwrap().broken.is_empty());
     // Same files, another TPM key: stands in for the folder copied to another machine.
     let b = open_tpm("fmpcvii3-b").unwrap();
-    assert_eq!(open_state_db(&img, &kb, b.as_ref(), b"fmpc-vii3-ledger-chain-key-32-bytes!").err().unwrap().0, "tpm_unseal");
+    assert_eq!(
+        open_state_db(
+            &img,
+            &kb,
+            b.as_ref(),
+            b"fmpc-vii3-ledger-chain-key-32-bytes!"
+        )
+        .err()
+        .unwrap()
+        .0,
+        "tpm_unseal"
+    );
     // A changed page byte is refused (authenticated pages).
     let mut bad = disk.clone();
     let n = bad.len();
     bad[n / 2] ^= 1;
     std::fs::write(&img, &bad).unwrap();
-    assert_eq!(open_state_db(&img, &kb, a.as_ref(), b"fmpc-vii3-ledger-chain-key-32-bytes!").err().unwrap().0, "db_codec");
+    assert_eq!(
+        open_state_db(
+            &img,
+            &kb,
+            a.as_ref(),
+            b"fmpc-vii3-ledger-chain-key-32-bytes!"
+        )
+        .err()
+        .unwrap()
+        .0,
+        "db_codec"
+    );
     std::fs::write(&img, &disk).unwrap();
-    assert!(open_state_db(&img, &kb, a.as_ref(), b"fmpc-vii3-ledger-chain-key-32-bytes!").is_ok());
+    assert!(open_state_db(
+        &img,
+        &kb,
+        a.as_ref(),
+        b"fmpc-vii3-ledger-chain-key-32-bytes!"
+    )
+    .is_ok());
     // A missing key blob is refused, never replaced by a fresh key.
     std::fs::remove_file(&kb).unwrap();
-    assert_eq!(open_state_db(&img, &kb, a.as_ref(), b"fmpc-vii3-ledger-chain-key-32-bytes!").err().unwrap().0, "db_key_missing");
+    assert_eq!(
+        open_state_db(
+            &img,
+            &kb,
+            a.as_ref(),
+            b"fmpc-vii3-ledger-chain-key-32-bytes!"
+        )
+        .err()
+        .unwrap()
+        .0,
+        "db_key_missing"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

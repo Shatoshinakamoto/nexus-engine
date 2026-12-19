@@ -67,7 +67,11 @@ pub struct LatencyConfig {
 
 impl Default for LatencyConfig {
     fn default() -> Self {
-        Self { block_mib: 8, stall_ms: 1000, max_gib: 0 }
+        Self {
+            block_mib: 8,
+            stall_ms: 1000,
+            max_gib: 0,
+        }
     }
 }
 
@@ -138,7 +142,9 @@ pub struct LatencyReport {
 
 fn file_label(p: &Path) -> String {
     // SECURITY: file name only (CWE-200); a path can carry the person's user name.
-    p.file_name().map(|n| n.to_string_lossy().chars().take(200).collect()).unwrap_or_default()
+    p.file_name()
+        .map(|n| n.to_string_lossy().chars().take(200).collect())
+        .unwrap_or_default()
 }
 
 fn read_exact_at(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<()> {
@@ -149,7 +155,10 @@ fn read_exact_at(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<()> {
         #[cfg(unix)]
         let n = std::os::unix::fs::FileExt::read_at(f, &mut buf[done..], off + done as u64)?;
         if n == 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "file ended"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "file ended",
+            ));
         }
         done += n;
     }
@@ -157,7 +166,10 @@ fn read_exact_at(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<()> {
 }
 
 fn bucket(ms: f64) -> usize {
-    BUCKETS_MS.iter().position(|b| ms < *b).unwrap_or(BUCKETS_MS.len() - 1)
+    BUCKETS_MS
+        .iter()
+        .position(|b| ms < *b)
+        .unwrap_or(BUCKETS_MS.len() - 1)
 }
 
 fn percentile(sorted: &[f64], p: f64) -> f64 {
@@ -182,27 +194,36 @@ pub fn drive_latency(
         return fmt_err("give 1 to 4096 files");
     }
     let block = u64::from(cfg.block_mib) << 20;
-    let cap = if cfg.max_gib == 0 { u64::MAX } else { cfg.max_gib << 30 };
+    let cap = if cfg.max_gib == 0 {
+        u64::MAX
+    } else {
+        cfg.max_gib << 30
+    };
     let mut buf: Vec<u8> = Vec::new();
     // SECURITY: fallible reservation (CWE-770).
     buf.try_reserve_exact(block as usize)
         .map_err(|_| crate::error::Error::Format("cannot reserve the read buffer".into()))?;
     buf.resize(block as usize, 0);
     let mut again: Vec<u8> = Vec::new();
-    let mut rep =
-        LatencyReport { schema: "nexus-drive-latency/1".into(), config: Some(cfg.clone()), ..Default::default() };
+    let mut rep = LatencyReport {
+        schema: "nexus-drive-latency/1".into(),
+        config: Some(cfg.clone()),
+        ..Default::default()
+    };
     let mut times: Vec<f64> = Vec::new();
     let started = Instant::now();
     'files: for path in files {
         // SECURITY: links resolve to their target; only regular files are read (CWE-59).
-        let meta = std::fs::metadata(path)
-            .map_err(|_| crate::error::Error::Format(format!("cannot read '{}'", file_label(path))))?;
+        let meta = std::fs::metadata(path).map_err(|_| {
+            crate::error::Error::Format(format!("cannot read '{}'", file_label(path)))
+        })?;
         if !meta.is_file() {
             return fmt_err(format!("'{}' is not a regular file", file_label(path)));
         }
         let label = file_label(path);
         rep.files.push(label.clone());
-        let f = File::open(path).map_err(|_| crate::error::Error::Format(format!("cannot open '{label}'")))?;
+        let f = File::open(path)
+            .map_err(|_| crate::error::Error::Format(format!("cannot open '{label}'")))?;
         let size = meta.len();
         let mut off = 0u64;
         while off < size {
@@ -219,7 +240,10 @@ pub fn drive_latency(
             let at = started.elapsed().as_secs_f64();
             let t0 = Instant::now();
             if let Err(e) = read_exact_at(&f, dst, off) {
-                rep.error = Some(format!("read failed in '{label}' at offset {off}: {}", e.kind()));
+                rep.error = Some(format!(
+                    "read failed in '{label}' at offset {off}: {}",
+                    e.kind()
+                ));
                 break 'files;
             }
             let ms = t0.elapsed().as_secs_f64() * 1e3;
@@ -234,7 +258,9 @@ pub fn drive_latency(
                 again.clear();
                 let reread = if again.try_reserve_exact(len as usize).is_ok() {
                     again.resize(len as usize, 0);
-                    read_exact_at(&f, &mut again, off).ok().map(|_| hex::encode(Sha256::digest(&again)) == sha)
+                    read_exact_at(&f, &mut again, off)
+                        .ok()
+                        .map(|_| hex::encode(Sha256::digest(&again)) == sha)
                 } else {
                     None
                 };
@@ -242,10 +268,23 @@ pub fn drive_latency(
                     rep.stall_reread_mismatches += 1;
                 }
                 if rep.stalls.len() < MAX_STALLS {
-                    rep.stalls.push(Stall { file: label.clone(), offset: off, at_s: at, ms, reread_matches: reread });
+                    rep.stalls.push(Stall {
+                        file: label.clone(),
+                        offset: off,
+                        at_s: at,
+                        ms,
+                        reread_matches: reread,
+                    });
                 }
             }
-            rep.blocks.push(BlockRead { file: label.clone(), offset: off, len, at_s: at, ms, sha256: sha });
+            rep.blocks.push(BlockRead {
+                file: label.clone(),
+                offset: off,
+                len,
+                at_s: at,
+                ms,
+                sha256: sha,
+            });
             off += len;
         }
     }
@@ -285,14 +324,16 @@ pub struct Comparison {
 /// Loads a previous report (size-capped, CWE-400).
 pub fn load_report(path: &Path) -> Result<LatencyReport> {
     use std::io::Read;
-    let f = File::open(path).map_err(|_| crate::error::Error::Format("cannot open the previous report".into()))?;
+    let f = File::open(path)
+        .map_err(|_| crate::error::Error::Format("cannot open the previous report".into()))?;
     let mut s = String::new();
     f.take(MAX_PREV_REPORT + 1).read_to_string(&mut s)?;
     if s.len() as u64 > MAX_PREV_REPORT {
         return fmt_err("the previous report is over 256 MiB");
     }
-    let r: LatencyReport = serde_json::from_str(&s)
-        .map_err(|_| crate::error::Error::Format("the previous report is not a drive-latency report".into()))?;
+    let r: LatencyReport = serde_json::from_str(&s).map_err(|_| {
+        crate::error::Error::Format("the previous report is not a drive-latency report".into())
+    })?;
     if r.schema != "nexus-drive-latency/1" || r.blocks.len() > MAX_BLOCKS {
         return fmt_err("the previous report is not a drive-latency report");
     }
@@ -301,10 +342,18 @@ pub fn load_report(path: &Path) -> Result<LatencyReport> {
 
 /// Compares two passes by (file name, offset, length).
 pub fn compare(before: &LatencyReport, now: &LatencyReport) -> Comparison {
-    let lim = |r: &LatencyReport| r.config.as_ref().map(|c| c.stall_ms as f64).unwrap_or(1000.0);
+    let lim = |r: &LatencyReport| {
+        r.config
+            .as_ref()
+            .map(|c| c.stall_ms as f64)
+            .unwrap_or(1000.0)
+    };
     let (lb, ln) = (lim(before), lim(now));
-    let index: std::collections::HashMap<(&str, u64, u64), &BlockRead> =
-        before.blocks.iter().map(|b| ((b.file.as_str(), b.offset, b.len), b)).collect();
+    let index: std::collections::HashMap<(&str, u64, u64), &BlockRead> = before
+        .blocks
+        .iter()
+        .map(|b| ((b.file.as_str(), b.offset, b.len), b))
+        .collect();
     let mut c = Comparison::default();
     for b in &now.blocks {
         let Some(p) = index.get(&(b.file.as_str(), b.offset, b.len)) else {
@@ -417,7 +466,9 @@ pub fn mem_soak(cfg: &SoakConfig, stop: &(dyn Fn() -> bool + Sync)) -> Result<So
     cfg.validate()?;
     let total = cfg.gib << 30;
     if !crate::paging_guard::decide_now(total) {
-        return fmt_err("not enough free RAM for this soak size without paging; choose a smaller --gib");
+        return fmt_err(
+            "not enough free RAM for this soak size without paging; choose a smaller --gib",
+        );
     }
     let per = (total / u64::from(cfg.workers)) / 8;
     let deadline = Instant::now() + Duration::from_secs(cfg.minutes * 60);
@@ -430,15 +481,17 @@ pub fn mem_soak(cfg: &SoakConfig, stop: &(dyn Fn() -> bool + Sync)) -> Result<So
                         .map_err(|_| crate::error::Error::Format("soak buffer too large".into()))?;
                     let mut buf: Vec<u64> = Vec::new();
                     // SECURITY: fallible reservation (CWE-770).
-                    buf.try_reserve_exact(n)
-                        .map_err(|_| crate::error::Error::Format("cannot reserve the soak buffer".into()))?;
+                    buf.try_reserve_exact(n).map_err(|_| {
+                        crate::error::Error::Format("cannot reserve the soak buffer".into())
+                    })?;
                     buf.resize(n, 0);
                     let (mut checked, mut passes, mut total_err) = (0u64, 0u64, 0u64);
                     let mut errs = Vec::new();
                     let stopped;
                     let chunk = 1 << 20;
                     'run: loop {
-                        let seed = (u64::from(w) << 40) ^ passes.wrapping_mul(0x2545_F491_4F6C_DD1D);
+                        let seed =
+                            (u64::from(w) << 40) ^ passes.wrapping_mul(0x2545_F491_4F6C_DD1D);
                         for (ci, part) in buf.chunks_mut(chunk).enumerate() {
                             let base = (ci * chunk) as u64;
                             for (j, v) in part.iter_mut().enumerate() {
@@ -479,9 +532,15 @@ pub fn mem_soak(cfg: &SoakConfig, stop: &(dyn Fn() -> bool + Sync)) -> Result<So
                 })
             })
             .collect();
-        hs.into_iter().map(|h| h.join().unwrap_or_else(|_| fmt_err("a soak worker failed"))).collect()
+        hs.into_iter()
+            .map(|h| h.join().unwrap_or_else(|_| fmt_err("a soak worker failed")))
+            .collect()
     });
-    let mut rep = SoakReport { schema: "nexus-mem-soak/1".into(), config: Some(cfg.clone()), ..Default::default() };
+    let mut rep = SoakReport {
+        schema: "nexus-mem-soak/1".into(),
+        config: Some(cfg.clone()),
+        ..Default::default()
+    };
     for r in results {
         let (c, p, t, e, s) = r?;
         rep.bytes_checked += c;
@@ -515,17 +574,42 @@ mod tests {
     #[test]
     fn bad_settings_are_refused() {
         for c in [
-            LatencyConfig { block_mib: 0, ..Default::default() },
-            LatencyConfig { block_mib: 65, ..Default::default() },
-            LatencyConfig { stall_ms: 5, ..Default::default() },
+            LatencyConfig {
+                block_mib: 0,
+                ..Default::default()
+            },
+            LatencyConfig {
+                block_mib: 65,
+                ..Default::default()
+            },
+            LatencyConfig {
+                stall_ms: 5,
+                ..Default::default()
+            },
         ] {
             assert!(c.validate().is_err());
         }
         for s in [
-            SoakConfig { gib: 0, workers: 1, minutes: 1 },
-            SoakConfig { gib: 1, workers: 0, minutes: 1 },
-            SoakConfig { gib: 1, workers: 1, minutes: 0 },
-            SoakConfig { gib: 1, workers: 65, minutes: 1 },
+            SoakConfig {
+                gib: 0,
+                workers: 1,
+                minutes: 1,
+            },
+            SoakConfig {
+                gib: 1,
+                workers: 0,
+                minutes: 1,
+            },
+            SoakConfig {
+                gib: 1,
+                workers: 1,
+                minutes: 0,
+            },
+            SoakConfig {
+                gib: 1,
+                workers: 65,
+                minutes: 1,
+            },
         ] {
             assert!(s.validate().is_err());
         }
@@ -536,14 +620,23 @@ mod tests {
         let d = tmp("probe");
         let f = d.join("shard-1.bin");
         std::fs::write(&f, vec![7u8; (2 << 20) + 5]).unwrap();
-        let cfg = LatencyConfig { block_mib: 1, stall_ms: 10, max_gib: 0 };
+        let cfg = LatencyConfig {
+            block_mib: 1,
+            stall_ms: 10,
+            max_gib: 0,
+        };
         let r = drive_latency(&[f.clone()], &cfg, &|| false).unwrap();
         assert_eq!(r.blocks.len(), 3);
         assert_eq!(r.blocks[2].len, 5);
         assert_eq!(r.bytes_read, (2 << 20) + 5);
         assert_eq!(r.histogram.iter().sum::<u64>(), 3);
         assert_eq!(r.files, vec!["shard-1.bin".to_string()]);
-        assert!(!serde_json::to_string(&r).unwrap().contains(&d.display().to_string()), "no paths in the report");
+        assert!(
+            !serde_json::to_string(&r)
+                .unwrap()
+                .contains(&d.display().to_string()),
+            "no paths in the report"
+        );
         // Same file again: every block matches.
         let r2 = drive_latency(&[f.clone()], &cfg, &|| false).unwrap();
         let c = compare(&r, &r2);
@@ -589,7 +682,10 @@ mod tests {
         assert!(load_report(&p).is_err());
         std::fs::write(&p, "not json").unwrap();
         assert!(load_report(&p).is_err());
-        let ok = LatencyReport { schema: "nexus-drive-latency/1".into(), ..Default::default() };
+        let ok = LatencyReport {
+            schema: "nexus-drive-latency/1".into(),
+            ..Default::default()
+        };
         std::fs::write(&p, serde_json::to_string(&ok).unwrap()).unwrap();
         assert!(load_report(&p).is_ok());
     }
@@ -600,13 +696,22 @@ mod tests {
         let seed = 42;
         let mut v: Vec<u64> = (0..1000).map(|i| pattern(seed, i)).collect();
         v[123] ^= 1 << 17;
-        let bad: Vec<u64> = (0..1000u64).filter(|&i| v[i as usize] != pattern(seed, i)).collect();
+        let bad: Vec<u64> = (0..1000u64)
+            .filter(|&i| v[i as usize] != pattern(seed, i))
+            .collect();
         assert_eq!(bad, vec![123]);
         assert_eq!((v[123] ^ pattern(seed, 123)).count_ones(), 1);
         // A real one-minute soak would be too long for a unit test; stop it after the first chunk check.
         let calls = std::sync::atomic::AtomicU32::new(0);
         let stop = || calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed) > 3;
-        let r = mem_soak(&SoakConfig { gib: 1, workers: 2, minutes: 1 }, &stop);
+        let r = mem_soak(
+            &SoakConfig {
+                gib: 1,
+                workers: 2,
+                minutes: 1,
+            },
+            &stop,
+        );
         if let Ok(r) = r {
             assert_eq!(r.errors_total, 0);
             assert!(r.bytes_checked > 0);

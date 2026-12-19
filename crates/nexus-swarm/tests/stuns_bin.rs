@@ -37,7 +37,13 @@ fn tmp(tag: &str) -> PathBuf {
 
 /// Start `nexus-stuns serve` with `args`; returns the child, its stderr and the `listening` line.
 fn start(args: &[&str]) -> (Child, BufReader<ChildStderr>, Value) {
-    let mut child = Command::new(BIN).arg("serve").args(args).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut child = Command::new(BIN)
+        .arg("serve")
+        .args(args)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
     let mut err = BufReader::new(child.stderr.take().unwrap());
     let mut line = String::new();
     err.read_line(&mut line).unwrap();
@@ -48,7 +54,11 @@ fn start(args: &[&str]) -> (Child, BufReader<ChildStderr>, Value) {
 
 /// SIGTERM the server and return its `stopped` counters.
 fn stop(mut child: Child, mut err: BufReader<ChildStderr>) -> Value {
-    let ok = Command::new("kill").args(["-TERM", &child.id().to_string()]).status().unwrap().success();
+    let ok = Command::new("kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .unwrap()
+        .success();
     assert!(ok);
     let mut line = String::new();
     loop {
@@ -66,7 +76,8 @@ fn stop(mut child: Child, mut err: BufReader<ChildStderr>) -> Value {
 
 fn client() -> UdpSocket {
     let s = UdpSocket::bind("127.0.0.1:0").unwrap();
-    s.set_read_timeout(Some(Duration::from_millis(300))).unwrap();
+    s.set_read_timeout(Some(Duration::from_millis(300)))
+        .unwrap();
     s
 }
 
@@ -77,7 +88,17 @@ fn answered(s: &UdpSocket) -> Option<Vec<u8>> {
 
 #[test]
 fn stun_answers_and_survives_abuse() {
-    let (child, err, v) = start(&["--lab", "--listen", "127.0.0.1:0", "--rate", "20", "--burst", "20", "--stats-every", "1"]);
+    let (child, err, v) = start(&[
+        "--lab",
+        "--listen",
+        "127.0.0.1:0",
+        "--rate",
+        "20",
+        "--burst",
+        "20",
+        "--stats-every",
+        "1",
+    ]);
     let server: SocketAddr = v["stun"][0].as_str().unwrap().parse().unwrap();
     let c = client();
     // A normal request: answered with our own address, no bigger than request + 24 bytes.
@@ -98,7 +119,8 @@ fn stun_answers_and_survives_abuse() {
     for i in 0..300u32 {
         let mut tx = [0u8; 12];
         tx[..4].copy_from_slice(&i.to_be_bytes());
-        f.send_to(&stun::build_binding_request(&tx), server).unwrap();
+        f.send_to(&stun::build_binding_request(&tx), server)
+            .unwrap();
     }
     let mut n = 0;
     while answered(&f).is_some() {
@@ -109,7 +131,13 @@ fn stun_answers_and_survives_abuse() {
     // The kernel may drop some of the 300 flood datagrams before the server reads them when other tests run at
     // the same time (seen once: 236 rate-limited + 21 answered + 43 lost), so the bound leaves room for that.
     assert!(s["dropped_rate_limited"].as_u64().unwrap() >= 200, "{s}");
-    assert!(s["dropped_malformed"].as_u64().unwrap() + s["dropped_oversize"].as_u64().unwrap() + s["dropped_not_request"].as_u64().unwrap() >= 2, "{s}");
+    assert!(
+        s["dropped_malformed"].as_u64().unwrap()
+            + s["dropped_oversize"].as_u64().unwrap()
+            + s["dropped_not_request"].as_u64().unwrap()
+            >= 2,
+        "{s}"
+    );
 }
 
 #[test]
@@ -118,7 +146,8 @@ fn public_mode_ignores_private_sources() {
     assert_eq!(v["lab"], false);
     let server: SocketAddr = v["stun"][0].as_str().unwrap().parse().unwrap();
     let c = client();
-    c.send_to(&stun::build_binding_request(&[1; 12]), server).unwrap();
+    c.send_to(&stun::build_binding_request(&[1; 12]), server)
+        .unwrap();
     assert!(answered(&c).is_none(), "loopback is not a public source");
     let s = stop(child, err);
     assert_eq!(s["answered"], 0);
@@ -128,9 +157,20 @@ fn public_mode_ignores_private_sources() {
 #[test]
 fn bad_flags_are_refused() {
     for args in [
-        vec!["serve", "--nope"], vec!["serve", "--rate", "x"], vec!["serve", "--rate", "0"], vec!["serve", "--rendezvous-listen", "127.0.0.1:0"],
+        vec!["serve", "--nope"],
+        vec!["serve", "--rate", "x"],
+        vec!["serve", "--rate", "0"],
+        vec!["serve", "--rendezvous-listen", "127.0.0.1:0"],
         vec!["serve", "--relay-listen", "127.0.0.1:0"],
-        vec!["serve", "--relay-listen", "127.0.0.1:0", "--key", "/nonexistent-dir/k", "--relay-kbps", "0"],
+        vec![
+            "serve",
+            "--relay-listen",
+            "127.0.0.1:0",
+            "--key",
+            "/nonexistent-dir/k",
+            "--relay-kbps",
+            "0",
+        ],
         vec![],
     ] {
         let out = Command::new(BIN).args(&args).output().unwrap();
@@ -139,11 +179,23 @@ fn bad_flags_are_refused() {
 }
 
 fn model(dir: &Path) -> (Manifest, Vec<PathBuf>) {
-    let f: Vec<u8> = (0..1u32 << 20).map(|i| (i.wrapping_mul(2654435761) >> 11) as u8).collect();
+    let f: Vec<u8> = (0..1u32 << 20)
+        .map(|i| (i.wrapping_mul(2654435761) >> 11) as u8)
+        .collect();
     let path = dir.join("m.gguf");
     std::fs::write(&path, &f).unwrap();
-    let shards = vec![Shard { bytes: f.len() as u64, sha256: Sha256::digest(&f).into() }];
-    let tensors = vec![("blk.0".to_string(), vec![Range { shard: 0, offset: 0, len: 500_000 }])];
+    let shards = vec![Shard {
+        bytes: f.len() as u64,
+        sha256: Sha256::digest(&f).into(),
+    }];
+    let tensors = vec![(
+        "blk.0".to_string(),
+        vec![Range {
+            shard: 0,
+            offset: 0,
+            len: 500_000,
+        }],
+    )];
     let m = manifest::build(SourceFormat::Gguf, [1; 32], shards, tensors, |_, o, buf| {
         buf.copy_from_slice(&f[o as usize..o as usize + buf.len()]);
         Ok(())
@@ -153,8 +205,18 @@ fn model(dir: &Path) -> (Manifest, Vec<PathBuf>) {
 }
 
 async fn manager(tag: &str, pin: &str) -> SwarmManager {
-    let s = SwarmSettings { enabled: true, consent_version: CONSENT_VERSION, lan_listen: false, rendezvous: vec![pin.to_string()], ..Default::default() };
-    let mut cfg = ManagerConfig::new(s, Arc::new(NodeIdentity::ephemeral().unwrap()), tmp(&format!("{tag}_state")));
+    let s = SwarmSettings {
+        enabled: true,
+        consent_version: CONSENT_VERSION,
+        lan_listen: false,
+        rendezvous: vec![pin.to_string()],
+        ..Default::default()
+    };
+    let mut cfg = ManagerConfig::new(
+        s,
+        Arc::new(NodeIdentity::ephemeral().unwrap()),
+        tmp(&format!("{tag}_state")),
+    );
     cfg.bind = "127.0.0.1:0".parse().unwrap();
     cfg.lan = None;
     cfg.lab = true;
@@ -165,19 +227,36 @@ async fn manager(tag: &str, pin: &str) -> SwarmManager {
 async fn rendezvous_mode_introduces_two_managers() {
     let d = tmp("rv");
     let key = d.join("server").join("identity.pk8");
-    let (child, err, v) = start(&["--lab", "--listen", "127.0.0.1:0", "--rendezvous-listen", "127.0.0.1:0", "--key", key.to_str().unwrap()]);
+    let (child, err, v) = start(&[
+        "--lab",
+        "--listen",
+        "127.0.0.1:0",
+        "--rendezvous-listen",
+        "127.0.0.1:0",
+        "--key",
+        key.to_str().unwrap(),
+    ]);
     let pin = v["rendezvous"]["pin"].as_str().unwrap().to_string();
     // The pin is `<node id>@ip:port` and matches `nexus-stuns identity` on the same key file.
-    let id_out = Command::new(BIN).args(["identity", "--key", key.to_str().unwrap()]).output().unwrap();
+    let id_out = Command::new(BIN)
+        .args(["identity", "--key", key.to_str().unwrap()])
+        .output()
+        .unwrap();
     let id: Value = serde_json::from_slice(&id_out.stdout).unwrap();
-    assert!(pin.starts_with(&format!("{}@", id["node_id"].as_str().unwrap())), "{pin}");
+    assert!(
+        pin.starts_with(&format!("{}@", id["node_id"].as_str().unwrap())),
+        "{pin}"
+    );
     let a = manager("a", &pin).await;
     let (m, files) = model(&tmp("rv_a"));
     let swarm = a.share(m, files).unwrap();
     a.refresh().await;
     let b = manager("b", &pin).await;
     let dest = tmp("rv_b");
-    let r = b.fetch(swarm, &dest, vec!["m.gguf".into()], Duration::from_secs(5)).await.unwrap();
+    let r = b
+        .fetch(swarm, &dest, vec!["m.gguf".into()], Duration::from_secs(5))
+        .await
+        .unwrap();
     assert!(r.complete);
     drop((a, b));
     let _ = stop(child, err);
@@ -188,26 +267,87 @@ fn server_lists_are_signed_and_verified_with_a_pinned_key() {
     let d = tmp("list");
     let key = d.join("list-key").join("identity.pk8");
     // Signing never creates a key.
-    let out = Command::new(BIN).args(["list", "sign", "--key", key.to_str().unwrap(), "--seq", "1"]).output().unwrap();
-    assert!(!out.status.success());
-    let id_out = Command::new(BIN).args(["identity", "--key", key.to_str().unwrap()]).output().unwrap();
-    let signer = serde_json::from_slice::<Value>(&id_out.stdout).unwrap()["node_id"].as_str().unwrap().to_string();
-    let rv = format!("{signer}@rv.example.org:3479");
     let out = Command::new(BIN)
-        .args(["list", "sign", "--key", key.to_str().unwrap(), "--seq", "4", "--days", "30", "--stun", "stun.example.org:3478", "--rendezvous", &rv])
+        .args(["list", "sign", "--key", key.to_str().unwrap(), "--seq", "1"])
         .output()
         .unwrap();
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(!out.status.success());
+    let id_out = Command::new(BIN)
+        .args(["identity", "--key", key.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let signer = serde_json::from_slice::<Value>(&id_out.stdout).unwrap()["node_id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let rv = format!("{signer}@rv.example.org:3479");
+    let out = Command::new(BIN)
+        .args([
+            "list",
+            "sign",
+            "--key",
+            key.to_str().unwrap(),
+            "--seq",
+            "4",
+            "--days",
+            "30",
+            "--stun",
+            "stun.example.org:3478",
+            "--rendezvous",
+            &rv,
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let file = d.join("nexus-servers.json");
     std::fs::write(&file, &out.stdout).unwrap();
-    let ok = Command::new(BIN).args(["list", "verify", "--signer", &signer, file.to_str().unwrap()]).output().unwrap();
-    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    let ok = Command::new(BIN)
+        .args([
+            "list",
+            "verify",
+            "--signer",
+            &signer,
+            file.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
     let v: Value = serde_json::from_slice(&ok.stdout).unwrap();
-    assert_eq!((v["seq"].as_u64(), v["stun"][0].as_str()), (Some(4), Some("stun.example.org:3478")));
-    let wrong = Command::new(BIN).args(["list", "verify", "--signer", &"ab".repeat(32), file.to_str().unwrap()]).output().unwrap();
+    assert_eq!(
+        (v["seq"].as_u64(), v["stun"][0].as_str()),
+        (Some(4), Some("stun.example.org:3478"))
+    );
+    let wrong = Command::new(BIN)
+        .args([
+            "list",
+            "verify",
+            "--signer",
+            &"ab".repeat(32),
+            file.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
     assert!(!wrong.status.success());
     // Bad entries are not signed.
-    let bad = Command::new(BIN).args(["list", "sign", "--key", key.to_str().unwrap(), "--stun", "no-port"]).output().unwrap();
+    let bad = Command::new(BIN)
+        .args([
+            "list",
+            "sign",
+            "--key",
+            key.to_str().unwrap(),
+            "--stun",
+            "no-port",
+        ])
+        .output()
+        .unwrap();
     assert!(!bad.status.success());
 }
 
@@ -218,16 +358,40 @@ async fn relay_mode_splices_two_nodes() {
     use nexus_swarm::transport::{EndpointOptions, SwarmEndpoint};
     let d = tmp("relay");
     let key = d.join("server").join("identity.pk8");
-    let (child, err, v) = start(&["--lab", "--listen", "127.0.0.1:0", "--relay-listen", "127.0.0.1:0", "--key", key.to_str().unwrap(), "--relay-per-node", "4"]);
+    let (child, err, v) = start(&[
+        "--lab",
+        "--listen",
+        "127.0.0.1:0",
+        "--relay-listen",
+        "127.0.0.1:0",
+        "--key",
+        key.to_str().unwrap(),
+        "--relay-per-node",
+        "4",
+    ]);
     assert_eq!(v["relay"]["splices_per_node"], 4);
     let pin = v["relay"]["pin"].as_str().unwrap().to_string();
     let (id, addr) = pin.split_once('@').unwrap();
     let relay_key: [u8; 32] = hex::decode(id).unwrap().try_into().unwrap();
     let addr: SocketAddr = addr.parse().unwrap();
     let ep = || {
-        let sw = CapabilitySwitches { enabled: true, ..Default::default() };
+        let sw = CapabilitySwitches {
+            enabled: true,
+            ..Default::default()
+        };
         let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
-        Arc::new(SwarmEndpoint::bind(sock, Arc::new(NodeIdentity::ephemeral().unwrap()), &sw, EndpointOptions { lab: true, ..Default::default() }).unwrap())
+        Arc::new(
+            SwarmEndpoint::bind(
+                sock,
+                Arc::new(NodeIdentity::ephemeral().unwrap()),
+                &sw,
+                EndpointOptions {
+                    lab: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap(),
+        )
     };
     let (a, b) = (ep(), ep());
     let rb = b.connect(addr, relay_key).await.unwrap();
@@ -244,8 +408,13 @@ async fn relay_mode_splices_two_nodes() {
     });
     let ra = a.connect(addr, relay_key).await.unwrap();
     let bk: [u8; 32] = hex::decode(b.node_id()).unwrap().try_into().unwrap();
-    let s = relay::connect(&ra, &a, bk, Duration::from_secs(5)).await.unwrap();
-    assert_eq!(s.request(b"hello through the relay").await.unwrap(), b"hello through the relay");
+    let s = relay::connect(&ra, &a, bk, Duration::from_secs(5))
+        .await
+        .unwrap();
+    assert_eq!(
+        s.request(b"hello through the relay").await.unwrap(),
+        b"hello through the relay"
+    );
     drop(s);
     let st = stop(child, err);
     assert_eq!(st["relay"]["splices"], 1, "{st}");

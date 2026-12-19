@@ -8,8 +8,8 @@
 // =============================================================================
 
 use nexus_ollama::{
-    build_synthetic_moe_safetensors, build_synthetic_transformer_gguf, compile_gguf, open_direct, CompileOptions,
-    DirectLoadOptions, QuantPolicy,
+    build_synthetic_moe_safetensors, build_synthetic_transformer_gguf, compile_gguf, open_direct,
+    CompileOptions, DirectLoadOptions, QuantPolicy,
 };
 use nexus_runtime::fit_facts::{model_facts, RuntimeLayout};
 use std::fs;
@@ -24,7 +24,8 @@ impl Drop for Scratch {
 }
 
 fn scratch(tag: &str) -> Scratch {
-    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("rtm2_{tag}_{}", std::process::id()));
+    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("rtm2_{tag}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p).unwrap();
     Scratch(p)
@@ -55,14 +56,26 @@ fn nexus_file_facts_equal_its_manifest_and_the_gguf_source() {
     let src = s.0.join("dense.gguf");
     build_synthetic_transformer_gguf(&src).unwrap();
     let out = s.0.join("dense.nexus");
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     let nx = model_facts(&out, RuntimeLayout::Nexus).unwrap();
     let file = nexus_ollama::NexusFile::open(&out).unwrap();
     let sum: u64 = file.manifest().tensors.iter().map(|t| t.byte_len).sum();
     assert_eq!(nx.resident_bytes, sum);
     // The same model read from its GGUF source gives the same KV bytes per token.
     let gg = model_facts(&src, RuntimeLayout::Nexus).unwrap();
-    assert_eq!(nx.kv_bytes_per_token, gg.kv_bytes_per_token, "nexus {nx:?} gguf {gg:?}");
+    assert_eq!(
+        nx.kv_bytes_per_token, gg.kv_bytes_per_token,
+        "nexus {nx:?} gguf {gg:?}"
+    );
     assert!(nx.kv_bytes_per_token > 0);
 }
 
@@ -73,5 +86,8 @@ fn unreadable_files_are_refused_with_the_base_name_only() {
     fs::write(&p, b"not a model at all").unwrap();
     let e = model_facts(&p, RuntimeLayout::Nexus).unwrap_err();
     assert!(e.starts_with("junk.bin:"), "{e}");
-    assert!(!e.contains(&s.0.to_string_lossy().to_string()), "no full path in errors (CWE-209)");
+    assert!(
+        !e.contains(&s.0.to_string_lossy().to_string()),
+        "no full path in errors (CWE-209)"
+    );
 }

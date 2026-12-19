@@ -67,31 +67,36 @@ use windows_sys::Win32::Foundation::{
     HANDLE, HANDLE_FLAG_INHERIT, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use windows_sys::Win32::Security::Authorization::{
-    GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
-    NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
+    GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W,
+    GRANT_ACCESS, NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN,
+    TRUSTEE_W,
 };
-use windows_sys::Win32::Security::Isolation::{CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName};
+use windows_sys::Win32::Security::Isolation::{
+    CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName,
+};
 use windows_sys::Win32::Security::{
-    FreeSid, ACL, DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES,
-    SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+    FreeSid, ACL, DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES,
+    SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
 };
 use windows_sys::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicUIRestrictions, JobObjectExtendedLimitInformation,
-    SetInformationJobObject, TerminateJobObject, JOBOBJECT_BASIC_UI_RESTRICTIONS,
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION,
-    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY, JOB_OBJECT_LIMIT_PROCESS_TIME,
-    JOB_OBJECT_UILIMIT_DESKTOP, JOB_OBJECT_UILIMIT_DISPLAYSETTINGS, JOB_OBJECT_UILIMIT_EXITWINDOWS,
-    JOB_OBJECT_UILIMIT_GLOBALATOMS, JOB_OBJECT_UILIMIT_HANDLES, JOB_OBJECT_UILIMIT_READCLIPBOARD,
-    JOB_OBJECT_UILIMIT_SYSTEMPARAMETERS, JOB_OBJECT_UILIMIT_WRITECLIPBOARD,
+    AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicUIRestrictions,
+    JobObjectExtendedLimitInformation, SetInformationJobObject, TerminateJobObject,
+    JOBOBJECT_BASIC_UI_RESTRICTIONS, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+    JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION,
+    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
+    JOB_OBJECT_LIMIT_PROCESS_TIME, JOB_OBJECT_UILIMIT_DESKTOP, JOB_OBJECT_UILIMIT_DISPLAYSETTINGS,
+    JOB_OBJECT_UILIMIT_EXITWINDOWS, JOB_OBJECT_UILIMIT_GLOBALATOMS, JOB_OBJECT_UILIMIT_HANDLES,
+    JOB_OBJECT_UILIMIT_READCLIPBOARD, JOB_OBJECT_UILIMIT_SYSTEMPARAMETERS,
+    JOB_OBJECT_UILIMIT_WRITECLIPBOARD,
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::{
-    CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList,
-    ResumeThread, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_SUSPENDED, DETACHED_PROCESS,
-    CREATE_UNICODE_ENVIRONMENT, EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST,
-    PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY,
-    PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, STARTF_USESTDHANDLES,
-    STARTUPINFOEXW,
+    CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess,
+    InitializeProcThreadAttributeList, ResumeThread, UpdateProcThreadAttribute,
+    WaitForSingleObject, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, DETACHED_PROCESS,
+    EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION,
+    PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+    PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, STARTF_USESTDHANDLES, STARTUPINFOEXW,
 };
 
 /// `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED` (winbase.h); not exported by windows-sys 0.61.
@@ -194,14 +199,26 @@ fn app_container_sid() -> io::Result<Sid> {
     let mut sid: PSID = null_mut();
     // SECURITY: zero capabilities -> no network, no library or device access.
     // SAFETY: valid NUL-terminated strings; out pointer valid.
-    let hr = unsafe { CreateAppContainerProfile(name.as_ptr(), display.as_ptr(), display.as_ptr(), null(), 0, &mut sid) };
+    let hr = unsafe {
+        CreateAppContainerProfile(
+            name.as_ptr(),
+            display.as_ptr(),
+            display.as_ptr(),
+            null(),
+            0,
+            &mut sid,
+        )
+    };
     if hr >= 0 {
         return Ok(Sid(sid));
     }
     // HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS): the profile is there; derive its SID.
     let exists = (0x8007_0000u32 | ERROR_ALREADY_EXISTS) as i32;
     if hr != exists {
-        return Err(io::Error::other(format!("CreateAppContainerProfile failed (0x{:08x})", hr as u32)));
+        return Err(io::Error::other(format!(
+            "CreateAppContainerProfile failed (0x{:08x})",
+            hr as u32
+        )));
     }
     // SAFETY: as above.
     let hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
@@ -222,7 +239,16 @@ fn grant_folder(dir: &Path, sid: &Sid) -> io::Result<()> {
     let mut sd: PSECURITY_DESCRIPTOR = null_mut();
     // SAFETY: valid path; out pointers valid; `sd` is freed with LocalFree.
     let rc = unsafe {
-        GetNamedSecurityInfoW(path.as_ptr(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), &mut old, null_mut(), &mut sd)
+        GetNamedSecurityInfoW(
+            path.as_ptr(),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION,
+            null_mut(),
+            null_mut(),
+            &mut old,
+            null_mut(),
+            &mut sd,
+        )
     };
     if rc != ERROR_SUCCESS {
         return Err(io::Error::from_raw_os_error(rc as i32));
@@ -247,7 +273,15 @@ fn grant_folder(dir: &Path, sid: &Sid) -> io::Result<()> {
     } else {
         // SAFETY: valid path and ACL.
         let rc = unsafe {
-            SetNamedSecurityInfoW(path.as_ptr() as *mut u16, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), new, null())
+            SetNamedSecurityInfoW(
+                path.as_ptr() as *mut u16,
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION,
+                null_mut(),
+                null_mut(),
+                new,
+                null(),
+            )
         };
         if rc != ERROR_SUCCESS {
             Err(io::Error::from_raw_os_error(rc as i32))
@@ -267,7 +301,10 @@ fn grant_folder(dir: &Path, sid: &Sid) -> io::Result<()> {
 
 fn make_inheritable(h: HANDLE) -> io::Result<()> {
     // SAFETY: `h` is a valid handle owned by the caller.
-    check(unsafe { SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) }, "SetHandleInformation")
+    check(
+        unsafe { SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) },
+        "SetHandleInformation",
+    )
 }
 
 /// Builds the job with the resource limits and UI restrictions.
@@ -353,7 +390,9 @@ fn env_block(scratch: &Path) -> Vec<u16> {
 /// Copies the pinned converter into the run's scratch folder (the only place
 /// the AppContainer may read) and returns the copy's path.
 pub fn stage_converter(converter: &Path, run_dir: &Path) -> io::Result<PathBuf> {
-    let name = converter.file_name().unwrap_or_else(|| std::ffi::OsStr::new("converter.exe"));
+    let name = converter
+        .file_name()
+        .unwrap_or_else(|| std::ffi::OsStr::new("converter.exe"));
     let dest = run_dir.join(name);
     std::fs::copy(converter, &dest)?;
     Ok(dest)
@@ -371,7 +410,14 @@ pub fn prepare_run_dir(run_dir: &Path) -> io::Result<()> {
 /// # Security
 /// See the file header. The process is created suspended, put in the job,
 /// and only then resumed, so it never runs a single instruction outside it.
-pub fn spawn(converter: &Path, flag: &str, stdin: &File, stdout: &File, run_dir: &Path, limits: Limits) -> io::Result<WinChild> {
+pub fn spawn(
+    converter: &Path,
+    flag: &str,
+    stdin: &File,
+    stdout: &File,
+    run_dir: &Path,
+    limits: Limits,
+) -> io::Result<WinChild> {
     let sid = app_container_sid()?;
 
     // stderr pipe: the write end is inherited, the read end stays here.
@@ -382,7 +428,10 @@ pub fn spawn(converter: &Path, flag: &str, stdin: &File, stdout: &File, run_dir:
     };
     let (mut err_r, mut err_w): (HANDLE, HANDLE) = (null_mut(), null_mut());
     // SAFETY: out pointers valid.
-    check(unsafe { CreatePipe(&mut err_r, &mut err_w, &sa, 0) }, "CreatePipe")?;
+    check(
+        unsafe { CreatePipe(&mut err_r, &mut err_w, &sa, 0) },
+        "CreatePipe",
+    )?;
     // SAFETY: we own the read end from here on.
     let err_read = unsafe { File::from_raw_handle(err_r as _) };
     // SAFETY: we own the write end; closed after the spawn.
@@ -403,23 +452,55 @@ pub fn spawn(converter: &Path, flag: &str, stdin: &File, stdout: &File, run_dir:
     let mut attr_buf = vec![0u8; size];
     let attrs = attr_buf.as_mut_ptr() as LPPROC_THREAD_ATTRIBUTE_LIST;
     // SAFETY: buffer of the size the system asked for.
-    check(unsafe { InitializeProcThreadAttributeList(attrs, 3, 0, &mut size) }, "InitializeProcThreadAttributeList")?;
-    let mut caps = SECURITY_CAPABILITIES { AppContainerSid: sid.0, Capabilities: null_mut(), CapabilityCount: 0, Reserved: 0 };
+    check(
+        unsafe { InitializeProcThreadAttributeList(attrs, 3, 0, &mut size) },
+        "InitializeProcThreadAttributeList",
+    )?;
+    let mut caps = SECURITY_CAPABILITIES {
+        AppContainerSid: sid.0,
+        Capabilities: null_mut(),
+        CapabilityCount: 0,
+        Reserved: 0,
+    };
     let mut child_policy: u32 = PROCESS_CREATION_CHILD_PROCESS_RESTRICTED;
     // SAFETY: each value outlives the CreateProcessW call below.
     let set = unsafe {
-        UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES as usize, &mut caps as *mut _ as *const c_void,
-            std::mem::size_of::<SECURITY_CAPABILITIES>(), null_mut(), null()) != 0
-            && UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST as usize, inherit.as_mut_ptr() as *const c_void,
-                std::mem::size_of_val(&inherit), null_mut(), null()) != 0
-            && UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY as usize,
-                &mut child_policy as *mut _ as *const c_void, std::mem::size_of::<u32>(), null_mut(), null()) != 0
+        UpdateProcThreadAttribute(
+            attrs,
+            0,
+            PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES as usize,
+            &mut caps as *mut _ as *const c_void,
+            std::mem::size_of::<SECURITY_CAPABILITIES>(),
+            null_mut(),
+            null(),
+        ) != 0
+            && UpdateProcThreadAttribute(
+                attrs,
+                0,
+                PROC_THREAD_ATTRIBUTE_HANDLE_LIST as usize,
+                inherit.as_mut_ptr() as *const c_void,
+                std::mem::size_of_val(&inherit),
+                null_mut(),
+                null(),
+            ) != 0
+            && UpdateProcThreadAttribute(
+                attrs,
+                0,
+                PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY as usize,
+                &mut child_policy as *mut _ as *const c_void,
+                std::mem::size_of::<u32>(),
+                null_mut(),
+                null(),
+            ) != 0
     };
     if !set {
         let e = io::Error::last_os_error();
         // SAFETY: initialised above.
         unsafe { DeleteProcThreadAttributeList(attrs) };
-        return Err(io::Error::new(e.kind(), format!("UpdateProcThreadAttribute: {e}")));
+        return Err(io::Error::new(
+            e.kind(),
+            format!("UpdateProcThreadAttribute: {e}"),
+        ));
     }
 
     // SAFETY: zeroed POD struct, then filled.
@@ -434,7 +515,10 @@ pub fn spawn(converter: &Path, flag: &str, stdin: &File, stdout: &File, run_dir:
     let app = wide(converter.as_os_str());
     // SECURITY: fixed command line: the quoted converter path and the protocol flag only.
     // A Windows path cannot contain '"', so the quoting cannot be broken (CWE-78, CWE-88).
-    let mut cmdline: Vec<u16> = wide(std::ffi::OsStr::new(&format!("\"{}\" {flag}", converter.display())));
+    let mut cmdline: Vec<u16> = wide(std::ffi::OsStr::new(&format!(
+        "\"{}\" {flag}",
+        converter.display()
+    )));
     let mut env = env_block(run_dir);
     let cwd = wide(run_dir.as_os_str());
     // SAFETY: zeroed POD out struct.
@@ -451,7 +535,10 @@ pub fn spawn(converter: &Path, flag: &str, stdin: &File, stdout: &File, run_dir:
             // conhost.exe child, which the 1-process job and the child-process policy block, so
             // the converter died with STATUS_DLL_INIT_FAILED (0xC0000142) before main (owner's PC).
             // Without a console, stdio is only the three inherited handles.
-            EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | DETACHED_PROCESS,
+            EXTENDED_STARTUPINFO_PRESENT
+                | CREATE_SUSPENDED
+                | CREATE_UNICODE_ENVIRONMENT
+                | DETACHED_PROCESS,
             env.as_mut_ptr() as *const c_void,
             cwd.as_ptr(),
             &si.StartupInfo,
@@ -463,7 +550,10 @@ pub fn spawn(converter: &Path, flag: &str, stdin: &File, stdout: &File, run_dir:
     unsafe { DeleteProcThreadAttributeList(attrs) };
     drop(err_write); // the child holds its own copy
     if created == 0 {
-        return Err(io::Error::new(spawn_err.kind(), format!("CreateProcessW: {spawn_err}")));
+        return Err(io::Error::new(
+            spawn_err.kind(),
+            format!("CreateProcessW: {spawn_err}"),
+        ));
     }
 
     // SECURITY: into the job BEFORE the first instruction runs.
@@ -489,12 +579,19 @@ pub fn spawn(converter: &Path, flag: &str, stdin: &File, stdout: &File, run_dir:
             CloseHandle(pi.hProcess);
             CloseHandle(job);
         }
-        return Err(io::Error::new(e.kind(), format!("AssignProcessToJobObject: {e}")));
+        return Err(io::Error::new(
+            e.kind(),
+            format!("AssignProcessToJobObject: {e}"),
+        ));
     }
     // SAFETY: valid thread handle; closed right after.
     unsafe {
         ResumeThread(pi.hThread);
         CloseHandle(pi.hThread);
     }
-    Ok(WinChild { process: pi.hProcess, job, stderr: Some(err_read) })
+    Ok(WinChild {
+        process: pi.hProcess,
+        job,
+        stderr: Some(err_read),
+    })
 }

@@ -48,7 +48,16 @@ fn read_num(p: &Path) -> Option<f64> {
 
 fn entries(dir: &Path, prefix: &str) -> Vec<std::path::PathBuf> {
     let mut v: Vec<_> = std::fs::read_dir(dir)
-        .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(prefix))).collect())
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| n.starts_with(prefix))
+                })
+                .collect()
+        })
         .unwrap_or_default();
     v.sort();
     v.truncate(64);
@@ -80,7 +89,12 @@ pub fn read_linux(sys_root: &Path) -> SensorSnapshot {
             }
             let w = read_num(&p.join("power_now"))
                 .map(|uw| uw / 1e6)
-                .or_else(|| Some(read_num(&p.join("current_now"))? * read_num(&p.join("voltage_now"))? / 1e12));
+                .or_else(|| {
+                    Some(
+                        read_num(&p.join("current_now"))? * read_num(&p.join("voltage_now"))?
+                            / 1e12,
+                    )
+                });
             if let Some(w) = w.filter(|w| (0.0..=1000.0).contains(w)) {
                 s.discharge_w = Some(w as f32);
             }
@@ -138,14 +152,29 @@ pub struct IoCounters {
 /// Parses `/proc/self/io` (Linux). `None` elsewhere or when the file is unavailable.
 pub fn process_io() -> Option<IoCounters> {
     let s = read_small(Path::new("/proc/self/io"))?;
-    let get = |k: &str| s.lines().find_map(|l| l.strip_prefix(k)?.trim().parse::<u64>().ok());
-    Some(IoCounters { read_bytes: get("read_bytes:")?, write_bytes: get("write_bytes:")? })
+    let get = |k: &str| {
+        s.lines()
+            .find_map(|l| l.strip_prefix(k)?.trim().parse::<u64>().ok())
+    };
+    Some(IoCounters {
+        read_bytes: get("read_bytes:")?,
+        write_bytes: get("write_bytes:")?,
+    })
 }
 
 /// Available memory in bytes from `/proc/meminfo` (`MemAvailable`).
 pub fn mem_available(proc_root: &Path) -> Option<u64> {
     let s = read_small(&proc_root.join("meminfo"))?;
-    s.lines().find_map(|l| l.strip_prefix("MemAvailable:")?.trim().trim_end_matches("kB").trim().parse::<u64>().ok()).map(|kb| kb * 1024)
+    s.lines()
+        .find_map(|l| {
+            l.strip_prefix("MemAvailable:")?
+                .trim()
+                .trim_end_matches("kB")
+                .trim()
+                .parse::<u64>()
+                .ok()
+        })
+        .map(|kb| kb * 1024)
 }
 
 #[cfg(test)]
@@ -170,7 +199,10 @@ mod tests {
         w(&r.join("class/power_supply/BAT0/capacity"), "57\n");
         w(&r.join("class/power_supply/BAT0/current_now"), "1500000\n");
         w(&r.join("class/power_supply/BAT0/voltage_now"), "12000000\n");
-        w(&r.join("class/powercap/intel-rapl:0/energy_uj"), "123456789\n");
+        w(
+            &r.join("class/powercap/intel-rapl:0/energy_uj"),
+            "123456789\n",
+        );
         let s = read_linux(&r);
         assert_eq!(s.max_temp_c, Some(81.5));
         assert_eq!(s.on_battery, Some(true));
@@ -179,7 +211,10 @@ mod tests {
         assert_eq!(s.rapl_energy_uj, Some(123_456_789));
         w(&r.join("class/power_supply/AC/online"), "1\n");
         assert_eq!(read_linux(&r).on_battery, Some(false));
-        assert_eq!(read_linux(Path::new("/nonexistent")), SensorSnapshot::default());
+        assert_eq!(
+            read_linux(Path::new("/nonexistent")),
+            SensorSnapshot::default()
+        );
     }
     #[cfg(target_os = "linux")]
     #[test]

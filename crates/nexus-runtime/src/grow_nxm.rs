@@ -176,7 +176,13 @@ pub struct SourceLicence {
 fn composite_flags(flags: &[String]) -> Vec<String> {
     let mut v: Vec<String> = flags
         .iter()
-        .map(|f| if f == "unknown" { "unknown-license".to_string() } else { f.clone() })
+        .map(|f| {
+            if f == "unknown" {
+                "unknown-license".to_string()
+            } else {
+                f.clone()
+            }
+        })
         .collect();
     v.sort();
     v.dedup();
@@ -266,7 +272,11 @@ pub fn source_licence(spec: &str) -> SourceLicence {
 /// Call it with the plan as written (before `resolve_plan_sources`), so
 /// `nxm:` sources are read from their component licence records.
 pub fn grown_licence(plan: &GrowPlan) -> (ComponentLicense, Vec<SourceLicence>) {
-    let parts: Vec<SourceLicence> = plan.model_paths().iter().map(|p| source_licence(p)).collect();
+    let parts: Vec<SourceLicence> = plan
+        .model_paths()
+        .iter()
+        .map(|p| source_licence(p))
+        .collect();
     (combine_licences(&parts), parts)
 }
 
@@ -288,11 +298,20 @@ pub fn combine_licences(parts: &[SourceLicence]) -> ComponentLicense {
         flags.insert("unknown-license".into());
     }
     // "permissive" describes the whole only when every part is permissive.
-    if parts.is_empty() || !parts.iter().all(|p| p.flags.iter().any(|f| f == "permissive")) {
+    if parts.is_empty()
+        || !parts
+            .iter()
+            .all(|p| p.flags.iter().any(|f| f == "permissive"))
+    {
         flags.remove("permissive");
     }
     // Commercial use needs every part to allow it (most restrictive wins).
-    if parts.is_empty() || !parts.iter().all(|p| p.flags.iter().any(|f| f == "commercial-allowed")) || any_unknown {
+    if parts.is_empty()
+        || !parts
+            .iter()
+            .all(|p| p.flags.iter().any(|f| f == "commercial-allowed"))
+        || any_unknown
+    {
         flags.remove("commercial-allowed");
     }
     let spdx = if any_unknown {
@@ -368,7 +387,16 @@ pub fn add_grown_to_nxm(
     replace: Option<&str>,
     report: &GrowReport,
 ) -> NResult<String> {
-    add_grown_to_nxm_licensed(container, store, roots, out, component_id, replace, report, None)
+    add_grown_to_nxm_licensed(
+        container,
+        store,
+        roots,
+        out,
+        component_id,
+        replace,
+        report,
+        None,
+    )
 }
 
 /// [`add_grown_to_nxm`] with the grown component's licence record (D31).
@@ -520,8 +548,14 @@ mod licence_tests {
     #[test]
     fn same_licence_everywhere_is_kept() {
         let l = combine_licences(&[
-            part("Apache-2.0", &["permissive", "commercial-allowed", "attribution"]),
-            part("Apache-2.0", &["permissive", "commercial-allowed", "attribution"]),
+            part(
+                "Apache-2.0",
+                &["permissive", "commercial-allowed", "attribution"],
+            ),
+            part(
+                "Apache-2.0",
+                &["permissive", "commercial-allowed", "attribution"],
+            ),
         ]);
         assert_eq!(l.spdx_or_family, "Apache-2.0");
         assert!(l.flags.contains(&"commercial-allowed".to_string()));
@@ -531,7 +565,10 @@ mod licence_tests {
     #[test]
     fn nc_donor_is_not_laundered() {
         let l = combine_licences(&[
-            part("Apache-2.0", &["permissive", "commercial-allowed", "attribution"]),
+            part(
+                "Apache-2.0",
+                &["permissive", "commercial-allowed", "attribution"],
+            ),
             part("CC-BY-NC-4.0", &["non-commercial", "attribution"]),
         ]);
         assert_eq!(l.spdx_or_family, "Apache-2.0 AND CC-BY-NC-4.0");
@@ -544,7 +581,10 @@ mod licence_tests {
     fn rail_keeps_commercial_but_not_permissive() {
         let l = combine_licences(&[
             part("MIT", &["permissive", "commercial-allowed", "attribution"]),
-            part("LicenseRef-OpenRAIL++", &["commercial-allowed", "use-restrictions", "rail"]),
+            part(
+                "LicenseRef-OpenRAIL++",
+                &["commercial-allowed", "use-restrictions", "rail"],
+            ),
         ]);
         assert!(l.flags.contains(&"commercial-allowed".to_string()));
         assert!(!l.flags.contains(&"permissive".to_string()));

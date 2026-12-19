@@ -18,18 +18,27 @@ use nexus_swarm::identity::NodeIdentity;
 use nexus_swarm::transport::{EndpointOptions, PeerPolicy, SwarmEndpoint, TransportError};
 
 fn on() -> CapabilitySwitches {
-    CapabilitySwitches { enabled: true, ..Default::default() }
+    CapabilitySwitches {
+        enabled: true,
+        ..Default::default()
+    }
 }
 
 fn lab() -> EndpointOptions {
-    EndpointOptions { lab: true, ..Default::default() }
+    EndpointOptions {
+        lab: true,
+        ..Default::default()
+    }
 }
 
 fn node(opts: EndpointOptions) -> (Arc<SwarmEndpoint>, [u8; 32]) {
     let id = Arc::new(NodeIdentity::ephemeral().unwrap());
     let key = id.public_key();
     let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    (Arc::new(SwarmEndpoint::bind(sock, id, &on(), opts).unwrap()), key)
+    (
+        Arc::new(SwarmEndpoint::bind(sock, id, &on(), opts).unwrap()),
+        key,
+    )
 }
 
 /// Serve every session: echo each request back, prefixed with the caller's node id.
@@ -68,7 +77,9 @@ async fn mutual_auth_and_compressed_round_trip() {
     let mut set = tokio::task::JoinSet::new();
     for i in 0..20u8 {
         let s = s.clone();
-        set.spawn(async move { s.request(&[i; 300]).await.unwrap()[65..].to_vec() == vec![i; 300] });
+        set.spawn(
+            async move { s.request(&[i; 300]).await.unwrap()[65..].to_vec() == vec![i; 300] },
+        );
     }
     while let Some(ok) = set.join_next().await {
         assert!(ok.unwrap());
@@ -82,12 +93,18 @@ async fn wrong_key_untrusted_caller_and_private_addresses_are_refused() {
     serve_echo(Arc::clone(&b));
     // Dialing B but expecting another key: the pin fails.
     let other = NodeIdentity::ephemeral().unwrap().public_key();
-    assert_eq!(a.connect(b.local_addr().unwrap(), other).await.unwrap_err(), TransportError::Handshake);
+    assert_eq!(
+        a.connect(b.local_addr().unwrap(), other).await.unwrap_err(),
+        TransportError::Handshake
+    );
     // B still serves the right pin afterwards.
     assert!(a.connect(b.local_addr().unwrap(), bk).await.is_ok());
 
     // C trusts only some other key: A is refused at the handshake.
-    let (c, ck) = node(EndpointOptions { policy: PeerPolicy::Only([other].into_iter().collect()), ..lab() });
+    let (c, ck) = node(EndpointOptions {
+        policy: PeerPolicy::Only([other].into_iter().collect()),
+        ..lab()
+    });
     serve_echo(Arc::clone(&c));
     let refused = match a.connect(c.local_addr().unwrap(), ck).await {
         Err(e) => e == TransportError::Handshake,
@@ -98,12 +115,22 @@ async fn wrong_key_untrusted_caller_and_private_addresses_are_refused() {
 
     // Outside lab mode, loopback is neither dialed nor punched.
     let (p, _) = node(EndpointOptions::default());
-    assert_eq!(p.connect(b.local_addr().unwrap(), bk).await.unwrap_err(), TransportError::AddressNotPublic);
     assert_eq!(
-        p.punch_connect(&[b.local_addr().unwrap()], bk, Duration::from_secs(1)).await.unwrap_err(),
+        p.connect(b.local_addr().unwrap(), bk).await.unwrap_err(),
         TransportError::AddressNotPublic
     );
-    assert_eq!(p.punch_connect(&[], bk, Duration::from_secs(1)).await.unwrap_err(), TransportError::NoCandidates);
+    assert_eq!(
+        p.punch_connect(&[b.local_addr().unwrap()], bk, Duration::from_secs(1))
+            .await
+            .unwrap_err(),
+        TransportError::AddressNotPublic
+    );
+    assert_eq!(
+        p.punch_connect(&[], bk, Duration::from_secs(1))
+            .await
+            .unwrap_err(),
+        TransportError::NoCandidates
+    );
 }
 
 #[tokio::test]
@@ -111,18 +138,26 @@ async fn no_endpoint_without_consent_and_message_caps_hold() {
     let id = Arc::new(NodeIdentity::ephemeral().unwrap());
     let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
     let off = CapabilitySwitches::default();
-    assert_eq!(SwarmEndpoint::bind(sock, id, &off, lab()).unwrap_err(), TransportError::Disabled);
+    assert_eq!(
+        SwarmEndpoint::bind(sock, id, &off, lab()).unwrap_err(),
+        TransportError::Disabled
+    );
 
     // A server that accepts at most 1 KiB per message resets bigger requests; small ones still work.
     let (a, _) = node(lab());
-    let (b, bk) = node(EndpointOptions { max_message: 1024, ..lab() });
+    let (b, bk) = node(EndpointOptions {
+        max_message: 1024,
+        ..lab()
+    });
     serve_echo(Arc::clone(&b));
     let s = a.connect(b.local_addr().unwrap(), bk).await.unwrap();
     assert!(s.request(&vec![1u8; 4096]).await.is_err());
     assert!(s.request(&[2u8; 100]).await.is_ok());
     // A message over the absolute cap is refused before sending.
     assert_eq!(
-        s.request(&vec![0u8; nexus_swarm::frame::MAX_MESSAGE_BYTES + 1]).await.unwrap_err(),
+        s.request(&vec![0u8; nexus_swarm::frame::MAX_MESSAGE_BYTES + 1])
+            .await
+            .unwrap_err(),
         TransportError::BadMessage
     );
 }
@@ -173,7 +208,10 @@ impl Nat {
 }
 
 /// Two nodes, each behind its own NAT that drops unsolicited packets.
-async fn behind_nats() -> ((Arc<SwarmEndpoint>, [u8; 32], SocketAddr), (Arc<SwarmEndpoint>, [u8; 32], SocketAddr)) {
+async fn behind_nats() -> (
+    (Arc<SwarmEndpoint>, [u8; 32], SocketAddr),
+    (Arc<SwarmEndpoint>, [u8; 32], SocketAddr),
+) {
     let (a, ak) = node(lab());
     let (b, bk) = node(lab());
     let (na, nb) = (Nat::new().await, Nat::new().await);
@@ -189,7 +227,9 @@ async fn behind_nats() -> ((Arc<SwarmEndpoint>, [u8; 32], SocketAddr), (Arc<Swar
 async fn one_sided_dial_through_nats_times_out() {
     let ((a, _ak, a_sees_b), (b, bk, _)) = behind_nats().await;
     serve_echo(Arc::clone(&b));
-    let r = a.punch_connect(&[a_sees_b], bk, Duration::from_secs(2)).await;
+    let r = a
+        .punch_connect(&[a_sees_b], bk, Duration::from_secs(2))
+        .await;
     assert_eq!(r.unwrap_err(), TransportError::Timeout);
 }
 

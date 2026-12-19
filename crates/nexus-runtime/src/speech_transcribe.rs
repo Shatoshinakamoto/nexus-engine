@@ -154,17 +154,20 @@ pub async fn transcribe_upload(
     let key = dir.file_name()?.to_string_lossy().to_string();
     // 1. Decode (bounded, refuses hostile files): WAV directly, FLAC/MP3/Ogg Vorbis/MP4 AAC through
     //    `audio_decode` first (UNX-RUN-06, 2026-12-08).
-    let decoded = match tokio::task::spawn_blocking(move || crate::audio_decode::decode_any_to_mono_16k(wav)).await {
-        Ok(Ok(p)) => p,
-        Ok(Err(reason)) => return Some(err(StatusCode::BAD_REQUEST, reason, "invalid-audio")),
-        Err(_) => {
-            return Some(err(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "decode-task-failed",
-                "internal-error",
-            ))
-        }
-    };
+    let decoded =
+        match tokio::task::spawn_blocking(move || crate::audio_decode::decode_any_to_mono_16k(wav))
+            .await
+        {
+            Ok(Ok(p)) => p,
+            Ok(Err(reason)) => return Some(err(StatusCode::BAD_REQUEST, reason, "invalid-audio")),
+            Err(_) => {
+                return Some(err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "decode-task-failed",
+                    "internal-error",
+                ))
+            }
+        };
     // 2. Load the model once and reuse it.
     let engine = match load_asr(state, &dir, &key).await {
         Ok(e) => e,
@@ -183,7 +186,13 @@ pub async fn transcribe_upload(
         Some(language.to_string())
     };
     if stream {
-        return Some(stream_windows(Arc::clone(state), engine, decoded.samples, lang, task));
+        return Some(stream_windows(
+            Arc::clone(state),
+            engine,
+            decoded.samples,
+            lang,
+            task,
+        ));
     }
     let eng2 = Arc::clone(&engine);
     let secs = decoded.input_secs;
@@ -318,13 +327,20 @@ fn stream_windows(
             match msg {
                 WindowMsg::Delta(t) => {
                     // SECURITY: each delta is gated before it leaves the server (W5-F6).
-                    if crate::media_produce::gate_text(&state, MediaKind::Voice, &t, Stage::Output, "speech-transcribe")
-                        .await
-                        .is_err()
+                    if crate::media_produce::gate_text(
+                        &state,
+                        MediaKind::Voice,
+                        &t,
+                        Stage::Output,
+                        "speech-transcribe",
+                    )
+                    .await
+                    .is_err()
                     {
                         let _ = ev_tx
                             .send(Ok(Event::default().event("error").data(
-                                json!({"type": "error", "error": {"code": "content-blocked"}}).to_string(),
+                                json!({"type": "error", "error": {"code": "content-blocked"}})
+                                    .to_string(),
                             )))
                             .await;
                         return; // dropping `rx` stops the decoder at its next window
@@ -337,13 +353,20 @@ fn stream_windows(
                     }
                 }
                 WindowMsg::Done(tr, sha, name) => {
-                    if crate::media_produce::gate_text(&state, MediaKind::Voice, &tr.text, Stage::Output, "speech-transcribe")
-                        .await
-                        .is_err()
+                    if crate::media_produce::gate_text(
+                        &state,
+                        MediaKind::Voice,
+                        &tr.text,
+                        Stage::Output,
+                        "speech-transcribe",
+                    )
+                    .await
+                    .is_err()
                     {
                         let _ = ev_tx
                             .send(Ok(Event::default().event("error").data(
-                                json!({"type": "error", "error": {"code": "content-blocked"}}).to_string(),
+                                json!({"type": "error", "error": {"code": "content-blocked"}})
+                                    .to_string(),
                             )))
                             .await;
                         return;
@@ -396,8 +419,13 @@ fn stream_windows(
             }
         }
     });
-    let event_stream = stream::unfold(ev_rx, |mut rx| async move { rx.recv().await.map(|ev| (ev, rx)) });
-    Sse::new(event_stream).keep_alive(KeepAlive::default()).into_response()
+    let event_stream = stream::unfold(
+        ev_rx,
+        |mut rx| async move { rx.recv().await.map(|ev| (ev, rx)) },
+    );
+    Sse::new(event_stream)
+        .keep_alive(KeepAlive::default())
+        .into_response()
 }
 
 /// `HH:MM:SS<sep>mmm` for a time in seconds (sep `,` for SRT, `.` for WebVTT).

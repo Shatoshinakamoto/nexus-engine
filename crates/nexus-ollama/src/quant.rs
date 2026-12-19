@@ -327,7 +327,11 @@ const MXFP4_VALUES: [i8; 16] = [0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, 
 /// `2^(e - 127) / 2` for an E8M0 exponent byte, exactly as ggml `GGML_E8M0_TO_FP32_HALF` (no NaN: 0xFF gives 2^127).
 #[inline]
 fn e8m0_half(e: u8) -> f32 {
-    let bits: u32 = if e < 2 { 0x0020_0000u32 << e } else { (e as u32 - 1) << 23 };
+    let bits: u32 = if e < 2 {
+        0x0020_0000u32 << e
+    } else {
+        (e as u32 - 1) << 23
+    };
     f32::from_bits(bits)
 }
 
@@ -862,7 +866,6 @@ pub fn quantize_q4_0(x: &[f32]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-
 #[cfg(target_arch = "x86_64")]
 mod simd_x86 {
     use super::{h, GgmlType};
@@ -975,19 +978,32 @@ mod simd_x86 {
                 let hi_low = _mm256_castsi256_si128(hi);
                 let hi_high = _mm256_extracti128_si256(hi, 1);
 
-                for (k, v128) in [lo_low, _mm_srli_si128(lo_low, 8), lo_high, _mm_srli_si128(lo_high, 8)]
-                    .into_iter()
-                    .enumerate()
+                for (k, v128) in [
+                    lo_low,
+                    _mm_srli_si128(lo_low, 8),
+                    lo_high,
+                    _mm_srli_si128(lo_high, 8),
+                ]
+                .into_iter()
+                .enumerate()
                 {
                     let f = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(v128));
                     _mm256_storeu_ps(y.add(j + k * 8), _mm256_add_ps(_mm256_mul_ps(f, vd1), vm1));
                 }
-                for (k, v128) in [hi_low, _mm_srli_si128(hi_low, 8), hi_high, _mm_srli_si128(hi_high, 8)]
-                    .into_iter()
-                    .enumerate()
+                for (k, v128) in [
+                    hi_low,
+                    _mm_srli_si128(hi_low, 8),
+                    hi_high,
+                    _mm_srli_si128(hi_high, 8),
+                ]
+                .into_iter()
+                .enumerate()
                 {
                     let f = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(v128));
-                    _mm256_storeu_ps(y.add(j + 32 + k * 8), _mm256_add_ps(_mm256_mul_ps(f, vd2), vm2));
+                    _mm256_storeu_ps(
+                        y.add(j + 32 + k * 8),
+                        _mm256_add_ps(_mm256_mul_ps(f, vd2), vm2),
+                    );
                 }
             }
         }
@@ -1237,5 +1253,4 @@ mod mxfp4_tests {
         assert_eq!(r_q4k.len(), 512);
         assert!(r_q4k.iter().all(|x| x.is_finite()));
     }
-
 }

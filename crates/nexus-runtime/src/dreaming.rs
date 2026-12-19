@@ -77,7 +77,10 @@ pub struct Episode {
 impl MicroCell {
     /// Validates shape and values.
     pub fn validate(&self) -> Result<()> {
-        let n = self.rows.checked_mul(self.cols).ok_or_else(|| bad("cell size overflow"))?;
+        let n = self
+            .rows
+            .checked_mul(self.cols)
+            .ok_or_else(|| bad("cell size overflow"))?;
         if n == 0 || n > MAX_CELL || self.weights.len() != n {
             return Err(bad("cell shape"));
         }
@@ -100,15 +103,29 @@ impl MicroCell {
     /// The cell with every overlay write for its tensor applied (the base is not changed).
     pub fn with_overlay(&self, overlay: &NxDeltaOverlay) -> Result<MicroCell> {
         let bytes = overlay.read_tensor(&self.name, &self.tensor_bytes())?;
-        let weights: Vec<f32> = bytes.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
-        let out = MicroCell { weights, ..self.clone() };
+        let weights: Vec<f32> = bytes
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        let out = MicroCell {
+            weights,
+            ..self.clone()
+        };
         out.validate()?;
         Ok(out)
     }
 }
 
 fn apply(w: &[f32], rows: usize, cols: usize, x: &[f32]) -> Vec<f32> {
-    (0..rows).map(|r| w[r * cols..(r + 1) * cols].iter().zip(x).map(|(a, b)| a * b).sum()).collect()
+    (0..rows)
+        .map(|r| {
+            w[r * cols..(r + 1) * cols]
+                .iter()
+                .zip(x)
+                .map(|(a, b)| a * b)
+                .sum()
+        })
+        .collect()
 }
 
 /// Mean squared error of `w` over `eps`.
@@ -119,7 +136,12 @@ pub fn loss(w: &[f32], rows: usize, cols: usize, eps: &[Episode]) -> f64 {
     let mut s = 0f64;
     for e in eps {
         let y = apply(w, rows, cols, &e.input);
-        s += y.iter().zip(&e.target).map(|(a, b)| ((a - b) as f64).powi(2)).sum::<f64>() / rows as f64;
+        s += y
+            .iter()
+            .zip(&e.target)
+            .map(|(a, b)| ((a - b) as f64).powi(2))
+            .sum::<f64>()
+            / rows as f64;
     }
     s / eps.len() as f64
 }
@@ -164,16 +186,36 @@ pub struct DreamPolicy {
 
 impl Default for DreamPolicy {
     fn default() -> Self {
-        Self { authorized: false, min_idle_ms: 60_000, max_episodes: 32, variants: 4, perturb: 0.05, scales: vec![0.05, 0.02, 0.01, 0.005], canary_tolerance: 0.0, max_wall_ms: 30_000, seed: 0x4452_4541_4d31 }
+        Self {
+            authorized: false,
+            min_idle_ms: 60_000,
+            max_episodes: 32,
+            variants: 4,
+            perturb: 0.05,
+            scales: vec![0.05, 0.02, 0.01, 0.005],
+            canary_tolerance: 0.0,
+            max_wall_ms: 30_000,
+            seed: 0x4452_4541_4d31,
+        }
     }
 }
 
 impl DreamPolicy {
     fn validate(&self) -> Result<()> {
-        if !(1..=256).contains(&self.max_episodes) || self.variants > 32 || !(0.0..=0.5).contains(&self.perturb) || !(0.0..=0.1).contains(&self.canary_tolerance) {
+        if !(1..=256).contains(&self.max_episodes)
+            || self.variants > 32
+            || !(0.0..=0.5).contains(&self.perturb)
+            || !(0.0..=0.1).contains(&self.canary_tolerance)
+        {
             return Err(bad("policy out of range"));
         }
-        if self.scales.is_empty() || self.scales.len() > 16 || self.scales.iter().any(|s| !s.is_finite() || *s <= 0.0 || *s > 1.0) {
+        if self.scales.is_empty()
+            || self.scales.len() > 16
+            || self
+                .scales
+                .iter()
+                .any(|s| !s.is_finite() || *s <= 0.0 || *s > 1.0)
+        {
             return Err(bad("scales must be 1..=16 values in (0, 1]"));
         }
         if self.max_wall_ms == 0 || self.max_wall_ms > 3_600_000 {
@@ -211,7 +253,12 @@ pub fn evaluate(req: &VerifyRequest) -> Result<VerifyResult> {
     if n == 0 || n > MAX_CELL || req.current.len() != n || req.candidate.len() != n {
         return Err(bad("verify request shape"));
     }
-    let cell = MicroCell { name: "verify".into(), rows: req.rows, cols: req.cols, weights: req.current.clone() };
+    let cell = MicroCell {
+        name: "verify".into(),
+        rows: req.rows,
+        cols: req.cols,
+        weights: req.current.clone(),
+    };
     cell.validate()?;
     if req.candidate.iter().any(|v| !v.is_finite()) {
         return Err(bad("non-finite candidate"));
@@ -236,7 +283,12 @@ pub fn evaluate(req: &VerifyRequest) -> Result<VerifyResult> {
 pub fn run_verify_main() -> i32 {
     let mut buf = Vec::new();
     // SECURITY: one byte over the cap means refuse (CWE-400).
-    if std::io::stdin().lock().take(MAX_REQUEST_BYTES as u64 + 1).read_to_end(&mut buf).is_err() {
+    if std::io::stdin()
+        .lock()
+        .take(MAX_REQUEST_BYTES as u64 + 1)
+        .read_to_end(&mut buf)
+        .is_err()
+    {
         return 3;
     }
     if buf.len() > MAX_REQUEST_BYTES {
@@ -286,29 +338,43 @@ pub struct SandboxVerifier {
 impl SandboxVerifier {
     /// Uses the running binary (the runtime server) as the verifier.
     pub fn current_exe() -> Result<Self> {
-        Ok(Self { exe: std::env::current_exe().map_err(|_| bad("cannot locate the runtime binary"))?, timeout: Duration::from_secs(60) })
+        Ok(Self {
+            exe: std::env::current_exe().map_err(|_| bad("cannot locate the runtime binary"))?,
+            timeout: Duration::from_secs(60),
+        })
     }
 
     pub fn new(exe: &Path, timeout: Duration) -> Self {
-        Self { exe: exe.to_path_buf(), timeout }
+        Self {
+            exe: exe.to_path_buf(),
+            timeout,
+        }
     }
 }
 
 impl DreamVerifier for SandboxVerifier {
     fn verify(&self, req: &VerifyRequest) -> Result<VerifyResult> {
         // SECURITY: fail closed where the filter cannot be enforced (CWE-636, NIST SC-39).
-        crate::isolation::require_spawn_hardening(Some(crate::isolation::IsolationTarget::CpuParser)).map_err(|e| bad(&format!("verifier sandbox unavailable: {e}")))?;
+        crate::isolation::require_spawn_hardening(Some(
+            crate::isolation::IsolationTarget::CpuParser,
+        ))
+        .map_err(|e| bad(&format!("verifier sandbox unavailable: {e}")))?;
         let body = serde_json::to_vec(req)?;
         if body.len() > MAX_REQUEST_BYTES {
             return Err(bad("verify request too large"));
         }
         let mut cmd = std::process::Command::new(&self.exe);
         // SECURITY: fixed argv, empty environment, no inherited working state (CWE-78, CWE-214).
-        cmd.arg(DREAM_VERIFY_FLAG).env_clear().stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
+        cmd.arg(DREAM_VERIFY_FLAG)
+            .env_clear()
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null());
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
-            let plan = crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::CpuParser);
+            let plan =
+                crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::CpuParser);
             // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.
             unsafe {
                 cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
@@ -344,11 +410,15 @@ impl DreamVerifier for SandboxVerifier {
         if !status.success() {
             return Err(bad("verifier refused the request"));
         }
-        let r: VerifyResult = serde_json::from_slice(&out).map_err(|_| bad("verifier answer malformed"))?;
+        let r: VerifyResult =
+            serde_json::from_slice(&out).map_err(|_| bad("verifier answer malformed"))?;
         if !r.imprisoned {
             return Err(bad("verifier ran without its sandbox; answer refused"));
         }
-        if ![r.hard_before, r.hard_after, r.canary_before, r.canary_after].iter().all(|v| v.is_finite() && *v >= 0.0) {
+        if ![r.hard_before, r.hard_after, r.canary_before, r.canary_after]
+            .iter()
+            .all(|v| v.is_finite() && *v >= 0.0)
+        {
             return Err(bad("verifier answer out of range"));
         }
         Ok(r)
@@ -378,7 +448,12 @@ impl DreamStore {
         check_episodes(&cell, &episodes)?;
         let base_sha256 = base_digest(&cell);
         let overlay = NxDeltaOverlay::new(base_sha256.clone());
-        Ok(Self { cell, base_sha256, overlay, episodes })
+        Ok(Self {
+            cell,
+            base_sha256,
+            overlay,
+            episodes,
+        })
     }
 
     /// Invariant: cell valid, digest matches the base bytes, overlay chain intact and bound to the
@@ -399,9 +474,23 @@ impl DreamStore {
     }
 
     /// Runs one cycle on this store.
-    pub fn dream(&mut self, canaries: &[Episode], policy: &DreamPolicy, idle: Duration, verifier: &dyn DreamVerifier) -> Result<DreamReport> {
+    pub fn dream(
+        &mut self,
+        canaries: &[Episode],
+        policy: &DreamPolicy,
+        idle: Duration,
+        verifier: &dyn DreamVerifier,
+    ) -> Result<DreamReport> {
         let eps = self.episodes.clone();
-        dream_cycle(&self.cell, &mut self.overlay, &eps, canaries, policy, idle, verifier)
+        dream_cycle(
+            &self.cell,
+            &mut self.overlay,
+            &eps,
+            canaries,
+            policy,
+            idle,
+            verifier,
+        )
     }
 }
 
@@ -435,7 +524,15 @@ pub struct DreamReport {
 
 impl DreamReport {
     fn empty(outcome: DreamOutcome) -> Self {
-        Self { outcome, replayed: 0, variants: 0, scale: 0.0, nonzero: 0, verify: None, records: 0 }
+        Self {
+            outcome,
+            replayed: 0,
+            variants: 0,
+            scale: 0.0,
+            nonzero: 0,
+            verify: None,
+            records: 0,
+        }
     }
 }
 
@@ -452,7 +549,16 @@ fn splitmix(seed: &mut u64) -> f32 {
 pub fn counterfactuals(e: &Episode, n: usize, amp: f32, seed: u64) -> Vec<Episode> {
     let rms = (e.input.iter().map(|v| v * v).sum::<f32>() / e.input.len().max(1) as f32).sqrt();
     let mut s = seed;
-    (0..n).map(|_| Episode { input: e.input.iter().map(|v| v + amp * rms * splitmix(&mut s)).collect(), target: e.target.clone() }).collect()
+    (0..n)
+        .map(|_| Episode {
+            input: e
+                .input
+                .iter()
+                .map(|v| v + amp * rms * splitmix(&mut s))
+                .collect(),
+            target: e.target.clone(),
+        })
+        .collect()
 }
 
 /// Ternary codes of the loss gradient: sign(-grad) where |grad| >= mean |grad|, else 0.
@@ -469,12 +575,27 @@ pub fn ternary_step(cell: &MicroCell, eps: &[Episode]) -> Vec<i8> {
         }
     }
     let mean = g.iter().map(|v| v.abs()).sum::<f64>() / g.len() as f64;
-    g.iter().map(|v| if mean > 0.0 && v.abs() >= mean { if *v > 0.0 { -1 } else { 1 } } else { 0 }).collect()
+    g.iter()
+        .map(|v| {
+            if mean > 0.0 && v.abs() >= mean {
+                if *v > 0.0 {
+                    -1
+                } else {
+                    1
+                }
+            } else {
+                0
+            }
+        })
+        .collect()
 }
 
 /// Packs ternary codes 5 per byte (base 3, 1.6 bits per weight).
 pub fn pack_trits(codes: &[i8]) -> Vec<u8> {
-    codes.chunks(5).map(|ch| ch.iter().rev().fold(0u8, |acc, &t| acc * 3 + (t + 1) as u8)).collect()
+    codes
+        .chunks(5)
+        .map(|ch| ch.iter().rev().fold(0u8, |acc, &t| acc * 3 + (t + 1) as u8))
+        .collect()
 }
 
 /// Unpacks `n` ternary codes.
@@ -517,7 +638,15 @@ pub fn gate(policy: &DreamPolicy, idle: Duration) -> Option<DreamOutcome> {
 /// (`idle_suspend::idle_for()` in the server). On acceptance appends two records to `overlay`:
 /// the updated weights for `cell.name` and the packed step for `cell.name + ".dream.t158"`
 /// (4-byte LE scale + packed codes).
-pub fn dream_cycle(cell: &MicroCell, overlay: &mut NxDeltaOverlay, episodes: &[Episode], canaries: &[Episode], policy: &DreamPolicy, idle: Duration, verifier: &dyn DreamVerifier) -> Result<DreamReport> {
+pub fn dream_cycle(
+    cell: &MicroCell,
+    overlay: &mut NxDeltaOverlay,
+    episodes: &[Episode],
+    canaries: &[Episode],
+    policy: &DreamPolicy,
+    idle: Duration,
+    verifier: &dyn DreamVerifier,
+) -> Result<DreamReport> {
     policy.validate()?;
     cell.validate()?;
     check_episodes(cell, episodes)?;
@@ -531,9 +660,23 @@ pub fn dream_cycle(cell: &MicroCell, overlay: &mut NxDeltaOverlay, episodes: &[E
     let _lane = crate::qos::enter_lane(crate::qos::Lane::Dream);
     let cur = cell.with_overlay(overlay)?;
     // 1. Replay: hardest episodes first.
-    let mut scored: Vec<(f64, usize)> = episodes.iter().enumerate().map(|(i, e)| (loss(&cur.weights, cur.rows, cur.cols, std::slice::from_ref(e)), i)).collect();
+    let mut scored: Vec<(f64, usize)> = episodes
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            (
+                loss(&cur.weights, cur.rows, cur.cols, std::slice::from_ref(e)),
+                i,
+            )
+        })
+        .collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-    let hard: Vec<Episode> = scored.iter().filter(|(l, _)| *l > 1e-12).take(policy.max_episodes).map(|(_, i)| episodes[*i].clone()).collect();
+    let hard: Vec<Episode> = scored
+        .iter()
+        .filter(|(l, _)| *l > 1e-12)
+        .take(policy.max_episodes)
+        .map(|(_, i)| episodes[*i].clone())
+        .collect();
     if hard.is_empty() {
         return Ok(DreamReport::empty(DreamOutcome::NothingHard));
     }
@@ -541,7 +684,12 @@ pub fn dream_cycle(cell: &MicroCell, overlay: &mut NxDeltaOverlay, episodes: &[E
     // 2. Counterfactual variants.
     let mut all = hard.clone();
     for (k, e) in hard.iter().enumerate() {
-        all.extend(counterfactuals(e, policy.variants, policy.perturb, policy.seed ^ (k as u64).wrapping_mul(0x1000_0001)));
+        all.extend(counterfactuals(
+            e,
+            policy.variants,
+            policy.perturb,
+            policy.seed ^ (k as u64).wrapping_mul(0x1000_0001),
+        ));
     }
     let n_var = all.len() - hard.len();
     crate::qos::layer_boundary();
@@ -550,13 +698,37 @@ pub fn dream_cycle(cell: &MicroCell, overlay: &mut NxDeltaOverlay, episodes: &[E
     let nonzero = codes.iter().filter(|c| **c != 0).count();
     for (si, &scale) in policy.scales.iter().enumerate() {
         if start.elapsed() > deadline {
-            return Ok(DreamReport { outcome: DreamOutcome::TimedOut, replayed: hard.len(), variants: n_var, ..DreamReport::empty(DreamOutcome::TimedOut) });
+            return Ok(DreamReport {
+                outcome: DreamOutcome::TimedOut,
+                replayed: hard.len(),
+                variants: n_var,
+                ..DreamReport::empty(DreamOutcome::TimedOut)
+            });
         }
         crate::qos::layer_boundary();
-        let candidate: Vec<f32> = cur.weights.iter().zip(&codes).map(|(w, c)| w + scale * *c as f32).collect();
-        let req = VerifyRequest { rows: cur.rows, cols: cur.cols, current: cur.weights.clone(), candidate: candidate.clone(), hard: all.clone(), canaries: canaries.to_vec() };
+        let candidate: Vec<f32> = cur
+            .weights
+            .iter()
+            .zip(&codes)
+            .map(|(w, c)| w + scale * *c as f32)
+            .collect();
+        let req = VerifyRequest {
+            rows: cur.rows,
+            cols: cur.cols,
+            current: cur.weights.clone(),
+            candidate: candidate.clone(),
+            hard: all.clone(),
+            canaries: canaries.to_vec(),
+        };
         let r = verifier.verify(&req)?;
-        crate::telemetry_bus::publish("dreaming.cycle", &crate::telemetry_bus::id_of(&cell.name), crate::telemetry_bus::TelemetryKind::Progress, (si + 1) as f64, Some(policy.scales.len() as f64), false);
+        crate::telemetry_bus::publish(
+            "dreaming.cycle",
+            &crate::telemetry_bus::id_of(&cell.name),
+            crate::telemetry_bus::TelemetryKind::Progress,
+            (si + 1) as f64,
+            Some(policy.scales.len() as f64),
+            false,
+        );
         let improved = r.hard_after < r.hard_before;
         let canary_ok = r.canary_after <= r.canary_before * (1.0 + policy.canary_tolerance) + 1e-12;
         if improved && canary_ok {
@@ -566,11 +738,34 @@ pub fn dream_cycle(cell: &MicroCell, overlay: &mut NxDeltaOverlay, episodes: &[E
             let mut packed = scale.to_le_bytes().to_vec();
             packed.extend(pack_trits(&codes));
             overlay.append(&format!("{}.dream.t158", cell.name), 0, &packed)?;
-            crate::telemetry_bus::publish("dreaming.cycle", &crate::telemetry_bus::id_of(&cell.name), crate::telemetry_bus::TelemetryKind::Progress, policy.scales.len() as f64, Some(policy.scales.len() as f64), true);
-            return Ok(DreamReport { outcome: DreamOutcome::Consolidated, replayed: hard.len(), variants: n_var, scale, nonzero, verify: Some(r), records: 2 });
+            crate::telemetry_bus::publish(
+                "dreaming.cycle",
+                &crate::telemetry_bus::id_of(&cell.name),
+                crate::telemetry_bus::TelemetryKind::Progress,
+                policy.scales.len() as f64,
+                Some(policy.scales.len() as f64),
+                true,
+            );
+            return Ok(DreamReport {
+                outcome: DreamOutcome::Consolidated,
+                replayed: hard.len(),
+                variants: n_var,
+                scale,
+                nonzero,
+                verify: Some(r),
+                records: 2,
+            });
         }
     }
-    Ok(DreamReport { outcome: DreamOutcome::Rejected, replayed: hard.len(), variants: n_var, scale: 0.0, nonzero, verify: None, records: 0 })
+    Ok(DreamReport {
+        outcome: DreamOutcome::Rejected,
+        replayed: hard.len(),
+        variants: n_var,
+        scale: 0.0,
+        nonzero,
+        verify: None,
+        records: 0,
+    })
 }
 
 #[cfg(test)]
@@ -588,7 +783,12 @@ mod tests {
 
     #[test]
     fn unauthorized_never_runs() {
-        let cell = MicroCell { name: "c".into(), rows: 1, cols: 1, weights: vec![0.0] };
+        let cell = MicroCell {
+            name: "c".into(),
+            rows: 1,
+            cols: 1,
+            weights: vec![0.0],
+        };
         let mut o = NxDeltaOverlay::new("00");
         struct Never;
         impl DreamVerifier for Never {
@@ -596,7 +796,16 @@ mod tests {
                 panic!("must not verify")
             }
         }
-        let r = dream_cycle(&cell, &mut o, &[], &[], &DreamPolicy::default(), Duration::from_secs(3600), &Never).unwrap();
+        let r = dream_cycle(
+            &cell,
+            &mut o,
+            &[],
+            &[],
+            &DreamPolicy::default(),
+            Duration::from_secs(3600),
+            &Never,
+        )
+        .unwrap();
         assert_eq!(r.outcome, DreamOutcome::NotAuthorized);
         assert!(o.records.is_empty());
     }

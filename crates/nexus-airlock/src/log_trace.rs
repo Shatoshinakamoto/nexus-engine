@@ -188,7 +188,11 @@ pub fn parse_log(text: &str) -> LogTrace {
             let mut last_frame_line = None;
             while j < lines.len() {
                 if let Some(f) = p.py_frame.captures(lines[j]) {
-                    frames.push(Frame { function: cut(&f[3]), file: Some(cut(&f[1])), line: f[2].parse().ok() });
+                    frames.push(Frame {
+                        function: cut(&f[3]),
+                        file: Some(cut(&f[1])),
+                        line: f[2].parse().ok(),
+                    });
                     last_frame_line = f[2].parse().ok();
                     j += 1;
                 } else if let Some(e) = p.py_exc.captures(lines[j]) {
@@ -221,7 +225,11 @@ pub fn parse_log(text: &str) -> LogTrace {
             let mut j = i + 1;
             while j < lines.len() {
                 if let Some(f) = p.java_frame.captures(lines[j]) {
-                    frames.push(Frame { function: cut(&f[1]), file: Some(cut(&f[2])), line: f.get(3).and_then(|m| m.as_str().parse().ok()) });
+                    frames.push(Frame {
+                        function: cut(&f[1]),
+                        file: Some(cut(&f[2])),
+                        line: f.get(3).and_then(|m| m.as_str().parse().ok()),
+                    });
                     j += 1;
                 } else if lines[j].trim_start().starts_with("...") {
                     j += 1;
@@ -273,7 +281,11 @@ pub fn parse_log(text: &str) -> LogTrace {
                     let f = lines[j].trim();
                     if f.ends_with(')') && !f.starts_with("goroutine") {
                         if let Some(g) = p.go_file.captures(lines[j + 1]) {
-                            frames.push(Frame { function: cut(f), file: Some(cut(&g[1])), line: g[2].parse().ok() });
+                            frames.push(Frame {
+                                function: cut(f),
+                                file: Some(cut(&g[1])),
+                                line: g[2].parse().ok(),
+                            });
                             j += 2;
                             continue;
                         }
@@ -330,8 +342,15 @@ pub fn parse_log(text: &str) -> LogTrace {
                 continue;
             }
         } else if p.rust_bt_fn.is_match(l) && out.frames.len() < MAX_FRAMES {
-            if let (Some(f), Some(at)) = (p.rust_bt_fn.captures(l), lines.get(i + 1).and_then(|x| p.rust_bt_at.captures(x))) {
-                out.frames.push(Frame { function: cut(&f[1]), file: Some(cut(&at[1])), line: at[2].parse().ok() });
+            if let (Some(f), Some(at)) = (
+                p.rust_bt_fn.captures(l),
+                lines.get(i + 1).and_then(|x| p.rust_bt_at.captures(x)),
+            ) {
+                out.frames.push(Frame {
+                    function: cut(&f[1]),
+                    file: Some(cut(&at[1])),
+                    line: at[2].parse().ok(),
+                });
                 i += 2;
                 continue;
             }
@@ -365,6 +384,10 @@ pub fn concept_header(text: &str) -> Option<String> {
     }
     Some(format!(
         "[root-cause] {}{code}{loc}: {msg} | slice lines:{}-{} | frames {} | errors {}",
-        r.kind, r.log_start, r.log_end, t.frames.len(), t.error_count
+        r.kind,
+        r.log_start,
+        r.log_end,
+        t.frames.len(),
+        t.error_count
     ))
 }

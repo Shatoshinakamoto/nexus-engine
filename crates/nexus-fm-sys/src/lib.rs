@@ -44,7 +44,10 @@ pub enum SysError {
     #[error("invalid input: {0}")]
     Invalid(String),
     #[error("os error in {op}: {source}")]
-    Os { op: &'static str, source: std::io::Error },
+    Os {
+        op: &'static str,
+        source: std::io::Error,
+    },
     #[error("not supported on this platform: {0}")]
     Unsupported(&'static str),
 }
@@ -52,7 +55,10 @@ pub enum SysError {
 pub type Result<T> = std::result::Result<T, SysError>;
 
 pub(crate) fn os(op: &'static str) -> SysError {
-    SysError::Os { op, source: std::io::Error::last_os_error() }
+    SysError::Os {
+        op,
+        source: std::io::Error::last_os_error(),
+    }
 }
 
 pub(crate) fn invalid(msg: impl Into<String>) -> SysError {
@@ -80,7 +86,9 @@ impl AlignedBuf {
     /// Errors: `len == 0`, `len > MAX_BUFFER`, or allocation failure.
     pub fn new(len: usize) -> Result<Self> {
         if len == 0 || len > MAX_BUFFER {
-            return Err(invalid(format!("buffer length {len} outside 1..={MAX_BUFFER}")));
+            return Err(invalid(format!(
+                "buffer length {len} outside 1..={MAX_BUFFER}"
+            )));
         }
         let len = len.div_ceil(PAGE) * PAGE;
         let layout = Layout::from_size_align(len, PAGE).map_err(|_| invalid("bad layout"))?;

@@ -11,15 +11,42 @@ fn main() -> Result<(), String> {
     let png = std::fs::read(init).map_err(|e| e.to_string())?;
     let rgb = nexus_runtime::image_codec::decode_png_rgb(&png).map_err(|e| e.to_string())?;
     let rgb = nexus_runtime::image_codec::resize_rgb(&rgb, 256, 256).map_err(|e| e.to_string())?;
-    for (name, strength, guidance, prompt) in [("s005", 0.05, 7.5, "a lighthouse"), ("s05", 0.5, 7.5, "a lighthouse on a cliff by the sea, photo"), ("s05g1", 0.5, 1.0, "")] {
-        let req = VideoRequest { prompt, negative: "", width: 256, height: 256, frames: 2, steps: 10, guidance,
-            motion: (0.0, 0.0), seed: 3, init: Some((&rgb.pixels, strength)) };
+    for (name, strength, guidance, prompt) in [
+        ("s005", 0.05, 7.5, "a lighthouse"),
+        ("s05", 0.5, 7.5, "a lighthouse on a cliff by the sea, photo"),
+        ("s05g1", 0.5, 1.0, ""),
+    ] {
+        let req = VideoRequest {
+            prompt,
+            negative: "",
+            width: 256,
+            height: 256,
+            frames: 2,
+            steps: 10,
+            guidance,
+            motion: (0.0, 0.0),
+            seed: 3,
+            init: Some((&rgb.pixels, strength)),
+        };
         let t = std::time::Instant::now();
         let (frames, rep) = p.generate_video(&req, &mut |_, _| true)?;
-        let mad: f64 = frames[0].iter().zip(&rgb.pixels).map(|(x, y)| (*x as f64 - *y as f64).abs()).sum::<f64>() / rgb.pixels.len() as f64;
-        println!("{name}: {:?} first-frame MAD vs input {mad:.2} in {:?}", rep, t.elapsed());
+        let mad: f64 = frames[0]
+            .iter()
+            .zip(&rgb.pixels)
+            .map(|(x, y)| (*x as f64 - *y as f64).abs())
+            .sum::<f64>()
+            / rgb.pixels.len() as f64;
+        println!(
+            "{name}: {:?} first-frame MAD vs input {mad:.2} in {:?}",
+            rep,
+            t.elapsed()
+        );
         for (i, f) in frames.iter().enumerate() {
-            std::fs::write(format!("{out}/{name}_{i}.png"), nexus_runtime::image_diffusion_candle::encode_png_rgb(f, 256, 256)?).map_err(|e| e.to_string())?;
+            std::fs::write(
+                format!("{out}/{name}_{i}.png"),
+                nexus_runtime::image_diffusion_candle::encode_png_rgb(f, 256, 256)?,
+            )
+            .map_err(|e| e.to_string())?;
         }
     }
     Ok(())

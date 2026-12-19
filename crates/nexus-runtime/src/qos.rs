@@ -164,7 +164,10 @@ fn park_background() {
             PARK_TIMEOUTS.fetch_add(1, Ordering::Relaxed);
             return;
         }
-        g = cv.wait_timeout(g, left).unwrap_or_else(|p| p.into_inner()).0;
+        g = cv
+            .wait_timeout(g, left)
+            .unwrap_or_else(|p| p.into_inner())
+            .0;
     }
 }
 

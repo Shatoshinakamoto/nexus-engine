@@ -52,7 +52,11 @@ const MAX_NEXUS_BYTES: u64 = 1 << 40;
 
 /// Builds a JSON refusal with a short reason.
 fn refuse(code: StatusCode, msg: impl Into<String>) -> Response {
-    (code, Json(serde_json::json!({ "ok": false, "error": msg.into() }))).into_response()
+    (
+        code,
+        Json(serde_json::json!({ "ok": false, "error": msg.into() })),
+    )
+        .into_response()
 }
 
 /// An output name: starts with a letter or digit, then letters, digits, `.`, `_`, `-`; 1..=100 chars; no `..`.
@@ -63,7 +67,8 @@ fn valid_output_name(name: &str) -> bool {
     !b.is_empty()
         && b.len() <= 100
         && b[0].is_ascii_alphanumeric()
-        && b.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
+        && b.iter()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
         && !name.contains("..")
 }
 
@@ -80,9 +85,13 @@ fn gguf_input(raw: &str) -> std::result::Result<PathBuf, String> {
 fn updates_dir(models_dir: &Path) -> std::result::Result<PathBuf, String> {
     let d = models_dir.join("updates");
     match std::fs::symlink_metadata(&d) {
-        Ok(m) if m.file_type().is_symlink() || !m.is_dir() => Err("the updates folder is not a plain folder".into()),
+        Ok(m) if m.file_type().is_symlink() || !m.is_dir() => {
+            Err("the updates folder is not a plain folder".into())
+        }
         Ok(_) => Ok(d),
-        Err(_) => std::fs::create_dir_all(&d).map(|_| d).map_err(|_| "the updates folder could not be created".into()),
+        Err(_) => std::fs::create_dir_all(&d)
+            .map(|_| d)
+            .map_err(|_| "the updates folder could not be created".into()),
     }
 }
 
@@ -94,7 +103,11 @@ fn task_id(raw: &str) -> Option<&str> {
 /// `202 Accepted` with the new task id, or a refusal.
 fn started(r: std::result::Result<String, String>) -> Response {
     match r {
-        Ok(id) => (StatusCode::ACCEPTED, Json(serde_json::json!({ "ok": true, "task": id }))).into_response(),
+        Ok(id) => (
+            StatusCode::ACCEPTED,
+            Json(serde_json::json!({ "ok": true, "task": id })),
+        )
+            .into_response(),
         Err(e) => refuse(StatusCode::CONFLICT, e),
     }
 }
@@ -120,7 +133,9 @@ pub(super) async fn handle_task_get(
     axum::extract::Path(id): axum::extract::Path<String>,
     axum::extract::Query(q): axum::extract::Query<TaskQuery>,
 ) -> Response {
-    let Some(id) = task_id(&id) else { return refuse(StatusCode::BAD_REQUEST, "bad task id") };
+    let Some(id) = task_id(&id) else {
+        return refuse(StatusCode::BAD_REQUEST, "bad task id");
+    };
     match tasks::view(id, q.from.unwrap_or(0)) {
         Some(v) => Json(v).into_response(),
         None => refuse(StatusCode::NOT_FOUND, "no such task"),
@@ -128,8 +143,12 @@ pub(super) async fn handle_task_get(
 }
 
 /// `POST /v1/nexus/tasks/:id/cancel`.
-pub(super) async fn handle_task_cancel(axum::extract::Path(id): axum::extract::Path<String>) -> Response {
-    let Some(id) = task_id(&id) else { return refuse(StatusCode::BAD_REQUEST, "bad task id") };
+pub(super) async fn handle_task_cancel(
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Response {
+    let Some(id) = task_id(&id) else {
+        return refuse(StatusCode::BAD_REQUEST, "bad task id");
+    };
     if tasks::cancel(id) {
         Json(serde_json::json!({ "ok": true })).into_response()
     } else {
@@ -156,40 +175,53 @@ pub(super) struct SlicePlanRequest {
 pub(super) async fn handle_slices_plan(Json(req): Json<SlicePlanRequest>) -> Response {
     let mib = req.max_slice_mib.unwrap_or(2048);
     if !(16..=65_536).contains(&mib) {
-        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "max_slice_mib must be 16 to 65536");
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "max_slice_mib must be 16 to 65536",
+        );
     }
-    let res = tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, String> {
-        let path = gguf_input(&req.model)?;
-        let set = nexus_ollama::big_model::ShardSet::open(&path).map_err(|e| short(&e.to_string()))?;
-        let plan = nexus_ollama::big_model::plan_slices(&set, mib << 20).map_err(|e| short(&e.to_string()))?;
-        let experts = plan.slices.iter().filter(|s| s.group.contains("experts[")).count();
-        // CWE-400: the full plan of a 671B model has thousands of slices; the desktop shows the first 500.
-        let shown: Vec<serde_json::Value> = plan
-            .slices
-            .iter()
-            .take(500)
-            .map(|s| serde_json::json!({ "group": s.group, "bytes": s.bytes }))
-            .collect();
-        Ok(serde_json::json!({
-            "ok": true,
-            "architecture": plan.architecture,
-            "shards": plan.shards,
-            "tensors": plan.tensors,
-            "layers": plan.layers,
-            "total_params": plan.total_params,
-            "total_tensor_bytes": plan.total_tensor_bytes,
-            "max_slice_bytes": plan.max_slice_bytes,
-            "slices": plan.slices.len(),
-            "expert_group_slices": experts,
-            "largest_slice_bytes": plan.slices.iter().map(|s| s.bytes).max(),
-            "first_slices": shown,
-        }))
-    })
-    .await;
+    let res =
+        tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, String> {
+            let path = gguf_input(&req.model)?;
+            let set = nexus_ollama::big_model::ShardSet::open(&path)
+                .map_err(|e| short(&e.to_string()))?;
+            let plan = nexus_ollama::big_model::plan_slices(&set, mib << 20)
+                .map_err(|e| short(&e.to_string()))?;
+            let experts = plan
+                .slices
+                .iter()
+                .filter(|s| s.group.contains("experts["))
+                .count();
+            // CWE-400: the full plan of a 671B model has thousands of slices; the desktop shows the first 500.
+            let shown: Vec<serde_json::Value> = plan
+                .slices
+                .iter()
+                .take(500)
+                .map(|s| serde_json::json!({ "group": s.group, "bytes": s.bytes }))
+                .collect();
+            Ok(serde_json::json!({
+                "ok": true,
+                "architecture": plan.architecture,
+                "shards": plan.shards,
+                "tensors": plan.tensors,
+                "layers": plan.layers,
+                "total_params": plan.total_params,
+                "total_tensor_bytes": plan.total_tensor_bytes,
+                "max_slice_bytes": plan.max_slice_bytes,
+                "slices": plan.slices.len(),
+                "expert_group_slices": experts,
+                "largest_slice_bytes": plan.slices.iter().map(|s| s.bytes).max(),
+                "first_slices": shown,
+            }))
+        })
+        .await;
     match res {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err(e)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, e),
-        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "the plan could not be made"),
+        Err(_) => refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the plan could not be made",
+        ),
     }
 }
 
@@ -273,15 +305,30 @@ pub(super) async fn handle_task_slice_run(
     let workers = req.workers.unwrap_or(4);
     let sweeps = req.sweeps.unwrap_or(2);
     let fraction = req.auto_fraction.unwrap_or(0.5);
-    if !(1..=16).contains(&workers) || !(1..=4).contains(&sweeps) || !(0.01..=0.95).contains(&fraction) {
-        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "workers 1-16, sweeps 1-4, auto_fraction 0.01-0.95");
+    if !(1..=16).contains(&workers)
+        || !(1..=4).contains(&sweeps)
+        || !(0.01..=0.95).contains(&fraction)
+    {
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "workers 1-16, sweeps 1-4, auto_fraction 0.01-0.95",
+        );
     }
-    if req.budget_mib.is_some_and(|b| !(64..=1_048_576).contains(&b)) {
-        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "budget_mib must be 64 to 1048576");
+    if req
+        .budget_mib
+        .is_some_and(|b| !(64..=1_048_576).contains(&b))
+    {
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "budget_mib must be 64 to 1048576",
+        );
     }
     let read_rate_mib = req.read_rate_mib.unwrap_or(DEFAULT_READ_RATE_MIB);
     if !(1..=65_536).contains(&read_rate_mib) {
-        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "read_rate_mib must be 1 to 65536");
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "read_rate_mib must be 1 to 65536",
+        );
     }
     let storage_cfg = storage_config(&*state.safeguards.read().await, read_rate_mib);
     // DRV-10: the integrity ledger lives next to the runtime's state file (switch `storage_integrity_watch`, off).
@@ -320,7 +367,10 @@ pub(super) async fn handle_task_slice_run(
         };
         let budget = match req.budget_mib {
             Some(m) => bm::BudgetMode::Fixed(m << 20),
-            None => bm::BudgetMode::Auto { fraction, cap: None },
+            None => bm::BudgetMode::Auto {
+                fraction,
+                cap: None,
+            },
         };
         let opts = bm::RunOptions {
             budget,
@@ -334,7 +384,10 @@ pub(super) async fn handle_task_slice_run(
             max_slice_bytes: None,
             limit_slices: req.limit_slices,
             pressure_wait: std::time::Duration::from_secs(30),
-            control: bm::RunControl { stop: Some(ctx.stop_flag()), done: Some(ctx.done_counter()) },
+            control: bm::RunControl {
+                stop: Some(ctx.stop_flag()),
+                done: Some(ctx.done_counter()),
+            },
             storage,
         };
         ctx.set_total(None, "slices loaded");
@@ -344,10 +397,15 @@ pub(super) async fn handle_task_slice_run(
             crate::storage_reports::remember_read(sr);
         }
         // DIAG-6: numbers only, for the public diagnostics report when the person shares one.
-        crate::storage_reports::remember_slice_run(crate::storage_reports::SliceRunFacts::from_report(&rep));
+        crate::storage_reports::remember_slice_run(
+            crate::storage_reports::SliceRunFacts::from_report(&rep),
+        );
         let ok = rep.budget_never_exceeded
             && rep.determinism_mismatched == 0
-            && rep.sweeps.iter().all(|s| s.full_coverage || req.limit_slices.is_some())
+            && rep
+                .sweeps
+                .iter()
+                .all(|s| s.full_coverage || req.limit_slices.is_some())
             && rep.sweeps.iter().all(|s| s.non_finite_slices == 0);
         let mut v = serde_json::to_value(&rep).map_err(|_| "report error".to_string())?;
         if let Some(o) = v.as_object_mut() {
@@ -374,7 +432,10 @@ fn check_integrity(
     use nexus_ollama::integrity_watch::{Ledger, Outcome};
     let mut ledger = match ledger_path {
         Some(p) => Ledger::load(p)?,
-        None => Ledger { schema: 1, entries: Vec::new() },
+        None => Ledger {
+            schema: 1,
+            entries: Vec::new(),
+        },
     };
     ctx.set_total(Some(paths.len() as u64), "model files checked");
     let stop = ctx.stop_flag();
@@ -390,13 +451,15 @@ fn check_integrity(
             changed.push(file.clone());
         }
         items.push(crate::storage_reports::IntegrityItem { file, outcome });
-        ctx.done_counter().fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        ctx.done_counter()
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
     if let Some(p) = ledger_path {
         ledger.save(p)?;
     }
     // The slice run that follows counts its own progress from zero.
-    ctx.done_counter().store(0, std::sync::atomic::Ordering::Relaxed);
+    ctx.done_counter()
+        .store(0, std::sync::atomic::Ordering::Relaxed);
     crate::storage_reports::remember_integrity(items);
     if changed.is_empty() {
         Ok(())
@@ -442,7 +505,10 @@ pub(super) async fn handle_task_slice_fuse(
 ) -> Response {
     use nexus_ollama::big_model as bm;
     if !req.confirmed {
-        return refuse(StatusCode::PRECONDITION_REQUIRED, "confirm the fuse first (confirmed: true)");
+        return refuse(
+            StatusCode::PRECONDITION_REQUIRED,
+            "confirm the fuse first (confirmed: true)",
+        );
     }
     let t = req.t.unwrap_or(0.5);
     if !(0.0..=1.0).contains(&t) {
@@ -451,20 +517,33 @@ pub(super) async fn handle_task_slice_fuse(
     let method = match req.method.as_deref().unwrap_or("linear") {
         "linear" => bm::FuseMethod::Linear { t },
         "slerp" => bm::FuseMethod::Slerp { t },
-        _ => return refuse(StatusCode::UNPROCESSABLE_ENTITY, "method must be linear or slerp"),
+        _ => {
+            return refuse(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "method must be linear or slerp",
+            )
+        }
     };
     let out_type = match req.out_type.as_deref().unwrap_or("q8_0") {
         "q8_0" => nexus_ollama::quant::GgmlType::Q8_0,
         "q4_0" => nexus_ollama::quant::GgmlType::Q4_0,
         "f16" => nexus_ollama::quant::GgmlType::F16,
-        _ => return refuse(StatusCode::UNPROCESSABLE_ENTITY, "out_type must be q8_0, q4_0 or f16"),
+        _ => {
+            return refuse(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "out_type must be q8_0, q4_0 or f16",
+            )
+        }
     };
     let workers = req.workers.unwrap_or(4);
     if !(1..=16).contains(&workers) {
         return refuse(StatusCode::UNPROCESSABLE_ENTITY, "workers must be 1 to 16");
     }
     if !valid_output_name(&req.output_name) {
-        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "the output name may use letters, digits, '.', '_' and '-'");
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "the output name may use letters, digits, '.', '_' and '-'",
+        );
     }
     let (a, b) = match (gguf_input(&req.a), gguf_input(&req.b)) {
         (Ok(a), Ok(b)) => (a, b),
@@ -473,7 +552,10 @@ pub(super) async fn handle_task_slice_fuse(
     // SECURITY: a new folder inside the models folder only; the library refuses an existing one (CWE-73).
     let out_dir = state.models_dir.join(&req.output_name);
     if std::fs::symlink_metadata(&out_dir).is_ok() {
-        return refuse(StatusCode::CONFLICT, "that output name already exists in the models folder");
+        return refuse(
+            StatusCode::CONFLICT,
+            "that output name already exists in the models folder",
+        );
     }
     // DRV-7: the write safeguards come only from the runtime's audited registry, never from the request.
     let write_cfg = state.safeguards.read().await.drive_write_config();
@@ -489,7 +571,8 @@ pub(super) async fn handle_task_slice_fuse(
         ctx.set_total(Some(sa.order.len() as u64), "tensors fused");
         // The guard always runs so the report has write speeds; it only acts on the switches that are on.
         let write_guard = Some(Arc::new(
-            nexus_ollama::write_guard::WriteGuard::new(write_cfg).map_err(|e| short(&e.to_string()))?,
+            nexus_ollama::write_guard::WriteGuard::new(write_cfg)
+                .map_err(|e| short(&e.to_string()))?,
         ));
         let rep = bm::fuse_shard_sets(
             &sa,
@@ -502,7 +585,10 @@ pub(super) async fn handle_task_slice_fuse(
                 chunk_elements: 4 << 20,
                 limit_tensors: None,
                 resume: false,
-                control: bm::RunControl { stop: Some(ctx.stop_flag()), done: Some(ctx.done_counter()) },
+                control: bm::RunControl {
+                    stop: Some(ctx.stop_flag()),
+                    done: Some(ctx.done_counter()),
+                },
                 write_guard,
             },
         )
@@ -514,7 +600,10 @@ pub(super) async fn handle_task_slice_fuse(
         let mut v = serde_json::to_value(&rep).map_err(|_| "report error".to_string())?;
         if let Some(o) = v.as_object_mut() {
             o.remove("per_tensor");
-            o.insert("output_folder".into(), serde_json::json!(out_dir.display().to_string()));
+            o.insert(
+                "output_folder".into(),
+                serde_json::json!(out_dir.display().to_string()),
+            );
         }
         Ok(v)
     }))
@@ -528,9 +617,16 @@ pub(super) async fn handle_task_slice_fuse(
 /// (GPU safety GS-1; the page uses it before the person decides to test).
 pub(super) async fn handle_gpu_adapters() -> Response {
     match tokio::task::spawn_blocking(|| crate::gpu_diagnostic::run_gpu_diagnostic(false)).await {
-        Ok(Ok(r)) => (StatusCode::OK, Json(serde_json::to_value(&r).unwrap_or_default())).into_response(),
+        Ok(Ok(r)) => (
+            StatusCode::OK,
+            Json(serde_json::to_value(&r).unwrap_or_default()),
+        )
+            .into_response(),
         Ok(Err(e)) => refuse(StatusCode::SERVICE_UNAVAILABLE, short(&e)),
-        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "the adapter list stopped unexpectedly"),
+        Err(_) => refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the adapter list stopped unexpectedly",
+        ),
     }
 }
 
@@ -595,7 +691,7 @@ pub(super) async fn handle_gpu_placement(
 pub(super) async fn handle_gpu_inventory(
     axum::extract::Query(params): axum::extract::Query<std::collections::BTreeMap<String, String>>,
 ) -> Response {
-        // Clone the filter value before the closure so `spawn_blocking`'s
+    // Clone the filter value before the closure so `spawn_blocking`'s
     // `'static` bound is satisfied; the map is dropped right after this
     // line, and the closure owns its own copy.
     let backend: Option<String> = params.get("backend").cloned();
@@ -606,7 +702,10 @@ pub(super) async fn handle_gpu_inventory(
     match tokio::task::spawn_blocking(job).await {
         Ok(Ok(v)) => (StatusCode::OK, Json(v)).into_response(),
         Ok(Err(e)) => refuse(StatusCode::SERVICE_UNAVAILABLE, short(&e)),
-        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "the device inventory stopped unexpectedly"),
+        Err(_) => refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the device inventory stopped unexpectedly",
+        ),
     }
 }
 
@@ -623,7 +722,10 @@ pub(super) struct GpuCheckRequest {
 pub(super) async fn handle_task_gpu_check(Json(req): Json<GpuCheckRequest>) -> Response {
     // SECURITY (GPU safety): GPU work only after the person agreed in the native confirmation (NIST AC-3).
     if !req.confirmed {
-        return refuse(StatusCode::PRECONDITION_REQUIRED, "confirm the GPU test first (confirmed: true)");
+        return refuse(
+            StatusCode::PRECONDITION_REQUIRED,
+            "confirm the GPU test first (confirmed: true)",
+        );
     }
     started(tasks::start_blocking("gpu-check", |_ctx| {
         let r = crate::gpu_diagnostic::run_gpu_diagnostic(true)?;
@@ -637,8 +739,13 @@ fn nexus_model(models_dir: &Path, raw: &str) -> std::result::Result<PathBuf, Str
     if Path::new(t).is_absolute() {
         return crate::native_io::validate_input_file(t, "nexus", MAX_NEXUS_BYTES);
     }
-    let p = resolve_model_path(models_dir, t).map_err(|_| "that model is not in the models folder".to_string())?;
-    let p = if p.extension().is_none() { p.with_extension("nexus") } else { p };
+    let p = resolve_model_path(models_dir, t)
+        .map_err(|_| "that model is not in the models folder".to_string())?;
+    let p = if p.extension().is_none() {
+        p.with_extension("nexus")
+    } else {
+        p
+    };
     if p.extension().and_then(|e| e.to_str()) != Some("nexus") || !p.is_file() {
         return Err("GPU offload needs a .nexus model".into());
     }
@@ -679,7 +786,10 @@ pub(super) async fn handle_gpu_tensors(
     match res {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err(e)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, e),
-        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "the model could not be read"),
+        Err(_) => refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the model could not be read",
+        ),
     }
 }
 
@@ -722,7 +832,9 @@ fn bench_once(
         stop_sequences: Vec::new(),
     };
     // The callback stops generation when the person cancels.
-    let res = engine.generate(prompt, &params, |_, _| !ctx.cancelled()).map_err(|e| short(&e.to_string()))?;
+    let res = engine
+        .generate(prompt, &params, |_, _| !ctx.cancelled())
+        .map_err(|e| short(&e.to_string()))?;
     if ctx.cancelled() {
         return Err("cancelled".into());
     }
@@ -745,10 +857,16 @@ pub(super) async fn handle_task_gpu_bench(
 ) -> Response {
     // SECURITY (GPU safety): GPU work only after the person agreed in the native confirmation (NIST AC-3).
     if !req.confirmed {
-        return refuse(StatusCode::PRECONDITION_REQUIRED, "confirm the GPU benchmark first (confirmed: true)");
+        return refuse(
+            StatusCode::PRECONDITION_REQUIRED,
+            "confirm the GPU benchmark first (confirmed: true)",
+        );
     }
     let tokens = req.tokens.unwrap_or(32);
-    let prompt = req.prompt.clone().unwrap_or_else(|| "NEXUS engine benchmark".into());
+    let prompt = req
+        .prompt
+        .clone()
+        .unwrap_or_else(|| "NEXUS engine benchmark".into());
     if !(1..=128).contains(&tokens)
         || prompt.is_empty()
         || prompt.chars().count() > 2000
@@ -773,7 +891,8 @@ pub(super) async fn handle_task_gpu_bench(
         let cpu_engine = NexusEngine::load(&path, None).map_err(|e| short(&e.to_string()))?;
         let cpu = bench_once(&cpu_engine, &prompt, tokens, &ctx)?;
         drop(cpu_engine);
-        ctx.done_counter().store(1, std::sync::atomic::Ordering::Relaxed);
+        ctx.done_counter()
+            .store(1, std::sync::atomic::Ordering::Relaxed);
         let gpu_engine = NexusEngine::load(&path, None)
             .and_then(|e| {
                 e.with_gpu_q8(crate::gpu_inference::GpuQ8Options {
@@ -784,7 +903,8 @@ pub(super) async fn handle_task_gpu_bench(
             })
             .map_err(|e| short(&e.to_string()))?;
         let gpu = bench_once(&gpu_engine, &prompt, tokens, &ctx)?;
-        ctx.done_counter().store(2, std::sync::atomic::Ordering::Relaxed);
+        ctx.done_counter()
+            .store(2, std::sync::atomic::Ordering::Relaxed);
         let same = cpu["token_ids"] == gpu["token_ids"];
         Ok(serde_json::json!({
             "tensor": req.tensor,
@@ -833,11 +953,16 @@ pub(super) async fn handle_task_nxu_sign(
 ) -> Response {
     use crate::nxu;
     if !req.confirmed {
-        return refuse(StatusCode::PRECONDITION_REQUIRED, "confirm the signing first (confirmed: true)");
+        return refuse(
+            StatusCode::PRECONDITION_REQUIRED,
+            "confirm the signing first (confirmed: true)",
+        );
     }
     let days = req.lifetime_days.unwrap_or(30);
     let arch_ok = (1..=32).contains(&req.arch.len())
-        && req.arch.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-'));
+        && req.arch.bytes().all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-')
+        });
     if !arch_ok
         || !(req.alpha.is_finite() && req.alpha > 0.0 && req.alpha <= 1000.0)
         || !(1..=30).contains(&days)
@@ -850,14 +975,16 @@ pub(super) async fn handle_task_nxu_sign(
             "arch [a-z0-9._-] 1-32, alpha above 0 up to 1000, lifetime 1-30 days, a plain output name",
         );
     }
-    let adapter = match crate::native_io::validate_input_file(&req.adapter, "safetensors", 4 << 30) {
+    let adapter = match crate::native_io::validate_input_file(&req.adapter, "safetensors", 4 << 30)
+    {
         Ok(p) => p,
         Err(e) => return refuse(StatusCode::UNPROCESSABLE_ENTITY, format!("adapter: {e}")),
     };
-    let base = match crate::native_io::validate_input_file(&req.base, "safetensors", MAX_NEXUS_BYTES) {
-        Ok(p) => p,
-        Err(e) => return refuse(StatusCode::UNPROCESSABLE_ENTITY, format!("base: {e}")),
-    };
+    let base =
+        match crate::native_io::validate_input_file(&req.base, "safetensors", MAX_NEXUS_BYTES) {
+            Ok(p) => p,
+            Err(e) => return refuse(StatusCode::UNPROCESSABLE_ENTITY, format!("base: {e}")),
+        };
     let dir = match updates_dir(&state.models_dir) {
         Ok(d) => d,
         Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
@@ -872,24 +999,34 @@ pub(super) async fn handle_task_nxu_sign(
         ));
         use nxu::BaseView;
         ctx.set_total(None, "hashing the base and signing");
-        let st = nxu::SafetensorsBase::open(&base, None, Some(req.arch.clone())).map_err(|e| e.to_string())?;
+        let st = nxu::SafetensorsBase::open(&base, None, Some(req.arch.clone()))
+            .map_err(|e| e.to_string())?;
         let tensors = nxu::read_adapter(&adapter)?;
         // SECURITY: the runtime's own per-user key (owner-only file), never a path from the request (NIST SC-12).
         let key = nxu::default_key_path().ok_or("no signing key location on this machine")?;
         let signing = crate::media_signing::SigningKey::load_or_create_at(&key)
             .map_err(|_| "the signing key could not be loaded or created".to_string())?;
         let sreq = nxu::SignRequest {
-            base: nxu::BaseRef { sha256: st.sha256().to_string(), arch: req.arch.clone(), params: st.params().unwrap_or(0) },
+            base: nxu::BaseRef {
+                sha256: st.sha256().to_string(),
+                arch: req.arch.clone(),
+                params: st.params().unwrap_or(0),
+            },
             alpha_milli: (req.alpha * 1000.0).round() as u64,
             parent: None,
-            stats: nxu::Stats { rows: req.rows, steps: req.steps, dp_epsilon_milli: None, clip_norm_milli: 0 },
+            stats: nxu::Stats {
+                rows: req.rows,
+                steps: req.steps,
+                dp_epsilon_milli: None,
+                clip_norm_milli: 0,
+            },
             issued_at: nxu::unix_now(),
             lifetime_s: days * 86_400,
         };
         let bytes = nxu::build_update(&signing, &tensors, &sreq)?;
         // The signer checks its own output against the base before writing (fail closed).
-        let verified =
-            nxu::verify(&bytes, &st, &nxu::VerifyPolicy::at(nxu::unix_now())).map_err(|e| e.to_string())?;
+        let verified = nxu::verify(&bytes, &st, &nxu::VerifyPolicy::at(nxu::unix_now()))
+            .map_err(|e| e.to_string())?;
         if ctx.cancelled() {
             return Err("cancelled".into());
         }
@@ -900,7 +1037,9 @@ pub(super) async fn handle_task_nxu_sign(
             "nxu-signed",
             "a .nxu update was signed with this machine's key",
         );
-        Ok(serde_json::json!({ "written": out.display().to_string(), "bytes": bytes.len(), "update": verified }))
+        Ok(
+            serde_json::json!({ "written": out.display().to_string(), "bytes": bytes.len(), "update": verified }),
+        )
     }))
 }
 
@@ -931,48 +1070,63 @@ pub(super) async fn handle_updates_pack(
     use crate::{nxu, nxu_wire as wire};
     let stride = req.stride.unwrap_or(2);
     if !matches!(stride, 1 | 2 | 4) || !valid_output_name(&req.output_name) {
-        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "stride 1, 2 or 4 and a plain output name");
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "stride 1, 2 or 4 and a plain output name",
+        );
     }
     let models_dir = state.models_dir.clone();
     let write_cfg = state.safeguards.read().await.drive_write_config();
-    let res = tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, String> {
-        // DRV-15: the drive write safeguards from the Safeguards page apply to this .nxu write.
-        // SECURITY: a refused guard setting stops the task (fail closed, CWE-636).
-        let _write_scope = nexus_ollama::write_guard::enter_scope(Arc::new(
-            nexus_ollama::write_guard::WriteGuard::new(write_cfg).map_err(|e| e.to_string())?,
-        ));
-        let file = crate::native_io::validate_input_file(&req.file, "nxu", MAX_UPDATE_BYTES)?;
-        let against = req
-            .against
-            .as_deref()
-            .map(|a| crate::native_io::validate_input_file(a, "nxu", MAX_UPDATE_BYTES))
-            .transpose()?;
-        let out = updates_dir(&models_dir)?.join(format!("{}.nxz", req.output_name));
-        let policy = nxu::VerifyPolicy { max_update_bytes: MAX_UPDATE_BYTES, ..nxu::VerifyPolicy::at(nxu::unix_now()) };
-        let bytes = nxu::read_update_file(&file, MAX_UPDATE_BYTES).map_err(|e| e.to_string())?;
-        // SECURITY: only a well-formed, correctly signed update is packed (NIST SI-7).
-        let parsed = nxu::parse_and_authenticate(&bytes, &policy).map_err(|e| e.to_string())?;
-        let prev = against
-            .map(|p| nxu::read_update_file(&p, MAX_UPDATE_BYTES).map_err(|e| e.to_string()))
-            .transpose()?;
-        let codec = if prev.is_some() { wire::Codec::DeltaShuffle { stride } } else { wire::Codec::Shuffle { stride } };
-        let packed = wire::pack(&bytes, codec, prev.as_deref())?;
-        nxu::write_update_file(&out, &packed)?;
-        Ok(serde_json::json!({
-            "ok": true,
-            "written": out.display().to_string(),
-            "update_id": parsed.update_id,
-            "codec": if prev.is_some() { "delta_shuffle_deflate" } else { "shuffle_deflate" },
-            "nxu_bytes": bytes.len(),
-            "nxz_bytes": packed.len(),
-            "ratio": bytes.len() as f64 / packed.len().max(1) as f64,
-        }))
-    })
-    .await;
+    let res =
+        tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, String> {
+            // DRV-15: the drive write safeguards from the Safeguards page apply to this .nxu write.
+            // SECURITY: a refused guard setting stops the task (fail closed, CWE-636).
+            let _write_scope = nexus_ollama::write_guard::enter_scope(Arc::new(
+                nexus_ollama::write_guard::WriteGuard::new(write_cfg).map_err(|e| e.to_string())?,
+            ));
+            let file = crate::native_io::validate_input_file(&req.file, "nxu", MAX_UPDATE_BYTES)?;
+            let against = req
+                .against
+                .as_deref()
+                .map(|a| crate::native_io::validate_input_file(a, "nxu", MAX_UPDATE_BYTES))
+                .transpose()?;
+            let out = updates_dir(&models_dir)?.join(format!("{}.nxz", req.output_name));
+            let policy = nxu::VerifyPolicy {
+                max_update_bytes: MAX_UPDATE_BYTES,
+                ..nxu::VerifyPolicy::at(nxu::unix_now())
+            };
+            let bytes =
+                nxu::read_update_file(&file, MAX_UPDATE_BYTES).map_err(|e| e.to_string())?;
+            // SECURITY: only a well-formed, correctly signed update is packed (NIST SI-7).
+            let parsed = nxu::parse_and_authenticate(&bytes, &policy).map_err(|e| e.to_string())?;
+            let prev = against
+                .map(|p| nxu::read_update_file(&p, MAX_UPDATE_BYTES).map_err(|e| e.to_string()))
+                .transpose()?;
+            let codec = if prev.is_some() {
+                wire::Codec::DeltaShuffle { stride }
+            } else {
+                wire::Codec::Shuffle { stride }
+            };
+            let packed = wire::pack(&bytes, codec, prev.as_deref())?;
+            nxu::write_update_file(&out, &packed)?;
+            Ok(serde_json::json!({
+                "ok": true,
+                "written": out.display().to_string(),
+                "update_id": parsed.update_id,
+                "codec": if prev.is_some() { "delta_shuffle_deflate" } else { "shuffle_deflate" },
+                "nxu_bytes": bytes.len(),
+                "nxz_bytes": packed.len(),
+                "ratio": bytes.len() as f64 / packed.len().max(1) as f64,
+            }))
+        })
+        .await;
     match res {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err(e)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, short(&e)),
-        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "the update could not be packed"),
+        Err(_) => refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the update could not be packed",
+        ),
     }
 }
 
@@ -1034,7 +1188,10 @@ pub(super) async fn handle_updates_unpack(
     match res {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err(e)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, short(&e)),
-        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "the update could not be unpacked"),
+        Err(_) => refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the update could not be unpacked",
+        ),
     }
 }
 
@@ -1061,13 +1218,19 @@ async fn collect_stream(
         let Some(Ok(line)) = next else {
             return Err("the stream ended without a result".into());
         };
-        let v: serde_json::Value = serde_json::from_str(line.trim()).map_err(|_| "bad stream line".to_string())?;
+        let v: serde_json::Value =
+            serde_json::from_str(line.trim()).map_err(|_| "bad stream line".to_string())?;
         match v["type"].as_str() {
             Some("done") => {
                 ctx.push_chunk(v.clone(), line.len())?;
                 return Ok(v);
             }
-            Some("error") => return Err(v["error"].as_str().unwrap_or("generation failed").to_string()),
+            Some("error") => {
+                return Err(v["error"]
+                    .as_str()
+                    .unwrap_or("generation failed")
+                    .to_string())
+            }
             _ => ctx.push_chunk(v, line.len())?,
         }
         if ctx.cancelled() {
@@ -1126,7 +1289,10 @@ pub(super) async fn handle_task_music(
         return refuse(StatusCode::UNPROCESSABLE_ENTITY, short(&e.to_string()));
     }
     if !crate::audio_produce::backend_installed(&state) {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "backend-unavailable: install musicgen-small with scripts/real/fetch_models.py");
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "backend-unavailable: install musicgen-small with scripts/real/fetch_models.py",
+        );
     }
     let areq = crate::audio_produce::AudioRequest {
         prompt: req.prompt,
@@ -1139,9 +1305,14 @@ pub(super) async fn handle_task_music(
     };
     // Limits, consent and the prompt gate run here, before any task exists (same as the public route).
     match crate::audio_produce::produce_audio_stream(&state, areq).await {
-        Some(Ok(rx)) => started(tasks::start_async("music", move |ctx| collect_stream(ctx, rx))),
+        Some(Ok(rx)) => started(tasks::start_async("music", move |ctx| {
+            collect_stream(ctx, rx)
+        })),
         Some(Err((code, reason))) => refuse(code, reason),
-        None => refuse(StatusCode::SERVICE_UNAVAILABLE, "backend-unavailable: install musicgen-small with scripts/real/fetch_models.py"),
+        None => refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "backend-unavailable: install musicgen-small with scripts/real/fetch_models.py",
+        ),
     }
 }
 
@@ -1151,9 +1322,14 @@ pub(super) async fn handle_task_speech(
     Json(req): Json<crate::ogec_speech::SpeechRequest>,
 ) -> Response {
     match crate::ogec_speech::speech_stream(&state, req).await {
-        Some(Ok(rx)) => started(tasks::start_async("speech", move |ctx| collect_stream(ctx, rx))),
+        Some(Ok(rx)) => started(tasks::start_async("speech", move |ctx| {
+            collect_stream(ctx, rx)
+        })),
         Some(Err((code, reason))) => refuse(code, reason),
-        None => refuse(StatusCode::SERVICE_UNAVAILABLE, "backend-unavailable: install parler-tts-tiny with scripts/real/fetch_models.py"),
+        None => refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "backend-unavailable: install parler-tts-tiny with scripts/real/fetch_models.py",
+        ),
     }
 }
 
@@ -1196,15 +1372,25 @@ pub(super) async fn handle_task_image(
     Json(req): Json<ImageTaskRequest>,
 ) -> Response {
     let Some(preview) = image_decode_choice(req.decode.as_deref()) else {
-        return refuse(StatusCode::BAD_REQUEST, "decode-invalid: use \"preview\" or \"full\"");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "decode-invalid: use \"preview\" or \"full\"",
+        );
     };
-    let (w, h, steps) = (req.width.unwrap_or(512), req.height.unwrap_or(512), req.steps.unwrap_or(1));
+    let (w, h, steps) = (
+        req.width.unwrap_or(512),
+        req.height.unwrap_or(512),
+        req.steps.unwrap_or(1),
+    );
     // SECURITY: the same limits as the public route, checked before a task exists (CWE-20, CWE-400).
     if let Some(r) = crate::image_produce::check_limits(&req.prompt, w, h, steps) {
         return refuse(StatusCode::BAD_REQUEST, r);
     }
     if !crate::image_produce::backend_installed(&state) {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "backend-unavailable: install sd-turbo with scripts/real/fetch_models.py");
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "backend-unavailable: install sd-turbo with scripts/real/fetch_models.py",
+        );
     }
     let ireq = crate::image_produce::ImageRequest {
         prompt: req.prompt,
@@ -1224,7 +1410,14 @@ pub(super) async fn handle_task_image(
     };
     let st = state.clone();
     started(tasks::start_async("image", move |ctx| async move {
-        ctx.set_total(Some(1), if preview { "quick preview" } else { "full quality" });
+        ctx.set_total(
+            Some(1),
+            if preview {
+                "quick preview"
+            } else {
+                "full quality"
+            },
+        );
         let out = match crate::image_produce::produce_image(&st, ireq).await {
             Some(Ok(o)) => o,
             Some(Err((_, reason))) => return Err(short(&reason)),
@@ -1257,7 +1450,17 @@ mod tests {
         for ok in ["fused-70b", "a", "Model_1.q8"] {
             assert!(valid_output_name(ok), "{ok}");
         }
-        for bad in ["", ".hidden", "-x", "a/b", "a\\b", "a..b", "x y", &"a".repeat(101), "../up"] {
+        for bad in [
+            "",
+            ".hidden",
+            "-x",
+            "a/b",
+            "a\\b",
+            "a..b",
+            "x y",
+            &"a".repeat(101),
+            "../up",
+        ] {
             assert!(!valid_output_name(bad), "{bad}");
         }
     }

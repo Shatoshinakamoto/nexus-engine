@@ -51,7 +51,11 @@ pub struct Policy {
 
 impl Default for Policy {
     fn default() -> Self {
-        Self { entropy_threshold_bits: 4.0, strip_code_literals: true, workspace_roots: Vec::new() }
+        Self {
+            entropy_threshold_bits: 4.0,
+            strip_code_literals: true,
+            workspace_roots: Vec::new(),
+        }
     }
 }
 
@@ -105,7 +109,11 @@ pub enum ItemKind {
 fn re(p: &str) -> Regex {
     // SECURITY: bounded compiled size (CWE-1333 / CWE-400). Patterns are constants, so a failure
     // here is a programming error caught by the unit tests.
-    RegexBuilder::new(p).size_limit(1 << 22).dfa_size_limit(1 << 22).build().expect("static regex")
+    RegexBuilder::new(p)
+        .size_limit(1 << 22)
+        .dfa_size_limit(1 << 22)
+        .build()
+        .expect("static regex")
 }
 
 struct Patterns {
@@ -234,13 +242,20 @@ fn detect(text: &str, policy: &Policy) -> Option<&'static str> {
             return Some("card");
         }
     }
-    if p.ipv4.find_iter(text).any(|m| m.as_str().split('.').all(|o| o.parse::<u16>().is_ok_and(|v| v <= 255))) {
+    if p.ipv4.find_iter(text).any(|m| {
+        m.as_str()
+            .split('.')
+            .all(|o| o.parse::<u16>().is_ok_and(|v| v <= 255))
+    }) {
         return Some("ip");
     }
     if p.home.is_match(text) {
         return Some("home_path");
     }
-    if p.token.find_iter(text).any(|m| high_entropy(m.as_str(), policy.entropy_threshold_bits)) {
+    if p.token
+        .find_iter(text)
+        .any(|m| high_entropy(m.as_str(), policy.entropy_threshold_bits))
+    {
         return Some("high_entropy");
     }
     if text.chars().any(is_trojan) {
@@ -290,7 +305,9 @@ pub fn scrub(text: &str, kind: ItemKind, policy: &Policy) -> Result<(String, Rep
     for (k, r) in &p.secrets {
         let n = r.find_iter(&s).count();
         if n > 0 {
-            s = r.replace_all(&s, format!("[REDACTED:{k}]").as_str()).into_owned();
+            s = r
+                .replace_all(&s, format!("[REDACTED:{k}]").as_str())
+                .into_owned();
             rep.add(k, n);
         }
     }
@@ -299,7 +316,11 @@ pub fn scrub(text: &str, kind: ItemKind, policy: &Policy) -> Result<(String, Rep
         s = p.url_cred.replace_all(&s, "${1}[REDACTED]@").into_owned();
         rep.add("url_credential", n);
     }
-    let n = p.assignment.captures_iter(&s).filter(|c| !c[3].contains("[REDACTED:")).count();
+    let n = p
+        .assignment
+        .captures_iter(&s)
+        .filter(|c| !c[3].contains("[REDACTED:"))
+        .count();
     if n > 0 {
         s = p
             .assignment
@@ -318,7 +339,9 @@ pub fn scrub(text: &str, kind: ItemKind, policy: &Policy) -> Result<(String, Rep
     for (k, r) in &p.pii {
         let n = r.find_iter(&s).count();
         if n > 0 {
-            s = r.replace_all(&s, format!("[REDACTED:{k}]").as_str()).into_owned();
+            s = r
+                .replace_all(&s, format!("[REDACTED:{k}]").as_str())
+                .into_owned();
             rep.add(k, n);
         }
     }
@@ -340,7 +363,10 @@ pub fn scrub(text: &str, kind: ItemKind, policy: &Policy) -> Result<(String, Rep
     s = p
         .ipv4
         .replace_all(&s, |c: &regex::Captures| {
-            if c[0].split('.').all(|o| o.parse::<u16>().is_ok_and(|v| v <= 255)) {
+            if c[0]
+                .split('.')
+                .all(|o| o.parse::<u16>().is_ok_and(|v| v <= 255))
+            {
                 ips += 1;
                 "[REDACTED:ip]".to_string()
             } else {
@@ -379,7 +405,18 @@ pub fn scrub(text: &str, kind: ItemKind, policy: &Policy) -> Result<(String, Rep
     if detect(&s, policy).is_some() {
         return Err(MeshError("scrub_residue"));
     }
-    crate::telemetry::emit("mesh.scrub", if kind == ItemKind::Code { "code" } else { "text" }, crate::telemetry::Kind::Progress, f64::from(rep.total()), None, true);
+    crate::telemetry::emit(
+        "mesh.scrub",
+        if kind == ItemKind::Code {
+            "code"
+        } else {
+            "text"
+        },
+        crate::telemetry::Kind::Progress,
+        f64::from(rep.total()),
+        None,
+        true,
+    );
     Ok((s, rep))
 }
 
@@ -422,7 +459,10 @@ pub fn is_clean(text: &str, policy: &Policy) -> bool {
 /// field. Returns the scrubbed record and the combined report.
 ///
 /// Errors: `raw_conversation`, `missing_receipt`, `bad_tag`, scrub errors.
-pub fn prepare_export(rec: &GeneralizedRecord, policy: &Policy) -> Result<(GeneralizedRecord, Report)> {
+pub fn prepare_export(
+    rec: &GeneralizedRecord,
+    policy: &Policy,
+) -> Result<(GeneralizedRecord, Report)> {
     refuse_raw_conversation(&rec.problem)?;
     refuse_raw_conversation(&rec.solution_pattern)?;
     // SECURITY: only verified knowledge is shared; a row without a receipt never leaves (CAP-208).
@@ -446,4 +486,3 @@ pub fn prepare_export(rec: &GeneralizedRecord, policy: &Policy) -> Result<(Gener
         rep,
     ))
 }
-

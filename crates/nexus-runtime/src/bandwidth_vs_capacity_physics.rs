@@ -78,7 +78,10 @@ mod tests {
         let tps_narrow = predict_three_tier_tok_per_sec(&narrow_16gb, 3.5, 4.5, 0.05, 1);
 
         // Smaller-RAM, higher-bandwidth machine decisively beats larger-RAM, lower-bandwidth machine!
-        assert!(tps_3060 > tps_narrow * 1.5, "3060={tps_3060:.2} vs narrow={tps_narrow:.2}");
+        assert!(
+            tps_3060 > tps_narrow * 1.5,
+            "3060={tps_3060:.2} vs narrow={tps_narrow:.2}"
+        );
         assert!(tps_3060 > 10.0 && tps_narrow < 8.0);
 
         let local_gb_s = measure_local_ram_bandwidth_gb_s();

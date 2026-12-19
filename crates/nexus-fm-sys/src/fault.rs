@@ -97,24 +97,49 @@ mod linux {
             }
             let len = len.div_ceil(PAGE) * PAGE;
             // SAFETY: plain syscall; returns a new fd or -1.
-            let fd = unsafe { libc::syscall(libc::SYS_userfaultfd, libc::O_CLOEXEC | libc::O_NONBLOCK | UFFD_USER_MODE_ONLY) };
+            let fd = unsafe {
+                libc::syscall(
+                    libc::SYS_userfaultfd,
+                    libc::O_CLOEXEC | libc::O_NONBLOCK | UFFD_USER_MODE_ONLY,
+                )
+            };
             if fd < 0 {
                 return Err(os("userfaultfd"));
             }
             // SAFETY: fd is a fresh descriptor we own.
             let uffd = Arc::new(unsafe { OwnedFd::from_raw_fd(fd as i32) });
-            let mut api = UffdioApi { api: UFFD_API, features: 0, ioctls: 0 };
+            let mut api = UffdioApi {
+                api: UFFD_API,
+                features: 0,
+                ioctls: 0,
+            };
             // SAFETY: valid fd and correctly sized struct for this ioctl.
             if unsafe { libc::ioctl(uffd.as_raw_fd(), UFFDIO_API, &mut api) } != 0 {
                 return Err(os("UFFDIO_API"));
             }
             // SAFETY: anonymous private mapping; no file backing.
-            let base = unsafe { libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_NORESERVE, -1, 0) };
+            let base = unsafe {
+                libc::mmap(
+                    std::ptr::null_mut(),
+                    len,
+                    libc::PROT_READ | libc::PROT_WRITE,
+                    libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_NORESERVE,
+                    -1,
+                    0,
+                )
+            };
             if base == libc::MAP_FAILED {
                 return Err(os("mmap"));
             }
             let base = base.cast::<u8>();
-            let mut reg = UffdioRegister { range: UffdioRange { start: base as u64, len: len as u64 }, mode: UFFDIO_REGISTER_MODE_MISSING, ioctls: 0 };
+            let mut reg = UffdioRegister {
+                range: UffdioRange {
+                    start: base as u64,
+                    len: len as u64,
+                },
+                mode: UFFDIO_REGISTER_MODE_MISSING,
+                ioctls: 0,
+            };
             // SAFETY: range is the mapping just created.
             if unsafe { libc::ioctl(uffd.as_raw_fd(), UFFDIO_REGISTER, &mut reg) } != 0 {
                 let e = os("UFFDIO_REGISTER");
@@ -125,13 +150,29 @@ mod linux {
             let stop = Arc::new(AtomicBool::new(false));
             let faults = Arc::new(AtomicU64::new(0));
             let failures = Arc::new(AtomicU64::new(0));
-            let (u2, s2, f2, x2) = (Arc::clone(&uffd), Arc::clone(&stop), Arc::clone(&faults), Arc::clone(&failures));
+            let (u2, s2, f2, x2) = (
+                Arc::clone(&uffd),
+                Arc::clone(&stop),
+                Arc::clone(&faults),
+                Arc::clone(&failures),
+            );
             let base_addr = base as usize;
             let handler = std::thread::Builder::new()
                 .name("nexus-uffd".into())
                 .spawn(move || handle_faults(&u2, base_addr, len, &resolver, &s2, &f2, &x2))
-                .map_err(|e| crate::SysError::Os { op: "spawn", source: e })?;
-            Ok(Self { base, len, uffd, stop, faults, failures, handler: Some(handler) })
+                .map_err(|e| crate::SysError::Os {
+                    op: "spawn",
+                    source: e,
+                })?;
+            Ok(Self {
+                base,
+                len,
+                uffd,
+                stop,
+                faults,
+                failures,
+                handler: Some(handler),
+            })
         }
 
         /// The whole region; reading an untouched page blocks until the handler installs it.
@@ -165,11 +206,25 @@ mod linux {
         }
     }
 
-    fn handle_faults(uffd: &OwnedFd, base: usize, len: usize, resolver: &Resolver, stop: &AtomicBool, faults: &AtomicU64, failures: &AtomicU64) {
-        let Ok(mut page) = AlignedBuf::new(PAGE) else { return };
+    fn handle_faults(
+        uffd: &OwnedFd,
+        base: usize,
+        len: usize,
+        resolver: &Resolver,
+        stop: &AtomicBool,
+        faults: &AtomicU64,
+        failures: &AtomicU64,
+    ) {
+        let Ok(mut page) = AlignedBuf::new(PAGE) else {
+            return;
+        };
         let mut msg = [0u8; 32];
         while !stop.load(Ordering::Acquire) {
-            let mut pfd = libc::pollfd { fd: uffd.as_raw_fd(), events: libc::POLLIN, revents: 0 };
+            let mut pfd = libc::pollfd {
+                fd: uffd.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            };
             // SAFETY: one valid pollfd; 50 ms timeout so `stop` is observed promptly.
             let r = unsafe { libc::poll(&mut pfd, 1, 50) };
             if r <= 0 {
@@ -193,7 +248,13 @@ mod linux {
                 buf.fill(0);
                 failures.fetch_add(1, Ordering::AcqRel);
             }
-            let mut copy = UffdioCopy { dst: page_addr as u64, src: page.as_mut_ptr() as u64, len: PAGE as u64, mode: 0, copy: 0 };
+            let mut copy = UffdioCopy {
+                dst: page_addr as u64,
+                src: page.as_mut_ptr() as u64,
+                len: PAGE as u64,
+                mode: 0,
+                copy: 0,
+            };
             // Count before installing: UFFDIO_COPY wakes the faulting thread, which may read the counter.
             faults.fetch_add(1, Ordering::AcqRel);
             // SAFETY: dst is a page inside our registered range; src is our aligned page buffer.
@@ -211,7 +272,10 @@ mod linux {
             if let Some(h) = self.handler.take() {
                 let _ = h.join();
             }
-            let mut range = UffdioRange { start: self.base as u64, len: self.len as u64 };
+            let mut range = UffdioRange {
+                start: self.base as u64,
+                len: self.len as u64,
+            };
             // SAFETY: unregistering and unmapping our own region once; no borrows outlive &mut self.
             unsafe {
                 libc::ioctl(self.uffd.as_raw_fd(), UFFDIO_UNREGISTER, &mut range);
@@ -226,7 +290,9 @@ mod linux {
         #[test]
         fn faults_are_resolved_on_first_touch_only() {
             let r: Resolver = Arc::new(|idx, page: &mut [u8]| {
-                page.iter_mut().enumerate().for_each(|(i, b)| *b = (idx * 13 + i % 7) as u8);
+                page.iter_mut()
+                    .enumerate()
+                    .for_each(|(i, b)| *b = (idx * 13 + i % 7) as u8);
                 idx != 5
             });
             let region = ColdRegion::new(64 * PAGE, r).unwrap();
@@ -262,11 +328,25 @@ mod windows {
             }
             let len = len.div_ceil(PAGE) * PAGE;
             // SAFETY: reserve-only placeholder; no memory is committed.
-            let base = unsafe { VirtualAlloc2(GetCurrentProcess(), std::ptr::null(), len, MEM_RESERVE | MEM_RESERVE_PLACEHOLDER, PAGE_NOACCESS, std::ptr::null_mut(), 0) };
+            let base = unsafe {
+                VirtualAlloc2(
+                    GetCurrentProcess(),
+                    std::ptr::null(),
+                    len,
+                    MEM_RESERVE | MEM_RESERVE_PLACEHOLDER,
+                    PAGE_NOACCESS,
+                    std::ptr::null_mut(),
+                    0,
+                )
+            };
             if base.is_null() {
                 return Err(crate::os("VirtualAlloc2(placeholder)"));
             }
-            Ok(Self { base: base.cast(), len, present: vec![false; len / PAGE] })
+            Ok(Self {
+                base: base.cast(),
+                len,
+                present: vec![false; len / PAGE],
+            })
         }
 
         /// Replaces page `idx`'s placeholder with committed memory holding `data` (exactly one page).
@@ -283,7 +363,17 @@ mod windows {
             // SAFETY: freeing with MEM_PRESERVE_PLACEHOLDER only splits our own reservation.
             unsafe { VirtualFree(addr.cast(), PAGE, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) };
             // SAFETY: replaces exactly that placeholder page with committed read/write memory.
-            let p = unsafe { VirtualAlloc2(GetCurrentProcess(), addr.cast(), PAGE, MEM_RESERVE | MEM_COMMIT | MEM_REPLACE_PLACEHOLDER, PAGE_READWRITE, std::ptr::null_mut(), 0) };
+            let p = unsafe {
+                VirtualAlloc2(
+                    GetCurrentProcess(),
+                    addr.cast(),
+                    PAGE,
+                    MEM_RESERVE | MEM_COMMIT | MEM_REPLACE_PLACEHOLDER,
+                    PAGE_READWRITE,
+                    std::ptr::null_mut(),
+                    0,
+                )
+            };
             if p.is_null() {
                 return Err(crate::os("VirtualAlloc2(replace)"));
             }
@@ -296,7 +386,11 @@ mod windows {
         /// A materialized page's bytes; `None` for a page still a placeholder.
         pub fn page(&self, idx: usize) -> Option<&[u8]> {
             // SAFETY: only committed pages are exposed.
-            self.present.get(idx).copied().filter(|p| *p).map(|_| unsafe { std::slice::from_raw_parts(self.base.add(idx * PAGE), PAGE) })
+            self.present
+                .get(idx)
+                .copied()
+                .filter(|p| *p)
+                .map(|_| unsafe { std::slice::from_raw_parts(self.base.add(idx * PAGE), PAGE) })
         }
         pub fn len(&self) -> usize {
             self.len
@@ -315,7 +409,13 @@ mod windows {
             while addr < end {
                 // SAFETY: zeroed POD out-parameter; querying our own reservation.
                 let mut mbi: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
-                let n = unsafe { VirtualQuery(addr as *const _, &mut mbi, std::mem::size_of::<MEMORY_BASIC_INFORMATION>()) };
+                let n = unsafe {
+                    VirtualQuery(
+                        addr as *const _,
+                        &mut mbi,
+                        std::mem::size_of::<MEMORY_BASIC_INFORMATION>(),
+                    )
+                };
                 if n == 0 || mbi.RegionSize == 0 {
                     break;
                 }

@@ -64,30 +64,54 @@ pub struct FederatedTwins {
 }
 
 fn alias_ok(a: &str) -> bool {
-    !a.is_empty() && a.len() <= 32 && a.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    !a.is_empty()
+        && a.len() <= 32
+        && a.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 impl FederatedTwins {
     /// Mounts `(alias, twin file, tenant)` entries; every file must be under an authorized root.
-    pub fn mount(authorized_roots: &[PathBuf], mounts: &[(&str, &Path, &str)]) -> Result<Self, StoreError> {
+    pub fn mount(
+        authorized_roots: &[PathBuf],
+        mounts: &[(&str, &Path, &str)],
+    ) -> Result<Self, StoreError> {
         if mounts.is_empty() || mounts.len() > MAX_MOUNTS {
-            return Err(StoreError::Validation(format!("mount 1..={MAX_MOUNTS} twins")));
+            return Err(StoreError::Validation(format!(
+                "mount 1..={MAX_MOUNTS} twins"
+            )));
         }
-        let roots: Vec<PathBuf> = authorized_roots.iter().filter_map(|r| r.canonicalize().ok()).collect();
+        let roots: Vec<PathBuf> = authorized_roots
+            .iter()
+            .filter_map(|r| r.canonicalize().ok())
+            .collect();
         let mut out = BTreeMap::new();
         for (alias, file, tenant) in mounts {
             validate_tenant(tenant)?;
             if !alias_ok(alias) || out.contains_key(*alias) {
                 return Err(StoreError::Validation("bad or duplicate alias".into()));
             }
-            let canon = file.canonicalize().map_err(|_| StoreError::Validation("twin file not found".into()))?;
+            let canon = file
+                .canonicalize()
+                .map_err(|_| StoreError::Validation("twin file not found".into()))?;
             // SECURITY: only twins inside an authorized repository root are mounted (CWE-22, AC-3).
             if !roots.iter().any(|r| canon.starts_with(r)) {
-                return Err(StoreError::Validation("twin file is outside the authorized repositories".into()));
+                return Err(StoreError::Validation(
+                    "twin file is outside the authorized repositories".into(),
+                ));
             }
-            let conn = Connection::open_with_flags(&canon, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+            let conn = Connection::open_with_flags(
+                &canon,
+                OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            )?;
             conn.execute_batch("PRAGMA query_only = ON;")?;
-            out.insert(alias.to_string(), Mount { conn, tenant: tenant.to_string() });
+            out.insert(
+                alias.to_string(),
+                Mount {
+                    conn,
+                    tenant: tenant.to_string(),
+                },
+            );
         }
         Ok(Self { mounts: out })
     }
@@ -106,7 +130,13 @@ impl FederatedTwins {
                 "SELECT path, qual_name, kind, line FROM nx_twin_symbols WHERE tenant = ?1 AND (short_name = ?2 OR qual_name = ?2) ORDER BY path, line LIMIT 1000",
             )?;
             for r in st.query_map(params![m.tenant, name], |r| {
-                Ok(FedHit { repo: alias.clone(), path: r.get(0)?, qual_name: r.get(1)?, kind: r.get(2)?, line: r.get(3)? })
+                Ok(FedHit {
+                    repo: alias.clone(),
+                    path: r.get(0)?,
+                    qual_name: r.get(1)?,
+                    kind: r.get(2)?,
+                    line: r.get(3)?,
+                })
             })? {
                 hits.push(r?);
             }
@@ -117,9 +147,16 @@ impl FederatedTwins {
 
     fn fields(&self, alias: &str, st_name: &str) -> Result<BTreeMap<String, String>, StoreError> {
         // SECURITY: constant SQL with bound parameters; `alias` only selects a mount (CWE-89).
-        let m = self.mounts.get(alias).ok_or_else(|| StoreError::NotFound(format!("mount {alias}")))?;
-        let mut st = m.conn.prepare("SELECT field, ty FROM nx_twin_fields WHERE tenant = ?1 AND struct_name = ?2")?;
-        let v: BTreeMap<String, String> = st.query_map(params![m.tenant, st_name], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+        let m = self
+            .mounts
+            .get(alias)
+            .ok_or_else(|| StoreError::NotFound(format!("mount {alias}")))?;
+        let mut st = m.conn.prepare(
+            "SELECT field, ty FROM nx_twin_fields WHERE tenant = ?1 AND struct_name = ?2",
+        )?;
+        let v: BTreeMap<String, String> = st
+            .query_map(params![m.tenant, st_name], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
         if v.is_empty() {
             return Err(StoreError::NotFound(format!("struct {st_name} in {alias}")));
         }
@@ -127,7 +164,12 @@ impl FederatedTwins {
     }
 
     /// Checks that `consumer`'s `struct_name` can read what `producer`'s `struct_name` sends.
-    pub fn check_contract(&self, producer: &str, consumer: &str, struct_name: &str) -> Result<ContractReport, StoreError> {
+    pub fn check_contract(
+        &self,
+        producer: &str,
+        consumer: &str,
+        struct_name: &str,
+    ) -> Result<ContractReport, StoreError> {
         let p = self.fields(producer, struct_name)?;
         let c = self.fields(consumer, struct_name)?;
         let mut r = ContractReport::default();

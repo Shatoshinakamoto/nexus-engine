@@ -174,8 +174,14 @@ impl<V: Clone> ExactCache<V> {
             g.stats.bytes -= old.bytes;
         }
         // SECURITY: evict least-recently-used entries until the new one fits both caps (CWE-400).
-        while !g.map.is_empty() && (g.stats.bytes + bytes > self.max_bytes || g.map.len() >= self.max_entries) {
-            let oldest = g.map.iter().min_by_key(|(_, e)| e.last_used).map(|(k, _)| *k);
+        while !g.map.is_empty()
+            && (g.stats.bytes + bytes > self.max_bytes || g.map.len() >= self.max_entries)
+        {
+            let oldest = g
+                .map
+                .iter()
+                .min_by_key(|(_, e)| e.last_used)
+                .map(|(k, _)| *k);
             match oldest.and_then(|k| g.map.remove(&k)) {
                 Some(e) => {
                     g.stats.bytes -= e.bytes;
@@ -253,16 +259,24 @@ mod tests {
         let k = key("t", &[b"a"]);
         let mut runs = 0;
         let a = c
-            .get_or_compute::<()>(k, |v| v.len() * 4, || {
-                runs += 1;
-                Ok(vec![1.0, 2.0])
-            })
+            .get_or_compute::<()>(
+                k,
+                |v| v.len() * 4,
+                || {
+                    runs += 1;
+                    Ok(vec![1.0, 2.0])
+                },
+            )
             .unwrap();
         let b = c
-            .get_or_compute::<()>(k, |v| v.len() * 4, || {
-                runs += 1;
-                Ok(vec![9.0])
-            })
+            .get_or_compute::<()>(
+                k,
+                |v| v.len() * 4,
+                || {
+                    runs += 1;
+                    Ok(vec![9.0])
+                },
+            )
             .unwrap();
         assert_eq!(a, b);
         assert_eq!(runs, 1);
@@ -274,7 +288,9 @@ mod tests {
     fn errors_are_not_cached_and_disabled_never_stores() {
         let c: ExactCache<u32> = ExactCache::new(1024, 16, true);
         let k = key("t", &[b"e"]);
-        assert!(c.get_or_compute(k, |_| 4, || Err::<u32, &str>("boom")).is_err());
+        assert!(c
+            .get_or_compute(k, |_| 4, || Err::<u32, &str>("boom"))
+            .is_err());
         assert_eq!(c.get_or_compute::<()>(k, |_| 4, || Ok(7)).unwrap(), 7);
         let off: ExactCache<u32> = ExactCache::new(1024, 16, false);
         off.get_or_compute::<()>(k, |_| 4, || Ok(1)).unwrap();
@@ -286,22 +302,34 @@ mod tests {
     fn byte_and_entry_caps_evict_least_recently_used() {
         let c: ExactCache<u32> = ExactCache::new(12, 16, true);
         for i in 0u32..3 {
-            c.get_or_compute::<()>(key("t", &[&i.to_le_bytes()]), |_| 4, || Ok(i)).unwrap();
+            c.get_or_compute::<()>(key("t", &[&i.to_le_bytes()]), |_| 4, || Ok(i))
+                .unwrap();
         }
         // Touch entry 0 so entry 1 is the oldest.
-        c.get_or_compute::<()>(key("t", &[&0u32.to_le_bytes()]), |_| 4, || Ok(99)).unwrap();
-        c.get_or_compute::<()>(key("t", &[&3u32.to_le_bytes()]), |_| 4, || Ok(3)).unwrap();
+        c.get_or_compute::<()>(key("t", &[&0u32.to_le_bytes()]), |_| 4, || Ok(99))
+            .unwrap();
+        c.get_or_compute::<()>(key("t", &[&3u32.to_le_bytes()]), |_| 4, || Ok(3))
+            .unwrap();
         let s = c.stats();
         assert_eq!((s.entries, s.bytes, s.evictions), (3, 12, 1));
         // Entry 1 was evicted: computing it again runs the closure.
-        assert_eq!(c.get_or_compute::<()>(key("t", &[&1u32.to_le_bytes()]), |_| 4, || Ok(42)).unwrap(), 42);
+        assert_eq!(
+            c.get_or_compute::<()>(key("t", &[&1u32.to_le_bytes()]), |_| 4, || Ok(42))
+                .unwrap(),
+            42
+        );
         // A value bigger than the cap is returned but not stored.
         let before = c.stats().entries;
-        assert_eq!(c.get_or_compute::<()>(key("t", &[b"big"]), |_| 100, || Ok(5)).unwrap(), 5);
+        assert_eq!(
+            c.get_or_compute::<()>(key("t", &[b"big"]), |_| 100, || Ok(5))
+                .unwrap(),
+            5
+        );
         assert_eq!(c.stats().entries, before);
         let few: ExactCache<u32> = ExactCache::new(1 << 20, 2, true);
         for i in 0u32..5 {
-            few.get_or_compute::<()>(key("t", &[&i.to_le_bytes()]), |_| 1, || Ok(i)).unwrap();
+            few.get_or_compute::<()>(key("t", &[&i.to_le_bytes()]), |_| 1, || Ok(i))
+                .unwrap();
         }
         assert_eq!(few.stats().entries, 2);
         c.clear();

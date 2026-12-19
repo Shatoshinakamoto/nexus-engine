@@ -62,7 +62,14 @@ struct Capture {
 }
 
 static CAP: LazyLock<Mutex<Capture>> = LazyLock::new(|| {
-    Mutex::new(Capture { ring: VecDeque::with_capacity(1024), next_id: 1, overwritten: 0, refused: 0, layers_seen: 0, means: HashMap::new() })
+    Mutex::new(Capture {
+        ring: VecDeque::with_capacity(1024),
+        next_id: 1,
+        overwritten: 0,
+        refused: 0,
+        layers_seen: 0,
+        means: HashMap::new(),
+    })
 });
 
 /// Locks the capture state; a poisoned lock is recovered because the state is plain counters and numbers.
@@ -97,7 +104,12 @@ pub fn observe(layer: usize, acts: &[f32]) {
     let mut norms: Vec<(u32, f32)> = acts
         .chunks(CELL_SIZE)
         .enumerate()
-        .map(|(i, c)| (u32::try_from(i).unwrap_or(u32::MAX), c.iter().map(|v| v * v).sum::<f32>().sqrt()))
+        .map(|(i, c)| {
+            (
+                u32::try_from(i).unwrap_or(u32::MAX),
+                c.iter().map(|v| v * v).sum::<f32>().sqrt(),
+            )
+        })
         .collect();
     let mut st = cap();
     st.layers_seen += 1;
@@ -136,7 +148,15 @@ pub fn observe(layer: usize, acts: &[f32]) {
         }
         let id = st.next_id;
         st.next_id += 1;
-        st.ring.push_back((id, FiringEvent { layer, cell, norm, surprise }));
+        st.ring.push_back((
+            id,
+            FiringEvent {
+                layer,
+                cell,
+                norm,
+                surprise,
+            },
+        ));
     }
 }
 
@@ -163,11 +183,23 @@ pub fn page(after: u64, max: usize) -> FiringPage {
     let st = cap();
     let oldest_id = st.ring.front().map(|(i, _)| *i).unwrap_or(st.next_id);
     let missed = oldest_id.saturating_sub(after.saturating_add(1));
-    let evs: Vec<(u64, FiringEvent)> = st.ring.iter().filter(|(i, _)| *i > after).take(max.min(MAX_PAGE)).copied().collect();
+    let evs: Vec<(u64, FiringEvent)> = st
+        .ring
+        .iter()
+        .filter(|(i, _)| *i > after)
+        .take(max.min(MAX_PAGE))
+        .copied()
+        .collect();
     drop(st);
     let last_id = evs.last().map(|(i, _)| *i).unwrap_or(after);
     let list: Vec<FiringEvent> = evs.iter().map(|(_, e)| *e).collect();
-    FiringPage { frame: encode_firing_frame(last_id, missed, &list), events: list.len(), last_id, oldest_id, missed }
+    FiringPage {
+        frame: encode_firing_frame(last_id, missed, &list),
+        events: list.len(),
+        last_id,
+        oldest_id,
+        missed,
+    }
 }
 
 /// Id of the newest event so far (0 before any): a cursor that skips everything already captured.
@@ -263,23 +295,31 @@ pub async fn handle_firing_stream(
         return (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "pacer").into_response();
     };
     let start = q.after.unwrap_or(0);
-    let events = futures_util::stream::unfold((start, pacer), |(mut after, mut pacer)| async move {
-        loop {
-            // Sleep to the next 1/60 s grid point, then send whatever arrived since the cursor.
-            tokio::time::sleep(std::time::Duration::from_millis(4)).await;
-            if !pacer.due(std::time::Instant::now()) {
-                continue;
+    let events =
+        futures_util::stream::unfold((start, pacer), |(mut after, mut pacer)| async move {
+            loop {
+                // Sleep to the next 1/60 s grid point, then send whatever arrived since the cursor.
+                tokio::time::sleep(std::time::Duration::from_millis(4)).await;
+                if !pacer.due(std::time::Instant::now()) {
+                    continue;
+                }
+                let p = page(after, MAX_PAGE);
+                if p.events == 0 && p.missed == 0 {
+                    continue;
+                }
+                after = p.last_id;
+                let data = base64::engine::general_purpose::STANDARD.encode(&p.frame);
+                return Some((
+                    Ok::<Event, std::convert::Infallible>(
+                        Event::default().event("firing").data(data),
+                    ),
+                    (after, pacer),
+                ));
             }
-            let p = page(after, MAX_PAGE);
-            if p.events == 0 && p.missed == 0 {
-                continue;
-            }
-            after = p.last_id;
-            let data = base64::engine::general_purpose::STANDARD.encode(&p.frame);
-            return Some((Ok::<Event, std::convert::Infallible>(Event::default().event("firing").data(data)), (after, pacer)));
-        }
-    });
-    Sse::new(events).keep_alive(KeepAlive::default()).into_response()
+        });
+    Sse::new(events)
+        .keep_alive(KeepAlive::default())
+        .into_response()
 }
 
 #[cfg(test)]

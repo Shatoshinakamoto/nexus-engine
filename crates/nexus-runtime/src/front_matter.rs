@@ -336,13 +336,32 @@ pub fn strip_honorific(name: &str) -> String {
     loop {
         let lower = s.to_ascii_lowercase();
         let prefix = [
-            "dipl.-ing.", "dipl.-ing", "prof.", "prof", "arch.", "arch", "dr.", "dr", "mr.",
-            "mr", "mrs.", "mrs", "ms.", "ms", "mx.", "mx", "ing.", "ing",
+            "dipl.-ing.",
+            "dipl.-ing",
+            "prof.",
+            "prof",
+            "arch.",
+            "arch",
+            "dr.",
+            "dr",
+            "mr.",
+            "mr",
+            "mrs.",
+            "mrs",
+            "ms.",
+            "ms",
+            "mx.",
+            "mx",
+            "ing.",
+            "ing",
         ]
         .iter()
         .find(|p| {
             lower.starts_with(*p)
-                && s[p.len()..].chars().next().is_some_and(|c| c.is_whitespace())
+                && s[p.len()..]
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_whitespace())
         });
         if let Some(p) = prefix {
             s = s[p.len()..].trim_start();

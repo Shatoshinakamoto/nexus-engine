@@ -125,7 +125,9 @@ pub struct MeshIdentity {
 impl std::fmt::Debug for MeshIdentity {
     // SECURITY: never print key material (CWE-532).
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("MeshIdentity").field("public_key", &self.public_hex()).finish()
+        f.debug_struct("MeshIdentity")
+            .field("public_key", &self.public_hex())
+            .finish()
     }
 }
 
@@ -140,7 +142,10 @@ impl MeshIdentity {
     /// Loads a PKCS#8 v2 Ed25519 key.
     pub fn from_pkcs8(bytes: &[u8]) -> Result<Self> {
         let pair = Ed25519KeyPair::from_pkcs8(bytes).map_err(|_| MeshError("bad_key"))?;
-        Ok(Self { pair, pkcs8: bytes.to_vec() })
+        Ok(Self {
+            pair,
+            pkcs8: bytes.to_vec(),
+        })
     }
 
     /// Loads the key at `path`, creating it (0600, atomic) when the file does not exist.
@@ -251,7 +256,13 @@ impl NodeCert {
         for ns in &self.namespaces {
             put(&mut v, ns.as_bytes());
         }
-        put(&mut v, &[self.allow_export as u8, matches!(self.role, Role::Guest) as u8]);
+        put(
+            &mut v,
+            &[
+                self.allow_export as u8,
+                matches!(self.role, Role::Guest) as u8,
+            ],
+        );
         put(&mut v, &self.issued_at_ms.to_le_bytes());
         put(&mut v, &self.expires_at_ms.to_le_bytes());
         v
@@ -325,8 +336,13 @@ impl Hello {
     /// Builds a hello with a fresh CSPRNG nonce.
     pub fn new(cert: NodeCert) -> Result<Self> {
         let mut n = [0u8; 32];
-        SystemRandom::new().fill(&mut n).map_err(|_| MeshError("rng"))?;
-        Ok(Self { cert, nonce: hex::encode(n) })
+        SystemRandom::new()
+            .fill(&mut n)
+            .map_err(|_| MeshError("rng"))?;
+        Ok(Self {
+            cert,
+            nonce: hex::encode(n),
+        })
     }
 }
 
@@ -469,7 +485,12 @@ impl Delegation {
         if self.delegator.role != Role::Member {
             return Err(MeshError("not_member"));
         }
-        if !self.delegator.namespaces.iter().any(|n| n == &self.namespace) {
+        if !self
+            .delegator
+            .namespaces
+            .iter()
+            .any(|n| n == &self.namespace)
+        {
             return Err(MeshError("namespace_not_held"));
         }
         if self.allow_export {

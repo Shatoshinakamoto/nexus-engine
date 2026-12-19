@@ -237,7 +237,12 @@ impl<'a> LoadTurn<'a> {
         flight: Arc<tokio::sync::Mutex<()>>,
     ) -> LoadTurn<'a> {
         let guard = Arc::clone(&flight).lock_owned().await;
-        LoadTurn { map, key: key.to_string(), flight, guard: Some(guard) }
+        LoadTurn {
+            map,
+            key: key.to_string(),
+            flight,
+            guard: Some(guard),
+        }
     }
 }
 
@@ -246,7 +251,10 @@ impl Drop for LoadTurn<'_> {
         drop(self.guard.take());
         let mut m = self.map.lock().unwrap_or_else(|p| p.into_inner());
         // Only the map and this turn hold the Arc: nobody else is waiting for this model, so forget the entry.
-        if Arc::strong_count(&self.flight) == 2 && m.get(&self.key).is_some_and(|f| Arc::ptr_eq(f, &self.flight)) {
+        if Arc::strong_count(&self.flight) == 2
+            && m.get(&self.key)
+                .is_some_and(|f| Arc::ptr_eq(f, &self.flight))
+        {
             m.remove(&self.key);
         }
     }
@@ -269,7 +277,8 @@ pub struct RuntimeAppState {
     /// Fourth mode cognitive workspace (CAP-401/527..529): branchable SQLite database and KV
     /// anchors per commit. Off (`None`) until `POST /v1/nexus/state/workspace/enable`; while on,
     /// the state routes go through it and `cognitive_git` mirrors its commit graph.
-    pub cognitive_workspace: tokio::sync::Mutex<Option<crate::cognitive_workspace::CognitiveWorkspace>>,
+    pub cognitive_workspace:
+        tokio::sync::Mutex<Option<crate::cognitive_workspace::CognitiveWorkspace>>,
     /// Binary latent thought bus (CAP-543): in-memory mailboxes for `POST /v1/nexus/latent/exchange`.
     pub latent_bus: std::sync::Mutex<crate::latent_bus::LatentBus>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
@@ -533,10 +542,16 @@ impl RuntimeAppState {
         };
         // Retrieval settings: NEXUS_RETRIEVAL_SETTINGS_FILE or the per-user default file.
         let initial_retrieval = if cfg!(test) {
-            (Ok(crate::retrieval_settings::RuntimeRetrievalSettings::default()), None)
+            (
+                Ok(crate::retrieval_settings::RuntimeRetrievalSettings::default()),
+                None,
+            )
         } else {
             let path = crate::retrieval_settings::default_settings_path();
-            match path.as_deref().map(crate::retrieval_settings::load_settings) {
+            match path
+                .as_deref()
+                .map(crate::retrieval_settings::load_settings)
+            {
                 None => (Ok(Default::default()), None),
                 Some(Ok(s)) => (Ok(s), path),
                 Some(Err(e)) => {
@@ -547,7 +562,9 @@ impl RuntimeAppState {
         };
         // DIAG-1: the local diagnostics log lives next to the state file (in memory when there is none).
         let diagnostics = match state_file.as_ref().and_then(|p| p.parent()) {
-            Some(dir) => crate::diagnostics_store::DiagnosticsStore::open(dir.join("diagnostics.jsonl")),
+            Some(dir) => {
+                crate::diagnostics_store::DiagnosticsStore::open(dir.join("diagnostics.jsonl"))
+            }
             None => crate::diagnostics_store::DiagnosticsStore::in_memory(),
         };
         Self {
@@ -556,7 +573,10 @@ impl RuntimeAppState {
             hardware,
             engines: RwLock::new(HashMap::new()),
             load_flights: std::sync::Mutex::new(HashMap::new()),
-            load_flight_counts: (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)),
+            load_flight_counts: (
+                std::sync::atomic::AtomicU64::new(0),
+                std::sync::atomic::AtomicU64::new(0),
+            ),
             residency: crate::residency::ResidencyState::from_env(),
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
@@ -764,18 +784,25 @@ impl RuntimeAppState {
         // SECURITY: bounds duplicate concurrent loads of one model (CWE-400 memory exhaustion, CWE-362 race).
         let flight = {
             let mut m = self.load_flights.lock().unwrap_or_else(|p| p.into_inner());
-            Arc::clone(m.entry(clean.clone()).or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))))
+            Arc::clone(
+                m.entry(clean.clone())
+                    .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))),
+            )
         };
         let _turn = LoadTurn::take(&self.load_flights, &clean, flight).await;
         {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
-                self.load_flight_counts.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                self.load_flight_counts
+                    .1
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 self.residency.touch(&clean);
                 return Ok(Arc::clone(eng));
             }
         }
-        self.load_flight_counts.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.load_flight_counts
+            .0
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.load_engine_uncached(model_name, clean).await
     }
 
@@ -826,7 +853,10 @@ impl RuntimeAppState {
             )
             .map_err(RuntimeError::Security)?;
         if plan.refused {
-            return Err(RuntimeError::Security(format!("memory arbiter refused the load: {}", plan.explain)));
+            return Err(RuntimeError::Security(format!(
+                "memory arbiter refused the load: {}",
+                plan.explain
+            )));
         }
         Ok(())
     }
@@ -889,7 +919,9 @@ impl RuntimeAppState {
                 guard.remove(&n);
                 self.residency.evicted(&n);
                 // Names are validated model names (no paths, CWE-532).
-                eprintln!("[nexus-runtime] memory arbiter: unloaded idle model {n} to load {clean}");
+                eprintln!(
+                    "[nexus-runtime] memory arbiter: unloaded idle model {n} to load {clean}"
+                );
             }
         }
         Ok(())
@@ -900,20 +932,32 @@ impl RuntimeAppState {
     pub(crate) async fn unload_engine(&self, clean: &str) {
         let removed = self.engines.write().await.remove(clean).is_some();
         if removed {
-            let _ = self.memory_arbiter.write().await.release(&engine_arbiter_owner(clean));
+            let _ = self
+                .memory_arbiter
+                .write()
+                .await
+                .release(&engine_arbiter_owner(clean));
         }
     }
 
     /// AR-01: `(loads started, requests that reused another request's load)` since start (tests, diagnostics).
     pub fn load_flight_stats(&self) -> (u64, u64) {
         (
-            self.load_flight_counts.0.load(std::sync::atomic::Ordering::Relaxed),
-            self.load_flight_counts.1.load(std::sync::atomic::Ordering::Relaxed),
+            self.load_flight_counts
+                .0
+                .load(std::sync::atomic::Ordering::Relaxed),
+            self.load_flight_counts
+                .1
+                .load(std::sync::atomic::Ordering::Relaxed),
         )
     }
 
     /// The load itself (cache miss path of [`Self::get_or_load_engine`]); the caller holds this model's load turn.
-    async fn load_engine_uncached(&self, model_name: &str, clean: String) -> Result<Arc<NexusEngine>> {
+    async fn load_engine_uncached(
+        &self,
+        model_name: &str,
+        clean: String,
+    ) -> Result<Arc<NexusEngine>> {
         let budget = self.ram_budget_mb;
         // NT-05: the `.nexus` file a model loaded from, for applying its enabled adapter generation.
         let mut generation_base: Option<PathBuf> = None;
@@ -922,7 +966,12 @@ impl RuntimeAppState {
         let engine = match resolve_model_path(&self.models_dir, model_name) {
             Ok(path) => {
                 source_path = Some(path.clone());
-                if path.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case("nexus")) == Some(true) {
+                if path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(|e| e.eq_ignore_ascii_case("nexus"))
+                    == Some(true)
+                {
                     generation_base = Some(path.clone());
                 }
                 // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
@@ -962,13 +1011,19 @@ impl RuntimeAppState {
                     let is_ollama = matches!(m.source, crate::direct_load::DirectSource::Ollama);
                     licence_gate_decide(
                         &name,
-                        crate::licence_gate::enforce_direct(&m.path, m.licence_text.as_deref(), is_ollama),
+                        crate::licence_gate::enforce_direct(
+                            &m.path,
+                            m.licence_text.as_deref(),
+                            is_ollama,
+                        ),
                     )?;
                     let file = crate::direct_load::open_direct_model(&dir, &m)?;
                     NexusEngine::from_direct_file(file, budget)
                 })
                 .await
-                .map_err(|e| RuntimeError::InvalidInput(format!("engine load task panicked: {e}")))??
+                .map_err(|e| {
+                    RuntimeError::InvalidInput(format!("engine load task panicked: {e}"))
+                })??
             }
             Err(e) => return Err(e),
         };
@@ -1002,7 +1057,11 @@ impl RuntimeAppState {
                         guard.remove(&n);
                         self.residency.evicted(&n);
                         // UNX-RUN-25: the unloaded engine's arbiter reservation goes with it.
-                        let _ = self.memory_arbiter.write().await.release(&engine_arbiter_owner(&n));
+                        let _ = self
+                            .memory_arbiter
+                            .write()
+                            .await
+                            .release(&engine_arbiter_owner(&n));
                         // Names are validated model names (no paths, CWE-532).
                         eprintln!("[nexus-runtime] residency budget: unloaded idle model {n} to load {clean}");
                     }
@@ -1011,8 +1070,12 @@ impl RuntimeAppState {
             }
         }
         // UNX-RUN-25: the memory arbiter admits the engine (or refuses it) with the engine's own RAM estimate.
-        self.arbiter_admit(&mut *guard, &clean, arc.tier_plan().estimated_ram_footprint_bytes)
-            .await?;
+        self.arbiter_admit(
+            &mut *guard,
+            &clean,
+            arc.tier_plan().estimated_ram_footprint_bytes,
+        )
+        .await?;
         // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
         let batching = crate::serving::BatchingConfig::from_env();
         // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
@@ -1030,13 +1093,16 @@ impl RuntimeAppState {
             arc.prefix_cache_enabled(),
         ) {
             let opened = tokio::task::spawn_blocking(move || {
-                crate::prefix_disk::model_key(&src).and_then(|k| crate::prefix_disk::PrefixDisk::open(cfg, &k))
+                crate::prefix_disk::model_key(&src)
+                    .and_then(|k| crate::prefix_disk::PrefixDisk::open(cfg, &k))
             })
             .await;
             match opened {
                 Ok(Ok(d)) => arc.attach_prefix_disk(d),
                 Ok(Err(e)) => eprintln!("[nexus-runtime] prefix disk not used for {clean}: {e}"),
-                Err(_) => eprintln!("[nexus-runtime] prefix disk not used for {clean}: open task failed"),
+                Err(_) => {
+                    eprintln!("[nexus-runtime] prefix disk not used for {clean}: open task failed")
+                }
             }
         }
         if batching.enabled {
@@ -1060,36 +1126,48 @@ impl RuntimeAppState {
     /// Security: fail closed (CWE-345, CWE-353, CWE-494): on any refusal the model serves its plain base, the
     /// refusal code is shown by `GET /v1/nexus/adapters/generations` and logged with the validated model name only
     /// (no paths, CWE-532).
-    pub(crate) async fn apply_enabled_generation(&self, model: &str, base_path: PathBuf, engine: &Arc<NexusEngine>) {
+    pub(crate) async fn apply_enabled_generation(
+        &self,
+        model: &str,
+        base_path: PathBuf,
+        engine: &Arc<NexusEngine>,
+    ) {
         let store = crate::adapter_generations::Store::for_models_dir(&self.models_dir);
         let name = model.to_string();
         let eng = Arc::clone(engine);
-        let outcome = tokio::task::spawn_blocking(move || -> std::result::Result<Option<String>, String> {
-            use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
-            match store.load(&name)? {
-                Some(i) if i.active.is_some() => {}
-                _ => return Ok(None),
-            }
-            let sha = file_sha256(&base_path).map_err(|_| "base_unreadable".to_string())?;
-            let Some((g, bytes)) = store.active_bytes(&name, &sha)? else {
-                return Ok(None);
-            };
-            let base = NexusBase::new(eng.file(), sha);
-            // SECURITY: full verification again before the adapter can change any answer (CWE-345).
-            let overlay = LoraOverlay::from_nxu(&bytes, &base, &crate::adapter_generations::Store::load_policy(&g))
+        let outcome =
+            tokio::task::spawn_blocking(move || -> std::result::Result<Option<String>, String> {
+                use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+                match store.load(&name)? {
+                    Some(i) if i.active.is_some() => {}
+                    _ => return Ok(None),
+                }
+                let sha = file_sha256(&base_path).map_err(|_| "base_unreadable".to_string())?;
+                let Some((g, bytes)) = store.active_bytes(&name, &sha)? else {
+                    return Ok(None);
+                };
+                let base = NexusBase::new(eng.file(), sha);
+                // SECURITY: full verification again before the adapter can change any answer (CWE-345).
+                let overlay = LoraOverlay::from_nxu(
+                    &bytes,
+                    &base,
+                    &crate::adapter_generations::Store::load_policy(&g),
+                )
                 .map_err(|e| e.to_string())?;
-            eng.set_adapter(Some(overlay));
-            Ok(Some(g.update_id))
-        })
-        .await
-        .unwrap_or_else(|_| Err("the generation check stopped unexpectedly".into()));
+                eng.set_adapter(Some(overlay));
+                Ok(Some(g.update_id))
+            })
+            .await
+            .unwrap_or_else(|_| Err("the generation check stopped unexpectedly".into()));
         let status = match outcome {
             Ok(None) => return self.set_generation_status(model, None),
             Ok(Some(id)) => format!("applied {id}"),
             Err(e) => {
                 // SECURITY: fail closed: the model serves its plain base, never an older adapter left in place.
                 engine.set_adapter(None);
-                eprintln!("[nexus-runtime] model {model}: enabled adapter generation not applied ({e})");
+                eprintln!(
+                    "[nexus-runtime] model {model}: enabled adapter generation not applied ({e})"
+                );
                 format!("refused: {e}")
             }
         };
@@ -1252,16 +1330,22 @@ fn licence_gate_decide(
 /// # Security
 /// Fails closed with fixed texts (NIST AC-3, CWE-863, CWE-209); refusals are recorded as security events
 /// (NIST AU-2). The model name was validated by the caller and is resolved only inside the models folder (CWE-22).
-async fn licence_pool_check(state: &RuntimeAppState, model: &str, pool: Option<&serde_json::Value>) -> Result<()> {
+async fn licence_pool_check(
+    state: &RuntimeAppState,
+    model: &str,
+    pool: Option<&serde_json::Value>,
+) -> Result<()> {
     let Some(v) = pool else {
         return Ok(());
     };
     let exclude = nexus_p2p_profile::parse_licence_pool(v)
         .map_err(|e| RuntimeError::InvalidInput(e.to_string()))?;
     let path = resolve_model_path(&state.models_dir, model).ok();
-    let res = tokio::task::spawn_blocking(move || crate::licence_gate::check_pool_exclude(path.as_deref(), &exclude))
-        .await
-        .map_err(|e| RuntimeError::InvalidInput(format!("licence pool task panicked: {e}")))?;
+    let res = tokio::task::spawn_blocking(move || {
+        crate::licence_gate::check_pool_exclude(path.as_deref(), &exclude)
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("licence pool task panicked: {e}")))?;
     res.map_err(|reason| {
         crate::security_events::record(
             crate::security_events::EventKind::Refusal,
@@ -1878,14 +1962,23 @@ async fn identity_headers_middleware(
     if !crate::fourth_mode_assurance::identity_headers_enabled() {
         return resp;
     }
-    let mode = state.runtime_config.read().await.active_mode.as_str().to_string();
+    let mode = state
+        .runtime_config
+        .read()
+        .await
+        .active_mode
+        .as_str()
+        .to_string();
     {
         let names: Vec<String> = state.engines.read().await.keys().cloned().collect();
         let mut models = Vec::with_capacity(names.len());
         for n in names.iter().take(64) {
             // SECURITY: names come from loaded engines and are re-validated by resolve_model_path (CWE-22).
             if let Ok(p) = resolve_model_path(&state.models_dir, n) {
-                models.push((n.clone(), crate::fourth_mode_assurance::model_root_cached(&p)));
+                models.push((
+                    n.clone(),
+                    crate::fourth_mode_assurance::model_root_cached(&p),
+                ));
             }
         }
         // Whole models are loaded today, so the active slice set is "all" when a model is loaded.
@@ -1896,15 +1989,24 @@ async fn identity_headers_middleware(
             .map(|d| d.as_secs() / 60)
             .unwrap_or(0);
         let headers = resp.headers_mut();
-        for (k, v) in [("x-nexus-mode", mode.as_str()), ("x-nexus-active-slices", slices), ("x-nexus-model-merkle-root", root.as_str())] {
+        for (k, v) in [
+            ("x-nexus-mode", mode.as_str()),
+            ("x-nexus-active-slices", slices),
+            ("x-nexus-model-merkle-root", root.as_str()),
+        ] {
             if let Ok(v) = HeaderValue::from_str(v) {
                 headers.insert(axum::http::header::HeaderName::from_static(k), v);
             }
         }
         if let Some(signer) = crate::fourth_mode_routes::process_signer() {
-            if let Ok(p) = crate::fourth_mode_assurance::identity_proof(signer, &mode, slices, &root, minute) {
+            if let Ok(p) =
+                crate::fourth_mode_assurance::identity_proof(signer, &mode, slices, &root, minute)
+            {
                 if let Ok(v) = HeaderValue::from_str(&p) {
-                    headers.insert(axum::http::header::HeaderName::from_static("x-nexus-verified-proof"), v);
+                    headers.insert(
+                        axum::http::header::HeaderName::from_static("x-nexus-verified-proof"),
+                        v,
+                    );
                 }
             }
         }
@@ -2027,44 +2129,143 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/api/version", get(nexus_p2p_profile::api_version_handler))
         // ADR-038 E10 / E9d: swarm grants relayed by the local P2P-AI node (profile token; 404 with the profile off).
         .route("/nexus/p2p/swarm", get(crate::swarm_grants::handle_status))
-        .route("/nexus/p2p/swarm/grant", post(crate::swarm_grants::handle_grant))
-        .route("/nexus/p2p/swarm/revoke", post(crate::swarm_grants::handle_revoke))
-        .route("/nexus/p2p/swarm/generate", post(crate::swarm_grants::handle_generate))
+        .route(
+            "/nexus/p2p/swarm/grant",
+            post(crate::swarm_grants::handle_grant),
+        )
+        .route(
+            "/nexus/p2p/swarm/revoke",
+            post(crate::swarm_grants::handle_revoke),
+        )
+        .route(
+            "/nexus/p2p/swarm/generate",
+            post(crate::swarm_grants::handle_generate),
+        )
         .route("/api/pull", post(handle_p2p_pull))
         // Owner-local P2P-AI control (off unless --enable-p2p-control; never on the volunteer profile).
-        .route("/v1/nexus/p2p/control", get(crate::p2p_control::handle_status))
-        .route("/v1/nexus/p2p/control/options", get(crate::p2p_control::handle_options))
-        .route("/v1/nexus/p2p/control/args", post(crate::p2p_control::handle_args))
-        .route("/v1/nexus/p2p/control/join", post(crate::p2p_control::handle_join))
+        .route(
+            "/v1/nexus/p2p/control",
+            get(crate::p2p_control::handle_status),
+        )
+        .route(
+            "/v1/nexus/p2p/control/options",
+            get(crate::p2p_control::handle_options),
+        )
+        .route(
+            "/v1/nexus/p2p/control/args",
+            post(crate::p2p_control::handle_args),
+        )
+        .route(
+            "/v1/nexus/p2p/control/join",
+            post(crate::p2p_control::handle_join),
+        )
         // P2P porting B2: prepare / start / stop the bundled Go node under the supervisor (same switch and guard).
-        .route("/v1/nexus/p2p/control/node", get(crate::p2p_node_setup::handle_status))
-        .route("/v1/nexus/p2p/control/node/prepare", post(crate::p2p_node_setup::handle_prepare))
-        .route("/v1/nexus/p2p/control/node/start", post(crate::p2p_node_setup::handle_start))
-        .route("/v1/nexus/p2p/control/node/stop", post(crate::p2p_node_setup::handle_stop))
+        .route(
+            "/v1/nexus/p2p/control/node",
+            get(crate::p2p_node_setup::handle_status),
+        )
+        .route(
+            "/v1/nexus/p2p/control/node/prepare",
+            post(crate::p2p_node_setup::handle_prepare),
+        )
+        .route(
+            "/v1/nexus/p2p/control/node/start",
+            post(crate::p2p_node_setup::handle_start),
+        )
+        .route(
+            "/v1/nexus/p2p/control/node/stop",
+            post(crate::p2p_node_setup::handle_stop),
+        )
         // P2P porting A3: the owner's own gateway (node approval, user API keys, join files) via P2P-AI's core.
-        .route("/v1/nexus/p2p/control/gateway", get(crate::p2p_gateway_admin::handle_status))
-        .route("/v1/nexus/p2p/control/gateway/nodes", get(crate::p2p_gateway_admin::handle_nodes))
-        .route("/v1/nexus/p2p/control/gateway/nodes/approve", post(crate::p2p_gateway_admin::handle_approve))
-        .route("/v1/nexus/p2p/control/gateway/nodes/revoke", post(crate::p2p_gateway_admin::handle_revoke))
-        .route("/v1/nexus/p2p/control/gateway/keys", get(crate::p2p_gateway_admin::handle_keys))
-        .route("/v1/nexus/p2p/control/gateway/keys/create", post(crate::p2p_gateway_admin::handle_key_create))
-        .route("/v1/nexus/p2p/control/gateway/keys/update", post(crate::p2p_gateway_admin::handle_key_update))
-        .route("/v1/nexus/p2p/control/gateway/keys/delete", post(crate::p2p_gateway_admin::handle_key_delete))
-        .route("/v1/nexus/p2p/control/gateway/join-file", post(crate::p2p_gateway_admin::handle_join_file))
+        .route(
+            "/v1/nexus/p2p/control/gateway",
+            get(crate::p2p_gateway_admin::handle_status),
+        )
+        .route(
+            "/v1/nexus/p2p/control/gateway/nodes",
+            get(crate::p2p_gateway_admin::handle_nodes),
+        )
+        .route(
+            "/v1/nexus/p2p/control/gateway/nodes/approve",
+            post(crate::p2p_gateway_admin::handle_approve),
+        )
+        .route(
+            "/v1/nexus/p2p/control/gateway/nodes/revoke",
+            post(crate::p2p_gateway_admin::handle_revoke),
+        )
+        .route(
+            "/v1/nexus/p2p/control/gateway/keys",
+            get(crate::p2p_gateway_admin::handle_keys),
+        )
+        .route(
+            "/v1/nexus/p2p/control/gateway/keys/create",
+            post(crate::p2p_gateway_admin::handle_key_create),
+        )
+        .route(
+            "/v1/nexus/p2p/control/gateway/keys/update",
+            post(crate::p2p_gateway_admin::handle_key_update),
+        )
+        .route(
+            "/v1/nexus/p2p/control/gateway/keys/delete",
+            post(crate::p2p_gateway_admin::handle_key_delete),
+        )
+        .route(
+            "/v1/nexus/p2p/control/gateway/join-file",
+            post(crate::p2p_gateway_admin::handle_join_file),
+        )
         // Desktop redesign Phase 10 (P2P-AI N6): share local MCP tools into a P2P-AI project (same switch and guard).
-        .route("/v1/nexus/p2p/control/split", get(crate::p2p_split::handle_status))
-        .route("/v1/nexus/p2p/control/files", get(crate::p2p_files::handle_list))
-        .route("/v1/nexus/p2p/control/account", get(crate::p2p_account::handle_status))
-        .route("/v1/nexus/p2p/control/account/begin", post(crate::p2p_account::handle_begin))
-        .route("/v1/nexus/p2p/control/account/cancel", post(crate::p2p_account::handle_cancel))
-        .route("/v1/nexus/p2p/control/account/sign-out", post(crate::p2p_account::handle_sign_out))
-        .route("/v1/nexus/p2p/control/account/sessions", get(crate::p2p_account::handle_sessions))
-        .route("/v1/nexus/p2p/control/account/sessions/end", post(crate::p2p_account::handle_end_session))
-        .route("/v1/nexus/p2p/control/tool-share", get(crate::tool_share_connector::handle_status))
-        .route("/v1/nexus/p2p/control/tool-share/local-tools", get(crate::tool_share_connector::handle_local_tools))
-        .route("/v1/nexus/p2p/control/tool-share/start", post(crate::tool_share_connector::handle_start))
-        .route("/v1/nexus/p2p/control/tool-share/stop", post(crate::tool_share_connector::handle_stop))
-        .route("/v1/nexus/p2p/control/tool-share/decide", post(crate::tool_share_connector::handle_decide))
+        .route(
+            "/v1/nexus/p2p/control/split",
+            get(crate::p2p_split::handle_status),
+        )
+        .route(
+            "/v1/nexus/p2p/control/files",
+            get(crate::p2p_files::handle_list),
+        )
+        .route(
+            "/v1/nexus/p2p/control/account",
+            get(crate::p2p_account::handle_status),
+        )
+        .route(
+            "/v1/nexus/p2p/control/account/begin",
+            post(crate::p2p_account::handle_begin),
+        )
+        .route(
+            "/v1/nexus/p2p/control/account/cancel",
+            post(crate::p2p_account::handle_cancel),
+        )
+        .route(
+            "/v1/nexus/p2p/control/account/sign-out",
+            post(crate::p2p_account::handle_sign_out),
+        )
+        .route(
+            "/v1/nexus/p2p/control/account/sessions",
+            get(crate::p2p_account::handle_sessions),
+        )
+        .route(
+            "/v1/nexus/p2p/control/account/sessions/end",
+            post(crate::p2p_account::handle_end_session),
+        )
+        .route(
+            "/v1/nexus/p2p/control/tool-share",
+            get(crate::tool_share_connector::handle_status),
+        )
+        .route(
+            "/v1/nexus/p2p/control/tool-share/local-tools",
+            get(crate::tool_share_connector::handle_local_tools),
+        )
+        .route(
+            "/v1/nexus/p2p/control/tool-share/start",
+            post(crate::tool_share_connector::handle_start),
+        )
+        .route(
+            "/v1/nexus/p2p/control/tool-share/stop",
+            post(crate::tool_share_connector::handle_stop),
+        )
+        .route(
+            "/v1/nexus/p2p/control/tool-share/decide",
+            post(crate::tool_share_connector::handle_decide),
+        )
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))
@@ -2119,8 +2320,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // MPX-11: rewind a running stream to an edited prompt, or branch it (same capability id).
         .route(
             "/v1/nexus/sessions/:id/rewind",
-            post(crate::inject_routes::handle_session_rewind)
-                .layer(axum::extract::DefaultBodyLimit::max(crate::inject_routes::MAX_REWIND_BYTES + 64 * 1024)),
+            post(crate::inject_routes::handle_session_rewind).layer(
+                axum::extract::DefaultBodyLimit::max(
+                    crate::inject_routes::MAX_REWIND_BYTES + 64 * 1024,
+                ),
+            ),
         )
         .route(
             "/v1/nexus/sessions/:id/branch",
@@ -2129,7 +2333,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // MPX-12: the stream's owner adds, lists and revokes authors / context feeds (sub-capabilities) ...
         .route(
             "/v1/nexus/sessions/:id/authors",
-            post(crate::inject_routes::handle_session_add_author).get(crate::inject_routes::handle_session_list_authors),
+            post(crate::inject_routes::handle_session_add_author)
+                .get(crate::inject_routes::handle_session_list_authors),
         )
         .route(
             "/v1/nexus/sessions/:id/authors/:author",
@@ -2236,7 +2441,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/documents/stats",
             get(crate::unx_routes::handle_v1_nexus_documents_stats),
         )
-        .route("/v1/nexus/documents/embed", post(handle_documents_embed_post))
+        .route(
+            "/v1/nexus/documents/embed",
+            post(handle_documents_embed_post),
+        )
         .route(
             "/v1/nexus/dialects",
             get(crate::unx_routes::handle_v1_nexus_dialects_get),
@@ -2298,8 +2506,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/vision/zero-shot",
             post(crate::unx_routes::handle_v1_nexus_vision_zero_shot),
         )
-        .route("/v1/nexus/vision/embed", post(crate::unx_routes::handle_v1_nexus_vision_embed))
-        .route("/v1/nexus/ocr", post(crate::unx_routes::handle_v1_nexus_ocr))
+        .route(
+            "/v1/nexus/vision/embed",
+            post(crate::unx_routes::handle_v1_nexus_vision_embed),
+        )
+        .route(
+            "/v1/nexus/ocr",
+            post(crate::unx_routes::handle_v1_nexus_ocr),
+        )
         // Mirage vision (objects, text, masks): native engine; official engine only with NEXUS_MIRAGE_OFFICIAL=1.
         .route(
             "/v1/nexus/vision/mirage",
@@ -2590,10 +2804,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/native", post(handle_jobs_native_post))
         .route("/v1/nexus/jobs/fuse", post(handle_jobs_fuse_post))
         // Desktop parity (2026-11-30): LoRA training job, chat adapters, `.nxu` inspection (desktop_routes.rs).
-        .route("/v1/nexus/jobs/lora-train", post(desktop_routes::handle_jobs_lora_train_post))
+        .route(
+            "/v1/nexus/jobs/lora-train",
+            post(desktop_routes::handle_jobs_lora_train_post),
+        )
         // Desktop parity (2026-11-30): verify a `.nxu` against a `.nexus` model; combine updates (aggregate job).
-        .route("/v1/nexus/updates/verify", post(desktop_routes::handle_updates_verify_post))
-        .route("/v1/nexus/jobs/aggregate", post(desktop_routes::handle_jobs_aggregate_post))
+        .route(
+            "/v1/nexus/updates/verify",
+            post(desktop_routes::handle_updates_verify_post),
+        )
+        .route(
+            "/v1/nexus/jobs/aggregate",
+            post(desktop_routes::handle_jobs_aggregate_post),
+        )
         .route(
             "/v1/nexus/adapters",
             get(desktop_routes::handle_adapters_get).post(desktop_routes::handle_adapters_post),
@@ -2611,32 +2834,99 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // NT-05: persistent adapter generations (applied when the model loads).
         .route(
             "/v1/nexus/adapters/generations",
-            get(desktop_routes::handle_generations_get).post(desktop_routes::handle_generations_post),
+            get(desktop_routes::handle_generations_get)
+                .post(desktop_routes::handle_generations_post),
         )
-        .route("/v1/nexus/updates/inspect", post(desktop_routes::handle_updates_inspect_post))
-        .route("/v1/nexus/grow/scan", post(desktop_routes::handle_grow_scan_post))
-        .route("/v1/nexus/jobs/grow", post(desktop_routes::handle_jobs_grow_post))
+        .route(
+            "/v1/nexus/updates/inspect",
+            post(desktop_routes::handle_updates_inspect_post),
+        )
+        .route(
+            "/v1/nexus/grow/scan",
+            post(desktop_routes::handle_grow_scan_post),
+        )
+        .route(
+            "/v1/nexus/jobs/grow",
+            post(desktop_routes::handle_jobs_grow_post),
+        )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
-        .route("/v1/nexus/slices/plan", post(desktop_task_routes::handle_slices_plan))
-        .route("/v1/nexus/gpu/tensors", post(desktop_task_routes::handle_gpu_tensors))
-        .route("/v1/nexus/updates/pack", post(desktop_task_routes::handle_updates_pack))
-        .route("/v1/nexus/updates/unpack", post(desktop_task_routes::handle_updates_unpack))
-        .route("/v1/nexus/tasks", get(desktop_task_routes::handle_tasks_list))
-        .route("/v1/nexus/tasks/slice-run", post(desktop_task_routes::handle_task_slice_run))
-        .route("/v1/nexus/tasks/slice-fuse", post(desktop_task_routes::handle_task_slice_fuse))
-        .route("/v1/nexus/tasks/slice-merge", post(desktop_task_routes::handle_task_slice_fuse))
-        .route("/v1/nexus/tasks/gpu-check", post(desktop_task_routes::handle_task_gpu_check))
-        .route("/v1/nexus/gpu/adapters", get(desktop_task_routes::handle_gpu_adapters))
+        .route(
+            "/v1/nexus/slices/plan",
+            post(desktop_task_routes::handle_slices_plan),
+        )
+        .route(
+            "/v1/nexus/gpu/tensors",
+            post(desktop_task_routes::handle_gpu_tensors),
+        )
+        .route(
+            "/v1/nexus/updates/pack",
+            post(desktop_task_routes::handle_updates_pack),
+        )
+        .route(
+            "/v1/nexus/updates/unpack",
+            post(desktop_task_routes::handle_updates_unpack),
+        )
+        .route(
+            "/v1/nexus/tasks",
+            get(desktop_task_routes::handle_tasks_list),
+        )
+        .route(
+            "/v1/nexus/tasks/slice-run",
+            post(desktop_task_routes::handle_task_slice_run),
+        )
+        .route(
+            "/v1/nexus/tasks/slice-fuse",
+            post(desktop_task_routes::handle_task_slice_fuse),
+        )
+        .route(
+            "/v1/nexus/tasks/slice-merge",
+            post(desktop_task_routes::handle_task_slice_fuse),
+        )
+        .route(
+            "/v1/nexus/tasks/gpu-check",
+            post(desktop_task_routes::handle_task_gpu_check),
+        )
+        .route(
+            "/v1/nexus/gpu/adapters",
+            get(desktop_task_routes::handle_gpu_adapters),
+        )
         // MDC-6: read-only device inventory (no device created, no kernel run).
-        .route("/v1/nexus/gpu/inventory", get(desktop_task_routes::handle_gpu_inventory))
-        .route("/v1/nexus/gpu/placement", get(desktop_task_routes::handle_gpu_placement))
-        .route("/v1/nexus/tasks/gpu-bench", post(desktop_task_routes::handle_task_gpu_bench))
-        .route("/v1/nexus/tasks/nxu-sign", post(desktop_task_routes::handle_task_nxu_sign))
-        .route("/v1/nexus/tasks/music", post(desktop_task_routes::handle_task_music))
-        .route("/v1/nexus/tasks/speech", post(desktop_task_routes::handle_task_speech))
-        .route("/v1/nexus/tasks/image", post(desktop_task_routes::handle_task_image))
-        .route("/v1/nexus/tasks/:task_id", get(desktop_task_routes::handle_task_get))
-        .route("/v1/nexus/tasks/:task_id/cancel", post(desktop_task_routes::handle_task_cancel))
+        .route(
+            "/v1/nexus/gpu/inventory",
+            get(desktop_task_routes::handle_gpu_inventory),
+        )
+        .route(
+            "/v1/nexus/gpu/placement",
+            get(desktop_task_routes::handle_gpu_placement),
+        )
+        .route(
+            "/v1/nexus/tasks/gpu-bench",
+            post(desktop_task_routes::handle_task_gpu_bench),
+        )
+        .route(
+            "/v1/nexus/tasks/nxu-sign",
+            post(desktop_task_routes::handle_task_nxu_sign),
+        )
+        .route(
+            "/v1/nexus/tasks/music",
+            post(desktop_task_routes::handle_task_music),
+        )
+        .route(
+            "/v1/nexus/tasks/speech",
+            post(desktop_task_routes::handle_task_speech),
+        )
+        .route(
+            "/v1/nexus/tasks/image",
+            post(desktop_task_routes::handle_task_image),
+        )
+        .route(
+            "/v1/nexus/tasks/:task_id",
+            get(desktop_task_routes::handle_task_get),
+        )
+        .route(
+            "/v1/nexus/tasks/:task_id/cancel",
+            post(desktop_task_routes::handle_task_cancel),
+        )
         .route("/v1/nexus/jobs/:job_id/result", get(handle_jobs_result_get))
         .route(
             "/v1/nexus/jobs/:job_id/limits/check",
@@ -2782,18 +3072,28 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // SWP-14: the same sweep streamed as Server-Sent Events (one event per cycle).
         .route("/v1/nexus/sweep/stream", post(handle_v1_nexus_sweep_stream))
         // SWP-C6: write a new model file with retrieval defaults (management token).
-        .route("/v1/nexus/retrieval/model-defaults", post(handle_v1_nexus_retrieval_model_defaults))
+        .route(
+            "/v1/nexus/retrieval/model-defaults",
+            post(handle_v1_nexus_retrieval_model_defaults),
+        )
         // NFL-1: direct loading of GGUF / safetensors / Ollama / LM Studio models (setting + listing).
         .route(
             "/v1/nexus/direct-load",
             get(handle_v1_nexus_direct_load_get).post(handle_v1_nexus_direct_load_post),
         )
-        .route("/v1/nexus/direct-load/models", get(handle_v1_nexus_direct_load_models))
+        .route(
+            "/v1/nexus/direct-load/models",
+            get(handle_v1_nexus_direct_load_models),
+        )
         .route(
             "/v1/nexus/retrieval/settings",
-            get(handle_v1_nexus_retrieval_settings_get).post(handle_v1_nexus_retrieval_settings_post),
+            get(handle_v1_nexus_retrieval_settings_get)
+                .post(handle_v1_nexus_retrieval_settings_post),
         )
-        .route("/v1/nexus/retrieval/resolve", post(handle_v1_nexus_retrieval_resolve))
+        .route(
+            "/v1/nexus/retrieval/resolve",
+            post(handle_v1_nexus_retrieval_resolve),
+        )
         .route("/v1/nexus/sweeps/start", post(handle_v1_nexus_sweeps_start))
         .route("/v1/nexus/sweeps/step", post(handle_v1_nexus_sweeps_step))
         .route(
@@ -2809,187 +3109,528 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/mesh/peers",
             get(crate::mesh_routes::handle_peers_get).post(crate::mesh_routes::handle_peers_post),
         )
-        .route("/v1/nexus/mesh/sync", post(crate::mesh_routes::handle_sync_post))
-        .route("/v1/nexus/mesh/consult", post(crate::mesh_routes::handle_consult_post))
-        .route("/v1/nexus/mesh/tombstone", post(crate::mesh_routes::handle_tombstone_post))
+        .route(
+            "/v1/nexus/mesh/sync",
+            post(crate::mesh_routes::handle_sync_post),
+        )
+        .route(
+            "/v1/nexus/mesh/consult",
+            post(crate::mesh_routes::handle_consult_post),
+        )
+        .route(
+            "/v1/nexus/mesh/tombstone",
+            post(crate::mesh_routes::handle_tombstone_post),
+        )
         .route(
             "/v1/nexus/mesh/audit",
             get(crate::mesh_routes::handle_audit_get).post(crate::mesh_routes::handle_audit_post),
         )
-        .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
-        .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
-        .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
-        .route("/v1/nexus/skills/preview", post(crate::mesh_routes::handle_skills_preview))
-        .route("/v1/nexus/skills/approve", post(crate::mesh_routes::handle_skills_approve))
+        .route(
+            "/v1/nexus/skills/export",
+            post(crate::mesh_routes::handle_skills_export),
+        )
+        .route(
+            "/v1/nexus/skills/import",
+            post(crate::mesh_routes::handle_skills_import),
+        )
+        .route(
+            "/v1/nexus/skills/inspect",
+            post(crate::mesh_routes::handle_skills_inspect),
+        )
+        .route(
+            "/v1/nexus/skills/preview",
+            post(crate::mesh_routes::handle_skills_preview),
+        )
+        .route(
+            "/v1/nexus/skills/approve",
+            post(crate::mesh_routes::handle_skills_approve),
+        )
         // Opt-in category database for .dbrt / NEXUS models (catdb_routes.rs, docs/features/catdb-context.md).
         .route(
             "/v1/nexus/catdb/config",
-            get(crate::catdb_routes::handle_config_get).post(crate::catdb_routes::handle_config_post),
+            get(crate::catdb_routes::handle_config_get)
+                .post(crate::catdb_routes::handle_config_post),
         )
-        .route("/v1/nexus/catdb/list", get(crate::catdb_routes::handle_list))
+        .route(
+            "/v1/nexus/catdb/list",
+            get(crate::catdb_routes::handle_list),
+        )
         // NXDB-39: opt-in NXDB store chat context (nxdb_routes.rs, docs/features/nxdb-chat-context.md).
         .route(
             "/v1/nexus/nxdb/config",
             get(crate::nxdb_routes::handle_config_get).post(crate::nxdb_routes::handle_config_post),
         )
         .route("/v1/nexus/nxdb/list", get(crate::nxdb_routes::handle_list))
-        .route("/v1/nexus/nxdb/context", post(crate::nxdb_routes::handle_context))
+        .route(
+            "/v1/nexus/nxdb/context",
+            post(crate::nxdb_routes::handle_context),
+        )
         // NXDB-52: store reads and writes through the jailed `nxdb store op` helper (management token, off by default).
         .route("/v1/nexus/nxdb/op", post(crate::nxdb_routes::handle_op))
-        .route("/v1/nexus/nxdb/lessons/op", post(crate::nxdb_routes::handle_lessons_op))
-        .route("/v1/nexus/nxdb/notebook/op", post(crate::nxdb_routes::handle_notebook_op))
+        .route(
+            "/v1/nexus/nxdb/lessons/op",
+            post(crate::nxdb_routes::handle_lessons_op),
+        )
+        .route(
+            "/v1/nexus/nxdb/notebook/op",
+            post(crate::nxdb_routes::handle_notebook_op),
+        )
         .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
         // DBA-11: opt-in read-only public category snapshots (never under /v1/nexus/catdb/* management guard; denies by default).
-        .route("/v1/nexus/public/catdb/:db/manifest", get(crate::catdb_snapshot_routes::handle_public_manifest))
-        .route("/v1/nexus/public/catdb/:db/extent/:id", get(crate::catdb_snapshot_routes::handle_public_extent))
-        .route("/v1/nexus/public/catdb/:db/query", post(crate::catdb_snapshot_routes::handle_public_query))
+        .route(
+            "/v1/nexus/public/catdb/:db/manifest",
+            get(crate::catdb_snapshot_routes::handle_public_manifest),
+        )
+        .route(
+            "/v1/nexus/public/catdb/:db/extent/:id",
+            get(crate::catdb_snapshot_routes::handle_public_extent),
+        )
+        .route(
+            "/v1/nexus/public/catdb/:db/query",
+            post(crate::catdb_snapshot_routes::handle_public_query),
+        )
         // Opt-in embodied intelligence databases (EMB-13, embodb_routes.rs, docs/features/embodied-databases.md).
         .route(
             "/v1/nexus/embodb/config",
-            get(crate::embodb_routes::handle_config_get).post(crate::embodb_routes::handle_config_post),
+            get(crate::embodb_routes::handle_config_get)
+                .post(crate::embodb_routes::handle_config_post),
         )
-        .route("/v1/nexus/embodb/status", get(crate::embodb_routes::handle_status))
-        .route("/v1/nexus/embodb/tools", get(crate::embodb_routes::handle_tools))
-        .route("/v1/nexus/embodb/tool", post(crate::embodb_routes::handle_tool))
+        .route(
+            "/v1/nexus/embodb/status",
+            get(crate::embodb_routes::handle_status),
+        )
+        .route(
+            "/v1/nexus/embodb/tools",
+            get(crate::embodb_routes::handle_tools),
+        )
+        .route(
+            "/v1/nexus/embodb/tool",
+            post(crate::embodb_routes::handle_tool),
+        )
         // Opt-in site learning into catdb (sitelearn_routes.rs, docs/features/site-learning.md). Under the
         // catdb management prefix, so the management token is required.
-        .route("/v1/nexus/catdb/sites", get(crate::sitelearn_routes::handle_sites))
-        .route("/v1/nexus/catdb/sites/config", post(crate::sitelearn_routes::handle_config_post))
+        .route(
+            "/v1/nexus/catdb/sites",
+            get(crate::sitelearn_routes::handle_sites),
+        )
+        .route(
+            "/v1/nexus/catdb/sites/config",
+            post(crate::sitelearn_routes::handle_config_post),
+        )
         // SL-1: the desktop's narrow settings merge (window-safe keys only; never the private-host exceptions).
-        .route("/v1/nexus/catdb/sites/settings", post(crate::sitelearn_routes::handle_settings_post))
-        .route("/v1/nexus/catdb/sites/op", post(crate::sitelearn_routes::handle_op))
+        .route(
+            "/v1/nexus/catdb/sites/settings",
+            post(crate::sitelearn_routes::handle_settings_post),
+        )
+        .route(
+            "/v1/nexus/catdb/sites/op",
+            post(crate::sitelearn_routes::handle_op),
+        )
         // Fourth-mode Domain XIV (2026-12-07): carve / merge-delta (CAP-522/523), sweep lifecycle
         // pause/resume/export/import (CAP-525) and the coverage heatmap SSE (CAP-526). Management routes.
-        .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
-        .route("/v1/nexus/models/merge-delta", post(crate::fourth_mode_api::handle_models_merge_delta))
-        .route("/v1/nexus/sweeps/:id/heatmap", get(crate::fourth_mode_api::handle_sweep_heatmap))
-        .route("/v1/nexus/sweeps/:id/certificate", get(crate::fourth_mode_api::handle_sweep_certificate))
-        .route("/v1/nexus/sweeps/:id/:action", post(crate::fourth_mode_api::handle_sweep_lifecycle))
+        .route(
+            "/v1/nexus/models/carve",
+            post(crate::fourth_mode_api::handle_models_carve),
+        )
+        .route(
+            "/v1/nexus/models/merge-delta",
+            post(crate::fourth_mode_api::handle_models_merge_delta),
+        )
+        .route(
+            "/v1/nexus/sweeps/:id/heatmap",
+            get(crate::fourth_mode_api::handle_sweep_heatmap),
+        )
+        .route(
+            "/v1/nexus/sweeps/:id/certificate",
+            get(crate::fourth_mode_api::handle_sweep_certificate),
+        )
+        .route(
+            "/v1/nexus/sweeps/:id/:action",
+            post(crate::fourth_mode_api::handle_sweep_lifecycle),
+        )
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
         // CAP-528: checkout moves HEAD to a commit without recording a lesson.
-        .route("/v1/nexus/state/checkout", post(handle_v1_nexus_state_checkout))
+        .route(
+            "/v1/nexus/state/checkout",
+            post(handle_v1_nexus_state_checkout),
+        )
         // Fourth mode cognitive workspace (opt-in): database and context per commit.
-        .route("/v1/nexus/state/workspace/enable", post(handle_v1_nexus_state_workspace_enable))
-        .route("/v1/nexus/state/db/execute", post(handle_v1_nexus_state_db_execute))
-        .route("/v1/nexus/state/db/query", post(handle_v1_nexus_state_db_query))
-        .route("/v1/nexus/state/context", post(handle_v1_nexus_state_context))
+        .route(
+            "/v1/nexus/state/workspace/enable",
+            post(handle_v1_nexus_state_workspace_enable),
+        )
+        .route(
+            "/v1/nexus/state/db/execute",
+            post(handle_v1_nexus_state_db_execute),
+        )
+        .route(
+            "/v1/nexus/state/db/query",
+            post(handle_v1_nexus_state_db_query),
+        )
+        .route(
+            "/v1/nexus/state/context",
+            post(handle_v1_nexus_state_context),
+        )
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
-        .route("/v1/nexus/latent/exchange", post(handle_v1_nexus_latent_exchange))
+        .route(
+            "/v1/nexus/latent/exchange",
+            post(handle_v1_nexus_latent_exchange),
+        )
         // Fourth mode CAP-553: one-click .nxrepro failure-reproduction bundle (management route).
-        .route("/v1/nexus/repro/pack", post(crate::repro_route::handle_v1_nexus_repro_pack))
+        .route(
+            "/v1/nexus/repro/pack",
+            post(crate::repro_route::handle_v1_nexus_repro_pack),
+        )
         // Fourth mode Domain XIV (2026-12-08, fourth_mode_xiv_api.rs). CAP-544 streaming state patches, CAP-550
         // breakpoint debugger (+ WebSocket), CAP-552 tuner profile, CAP-554 atlas map and CAP-559 NEXUS-Wire are
         // management routes (token + local Origin); CAP-560 Assistants/MCP are dialect adapters, off by default.
-        .route("/v1/nexus/stream/state-patch", post(crate::fourth_mode_xiv_api::handle_state_patch))
-        .route("/v1/nexus/debug/breakpoint", post(crate::fourth_mode_xiv_api::handle_debug))
-        .route("/v1/nexus/debug/breakpoint/ws", get(crate::fourth_mode_xiv_api::handle_debug_ws))
-        .route("/v1/nexus/tuner/profile", post(crate::fourth_mode_xiv_api::handle_tuner_profile))
-        .route("/v1/nexus/atlas/map", get(crate::fourth_mode_xiv_api::handle_atlas_map))
-        .route("/v1/nexus/wire", get(crate::fourth_mode_xiv_api::handle_wire))
-        .route("/v1/assistants", post(crate::fourth_mode_xiv_api::handle_assistant_create))
-        .route("/v1/assistants/:id", get(crate::fourth_mode_xiv_api::handle_assistant_get))
-        .route("/v1/threads", post(crate::fourth_mode_xiv_api::handle_thread_create))
+        .route(
+            "/v1/nexus/stream/state-patch",
+            post(crate::fourth_mode_xiv_api::handle_state_patch),
+        )
+        .route(
+            "/v1/nexus/debug/breakpoint",
+            post(crate::fourth_mode_xiv_api::handle_debug),
+        )
+        .route(
+            "/v1/nexus/debug/breakpoint/ws",
+            get(crate::fourth_mode_xiv_api::handle_debug_ws),
+        )
+        .route(
+            "/v1/nexus/tuner/profile",
+            post(crate::fourth_mode_xiv_api::handle_tuner_profile),
+        )
+        .route(
+            "/v1/nexus/atlas/map",
+            get(crate::fourth_mode_xiv_api::handle_atlas_map),
+        )
+        .route(
+            "/v1/nexus/wire",
+            get(crate::fourth_mode_xiv_api::handle_wire),
+        )
+        .route(
+            "/v1/assistants",
+            post(crate::fourth_mode_xiv_api::handle_assistant_create),
+        )
+        .route(
+            "/v1/assistants/:id",
+            get(crate::fourth_mode_xiv_api::handle_assistant_get),
+        )
+        .route(
+            "/v1/threads",
+            post(crate::fourth_mode_xiv_api::handle_thread_create),
+        )
         .route(
             "/v1/threads/:id/messages",
             post(crate::fourth_mode_xiv_api::handle_thread_message_add)
                 .get(crate::fourth_mode_xiv_api::handle_thread_messages),
         )
-        .route("/v1/threads/:id/runs", post(crate::fourth_mode_xiv_api::handle_thread_run))
-        .route("/v1/threads/:id/runs/:run_id", get(crate::fourth_mode_xiv_api::handle_thread_run_get))
+        .route(
+            "/v1/threads/:id/runs",
+            post(crate::fourth_mode_xiv_api::handle_thread_run),
+        )
+        .route(
+            "/v1/threads/:id/runs/:run_id",
+            get(crate::fourth_mode_xiv_api::handle_thread_run_get),
+        )
         .route("/mcp", post(crate::fourth_mode_xiv_api::handle_mcp))
         // Shared fourth mode telemetry quality: 60 Hz-limited SSE stream (management route).
-        .route("/v1/nexus/telemetry/stream", get(crate::telemetry_bus::handle_telemetry_stream))
-        .route("/v1/nexus/telemetry/recent", get(crate::telemetry_bus::handle_telemetry_recent))
+        .route(
+            "/v1/nexus/telemetry/stream",
+            get(crate::telemetry_bus::handle_telemetry_stream),
+        )
+        .route(
+            "/v1/nexus/telemetry/recent",
+            get(crate::telemetry_bus::handle_telemetry_recent),
+        )
         // Fourth mode CAP-114: live neural firing capture (management routes; capture is off by default).
-        .route("/v1/nexus/telemetry/firing", get(crate::firing_capture::handle_firing_page))
-        .route("/v1/nexus/telemetry/firing/stream", get(crate::firing_capture::handle_firing_stream))
-        .route("/v1/nexus/telemetry/firing/capture", post(crate::firing_capture::handle_firing_capture))
+        .route(
+            "/v1/nexus/telemetry/firing",
+            get(crate::firing_capture::handle_firing_page),
+        )
+        .route(
+            "/v1/nexus/telemetry/firing/stream",
+            get(crate::firing_capture::handle_firing_stream),
+        )
+        .route(
+            "/v1/nexus/telemetry/firing/capture",
+            post(crate::firing_capture::handle_firing_capture),
+        )
         // Fourth mode Domain XIV (2026-12-08): calibration telemetry (CAP-549) and in-process canary eval (CAP-551).
-        .route("/v1/nexus/epistemic/observe", post(crate::xiv_routes::handle_epistemic_observe))
-        .route("/v1/nexus/epistemic/calibration", get(crate::xiv_routes::handle_epistemic_calibration))
-        .route("/v1/nexus/eval/canary", post(crate::xiv_routes::handle_eval_canary))
+        .route(
+            "/v1/nexus/epistemic/observe",
+            post(crate::xiv_routes::handle_epistemic_observe),
+        )
+        .route(
+            "/v1/nexus/epistemic/calibration",
+            get(crate::xiv_routes::handle_epistemic_calibration),
+        )
+        .route(
+            "/v1/nexus/eval/canary",
+            post(crate::xiv_routes::handle_eval_canary),
+        )
         // Fourth mode Domain XIV part 2: isolated workspaces (CAP-546), sentinel subscriptions (CAP-547),
         // in-runtime slice pipelines over the latent bus (CAP-558).
-        .route("/v1/nexus/workspaces/create", post(crate::xiv_routes2::handle_workspace_create))
-        .route("/v1/nexus/workspaces/put", post(crate::xiv_routes2::handle_workspace_put))
-        .route("/v1/nexus/workspaces/get", post(crate::xiv_routes2::handle_workspace_get))
-        .route("/v1/nexus/daemon/subscribe", post(crate::xiv_routes2::handle_daemon_subscribe))
-        .route("/v1/nexus/daemon/events", get(crate::xiv_routes2::handle_daemon_events))
-        .route("/v1/nexus/pipe/slices", post(crate::xiv_routes2::handle_pipe_slices))
-        .route("/v1/nexus/pipe/execute", post(crate::xiv_routes2::handle_pipe_execute))
+        .route(
+            "/v1/nexus/workspaces/create",
+            post(crate::xiv_routes2::handle_workspace_create),
+        )
+        .route(
+            "/v1/nexus/workspaces/put",
+            post(crate::xiv_routes2::handle_workspace_put),
+        )
+        .route(
+            "/v1/nexus/workspaces/get",
+            post(crate::xiv_routes2::handle_workspace_get),
+        )
+        .route(
+            "/v1/nexus/daemon/subscribe",
+            post(crate::xiv_routes2::handle_daemon_subscribe),
+        )
+        .route(
+            "/v1/nexus/daemon/events",
+            get(crate::xiv_routes2::handle_daemon_events),
+        )
+        .route(
+            "/v1/nexus/pipe/slices",
+            post(crate::xiv_routes2::handle_pipe_slices),
+        )
+        .route(
+            "/v1/nexus/pipe/execute",
+            post(crate::xiv_routes2::handle_pipe_execute),
+        )
         // Fourth mode CAP-439: encrypted status push for the tray and companion devices.
-        .route("/v1/nexus/notify/devices", post(crate::notify_push::handle_register))
-        .route("/v1/nexus/notify/revoke", post(crate::notify_push::handle_revoke))
-        .route("/v1/nexus/notify/poll", get(crate::notify_push::handle_poll))
+        .route(
+            "/v1/nexus/notify/devices",
+            post(crate::notify_push::handle_register),
+        )
+        .route(
+            "/v1/nexus/notify/revoke",
+            post(crate::notify_push::handle_revoke),
+        )
+        .route(
+            "/v1/nexus/notify/poll",
+            get(crate::notify_push::handle_poll),
+        )
         // CAP-531 / CAP-533 / CAP-557 growth plane (xiv_growth.rs).
-        .route("/v1/nexus/growth/consolidate", post(crate::xiv_growth::handle_consolidate))
-        .route("/v1/nexus/growth/schedules", get(crate::xiv_growth::handle_schedules))
-        .route("/v1/nexus/growth/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
-        .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
-        .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
+        .route(
+            "/v1/nexus/growth/consolidate",
+            post(crate::xiv_growth::handle_consolidate),
+        )
+        .route(
+            "/v1/nexus/growth/schedules",
+            get(crate::xiv_growth::handle_schedules),
+        )
+        .route(
+            "/v1/nexus/growth/schedules/cancel",
+            post(crate::xiv_growth::handle_schedule_cancel),
+        )
+        .route(
+            "/v1/nexus/growth/respond",
+            post(crate::xiv_growth::handle_respond),
+        )
+        .route(
+            "/v1/nexus/growth/stacktrace/:response_id",
+            get(crate::xiv_growth::handle_stacktrace),
+        )
         // MBT-6: canonical /v1/nexus/self-train/* aliases for /v1/nexus/growth/* (old routes kept).
-        .route("/v1/nexus/self-train/consolidate", post(crate::xiv_growth::handle_consolidate))
-        .route("/v1/nexus/self-train/schedules", get(crate::xiv_growth::handle_schedules))
-        .route("/v1/nexus/self-train/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
-        .route("/v1/nexus/self-train/respond", post(crate::xiv_growth::handle_respond))
-        .route("/v1/nexus/self-train/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
-        .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
+        .route(
+            "/v1/nexus/self-train/consolidate",
+            post(crate::xiv_growth::handle_consolidate),
+        )
+        .route(
+            "/v1/nexus/self-train/schedules",
+            get(crate::xiv_growth::handle_schedules),
+        )
+        .route(
+            "/v1/nexus/self-train/schedules/cancel",
+            post(crate::xiv_growth::handle_schedule_cancel),
+        )
+        .route(
+            "/v1/nexus/self-train/respond",
+            post(crate::xiv_growth::handle_respond),
+        )
+        .route(
+            "/v1/nexus/self-train/stacktrace/:response_id",
+            get(crate::xiv_growth::handle_stacktrace),
+        )
+        .route(
+            "/v1/nexus/engrams/build",
+            post(crate::xiv_growth::handle_engram_build),
+        )
         .merge(
             Router::new()
                 .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
-                .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
+                .route(
+                    "/v1/nexus/layer/metrics",
+                    get(crate::xiv_layer::handle_metrics),
+                )
                 .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
-                .route("/v1/nexus/layer/events", get(crate::xiv_layer::handle_events))
-                .route("/v1/nexus/layer/cancel", axum::routing::post(crate::xiv_layer::handle_cancel))
-                .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
-                .route("/v1/nexus/layer/savepoints", get(crate::xiv_layer::handle_savepoints))
+                .route(
+                    "/v1/nexus/layer/events",
+                    get(crate::xiv_layer::handle_events),
+                )
+                .route(
+                    "/v1/nexus/layer/cancel",
+                    axum::routing::post(crate::xiv_layer::handle_cancel),
+                )
+                .route(
+                    "/v1/nexus/layer/audit/verify",
+                    get(crate::xiv_layer::handle_audit_verify),
+                )
+                .route(
+                    "/v1/nexus/layer/savepoints",
+                    get(crate::xiv_layer::handle_savepoints),
+                )
                 .with_state(Arc::clone(&state.xiv_layer)),
         )
         // Domain XIV API-shape columns: OpenAPI 3.1 document (column 1), multiplexed WebSocket (column 13), counters.
         .merge(
             Router::new()
-                .route("/v1/nexus/layer/openapi.json", get(crate::xiv_api_shape::handle_openapi))
+                .route(
+                    "/v1/nexus/layer/openapi.json",
+                    get(crate::xiv_api_shape::handle_openapi),
+                )
                 .route("/v1/nexus/layer/ws", get(crate::xiv_api_shape::handle_ws))
-                .route("/v1/nexus/layer/api-shape/stats", get(crate::xiv_api_shape::handle_stats))
+                .route(
+                    "/v1/nexus/layer/api-shape/stats",
+                    get(crate::xiv_api_shape::handle_stats),
+                )
                 .with_state(Arc::clone(&state.xiv_api_shape)),
         )
         // Domain XIV grid endpoints (batch 3).
-        .route("/v1/nexus/skills/compose", post(crate::xiv_routes3::handle_skills_compose))
-        .route("/v1/nexus/slices/telemetry", get(crate::xiv_routes3::handle_slices_telemetry))
-        .route("/v1/nexus/datasets/export-eval", post(crate::xiv_routes3::handle_export_eval))
-        .route("/v1/nexus/datasets/compact", post(crate::xiv_routes3::handle_compact))
-        .route("/v1/nexus/chimera/align-vocab", post(crate::xiv_routes3::handle_align_vocab))
-        .route("/v1/nexus/state/registers", post(crate::xiv_routes3::handle_registers))
-        .route("/v1/nexus/slices/resize-inflight", post(crate::xiv_routes4::handle_resize_inflight))
-        .route("/v1/nexus/growth/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
-        .route("/v1/nexus/self-train/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
-        .route("/v1/nexus/contracts/grammar", post(crate::xiv_routes4::handle_grammar))
-        .route("/v1/nexus/convert/export-legacy", post(crate::xiv_models::handle_export_legacy))
+        .route(
+            "/v1/nexus/skills/compose",
+            post(crate::xiv_routes3::handle_skills_compose),
+        )
+        .route(
+            "/v1/nexus/slices/telemetry",
+            get(crate::xiv_routes3::handle_slices_telemetry),
+        )
+        .route(
+            "/v1/nexus/datasets/export-eval",
+            post(crate::xiv_routes3::handle_export_eval),
+        )
+        .route(
+            "/v1/nexus/datasets/compact",
+            post(crate::xiv_routes3::handle_compact),
+        )
+        .route(
+            "/v1/nexus/chimera/align-vocab",
+            post(crate::xiv_routes3::handle_align_vocab),
+        )
+        .route(
+            "/v1/nexus/state/registers",
+            post(crate::xiv_routes3::handle_registers),
+        )
+        .route(
+            "/v1/nexus/slices/resize-inflight",
+            post(crate::xiv_routes4::handle_resize_inflight),
+        )
+        .route(
+            "/v1/nexus/growth/compile-rules",
+            post(crate::xiv_routes4::handle_compile_rules),
+        )
+        .route(
+            "/v1/nexus/self-train/compile-rules",
+            post(crate::xiv_routes4::handle_compile_rules),
+        )
+        .route(
+            "/v1/nexus/contracts/grammar",
+            post(crate::xiv_routes4::handle_grammar),
+        )
+        .route(
+            "/v1/nexus/convert/export-legacy",
+            post(crate::xiv_models::handle_export_legacy),
+        )
         // Grid endpoints 3 and 39 (2026-12-12): DRAM pinning of Micro-Cell clusters; attention -> O(1) SSM distillation.
-        .route("/v1/nexus/slices/pin", post(crate::xiv_pin::handle_slices_pin))
-        .route("/v1/nexus/convert/linearize-ssm", post(crate::xiv_linearize::handle_linearize_ssm))
-        .route("/v1/nexus/harvest/multi-teacher", post(crate::xiv_routes4::handle_multi_teacher))
-        .route("/v1/nexus/state/suspend-idle", post(crate::xiv_routes3::handle_suspend_idle))
-        .route("/v1/nexus/models/manifest", get(crate::fourth_mode_api::handle_models_manifest))
-        .route("/v1/nexus/models/verify-merkle", post(crate::fourth_mode_api::handle_models_verify_merkle))
-        .route("/v1/nexus/growth/mitosis", post(crate::xiv_growth::handle_mitosis))
-        .route("/v1/nexus/growth/apoptosis", post(crate::xiv_growth::handle_apoptosis))
-        .route("/v1/nexus/growth/bisect", post(crate::xiv_growth::handle_bisect))
-        .route("/v1/nexus/growth/certificate", get(crate::xiv_growth::handle_certificate))
-        .route("/v1/nexus/self-train/mitosis", post(crate::xiv_growth::handle_mitosis))
-        .route("/v1/nexus/self-train/apoptosis", post(crate::xiv_growth::handle_apoptosis))
-        .route("/v1/nexus/self-train/bisect", post(crate::xiv_growth::handle_bisect))
-        .route("/v1/nexus/self-train/certificate", get(crate::xiv_growth::handle_certificate))
+        .route(
+            "/v1/nexus/slices/pin",
+            post(crate::xiv_pin::handle_slices_pin),
+        )
+        .route(
+            "/v1/nexus/convert/linearize-ssm",
+            post(crate::xiv_linearize::handle_linearize_ssm),
+        )
+        .route(
+            "/v1/nexus/harvest/multi-teacher",
+            post(crate::xiv_routes4::handle_multi_teacher),
+        )
+        .route(
+            "/v1/nexus/state/suspend-idle",
+            post(crate::xiv_routes3::handle_suspend_idle),
+        )
+        .route(
+            "/v1/nexus/models/manifest",
+            get(crate::fourth_mode_api::handle_models_manifest),
+        )
+        .route(
+            "/v1/nexus/models/verify-merkle",
+            post(crate::fourth_mode_api::handle_models_verify_merkle),
+        )
+        .route(
+            "/v1/nexus/growth/mitosis",
+            post(crate::xiv_growth::handle_mitosis),
+        )
+        .route(
+            "/v1/nexus/growth/apoptosis",
+            post(crate::xiv_growth::handle_apoptosis),
+        )
+        .route(
+            "/v1/nexus/growth/bisect",
+            post(crate::xiv_growth::handle_bisect),
+        )
+        .route(
+            "/v1/nexus/growth/certificate",
+            get(crate::xiv_growth::handle_certificate),
+        )
+        .route(
+            "/v1/nexus/self-train/mitosis",
+            post(crate::xiv_growth::handle_mitosis),
+        )
+        .route(
+            "/v1/nexus/self-train/apoptosis",
+            post(crate::xiv_growth::handle_apoptosis),
+        )
+        .route(
+            "/v1/nexus/self-train/bisect",
+            post(crate::xiv_growth::handle_bisect),
+        )
+        .route(
+            "/v1/nexus/self-train/certificate",
+            get(crate::xiv_growth::handle_certificate),
+        )
         // CAP-534 / CAP-535 / CAP-536.
-        .route("/v1/nexus/harvest/teacher", post(crate::xiv_growth::handle_harvest))
-        .route("/v1/nexus/convert/stream", post(crate::xiv_models::handle_convert_stream))
-        .route("/v1/nexus/convert/:job_id/scorecard", get(crate::xiv_models::handle_convert_scorecard))
-        .route("/v1/nexus/chimera/graft", post(crate::xiv_models::handle_graft))
-        .route("/v1/nexus/engrams/mount", post(crate::xiv_growth::handle_engram_mount))
-        .route("/v1/nexus/engrams/unmount", post(crate::xiv_growth::handle_engram_unmount))
-        .route("/v1/nexus/engrams/query", post(crate::xiv_growth::handle_engram_query))
+        .route(
+            "/v1/nexus/harvest/teacher",
+            post(crate::xiv_growth::handle_harvest),
+        )
+        .route(
+            "/v1/nexus/convert/stream",
+            post(crate::xiv_models::handle_convert_stream),
+        )
+        .route(
+            "/v1/nexus/convert/:job_id/scorecard",
+            get(crate::xiv_models::handle_convert_scorecard),
+        )
+        .route(
+            "/v1/nexus/chimera/graft",
+            post(crate::xiv_models::handle_graft),
+        )
+        .route(
+            "/v1/nexus/engrams/mount",
+            post(crate::xiv_growth::handle_engram_mount),
+        )
+        .route(
+            "/v1/nexus/engrams/unmount",
+            post(crate::xiv_growth::handle_engram_unmount),
+        )
+        .route(
+            "/v1/nexus/engrams/query",
+            post(crate::xiv_growth::handle_engram_query),
+        )
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
@@ -3041,26 +3682,45 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/training/passive",
             get(handle_v1_nexus_training_passive_get).post(handle_v1_nexus_training_passive_post),
         )
-        .route("/v1/nexus/training/runs", get(handle_v1_nexus_training_runs))
+        .route(
+            "/v1/nexus/training/runs",
+            get(handle_v1_nexus_training_runs),
+        )
         // Network training (NT-08): GET (management read) status, POST (management) joins or leaves a model.
         .route(
             "/v1/nexus/network/training",
-            get(crate::network_training::handle_status).post(crate::network_training::handle_toggle),
+            get(crate::network_training::handle_status)
+                .post(crate::network_training::handle_toggle),
         )
         // Peer swarm settings (SWM-5): GETs read, POSTs (management) change switches or kill.
-        .route("/v1/nexus/swarm/status", get(crate::swarm_api::handle_status))
+        .route(
+            "/v1/nexus/swarm/status",
+            get(crate::swarm_api::handle_status),
+        )
         .route(
             "/v1/nexus/swarm/settings",
             get(crate::swarm_api::handle_settings_get).post(crate::swarm_api::handle_settings_post),
         )
         .route("/v1/nexus/swarm/kill", post(crate::swarm_api::handle_kill))
         // SWM-9: download a model from peers into the models folder (management token).
-        .route("/v1/nexus/swarm/fetch", post(crate::swarm_node::handle_fetch))
-        .route("/v1/nexus/swarm/generate", post(crate::swarm_node::handle_stage_generate))
+        .route(
+            "/v1/nexus/swarm/fetch",
+            post(crate::swarm_node::handle_fetch),
+        )
+        .route(
+            "/v1/nexus/swarm/generate",
+            post(crate::swarm_node::handle_stage_generate),
+        )
         // SWM-11: the same split run behind an OpenAI Chat Completions body (JSON or SSE; management token).
-        .route("/v1/nexus/swarm/chat/completions", post(crate::swarm_chat::handle_chat))
+        .route(
+            "/v1/nexus/swarm/chat/completions",
+            post(crate::swarm_chat::handle_chat),
+        )
         // SWM-10: the peers this node knows about (no addresses; management token).
-        .route("/v1/nexus/swarm/peers", get(crate::swarm_node::handle_peers))
+        .route(
+            "/v1/nexus/swarm/peers",
+            get(crate::swarm_node::handle_peers),
+        )
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
         .route(
             "/v1/nexus/growth/limits",
@@ -3103,11 +3763,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/neuro", get(handle_v1_nexus_neuro_get))
         .route("/v1/nexus/neuro/set", post(handle_v1_nexus_neuro_set))
         // DIAG-1 / DIAG-4: local diagnostics log (management routes, off by default).
-        .route("/v1/nexus/diagnostics", get(crate::diagnostics_store::handle_get))
-        .route("/v1/nexus/diagnostics/export", post(crate::diagnostics_store::handle_export))
-        .route("/v1/nexus/diagnostics/delete", post(crate::diagnostics_store::handle_delete))
+        .route(
+            "/v1/nexus/diagnostics",
+            get(crate::diagnostics_store::handle_get),
+        )
+        .route(
+            "/v1/nexus/diagnostics/export",
+            post(crate::diagnostics_store::handle_export),
+        )
+        .route(
+            "/v1/nexus/diagnostics/delete",
+            post(crate::diagnostics_store::handle_delete),
+        )
         // DRV-11: last slice run / fuse drive reports and the models drive's temperature (management read).
-        .route("/v1/nexus/storage/reports", get(crate::storage_reports::handle_get))
+        .route(
+            "/v1/nexus/storage/reports",
+            get(crate::storage_reports::handle_get),
+        )
         .route("/v1/nexus/safeguards", get(handle_v1_nexus_safeguards_get))
         .route(
             "/v1/nexus/safeguards/toggle",
@@ -3166,10 +3838,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/auto-configure",
             post(handle_v1_nexus_auto_configure),
         )
-        .route(
-            "/v1/nexus/auto-plan",
-            post(handle_v1_nexus_auto_plan),
-        )
+        .route("/v1/nexus/auto-plan", post(handle_v1_nexus_auto_plan))
         .route(
             "/v1/nexus/tune-for-device",
             post(handle_v1_nexus_tune_for_device),
@@ -3262,16 +3931,26 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .post(crate::fullstack_ecosystem_routes::handle_staff_bots_post),
         )
         // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
-        .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
+        .layer(middleware::from_fn(
+            crate::sla_envelope::sla_contract_middleware,
+        ))
         // Domain XIV quality columns (idempotency, dry run, receipts, budgets, traces); header opt-in, else untouched.
-        .layer(middleware::from_fn_with_state(Arc::clone(&state.xiv_layer), crate::xiv_layer::layer_middleware))
+        .layer(middleware::from_fn_with_state(
+            Arc::clone(&state.xiv_layer),
+            crate::xiv_layer::layer_middleware,
+        ))
         // Domain XIV columns 1 + 13: strict schema validation and SSE progress (opt-in headers), outside the quality layer
         // so a refused body never reaches a cache, receipt or handler, and the progress stream sees every layer header.
-        .layer(middleware::from_fn_with_state(Arc::clone(&state.xiv_api_shape), crate::xiv_api_shape::api_shape_middleware))
+        .layer(middleware::from_fn_with_state(
+            Arc::clone(&state.xiv_api_shape),
+            crate::xiv_api_shape::api_shape_middleware,
+        ))
         // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
         .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
         // CAP-421: every request resets the idle clock.
-        .layer(middleware::from_fn(crate::idle_suspend::activity_middleware))
+        .layer(middleware::from_fn(
+            crate::idle_suspend::activity_middleware,
+        ))
         // The transport backstop must admit the largest declared class;
         // the per-route middleware below enforces the declared caps.
         .layer(DefaultBodyLimit::max(
@@ -3299,9 +3978,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // SECURITY: the P2P-AI profile's gate (token, allow-listed routes, limits); a no-op when it is off.
         .layer(middleware::from_fn(nexus_p2p_profile::profile_middleware))
         // SECURITY: fourth mode CAP-383 zero-retention mode refuses every non-inference route first (outermost).
-        .layer(middleware::from_fn(crate::fourth_mode_assurance::ephemeral_guard_middleware))
+        .layer(middleware::from_fn(
+            crate::fourth_mode_assurance::ephemeral_guard_middleware,
+        ))
         // Fourth mode CAP-395: identity headers on every response, including refusals (outermost).
-        .layer(middleware::from_fn_with_state(Arc::clone(&state), identity_headers_middleware))
+        .layer(middleware::from_fn_with_state(
+            Arc::clone(&state),
+            identity_headers_middleware,
+        ))
         .with_state(state);
     // Column 13: the WebSocket multiplexer dispatches each frame through this same router (guard and layers included).
     shape.set_router(app.clone());
@@ -3364,7 +4048,10 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     let router = build_router_with_limit(state, config.max_body_bytes);
     // CAP-435: opt-in ring listener (NEXUS_IPC_RING_DIR) answering through this same router; kept alive until exit.
     #[cfg(unix)]
-    let _ring_listener = match crate::ipc_ring_server::maybe_start(router.clone(), tokio::runtime::Handle::current()) {
+    let _ring_listener = match crate::ipc_ring_server::maybe_start(
+        router.clone(),
+        tokio::runtime::Handle::current(),
+    ) {
         Some(Ok(g)) => Some(g),
         Some(Err(e)) => {
             tracing::warn!("NEXUS_IPC_RING_DIR is set but the ring listener did not start: {e}");
@@ -3478,7 +4165,8 @@ pub async fn shutdown_signal() {
 
 async fn handle_health(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let loaded = state.loaded_count().await;
-    let available = state.discover_models().len() + crate::direct_load::list_direct_models(&state.models_dir).len();
+    let available = state.discover_models().len()
+        + crate::direct_load::list_direct_models(&state.models_dir).len();
     Json(serde_json::json!({
         "status": "ok",
         "service": "nexus-runtime",
@@ -3547,7 +4235,10 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
 
 /// Output-token limit a chat request asked for: `max_completion_tokens` (newer OpenAI name) wins over
 /// `max_tokens`; `None` means the runtime default. Both go through the same safety cap in `GenParams`.
-fn chat_max_tokens(max_completion_tokens: Option<usize>, max_tokens: Option<usize>) -> Option<usize> {
+fn chat_max_tokens(
+    max_completion_tokens: Option<usize>,
+    max_tokens: Option<usize>,
+) -> Option<usize> {
     max_completion_tokens.or(max_tokens)
 }
 
@@ -3570,7 +4261,13 @@ fn max_tokens_clamp_enabled() -> bool {
 /// Applies the opt-in clamp. SECURITY: the cap itself never moves (CWE-400); only an oversized ask is lowered to
 /// it, and only when the operator opted in.
 fn clamp_max_tokens(requested: Option<usize>, clamp: bool) -> Option<usize> {
-    requested.map(|n| if clamp { n.min(crate::MAX_GENERATION_TOKENS) } else { n })
+    requested.map(|n| {
+        if clamp {
+            n.min(crate::MAX_GENERATION_TOKENS)
+        } else {
+            n
+        }
+    })
 }
 
 #[cfg(test)]
@@ -3579,7 +4276,10 @@ mod nti100_reply_limit_tests {
 
     #[test]
     fn clamp_lowers_only_oversized_asks_and_only_when_on() {
-        assert_eq!(clamp_max_tokens(Some(32_768), true), Some(crate::MAX_GENERATION_TOKENS));
+        assert_eq!(
+            clamp_max_tokens(Some(32_768), true),
+            Some(crate::MAX_GENERATION_TOKENS)
+        );
         assert_eq!(clamp_max_tokens(Some(32_768), false), Some(32_768));
         assert_eq!(clamp_max_tokens(Some(100), true), Some(100));
         assert_eq!(clamp_max_tokens(None, true), None);
@@ -3589,7 +4289,9 @@ mod nti100_reply_limit_tests {
     fn default_reply_limit_is_usable_and_within_the_cap() {
         let cfg = RuntimeTuningConfig::default();
         assert_eq!(cfg.default_max_tokens, DEFAULT_REPLY_TOKENS);
-        assert!(DEFAULT_REPLY_TOKENS >= 1024 && DEFAULT_REPLY_TOKENS <= crate::MAX_GENERATION_TOKENS);
+        assert!(
+            DEFAULT_REPLY_TOKENS >= 1024 && DEFAULT_REPLY_TOKENS <= crate::MAX_GENERATION_TOKENS
+        );
     }
 }
 
@@ -3605,9 +4307,20 @@ mod nti30_max_completion_tokens_tests {
     #[test]
     fn max_completion_tokens_is_read_and_wins() {
         let m = serde_json::json!([{"role": "user", "content": "hi"}]);
-        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_completion_tokens": 2000})), Some(2000));
-        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_tokens": 12, "max_completion_tokens": 5})), Some(5));
-        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_tokens": 12})), Some(12));
+        assert_eq!(
+            pick(serde_json::json!({"model": "m", "messages": m, "max_completion_tokens": 2000})),
+            Some(2000)
+        );
+        assert_eq!(
+            pick(
+                serde_json::json!({"model": "m", "messages": m, "max_tokens": 12, "max_completion_tokens": 5})
+            ),
+            Some(5)
+        );
+        assert_eq!(
+            pick(serde_json::json!({"model": "m", "messages": m, "max_tokens": 12})),
+            Some(12)
+        );
         assert_eq!(pick(serde_json::json!({"model": "m", "messages": m})), None);
     }
 }
@@ -3862,7 +4575,9 @@ pub(crate) async fn handle_v1_chat_completions(
                 .map(Arc::new)
         }
     };
-    if json_schema.is_some() && (req.nexus_inject || req.tools.as_ref().is_some_and(|t| !t.is_empty())) {
+    if json_schema.is_some()
+        && (req.nexus_inject || req.tools.as_ref().is_some_and(|t| !t.is_empty()))
+    {
         return Err(ApiError(RuntimeError::InvalidInput(
             "response-format-unsupported:response_format cannot be combined with tools or nexus_inject".into(),
         )));
@@ -3882,7 +4597,12 @@ pub(crate) async fn handle_v1_chat_completions(
     // database bound to this model when `auto_bound` is on). Off by default; added as its own system message after
     // the caller's system prompt and gated like the prompt (OWASP LLM01).
     {
-        let last_user = messages.iter().rev().find(|m| m.role == "user").map(|m| m.content.clone()).unwrap_or_default();
+        let last_user = messages
+            .iter()
+            .rev()
+            .find(|m| m.role == "user")
+            .map(|m| m.content.clone())
+            .unwrap_or_default();
         let models_dir = state.models_dir.clone();
         let explicit = req.nexus_catdb.clone();
         let model_name = clean_model.clone();
@@ -3904,19 +4624,35 @@ pub(crate) async fn handle_v1_chat_completions(
         };
         if let Some(block) = block {
             let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
-            messages.insert(at, ChatMessageInput { role: "system".to_string(), content: block });
+            messages.insert(
+                at,
+                ChatMessageInput {
+                    role: "system".to_string(),
+                    content: block,
+                },
+            );
         }
     }
     // NXDB-39: context from a registered NXDB store (explicit `nexus_nxdb`, or the store registered for this model
     // when `auto_bound` is on). Off by default; the `nxdb` binary composes it in a read-only jail (nxdb_routes.rs);
     // added as its own system message after the caller's system prompt and gated like the prompt (OWASP LLM01).
     let nxdb_json: Option<serde_json::Value> = {
-        let last_user = messages.iter().rev().find(|m| m.role == "user").map(|m| m.content.clone()).unwrap_or_default();
+        let last_user = messages
+            .iter()
+            .rev()
+            .find(|m| m.role == "user")
+            .map(|m| m.content.clone())
+            .unwrap_or_default();
         let models_dir = state.models_dir.clone();
         let explicit = req.nexus_nxdb.clone();
         let model_name = clean_model.clone();
         let ctx = tokio::task::spawn_blocking(move || {
-            crate::nxdb_routes::chat_context(&models_dir, explicit.as_deref(), &model_name, &last_user)
+            crate::nxdb_routes::chat_context(
+                &models_dir,
+                explicit.as_deref(),
+                &model_name,
+                &last_user,
+            )
         })
         .await
         .map_err(|_| ApiError(RuntimeError::InvalidInput("nxdb: internal".into())))?
@@ -3927,7 +4663,13 @@ pub(crate) async fn handle_v1_chat_completions(
                 let (block, report) = gate_nxdb_context(&state, c).await?;
                 if let Some(block) = block {
                     let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
-                    messages.insert(at, ChatMessageInput { role: "system".to_string(), content: block });
+                    messages.insert(
+                        at,
+                        ChatMessageInput {
+                            role: "system".to_string(),
+                            content: block,
+                        },
+                    );
                 }
                 Some(report)
             }
@@ -3978,11 +4720,19 @@ pub(crate) async fn handle_v1_chat_completions(
             move || crate::vision_input::frames_from_video_parts(&messages, &video_parts, budget)
         })
         .await
-        .map_err(|_| ApiError(RuntimeError::InvalidInput("video decode task failed".into())))??;
+        .map_err(|_| {
+            ApiError(RuntimeError::InvalidInput(
+                "video decode task failed".into(),
+            ))
+        })??;
         // Tell the model which moment each frame shows (frames are placed with the message's pictures).
         for (idx, note) in notes {
             let m = &mut messages[idx];
-            m.content = if m.content.is_empty() { note } else { format!("{note}\n{}", m.content) };
+            m.content = if m.content.is_empty() {
+                note
+            } else {
+                format!("{note}\n{}", m.content)
+            };
         }
         pictures.extend(frames);
         pictures.sort_by_key(|(ord, _)| *ord);
@@ -4018,8 +4768,11 @@ pub(crate) async fn handle_v1_chat_completions(
     };
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        clamp_max_tokens(chat_max_tokens(req.max_completion_tokens, req.max_tokens), max_tokens_clamp_enabled())
-            .or(Some(rt_cfg.default_max_tokens)),
+        clamp_max_tokens(
+            chat_max_tokens(req.max_completion_tokens, req.max_tokens),
+            max_tokens_clamp_enabled(),
+        )
+        .or(Some(rt_cfg.default_max_tokens)),
         req.temperature.or(Some(rt_cfg.default_temperature)),
         req.top_k.or(Some(rt_cfg.default_top_k)),
         req.top_p.or(Some(rt_cfg.default_top_p)),
@@ -4032,8 +4785,12 @@ pub(crate) async fn handle_v1_chat_completions(
     crate::tool_calls::validate_tool_definitions(&tools).map_err(RuntimeError::InvalidInput)?;
     let tool_choice = crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
         .map_err(RuntimeError::InvalidInput)?;
-    let mistral_tools = engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
-    if mistral_tools && !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+    let mistral_tools =
+        engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
+    if mistral_tools
+        && !tools.is_empty()
+        && tool_choice != crate::tool_calls::NormalizedToolChoice::None
+    {
         // NRT-6: the template's own `[AVAILABLE_TOOLS]` block, carried to the renderer by the internal last message.
         messages.push(ChatMessageInput {
             role: crate::tokenizer::TOOLS_DEFINITION_ROLE.to_string(),
@@ -4105,7 +4862,9 @@ pub(crate) async fn handle_v1_chat_completions(
     // MPX-10: audio prompts take another path (no injector), so hot sessions are refused rather than ignored.
     // MPX-13: nor context compaction.
     if req.nexus_compact.is_some() && !clips.is_empty() {
-        return Err(ApiError(RuntimeError::InvalidInput("nexus_compact is not available with audio input".into())));
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_compact is not available with audio input".into(),
+        )));
     }
     if (req.nexus_linger_secs.unwrap_or(0) > 0 || req.nexus_resume.is_some()) && !clips.is_empty() {
         return Err(ApiError(RuntimeError::InvalidInput(
@@ -4123,7 +4882,9 @@ pub(crate) async fn handle_v1_chat_completions(
     let linger_secs = req.nexus_linger_secs;
 
     // OGEC-3 (text): the clock starts when the request is accepted.
-    let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
+    let mut clock = req
+        .nexus_timestamps
+        .then(crate::ogec_output::TextClock::start);
     if req.stream {
         let (tx, rx) = mpsc::channel::<std::result::Result<Event, Infallible>>(64);
         let model_clone = clean_model.clone();
@@ -4164,12 +4925,18 @@ pub(crate) async fn handle_v1_chat_completions(
                 }
                 let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
                     Some(injector) => engine.generate_chat_images_injectable(
-                        &messages, &pictures, &params, injector, |_, _| !crate::request_cancel::requested(),
+                        &messages,
+                        &pictures,
+                        &params,
+                        injector,
+                        |_, _| !crate::request_cancel::requested(),
                     ),
                     // NTI-115: the buffered tool turn stops too when its client has gone (it ran to the end before).
-                    None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| {
-                        !crate::request_cancel::requested()
-                    }),
+                    None => {
+                        engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| {
+                            !crate::request_cancel::requested()
+                        })
+                    }
                 };
                 // Emitted-token counts at which injections entered, added to the last chunk of the turn.
                 let applied = inject.as_ref().map(|(_, injector, _)| {
@@ -4316,7 +5083,11 @@ pub(crate) async fn handle_v1_chat_completions(
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |key: &str, n: serde_json::Value| { let mut c = chat_chunk(""); c[key] = n; Event::default().data(c.to_string()) };
+            let notice_of = |key: &str, n: serde_json::Value| {
+                let mut c = chat_chunk("");
+                c[key] = n;
+                Event::default().data(c.to_string())
+            };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
@@ -4415,8 +5186,10 @@ pub(crate) async fn handle_v1_chat_completions(
                 final_chunk["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_chunk["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
-                final_chunk["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
-                final_chunk["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                final_chunk["nexus_follow_ups_applied"] =
+                    serde_json::json!(injector.follow_ups_applied_at());
+                final_chunk["nexus_follow_ups_dropped"] =
+                    serde_json::json!(injector.follow_ups_pending());
                 // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
                 final_chunk["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
@@ -4425,7 +5198,11 @@ pub(crate) async fn handle_v1_chat_completions(
                 final_chunk["nexus_think"] = t;
             }
             // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
-            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_chunk, linger_secs);
+            linger_json(
+                inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()),
+                &mut final_chunk,
+                linger_secs,
+            );
             crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
@@ -4448,24 +5225,26 @@ pub(crate) async fn handle_v1_chat_completions(
     // NTI-115: the guard lives in this handler's future; when the server drops the future because the client closed
     // the connection, the flag clears and the generation stops at its next sub-chunk or token.
     let (alive, _alive_guard) = crate::request_cancel::alive();
-    let res =
-        tokio::task::spawn_blocking(move || {
-            let _cancel =
-                crate::request_cancel::CancelGuard::set(move || !alive.load(std::sync::atomic::Ordering::SeqCst));
-            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-            // UNX-RUN-05: the response_format constraint for sessions started on this thread.
-            let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
-            match &think {
-                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| {
+    let res = tokio::task::spawn_blocking(move || {
+        let _cancel = crate::request_cancel::CancelGuard::set(move || {
+            !alive.load(std::sync::atomic::Ordering::SeqCst)
+        });
+        let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+        // UNX-RUN-05: the response_format constraint for sessions started on this thread.
+        let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
+        match &think {
+            Some(i) => {
+                engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| {
                     !crate::request_cancel::requested()
-                }),
-                None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| {
-                    !crate::request_cancel::requested()
-                }),
+                })
             }
-        })
-            .await
-            .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+            None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| {
+                !crate::request_cancel::requested()
+            }),
+        }
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
     // DIAG-1: numbers only, and only while the local diagnostics switch is on.
@@ -4858,7 +5637,8 @@ async fn handle_v1_completions(
     let engine = state.get_or_load_engine(&clean_model).await?;
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        clamp_max_tokens(req.max_tokens, max_tokens_clamp_enabled()).or(Some(rt_cfg.default_max_tokens)),
+        clamp_max_tokens(req.max_tokens, max_tokens_clamp_enabled())
+            .or(Some(rt_cfg.default_max_tokens)),
         req.temperature.or(Some(rt_cfg.default_temperature)),
         req.top_k.or(Some(rt_cfg.default_top_k)),
         req.top_p.or(Some(rt_cfg.default_top_p)),
@@ -4871,7 +5651,9 @@ async fn handle_v1_completions(
     let id = format!("cmpl-nexus-{created}");
 
     // OGEC-3 (text): the clock starts when the request is accepted.
-    let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
+    let mut clock = req
+        .nexus_timestamps
+        .then(crate::ogec_output::TextClock::start);
     if req.stream {
         let (tx, rx) = mpsc::channel::<std::result::Result<Event, Infallible>>(64);
         let model_clone = clean_model.clone();
@@ -4897,25 +5679,26 @@ async fn handle_v1_completions(
                 })
             };
             let mut blocked: Option<String> = None;
-            let result = engine.generate_maybe_fim(&prompt, suffix.as_deref(), &params, |_tok_id, piece| {
-                if let Some(c) = clock.as_mut() {
-                    c.on_token();
-                }
-                let out = match sg.push(piece) {
-                    crate::media_stream_gate::Step::Release(t) => t,
-                    crate::media_stream_gate::Step::Block(r) => {
-                        blocked = Some(r);
-                        return false;
+            let result =
+                engine.generate_maybe_fim(&prompt, suffix.as_deref(), &params, |_tok_id, piece| {
+                    if let Some(c) = clock.as_mut() {
+                        c.on_token();
                     }
-                };
-                if out.is_empty() {
-                    return true;
-                }
-                let mut ch = text_chunk(&out);
-                crate::ogec_output::stamp_into(&mut ch, clock.as_mut());
-                tx.blocking_send(Ok(Event::default().data(ch.to_string())))
-                    .is_ok()
-            });
+                    let out = match sg.push(piece) {
+                        crate::media_stream_gate::Step::Release(t) => t,
+                        crate::media_stream_gate::Step::Block(r) => {
+                            blocked = Some(r);
+                            return false;
+                        }
+                    };
+                    if out.is_empty() {
+                        return true;
+                    }
+                    let mut ch = text_chunk(&out);
+                    crate::ogec_output::stamp_into(&mut ch, clock.as_mut());
+                    tx.blocking_send(Ok(Event::default().data(ch.to_string())))
+                        .is_ok()
+                });
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -4966,11 +5749,15 @@ async fn handle_v1_completions(
     // NTI-115: as for chat, a closed connection stops the generation.
     let (alive, _alive_guard) = crate::request_cancel::alive();
     let res = tokio::task::spawn_blocking(move || {
-        let _cancel = crate::request_cancel::CancelGuard::set(move || !alive.load(std::sync::atomic::Ordering::SeqCst));
-        engine.generate_maybe_fim(&prompt, suffix.as_deref(), &params, |_, _| !crate::request_cancel::requested())
+        let _cancel = crate::request_cancel::CancelGuard::set(move || {
+            !alive.load(std::sync::atomic::Ordering::SeqCst)
+        });
+        engine.generate_maybe_fim(&prompt, suffix.as_deref(), &params, |_, _| {
+            !crate::request_cancel::requested()
+        })
     })
-        .await
-        .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
     // DIAG-1: numbers only, and only while the local diagnostics switch is on.
@@ -5271,7 +6058,10 @@ fn session_injector(
     let compact = match compact {
         None | Some(CompactField::On(false)) => None,
         Some(CompactField::On(true)) => Some((max_seq / 8, max_seq / 4)),
-        Some(CompactField::Sizes(c)) => Some((c.keep_head.unwrap_or(max_seq / 8), c.keep_tail.unwrap_or(max_seq / 4))),
+        Some(CompactField::Sizes(c)) => Some((
+            c.keep_head.unwrap_or(max_seq / 8),
+            c.keep_tail.unwrap_or(max_seq / 4),
+        )),
     };
     if let Some((head, tail)) = compact {
         // SECURITY: sizes checked against the window before the request starts (CWE-20); the session checks again.
@@ -5288,7 +6078,8 @@ fn session_injector(
     }
     if n > 0 && engine.tokenizer().think_markers().is_none() {
         return Err(ApiError(RuntimeError::InvalidInput(
-            "nexus_min_think_tokens: this model has no thinking block (<think> ... </think>)".into(),
+            "nexus_min_think_tokens: this model has no thinking block (<think> ... </think>)"
+                .into(),
         )));
     }
     let (injector, private) = match inject {
@@ -5327,10 +6118,15 @@ pub(crate) struct CompactSizes {
 }
 
 /// MPX-10: `nexus_linger` {id, tokens, expires_in_secs} and `nexus_resumed_tokens` for a final frame.
-fn linger_json(injector: Option<&crate::serving::Injector>, frame: &mut serde_json::Value, secs: Option<u64>) {
+fn linger_json(
+    injector: Option<&crate::serving::Injector>,
+    frame: &mut serde_json::Value,
+    secs: Option<u64>,
+) {
     let Some(inj) = injector else { return };
     if let Some((id, tokens)) = inj.linger_report() {
-        frame["nexus_linger"] = serde_json::json!({ "id": id, "tokens": tokens, "expires_in_secs": secs.unwrap_or(0) });
+        frame["nexus_linger"] =
+            serde_json::json!({ "id": id, "tokens": tokens, "expires_in_secs": secs.unwrap_or(0) });
     }
     let resumed = inj.resumed_tokens();
     if resumed > 0 {
@@ -5385,11 +6181,16 @@ fn ollama_format_schema(
     let f = match format {
         None | Some(serde_json::Value::Null) => return Ok(None),
         Some(serde_json::Value::String(s)) if s.is_empty() => return Ok(None),
-        Some(serde_json::Value::String(s)) if s == "json" => crate::json_constraint::ResponseFormat::JsonObject,
-        Some(v @ serde_json::Value::Object(_)) => crate::json_constraint::ResponseFormat::JsonSchema(v.clone()),
+        Some(serde_json::Value::String(s)) if s == "json" => {
+            crate::json_constraint::ResponseFormat::JsonObject
+        }
+        Some(v @ serde_json::Value::Object(_)) => {
+            crate::json_constraint::ResponseFormat::JsonSchema(v.clone())
+        }
         Some(_) => {
             return Err(ApiError(RuntimeError::InvalidInput(
-                "response-format-unsupported:format must be \"json\" or a JSON schema object".into(),
+                "response-format-unsupported:format must be \"json\" or a JSON schema object"
+                    .into(),
             )))
         }
     };
@@ -5468,7 +6269,10 @@ async fn handle_api_chat(
     let messages: Vec<ChatMessageInput> = req
         .messages
         .into_iter()
-        .map(|m| ChatMessageInput { role: m.role, content: m.content })
+        .map(|m| ChatMessageInput {
+            role: m.role,
+            content: m.content,
+        })
         .collect();
     let stream_enabled = req.stream.unwrap_or(false);
     // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
@@ -5485,13 +6289,19 @@ async fn handle_api_chat(
     )?;
     let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.
-    let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
+    let mut clock = req
+        .nexus_timestamps
+        .then(crate::ogec_output::TextClock::start);
     // CAP-358: per-span confidence colours (streamed requests only; ignored otherwise, like the clock). The copy
     // check searches the caller's own system / user / tool texts (capped in EpistemicStream::new, CWE-400).
     let mut epi = (req.nexus_confidence && stream_enabled).then(|| {
         use crate::fourth_mode_confidence_stream as fmc;
         fmc::EpistemicStream::new(
-            &fmc::context_of(messages.iter().map(|m| (m.role.as_str(), m.content.as_str()))),
+            &fmc::context_of(
+                messages
+                    .iter()
+                    .map(|m| (m.role.as_str(), m.content.as_str())),
+            ),
             fmc::YELLOW_MIN,
         )
     });
@@ -5511,29 +6321,36 @@ async fn handle_api_chat(
             let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
             // CAP-358: the engine records each emitted token's probability on this thread only while asked.
             let _probs = epi.is_some().then(crate::confidence::TokenProbGuard::set);
-            let line_of = |text: &str, stamp: Option<serde_json::Value>, spans: Vec<serde_json::Value>| {
-                let mut j = serde_json::json!({
-                    "model": model_clone,
-                    "message": { "role": "assistant", "content": text },
-                    "done": false
-                });
-                if let Some(st) = stamp {
-                    j["nexus_clock"] = st;
-                }
-                if !spans.is_empty() {
-                    j["nexus_epistemic"] = serde_json::Value::Array(spans);
-                }
-                let mut line = j.to_string();
-                line.push('\n');
-                line
-            };
+            let line_of =
+                |text: &str, stamp: Option<serde_json::Value>, spans: Vec<serde_json::Value>| {
+                    let mut j = serde_json::json!({
+                        "model": model_clone,
+                        "message": { "role": "assistant", "content": text },
+                        "done": false
+                    });
+                    if let Some(st) = stamp {
+                        j["nexus_clock"] = st;
+                    }
+                    if !spans.is_empty() {
+                        j["nexus_epistemic"] = serde_json::Value::Array(spans);
+                    }
+                    let mut line = j.to_string();
+                    line.push('\n');
+                    line
+                };
             if let Some((sid, _, _)) = &inject {
                 let _ = tx.blocking_send(Ok(inject_first_line(&model_clone, sid, true)));
             }
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |key: &str, n: serde_json::Value| { let mut v = serde_json::json!({ "model": model_clone, "message": { "role": "assistant", "content": "" }, "done": false }); v[key] = n; let mut l = v.to_string(); l.push('\n'); l };
+            let notice_of = |key: &str, n: serde_json::Value| {
+                let mut v = serde_json::json!({ "model": model_clone, "message": { "role": "assistant", "content": "" }, "done": false });
+                v[key] = n;
+                let mut l = v.to_string();
+                l.push('\n');
+                l
+            };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
@@ -5578,7 +6395,11 @@ async fn handle_api_chat(
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
                         let spans = epi.as_mut().map(|e| e.push(&t)).unwrap_or_default();
-                        let _ = tx.blocking_send(Ok(line_of(&t, clock.as_mut().map(|c| c.stamp()), spans)));
+                        let _ = tx.blocking_send(Ok(line_of(
+                            &t,
+                            clock.as_mut().map(|c| c.stamp()),
+                            spans,
+                        )));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
@@ -5614,8 +6435,10 @@ async fn handle_api_chat(
                 final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
-                final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
-                final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                final_json["nexus_follow_ups_applied"] =
+                    serde_json::json!(injector.follow_ups_applied_at());
+                final_json["nexus_follow_ups_dropped"] =
+                    serde_json::json!(injector.follow_ups_pending());
                 // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
                 final_json["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
@@ -5624,7 +6447,11 @@ async fn handle_api_chat(
                 final_json["nexus_think"] = t;
             }
             // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
-            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_json, linger_secs);
+            linger_json(
+                inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()),
+                &mut final_json,
+                linger_secs,
+            );
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -5647,20 +6474,27 @@ async fn handle_api_chat(
     // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
     let think_after = think.clone();
     let (alive, _alive_guard) = crate::request_cancel::alive();
-    let res =
-        tokio::task::spawn_blocking(move || {
-            // SECURITY (NTI-115, CWE-400): the alive flag turns false when this handler is dropped (client gone).
-            let _cancel = crate::request_cancel::CancelGuard::set(move || !alive.load(std::sync::atomic::Ordering::SeqCst));
-            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-            // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
-            let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
-            match &think {
-                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| !crate::request_cancel::requested()),
-                None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| !crate::request_cancel::requested()),
+    let res = tokio::task::spawn_blocking(move || {
+        // SECURITY (NTI-115, CWE-400): the alive flag turns false when this handler is dropped (client gone).
+        let _cancel = crate::request_cancel::CancelGuard::set(move || {
+            !alive.load(std::sync::atomic::Ordering::SeqCst)
+        });
+        let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+        // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
+        let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
+        match &think {
+            Some(i) => {
+                engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| {
+                    !crate::request_cancel::requested()
+                })
             }
-        })
-            .await
-            .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+            None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| {
+                !crate::request_cancel::requested()
+            }),
+        }
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
     // DIAG-1: numbers only, and only while the local diagnostics switch is on.
@@ -5747,7 +6581,10 @@ fn keep_alive_is_zero(v: &serde_json::Value) -> bool {
             let t = t.trim();
             let digits = t.trim_end_matches(['s', 'm', 'h']);
             // SECURITY: bounded, allow-listed parse of a client string (CWE-20).
-            t.len() <= 16 && !digits.is_empty() && digits.chars().all(|c| c == '0' || c == '.') && digits.contains('0')
+            t.len() <= 16
+                && !digits.is_empty()
+                && digits.chars().all(|c| c == '0' || c == '.')
+                && digits.contains('0')
         }
         _ => false,
     }
@@ -5826,7 +6663,9 @@ async fn handle_api_generate(
     )?;
     let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.
-    let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
+    let mut clock = req
+        .nexus_timestamps
+        .then(crate::ogec_output::TextClock::start);
 
     if stream_enabled {
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
@@ -5861,7 +6700,14 @@ async fn handle_api_generate(
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |key: &str, n: serde_json::Value| { let mut v = serde_json::json!({ "model": model_clone, "response": "", "done": false }); v[key] = n; let mut l = v.to_string(); l.push('\n'); l };
+            let notice_of = |key: &str, n: serde_json::Value| {
+                let mut v =
+                    serde_json::json!({ "model": model_clone, "response": "", "done": false });
+                v[key] = n;
+                let mut l = v.to_string();
+                l.push('\n');
+                l
+            };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
@@ -5888,9 +6734,7 @@ async fn handle_api_generate(
                     .is_ok()
             };
             let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
-                Some(injector) => {
-                    engine.generate_injectable(&prompt, &params, injector, on_piece)
-                }
+                Some(injector) => engine.generate_injectable(&prompt, &params, injector, on_piece),
                 None => engine.generate(&prompt, &params, on_piece),
             };
             if let Some((_, injector, _)) = &inject {
@@ -5901,7 +6745,8 @@ async fn handle_api_generate(
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
-                        let _ = tx.blocking_send(Ok(line_of(&t, clock.as_mut().map(|c| c.stamp()))));
+                        let _ =
+                            tx.blocking_send(Ok(line_of(&t, clock.as_mut().map(|c| c.stamp()))));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
@@ -5937,8 +6782,10 @@ async fn handle_api_generate(
                 final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
-                final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
-                final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                final_json["nexus_follow_ups_applied"] =
+                    serde_json::json!(injector.follow_ups_applied_at());
+                final_json["nexus_follow_ups_dropped"] =
+                    serde_json::json!(injector.follow_ups_pending());
                 // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
                 final_json["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
@@ -5947,7 +6794,11 @@ async fn handle_api_generate(
                 final_json["nexus_think"] = t;
             }
             // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
-            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_json, linger_secs);
+            linger_json(
+                inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()),
+                &mut final_json,
+                linger_secs,
+            );
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -5973,17 +6824,21 @@ async fn handle_api_generate(
     let (alive, _alive_guard) = crate::request_cancel::alive();
     let res = tokio::task::spawn_blocking(move || {
         // SECURITY (NTI-115, CWE-400): the alive flag turns false when this handler is dropped (client gone).
-        let _cancel = crate::request_cancel::CancelGuard::set(move || !alive.load(std::sync::atomic::Ordering::SeqCst));
+        let _cancel = crate::request_cancel::CancelGuard::set(move || {
+            !alive.load(std::sync::atomic::Ordering::SeqCst)
+        });
         let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
         // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
         let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
         match &think {
-            Some(i) => engine.generate_injectable(&prompt, &params, i, |_, _| !crate::request_cancel::requested()),
+            Some(i) => engine.generate_injectable(&prompt, &params, i, |_, _| {
+                !crate::request_cancel::requested()
+            }),
             None => engine.generate(&prompt, &params, |_, _| !crate::request_cancel::requested()),
         }
     })
-        .await
-        .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
     // DIAG-1: numbers only, and only while the local diagnostics switch is on.
@@ -6030,14 +6885,18 @@ struct NexusModelSummary {
 /// (CWE-20, CWE-116), anything else reads as `"unknown"`.
 fn superblock_str(sb: &serde_json::Value, key: &str) -> String {
     match sb[key].as_str() {
-        Some(v) if !v.is_empty() && v.len() <= 64 && v.bytes().all(|b| b.is_ascii_graphic()) => v.to_string(),
+        Some(v) if !v.is_empty() && v.len() <= 64 && v.bytes().all(|b| b.is_ascii_graphic()) => {
+            v.to_string()
+        }
         _ => "unknown".to_string(),
     }
 }
 
 /// A ratio field of a `.nxm` v2 superblock, or `None` when absent or not a finite value in 0..=1000.
 fn superblock_ratio(sb: &serde_json::Value, key: &str) -> Option<f64> {
-    sb[key].as_f64().filter(|v| v.is_finite() && (0.0..=1000.0).contains(v))
+    sb[key]
+        .as_f64()
+        .filter(|v| v.is_finite() && (0.0..=1000.0).contains(v))
 }
 
 /// The file name of a discovered model relative to the models folder (it is always
@@ -6158,7 +7017,10 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                         family,
                         quant_policy: superblock_str(&super_val, "quant_policy"),
                         compression_ratio: superblock_ratio(&super_val, "compression_ratio"),
-                        mean_cosine_similarity: superblock_ratio(&super_val, "mean_cosine_similarity"),
+                        mean_cosine_similarity: superblock_ratio(
+                            &super_val,
+                            "mean_cosine_similarity",
+                        ),
                         num_layers: layers,
                         vocab_size: vocab,
                         hidden_size: hidden,
@@ -6305,8 +7167,9 @@ async fn handle_nexus_models_inspect(
             if let Some(ref nf) = opened.embedded_nexus {
                 let tier_plan =
                     TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
-                let routing =
-                    crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
+                let routing = crate::placement::PlacementRoutingReport::from_plan(
+                    tier_plan.placement.as_ref(),
+                );
                 let exec_plan = crate::placement_executor::ExecutionRoutingPlan::from_plan(
                     tier_plan.placement.as_ref(),
                     crate::placement_executor::ExecutionGate::default(),
@@ -6323,8 +7186,10 @@ async fn handle_nexus_models_inspect(
             Ok(Json(body))
         }
         UniversalContainer::Dbrt(dm) => {
-            let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, dm.file().manifest());
-            let routing = crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
+            let tier_plan =
+                TierPlanner::plan(&state.hardware, state.ram_budget_mb, dm.file().manifest());
+            let routing =
+                crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
             let exec_plan = crate::placement_executor::ExecutionRoutingPlan::from_plan(
                 tier_plan.placement.as_ref(),
                 crate::placement_executor::ExecutionGate::default(),
@@ -6348,7 +7213,8 @@ async fn handle_nexus_models_inspect(
             extension_mismatch,
         } => {
             let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
-            let routing = crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
+            let routing =
+                crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
             let exec_plan = crate::placement_executor::ExecutionRoutingPlan::from_plan(
                 tier_plan.placement.as_ref(),
                 crate::placement_executor::ExecutionGate::default(),
@@ -6529,8 +7395,10 @@ async fn handle_nexus_models_convert(
     // DRV-15: the drive write safeguards from the Safeguards page (never from the request: CWE-20).
     let write_cfg = state.safeguards.read().await.drive_write_config();
     let outcome = tokio::task::spawn_blocking(move || {
-        let write_guard = std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?);
-        let _write_scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::clone(&write_guard));
+        let write_guard =
+            std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?);
+        let _write_scope =
+            nexus_ollama::write_guard::enter_scope(std::sync::Arc::clone(&write_guard));
         let manifest = compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?;
         crate::jobs::log_write_guard("conversion", &write_guard.report());
         let source_path = std::path::PathBuf::from(&source);
@@ -7573,7 +8441,9 @@ async fn handle_jobs_production_post(
         confirmed: req.confirmed,
     };
     // SECURITY: growth limits cover training too (storage cap, free-disk floor).
-    if let Some(refused) = training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await {
+    if let Some(refused) =
+        training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await
+    {
         return refused;
     }
     // SECURITY: UNX-SEC-19 - a recorded review must exist for the tool.
@@ -8144,7 +9014,9 @@ async fn handle_jobs_native_post(
         confirmed: req.confirmed,
     };
     // SECURITY: growth limits cover native training too (storage cap, free-disk floor).
-    if let Some(refused) = training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await {
+    if let Some(refused) =
+        training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await
+    {
         return refused;
     }
     let record = match crate::production_job::submit_production_job_with(
@@ -8234,7 +9106,10 @@ fn resolve_fuse_model(models_dir: &Path, raw: &str) -> std::result::Result<Strin
             || t.contains("..")
             || t.contains('\0')
         {
-            return Err("a model reference must be a file name in the models folder or an absolute path".into());
+            return Err(
+                "a model reference must be a file name in the models folder or an absolute path"
+                    .into(),
+            );
         }
         let c = models_dir.join(t);
         let (Ok(dir), Ok(file)) = (fs::canonicalize(models_dir), fs::canonicalize(&c)) else {
@@ -8300,19 +9175,21 @@ async fn handle_jobs_fuse_post(
     }
     // Digests and sizes: the runner re-hashes every byte before it fuses.
     let all: Vec<String> = paths.iter().cloned().chain(base.iter().cloned()).collect();
-    let measured = tokio::task::spawn_blocking(move || -> std::result::Result<(Vec<String>, u64, usize), String> {
-        let mut digests = Vec::with_capacity(all.len());
-        let mut biggest = 0u64;
-        let mut models = Vec::new();
-        for p in &all {
-            let (path, fam) = crate::fuse_native::validate_model_path(p)?;
-            digests.push(crate::fuse_native::model_digest(&path)?);
-            biggest = biggest.max(crate::fuse_native::model_bytes(&path)?);
-            models.push((path, fam));
-        }
-        let elems = crate::fuse_native::max_tensor_elements(&models)?;
-        Ok((digests, biggest, elems))
-    })
+    let measured = tokio::task::spawn_blocking(
+        move || -> std::result::Result<(Vec<String>, u64, usize), String> {
+            let mut digests = Vec::with_capacity(all.len());
+            let mut biggest = 0u64;
+            let mut models = Vec::new();
+            for p in &all {
+                let (path, fam) = crate::fuse_native::validate_model_path(p)?;
+                digests.push(crate::fuse_native::model_digest(&path)?);
+                biggest = biggest.max(crate::fuse_native::model_bytes(&path)?);
+                models.push((path, fam));
+            }
+            let elems = crate::fuse_native::max_tensor_elements(&models)?;
+            Ok((digests, biggest, elems))
+        },
+    )
     .await;
     let (digests, biggest, max_elems) = match measured {
         Ok(Ok(v)) => v,
@@ -8333,7 +9210,11 @@ async fn handle_jobs_fuse_post(
                         .unwrap_or(false)
                 })
                 .unwrap_or(false);
-            let out_bytes = if gguf { biggest.saturating_mul(4) } else { biggest };
+            let out_bytes = if gguf {
+                biggest.saturating_mul(4)
+            } else {
+                biggest
+            };
             let mem = (max_elems as u64)
                 .saturating_mul(4)
                 .saturating_mul(req.models.len() as u64 + 4);
@@ -8351,7 +9232,10 @@ async fn handle_jobs_fuse_post(
     });
     let recipe_sha = {
         use sha2::{Digest, Sha256};
-        format!("{:x}", Sha256::digest(serde_json::to_vec(&recipe).unwrap_or_default()))
+        format!(
+            "{:x}",
+            Sha256::digest(serde_json::to_vec(&recipe).unwrap_or_default())
+        )
     };
     let job = crate::native_work::NativeJob {
         work,
@@ -8369,7 +9253,9 @@ async fn handle_jobs_fuse_post(
         device: "cpu".into(),
         confirmed: req.confirmed,
     };
-    if let Some(refused) = training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await {
+    if let Some(refused) =
+        training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await
+    {
         return refused;
     }
     let record = match crate::production_job::submit_production_job_with(
@@ -8951,7 +9837,11 @@ async fn handle_image_generate_post(
             if p.role != "lora" {
                 return Err(ApiError(RuntimeError::InvalidInput(format!(
                     "the image pipeline was refused: part-role-not-served:{}",
-                    if crate::image_lora::valid_name(&p.role) { p.role.as_str() } else { "other" }
+                    if crate::image_lora::valid_name(&p.role) {
+                        p.role.as_str()
+                    } else {
+                        "other"
+                    }
                 ))));
             }
             adapters.push((p.name.clone(), p.weight.unwrap_or(1.0)));
@@ -8970,7 +9860,14 @@ async fn handle_image_generate_post(
         let ireq = crate::image_produce::ImageRequest {
             adapters,
             preview,
-            instruct: if edit { Some(req.image_cfg_scale.unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE)) } else { None },
+            instruct: if edit {
+                Some(
+                    req.image_cfg_scale
+                        .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE),
+                )
+            } else {
+                None
+            },
             init: if i2i || edit { init } else { None },
             strength: req.denoising_strength.unwrap_or(0.6),
             prompt: req.prompt.clone().unwrap_or_default(),
@@ -9278,15 +10175,24 @@ async fn handle_video_generate_post(
     // SECURITY: CWE-20 - the strength is range-checked here too (the schema does not know it).
     if let Some(s) = req.strength {
         if !s.is_finite() || !(0.05..=1.0).contains(&s) {
-            return Err(ApiError(RuntimeError::InvalidInput("strength-out-of-range:0.05..=1.0".into())));
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "strength-out-of-range:0.05..=1.0".into(),
+            )));
         }
     }
     media_generation_refusal_response(req)?;
-    if crate::video_audio_backend::is_video_task(&task) && crate::video_produce::backend_installed(&state) {
-        return Ok(match crate::video_produce::produce_video(&state, gen).await {
-            Ok(o) => (StatusCode::OK, Json(crate::video_produce::answer_json(&o))),
-            Err((status, reason)) => (status, Json(serde_json::json!({ "ok": false, "refused": reason }))),
-        });
+    if crate::video_audio_backend::is_video_task(&task)
+        && crate::video_produce::backend_installed(&state)
+    {
+        return Ok(
+            match crate::video_produce::produce_video(&state, gen).await {
+                Ok(o) => (StatusCode::OK, Json(crate::video_produce::answer_json(&o))),
+                Err((status, reason)) => (
+                    status,
+                    Json(serde_json::json!({ "ok": false, "refused": reason })),
+                ),
+            },
+        );
     }
     Err(ApiError(RuntimeError::InvalidInput(
         crate::video_audio_backend::render_refusal().to_string(),
@@ -9778,7 +10684,9 @@ pub(crate) async fn start_embed_job(
     let model = validate_model_name(model)?;
     // SECURITY: CWE-20 - allow-listed scope.
     if !matches!(scope, "documents" | "memories" | "all") {
-        return Err(ApiError(RuntimeError::InvalidInput("scope must be documents, memories or all".into())));
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "scope must be documents, memories or all".into(),
+        )));
     }
     let engine = state.get_or_load_engine(&model).await?;
     let space = crate::embed_rerank::embedding_space(&engine, "passage");
@@ -9789,7 +10697,10 @@ pub(crate) async fn start_embed_job(
         .create(
             crate::jobs::JobKind::Embed,
             &model,
-            crate::jobs::JobSpec::Embed(crate::jobs::EmbedJobSpec { model: model.clone(), scope: scope.to_string() }),
+            crate::jobs::JobSpec::Embed(crate::jobs::EmbedJobSpec {
+                model: model.clone(),
+                scope: scope.to_string(),
+            }),
         )
         .map_err(job_registry_error)?;
     spawn_job_runner(state, &record.id);
@@ -9908,22 +10819,36 @@ async fn handle_v1_nexus_slices_configure(
     State(state): State<Arc<RuntimeAppState>>,
     ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<SlicesConfigureInput>,
-) -> std::result::Result<(axum::http::HeaderMap, Json<crate::fourth_mode::SliceSwarmAllocation>), ApiError> {
+) -> std::result::Result<
+    (
+        axum::http::HeaderMap,
+        Json<crate::fourth_mode::SliceSwarmAllocation>,
+    ),
+    ApiError,
+> {
     // CAP-423: the plan must fit under 70% of the RAM available now; #B (then M) is scaled down, or
     // the request is refused, instead of risking an OOM kill (CWE-770, NIST SC-6).
     let fit = crate::ram_ceiling::fit_now(&req.config)?;
     let mut headers = axum::http::HeaderMap::new();
-    if let Ok(v) = HeaderValue::from_str(&serde_json::json!({
-        "scaled_down": fit.scaled_down,
-        "ceiling_mb": fit.ceiling_mb.round(),
-        "requested_ram_mb": fit.requested_ram_mb.round(),
-    }).to_string()) {
+    if let Ok(v) = HeaderValue::from_str(
+        &serde_json::json!({
+            "scaled_down": fit.scaled_down,
+            "ceiling_mb": fit.ceiling_mb.round(),
+            "requested_ram_mb": fit.requested_ram_mb.round(),
+        })
+        .to_string(),
+    ) {
         headers.insert("x-nexus-ram-ceiling", v);
     }
     // Profile row 1857: the granted plan's one-cycle variance bound when the caller asked for it (x-nexus-epistemic).
     if let Some(axum::Extension(slot)) = ep {
         let g = &fit.granted;
-        if let Some(h) = crate::xiv_epistemic::plan_hop(g.total_model_b, g.core_trunk_b, g.slice_size_b, g.concurrency_m) {
+        if let Some(h) = crate::xiv_epistemic::plan_hop(
+            g.total_model_b,
+            g.core_trunk_b,
+            g.slice_size_b,
+            g.concurrency_m,
+        ) {
             slot.record(h);
         }
     }
@@ -10051,7 +10976,9 @@ async fn handle_v1_nexus_sweeps_step(
 
     // CAP-525: a paused sweep does not advance until /v1/nexus/sweeps/{id}/resume.
     if crate::fourth_mode_api::is_paused(&req.sweep_id) {
-        return Err(RuntimeError::InvalidInput(format!("Sweep '{}' is paused", req.sweep_id)).into());
+        return Err(
+            RuntimeError::InvalidInput(format!("Sweep '{}' is paused", req.sweep_id)).into(),
+        );
     }
     let mut sweeps = state.active_sweeps.write().await;
     let cycler = sweeps.get_mut(&req.sweep_id).ok_or_else(|| {
@@ -10153,8 +11080,14 @@ pub(crate) struct StateForkRequest {
 }
 
 /// Profile row 1859: records the branch divergence over `ids` (commits that exist) when the layer asked for it.
-async fn record_branch_hop(state: &Arc<RuntimeAppState>, ep: Option<&axum::Extension<crate::xiv_layer::EpistemicSlot>>, ids: &[String]) {
-    let Some(axum::Extension(slot)) = ep else { return };
+async fn record_branch_hop(
+    state: &Arc<RuntimeAppState>,
+    ep: Option<&axum::Extension<crate::xiv_layer::EpistemicSlot>>,
+    ids: &[String],
+) {
+    let Some(axum::Extension(slot)) = ep else {
+        return;
+    };
     let git = state.cognitive_git.read().await;
     let mut seen = std::collections::BTreeSet::new();
     let br: Vec<(&[f32], &[Vec<f32>])> = ids
@@ -10207,7 +11140,12 @@ async fn handle_v1_nexus_state_revert(
     let commit = workspace_revert(&state, &req.target_commit_id, req.failure_lesson).await?;
     let _ = state.persist_fourth_mode_state().await;
     // Profile row 1859: divergence between the abandoned head and the restored state.
-    record_branch_hop(&state, ep.as_ref(), &[head_before, req.target_commit_id.clone()]).await;
+    record_branch_hop(
+        &state,
+        ep.as_ref(),
+        &[head_before, req.target_commit_id.clone()],
+    )
+    .await;
     Ok(Json(commit))
 }
 
@@ -10237,10 +11175,14 @@ async fn handle_v1_nexus_state_workspace_enable(
     let mut ws = state.cognitive_workspace.lock().await;
     if ws.is_none() {
         let git = state.cognitive_git.read().await.clone();
-        *ws = Some(crate::cognitive_workspace::CognitiveWorkspace::with_git(git)?);
+        *ws = Some(crate::cognitive_workspace::CognitiveWorkspace::with_git(
+            git,
+        )?);
     }
     let head = ws.as_ref().map(|w| w.git.head_commit_id.clone());
-    Ok(Json(serde_json::json!({ "enabled": true, "head_commit_id": head })))
+    Ok(Json(
+        serde_json::json!({ "enabled": true, "head_commit_id": head }),
+    ))
 }
 
 #[derive(Debug, Deserialize)]
@@ -10261,7 +11203,12 @@ fn json_to_sql(v: &serde_json::Value) -> std::result::Result<rusqlite::types::Va
             None => V::Real(n.as_f64().unwrap_or(0.0)),
         },
         serde_json::Value::String(t) => V::Text(t.clone()),
-        _ => return Err(RuntimeError::InvalidInput("SQL parameters must be null, bool, number or string".into()).into()),
+        _ => {
+            return Err(RuntimeError::InvalidInput(
+                "SQL parameters must be null, bool, number or string".into(),
+            )
+            .into())
+        }
     })
 }
 
@@ -10270,7 +11217,9 @@ fn sql_to_json(v: &rusqlite::types::Value) -> serde_json::Value {
     match v {
         V::Null => serde_json::Value::Null,
         V::Integer(i) => (*i).into(),
-        V::Real(r) => serde_json::Number::from_f64(*r).map(Into::into).unwrap_or(serde_json::Value::Null),
+        V::Real(r) => serde_json::Number::from_f64(*r)
+            .map(Into::into)
+            .unwrap_or(serde_json::Value::Null),
         V::Text(t) => t.clone().into(),
         V::Blob(b) => hex::encode(b).into(),
     }
@@ -10282,7 +11231,9 @@ async fn with_workspace<T>(
 ) -> std::result::Result<T, ApiError> {
     let mut ws = state.cognitive_workspace.lock().await;
     let ws = ws.as_mut().ok_or_else(|| {
-        RuntimeError::InvalidInput("cognitive workspace is off; POST /v1/nexus/state/workspace/enable".into())
+        RuntimeError::InvalidInput(
+            "cognitive workspace is off; POST /v1/nexus/state/workspace/enable".into(),
+        )
     })?;
     Ok(f(ws)?)
 }
@@ -10292,7 +11243,11 @@ async fn handle_v1_nexus_state_db_execute(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<WorkspaceSqlRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    let params = req.params.iter().map(json_to_sql).collect::<std::result::Result<Vec<_>, _>>()?;
+    let params = req
+        .params
+        .iter()
+        .map(json_to_sql)
+        .collect::<std::result::Result<Vec<_>, _>>()?;
     let n = with_workspace(&state, |ws| ws.execute(&req.sql, &params)).await?;
     Ok(Json(serde_json::json!({ "rows_changed": n })))
 }
@@ -10302,9 +11257,16 @@ async fn handle_v1_nexus_state_db_query(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<WorkspaceSqlRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    let params = req.params.iter().map(json_to_sql).collect::<std::result::Result<Vec<_>, _>>()?;
+    let params = req
+        .params
+        .iter()
+        .map(json_to_sql)
+        .collect::<std::result::Result<Vec<_>, _>>()?;
     let rows = with_workspace(&state, |ws| ws.query(&req.sql, &params)).await?;
-    let rows: Vec<Vec<serde_json::Value>> = rows.iter().map(|r| r.iter().map(sql_to_json).collect()).collect();
+    let rows: Vec<Vec<serde_json::Value>> = rows
+        .iter()
+        .map(|r| r.iter().map(sql_to_json).collect())
+        .collect();
     Ok(Json(serde_json::json!({ "rows": rows })))
 }
 
@@ -10323,7 +11285,9 @@ async fn handle_v1_nexus_state_context(
         Ok(crate::cognitive_workspace::KvAnchor::of(ws.context()).anchor_id)
     })
     .await?;
-    Ok(Json(serde_json::json!({ "tokens": req.tokens.len(), "anchor_id": anchor })))
+    Ok(Json(
+        serde_json::json!({ "tokens": req.tokens.len(), "anchor_id": anchor }),
+    ))
 }
 
 #[derive(Debug, Deserialize)]
@@ -10354,11 +11318,17 @@ async fn handle_v1_nexus_state_diff(
     Json(req): Json<StateDiffRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     // Profile row 1859: divergence between the two compared branches.
-    record_branch_hop(&state, ep.as_ref(), &[req.commit_a.clone(), req.commit_b.clone()]).await;
+    record_branch_hop(
+        &state,
+        ep.as_ref(),
+        &[req.commit_a.clone(), req.commit_b.clone()],
+    )
+    .await;
     if let Some(ws) = state.cognitive_workspace.lock().await.as_ref() {
         // Workspace on: neural diff plus row-level database diff and shared KV prefix.
         let d = ws.diff(&req.commit_a, &req.commit_b)?;
-        let mut v = serde_json::to_value(&d.neural).map_err(|e| RuntimeError::InvalidInput(e.to_string()))?;
+        let mut v = serde_json::to_value(&d.neural)
+            .map_err(|e| RuntimeError::InvalidInput(e.to_string()))?;
         v["database_tables"] = serde_json::to_value(&d.tables).unwrap_or_default();
         v["schema_differs"] = d.schema_differs.into();
         v["shared_kv_prefix_tokens"] = d.shared_kv_prefix_tokens.into();
@@ -10387,7 +11357,12 @@ async fn handle_v1_nexus_state_merge(
     Json(req): Json<StateMergeRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     // Profile row 1859: divergence between the two merged branches (what the Fisher-weighted merge averages away).
-    record_branch_hop(&state, ep.as_ref(), &[req.commit_a.clone(), req.commit_b.clone()]).await;
+    record_branch_hop(
+        &state,
+        ep.as_ref(),
+        &[req.commit_a.clone(), req.commit_b.clone()],
+    )
+    .await;
     let mut guard = state.cognitive_workspace.lock().await;
     if let Some(w) = guard.as_mut() {
         // Workspace on: three-way database merge as well (CAP-529).
@@ -10509,30 +11484,56 @@ pub(crate) struct LedgerQuery {
 /// capped at 500 rows (CWE-400); the route is a management read (CWE-200/CWE-306).
 async fn handle_v1_nexus_datasets_ledger(
     State(state): State<Arc<RuntimeAppState>>,
-    q: std::result::Result<axum::extract::Query<LedgerQuery>, axum::extract::rejection::QueryRejection>,
+    q: std::result::Result<
+        axum::extract::Query<LedgerQuery>,
+        axum::extract::rejection::QueryRejection,
+    >,
 ) -> Response {
     let Ok(axum::extract::Query(q)) = q else {
-        return (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error": "invalid ledger query"}))).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid ledger query"})),
+        )
+            .into_response();
     };
     let limit = q.limit.unwrap_or(100);
     let offset = q.offset.unwrap_or(0);
     // SECURITY: bounded page and exact-match filters only (CWE-400, CWE-20).
-    let too_long = [&q.domain, &q.license, &q.lineage, &q.proof].iter().any(|f| f.as_ref().is_some_and(|v| v.is_empty() || v.len() > 128));
-    if !(1..=500).contains(&limit) || offset > 10_000_000 || too_long || q.min_surprise.is_some_and(|m| !m.is_finite()) {
+    let too_long = [&q.domain, &q.license, &q.lineage, &q.proof]
+        .iter()
+        .any(|f| f.as_ref().is_some_and(|v| v.is_empty() || v.len() > 128));
+    if !(1..=500).contains(&limit)
+        || offset > 10_000_000
+        || too_long
+        || q.min_surprise.is_some_and(|m| !m.is_finite())
+    {
         return (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error": "limit 1..=500, filters 1..=128 bytes, min_surprise finite"}))).into_response();
     }
     let ledger = state.dataset_ledger.read().await;
     let matching: Vec<&crate::fourth_mode::NxDatasetRow> = ledger
         .rows
         .values()
-        .filter(|r| q.domain.as_ref().is_none_or(|d| r.domain_tags.iter().any(|t| t == d)))
+        .filter(|r| {
+            q.domain
+                .as_ref()
+                .is_none_or(|d| r.domain_tags.iter().any(|t| t == d))
+        })
         .filter(|r| q.license.as_ref().is_none_or(|l| &r.spdx_license == l))
-        .filter(|r| q.lineage.as_ref().is_none_or(|l| &r.merkle_lineage_hash == l))
+        .filter(|r| {
+            q.lineage
+                .as_ref()
+                .is_none_or(|l| &r.merkle_lineage_hash == l)
+        })
         .filter(|r| q.proof.as_ref().is_none_or(|p| &r.verifier_proof_hash == p))
         .filter(|r| q.min_surprise.is_none_or(|m| r.surprise_score >= m))
         .collect();
-    let page: Vec<&crate::fourth_mode::NxDatasetRow> = matching.iter().skip(offset).take(limit).copied().collect();
-    let next = if offset + page.len() < matching.len() { Some(offset + page.len()) } else { None };
+    let page: Vec<&crate::fourth_mode::NxDatasetRow> =
+        matching.iter().skip(offset).take(limit).copied().collect();
+    let next = if offset + page.len() < matching.len() {
+        Some(offset + page.len())
+    } else {
+        None
+    };
     Json(serde_json::json!({
         "merkle_root": ledger.compute_merkle_root(),
         "total_rows": ledger.rows.len(),
@@ -10748,12 +11749,16 @@ fn growth_limits_view(
             ],
         }),
         // SECURITY: the reason is a fixed validation message (no paths, CWE-209).
-        Err(e) => serde_json::json!({ "ok": false, "error": e, "persisted": persisted, "models_drive_free_bytes": free }),
+        Err(e) => {
+            serde_json::json!({ "ok": false, "error": e, "persisted": persisted, "models_drive_free_bytes": free })
+        }
     }
 }
 
 /// `GET /v1/nexus/growth/limits`: the current growth limits.
-async fn handle_v1_nexus_growth_limits_get(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+async fn handle_v1_nexus_growth_limits_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
     let persisted = state.growth_limits_path.read().await.is_some();
     let limits = state.growth_limits.read().await.clone();
     Json(growth_limits_view(&limits, persisted, &state.models_dir))
@@ -10808,13 +11813,21 @@ async fn handle_v1_nexus_growth_limits_post(
     let next = match base.with(&o) {
         Ok(n) => n,
         Err(e) => {
-            return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({ "ok": false, "error": e })),
+            )
+                .into_response();
         }
     };
     let path = state.growth_limits_path.read().await.clone();
     if let Some(p) = &path {
         if let Err(e) = crate::growth_limits::save_policy(p, &next) {
-            return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "ok": false, "error": e })),
+            )
+                .into_response();
         }
     }
     *guard = Ok(next);
@@ -10825,13 +11838,20 @@ async fn handle_v1_nexus_growth_limits_post(
         "policy-updated",
         &next.summary(),
     );
-    Json(growth_limits_view(&Ok(next), path.is_some(), &state.models_dir)).into_response()
+    Json(growth_limits_view(
+        &Ok(next),
+        path.is_some(),
+        &state.models_dir,
+    ))
+    .into_response()
 }
 
 /// `GET /v1/nexus/training/passive`: the scheduler, the policy and each
 /// model's generations (NT-03b). Read-only; no dataset or base paths are
 /// returned (only ids), so a local page cannot learn file locations (CWE-200).
-async fn handle_v1_nexus_training_passive_get(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+async fn handle_v1_nexus_training_passive_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
     let rt = Arc::clone(&state.passive);
     let now = crate::nxu::unix_now();
     let view = tokio::task::spawn_blocking(move || {
@@ -10896,19 +11916,24 @@ async fn handle_v1_nexus_training_passive_post(
     Json(req): Json<PassiveToggle>,
 ) -> Response {
     let rt = Arc::clone(&state.passive);
-    let res = tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, (StatusCode, String)> {
-        use crate::passive_train as pt;
-        let path = rt.policy_path.clone().ok_or((StatusCode::CONFLICT, "no passive training file location".to_string()))?;
-        let mut p = pt::load_policy(&path).map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
-        let m = p
-            .models
-            .iter_mut()
-            .find(|m| m.id == req.id)
-            .ok_or((StatusCode::NOT_FOUND, "this model is not listed; add it with `nexus-runtime passive enable`".to_string()))?;
-        m.enabled = req.enabled;
-        pt::save_policy(&path, &p).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
-        Ok(serde_json::json!({"ok": true, "id": req.id, "enabled": req.enabled}))
-    })
+    let res = tokio::task::spawn_blocking(
+        move || -> std::result::Result<serde_json::Value, (StatusCode, String)> {
+            use crate::passive_train as pt;
+            let path = rt.policy_path.clone().ok_or((
+                StatusCode::CONFLICT,
+                "no passive training file location".to_string(),
+            ))?;
+            let mut p =
+                pt::load_policy(&path).map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
+            let m = p.models.iter_mut().find(|m| m.id == req.id).ok_or((
+                StatusCode::NOT_FOUND,
+                "this model is not listed; add it with `nexus-runtime passive enable`".to_string(),
+            ))?;
+            m.enabled = req.enabled;
+            pt::save_policy(&path, &p).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+            Ok(serde_json::json!({"ok": true, "id": req.id, "enabled": req.enabled}))
+        },
+    )
     .await
     .unwrap_or_else(|_| Err((StatusCode::INTERNAL_SERVER_ERROR, "internal".into())));
     match res {
@@ -10916,17 +11941,25 @@ async fn handle_v1_nexus_training_passive_post(
             crate::security_events::record(
                 crate::security_events::EventKind::ExposureChange,
                 "passive-training",
-                if v["enabled"] == true { "model-enabled" } else { "model-disabled" },
+                if v["enabled"] == true {
+                    "model-enabled"
+                } else {
+                    "model-disabled"
+                },
                 v["id"].as_str().unwrap_or(""),
             );
             Json(v).into_response()
         }
-        Err((code, e)) => (code, Json(serde_json::json!({"ok": false, "error": e}))).into_response(),
+        Err((code, e)) => {
+            (code, Json(serde_json::json!({"ok": false, "error": e}))).into_response()
+        }
     }
 }
 
 /// `GET /v1/nexus/training/runs`: the last 32 passive training outcomes.
-async fn handle_v1_nexus_training_runs(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+async fn handle_v1_nexus_training_runs(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
     Json(serde_json::json!({"runs": state.passive.recent()}))
 }
 
@@ -10945,14 +11978,29 @@ async fn training_growth_refusal(
     let limits = match current_growth_limits(state).await {
         Ok(l) => l,
         Err(e) => {
-            return Some((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": e.to_string() }))).into_response())
+            return Some(
+                (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(serde_json::json!({ "error": e.to_string() })),
+                )
+                    .into_response(),
+            )
         }
     };
     let disk_mb = caps.cloned().unwrap_or_default().disk_mb;
     let budget = disk_mb.saturating_mul(1024 * 1024);
-    match limits.check_training_disk(budget, crate::growth_limits::free_disk_bytes(&state.models_dir)) {
+    match limits.check_training_disk(
+        budget,
+        crate::growth_limits::free_disk_bytes(&state.models_dir),
+    ) {
         Ok(()) => None,
-        Err(e) => Some((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": e }))).into_response()),
+        Err(e) => Some(
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({ "error": e })),
+            )
+                .into_response(),
+        ),
     }
 }
 
@@ -11003,13 +12051,27 @@ async fn handle_v1_nexus_latent_exchange(
     let ct_ok = headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .map(|v| v.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case(crate::latent_bus::LATENT_MIME))
+        .map(|v| {
+            v.split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .eq_ignore_ascii_case(crate::latent_bus::LATENT_MIME)
+        })
         .unwrap_or(false);
     if !ct_ok {
-        return (StatusCode::UNSUPPORTED_MEDIA_TYPE, "content type must be application/x-nexus-latent-v1").into_response();
+        return (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "content type must be application/x-nexus-latent-v1",
+        )
+            .into_response();
     }
     if body.len() > crate::latent_bus::MAX_PACKET_BYTES {
-        return (StatusCode::PAYLOAD_TOO_LARGE, "latent packet exceeds 64 KiB").into_response();
+        return (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "latent packet exceeds 64 KiB",
+        )
+            .into_response();
     }
     let outcome = {
         // SECURITY: a poisoned lock fails closed with 500 rather than panicking the worker.
@@ -11026,16 +12088,20 @@ async fn handle_v1_nexus_latent_exchange(
             match o.reply {
                 Some(bytes) => {
                     let mut r = (StatusCode::OK, bytes).into_response();
-                    r.headers_mut()
-                        .insert(header::CONTENT_TYPE, HeaderValue::from_static(crate::latent_bus::LATENT_MIME));
+                    r.headers_mut().insert(
+                        header::CONTENT_TYPE,
+                        HeaderValue::from_static(crate::latent_bus::LATENT_MIME),
+                    );
                     r.headers_mut().insert("x-nexus-latent-backlog", backlog);
-                    r.headers_mut().insert("x-nexus-latent-delivered", delivered);
+                    r.headers_mut()
+                        .insert("x-nexus-latent-delivered", delivered);
                     r
                 }
                 None => {
                     let mut r = StatusCode::NO_CONTENT.into_response();
                     r.headers_mut().insert("x-nexus-latent-backlog", backlog);
-                    r.headers_mut().insert("x-nexus-latent-delivered", delivered);
+                    r.headers_mut()
+                        .insert("x-nexus-latent-delivered", delivered);
                     r
                 }
             }
@@ -11644,7 +12710,11 @@ fn neuro_settings_json(name: &str, eng: &NexusEngine) -> serde_json::Value {
         serde_json::json!({ "layers": p.layers.len(), "mean_in_keep": mean_in, "mean_down_keep": mean_down,
             "eps": p.eps, "tokens": p.tokens })
     });
-    let moe = eng.manifest().layers.iter().any(|l| l.tensors.contains_key("router"));
+    let moe = eng
+        .manifest()
+        .layers
+        .iter()
+        .any(|l| l.tensors.contains_key("router"));
     serde_json::json!({
         "model": name,
         "gate": eng.activation_gate().mode.setting(),
@@ -11656,11 +12726,16 @@ fn neuro_settings_json(name: &str, eng: &NexusEngine) -> serde_json::Value {
 }
 
 /// `GET /v1/nexus/neuro`: the gate setting, expert mass and installed `.nxn` profile summary of every loaded model.
-async fn handle_v1_nexus_neuro_get(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+async fn handle_v1_nexus_neuro_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
     let guard = state.engines.read().await;
     let mut names: Vec<&String> = guard.keys().collect();
     names.sort();
-    let models: Vec<serde_json::Value> = names.into_iter().map(|n| neuro_settings_json(n, &guard[n])).collect();
+    let models: Vec<serde_json::Value> = names
+        .into_iter()
+        .map(|n| neuro_settings_json(n, &guard[n]))
+        .collect();
     Json(serde_json::json!({ "models": models }))
 }
 
@@ -11710,7 +12785,9 @@ async fn handle_v1_nexus_neuro_set(
     };
     if let Some(Some(m)) = req.expert_mass {
         if !(m.is_finite() && (crate::neuro_gate::MIN_EXPERT_MASS..=1.0).contains(&m)) {
-            return Err(RuntimeError::InvalidInput("expert mass must be between 0.5 and 1".into()).into());
+            return Err(
+                RuntimeError::InvalidInput("expert mass must be between 0.5 and 1".into()).into(),
+            );
         }
     }
     if let Some(mode) = mode {
@@ -11730,7 +12807,6 @@ async fn handle_v1_nexus_neuro_set(
     );
     Ok(Json(neuro_settings_json(&clean, &eng)))
 }
-
 
 async fn handle_v1_nexus_safeguards_toggle(
     State(state): State<Arc<RuntimeAppState>>,
@@ -12060,15 +13136,21 @@ async fn handle_v1_nexus_auto_plan(
         .cpu_topology
         .as_ref()
         .map(|t| (t.physical_cores.max(1), t.logical_cpus.max(1)))
-        .unwrap_or((state.hardware.cpu_logical_cores.max(1), state.hardware.cpu_logical_cores.max(1)));
+        .unwrap_or((
+            state.hardware.cpu_logical_cores.max(1),
+            state.hardware.cpu_logical_cores.max(1),
+        ));
     let facts = crate::auto_plan::AutoFacts {
         physical_cores,
         logical_cpus,
-        knee_threads: bw.as_ref().filter(|b| b.peak_mb_s > 0).map(|b| b.knee_threads),
+        knee_threads: bw
+            .as_ref()
+            .filter(|b| b.peak_mb_s > 0)
+            .map(|b| b.knee_threads),
         peak_mb_s: bw.as_ref().filter(|b| b.peak_mb_s > 0).map(|b| b.peak_mb_s),
         ram_total_bytes: state.hardware.total_ram_bytes,
         kernel_pick: None, // not timed here; the reason tells the user to use `nexus-fit --kernel-pick`
-        eta: None,         // no measured fit cards in this request; drafting stays off until known to pay
+        eta: None, // no measured fit cards in this request; drafting stays off until known to pay
     };
     let settings = crate::auto_plan::plan(&facts, knobs)
         .map_err(|e| RuntimeError::InvalidInput(format!("auto plan: {e}")))?;
@@ -12081,7 +13163,10 @@ async fn handle_v1_nexus_auto_plan(
             match (s.name.as_str(), s.value.as_deref()) {
                 ("NEXUS_MATVEC_THREADS", Some(v)) => {
                     if let Ok(n) = v.parse::<usize>() {
-                        if (1..=512).contains(&n) { cfg.threads = n; applied_fields.push("threads"); }
+                        if (1..=512).contains(&n) {
+                            cfg.threads = n;
+                            applied_fields.push("threads");
+                        }
                     }
                 }
                 ("NEXUS_SPECULATIVE", Some("prompt-lookup")) => {
@@ -12097,7 +13182,11 @@ async fn handle_v1_nexus_auto_plan(
         }
         drop(cfg);
     }
-    let persisted = if apply { state.persist_fourth_mode_state().await?.is_some() } else { false };
+    let persisted = if apply {
+        state.persist_fourth_mode_state().await?.is_some()
+    } else {
+        false
+    };
     let current = state.runtime_config.read().await.clone();
     Ok(Json(serde_json::json!({
         "ok": true,
@@ -12858,14 +13947,23 @@ mod tests {
         assert_eq!(super::superblock_ratio(&sb, "compression_ratio"), Some(3.5));
         assert_eq!(super::superblock_ratio(&sb, "active_param_ratio"), None);
         let empty = serde_json::json!({});
-        assert_eq!(super::superblock_str(&empty, "architecture_kind"), "unknown");
+        assert_eq!(
+            super::superblock_str(&empty, "architecture_kind"),
+            "unknown"
+        );
         assert_eq!(super::superblock_ratio(&empty, "compression_ratio"), None);
         let hostile = serde_json::json!({"quant_policy": "<script>alert(1)</script> x", "architecture_kind": "a".repeat(65),
                                          "compression_ratio": -1.0, "active_param_ratio": 1e9});
         assert_eq!(super::superblock_str(&hostile, "quant_policy"), "unknown");
-        assert_eq!(super::superblock_str(&hostile, "architecture_kind"), "unknown");
+        assert_eq!(
+            super::superblock_str(&hostile, "architecture_kind"),
+            "unknown"
+        );
         assert_eq!(super::superblock_ratio(&hostile, "compression_ratio"), None);
-        assert_eq!(super::superblock_ratio(&hostile, "active_param_ratio"), None);
+        assert_eq!(
+            super::superblock_ratio(&hostile, "active_param_ratio"),
+            None
+        );
     }
     /// Records a valid `UNX-SEC-19` review for `mergekit` (the pinned tool the
     /// production-job tests use); a job for an unreviewed tool is now refused.
@@ -13010,7 +14108,10 @@ mod tests {
         let state = Arc::new(RuntimeAppState::new(&dir, Some(1024)));
         let policy = dir.join("growth-limits.json");
         *state.growth_limits_path.write().await = Some(policy.clone());
-        assert!(is_management_request(&Method::POST, "/v1/nexus/growth/limits"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/growth/limits"
+        ));
 
         // Defaults: no caps, 10 GiB floor.
         let Json(v) = handle_v1_nexus_growth_limits_get(State(Arc::clone(&state))).await;
@@ -13028,8 +14129,12 @@ mod tests {
         assert_eq!(saved.max_parameters, Some(700_000_000_000));
 
         // Unknown keys and out-of-range values are refused.
-        assert!(serde_json::from_value::<GrowthLimitsUpdate>(serde_json::json!({ "max_params": 1 })).is_err());
-        let zero: GrowthLimitsUpdate = serde_json::from_value(serde_json::json!({ "max_parameters": 0 })).unwrap();
+        assert!(serde_json::from_value::<GrowthLimitsUpdate>(
+            serde_json::json!({ "max_params": 1 })
+        )
+        .is_err());
+        let zero: GrowthLimitsUpdate =
+            serde_json::from_value(serde_json::json!({ "max_parameters": 0 })).unwrap();
         let r = handle_v1_nexus_growth_limits_post(State(Arc::clone(&state)), Json(zero)).await;
         assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(crate::growth_limits::load_policy(&policy).unwrap(), saved);
@@ -13057,24 +14162,55 @@ mod tests {
             added_dynamic_concept_vocab_b: 0.0,
             added_verified_nxdataset_rows: 0,
         };
-        assert!(handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(150.0))).await.is_err());
-        assert!(handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(100.0))).await.is_ok());
-        assert!(handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(0.5))).await.is_err());
+        assert!(
+            handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(150.0)))
+                .await
+                .is_err()
+        );
+        assert!(
+            handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(100.0)))
+                .await
+                .is_ok()
+        );
+        assert!(
+            handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(0.5)))
+                .await
+                .is_err()
+        );
 
         // Training: a 4 GiB checkpoint budget over a 1 GiB storage cap is refused.
         let body: GrowthLimitsUpdate =
             serde_json::from_value(serde_json::json!({ "max_storage_bytes": 1u64 << 30 })).unwrap();
         let _ = handle_v1_nexus_growth_limits_post(State(Arc::clone(&state)), Json(body)).await;
-        let caps = crate::production_job::ProductionCaps { disk_mb: 4096, ..Default::default() };
-        let refused = training_growth_refusal(&state, crate::production_job::ProductionJobKind::Train, Some(&caps)).await;
+        let caps = crate::production_job::ProductionCaps {
+            disk_mb: 4096,
+            ..Default::default()
+        };
+        let refused = training_growth_refusal(
+            &state,
+            crate::production_job::ProductionJobKind::Train,
+            Some(&caps),
+        )
+        .await;
         assert_eq!(refused.unwrap().status(), StatusCode::UNPROCESSABLE_ENTITY);
         // Convert jobs are not growth: not checked here.
-        assert!(training_growth_refusal(&state, crate::production_job::ProductionJobKind::Convert, Some(&caps)).await.is_none());
+        assert!(training_growth_refusal(
+            &state,
+            crate::production_job::ProductionJobKind::Convert,
+            Some(&caps)
+        )
+        .await
+        .is_none());
 
         // A broken policy blocks growth (fail closed) until it is fixed.
         *state.growth_limits.write().await = Err("broken".into());
-        assert!(handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(0.0))).await.is_err());
-        let reset: GrowthLimitsUpdate = serde_json::from_value(serde_json::json!({ "reset": true })).unwrap();
+        assert!(
+            handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(0.0)))
+                .await
+                .is_err()
+        );
+        let reset: GrowthLimitsUpdate =
+            serde_json::from_value(serde_json::json!({ "reset": true })).unwrap();
         let r = handle_v1_nexus_growth_limits_post(State(Arc::clone(&state)), Json(reset)).await;
         assert_eq!(r.status(), StatusCode::OK);
         assert!(state.growth_limits.read().await.is_ok());
@@ -13789,7 +14925,12 @@ mod tests {
         let before = state.runtime_config.read().await.clone();
         let Json(preview) = handle_v1_nexus_auto_plan(
             State(Arc::clone(&state)),
-            Json(AutoPlanRequest { quality: 0.6, speed: 0.8, memory: 0.2, apply: Some(false) }),
+            Json(AutoPlanRequest {
+                quality: 0.6,
+                speed: 0.8,
+                memory: 0.2,
+                apply: Some(false),
+            }),
         )
         .await
         .ok()
@@ -13798,25 +14939,40 @@ mod tests {
         assert_eq!(preview["applied"], serde_json::json!(false));
         let settings = preview["settings"].as_array().expect("settings array");
         assert!(settings.iter().any(|s| s["name"] == "NEXUS_MATVEC_THREADS"));
-        assert!(settings.iter().all(|s| s["reason"].as_str().map(|r| !r.is_empty()).unwrap_or(false)));
-        assert!(preview["env_lines"].as_str().unwrap_or("").contains("NEXUS_MATVEC_THREADS"));
+        assert!(settings
+            .iter()
+            .all(|s| s["reason"].as_str().map(|r| !r.is_empty()).unwrap_or(false)));
+        assert!(preview["env_lines"]
+            .as_str()
+            .unwrap_or("")
+            .contains("NEXUS_MATVEC_THREADS"));
         let after_preview = state.runtime_config.read().await.clone();
         assert_eq!(before.threads, after_preview.threads);
-        assert_eq!(before.speculative_decoding, after_preview.speculative_decoding);
+        assert_eq!(
+            before.speculative_decoding,
+            after_preview.speculative_decoding
+        );
 
         // Apply with a fast speed so NEXUS_MATVEC_THREADS gets a concrete value
         // (speed >= 0.5 selects physical cores); the apply gate must then
         // reach cfg.threads. RTM-16.
         let Json(applied) = handle_v1_nexus_auto_plan(
             State(Arc::clone(&state)),
-            Json(AutoPlanRequest { quality: 0.6, speed: 0.8, memory: 0.2, apply: Some(true) }),
+            Json(AutoPlanRequest {
+                quality: 0.6,
+                speed: 0.8,
+                memory: 0.2,
+                apply: Some(true),
+            }),
         )
         .await
         .ok()
         .unwrap();
         assert_eq!(applied["ok"], serde_json::json!(true));
         assert_eq!(applied["applied"], serde_json::json!(true));
-        let applied_fields = applied["applied_fields"].as_array().expect("applied_fields");
+        let applied_fields = applied["applied_fields"]
+            .as_array()
+            .expect("applied_fields");
         assert!(applied_fields.iter().any(|v| v == "threads"));
         let cfg = state.runtime_config.read().await.clone();
         assert!((1..=512).contains(&cfg.threads));
@@ -13824,7 +14980,12 @@ mod tests {
         // Out-of-range knob refused (CWE-20).
         let bad = handle_v1_nexus_auto_plan(
             State(Arc::clone(&state)),
-            Json(AutoPlanRequest { quality: 2.0, speed: 0.5, memory: 0.5, apply: Some(false) }),
+            Json(AutoPlanRequest {
+                quality: 2.0,
+                speed: 0.5,
+                memory: 0.5,
+                apply: Some(false),
+            }),
         )
         .await;
         assert!(bad.is_err());
@@ -14318,8 +15479,14 @@ mod tests {
         let resumed = wait_job_terminal(&client, &base_url2, old_id).await;
         assert_eq!(resumed["state"], "failed", "{resumed}");
         let err = resumed["error"].as_str().unwrap();
-        assert!(err.starts_with("the conversion failed (") && err.ends_with("); no output was kept"), "{err}");
-        assert!(!err.contains(base_dir.to_str().unwrap()), "no host path in the job error: {err}");
+        assert!(
+            err.starts_with("the conversion failed (") && err.ends_with("); no output was kept"),
+            "{err}"
+        );
+        assert!(
+            !err.contains(base_dir.to_str().unwrap()),
+            "no host path in the job error: {err}"
+        );
         assert!(
             !base_dir.join("lost-out.nexus").exists(),
             "no output kept on failure"
@@ -19287,7 +20454,11 @@ async fn model_retrieval_block(
     engine: &NexusEngine,
 ) -> (Option<serde_json::Value>, &'static str, Option<String>) {
     if let Ok(path) = resolve_model_path(&state.models_dir, clean_model) {
-        match tokio::task::spawn_blocking(move || crate::sweep_plus::composite_retrieval_block(&path)).await {
+        match tokio::task::spawn_blocking(move || {
+            crate::sweep_plus::composite_retrieval_block(&path)
+        })
+        .await
+        {
             Ok(Ok(Some(b))) => return (Some(b), "composite", None),
             Ok(Err(e)) => return (None, "none", Some(e)),
             _ => {}
@@ -19322,7 +20493,10 @@ struct PreparedSweep {
 /// CWE-20: strict body and exactly one slice origin; CWE-22/59: folder sources only under `NEXUS_SWEEP_ROOTS`
 /// (deny by default), links never followed; W5-F6: question and every slice pass the content gate before any
 /// model sees them; model names validated (`validate_model_name`).
-async fn prepare_sweep(state: &RuntimeAppState, req: SweepRunRequest) -> std::result::Result<PreparedSweep, ApiError> {
+async fn prepare_sweep(
+    state: &RuntimeAppState,
+    req: SweepRunRequest,
+) -> std::result::Result<PreparedSweep, ApiError> {
     let clean_model = validate_model_name(&req.model)?;
     req.extras.validate()?;
     let mut folder_report = None;
@@ -19330,7 +20504,9 @@ async fn prepare_sweep(state: &RuntimeAppState, req: SweepRunRequest) -> std::re
         (Some(s), None, None) => s,
         (None, Some(t), None) => {
             if t.len() > crate::sweep_exec::MAX_TOTAL_BYTES {
-                return Err(ApiError(RuntimeError::InvalidInput("text is too large".into())));
+                return Err(ApiError(RuntimeError::InvalidInput(
+                    "text is too large".into(),
+                )));
             }
             crate::sweep_exec::chunk_text("text", &t, req.slice_chars.unwrap_or(1500))?
         }
@@ -19360,10 +20536,12 @@ async fn prepare_sweep(state: &RuntimeAppState, req: SweepRunRequest) -> std::re
         (None, None, Some(SweepSourceSpec::Nxdb { store })) => {
             let models_dir = state.models_dir.clone();
             let question = req.question.clone();
-            tokio::task::spawn_blocking(move || crate::nxdb_routes::sweep_slices_for_store(&models_dir, &store, &question))
-                .await
-                .map_err(|_| ApiError(RuntimeError::InvalidInput("nxdb: internal".into())))?
-                .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("nxdb: {}", e.0))))?
+            tokio::task::spawn_blocking(move || {
+                crate::nxdb_routes::sweep_slices_for_store(&models_dir, &store, &question)
+            })
+            .await
+            .map_err(|_| ApiError(RuntimeError::InvalidInput("nxdb: internal".into())))?
+            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("nxdb: {}", e.0))))?
         }
         _ => {
             return Err(ApiError(RuntimeError::InvalidInput(
@@ -19372,7 +20550,12 @@ async fn prepare_sweep(state: &RuntimeAppState, req: SweepRunRequest) -> std::re
         }
     };
     crate::sweep_exec::validate_corpus(&req.question, &slices)?;
-    gate_chat_text(state, &req.question, crate::media_content_gate::Stage::Prompt).await?;
+    gate_chat_text(
+        state,
+        &req.question,
+        crate::media_content_gate::Stage::Prompt,
+    )
+    .await?;
     for s in &slices {
         gate_chat_text(state, &s.text, crate::media_content_gate::Stage::Prompt).await?;
     }
@@ -19385,7 +20568,11 @@ async fn prepare_sweep(state: &RuntimeAppState, req: SweepRunRequest) -> std::re
         .map_err(RuntimeError::InvalidInput)?;
     let mut shard_engines = Vec::new();
     if let Some(p) = &req.extras.parallel {
-        let names: Vec<String> = if p.models.is_empty() { vec![clean_model.clone()] } else { p.models.clone() };
+        let names: Vec<String> = if p.models.is_empty() {
+            vec![clean_model.clone()]
+        } else {
+            p.models.clone()
+        };
         let mut loaded = Vec::new();
         for n in &names {
             let c = validate_model_name(n)?;
@@ -19432,7 +20619,10 @@ async fn prepare_sweep(state: &RuntimeAppState, req: SweepRunRequest) -> std::re
 
 /// Outcome of a prepared sweep: a single report or a map-merge report.
 enum SweepOutcome {
-    Single(crate::sweep_exec::SweepReport, crate::sweep_plus::ExtrasReport),
+    Single(
+        crate::sweep_exec::SweepReport,
+        crate::sweep_plus::ExtrasReport,
+    ),
     Merged(crate::sweep_plus::MapMergeReport),
 }
 
@@ -19445,10 +20635,17 @@ fn run_prepared(
     let _lane = crate::qos::enter_lane(crate::qos::Lane::Sweep);
     if !p.shard_engines.is_empty() {
         if p.resume.is_some() {
-            return Err(RuntimeError::InvalidInput("a parallel sweep cannot resume a saved state".into()));
+            return Err(RuntimeError::InvalidInput(
+                "a parallel sweep cannot resume a saved state".into(),
+            ));
         }
-        let models: Vec<_> = p.shard_engines.iter().map(|e| crate::sweep_exec::EngineCycleModel::new(e)).collect();
-        return crate::sweep_plus::map_merge(models, &p.question, &p.slices, &p.opts, &p.extras).map(SweepOutcome::Merged);
+        let models: Vec<_> = p
+            .shard_engines
+            .iter()
+            .map(|e| crate::sweep_exec::EngineCycleModel::new(e))
+            .collect();
+        return crate::sweep_plus::map_merge(models, &p.question, &p.slices, &p.opts, &p.extras)
+            .map(SweepOutcome::Merged);
     }
     let mut m = crate::sweep_exec::EngineCycleModel::new(&p.engine);
     let mut cache = crate::sweep_plus::SummaryCache::default();
@@ -19458,8 +20655,11 @@ fn run_prepared(
             None => Err(RuntimeError::InvalidInput("no embedding model".into())),
         }
     };
-    let embed: Option<&mut dyn FnMut(&str) -> Result<Vec<f32>>> =
-        if p.embedder.is_some() { Some(&mut embed_fn) } else { None };
+    let embed: Option<&mut dyn FnMut(&str) -> Result<Vec<f32>>> = if p.embedder.is_some() {
+        Some(&mut embed_fn)
+    } else {
+        None
+    };
     let (r, x) = crate::sweep_plus::run_extended(
         &mut m,
         &p.question,
@@ -19503,7 +20703,9 @@ async fn sweep_outcome_json(
             }
             serde_json::json!({ "model": model, "report": report, "extras": extras, "resolved": meta })
         }
-        SweepOutcome::Merged(m) => serde_json::json!({ "model": model, "map_merge": m, "resolved": meta }),
+        SweepOutcome::Merged(m) => {
+            serde_json::json!({ "model": model, "map_merge": m, "resolved": meta })
+        }
     })
 }
 
@@ -19523,7 +20725,9 @@ async fn handle_v1_nexus_sweep_run(
     let outcome = tokio::task::spawn_blocking(move || run_prepared(&p, &mut |_| true))
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("sweep task failed: {e}")))??;
-    Ok(Json(sweep_outcome_json(&state, &model, meta, outcome).await?))
+    Ok(Json(
+        sweep_outcome_json(&state, &model, meta, outcome).await?,
+    ))
 }
 
 /// `POST /v1/nexus/sweep/stream` (SWP-14): the same sweep as `/sweep/run`, streamed as Server-Sent Events:
@@ -19541,7 +20745,8 @@ async fn handle_v1_nexus_sweep_stream(
     let model = p.clean_model.clone();
     let meta = p.meta.clone();
     let (rec_tx, mut rec_rx) = tokio::sync::mpsc::channel::<crate::sweep_exec::CycleRecord>(4);
-    let (ev_tx, ev_rx) = tokio::sync::mpsc::channel::<std::result::Result<Event, std::convert::Infallible>>(8);
+    let (ev_tx, ev_rx) =
+        tokio::sync::mpsc::channel::<std::result::Result<Event, std::convert::Infallible>>(8);
     let work = tokio::task::spawn_blocking(move || {
         run_prepared(&p, &mut |r| rec_tx.blocking_send(r.clone()).is_ok())
     });
@@ -19550,21 +20755,32 @@ async fn handle_v1_nexus_sweep_stream(
         let mut refused = false;
         while let Some(rec) = rec_rx.recv().await {
             // SECURITY: gate the cycle's model text before it leaves the server (W5-F6).
-            let mut ok = gate_chat_text(&st, &rec.raw, crate::media_content_gate::Stage::Output).await.is_ok();
+            let mut ok = gate_chat_text(&st, &rec.raw, crate::media_content_gate::Stage::Output)
+                .await
+                .is_ok();
             if let Some(a) = &rec.answer {
-                ok = ok && gate_chat_text(&st, a, crate::media_content_gate::Stage::Output).await.is_ok();
+                ok = ok
+                    && gate_chat_text(&st, a, crate::media_content_gate::Stage::Output)
+                        .await
+                        .is_ok();
             }
             if !ok {
                 refused = true;
                 let _ = ev_tx
-                    .send(Ok(Event::default().event("error").data(r#"{"error":"a cycle reply was refused by the content gate"}"#)))
+                    .send(Ok(Event::default().event("error").data(
+                        r#"{"error":"a cycle reply was refused by the content gate"}"#,
+                    )))
                     .await;
                 // Dropping the receiver makes the worker's next send fail, which stops the sweep.
                 drop(rec_rx);
                 break;
             }
             let body = serde_json::to_string(&rec).unwrap_or_default();
-            if ev_tx.send(Ok(Event::default().event("cycle").data(body))).await.is_err() {
+            if ev_tx
+                .send(Ok(Event::default().event("cycle").data(body)))
+                .await
+                .is_err()
+            {
                 drop(rec_rx);
                 break;
             }
@@ -19576,15 +20792,26 @@ async fn handle_v1_nexus_sweep_stream(
         let ev = match outcome {
             Ok(Ok(o)) => match sweep_outcome_json(&st, &model, meta, o).await {
                 Ok(v) => Event::default().event("done").data(v.to_string()),
-                Err(e) => Event::default().event("error").data(serde_json::json!({ "error": e.0.to_string() }).to_string()),
+                Err(e) => Event::default()
+                    .event("error")
+                    .data(serde_json::json!({ "error": e.0.to_string() }).to_string()),
             },
-            Ok(Err(e)) => Event::default().event("error").data(serde_json::json!({ "error": e.to_string() }).to_string()),
-            Err(_) => Event::default().event("error").data(r#"{"error":"sweep task failed"}"#),
+            Ok(Err(e)) => Event::default()
+                .event("error")
+                .data(serde_json::json!({ "error": e.to_string() }).to_string()),
+            Err(_) => Event::default()
+                .event("error")
+                .data(r#"{"error":"sweep task failed"}"#),
         };
         let _ = ev_tx.send(Ok(ev)).await;
     });
-    let event_stream = stream::unfold(ev_rx, |mut rx| async move { rx.recv().await.map(|ev| (ev, rx)) });
-    Ok(Sse::new(event_stream).keep_alive(KeepAlive::default()).into_response())
+    let event_stream = stream::unfold(
+        ev_rx,
+        |mut rx| async move { rx.recv().await.map(|ev| (ev, rx)) },
+    );
+    Ok(Sse::new(event_stream)
+        .keep_alive(KeepAlive::default())
+        .into_response())
 }
 
 /// Body of `POST /v1/nexus/retrieval/model-defaults` (SWP-C6).
@@ -19615,15 +20842,20 @@ async fn handle_v1_nexus_retrieval_model_defaults(
     let out_name = validate_model_name(req.out.trim_end_matches(".nexus"))?;
     let src = resolve_model_path(&state.models_dir, &src_name)?;
     if src.extension().and_then(|e| e.to_str()) != Some("nexus") {
-        return Err(ApiError(RuntimeError::InvalidInput("only .nexus models can be rewritten here".into())));
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "only .nexus models can be rewritten here".into(),
+        )));
     }
     if let Some(b) = &req.retrieval {
-        crate::retrieval_settings::RetrievalProfile::from_model_block(b).map_err(RuntimeError::InvalidInput)?;
+        crate::retrieval_settings::RetrievalProfile::from_model_block(b)
+            .map_err(RuntimeError::InvalidInput)?;
     }
     let dst = state.models_dir.join(format!("{out_name}.nexus"));
     // SECURITY: never overwrite (also refuses a dangling link at the target, CWE-59).
     if std::fs::symlink_metadata(&dst).is_ok() {
-        return Err(ApiError(RuntimeError::InvalidInput("a model with the new name already exists".into())));
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "a model with the new name already exists".into(),
+        )));
     }
     let block = req.retrieval.clone();
     let header = tokio::task::spawn_blocking(move || {
@@ -19665,13 +20897,25 @@ async fn handle_v1_nexus_direct_load_post(
     Json(next): Json<crate::direct_load::DirectLoadSettings>,
 ) -> Response {
     if let Err(e) = next.validate() {
-        return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "ok": false, "error": e })),
+        )
+            .into_response();
     }
     if let Err(e) = crate::direct_load::save_settings_file(&state.models_dir, &next) {
-        return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "ok": false, "error": e })),
+        )
+            .into_response();
     }
     if let Err(e) = crate::direct_load::set_settings(next.clone()) {
-        return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "ok": false, "error": e })),
+        )
+            .into_response();
     }
     crate::security_events::record(
         crate::security_events::EventKind::ExposureChange,
@@ -19684,12 +20928,16 @@ async fn handle_v1_nexus_direct_load_post(
 
 /// `GET /v1/nexus/direct-load/models` (management read): the models the runtime can load directly, with their
 /// source and size. No absolute paths (CWE-200).
-async fn handle_v1_nexus_direct_load_models(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+async fn handle_v1_nexus_direct_load_models(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
     let dir = state.models_dir.clone();
     let models = tokio::task::spawn_blocking(move || crate::direct_load::list_direct_models(&dir))
         .await
         .unwrap_or_default();
-    Json(serde_json::json!({ "ok": true, "enabled": crate::direct_load::settings().enabled, "models": models }))
+    Json(
+        serde_json::json!({ "ok": true, "enabled": crate::direct_load::settings().enabled, "models": models }),
+    )
 }
 
 async fn handle_v1_nexus_retrieval_settings_get(
@@ -19712,13 +20960,21 @@ async fn handle_v1_nexus_retrieval_settings_post(
     Json(next): Json<crate::retrieval_settings::RuntimeRetrievalSettings>,
 ) -> Response {
     if let Err(e) = next.profile.validate() {
-        return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "ok": false, "error": e })),
+        )
+            .into_response();
     }
     let mut guard = state.retrieval_settings.write().await;
     let path = state.retrieval_settings_path.read().await.clone();
     if let Some(p) = &path {
         if let Err(e) = crate::retrieval_settings::save_settings(p, &next) {
-            return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "ok": false, "error": e })),
+            )
+                .into_response();
         }
     }
     *guard = Ok(next.clone());
@@ -19729,7 +20985,8 @@ async fn handle_v1_nexus_retrieval_settings_post(
         "settings-updated",
         &format!("allow_model_defaults={}", next.allow_model_defaults),
     );
-    Json(serde_json::json!({ "ok": true, "settings": next, "persisted": path.is_some() })).into_response()
+    Json(serde_json::json!({ "ok": true, "settings": next, "persisted": path.is_some() }))
+        .into_response()
 }
 
 /// Body of `POST /v1/nexus/retrieval/resolve`.
@@ -19779,5 +21036,12 @@ fn xiv_layer_ram_probe() -> Option<u64> {
 
 /// Telemetry sink for the quality layer: forwards to the runtime bus served at `/v1/nexus/telemetry/stream`.
 fn xiv_layer_telemetry(topic: &str, id: &str, value_ms: f64, done: bool) {
-    crate::telemetry_bus::publish(topic, &crate::telemetry_bus::id_of(id), crate::telemetry_bus::TelemetryKind::Progress, value_ms, None, done);
+    crate::telemetry_bus::publish(
+        topic,
+        &crate::telemetry_bus::id_of(id),
+        crate::telemetry_bus::TelemetryKind::Progress,
+        value_ms,
+        None,
+        done,
+    );
 }

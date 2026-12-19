@@ -97,7 +97,11 @@ impl Store {
             )
             .map_err(map_err)?;
         self.conn
-            .query_row("SELECT id FROM repo WHERE source=?1 AND rev=?2", params![source, rev], |r| r.get(0))
+            .query_row(
+                "SELECT id FROM repo WHERE source=?1 AND rev=?2",
+                params![source, rev],
+                |r| r.get(0),
+            )
             .map_err(map_err)
     }
 
@@ -114,9 +118,14 @@ impl Store {
     }
 
     pub fn add_stats(&mut self, repo: i64, b: &Breakdown) -> Result<(), String> {
-        self.conn.execute("DELETE FROM lang_stat WHERE repo_id=?1", params![repo]).map_err(map_err)?;
+        self.conn
+            .execute("DELETE FROM lang_stat WHERE repo_id=?1", params![repo])
+            .map_err(map_err)?;
         for (lang, s) in &b.langs {
-            let kind = serde_json::to_value(s.kind).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
+            let kind = serde_json::to_value(s.kind)
+                .ok()
+                .and_then(|v| v.as_str().map(String::from))
+                .unwrap_or_default();
             self.conn
                 .execute(
                     "INSERT INTO lang_stat(repo_id, lang, kind, files, bytes) VALUES(?1,?2,?3,?4,?5)",
@@ -127,7 +136,15 @@ impl Store {
         Ok(())
     }
 
-    pub fn add_file(&mut self, repo: i64, path: &str, lang: &str, bytes: u64, sha256: &str, license: &str) -> Result<(), String> {
+    pub fn add_file(
+        &mut self,
+        repo: i64,
+        path: &str,
+        lang: &str,
+        bytes: u64,
+        sha256: &str,
+        license: &str,
+    ) -> Result<(), String> {
         self.conn
             .execute(
                 "INSERT OR REPLACE INTO file(repo_id, path, lang, bytes, sha256, license) VALUES(?1,?2,?3,?4,?5,?6)",
@@ -151,13 +168,22 @@ impl Store {
         }
         let id = self.conn.last_insert_rowid();
         self.conn
-            .execute("INSERT INTO snippet_fts(rowid, name, text) VALUES(?1,?2,?3)", params![id, s.name, s.text])
+            .execute(
+                "INSERT INTO snippet_fts(rowid, name, text) VALUES(?1,?2,?3)",
+                params![id, s.name, s.text],
+            )
             .map_err(map_err)?;
         Ok(true)
     }
 
     /// Full-text search. With `target_license`, only snippets reusable into that licence are returned.
-    pub fn search(&self, query: &str, lang: Option<&str>, target_license: Option<&str>, limit: usize) -> Result<Vec<Hit>, String> {
+    pub fn search(
+        &self,
+        query: &str,
+        lang: Option<&str>,
+        target_license: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<Hit>, String> {
         let toks: Vec<String> = query
             .split(|c: char| !c.is_alphanumeric() && c != '_')
             .filter(|t| !t.is_empty())
@@ -178,7 +204,11 @@ impl Store {
             )
             .map_err(map_err)?;
         // Over-fetch when filtering by licence, then filter and cut.
-        let fetch = if target_license.is_some() { (limit * 8) as i64 } else { limit as i64 };
+        let fetch = if target_license.is_some() {
+            (limit * 8) as i64
+        } else {
+            limit as i64
+        };
         let rows = stmt
             .query_map(params![fts, lang, fetch], |r| {
                 Ok(Hit {
@@ -223,6 +253,8 @@ impl Store {
     }
 
     pub fn snippet_count(&self) -> Result<i64, String> {
-        self.conn.query_row("SELECT COUNT(*) FROM snippet", [], |r| r.get(0)).map_err(map_err)
+        self.conn
+            .query_row("SELECT COUNT(*) FROM snippet", [], |r| r.get(0))
+            .map_err(map_err)
     }
 }

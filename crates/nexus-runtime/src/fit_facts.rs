@@ -150,7 +150,10 @@ pub fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, Str
         return safetensors_facts(path, layout);
     }
     let mut magic = [0u8; 4];
-    let is_gguf = File::open(path).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok() && &magic == b"GGUF";
+    let is_gguf = File::open(path)
+        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
+        .is_ok()
+        && &magic == b"GGUF";
     if is_gguf {
         return gguf_facts(path, layout);
     }
@@ -162,8 +165,11 @@ pub fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, Str
 
 /// PRC-39b: facts of a `.nxm` v2 file from the `.nexus` manifest it embeds.
 fn nxm_manifest_facts(path: &Path, label: String) -> Result<ModelFacts, String> {
-    let c = nexus_ollama::UniversalContainer::open(path).map_err(|_| format!("{label}: unreadable .nxm"))?;
-    let m = c.nexus_manifest().ok_or_else(|| format!("{label}: .nxm without a fit card or a .nexus payload"))?;
+    let c = nexus_ollama::UniversalContainer::open(path)
+        .map_err(|_| format!("{label}: unreadable .nxm"))?;
+    let m = c
+        .nexus_manifest()
+        .ok_or_else(|| format!("{label}: .nxm without a fit card or a .nexus payload"))?;
     Ok(manifest_facts(label, m))
 }
 
@@ -178,7 +184,9 @@ fn nxm_has_card(path: &Path) -> bool {
 /// True when the file starts with the `.nxm` v2 magic (content test, CWE-436).
 fn is_nxm_v2(path: &Path) -> bool {
     let mut magic = [0u8; 8];
-    File::open(path).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok()
+    File::open(path)
+        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
+        .is_ok()
         && magic == nexus_ollama::NXM_V2_MAGIC
 }
 
@@ -190,7 +198,10 @@ fn is_nxm_v2(path: &Path) -> bool {
 /// The card is validated and, when signed, verified by `fit_card::nxm_model_card`; the facts only feed an
 /// advisory fit verdict (no allocation is sized from them).
 fn nxm_card_facts(path: &Path) -> Result<ModelFacts, String> {
-    let label = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let label = path
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let card = match crate::fit_card::nxm_model_card(path) {
         Ok(Some((c, _))) => c,
         // PRC-39b: no card, so read the `.nexus` payload a compiled `.nxm` carries (SEG 2 or SEG 6). The universal
@@ -205,7 +216,10 @@ fn nxm_card_facts(path: &Path) -> Result<ModelFacts, String> {
         name: label,
         arch: m.architecture,
         params: m.params,
-        file_tensor_bytes: m.dtype_bytes.values().fold(0u64, |a, b| a.saturating_add(*b)),
+        file_tensor_bytes: m
+            .dtype_bytes
+            .values()
+            .fold(0u64, |a, b| a.saturating_add(*b)),
         resident_bytes: m.resident_bytes,
         active_bytes_per_token: m.active_bytes_per_token,
         kv_bytes_per_token: m.kv_bytes_per_token,
@@ -224,7 +238,10 @@ pub fn facts_basis(path: &Path) -> &'static str {
         return "safetensors-header";
     }
     let mut magic = [0u8; 4];
-    let is_gguf = File::open(path).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok() && &magic == b"GGUF";
+    let is_gguf = File::open(path)
+        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
+        .is_ok()
+        && &magic == b"GGUF";
     if is_gguf {
         "gguf-header"
     } else if is_nxm_v2(path) {
@@ -239,7 +256,10 @@ pub fn facts_basis(path: &Path) -> &'static str {
 }
 
 fn is_safetensors_name(path: &Path) -> bool {
-    let n = path.file_name().map(|s| s.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let n = path
+        .file_name()
+        .map(|s| s.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
     n.ends_with(".safetensors") || n.ends_with(".safetensors.index.json")
 }
 
@@ -388,7 +408,11 @@ fn gguf_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> 
 /// Sibling names are built only from shard 1's own parsed name and an index, never from file content (CWE-22);
 /// each sibling must resolve to a regular file in the same folder as shard 1 after following links (CWE-59); the
 /// shard count is capped by the loader's `MAX_SHARDS` and every header is read with the bounded parsers (CWE-400).
-fn split_siblings(path: &Path, first: &GgufHeader, limits: &Limits) -> Result<Vec<Vec<GgufTensor>>, String> {
+fn split_siblings(
+    path: &Path,
+    first: &GgufHeader,
+    limits: &Limits,
+) -> Result<Vec<Vec<GgufTensor>>, String> {
     let Some(fname) = path.file_name().and_then(|n| n.to_str()) else {
         return Ok(Vec::new());
     };
@@ -402,16 +426,20 @@ fn split_siblings(path: &Path, first: &GgufHeader, limits: &Limits) -> Result<Ve
     if total > nexus_ollama::big_model::MAX_SHARDS {
         return Err("split set declares too many shards".into());
     }
-    if meta_u64(first, "split.count") != Some(total as u64) || meta_u64(first, "split.no") != Some(0) {
+    if meta_u64(first, "split.count") != Some(total as u64)
+        || meta_u64(first, "split.no") != Some(0)
+    {
         return Err("shard 1 split keys do not match its name".into());
     }
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
-    let canon_dir = std::fs::canonicalize(dir).map_err(|_| "cannot resolve the model folder".to_string())?;
+    let canon_dir =
+        std::fs::canonicalize(dir).map_err(|_| "cannot resolve the model folder".to_string())?;
     let mut out = Vec::with_capacity(total - 1);
     for i in 2..=total {
         let p = dir.join(format!("{stem}-{i:05}-of-{total:05}.gguf"));
         // SECURITY: a shard linked from another folder is refused, as the desktop listing does (CWE-59, CWE-22).
-        let canon = std::fs::canonicalize(&p).map_err(|_| format!("shard {i} of {total} missing"))?;
+        let canon =
+            std::fs::canonicalize(&p).map_err(|_| format!("shard {i} of {total} missing"))?;
         if canon.parent() != Some(canon_dir.as_path()) {
             return Err(format!("shard {i} of {total} is outside the model folder"));
         }
@@ -421,11 +449,15 @@ fn split_siblings(path: &Path, first: &GgufHeader, limits: &Limits) -> Result<Ve
             return Err(format!("shard {i} of {total} is not a file"));
         }
         let len = meta.len();
-        let h = read_gguf_header(&mut f, len, limits).map_err(|_| format!("shard {i} is not a readable GGUF file"))?;
-        if meta_u64(&h, "split.count") != Some(total as u64) || meta_u64(&h, "split.no") != Some(i as u64 - 1) {
+        let h = read_gguf_header(&mut f, len, limits)
+            .map_err(|_| format!("shard {i} is not a readable GGUF file"))?;
+        if meta_u64(&h, "split.count") != Some(total as u64)
+            || meta_u64(&h, "split.no") != Some(i as u64 - 1)
+        {
             return Err(format!("shard {i} split keys do not match its name"));
         }
-        let t = read_gguf_tensors(&mut f, len, &h, limits).map_err(|_| format!("shard {i} has a bad tensor table"))?;
+        let t = read_gguf_tensors(&mut f, len, &h, limits)
+            .map_err(|_| format!("shard {i} has a bad tensor table"))?;
         out.push(t);
     }
     Ok(out)
@@ -459,7 +491,11 @@ fn accumulate(
         res_b = res_b.saturating_add(*res);
         let active = if is_embedding(name) {
             let row = res / (*rows).max(1);
-            if has_output { row } else { res.saturating_add(row) }
+            if has_output {
+                row
+            } else {
+                res.saturating_add(row)
+            }
         } else if is_routed_expert(name) {
             match moe {
                 Some((u, e)) => ((*res as u128 * u as u128) / e as u128) as u64,
@@ -489,26 +525,34 @@ const MAX_SHARDS: usize = 512;
 /// Security: bounded, strict `nexus_detect::safetensors` reader per shard (CWE-125, CWE-400); shards are only
 /// taken from the model's own folder, never from paths inside the index (CWE-22); `config.json` size-capped.
 fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> {
-    let label = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let label = path
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let fail = |what: &str| format!("{label}: {what}");
-    let dir = if path.is_dir() { path.to_path_buf() } else { path.parent().map(Path::to_path_buf).unwrap_or_default() };
-    let shards: Vec<std::path::PathBuf> = if path.is_file() && label.to_ascii_lowercase().ends_with(".safetensors") {
-        vec![path.to_path_buf()]
+    let dir = if path.is_dir() {
+        path.to_path_buf()
     } else {
-        // Folder or index: every `*.safetensors` file directly inside the model folder (sorted).
-        let mut v: Vec<_> = std::fs::read_dir(&dir)
-            .map_err(|_| fail("cannot list the model folder"))?
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.is_file() && p.extension().is_some_and(|x| x == "safetensors"))
-            .take(MAX_SHARDS + 1)
-            .collect();
-        if v.len() > MAX_SHARDS {
-            return Err(fail("too many shards"));
-        }
-        v.sort();
-        v
+        path.parent().map(Path::to_path_buf).unwrap_or_default()
     };
+    let shards: Vec<std::path::PathBuf> =
+        if path.is_file() && label.to_ascii_lowercase().ends_with(".safetensors") {
+            vec![path.to_path_buf()]
+        } else {
+            // Folder or index: every `*.safetensors` file directly inside the model folder (sorted).
+            let mut v: Vec<_> = std::fs::read_dir(&dir)
+                .map_err(|_| fail("cannot list the model folder"))?
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_file() && p.extension().is_some_and(|x| x == "safetensors"))
+                .take(MAX_SHARDS + 1)
+                .collect();
+            if v.len() > MAX_SHARDS {
+                return Err(fail("too many shards"));
+            }
+            v.sort();
+            v
+        };
     if shards.is_empty() {
         return Err(fail("no .safetensors files"));
     }
@@ -523,7 +567,10 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
         }
     };
     // Multimodal configs nest the text model.
-    let text = cfg.get("text_config").filter(|v| v.is_object()).unwrap_or(&cfg);
+    let text = cfg
+        .get("text_config")
+        .filter(|v| v.is_object())
+        .unwrap_or(&cfg);
     let num = |k: &str| text.get(k).and_then(serde_json::Value::as_u64);
     let arch = cfg
         .get("model_type")
@@ -532,7 +579,10 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
         .chars()
         .take(64)
         .collect::<String>();
-    let n_expert = num("num_local_experts").or_else(|| num("num_experts")).or_else(|| num("n_routed_experts")).unwrap_or(0);
+    let n_expert = num("num_local_experts")
+        .or_else(|| num("num_experts"))
+        .or_else(|| num("n_routed_experts"))
+        .unwrap_or(0);
     let n_used = num("num_experts_per_tok").unwrap_or(0);
     let moe = (n_expert > 1 && n_used > 0).then_some((n_used, n_expert));
     let kv_elem: u64 = match layout {
@@ -546,8 +596,14 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
         _ => None,
     });
     // Hybrid models list their layer kinds; only attention layers keep a KV cache.
-    let attn_layers = match text.get("layer_types").and_then(serde_json::Value::as_array) {
-        Some(kinds) => kinds.iter().filter(|k| k.as_str().is_some_and(|s| s.contains("attention"))).count() as u64,
+    let attn_layers = match text
+        .get("layer_types")
+        .and_then(serde_json::Value::as_array)
+    {
+        Some(kinds) => kinds
+            .iter()
+            .filter(|k| k.as_str().is_some_and(|s| s.contains("attention")))
+            .count() as u64,
         None => num("num_hidden_layers").unwrap_or(0),
     };
     let kv_b = attn_layers
@@ -572,7 +628,11 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
                 continue;
             }
             let stored = t.data_offsets[1].saturating_sub(t.data_offsets[0]);
-            let n = t.shape.iter().try_fold(1u64, |a, &d| a.checked_mul(d)).unwrap_or(u64::MAX);
+            let n = t
+                .shape
+                .iter()
+                .try_fold(1u64, |a, &d| a.checked_mul(d))
+                .unwrap_or(u64::MAX);
             let dt = t.dtype.to_ascii_uppercase();
             let aligned = data_start.saturating_add(t.data_offsets[0]) % 4 == 0;
             let res = match (layout, dt.as_str()) {
@@ -600,7 +660,13 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
             };
             let e = dtype_bytes.entry(dt).or_insert(0);
             *e = e.saturating_add(stored);
-            rows.push((t.name.clone(), t.shape.first().copied().unwrap_or(1), stored, res, n));
+            rows.push((
+                t.name.clone(),
+                t.shape.first().copied().unwrap_or(1),
+                stored,
+                res,
+                n,
+            ));
         }
     }
     let (params, file_b, res_b, active_b) = accumulate(&rows, moe);
@@ -623,8 +689,12 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
 /// Security: `NexusFile::open` verifies the manifest digest before anything is read (NIST SI-7); tensor data is
 /// not touched here.
 fn nexus_facts(path: &Path) -> Result<ModelFacts, String> {
-    let label = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let file = nexus_ollama::NexusFile::open(path).map_err(|_| format!("{label}: not a GGUF, safetensors or readable .nexus file"))?;
+    let label = path
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let file = nexus_ollama::NexusFile::open(path)
+        .map_err(|_| format!("{label}: not a GGUF, safetensors or readable .nexus file"))?;
     Ok(manifest_facts(label, file.manifest()))
 }
 
@@ -638,7 +708,12 @@ fn manifest_facts(label: String, m: &nexus_ollama::NexusManifest) -> ModelFacts 
     let attn_layers = m
         .layers
         .iter()
-        .filter(|l| matches!(l.kind, nexus_ollama::LayerKind::AttentionMlp | nexus_ollama::LayerKind::AttentionMoe))
+        .filter(|l| {
+            matches!(
+                l.kind,
+                nexus_ollama::LayerKind::AttentionMlp | nexus_ollama::LayerKind::AttentionMoe
+            )
+        })
         .count() as u64;
     let kv_b = attn_layers
         .saturating_mul(2)
@@ -650,10 +725,20 @@ fn manifest_facts(label: String, m: &nexus_ollama::NexusManifest) -> ModelFacts 
         .tensors
         .iter()
         .map(|t| {
-            let n = t.shape.iter().try_fold(1u64, |acc, &d| acc.checked_mul(d as u64)).unwrap_or(u64::MAX);
+            let n = t
+                .shape
+                .iter()
+                .try_fold(1u64, |acc, &d| acc.checked_mul(d as u64))
+                .unwrap_or(u64::MAX);
             let e = dtype_bytes.entry(t.dtype.as_str().to_string()).or_insert(0);
             *e = e.saturating_add(t.byte_len);
-            (t.name.clone(), t.shape.first().copied().unwrap_or(1) as u64, t.byte_len, t.byte_len, n)
+            (
+                t.name.clone(),
+                t.shape.first().copied().unwrap_or(1) as u64,
+                t.byte_len,
+                t.byte_len,
+                n,
+            )
         })
         .collect();
     let (params, file_b, res_b, active_b) = accumulate(&rows, moe);

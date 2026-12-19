@@ -71,9 +71,19 @@ fn params() -> snow::params::NoiseParams {
 impl NoiseKey {
     /// Generates a fresh key pair from the OS CSPRNG (through snow's resolver).
     pub fn generate() -> Result<Self> {
-        let kp = snow::Builder::new(params()).generate_keypair().map_err(|_| MeshError("noise_keygen"))?;
-        let private: [u8; 32] = kp.private.as_slice().try_into().map_err(|_| MeshError("noise_keygen"))?;
-        let public: [u8; 32] = kp.public.as_slice().try_into().map_err(|_| MeshError("noise_keygen"))?;
+        let kp = snow::Builder::new(params())
+            .generate_keypair()
+            .map_err(|_| MeshError("noise_keygen"))?;
+        let private: [u8; 32] = kp
+            .private
+            .as_slice()
+            .try_into()
+            .map_err(|_| MeshError("noise_keygen"))?;
+        let public: [u8; 32] = kp
+            .public
+            .as_slice()
+            .try_into()
+            .map_err(|_| MeshError("noise_keygen"))?;
         Ok(Self { private, public })
     }
 
@@ -81,7 +91,8 @@ impl NoiseKey {
     pub fn load_or_create(path: &Path) -> Result<Self> {
         if path.exists() {
             let text = std::fs::read_to_string(path).map_err(|_| MeshError("noise_key_read"))?;
-            let private: [u8; 32] = parse_hex(text.trim()).map_err(|_| MeshError("noise_key_bad"))?;
+            let private: [u8; 32] =
+                parse_hex(text.trim()).map_err(|_| MeshError("noise_key_bad"))?;
             return Self::from_private(private);
         }
         let k = Self::generate()?;
@@ -112,8 +123,12 @@ impl NoiseKey {
 /// the local throwaway responder reads it back. snow only exposes public keys of pairs it
 /// generated itself, so this keeps all curve maths inside the vetted library (CWE-327).
 fn x25519_public(private: &[u8; 32]) -> Result<[u8; 32]> {
-    let px: snow::params::NoiseParams = "Noise_X_25519_ChaChaPoly_SHA256".parse().map_err(|_| MeshError("noise_key_bad"))?;
-    let resp = snow::Builder::new(px.clone()).generate_keypair().map_err(|_| MeshError("noise_key_bad"))?;
+    let px: snow::params::NoiseParams = "Noise_X_25519_ChaChaPoly_SHA256"
+        .parse()
+        .map_err(|_| MeshError("noise_key_bad"))?;
+    let resp = snow::Builder::new(px.clone())
+        .generate_keypair()
+        .map_err(|_| MeshError("noise_key_bad"))?;
     let mut init = snow::Builder::new(px.clone())
         .local_private_key(private)
         .map_err(|_| MeshError("noise_key_bad"))?
@@ -127,9 +142,12 @@ fn x25519_public(private: &[u8; 32]) -> Result<[u8; 32]> {
         .build_responder()
         .map_err(|_| MeshError("noise_key_bad"))?;
     let mut buf = [0u8; 256];
-    let n = init.write_message(&[], &mut buf).map_err(|_| MeshError("noise_key_bad"))?;
+    let n = init
+        .write_message(&[], &mut buf)
+        .map_err(|_| MeshError("noise_key_bad"))?;
     let mut out = [0u8; 256];
-    r.read_message(&buf[..n], &mut out).map_err(|_| MeshError("noise_key_bad"))?;
+    r.read_message(&buf[..n], &mut out)
+        .map_err(|_| MeshError("noise_key_bad"))?;
     let pk = r.get_remote_static().ok_or(MeshError("noise_key_bad"))?;
     pk.try_into().map_err(|_| MeshError("noise_key_bad"))
 }
@@ -180,7 +198,9 @@ pub struct Channel {
 
 fn write_raw(stream: &mut TcpStream, msg: &[u8]) -> Result<u64> {
     let len = u16::try_from(msg.len()).map_err(|_| MeshError("noise_msg_too_large"))?;
-    stream.write_all(&len.to_be_bytes()).map_err(|_| MeshError("io"))?;
+    stream
+        .write_all(&len.to_be_bytes())
+        .map_err(|_| MeshError("io"))?;
     stream.write_all(msg).map_err(|_| MeshError("io"))?;
     Ok(2 + msg.len() as u64)
 }
@@ -196,8 +216,12 @@ fn read_raw(stream: &mut TcpStream) -> Result<Vec<u8>> {
 }
 
 fn setup(stream: &TcpStream) -> Result<()> {
-    stream.set_read_timeout(Some(IO_TIMEOUT)).map_err(|_| MeshError("io"))?;
-    stream.set_write_timeout(Some(IO_TIMEOUT)).map_err(|_| MeshError("io"))?;
+    stream
+        .set_read_timeout(Some(IO_TIMEOUT))
+        .map_err(|_| MeshError("io"))?;
+    stream
+        .set_write_timeout(Some(IO_TIMEOUT))
+        .map_err(|_| MeshError("io"))?;
     stream.set_nodelay(true).map_err(|_| MeshError("io"))?;
     Ok(())
 }
@@ -206,7 +230,12 @@ fn setup(stream: &TcpStream) -> Result<()> {
 ///
 /// Errors: `io`, `noise_*`, certificate errors, `peer_not_allowed`, `wrong_peer`, `binding_sig`.
 /// Security: the responder must prove the expected Ed25519 key; anything else drops the session.
-pub fn connect(mut stream: TcpStream, local: &Local<'_>, remote_noise: &[u8; 32], expect_peer: &[u8; 32]) -> Result<Channel> {
+pub fn connect(
+    mut stream: TcpStream,
+    local: &Local<'_>,
+    remote_noise: &[u8; 32],
+    expect_peer: &[u8; 32],
+) -> Result<Channel> {
     setup(&stream)?;
     let mut hs = snow::Builder::new(params())
         .prologue(PROLOGUE)
@@ -218,13 +247,24 @@ pub fn connect(mut stream: TcpStream, local: &Local<'_>, remote_noise: &[u8; 32]
         .build_initiator()
         .map_err(|_| MeshError("noise_build"))?;
     let mut buf = vec![0u8; MAX_NOISE_MSG];
-    let n = hs.write_message(&[], &mut buf).map_err(|_| MeshError("noise_handshake"))?;
+    let n = hs
+        .write_message(&[], &mut buf)
+        .map_err(|_| MeshError("noise_handshake"))?;
     let mut sent = write_raw(&mut stream, &buf[..n])?;
     let m2 = read_raw(&mut stream)?;
     let mut recv = 2 + m2.len() as u64;
     let mut scratch = vec![0u8; MAX_NOISE_MSG];
-    hs.read_message(&m2, &mut scratch).map_err(|_| MeshError("noise_handshake"))?;
-    finish(stream, hs, local, true, Some(expect_peer), &mut sent, &mut recv)
+    hs.read_message(&m2, &mut scratch)
+        .map_err(|_| MeshError("noise_handshake"))?;
+    finish(
+        stream,
+        hs,
+        local,
+        true,
+        Some(expect_peer),
+        &mut sent,
+        &mut recv,
+    )
 }
 
 /// Accepts one inbound session (`IK` responder).
@@ -243,9 +283,12 @@ pub fn accept(mut stream: TcpStream, local: &Local<'_>) -> Result<Channel> {
     let m1 = read_raw(&mut stream)?;
     let mut recv = 2 + m1.len() as u64;
     let mut scratch = vec![0u8; MAX_NOISE_MSG];
-    hs.read_message(&m1, &mut scratch).map_err(|_| MeshError("noise_handshake"))?;
+    hs.read_message(&m1, &mut scratch)
+        .map_err(|_| MeshError("noise_handshake"))?;
     let mut buf = vec![0u8; MAX_NOISE_MSG];
-    let n = hs.write_message(&[], &mut buf).map_err(|_| MeshError("noise_handshake"))?;
+    let n = hs
+        .write_message(&[], &mut buf)
+        .map_err(|_| MeshError("noise_handshake"))?;
     let mut sent = write_raw(&mut stream, &buf[..n])?;
     finish(stream, hs, local, false, None, &mut sent, &mut recv)
 }
@@ -262,23 +305,39 @@ fn finish(
     if !hs.is_handshake_finished() {
         return Err(MeshError("noise_handshake"));
     }
-    let h: [u8; 32] = hs.get_handshake_hash().try_into().map_err(|_| MeshError("noise_handshake"))?;
+    let h: [u8; 32] = hs
+        .get_handshake_hash()
+        .try_into()
+        .map_err(|_| MeshError("noise_handshake"))?;
     let remote_noise: [u8; 32] = hs
         .get_remote_static()
         .ok_or(MeshError("noise_handshake"))?
         .try_into()
         .map_err(|_| MeshError("noise_handshake"))?;
-    let ts = hs.into_transport_mode().map_err(|_| MeshError("noise_handshake"))?;
+    let ts = hs
+        .into_transport_mode()
+        .map_err(|_| MeshError("noise_handshake"))?;
     let mut ch = Channel {
         stream,
         ts,
-        peer: VerifiedPeer { pubkey: [0; 32], namespaces: vec![], allow_export: false, role: Role::Guest },
+        peer: VerifiedPeer {
+            pubkey: [0; 32],
+            namespaces: vec![],
+            allow_export: false,
+            role: Role::Guest,
+        },
         handshake_hash: h,
         wire_bytes: (*sent, *recv),
     };
     // Channel binding: sign (h, role, my Noise static) with the Ed25519 identity.
-    let sig = local.id.sign(Purpose::Channel, &binding_msg(&h, initiator, &local.noise.public));
-    let mine = Binding { cert: local.cert.clone(), sig: hex::encode(sig) };
+    let sig = local.id.sign(
+        Purpose::Channel,
+        &binding_msg(&h, initiator, &local.noise.public),
+    );
+    let mine = Binding {
+        cert: local.cert.clone(),
+        sig: hex::encode(sig),
+    };
     let body = serde_json::to_vec(&mine).map_err(|_| MeshError("encode"))?;
     // Order is fixed: the initiator proves itself first; the responder checks that proof BEFORE
     // revealing its own certificate, so an unauthenticated dialer learns nothing (CWE-200).
@@ -292,7 +351,14 @@ fn finish(
         ch.send(&body)?;
     }
     // Live telemetry: authenticated channel up (peer key prefix, handshake wire bytes).
-    crate::telemetry::emit("mesh.noise", &hex::encode(ch.peer.pubkey), crate::telemetry::Kind::Progress, (ch.wire_bytes.0 + ch.wire_bytes.1) as f64, None, true);
+    crate::telemetry::emit(
+        "mesh.noise",
+        &hex::encode(ch.peer.pubkey),
+        crate::telemetry::Kind::Progress,
+        (ch.wire_bytes.0 + ch.wire_bytes.1) as f64,
+        None,
+        true,
+    );
     Ok(ch)
 }
 
@@ -318,7 +384,12 @@ fn check_binding(
         return Err(MeshError("peer_not_allowed"));
     }
     let sig = hex::decode(&theirs.sig).map_err(|_| MeshError("binding_sig"))?;
-    if !verify(&pk, Purpose::Channel, &binding_msg(h, !initiator, remote_noise), &sig) {
+    if !verify(
+        &pk,
+        Purpose::Channel,
+        &binding_msg(h, !initiator, remote_noise),
+        &sig,
+    ) {
         return Err(MeshError("binding_sig"));
     }
     Ok(VerifiedPeer {
@@ -338,10 +409,16 @@ impl Channel {
             return Err(MeshError("message_too_large"));
         }
         let mut out = vec![0u8; MAX_NOISE_MSG];
-        let n = self.ts.write_message(&(msg.len() as u32).to_be_bytes(), &mut out).map_err(|_| MeshError("noise_encrypt"))?;
+        let n = self
+            .ts
+            .write_message(&(msg.len() as u32).to_be_bytes(), &mut out)
+            .map_err(|_| MeshError("noise_encrypt"))?;
         self.wire_bytes.0 += write_raw(&mut self.stream, &out[..n])?;
         for chunk in msg.chunks(MAX_NOISE_MSG - TAG) {
-            let n = self.ts.write_message(chunk, &mut out).map_err(|_| MeshError("noise_encrypt"))?;
+            let n = self
+                .ts
+                .write_message(chunk, &mut out)
+                .map_err(|_| MeshError("noise_encrypt"))?;
             self.wire_bytes.0 += write_raw(&mut self.stream, &out[..n])?;
         }
         Ok(())
@@ -355,11 +432,18 @@ impl Channel {
         let mut plain = vec![0u8; MAX_NOISE_MSG];
         let raw = read_raw(&mut self.stream)?;
         self.wire_bytes.1 += 2 + raw.len() as u64;
-        let n = self.ts.read_message(&raw, &mut plain).map_err(|_| MeshError("noise_decrypt"))?;
+        let n = self
+            .ts
+            .read_message(&raw, &mut plain)
+            .map_err(|_| MeshError("noise_decrypt"))?;
         if n != 4 {
             return Err(MeshError("noise_decrypt"));
         }
-        let total = u32::from_be_bytes(plain[..4].try_into().map_err(|_| MeshError("noise_decrypt"))?) as usize;
+        let total = u32::from_be_bytes(
+            plain[..4]
+                .try_into()
+                .map_err(|_| MeshError("noise_decrypt"))?,
+        ) as usize;
         if total > max.min(MAX_APP_MSG) {
             return Err(MeshError("message_too_large"));
         }
@@ -367,7 +451,10 @@ impl Channel {
         while msg.len() < total {
             let raw = read_raw(&mut self.stream)?;
             self.wire_bytes.1 += 2 + raw.len() as u64;
-            let n = self.ts.read_message(&raw, &mut plain).map_err(|_| MeshError("noise_decrypt"))?;
+            let n = self
+                .ts
+                .read_message(&raw, &mut plain)
+                .map_err(|_| MeshError("noise_decrypt"))?;
             if msg.len() + n > total {
                 return Err(MeshError("noise_decrypt"));
             }

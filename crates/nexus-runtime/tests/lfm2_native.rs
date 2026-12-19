@@ -14,12 +14,21 @@ use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine};
 
 fn engine() -> Option<NexusEngine> {
     let path = std::env::var("NEXUS_REAL_LFM2_GGUF").ok()?;
-    let file = open_gguf_direct(std::path::Path::new(&path), None, &DirectLoadOptions::default()).unwrap();
+    let file = open_gguf_direct(
+        std::path::Path::new(&path),
+        None,
+        &DirectLoadOptions::default(),
+    )
+    .unwrap();
     Some(NexusEngine::from_direct_file(file, None).unwrap())
 }
 
 fn greedy(n: usize) -> GenParams {
-    GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() }
+    GenParams {
+        max_tokens: n,
+        temperature: 0.0,
+        ..GenParams::default()
+    }
 }
 
 #[test]
@@ -31,7 +40,10 @@ fn lfm2_answers_natively() {
     let m = engine.manifest();
     let kinds: Vec<String> = m.layers.iter().map(|l| format!("{:?}", l.kind)).collect();
     eprintln!("layers: {kinds:?}");
-    assert!(kinds.iter().any(|k| k == "ShortConv") && kinds.iter().any(|k| k == "AttentionMlp"), "{kinds:?}");
+    assert!(
+        kinds.iter().any(|k| k == "ShortConv") && kinds.iter().any(|k| k == "AttentionMlp"),
+        "{kinds:?}"
+    );
 
     // Optional: the native tokenizer against Hugging Face's own `tokenizers` implementation of the model's
     // `tokenizer.json` (`NEXUS_LFM2_TOKENIZER_JSON`), on texts that exercise the pre-tokenizer split.
@@ -56,11 +68,19 @@ fn lfm2_answers_natively() {
     if let Ok(path) = std::env::var("NEXUS_LFM2_REF") {
         let r: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         let prompt = r["prompt"].as_str().unwrap();
-        let want_ids: Vec<u32> = r["ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u32).collect();
+        let want_ids: Vec<u32> = r["ids"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_u64().unwrap() as u32)
+            .collect();
         // `chat:TEXT` is one user turn through the chat template; anything else is plain text with BOS.
         let ids = match prompt.strip_prefix("chat:") {
             Some(content) => engine
-                .chat_prompt_token_ids(&[ChatMessageInput { role: "user".into(), content: content.into() }])
+                .chat_prompt_token_ids(&[ChatMessageInput {
+                    role: "user".into(),
+                    content: content.into(),
+                }])
                 .unwrap(),
             None => engine.tokenizer().encode(prompt, true),
         };
@@ -69,24 +89,52 @@ fn lfm2_answers_natively() {
         let logits = engine.forward_chain(&ids, 0, &mut state, true).unwrap();
         let mut worst = 0.0f32;
         for (pos, want) in r["logits"].as_array().unwrap().iter().enumerate() {
-            let want: Vec<f32> = want.as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as f32).collect();
+            let want: Vec<f32> = want
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
             let got = &logits[pos];
-            let range = want.iter().cloned().fold(f32::MIN, f32::max) - want.iter().cloned().fold(f32::MAX, f32::min);
-            let d = got.iter().zip(&want).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max) / range;
-            let argmax = |v: &[f32]| v.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0;
+            let range = want.iter().cloned().fold(f32::MIN, f32::max)
+                - want.iter().cloned().fold(f32::MAX, f32::min);
+            let d = got
+                .iter()
+                .zip(&want)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0f32, f32::max)
+                / range;
+            let argmax = |v: &[f32]| {
+                v.iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.total_cmp(b.1))
+                    .unwrap()
+                    .0
+            };
             assert_eq!(argmax(got), argmax(&want), "argmax at position {pos}");
             worst = worst.max(d);
         }
-        eprintln!("reference: {} positions, worst max |diff| / logit range {worst:.2e}", logits.len());
+        eprintln!(
+            "reference: {} positions, worst max |diff| / logit range {worst:.2e}",
+            logits.len()
+        );
         assert!(worst < 1e-3, "logits differ by {worst} of the range");
     }
 
     let t0 = std::time::Instant::now();
-    let r = engine.generate("The capital of France is", &greedy(8), |_, _| true).unwrap();
-    eprintln!("completion: {:?} ({:.1} s)", r.text, t0.elapsed().as_secs_f64());
+    let r = engine
+        .generate("The capital of France is", &greedy(8), |_, _| true)
+        .unwrap();
+    eprintln!(
+        "completion: {:?} ({:.1} s)",
+        r.text,
+        t0.elapsed().as_secs_f64()
+    );
     assert!(r.text.contains("Paris"), "{:?}", r.text);
     // Same request twice: same tokens (the conv window starts empty each time).
-    let r2 = engine.generate("The capital of France is", &greedy(8), |_, _| true).unwrap();
+    let r2 = engine
+        .generate("The capital of France is", &greedy(8), |_, _| true)
+        .unwrap();
     assert_eq!(r.token_ids, r2.token_ids);
 
     // A factual chat question: the 350M model gets "17 + 25" wrong ("28") in the float64 reference too, so arithmetic
@@ -96,8 +144,13 @@ fn lfm2_answers_natively() {
         content: "What is the capital of France? Answer with one word.".into(),
     }];
     let prompt_ids = engine.chat_prompt_token_ids(&msgs).unwrap();
-    eprintln!("chat prompt: {:?} {prompt_ids:?}", engine.tokenizer().decode(&prompt_ids, false));
-    let c = engine.generate_chat(&msgs, &greedy(32), |_, _| true).unwrap();
+    eprintln!(
+        "chat prompt: {:?} {prompt_ids:?}",
+        engine.tokenizer().decode(&prompt_ids, false)
+    );
+    let c = engine
+        .generate_chat(&msgs, &greedy(32), |_, _| true)
+        .unwrap();
     eprintln!("chat: {:?}", c.text);
     assert!(c.text.contains("Paris"), "{:?}", c.text);
 }

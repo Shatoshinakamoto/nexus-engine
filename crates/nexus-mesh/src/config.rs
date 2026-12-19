@@ -124,7 +124,10 @@ pub struct TransportSection {
 
 impl Default for TransportSection {
     fn default() -> Self {
-        Self { kind: default_transport(), bind_addr: default_bind() }
+        Self {
+            kind: default_transport(),
+            bind_addr: default_bind(),
+        }
     }
 }
 
@@ -276,7 +279,9 @@ pub struct PrivacySection {
 
 impl Default for PrivacySection {
     fn default() -> Self {
-        Self { max_epsilon: default_eps() }
+        Self {
+            max_epsilon: default_eps(),
+        }
     }
 }
 
@@ -290,7 +295,8 @@ pub fn validate_namespace_name(name: &str) -> Result<()> {
     let ok = !b.is_empty()
         && b.len() <= 63
         && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
-        && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-');
+        && b.iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-');
     if ok {
         Ok(())
     } else {
@@ -408,7 +414,8 @@ impl MeshConfig {
         }
         let mut known = std::collections::BTreeSet::new();
         for p in &self.peers {
-            let _: [u8; 32] = parse_hex(&p.node_pubkey).map_err(|_| MeshError("bad_peer_pubkey"))?;
+            let _: [u8; 32] =
+                parse_hex(&p.node_pubkey).map_err(|_| MeshError("bad_peer_pubkey"))?;
             if let Some(n) = &p.noise_pubkey {
                 let _: [u8; 32] = parse_hex(n).map_err(|_| MeshError("bad_peer_noise_pubkey"))?;
             }
@@ -416,7 +423,8 @@ impl MeshConfig {
                 return Err(MeshError("duplicate_peer"));
             }
             if let Some(a) = &p.addr {
-                a.parse::<std::net::SocketAddr>().map_err(|_| MeshError("bad_peer_addr"))?;
+                a.parse::<std::net::SocketAddr>()
+                    .map_err(|_| MeshError("bad_peer_addr"))?;
             }
         }
         if self.namespaces.len() > 64 {
@@ -439,13 +447,18 @@ impl MeshConfig {
             }
         }
         let a = &self.airlock;
-        if !a.require_pii_scrub || !a.require_secret_entropy_scan || !a.block_raw_conversation_logs {
+        if !a.require_pii_scrub || !a.require_secret_entropy_scan || !a.block_raw_conversation_logs
+        {
             return Err(MeshError("airlock_mandatory"));
         }
         if !(3.0..=5.5).contains(&a.entropy_threshold_bits) {
             return Err(MeshError("bad_entropy_threshold"));
         }
-        if a.workspace_roots.len() > 32 || a.workspace_roots.iter().any(|r| r.is_empty() || r.len() > 512) {
+        if a.workspace_roots.len() > 32
+            || a.workspace_roots
+                .iter()
+                .any(|r| r.is_empty() || r.len() > 512)
+        {
             return Err(MeshError("bad_workspace_roots"));
         }
         let q = &self.quarantine;
@@ -486,7 +499,11 @@ impl MeshConfig {
 
     /// Parsed sync windows.
     pub fn windows(&self) -> Vec<SyncWindow> {
-        self.sync.windows.iter().filter_map(|w| SyncWindow::parse(w).ok()).collect()
+        self.sync
+            .windows
+            .iter()
+            .filter_map(|w| SyncWindow::parse(w).ok())
+            .collect()
     }
 
     /// True when replication may run at `minute_of_day` (`CAP-220`). No windows = always.
@@ -502,9 +519,19 @@ impl MeshConfig {
 
     /// True when `peer_hex` may access `namespace` (deny by default, `CAP-203`).
     pub fn peer_allowed(&self, namespace: &str, peer_hex: &str) -> bool {
-        let ok = self.namespaces.get(namespace).is_some_and(|ns| ns.peers.iter().any(|p| p == peer_hex));
+        let ok = self
+            .namespaces
+            .get(namespace)
+            .is_some_and(|ns| ns.peers.iter().any(|p| p == peer_hex));
         // Live ACL decision (1 allowed / 0 denied) for the telemetry stream; namespace name only.
-        crate::telemetry::emit("mesh.acl", namespace, crate::telemetry::Kind::Epistemic, f64::from(u8::from(ok)), Some(1.0), true);
+        crate::telemetry::emit(
+            "mesh.acl",
+            namespace,
+            crate::telemetry::Kind::Epistemic,
+            f64::from(u8::from(ok)),
+            Some(1.0),
+            true,
+        );
         ok
     }
 
@@ -540,7 +567,12 @@ impl Bandwidth {
     pub fn new(kbps: u32, now_ms: u64) -> Self {
         let bytes_per_s = kbps as u64 * 1000 / 8;
         let burst = 16 * 4096;
-        Self { bytes_per_s, burst, tokens: burst as f64, last_ms: now_ms }
+        Self {
+            bytes_per_s,
+            burst,
+            tokens: burst as f64,
+            last_ms: now_ms,
+        }
     }
 
     /// Takes `bytes`; returns how many milliseconds the caller must wait first (0 = send now).

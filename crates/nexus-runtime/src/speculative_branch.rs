@@ -40,8 +40,16 @@ pub struct ShadowVerifyOutcome {
 pub fn verify_shadow_draft(steps: &[ShadowDraftStep]) -> ShadowVerifyOutcome {
     let mut accepted = Vec::with_capacity(steps.len());
     for (idx, s) in steps.iter().enumerate() {
-        let p = if s.target_prob.is_finite() && s.target_prob > 0.0 { s.target_prob } else { 0.0 };
-        let q = if s.draft_prob.is_finite() && s.draft_prob > 0.0 { s.draft_prob } else { 0.0 };
+        let p = if s.target_prob.is_finite() && s.target_prob > 0.0 {
+            s.target_prob
+        } else {
+            0.0
+        };
+        let q = if s.draft_prob.is_finite() && s.draft_prob > 0.0 {
+            s.draft_prob
+        } else {
+            0.0
+        };
         let accept = if q == 0.0 {
             p > 0.0
         } else if p >= q {
@@ -87,7 +95,12 @@ impl BranchForkTree {
     }
 
     /// Creates the root generation sequence.
-    pub fn insert_root(&mut self, node_id: &str, tokens: Vec<u32>, label: &str) -> Result<String, String> {
+    pub fn insert_root(
+        &mut self,
+        node_id: &str,
+        tokens: Vec<u32>,
+        label: &str,
+    ) -> Result<String, String> {
         if self.nodes.len() >= MAX_BRANCH_NODES {
             return Err("branch tree capacity reached (CWE-400)".into());
         }
@@ -168,9 +181,24 @@ mod tests {
     #[test]
     fn ueg2_shadow_draft_verifier_stops_at_first_rejection() {
         let steps = vec![
-            ShadowDraftStep { token_id: 10, draft_prob: 0.4, target_prob: 0.6, uniform_u: 0.9 },
-            ShadowDraftStep { token_id: 20, draft_prob: 0.8, target_prob: 0.2, uniform_u: 0.5 },
-            ShadowDraftStep { token_id: 30, draft_prob: 0.5, target_prob: 0.5, uniform_u: 0.1 },
+            ShadowDraftStep {
+                token_id: 10,
+                draft_prob: 0.4,
+                target_prob: 0.6,
+                uniform_u: 0.9,
+            },
+            ShadowDraftStep {
+                token_id: 20,
+                draft_prob: 0.8,
+                target_prob: 0.2,
+                uniform_u: 0.5,
+            },
+            ShadowDraftStep {
+                token_id: 30,
+                draft_prob: 0.5,
+                target_prob: 0.5,
+                uniform_u: 0.1,
+            },
         ];
         let out = verify_shadow_draft(&steps);
         assert_eq!(out.accepted_tokens, vec![10]);
@@ -180,8 +208,12 @@ mod tests {
     #[test]
     fn ueg5_branch_fork_preserves_prefix_and_distinct_lineage() {
         let mut tree = BranchForkTree::new();
-        let h_root = tree.insert_root("root", vec![1, 2, 3, 4], "baseline").unwrap();
-        let h_alt = tree.fork("root", 2, "alt-steer", vec![99, 100], "mid-prompt steer").unwrap();
+        let h_root = tree
+            .insert_root("root", vec![1, 2, 3, 4], "baseline")
+            .unwrap();
+        let h_alt = tree
+            .fork("root", 2, "alt-steer", vec![99, 100], "mid-prompt steer")
+            .unwrap();
         assert_ne!(h_root, h_alt);
         let alt = tree.get("alt-steer").unwrap();
         assert_eq!(alt.tokens, vec![1, 2, 99, 100]);

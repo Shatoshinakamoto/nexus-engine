@@ -50,7 +50,11 @@ pub struct ConsultQuery {
 
 fn query_body(q: &ConsultQuery) -> Vec<u8> {
     let mut v = Vec::new();
-    for f in [q.namespace.as_bytes(), q.needle.as_bytes(), q.nonce.as_bytes()] {
+    for f in [
+        q.namespace.as_bytes(),
+        q.needle.as_bytes(),
+        q.nonce.as_bytes(),
+    ] {
         v.extend_from_slice(&(f.len() as u64).to_le_bytes());
         v.extend_from_slice(f);
     }
@@ -67,9 +71,16 @@ pub fn query_hash(q: &ConsultQuery) -> String {
 
 impl ConsultQuery {
     /// Builds and signs a query.
-    pub fn new(asker: &MeshIdentity, ns: &str, needle: &str, now_ms: u64, ttl_ms: u64) -> Result<Self> {
+    pub fn new(
+        asker: &MeshIdentity,
+        ns: &str,
+        needle: &str,
+        now_ms: u64,
+        ttl_ms: u64,
+    ) -> Result<Self> {
         let mut n = [0u8; 16];
-        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut n).map_err(|_| MeshError("rng"))?;
+        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut n)
+            .map_err(|_| MeshError("rng"))?;
         let mut q = ConsultQuery {
             namespace: ns.into(),
             needle: needle.into(),
@@ -141,11 +152,24 @@ pub fn answer(store: &mut Store, asker: &[u8; 32], q: &ConsultQuery) -> Result<C
     let claims: Vec<Cited> = hits
         .into_iter()
         .take(MAX_ANSWER_CLAIMS)
-        .map(|(id, c)| Cited { citation: id, claim: c })
+        .map(|(id, c)| Cited {
+            citation: id,
+            claim: c,
+        })
         .collect();
     // SECURITY: zero retention: only the hash and a count are logged, never the needle (CWE-359).
-    store.audit("consult_answered", &asker_hex, &q.namespace, serde_json::json!({"query": qh, "claims": claims.len()}))?;
-    let mut a = ConsultAnswer { query_hash: qh, claims, responder: store.identity().public_hex(), sig: String::new() };
+    store.audit(
+        "consult_answered",
+        &asker_hex,
+        &q.namespace,
+        serde_json::json!({"query": qh, "claims": claims.len()}),
+    )?;
+    let mut a = ConsultAnswer {
+        query_hash: qh,
+        claims,
+        responder: store.identity().public_hex(),
+        sig: String::new(),
+    };
     a.sig = hex::encode(store.identity().sign(Purpose::Consult, &answer_body(&a)?));
     Ok(a)
 }

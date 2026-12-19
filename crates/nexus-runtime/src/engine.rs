@@ -27,9 +27,10 @@ use crate::stream::OutputBuffer;
 use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
 use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
 use nexus_ternary_kernels::{
-    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, gqa_attention_step_paged_heads, matmul_packed_bytes, matvec_f16,
-    matvec_f32, matvec_q4_0, matvec_q8_0, moe_topk_select, rmsnorm, rope_apply, ssm_step, mamba2_step, Mamba2Weights,
-    swiglu_elementwise, AttentionOptions, RopeSpec, SsmLayerState, SsmWeights, TernaryValue,
+    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, gqa_attention_step_paged_heads,
+    mamba2_step, matmul_packed_bytes, matvec_f16, matvec_f32, matvec_q4_0, matvec_q8_0,
+    moe_topk_select, rmsnorm, rope_apply, ssm_step, swiglu_elementwise, AttentionOptions,
+    Mamba2Weights, RopeSpec, SsmLayerState, SsmWeights, TernaryValue,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -112,7 +113,12 @@ pub mod layer_profile {
     /// Whether profiling is on (read once).
     pub fn enabled() -> bool {
         static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ON.get_or_init(|| matches!(std::env::var("NEXUS_LAYER_PROFILE").as_deref(), Ok("1") | Ok("on")))
+        *ON.get_or_init(|| {
+            matches!(
+                std::env::var("NEXUS_LAYER_PROFILE").as_deref(),
+                Ok("1") | Ok("on")
+            )
+        })
     }
 
     /// Starts a timer when profiling is on.
@@ -169,7 +175,12 @@ fn attn_parallel_min_work() -> usize {
 /// measured win (attention kernel time -25 % on a 1,578-token SmolLM2 prefill, bit-identical); read once.
 pub fn prefill_attn_items_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PREFILL_ATTN_ITEMS").as_deref(), Ok("0") | Ok("off")))
+    *ON.get_or_init(|| {
+        !matches!(
+            std::env::var("NEXUS_PREFILL_ATTN_ITEMS").as_deref(),
+            Ok("0") | Ok("off")
+        )
+    })
 }
 
 /// LAT-11: smallest estimated attention work (`n * n * q_dim / 2` for a block of `n` prompt items) that takes the
@@ -202,7 +213,12 @@ pub fn prefill_attn_items_runs() -> u64 {
 /// by default they run on the persistent matvec pool. Read once.
 pub fn mla_pool_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_MLA_POOL").as_deref(), Ok("0") | Ok("off")))
+    *ON.get_or_init(|| {
+        !matches!(
+            std::env::var("NEXUS_MLA_POOL").as_deref(),
+            Ok("0") | Ok("off")
+        )
+    })
 }
 
 /// Shared-prefix attention tiles (arena NX-15): `NEXUS_ATTN_SHARED_TILES=0` keeps the per-item attention loop
@@ -218,19 +234,34 @@ pub fn shared_tile_runs() -> u64 {
 
 pub fn shared_tiles_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_ATTN_SHARED_TILES").as_deref(), Ok("0") | Ok("off")))
+    *ON.get_or_init(|| {
+        !matches!(
+            std::env::var("NEXUS_ATTN_SHARED_TILES").as_deref(),
+            Ok("0") | Ok("off")
+        )
+    })
 }
 
 pub fn parallel_attention_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
+    *ON.get_or_init(|| {
+        !matches!(
+            std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(),
+            Ok("0") | Ok("off")
+        )
+    })
 }
 
 /// LAT-8: `NEXUS_GROUP_PROJECTIONS=1` runs q/k/v and gate/up as one pool dispatch each. Off by default: on the
 /// 4-vCPU cloud box it measured no gain (same tokens); it stays opt-in until a many-core run shows one. Read once.
 pub fn group_projections_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| matches!(std::env::var("NEXUS_GROUP_PROJECTIONS").as_deref(), Ok("1") | Ok("on")))
+    *ON.get_or_init(|| {
+        matches!(
+            std::env::var("NEXUS_GROUP_PROJECTIONS").as_deref(),
+            Ok("1") | Ok("on")
+        )
+    })
 }
 
 /// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
@@ -261,7 +292,8 @@ struct PrefixEntry {
 /// asked. `main` turns this off for the `p2p-ai` profile, where requests from different people share one runtime:
 /// a cache hit is visible in the time to first token, which would tell one user that another sent the same prompt
 /// prefix (timing side channel, CWE-208).
-static PREFIX_CACHE_SERVER_DEFAULT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+static PREFIX_CACHE_SERVER_DEFAULT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
 
 /// Sets whether the server turns the prefix cache on by default for models it loads after this call (an explicit
 /// `NEXUS_PREFIX_CACHE` wins either way).
@@ -374,7 +406,12 @@ impl Clone for FlightSlot<'_> {
 
 /// Whole-page common prefix length of two token lists, at most `limit` tokens.
 fn common_whole_pages(a: &[u32], b: &[u32], limit: usize) -> usize {
-    let common = a.iter().zip(b).take(limit).take_while(|(x, y)| x == y).count();
+    let common = a
+        .iter()
+        .zip(b)
+        .take(limit)
+        .take_while(|(x, y)| x == y)
+        .count();
     common / KV_PAGE_TOKENS * KV_PAGE_TOKENS
 }
 
@@ -416,7 +453,11 @@ pub(crate) struct PrefixCache {
 
 /// NXDB-32: hands a RAM prefix entry's (shared, immutable) pages to a background thread that writes them to disk.
 /// The rows are exported on that thread, so the prefix-cache lock is held only for the `Arc` clones.
-fn persist_prefix(disk: std::sync::Arc<crate::prefix_disk::PrefixDisk>, tokens: Vec<u32>, kv: Vec<Option<KvLayerCache>>) {
+fn persist_prefix(
+    disk: std::sync::Arc<crate::prefix_disk::PrefixDisk>,
+    tokens: Vec<u32>,
+    kv: Vec<Option<KvLayerCache>>,
+) {
     let spawned = std::thread::Builder::new()
         .name("nexus-prefix-disk".into())
         .spawn(move || {
@@ -466,7 +507,9 @@ impl PrefixCache {
             .unwrap_or(16_384)
             .clamp(KV_PAGE_TOKENS, 1_048_576);
         // SECURITY: the byte cap bounds memory held by finished prompts on any model size (CWE-400, CWE-770).
-        let mib = num("NEXUS_PREFIX_CACHE_MIB").unwrap_or(PREFIX_CACHE_DEFAULT_MIB).clamp(16, 65_536);
+        let mib = num("NEXUS_PREFIX_CACHE_MIB")
+            .unwrap_or(PREFIX_CACHE_DEFAULT_MIB)
+            .clamp(16, 65_536);
         Self {
             max_entries: entries,
             max_tokens: tokens,
@@ -481,7 +524,11 @@ impl PrefixCache {
 
     /// [`Self::lookup`] with the reused length rounded down to a multiple of `align` (pages for text prompts; BSL-17
     /// media keys use 1: a partial last page is safe because pages are copy-on-write, as in speculative rollback).
-    fn lookup_aligned(&mut self, prompt: &[u32], align: usize) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+    fn lookup_aligned(
+        &mut self,
+        prompt: &[u32],
+        align: usize,
+    ) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
         let align = align.max(1);
         if self.max_entries == 0 {
             return None;
@@ -530,7 +577,11 @@ impl PrefixCache {
 
     fn insert(&mut self, prompt: &[u32], state: &InferenceState) {
         // BSL-17: media-keyed prompts keep every row (a picture often ends mid-page); text keeps whole pages.
-        let align = if crate::prefix_media::has_media(prompt) { 1 } else { KV_PAGE_TOKENS };
+        let align = if crate::prefix_media::has_media(prompt) {
+            1
+        } else {
+            KV_PAGE_TOKENS
+        };
         self.insert_aligned(prompt, state, align);
     }
 
@@ -544,11 +595,21 @@ impl PrefixCache {
             return;
         }
         // AR-07: a cache with freed pages cannot be rewound to an arbitrary prefix; do not share it.
-        if state.kv_caches.iter().flatten().any(|c| c.reclaimed_tokens() > 0) {
+        if state
+            .kv_caches
+            .iter()
+            .flatten()
+            .any(|c| c.reclaimed_tokens() > 0)
+        {
             return;
         }
         // f32 keys and values of every attention layer: an upper bound (compressed pages are smaller).
-        let per_token: usize = state.kv_caches.iter().flatten().map(|c| c.kv_stride.saturating_mul(8)).sum();
+        let per_token: usize = state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(|c| c.kv_stride.saturating_mul(8))
+            .sum();
         let bytes = per_token.saturating_mul(n);
         if self.max_bytes > 0 && bytes > self.max_bytes {
             return;
@@ -592,7 +653,9 @@ impl PrefixCache {
     /// BSL-17: a media lookup reused `used` of the `matched` tokens it was counted for (the rest ended inside a
     /// picture); keeps the hit / reuse counters honest.
     fn media_adjust(&mut self, matched: usize, used: usize) {
-        self.reused_tokens = self.reused_tokens.saturating_sub(matched.saturating_sub(used) as u64);
+        self.reused_tokens = self
+            .reused_tokens
+            .saturating_sub(matched.saturating_sub(used) as u64);
         if used == 0 {
             self.hits = self.hits.saturating_sub(1);
             self.misses += 1;
@@ -604,7 +667,11 @@ impl PrefixCache {
         if self.max_entries == 0 || tokens.len() > self.max_tokens {
             return;
         }
-        let per_token: usize = kv.iter().flatten().map(|c| c.kv_stride.saturating_mul(8)).sum();
+        let per_token: usize = kv
+            .iter()
+            .flatten()
+            .map(|c| c.kv_stride.saturating_mul(8))
+            .sum();
         let bytes = per_token.saturating_mul(tokens.len());
         if self.max_bytes > 0 && bytes > self.max_bytes {
             return;
@@ -628,7 +695,8 @@ impl PrefixCache {
     fn evict(&mut self) {
         while self.entries.len() > self.max_entries
             || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens
-            || (self.max_bytes > 0 && self.entries.iter().map(|e| e.bytes).sum::<usize>() > self.max_bytes)
+            || (self.max_bytes > 0
+                && self.entries.iter().map(|e| e.bytes).sum::<usize>() > self.max_bytes)
         {
             let Some(old) = self
                 .entries
@@ -666,7 +734,8 @@ impl PrefixCache {
     /// Longest whole-page prefix (beyond `have` tokens already attached) that `prompt` shares with a cold fill that
     /// started before flight `own` (any fill when `own` is `None`) and is still in progress. Flights older than [`PREFIX_FLIGHT_MAX_AGE`] are dropped first.
     fn inflight_overlap(&mut self, prompt: &[u32], own: Option<u64>, have: usize) -> usize {
-        self.flights.retain(|f| f.started.elapsed() < PREFIX_FLIGHT_MAX_AGE);
+        self.flights
+            .retain(|f| f.started.elapsed() < PREFIX_FLIGHT_MAX_AGE);
         let usable = prompt.len().saturating_sub(1);
         self.flights
             .iter()
@@ -733,7 +802,8 @@ impl PrefixCache {
     /// [`PREFIX_FLIGHT_MIN_SHARED`] more tokens and has at most twice that many tokens left to compute (waiting
     /// then costs no more than duplicating the shared part on a host that runs the fills one after another).
     fn should_wait(&mut self, prompt: &[u32], own: u64, have: usize) -> bool {
-        self.flights.retain(|f| f.started.elapsed() < PREFIX_FLIGHT_MAX_AGE);
+        self.flights
+            .retain(|f| f.started.elapsed() < PREFIX_FLIGHT_MAX_AGE);
         let usable = prompt.len().saturating_sub(1);
         self.flights.iter().filter(|f| f.id < own).any(|f| {
             let extra = common_whole_pages(&f.tokens, prompt, usable).saturating_sub(have);
@@ -817,7 +887,12 @@ pub const SWA_RECLAIM_MARGIN: usize = 64;
 /// default off). Read once per process.
 pub fn swa_reclaim_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| matches!(std::env::var("NEXUS_KV_SWA_RECLAIM").as_deref(), Ok("1") | Ok("on") | Ok("true")))
+    *ON.get_or_init(|| {
+        matches!(
+            std::env::var("NEXUS_KV_SWA_RECLAIM").as_deref(),
+            Ok("1") | Ok("on") | Ok("true")
+        )
+    })
 }
 
 impl KvLayerCache {
@@ -863,8 +938,12 @@ impl KvLayerCache {
     /// of one step. Returns the number of pages freed. A page shared with another holder is only released here
     /// (the `Arc` keeps it alive for the other owner).
     pub fn reclaim(&mut self) -> usize {
-        let Some(w) = self.reclaim_window else { return 0 };
-        let keep_from = self.seq_len.saturating_sub(w.saturating_add(SWA_RECLAIM_MARGIN));
+        let Some(w) = self.reclaim_window else {
+            return 0;
+        };
+        let keep_from = self
+            .seq_len
+            .saturating_sub(w.saturating_add(SWA_RECLAIM_MARGIN));
         let target = keep_from / KV_PAGE_TOKENS;
         if target <= self.base {
             return 0;
@@ -929,9 +1008,12 @@ impl KvLayerCache {
                 self.store
             };
             let (stride, group) = (self.kv_stride, self.group);
-            self.k_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
+            self.k_pages
+                .push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
             // BSL-16: K8V5 stores values in their own (Q5_1) layout; every other format uses one layout for both.
-            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new_value(fmt, stride, group)));
+            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new_value(
+                fmt, stride, group,
+            )));
         }
         let page = self.seq_len / KV_PAGE_TOKENS - self.base;
         let (stride, group) = (self.kv_stride, self.group);
@@ -945,7 +1027,8 @@ impl KvLayerCache {
             k_vec,
             centre.as_deref().map(|c| c.as_slice()),
         );
-        std::sync::Arc::make_mut(&mut self.v_pages[page]).write_row(slot, stride, group, v_vec, None);
+        std::sync::Arc::make_mut(&mut self.v_pages[page])
+            .write_row(slot, stride, group, v_vec, None);
         self.seq_len += 1;
         if matches!(self.store, KvStore::Int8Centered | KvStore::K8V5)
             && self.seq_len == KV_PAGE_TOKENS
@@ -991,7 +1074,12 @@ impl KvLayerCache {
 
     /// Pages in block-table order as `f32`, for the attention kernel: `f32` pages are borrowed (zero copy, the
     /// default path), compressed pages are rebuilt (see [`crate::kv_store`]).
-    fn page_views(&self) -> (Vec<std::borrow::Cow<'_, [f32]>>, Vec<std::borrow::Cow<'_, [f32]>>) {
+    fn page_views(
+        &self,
+    ) -> (
+        Vec<std::borrow::Cow<'_, [f32]>>,
+        Vec<std::borrow::Cow<'_, [f32]>>,
+    ) {
         use std::borrow::Cow;
         let centre = self.centre.as_deref().map(|c| c.as_slice());
         fn view<'a>(
@@ -1016,8 +1104,15 @@ impl KvLayerCache {
                 })
                 .collect()
         }
-        let (n, st, g) = (self.seq_len - self.reclaimed_tokens().min(self.seq_len), self.kv_stride, self.group);
-        (view(&self.k_pages, centre, n, st, g), view(&self.v_pages, None, n, st, g))
+        let (n, st, g) = (
+            self.seq_len - self.reclaimed_tokens().min(self.seq_len),
+            self.kv_stride,
+            self.group,
+        );
+        (
+            view(&self.k_pages, centre, n, st, g),
+            view(&self.v_pages, None, n, st, g),
+        )
     }
 
     /// Bytes the pages actually hold in their stored format (compressed pages count their real size).
@@ -1046,7 +1141,10 @@ impl KvLayerCache {
     pub fn memory_bytes(&self) -> usize {
         if self.store == crate::kv_store::KvStore::F32 {
             // AR-07: dropped front pages hold nothing.
-            self.seq_len.saturating_sub(self.reclaimed_tokens()) * self.kv_stride * 2 * std::mem::size_of::<f32>()
+            self.seq_len.saturating_sub(self.reclaimed_tokens())
+                * self.kv_stride
+                * 2
+                * std::mem::size_of::<f32>()
         } else {
             // Compressed formats: the stored page bytes (includes tail-page slack).
             self.stored_bytes()
@@ -1117,11 +1215,16 @@ impl KvLayerCache {
     pub(crate) fn from_rows(&self, k: &[f32], v: &[f32], n: usize) -> Result<Self> {
         let want = n.checked_mul(self.kv_stride).unwrap_or(usize::MAX);
         if k.len() != want || v.len() != want {
-            return Err(RuntimeError::InvalidInput("prefix rows do not match the layer".into()));
+            return Err(RuntimeError::InvalidInput(
+                "prefix rows do not match the layer".into(),
+            ));
         }
         let mut c = Self::with_store(self.kv_stride, self.group, self.store);
         c.reclaim_window = self.reclaim_window;
-        for (kr, vr) in k.chunks_exact(self.kv_stride).zip(v.chunks_exact(self.kv_stride)) {
+        for (kr, vr) in k
+            .chunks_exact(self.kv_stride)
+            .zip(v.chunks_exact(self.kv_stride))
+        {
             c.append(kr, vr)?;
         }
         Ok(c)
@@ -1199,7 +1302,11 @@ impl InferenceState {
     /// BSL-4 step 2a: arms the recurrent-state trail for positions `from..upto` (what a speculative verify window
     /// does); public for the cost study `examples/bsl4_verify_cost.rs` and tests. `upto <= from` disarms it.
     pub fn arm_ssm_trail(&mut self, from: usize, upto: usize) {
-        self.ssm_trail = (upto > from).then(|| SsmTrail { from, upto, at: Default::default() });
+        self.ssm_trail = (upto > from).then(|| SsmTrail {
+            from,
+            upto,
+            at: Default::default(),
+        });
     }
 
     /// BSL-4 step 2b: records `hidden` (one position's final residual) when the tap is on.
@@ -1291,7 +1398,10 @@ impl InferenceState {
     }
 
     /// SWM-17: use `profile` for `GateMode::Profile` on this state only (`None` = the engine's profile).
-    pub(crate) fn set_gate_profile(&mut self, profile: Option<std::sync::Arc<crate::neuro_gate::GateProfile>>) {
+    pub(crate) fn set_gate_profile(
+        &mut self,
+        profile: Option<std::sync::Arc<crate::neuro_gate::GateProfile>>,
+    ) {
         self.gate_profile = profile;
     }
 
@@ -1299,7 +1409,10 @@ impl InferenceState {
     /// opted in, see [`KvLayerCache::set_reclaim_window`]). Must run before a step appends its tokens.
     pub(crate) fn reclaim_sliding(&mut self, layers: std::ops::Range<usize>) {
         let end = layers.end.min(self.kv_caches.len());
-        for c in self.kv_caches[layers.start.min(end)..end].iter_mut().flatten() {
+        for c in self.kv_caches[layers.start.min(end)..end]
+            .iter_mut()
+            .flatten()
+        {
             c.reclaim();
         }
     }
@@ -1318,7 +1431,9 @@ impl InferenceState {
     #[doc(hidden)]
     pub fn start_rotary_positions_at(&mut self, offset: usize) -> Result<()> {
         if self.rope_shift != 0 || self.mrope_block.is_some() || offset > (1 << 24) {
-            return Err(RuntimeError::InvalidInput("rotary offset only on a fresh state, at most 2^24".into()));
+            return Err(RuntimeError::InvalidInput(
+                "rotary offset only on a fresh state, at most 2^24".into(),
+            ));
         }
         self.rope_shift = offset as i64;
         Ok(())
@@ -1344,7 +1459,10 @@ impl InferenceState {
     /// # Security
     /// The overlay must have been built against the same base (`LoraOverlay::from_nxu` / `from_tensors` check
     /// every shape); the matvec paths check lengths again before adding a correction (CWE-787).
-    pub fn set_adapter(&mut self, adapter: Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>) {
+    pub fn set_adapter(
+        &mut self,
+        adapter: Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>,
+    ) {
         self.adapter = adapter;
     }
 
@@ -1486,7 +1604,10 @@ pub struct GenerationResult {
 }
 
 /// Whether the sidecar setting was consulted, and the open sidecar (NNS-9 part 2).
-type SidecarSlot = std::sync::Mutex<(bool, Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>>)>;
+type SidecarSlot = std::sync::Mutex<(
+    bool,
+    Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>>,
+)>;
 
 /// Native zero-copy `.nexus` v1 inference engine.
 pub struct NexusEngine {
@@ -1545,12 +1666,14 @@ pub struct NexusEngine {
     /// RCR-5 part 3: merged `kv_b_proj` matrices for per-session adapters, keyed by `(update digest, tensor)`, under
     /// their own [`MLA_KV_B_CACHE_BYTES`] budget. Only adapters with a verified `.nxu` digest are cached (the digest
     /// fixes the content); entries of an adapter leave with it ([`Self::forget_session_adapter`]).
-    mla_kv_b_session: std::sync::Mutex<(usize, HashMap<(String, String), std::sync::Arc<Vec<f32>>>)>,
+    mla_kv_b_session:
+        std::sync::Mutex<(usize, HashMap<(String, String), std::sync::Arc<Vec<f32>>>)>,
     /// Neuro-Synaptic activation gate for dense FFN down projections (`NNS-1`); off unless `NEXUS_NNS_GATE` or
     /// [`NexusEngine::set_activation_gate`] turns it on.
     nns_gate: std::sync::RwLock<crate::neuro_gate::ActivationGate>,
     /// Input-major Q8_0 copies of FFN projections, built on first use by the `sdown` / `sffn` modes (`NNS-1b`).
-    nns_input_major: std::sync::Mutex<HashMap<String, std::sync::Arc<crate::neuro_gate::InputMajorQ8>>>,
+    nns_input_major:
+        std::sync::Mutex<HashMap<String, std::sync::Arc<crate::neuro_gate::InputMajorQ8>>>,
     /// NNS-3 expert mass (`None` = every routed expert runs, the default). See [`crate::neuro_gate::trim_experts`].
     nns_expert_mass: std::sync::RwLock<Option<f32>>,
     /// NNS-9 elastic precision (`None` = off, the default): cold routed experts run from 4-bit RAM copies.
@@ -1565,11 +1688,15 @@ pub struct NexusEngine {
     nns_input_major_bytes: std::sync::atomic::AtomicUsize,
     /// NNS-5 low-rank FFN predictors, built per dense layer on first use of the `pred=<keep>` gate. `None` marks a
     /// layer that cannot use one (not Q8_0, cap reached, odd shape), so the build is not retried every token.
-    nns_predictors: std::sync::Mutex<HashMap<usize, Option<std::sync::Arc<crate::neuro_predictor::FfnPredictor>>>>,
+    nns_predictors: std::sync::Mutex<
+        HashMap<usize, Option<std::sync::Arc<crate::neuro_predictor::FfnPredictor>>>,
+    >,
     /// Bytes held by `nns_predictors`, kept under [`crate::neuro_predictor::MAX_PREDICTOR_CACHE_BYTES`] (CWE-400).
     nns_predictor_bytes: std::sync::atomic::AtomicUsize,
     /// NNS-5 trained predictors (`tpred`), per dense layer index; empty until `train_ffn_predictors` runs.
-    nns_trained: std::sync::RwLock<HashMap<usize, std::sync::Arc<crate::neuro_trained_predictor::TrainedPredictor>>>,
+    nns_trained: std::sync::RwLock<
+        HashMap<usize, std::sync::Arc<crate::neuro_trained_predictor::TrainedPredictor>>,
+    >,
     /// NNS-5 FFN input capture for predictor training: off unless `set_ffn_capture(true)` (checked with one atomic
     /// load per layer, so the hot path pays nothing when off).
     nns_capture_on: std::sync::atomic::AtomicBool,
@@ -1663,7 +1790,9 @@ fn mrope_apply(
     }
     let half = spec.rope_dim / 2;
     if sections.iter().sum::<usize>() != half || spec.interleaved {
-        return Err(RuntimeError::Format("M-RoPE sections do not match the rotary size".into()));
+        return Err(RuntimeError::Format(
+            "M-RoPE sections do not match the rotary size".into(),
+        ));
     }
     let mut rotated: Vec<Vec<f32>> = Vec::with_capacity(3);
     for &axis_pos in &p {
@@ -1825,7 +1954,8 @@ impl NexusEngine {
     /// digest, strict layout; NNS-SR-3). Trust is this installation's existing update key plus the ids an operator
     /// lists in `NEXUS_NNS_NXN_TRUST`; a malformed trust list trusts nobody (CWE-20, CWE-345).
     fn autoload_nxn(&self, model: &Path) {
-        let Some(nxn_path) = crate::nxn::autoload_path(std::env::var(crate::nxn::ENV_NXN).ok().as_deref(), model)
+        let Some(nxn_path) =
+            crate::nxn::autoload_path(std::env::var(crate::nxn::ENV_NXN).ok().as_deref(), model)
         else {
             return;
         };
@@ -1965,7 +2095,10 @@ impl NexusEngine {
             mla.validate(arch.head_dim)
                 .map_err(|e| RuntimeError::Format(format!("invalid MLA settings: {e}")))?;
             for layer in &file.manifest().layers {
-                if !matches!(layer.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe) {
+                if !matches!(
+                    layer.kind,
+                    LayerKind::AttentionMlp | LayerKind::AttentionMoe
+                ) {
                     continue;
                 }
                 let q_roles: &[&str] = if mla.q_lora_rank.is_some() {
@@ -1973,7 +2106,12 @@ impl NexusEngine {
                 } else {
                     &["q_proj"]
                 };
-                for role in q_roles.iter().chain(&["kv_a_proj_with_mqa", "kv_a_norm", "kv_b_proj", "o_proj"]) {
+                for role in q_roles.iter().chain(&[
+                    "kv_a_proj_with_mqa",
+                    "kv_a_norm",
+                    "kv_b_proj",
+                    "o_proj",
+                ]) {
                     if !layer.tensors.contains_key(*role) {
                         return Err(RuntimeError::Format(format!(
                             "MLA layer {} is missing its '{role}' tensor",
@@ -1989,15 +2127,25 @@ impl NexusEngine {
                 None => true,
                 Some((g, k)) => g > 1 && k >= 1 && k <= g && experts % g == 0,
             };
-            if !matches!(r.gating.as_str(), "softmax" | "sigmoid") || !r.scale.is_finite() || r.scale <= 0.0 || !groups_ok {
-                return Err(RuntimeError::Format("unsupported MoE routing settings in the model manifest".into()));
+            if !matches!(r.gating.as_str(), "softmax" | "sigmoid")
+                || !r.scale.is_finite()
+                || r.scale <= 0.0
+                || !groups_ok
+            {
+                return Err(RuntimeError::Format(
+                    "unsupported MoE routing settings in the model manifest".into(),
+                ));
             }
         }
         let rot_dim = variant.rope_dim.unwrap_or(arch.head_dim);
         if [variant.global_head_dim, variant.global_kv_heads].contains(&Some(0))
-            || variant.global_head_dim.is_some_and(|d| d % 2 != 0 || d > 4096)
+            || variant
+                .global_head_dim
+                .is_some_and(|d| d % 2 != 0 || d > 4096)
         {
-            return Err(RuntimeError::Format("invalid global-layer attention geometry".into()));
+            return Err(RuntimeError::Format(
+                "invalid global-layer attention geometry".into(),
+            ));
         }
         if arch.num_attention_heads > 0
             && (rot_dim == 0 || rot_dim & 1 != 0 || rot_dim > arch.head_dim)
@@ -2052,24 +2200,34 @@ impl NexusEngine {
         // per-layer slices without overflow (CWE-125, CWE-20, NIST SI-10).
         let n_layers = file.manifest().layers.len();
         if let Some(p) = variant.ple_dim {
-            let lp = p.checked_mul(n_layers).filter(|&x| p > 0 && p <= 4096 && x > 0);
-            let lp = lp.ok_or_else(|| RuntimeError::Format("invalid per-layer embedding width".into()))?;
+            let lp = p
+                .checked_mul(n_layers)
+                .filter(|&x| p > 0 && p <= 4096 && x > 0);
+            let lp =
+                lp.ok_or_else(|| RuntimeError::Format("invalid per-layer embedding width".into()))?;
             let shape = |name: &str| file.tensor_entry(name).map(|e| e.shape.clone());
             let want = |name: &str, dims: &[usize]| -> Result<()> {
                 if shape(name).as_deref() == Some(dims) {
                     Ok(())
                 } else {
-                    Err(RuntimeError::Format(format!("per-layer embedding tensor '{name}' is missing or has the wrong shape")))
+                    Err(RuntimeError::Format(format!(
+                        "per-layer embedding tensor '{name}' is missing or has the wrong shape"
+                    )))
                 }
             };
-            want("per_layer_token_embd.weight", &[arch.vocab_size, lp])
-                .or_else(|_| {
-                    // The table may hold fewer rows than the padded vocabulary; never more.
-                    match shape("per_layer_token_embd.weight") {
-                        Some(d) if d.len() == 2 && d[1] == lp && d[0] > 0 && d[0] <= arch.vocab_size => Ok(()),
-                        _ => Err(RuntimeError::Format("per-layer embedding table has the wrong shape".into())),
+            want("per_layer_token_embd.weight", &[arch.vocab_size, lp]).or_else(|_| {
+                // The table may hold fewer rows than the padded vocabulary; never more.
+                match shape("per_layer_token_embd.weight") {
+                    Some(d)
+                        if d.len() == 2 && d[1] == lp && d[0] > 0 && d[0] <= arch.vocab_size =>
+                    {
+                        Ok(())
                     }
-                })?;
+                    _ => Err(RuntimeError::Format(
+                        "per-layer embedding table has the wrong shape".into(),
+                    )),
+                }
+            })?;
             want("per_layer_model_proj.weight", &[lp, arch.hidden_size])?;
             want("per_layer_proj_norm.weight", &[p])?;
             norm_cache.insert(
@@ -2078,9 +2236,12 @@ impl NexusEngine {
             );
             for layer in &file.manifest().layers {
                 let role = |r: &str| layer.tensors.get(r).map(|n| n.as_str());
-                let ok = role("ple_gate").and_then(shape).as_deref() == Some(&[p, arch.hidden_size][..])
-                    && role("ple_proj").and_then(shape).as_deref() == Some(&[arch.hidden_size, p][..])
-                    && role("ple_post_norm").and_then(shape).as_deref() == Some(&[arch.hidden_size][..]);
+                let ok = role("ple_gate").and_then(shape).as_deref()
+                    == Some(&[p, arch.hidden_size][..])
+                    && role("ple_proj").and_then(shape).as_deref()
+                        == Some(&[arch.hidden_size, p][..])
+                    && role("ple_post_norm").and_then(shape).as_deref()
+                        == Some(&[arch.hidden_size][..]);
                 if !ok {
                     return Err(RuntimeError::Format(format!(
                         "layer {} lacks its per-layer embedding tensors or they have the wrong shape",
@@ -2102,12 +2263,16 @@ impl NexusEngine {
                     Some(src) => {
                         !own && src < pos
                             && file.manifest().layers[src].tensors.contains_key("k_proj")
-                            && variant.is_sliding_layer(src) == variant.is_sliding_layer(layer.index)
+                            && variant.is_sliding_layer(src)
+                                == variant.is_sliding_layer(layer.index)
                     }
                     None => false,
                 };
                 if layer.index != pos || !src_ok {
-                    return Err(RuntimeError::Format(format!("layer {} has an invalid shared-KV layout", layer.index)));
+                    return Err(RuntimeError::Format(format!(
+                        "layer {} has an invalid shared-KV layout",
+                        layer.index
+                    )));
                 }
             }
         }
@@ -2165,13 +2330,25 @@ impl NexusEngine {
             // here, and every routed expert's three projections must exist, so the token path can index them without
             // overflow and a half-converted file is refused before any token runs (CWE-125, CWE-754, NIST SI-10).
             if layer.tensors.contains_key("pre_ffn_norm_2") {
-                let bad = |what: &str| RuntimeError::Format(format!("Gemma 4 MoE layer {}: {what}", layer.index));
+                let bad = |what: &str| {
+                    RuntimeError::Format(format!("Gemma 4 MoE layer {}: {what}", layer.index))
+                };
                 let vec_len = |role: &str| -> Result<usize> {
-                    let name = layer.tensors.get(role).ok_or_else(|| bad(&format!("missing '{role}'")))?;
+                    let name = layer
+                        .tensors
+                        .get(role)
+                        .ok_or_else(|| bad(&format!("missing '{role}'")))?;
                     Ok(norm_cache.get(name).map_or(0, Vec::len))
                 };
                 let h = arch.hidden_size;
-                for role in ["ffn_norm", "post_ffn_norm", "post_ffn_norm_1", "pre_ffn_norm_2", "post_ffn_norm_2", "router_scale"] {
+                for role in [
+                    "ffn_norm",
+                    "post_ffn_norm",
+                    "post_ffn_norm_1",
+                    "pre_ffn_norm_2",
+                    "post_ffn_norm_2",
+                    "router_scale",
+                ] {
                     if vec_len(role)? != h {
                         return Err(bad(&format!("'{role}' does not match the hidden size")));
                     }
@@ -2181,8 +2358,14 @@ impl NexusEngine {
                         return Err(bad(&format!("missing dense '{role}'")));
                     }
                 }
-                let router = layer.tensors.get("router").ok_or_else(|| bad("missing 'router'"))?;
-                let rshape = file.tensor_entry(router).map(|e| e.shape.clone()).unwrap_or_default();
+                let router = layer
+                    .tensors
+                    .get("router")
+                    .ok_or_else(|| bad("missing 'router'"))?;
+                let rshape = file
+                    .tensor_entry(router)
+                    .map(|e| e.shape.clone())
+                    .unwrap_or_default();
                 let n_exp = match rshape.as_slice() {
                     [e, cols] if *cols == h && *e > 0 && *e <= 4096 => *e,
                     _ => return Err(bad("router shape is not [experts, hidden]")),
@@ -2200,7 +2383,10 @@ impl NexusEngine {
             }
             // gpt-oss per-expert biases (`expert.{e}.{gate,up,down}_bias`, MA-24): small vectors, kept in RAM.
             for (role, tname) in &layer.tensors {
-                if role.starts_with("expert.") && role.ends_with("_bias") && !norm_cache.contains_key(tname) {
+                if role.starts_with("expert.")
+                    && role.ends_with("_bias")
+                    && !norm_cache.contains_key(tname)
+                {
                     norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
                 }
             }
@@ -2247,7 +2433,9 @@ impl NexusEngine {
             gpu_q8_probe_failure: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
-            kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
+            kv_store: std::sync::atomic::AtomicU8::new(
+                crate::kv_store::KvStore::from_env().as_u8(),
+            ),
             swa_reclaim: std::sync::atomic::AtomicBool::new(swa_reclaim_enabled()),
             width_costs: std::sync::Mutex::new([0.0; crate::spec_adaptive::MAX_WIDTH + 1]),
             adapter_library: std::sync::Mutex::new(Default::default()),
@@ -2384,8 +2572,14 @@ impl NexusEngine {
         outs: &mut [&mut [f32]],
         state: &mut InferenceState,
     ) -> Result<()> {
-        let on_gpu = self.gpu_q8.as_ref().is_some_and(|g| names.iter().any(|n| g.matches(n)));
-        if group_projections_enabled() && !on_gpu && matvec_tensor_group(&self.file, names, x, outs)? {
+        let on_gpu = self
+            .gpu_q8
+            .as_ref()
+            .is_some_and(|g| names.iter().any(|n| g.matches(n)));
+        if group_projections_enabled()
+            && !on_gpu
+            && matvec_tensor_group(&self.file, names, x, outs)?
+        {
             for (name, out) in names.iter().zip(outs.iter_mut()) {
                 state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
                 self.apply_adapter(name, x, out, state.adapter.as_ref())?;
@@ -2416,7 +2610,11 @@ impl NexusEngine {
         if self.gpu_q8.as_ref().is_some_and(|g| g.matches(name)) {
             return self.linear(name, x, out, state);
         }
-        let cached = self.nns_input_major.lock().ok().and_then(|c| c.get(name).cloned());
+        let cached = self
+            .nns_input_major
+            .lock()
+            .ok()
+            .and_then(|c| c.get(name).cloned());
         let im = match cached {
             Some(im) => im,
             None => {
@@ -2424,12 +2622,15 @@ impl NexusEngine {
                 // has hundreds of expert projections; once the cap is reached the rest run the dense kernel on the
                 // same sparsified input (same output, no speed-up) instead of building more copies.
                 let planned = crate::neuro_gate::InputMajorQ8::planned_bytes(&self.file, name);
-                let held = self.nns_input_major_bytes.load(std::sync::atomic::Ordering::Relaxed);
+                let held = self
+                    .nns_input_major_bytes
+                    .load(std::sync::atomic::Ordering::Relaxed);
                 match planned {
                     // SECURITY: DRV-9 paging guard — skip the optional copy when it would push the machine
                     // into the page file or past its commit limit (os error 1455, CWE-400). Same output.
                     Some(b)
-                        if held.saturating_add(b) <= crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES
+                        if held.saturating_add(b)
+                            <= crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES
                             && nexus_ollama::paging_guard::allow_optional_copy(b as u64) => {}
                     _ => return self.linear(name, x, out, state),
                 }
@@ -2460,7 +2661,12 @@ impl NexusEngine {
 
     /// Keep fractions `(ffn input, ffn intermediate)` for one layer under the current gate: the fixed `sdown` /
     /// `sffn` fractions, or the calibrated profile's row (NNS-1c). `None` means dense for that site.
-    fn nns_keeps(&self, nns: &crate::neuro_gate::ActivationGate, index: usize, own: Option<&crate::neuro_gate::GateProfile>) -> (Option<f32>, Option<f32>) {
+    fn nns_keeps(
+        &self,
+        nns: &crate::neuro_gate::ActivationGate,
+        index: usize,
+        own: Option<&crate::neuro_gate::GateProfile>,
+    ) -> (Option<f32>, Option<f32>) {
         use crate::neuro_gate::GateMode;
         match nns.mode {
             GateMode::Profile => {
@@ -2522,7 +2728,11 @@ impl NexusEngine {
     /// The payload SHA-256 the compiler recorded for this model's weights, as raw bytes; `None` for files from older
     /// compilers and direct loads, which carry none. A `.nxn` profile (NNS-6) binds to this digest.
     pub fn base_payload_sha256(&self) -> Option<[u8; 32]> {
-        self.file.manifest().payload_sha256.as_deref().and_then(crate::nxn::parse_sha256_hex)
+        self.file
+            .manifest()
+            .payload_sha256
+            .as_deref()
+            .and_then(crate::nxn::parse_sha256_hex)
     }
 
     /// Verifies a `.nxn` profile (NNS-6) against this model and installs its per-layer gate keeps. It does NOT turn
@@ -2541,7 +2751,9 @@ impl NexusEngine {
         trusted_keys: &std::collections::BTreeSet<String>,
     ) -> Result<crate::nxn::NxnProfile> {
         let base = self.base_payload_sha256().ok_or_else(|| {
-            RuntimeError::InvalidInput("nxn-base-digest-not-recorded: recompile the model to record its digest".into())
+            RuntimeError::InvalidInput(
+                "nxn-base-digest-not-recorded: recompile the model to record its digest".into(),
+            )
         })?;
         let p = crate::nxn::parse_and_verify(bytes, &base, trusted_keys)
             .map_err(|r| RuntimeError::Security(r.code().to_string()))?;
@@ -2558,10 +2770,15 @@ impl NexusEngine {
     pub fn set_expert_mass(&self, mass: Option<f32>) -> Result<()> {
         if let Some(m) = mass {
             if !(m.is_finite() && (crate::neuro_gate::MIN_EXPERT_MASS..=1.0).contains(&m)) {
-                return Err(RuntimeError::InvalidInput("expert mass must be between 0.5 and 1".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "expert mass must be between 0.5 and 1".into(),
+                ));
             }
         }
-        *self.nns_expert_mass.write().unwrap_or_else(|e| e.into_inner()) = mass;
+        *self
+            .nns_expert_mass
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = mass;
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
         }
@@ -2588,12 +2805,18 @@ impl NexusEngine {
     /// A budget under 64 KiB or over 4096 GiB, or `bits` other than 2 or 4 (CWE-20).
     pub fn set_elastic(&self, budget: Option<u64>, bits: u8) -> Result<()> {
         if bits != 2 && bits != 4 {
-            return Err(RuntimeError::InvalidInput("elastic bits must be 2 or 4".into()));
+            return Err(RuntimeError::InvalidInput(
+                "elastic bits must be 2 or 4".into(),
+            ));
         }
         if let Some(b) = budget {
             let gib = b as f64 / (1u64 << 30) as f64;
-            if b < crate::neuro_elastic::MIN_BUDGET_BYTES || gib > crate::neuro_elastic::MAX_BUDGET_GIB {
-                return Err(RuntimeError::InvalidInput("elastic budget must be 64 KiB to 4096 GiB".into()));
+            if b < crate::neuro_elastic::MIN_BUDGET_BYTES
+                || gib > crate::neuro_elastic::MAX_BUDGET_GIB
+            {
+                return Err(RuntimeError::InvalidInput(
+                    "elastic budget must be 64 KiB to 4096 GiB".into(),
+                ));
             }
         }
         if budget.is_some() && self.file.hot_cache_stats().is_some() {
@@ -2620,11 +2843,15 @@ impl NexusEngine {
     pub fn set_elastic_sidecar(&self, path: Option<&Path>) -> Result<()> {
         let sc = match path {
             Some(p) => Some(std::sync::Arc::new(
-                crate::neuro_q2a_sidecar::Q2aSidecar::open(p, &self.file).map_err(RuntimeError::InvalidInput)?,
+                crate::neuro_q2a_sidecar::Q2aSidecar::open(p, &self.file)
+                    .map_err(RuntimeError::InvalidInput)?,
             )),
             None => None,
         };
-        *self.nns_elastic_sidecar.lock().unwrap_or_else(|e| e.into_inner()) = (true, sc);
+        *self
+            .nns_elastic_sidecar
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = (true, sc);
         Ok(())
     }
 
@@ -2632,18 +2859,27 @@ impl NexusEngine {
     /// rebalance, so the first tokens of a huge model skip reading the full-precision experts. Off by default
     /// (NNS-SR-1): on Granite it costs perplexity (12.40 vs 11.87 at 2 GiB). Overrides `NEXUS_NNS_ELASTIC_COLD_START`.
     pub fn set_elastic_cold_start(&self, on: bool) {
-        *self.nns_elastic_cold_start.lock().unwrap_or_else(|e| e.into_inner()) = Some(on);
+        *self
+            .nns_elastic_cold_start
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(on);
     }
 
     /// The cold-start switch, consulting `NEXUS_NNS_ELASTIC_COLD_START` on first call.
     fn elastic_cold_start(&self) -> bool {
-        let mut g = self.nns_elastic_cold_start.lock().unwrap_or_else(|e| e.into_inner());
+        let mut g = self
+            .nns_elastic_cold_start
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         *g.get_or_insert_with(crate::neuro_elastic::cold_start_from_env)
     }
 
     /// The open sidecar, consulting `NEXUS_NNS_ELASTIC_SIDECAR` on first call.
     fn elastic_sidecar(&self) -> Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>> {
-        let mut g = self.nns_elastic_sidecar.lock().unwrap_or_else(|e| e.into_inner());
+        let mut g = self
+            .nns_elastic_sidecar
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         if !g.0 {
             *g = (true, crate::neuro_q2a_sidecar::from_env(&self.file));
         }
@@ -2652,7 +2888,11 @@ impl NexusEngine {
 
     /// NNS-9 counters, or `None` when elastic precision is off.
     pub fn elastic_stats(&self) -> Option<crate::neuro_elastic::ElasticStats> {
-        self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|e| e.stats())
+        self.nns_elastic
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|e| e.stats())
     }
 
     /// NNS-9: the 4-bit copy to run `(layer, expert)` from, or `None` to run it from the model file. `None` whenever
@@ -2665,7 +2905,9 @@ impl NexusEngine {
         names: [&str; 3],
     ) -> Result<Option<std::sync::Arc<crate::neuro_elastic::ExpertCopy>>> {
         let mut guard = self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(el) = guard.as_mut() else { return Ok(None) };
+        let Some(el) = guard.as_mut() else {
+            return Ok(None);
+        };
         if !el.primed {
             // Loading may have read every page (digest checks); start from no routed-expert pages resident, so
             // only the experts this text uses come back, hot ones from the file and cold ones as copies.
@@ -2676,7 +2918,11 @@ impl NexusEngine {
                     if role.starts_with("expert.") && role.ends_with("_proj") {
                         // SECURITY: only file-backed pages are dropped; RAM buffers (tensors transcoded at load)
                         // would read back as zeros (CWE-119).
-                        if let Some(e) = self.file.tensor_entry(name).filter(|e| self.file.tensor_is_file_backed(e)) {
+                        if let Some(e) = self
+                            .file
+                            .tensor_entry(name)
+                            .filter(|e| self.file.tensor_is_file_backed(e))
+                        {
                             // SECURITY: the mapped bytes, never a DRV-5 RAM copy (CWE-119).
                             if let Ok(b) = self.file.tensor_file_bytes(e) {
                                 freed += crate::neuro_elastic::release_pages(b);
@@ -2698,8 +2944,13 @@ impl NexusEngine {
         // keep `down` in `Q6_K`); their widths must be multiples of 128 (K-quant blocks are 256 wide).
         let cq3 = el.bits == 3;
         for (i, n) in names.iter().enumerate() {
-            let Some(e) = self.file.tensor_entry(n) else { return Ok(None) };
-            let kq = matches!(e.dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K);
+            let Some(e) = self.file.tensor_entry(n) else {
+                return Ok(None);
+            };
+            let kq = matches!(
+                e.dtype,
+                NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K
+            );
             if !(matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0) || (cq3 && kq))
                 || (!cq3 && source.is_some_and(|d| d != e.dtype))
                 || e.shape.len() != 2
@@ -2718,17 +2969,25 @@ impl NexusEngine {
         }
         // SECURITY: RAM-held experts (transcoded at load) record empty ranges, so nothing of theirs is ever advised
         // away (CWE-119); they still run cold from copies, which saves nothing but stays correct.
-        let ranges = if file_backed { slices.map(|s| (s.as_ptr() as usize, s.len())) } else { [(0usize, 0usize); 3] };
+        let ranges = if file_backed {
+            slices.map(|s| (s.as_ptr() as usize, s.len()))
+        } else {
+            [(0usize, 0usize); 3]
+        };
         // NNS-9 part 3 (opt-in): when the sidecar holds this expert, it starts cold (runs from the sidecar) and only
         // turns hot at the first rebalance, so first uses never read the full-precision expert.
         let sidecar = self.elastic_sidecar();
-        let cold_first = sidecar.as_ref().is_some_and(|sc| sc.has(layer, expert)) && self.elastic_cold_start();
+        let cold_first =
+            sidecar.as_ref().is_some_and(|sc| sc.has(layer, expert)) && self.elastic_cold_start();
         let hot = el.note_with(layer, expert, bytes, ranges, cold_first);
         // Experts that just left the hot set give their full-precision pages back (ranges of this engine's own
         // mapping, still mapped).
         let demoted = el.take_demoted();
         if !demoted.is_empty() {
-            let freed: u64 = demoted.iter().map(|&(a, l)| crate::neuro_elastic::release_range(a, l)).sum();
+            let freed: u64 = demoted
+                .iter()
+                .map(|&(a, l)| crate::neuro_elastic::release_range(a, l))
+                .sum();
             el.count_released(freed);
         }
         if hot {
@@ -2744,32 +3003,53 @@ impl NexusEngine {
             return Ok(Some(c));
         }
         // MRG-R1: `bits=3` builds CQ3 copies (needs the input widths; falls back to 2-bit when not 128-aligned).
-        let mixed_or_k = dtypes.iter().any(|d| !matches!(d, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0))
+        let mixed_or_k = dtypes
+            .iter()
+            .any(|d| !matches!(d, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0))
             || dtypes.iter().any(|d| *d != dtypes[0]);
         let copy = if cq3 && mixed_or_k {
             crate::neuro_elastic::build_copy_cq3_mixed(dtypes, slices, cols)
         } else {
-            crate::neuro_elastic::build_copy_shaped(source == Some(NexusTensorDtype::Q8_0), el.bits, slices, cols)
+            crate::neuro_elastic::build_copy_shaped(
+                source == Some(NexusTensorDtype::Q8_0),
+                el.bits,
+                slices,
+                cols,
+            )
         }
-            .map_err(RuntimeError::Format)?;
-        let released: u64 =
-            if file_backed { slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum() } else { 0 };
+        .map_err(RuntimeError::Format)?;
+        let released: u64 = if file_backed {
+            slices
+                .iter()
+                .map(|s| crate::neuro_elastic::release_pages(s))
+                .sum()
+        } else {
+            0
+        };
         Ok(Some(el.insert(layer, expert, copy, released)))
     }
 
     /// The current NNS-3 expert mass (`None` = off).
     pub fn expert_mass(&self) -> Option<f32> {
-        *self.nns_expert_mass.read().unwrap_or_else(|e| e.into_inner())
+        *self
+            .nns_expert_mass
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
     }
 
     /// The installed calibrated gate profile, if any (NNS-1c / NNS-6); a copy, so callers cannot change it in place.
     pub fn gate_profile(&self) -> Option<crate::neuro_gate::GateProfile> {
-        self.nns_profile.read().unwrap_or_else(|e| e.into_inner()).as_deref().cloned()
+        self.nns_profile
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_deref()
+            .cloned()
     }
 
     /// Installs (or removes) a calibrated gate profile (NNS-1c). Takes effect in `GateMode::Profile`.
     pub fn set_gate_profile(&self, profile: Option<crate::neuro_gate::GateProfile>) {
-        *self.nns_profile.write().unwrap_or_else(|e| e.into_inner()) = profile.map(std::sync::Arc::new);
+        *self.nns_profile.write().unwrap_or_else(|e| e.into_inner()) =
+            profile.map(std::sync::Arc::new);
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
         }
@@ -2786,12 +3066,21 @@ impl NexusEngine {
     ///
     /// # Security
     /// Token count capped (CWE-400); arguments range-checked (CWE-20).
-    pub fn calibrate_gate(&self, ids: &[u32], eps: f32, percentile: f32) -> Result<crate::neuro_gate::GateProfile> {
+    pub fn calibrate_gate(
+        &self,
+        ids: &[u32],
+        eps: f32,
+        percentile: f32,
+    ) -> Result<crate::neuro_gate::GateProfile> {
         if ids.is_empty() || ids.len() > 4096 {
-            return Err(RuntimeError::InvalidInput("calibration needs 1 to 4096 tokens".into()));
+            return Err(RuntimeError::InvalidInput(
+                "calibration needs 1 to 4096 tokens".into(),
+            ));
         }
         if !(0.0..=0.5).contains(&eps) || !(0.0..=1.0).contains(&percentile) {
-            return Err(RuntimeError::InvalidInput("calibration eps must be 0..=0.5, percentile 0..=1".into()));
+            return Err(RuntimeError::InvalidInput(
+                "calibration eps must be 0..=0.5, percentile 0..=1".into(),
+            ));
         }
         let previous = self.activation_gate();
         if let Ok(mut c) = self.nns_calib.lock() {
@@ -2816,12 +3105,20 @@ impl NexusEngine {
             .map(|mut c| c.drain().map(|(k, (a, b))| (k, a, b)).collect())
             .unwrap_or_default();
         samples.sort_by_key(|s| s.0);
-        Ok(crate::neuro_gate::GateProfile::from_samples(eps, percentile, ids.len(), &samples))
+        Ok(crate::neuro_gate::GateProfile::from_samples(
+            eps,
+            percentile,
+            ids.len(),
+            &samples,
+        ))
     }
 
     /// Heap bytes held by the NNS-1b input-major projection copies built so far.
     pub fn input_major_bytes(&self) -> usize {
-        self.nns_input_major.lock().map(|c| c.values().map(|m| m.bytes()).sum()).unwrap_or(0)
+        self.nns_input_major
+            .lock()
+            .map(|c| c.values().map(|m| m.bytes()).sum())
+            .unwrap_or(0)
     }
 
     /// Adds the LoRA correction for projection `name`, if any (`NRT-9`): the session's own adapter when it has one
@@ -2891,13 +3188,18 @@ impl NexusEngine {
                 *c = (HashMap::new(), 0);
             }
         }
-        self.nns_capture_on.store(on, std::sync::atomic::Ordering::Relaxed);
+        self.nns_capture_on
+            .store(on, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// NNS-5: stops the capture and returns what it recorded (layer index -> rows of `hidden` floats, row-major).
     pub fn take_ffn_capture(&self) -> HashMap<usize, Vec<f32>> {
-        self.nns_capture_on.store(false, std::sync::atomic::Ordering::Relaxed);
-        self.nns_capture.lock().map(|mut c| std::mem::take(&mut *c).0).unwrap_or_default()
+        self.nns_capture_on
+            .store(false, std::sync::atomic::Ordering::Relaxed);
+        self.nns_capture
+            .lock()
+            .map(|mut c| std::mem::take(&mut *c).0)
+            .unwrap_or_default()
     }
 
     /// NNS-5: trains one predictor per dense layer in `inputs` (from [`Self::take_ffn_capture`]) and installs them
@@ -2918,16 +3220,37 @@ impl NexusEngine {
         opts: crate::neuro_trained_predictor::TrainOptions,
     ) -> Result<Vec<(usize, crate::neuro_trained_predictor::TrainReport)>> {
         let opts = opts.checked()?;
-        let gelu = self.file.manifest().architecture.variant.ffn_activation.as_deref() == Some("gelu_tanh");
+        let gelu = self
+            .file
+            .manifest()
+            .architecture
+            .variant
+            .ffn_activation
+            .as_deref()
+            == Some("gelu_tanh");
         let mut built = HashMap::new();
         let mut reports = Vec::new();
         let mut bytes = 0usize;
         let mut layers: Vec<&usize> = inputs.keys().collect();
         layers.sort();
         for &index in layers {
-            let Some(layer) = self.file.manifest().layers.iter().find(|l| l.index == index) else { continue };
-            let (Some(g), Some(u)) = (layer.tensors.get("gate_proj"), layer.tensors.get("up_proj")) else { continue };
-            let (Ok(gw), Ok(uw)) = (self.file.read_tensor_f32(g), self.file.read_tensor_f32(u)) else { continue };
+            let Some(layer) = self
+                .file
+                .manifest()
+                .layers
+                .iter()
+                .find(|l| l.index == index)
+            else {
+                continue;
+            };
+            let (Some(g), Some(u)) = (layer.tensors.get("gate_proj"), layer.tensors.get("up_proj"))
+            else {
+                continue;
+            };
+            let (Ok(gw), Ok(uw)) = (self.file.read_tensor_f32(g), self.file.read_tensor_f32(u))
+            else {
+                continue;
+            };
             let hidden = self.file.manifest().architecture.hidden_size;
             if hidden == 0 || gw.len() % hidden != 0 || gw.len() != uw.len() {
                 continue;
@@ -2935,7 +3258,13 @@ impl NexusEngine {
             let inter = gw.len() / hidden;
             // A layer whose fit fails (too few rows, diverged) is skipped and runs dense.
             let Ok((p, r)) = crate::neuro_trained_predictor::TrainedPredictor::train(
-                &inputs[&index], &gw, &uw, hidden, inter, gelu, opts,
+                &inputs[&index],
+                &gw,
+                &uw,
+                hidden,
+                inter,
+                gelu,
+                opts,
             ) else {
                 continue;
             };
@@ -2971,7 +3300,10 @@ impl NexusEngine {
 
     /// The `.nxu` content address of the active adapter, when one from an update is installed.
     pub fn adapter_id(&self) -> Option<String> {
-        self.adapter.read().ok().and_then(|g| g.as_ref().and_then(|a| a.update_id.clone()))
+        self.adapter
+            .read()
+            .ok()
+            .and_then(|g| g.as_ref().and_then(|a| a.update_id.clone()))
     }
 
     /// Whether any adapter is installed.
@@ -2992,7 +3324,9 @@ impl NexusEngine {
     pub fn set_draft_model(&self, draft: Option<std::sync::Arc<NexusEngine>>) -> Result<()> {
         if let Some(d) = &draft {
             if std::ptr::eq(d.as_ref(), self) {
-                return Err(RuntimeError::InvalidInput("a model cannot be its own draft".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "a model cannot be its own draft".into(),
+                ));
             }
             let facts = |e: &NexusEngine| {
                 let a = &e.file.manifest().architecture;
@@ -3003,15 +3337,21 @@ impl NexusEngine {
                     num_layers: e.file.manifest().layers.len(),
                 }
             };
-            crate::adapters::validate_draft_model(&facts(self), &facts(d), &["draft-model".to_string()])
-                .map_err(RuntimeError::InvalidInput)?;
+            crate::adapters::validate_draft_model(
+                &facts(self),
+                &facts(d),
+                &["draft-model".to_string()],
+            )
+            .map_err(RuntimeError::InvalidInput)?;
             if d.new_state()?.ssm_states.iter().any(Option::is_some) {
                 return Err(RuntimeError::InvalidInput(
                     "the draft model has recurrent (SSM) layers, whose state cannot be rolled back after a rejected draft".into(),
                 ));
             }
             if d.draft_model().is_some() {
-                return Err(RuntimeError::InvalidInput("the draft model has a draft of its own; chains are refused".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "the draft model has a draft of its own; chains are refused".into(),
+                ));
             }
         }
         *self.draft_model.write().unwrap_or_else(|e| e.into_inner()) = draft;
@@ -3166,7 +3506,10 @@ impl NexusEngine {
                     };
                     let mut cache = KvLayerCache::with_store(kv_stride, layer_hd, store);
                     // AR-07 (opt-in): sliding-window layers may free pages that fall out of the window.
-                    if self.swa_reclaim() && arch.variant.mla.is_none() && arch.variant.is_sliding_layer(layer.index) {
+                    if self.swa_reclaim()
+                        && arch.variant.mla.is_none()
+                        && arch.variant.is_sliding_layer(layer.index)
+                    {
                         if let Some(w) = arch.variant.sliding_window {
                             cache.set_reclaim_window(w);
                         }
@@ -3186,7 +3529,10 @@ impl NexusEngine {
                 }
                 LayerKind::Mamba2 => {
                     let mw = self.mamba2_weights.get(&layer_pos).ok_or_else(|| {
-                        RuntimeError::Format(format!("missing Mamba-2 weights for layer {}", layer.index))
+                        RuntimeError::Format(format!(
+                            "missing Mamba-2 weights for layer {}",
+                            layer.index
+                        ))
                     })?;
                     kv_caches.push(None);
                     ssm_states.push(Some(SsmLayerState::new_mamba2(
@@ -3198,7 +3544,10 @@ impl NexusEngine {
                 }
                 LayerKind::GatedDeltaNet => {
                     let gw = self.gdn_weights.get(&layer_pos).ok_or_else(|| {
-                        RuntimeError::Format(format!("missing Gated DeltaNet weights for layer {}", layer.index))
+                        RuntimeError::Format(format!(
+                            "missing Gated DeltaNet weights for layer {}",
+                            layer.index
+                        ))
                     })?;
                     let s = &gw.spec;
                     // conv history: K-1 inputs per channel; recurrent state: v_heads x dk x dv (bounded by the spec).
@@ -3208,14 +3557,19 @@ impl NexusEngine {
                         s.conv_kernel - 1,
                         s.head_k_dim,
                     )?;
-                    st.conv_state.resize(crate::gated_delta::conv_state_len(s), 0.0);
-                    st.ssm_state.resize(crate::gated_delta::ssm_state_len(s), 0.0);
+                    st.conv_state
+                        .resize(crate::gated_delta::conv_state_len(s), 0.0);
+                    st.ssm_state
+                        .resize(crate::gated_delta::ssm_state_len(s), 0.0);
                     kv_caches.push(None);
                     ssm_states.push(Some(st));
                 }
                 LayerKind::ShortConv => {
                     let (_, l) = self.shortconv_weights.get(&layer_pos).ok_or_else(|| {
-                        RuntimeError::Format(format!("missing short-conv weights for layer {}", layer.index))
+                        RuntimeError::Format(format!(
+                            "missing short-conv weights for layer {}",
+                            layer.index
+                        ))
                     })?;
                     let h = self.file.manifest().architecture.hidden_size;
                     // The last `L - 1` gated inputs `B * x` per channel, oldest first (zero before the first token).
@@ -3270,7 +3624,7 @@ impl NexusEngine {
     ) -> Result<Vec<f32>> {
         let hidden = self.forward_token_hidden(token_id, pos, state)?;
         state.tap_hidden(pos, &hidden); // BSL-4 step 2b (no-op unless the MTP drafter is on)
-        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
+                                        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
         let logits = self.logits_from_hidden(&hidden, state)?;
         state.tokens_processed += 1;
         Ok(logits)
@@ -3283,7 +3637,12 @@ impl NexusEngine {
     /// # Security
     /// Same validation as `forward_token` (token id, position, RoPE limit, state shape; `CWE-20`, `CWE-125`,
     /// `CWE-400`), done by the shared helper before any weight is read.
-    pub fn forward_token_no_logits(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<()> {
+    pub fn forward_token_no_logits(
+        &self,
+        token_id: u32,
+        pos: usize,
+        state: &mut InferenceState,
+    ) -> Result<()> {
         let hidden = self.forward_token_hidden(token_id, pos, state)?;
         state.tap_hidden(pos, &hidden); // BSL-4 step 2b (no-op unless the MTP drafter is on)
         state.tokens_processed += 1;
@@ -3296,7 +3655,12 @@ impl NexusEngine {
     /// # Security
     /// Bounds-checks `token_id < vocab_size`, `pos < max_seq_len`, the RoPE limit and the state's layer count
     /// before any weight is read (`CWE-125`, `CWE-400`, `CWE-20`).
-    fn forward_token_hidden(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<Vec<f32>> {
+    fn forward_token_hidden(
+        &self,
+        token_id: u32,
+        pos: usize,
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
         let vocab_size = arch.vocab_size;
@@ -3417,13 +3781,7 @@ impl NexusEngine {
                     )?;
                     layer_profile::add(&layer_profile::ATTN_NS, t0);
                     let t0 = layer_profile::start();
-                    self.run_dense_mlp_block(
-                        layer,
-                        hidden,
-                        &mut norm_buf,
-                        &mut proj_buf,
-                        state,
-                    )?;
+                    self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
                     layer_profile::add(&layer_profile::DENSE_NS, t0);
                 }
                 LayerKind::AttentionMoe => {
@@ -3441,7 +3799,13 @@ impl NexusEngine {
                     let t0 = layer_profile::start();
                     if layer.tensors.contains_key("pre_ffn_norm_2") {
                         // NRT-3 Gemma 4 26B-A4B: dense GeGLU MLP plus the expert block, summed.
-                        self.run_gemma4_moe_ffn(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        self.run_gemma4_moe_ffn(
+                            layer,
+                            hidden,
+                            &mut norm_buf,
+                            &mut proj_buf,
+                            state,
+                        )?;
                     } else {
                         self.run_sparse_moe_block(
                             layer,
@@ -3464,29 +3828,74 @@ impl NexusEngine {
                     )?;
                 }
                 LayerKind::Mamba2 => {
-                    self.run_mamba2_block(layer, layer_pos, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    self.run_mamba2_block(
+                        layer,
+                        layer_pos,
+                        hidden,
+                        &mut norm_buf,
+                        &mut proj_buf,
+                        state,
+                    )?;
                     // The FFN after the mixer: MoE when the layer has a router, dense SwiGLU when it has a gate,
                     // none for a pure Mamba-2 model.
                     if layer.tensors.contains_key("router") {
-                        self.run_sparse_moe_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        self.run_sparse_moe_block(
+                            layer,
+                            hidden,
+                            &mut norm_buf,
+                            &mut proj_buf,
+                            state,
+                        )?;
                     } else if layer.tensors.contains_key("gate_proj") {
-                        self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        self.run_dense_mlp_block(
+                            layer,
+                            hidden,
+                            &mut norm_buf,
+                            &mut proj_buf,
+                            state,
+                        )?;
                     }
                 }
                 LayerKind::ShortConv => {
-                    self.run_shortconv_block(layer, layer_pos, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    self.run_shortconv_block(
+                        layer,
+                        layer_pos,
+                        hidden,
+                        &mut norm_buf,
+                        &mut proj_buf,
+                        state,
+                    )?;
                     self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
                 }
                 LayerKind::GatedDeltaNet => {
                     let t0 = layer_profile::start();
-                    self.run_gated_delta_block(layer, layer_pos, pos, hidden, &mut norm_buf, state)?;
+                    self.run_gated_delta_block(
+                        layer,
+                        layer_pos,
+                        pos,
+                        hidden,
+                        &mut norm_buf,
+                        state,
+                    )?;
                     layer_profile::add(&layer_profile::ATTN_NS, t0);
                     let t0 = layer_profile::start();
                     if layer.tensors.contains_key("router") {
-                        self.run_sparse_moe_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        self.run_sparse_moe_block(
+                            layer,
+                            hidden,
+                            &mut norm_buf,
+                            &mut proj_buf,
+                            state,
+                        )?;
                         layer_profile::add(&layer_profile::MOE_NS, t0);
                     } else {
-                        self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        self.run_dense_mlp_block(
+                            layer,
+                            hidden,
+                            &mut norm_buf,
+                            &mut proj_buf,
+                            state,
+                        )?;
                         layer_profile::add(&layer_profile::DENSE_NS, t0);
                     }
                 }
@@ -3563,7 +3972,9 @@ impl NexusEngine {
         want_last: bool,
     ) -> Result<Vec<Vec<f32>>> {
         let mut out: Vec<Vec<f32>> = Vec::with_capacity(if all_logits { tokens.len() } else { 1 });
-        let batched = batched_forward_enabled() && self.batched_forward_supported() && self.batched_prefill_fits_ram();
+        let batched = batched_forward_enabled()
+            && self.batched_forward_supported()
+            && self.batched_prefill_fits_ram();
         let mut done = 0usize;
         while done < tokens.len() {
             let end = if batched {
@@ -3627,21 +4038,38 @@ impl NexusEngine {
             return self.embed_text_uncached(text);
         }
         let key = crate::reuse_cache::key("embed_text/v1", &[text.as_bytes()]);
-        self.reuse_texts.get_or_compute(key, |v| v.0.len() * 4 + 32, || self.embed_text_uncached(text))
+        self.reuse_texts.get_or_compute(
+            key,
+            |v| v.0.len() * 4 + 32,
+            || self.embed_text_uncached(text),
+        )
     }
 
     /// The loaded BERT-family encoder of this model (built once, on first use).
-    fn bert_encoder(&self, enc_spec: &nexus_ollama::EncoderSpec) -> Result<&crate::encoder_bert::BertEncoder> {
+    fn bert_encoder(
+        &self,
+        enc_spec: &nexus_ollama::EncoderSpec,
+    ) -> Result<&crate::encoder_bert::BertEncoder> {
         let enc = self.encoder.get_or_init(|| {
-            crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
-                .map_err(|e| e.to_string())
+            crate::encoder_bert::BertEncoder::load(
+                &self.file,
+                enc_spec,
+                self.file.manifest().architecture.vocab_size,
+            )
+            .map_err(|e| e.to_string())
         });
         enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
     }
 
     /// True when this model is a cross-encoder reranker (an encoder with a classification head, PRC-14).
     pub fn is_reranker(&self) -> bool {
-        self.file.manifest().architecture.variant.encoder.as_ref().is_some_and(|e| e.rank_head.is_some())
+        self.file
+            .manifest()
+            .architecture
+            .variant
+            .encoder
+            .as_ref()
+            .is_some_and(|e| e.rank_head.is_some())
     }
 
     /// Scores one query/document pair with a cross-encoder reranker (PRC-14, 2026-12-12): builds the pair input
@@ -3653,21 +4081,29 @@ impl NexusEngine {
     /// The model is not a reranker; either text exceeds `MAX_PROMPT_BYTES` (CWE-400); a non-finite score.
     pub fn rerank_pair(&self, query: &str, document: &str) -> Result<(Vec<f32>, usize, bool)> {
         let arch = &self.file.manifest().architecture;
-        let (Some(enc_spec), Some(spec)) = (arch.variant.encoder.as_ref(), arch.variant.embedding.as_ref()) else {
-            return Err(RuntimeError::InvalidInput("this model is not a reranker".into()));
+        let (Some(enc_spec), Some(spec)) = (
+            arch.variant.encoder.as_ref(),
+            arch.variant.embedding.as_ref(),
+        ) else {
+            return Err(RuntimeError::InvalidInput(
+                "this model is not a reranker".into(),
+            ));
         };
         let Some(head) = enc_spec.rank_head.as_ref() else {
-            return Err(RuntimeError::InvalidInput("this model is not a reranker".into()));
+            return Err(RuntimeError::InvalidInput(
+                "this model is not a reranker".into(),
+            ));
         };
         // SECURITY: both texts are bounded before tokenisation (CWE-400).
         if query.len() > MAX_PROMPT_BYTES || document.len() > MAX_PROMPT_BYTES {
-            return Err(RuntimeError::Security("rerank input exceeds safety limit".into()));
+            return Err(RuntimeError::Security(
+                "rerank input exceeds safety limit".into(),
+            ));
         }
         let bos = self.tokenizer.bos_token_id().unwrap_or(0);
-        let sep = self
-            .tokenizer
-            .eos_token_id()
-            .ok_or_else(|| RuntimeError::Format("reranker tokenizer has no separator token".into()))?;
+        let sep = self.tokenizer.eos_token_id().ok_or_else(|| {
+            RuntimeError::Format("reranker tokenizer has no separator token".into())
+        })?;
         let mut q = self.tokenizer.encode(query, false);
         let mut d = self.tokenizer.encode(document, false);
         let specials = 3 + usize::from(head.double_sep);
@@ -3694,9 +4130,13 @@ impl NexusEngine {
         let first = ids.len();
         ids.extend(&d);
         ids.push(sep);
-        let types: Option<Vec<u32>> =
-            head.type_b.then(|| (0..ids.len()).map(|i| u32::from(i >= first)).collect());
-        let embeds: Vec<Vec<f32>> = ids.iter().map(|&t| self.token_embedding(t)).collect::<Result<_>>()?;
+        let types: Option<Vec<u32>> = head
+            .type_b
+            .then(|| (0..ids.len()).map(|i| u32::from(i >= first)).collect());
+        let embeds: Vec<Vec<f32>> = ids
+            .iter()
+            .map(|&t| self.token_embedding(t))
+            .collect::<Result<_>>()?;
         let enc = self.bert_encoder(enc_spec)?;
         let hidden = enc.forward_typed(&embeds, types.as_deref())?;
         Ok((enc.score(&hidden)?, ids.len(), truncated))
@@ -3708,7 +4148,9 @@ impl NexusEngine {
             RuntimeError::InvalidInput("this model is not an embedding model".into())
         })?;
         if text.len() > MAX_PROMPT_BYTES {
-            return Err(RuntimeError::Security("embedding input exceeds safety limit".into()));
+            return Err(RuntimeError::Security(
+                "embedding input exceeds safety limit".into(),
+            ));
         }
         let mut ids = self.tokenizer.encode(text, spec.add_bos);
         let eos = self.tokenizer.eos_token_id();
@@ -3722,7 +4164,10 @@ impl NexusEngine {
         if ids.is_empty() {
             ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
         }
-        let embeds: Vec<Vec<f32>> = ids.iter().map(|&t| self.token_embedding(t)).collect::<Result<_>>()?;
+        let embeds: Vec<Vec<f32>> = ids
+            .iter()
+            .map(|&t| self.token_embedding(t))
+            .collect::<Result<_>>()?;
         // NRT-2b: BERT-family encoders run their own post-LayerNorm graph; the last block's LayerNorm is the final
         // norm, so the hidden states are pooled as they are.
         if let Some(enc_spec) = self.file.manifest().architecture.variant.encoder.as_ref() {
@@ -3744,12 +4189,18 @@ impl NexusEngine {
                     acc
                 }
                 "cls" => hidden[0].clone(),
-                other => return Err(RuntimeError::Format(format!("encoder pooling '{other}' is not supported"))),
+                other => {
+                    return Err(RuntimeError::Format(format!(
+                        "encoder pooling '{other}' is not supported"
+                    )))
+                }
             };
             let len = v.iter().map(|x| x * x).sum::<f32>().sqrt();
             // SECURITY: a zero or non-finite vector is refused rather than returned as a fake direction (CWE-754).
             if !len.is_finite() || len == 0.0 {
-                return Err(RuntimeError::Format("embedding is zero or not finite".into()));
+                return Err(RuntimeError::Format(
+                    "embedding is zero or not finite".into(),
+                ));
             }
             v.iter_mut().for_each(|x| *x /= len);
             return Ok((v, ids.len(), truncated));
@@ -3778,7 +4229,9 @@ impl NexusEngine {
             "last" => norm(&hidden[hidden.len() - 1])?,
             "cls" => norm(&hidden[0])?,
             other => {
-                return Err(RuntimeError::Format(format!("pooling '{other}' is not supported")));
+                return Err(RuntimeError::Format(format!(
+                    "pooling '{other}' is not supported"
+                )));
             }
         };
         for name in &spec.dense {
@@ -3790,7 +4243,9 @@ impl NexusEngine {
         let len = v.iter().map(|x| x * x).sum::<f32>().sqrt();
         // SECURITY: a zero or non-finite vector is refused rather than returned as a fake direction (CWE-754).
         if !len.is_finite() || len == 0.0 {
-            return Err(RuntimeError::Format("embedding is zero or not finite".into()));
+            return Err(RuntimeError::Format(
+                "embedding is zero or not finite".into(),
+            ));
         }
         v.iter_mut().for_each(|x| *x /= len);
         Ok((v, ids.len(), truncated))
@@ -3842,7 +4297,10 @@ impl NexusEngine {
             return Err(RuntimeError::InvalidInput("injected text too large".into()));
         }
         let n_tokens = self.image_token_count(image)?;
-        let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
+        let msg = |r: &str, c: &str| ChatMessageInput {
+            role: r.into(),
+            content: c.into(),
+        };
         let render = |a: &str| {
             self.tokenizer.encode_chat_with_images(
                 &[msg("user", "x"), msg("assistant", a), msg("user", content)],
@@ -3850,11 +4308,19 @@ impl NexusEngine {
                 &[n_tokens],
             )
         };
-        let no_markers =
-            || RuntimeError::InvalidInput("this model's chat format has no image markers for injection".into());
+        let no_markers = || {
+            RuntimeError::InvalidInput(
+                "this model's chat format has no image markers for injection".into(),
+            )
+        };
         let (a, sa) = render("1").ok_or_else(no_markers)?;
         let (b, sb) = render("2").ok_or_else(no_markers)?;
-        let suffix = a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
+        let suffix = a
+            .iter()
+            .rev()
+            .zip(b.iter().rev())
+            .take_while(|(x, y)| x == y)
+            .count();
         let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
         let (Some(&start_a), Some(&start_b)) = (sa.last(), sb.last()) else {
             return Err(no_markers());
@@ -3870,7 +4336,15 @@ impl NexusEngine {
         }
         let (embeds, grid, deepstack) = self.encode_image_full(image)?;
         self.pixtral_mark_breaks(&mut tail, offset, image)?;
-        Ok((tail, vec![ImageSpan { start: offset, embeds, grid, deepstack }]))
+        Ok((
+            tail,
+            vec![ImageSpan {
+                start: offset,
+                embeds,
+                grid,
+                deepstack,
+            }],
+        ))
     }
 
     /// Encodes one picture with the model's native vision encoder into soft-token embeddings of the text width
@@ -3889,14 +4363,23 @@ impl NexusEngine {
     ///
     /// # Security
     /// Every index is checked against the run length and `ids` (CWE-129); a mismatch is refused, not skipped.
-    fn pixtral_mark_breaks(&self, ids: &mut [u32], start: usize, img: &crate::image_codec::Rgb) -> Result<()> {
-        let (VisionTower::Pixtral(v), Some(brk)) = (self.vision_tower()?, self.tokenizer.pixtral_break_id()) else {
+    fn pixtral_mark_breaks(
+        &self,
+        ids: &mut [u32],
+        start: usize,
+        img: &crate::image_codec::Rgb,
+    ) -> Result<()> {
+        let (VisionTower::Pixtral(v), Some(brk)) =
+            (self.vision_tower()?, self.tokenizer.pixtral_break_id())
+        else {
             return Ok(());
         };
         let (rows, cols) = v.grid_for(img.width as usize, img.height as usize)?;
         let n = rows * cols + rows - 1;
         if start.checked_add(n).is_none_or(|end| end > ids.len()) {
-            return Err(RuntimeError::Format("picture placeholders do not fit the prompt".into()));
+            return Err(RuntimeError::Format(
+                "picture placeholders do not fit the prompt".into(),
+            ));
         }
         for r in 0..rows.saturating_sub(1) {
             ids[start + r * (cols + 1) + cols] = brk;
@@ -3908,16 +4391,21 @@ impl NexusEngine {
     fn vision_tower(&self) -> Result<&VisionTower> {
         let arch = &self.file.manifest().architecture;
         let spec = arch.variant.vision.as_ref().ok_or_else(|| {
-            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
+            RuntimeError::InvalidInput(
+                "this model has no vision encoder; it cannot read images".into(),
+            )
         })?;
         let enc = self.vision.get_or_init(|| {
             // SECURITY: the projector type is one of the validated allow-list; each tower checks its own tensors.
             let tower = if spec.projector == "pixtral" {
-                crate::vision_pixtral::PixtralVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Pixtral)
+                crate::vision_pixtral::PixtralVision::load(&self.file, spec, arch.hidden_size)
+                    .map(VisionTower::Pixtral)
             } else if spec.dynamic_resolution() {
-                crate::vision_qwen2vl::Qwen2VlVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Qwen2Vl)
+                crate::vision_qwen2vl::Qwen2VlVision::load(&self.file, spec, arch.hidden_size)
+                    .map(VisionTower::Qwen2Vl)
             } else {
-                crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Siglip)
+                crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size)
+                    .map(VisionTower::Siglip)
             };
             tower.map_err(|e| e.to_string())
         });
@@ -3970,7 +4458,11 @@ impl NexusEngine {
         // encoder's own output, never client data (CWE-345). The grid is a pure function of the size.
         let key = crate::reuse_cache::key(
             "encode_image/v1",
-            &[&img.width.to_le_bytes(), &img.height.to_le_bytes(), &img.pixels],
+            &[
+                &img.width.to_le_bytes(),
+                &img.height.to_le_bytes(),
+                &img.pixels,
+            ],
         );
         let tokens = self.reuse_images.get_or_compute(
             key,
@@ -3991,7 +4483,10 @@ impl NexusEngine {
     ///
     /// # Errors
     /// As [`Self::encode_image_span`].
-    pub fn encode_image_full(&self, img: &crate::image_codec::Rgb) -> Result<crate::vision_qwen2vl::EncodedPictureOpt> {
+    pub fn encode_image_full(
+        &self,
+        img: &crate::image_codec::Rgb,
+    ) -> Result<crate::vision_qwen2vl::EncodedPictureOpt> {
         if let VisionTower::Qwen2Vl(v) = self.vision_tower()? {
             if v.has_deepstack() {
                 let (t, g, d) = v.encode_full(img)?;
@@ -4015,24 +4510,39 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
         let both_ways = self.image_tokens_bidirectional();
-        let mrope = self.file.manifest().architecture.variant.mrope_sections.is_some();
+        let mrope = self
+            .file
+            .manifest()
+            .architecture
+            .variant
+            .mrope_sections
+            .is_some();
         let Some((rows, cols)) = sp.grid.filter(|_| mrope) else {
             return self.forward_embeddings_block(&sp.embeds, start, state, both_ways);
         };
         let n = sp.embeds.len();
         if rows.checked_mul(cols) != Some(n) || n == 0 {
-            return Err(RuntimeError::InvalidInput("picture grid does not match its tokens".into()));
+            return Err(RuntimeError::InvalidInput(
+                "picture grid does not match its tokens".into(),
+            ));
         }
         let base = state.rope_pos(start)?;
-        let positions: Vec<[usize; 3]> =
-            (0..rows).flat_map(|r| (0..cols).map(move |c| [base, base + r, base + c])).collect();
+        let positions: Vec<[usize; 3]> = (0..rows)
+            .flat_map(|r| (0..cols).map(move |c| [base, base + r, base + c]))
+            .collect();
         // PRC-18 DeepStack: at most one list per text layer, each exactly one vector per picture token (CWE-20).
         let layers = self.file.manifest().layers.len();
         let hs = self.file.manifest().architecture.hidden_size;
         if sp.deepstack.len() > layers
-            || sp.deepstack.iter().any(|d| d.len() != n || d.iter().any(|v| v.len() != hs || v.iter().any(|x| !x.is_finite())))
+            || sp.deepstack.iter().any(|d| {
+                d.len() != n
+                    || d.iter()
+                        .any(|v| v.len() != hs || v.iter().any(|x| !x.is_finite()))
+            })
         {
-            return Err(RuntimeError::InvalidInput("picture DeepStack features do not match its tokens".into()));
+            return Err(RuntimeError::InvalidInput(
+                "picture DeepStack features do not match its tokens".into(),
+            ));
         }
         state.mrope_block = Some((start, positions));
         state.deepstack_block = (!sp.deepstack.is_empty()).then(|| sp.deepstack.clone());
@@ -4073,9 +4583,9 @@ impl NexusEngine {
     pub fn set_token_reuse(&self, tolerance: Option<f32>) -> Result<()> {
         match self.vision_tower()? {
             VisionTower::Siglip(v) => v.set_token_reuse(tolerance),
-            VisionTower::Qwen2Vl(_) | VisionTower::Pixtral(_) => {
-                Err(RuntimeError::InvalidInput("patch-level reuse covers SigLIP encoders only".into()))
-            }
+            VisionTower::Qwen2Vl(_) | VisionTower::Pixtral(_) => Err(RuntimeError::InvalidInput(
+                "patch-level reuse covers SigLIP encoders only".into(),
+            )),
         }
     }
 
@@ -4089,11 +4599,19 @@ impl NexusEngine {
 
     /// Counters of the frame reuse (NNS-11): frames reused and frames encoded while it was on.
     pub fn frame_reuse_stats(&self) -> crate::neuro_frame_reuse::FrameReuseStats {
-        self.nns_frames.lock().map(|f| f.stats()).unwrap_or_default()
+        self.nns_frames
+            .lock()
+            .map(|f| f.stats())
+            .unwrap_or_default()
     }
 
     /// Counters of the exact reuse caches (NNS-4): `(images, texts)`. Counts and times only, no content.
-    pub fn reuse_cache_stats(&self) -> (crate::reuse_cache::CacheStats, crate::reuse_cache::CacheStats) {
+    pub fn reuse_cache_stats(
+        &self,
+    ) -> (
+        crate::reuse_cache::CacheStats,
+        crate::reuse_cache::CacheStats,
+    ) {
         (self.reuse_images.stats(), self.reuse_texts.stats())
     }
 
@@ -4141,9 +4659,14 @@ impl NexusEngine {
         let hs = arch.hidden_size;
         let n = embeds.len();
         if n == 0 || n > MAX_EMBED_BLOCK {
-            return Err(RuntimeError::InvalidInput("embedding block must hold 1..=4096 vectors".into()));
+            return Err(RuntimeError::InvalidInput(
+                "embedding block must hold 1..=4096 vectors".into(),
+            ));
         }
-        if embeds.iter().any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite())) {
+        if embeds
+            .iter()
+            .any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite()))
+        {
             return Err(RuntimeError::InvalidInput(
                 "every embedding must be finite and as wide as the model".into(),
             ));
@@ -4151,7 +4674,9 @@ impl NexusEngine {
         let end = start_pos
             .checked_add(n)
             .filter(|&e| e <= arch.max_seq_len)
-            .ok_or_else(|| RuntimeError::InvalidInput("embedding block runs past max_seq_len".into()))?;
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput("embedding block runs past max_seq_len".into())
+            })?;
         self.check_rope_limit(end - 1)?;
         if state.kv_caches.len() != manifest.layers.len() {
             return Err(RuntimeError::InvalidInput(
@@ -4164,7 +4689,8 @@ impl NexusEngine {
         if arch.variant.altup.is_some() {
             if bidirectional {
                 return Err(RuntimeError::InvalidInput(
-                    "Gemma 3n soft tokens are causal; bidirectional blocks are not supported".into(),
+                    "Gemma 3n soft tokens are causal; bidirectional blocks are not supported"
+                        .into(),
                 ));
             }
             let mut out = Vec::with_capacity(n);
@@ -4178,14 +4704,24 @@ impl NexusEngine {
             state.tokens_processed += n;
             return Ok(out);
         }
-        if let Some(l) = manifest.layers.iter().find(|l| l.kind != LayerKind::AttentionMlp) {
+        if let Some(l) = manifest
+            .layers
+            .iter()
+            .find(|l| l.kind != LayerKind::AttentionMlp)
+        {
             return Err(RuntimeError::InvalidInput(format!(
                 "embedding input is implemented for dense attention layers only (layer {} is {:?})",
                 l.index, l.kind
             )));
         }
         let mut hidden: Vec<Vec<f32>> = embeds.to_vec();
-        self.embeddings_block_layers(&mut hidden, start_pos, state, bidirectional, 0..manifest.layers.len())?;
+        self.embeddings_block_layers(
+            &mut hidden,
+            start_pos,
+            state,
+            bidirectional,
+            0..manifest.layers.len(),
+        )?;
         state.tokens_processed += n;
         Ok(hidden)
     }
@@ -4231,9 +4767,14 @@ impl NexusEngine {
             )));
         }
         if n == 0 || n > MAX_EMBED_BLOCK {
-            return Err(RuntimeError::InvalidInput("embedding block must hold 1..=4096 vectors".into()));
+            return Err(RuntimeError::InvalidInput(
+                "embedding block must hold 1..=4096 vectors".into(),
+            ));
         }
-        if hidden.iter().any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite())) {
+        if hidden
+            .iter()
+            .any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite()))
+        {
             return Err(RuntimeError::InvalidInput(
                 "every embedding must be finite and as wide as the model".into(),
             ));
@@ -4241,7 +4782,9 @@ impl NexusEngine {
         let end = start_pos
             .checked_add(n)
             .filter(|&e| e <= arch.max_seq_len)
-            .ok_or_else(|| RuntimeError::InvalidInput("embedding block runs past max_seq_len".into()))?;
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput("embedding block runs past max_seq_len".into())
+            })?;
         self.check_rope_limit(end - 1)?;
         if state.kv_caches.len() != manifest.layers.len() {
             return Err(RuntimeError::InvalidInput(
@@ -4269,26 +4812,27 @@ impl NexusEngine {
             )));
         }
         // Batched projection when no GPU tensor is selected; otherwise one `linear` per row (same arithmetic).
-        let lin_many = |name: &str, xs: &[Vec<f32>], state: &mut InferenceState| -> Result<Vec<Vec<f32>>> {
-            if self.gpu_q8.as_ref().is_some_and(|g| g.matches(name)) {
-                let rows = self.tensor_out_rows(name)?;
-                let mut outs = Vec::with_capacity(xs.len());
-                for x in xs {
-                    let mut o = vec![0.0f32; rows];
-                    self.linear(name, x, &mut o, state)?;
-                    outs.push(o);
+        let lin_many =
+            |name: &str, xs: &[Vec<f32>], state: &mut InferenceState| -> Result<Vec<Vec<f32>>> {
+                if self.gpu_q8.as_ref().is_some_and(|g| g.matches(name)) {
+                    let rows = self.tensor_out_rows(name)?;
+                    let mut outs = Vec::with_capacity(xs.len());
+                    for x in xs {
+                        let mut o = vec![0.0f32; rows];
+                        self.linear(name, x, &mut o, state)?;
+                        outs.push(o);
+                    }
+                    return Ok(outs);
                 }
-                return Ok(outs);
-            }
-            let refs: Vec<&[f32]> = xs.iter().map(|v| v.as_slice()).collect();
-            let mut outs = Vec::with_capacity(xs.len());
-            for chunk in refs.chunks(crate::MAX_BATCH_ITEMS) {
-                let ads = vec![state.adapter.clone(); chunk.len()];
-                outs.extend(self.linear_batch(name, chunk, &ads)?);
-            }
-            state.cpu_matvecs = state.cpu_matvecs.saturating_add(xs.len() as u64);
-            Ok(outs)
-        };
+                let refs: Vec<&[f32]> = xs.iter().map(|v| v.as_slice()).collect();
+                let mut outs = Vec::with_capacity(xs.len());
+                for chunk in refs.chunks(crate::MAX_BATCH_ITEMS) {
+                    let ads = vec![state.adapter.clone(); chunk.len()];
+                    outs.extend(self.linear_batch(name, chunk, &ads)?);
+                }
+                state.cpu_matvecs = state.cpu_matvecs.saturating_add(xs.len() as u64);
+                Ok(outs)
+            };
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         let mut scratch = vec![0.0f32; hs];
         for (layer_pos, layer) in manifest
@@ -4347,7 +4891,10 @@ impl NexusEngine {
                 norms.push(nb);
             }
             // NNS-5: record the batched FFN inputs too when a predictor-training capture is on (off by default).
-            if self.nns_capture_on.load(std::sync::atomic::Ordering::Relaxed) {
+            if self
+                .nns_capture_on
+                .load(std::sync::atomic::Ordering::Relaxed)
+            {
                 for nb in &norms {
                     self.nns_capture_record(layer.index, nb);
                 }
@@ -4384,7 +4931,11 @@ impl NexusEngine {
             }
             // PRC-18 Qwen3-VL DeepStack: the picture's features for this layer join the residual stream after the
             // layer (Hugging Face `_deepstack_process`). Shapes were checked by `forward_image_span`.
-            if let Some(ds) = state.deepstack_block.as_ref().and_then(|d| d.get(layer_pos)) {
+            if let Some(ds) = state
+                .deepstack_block
+                .as_ref()
+                .and_then(|d| d.get(layer_pos))
+            {
                 for (h, add) in hidden.iter_mut().zip(ds) {
                     h.iter_mut().zip(add).for_each(|(a, b)| *a += b);
                 }
@@ -4399,7 +4950,11 @@ impl NexusEngine {
     ///
     /// # Security
     /// An empty block or a vector of the wrong width is refused (`CWE-20`, `CWE-125`).
-    pub fn finish_embeddings_block(&self, hidden: &[Vec<f32>], state: &mut InferenceState) -> Result<Vec<f32>> {
+    pub fn finish_embeddings_block(
+        &self,
+        hidden: &[Vec<f32>],
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
         let hs = self.file.manifest().architecture.hidden_size;
         let last = hidden
             .last()
@@ -4484,7 +5039,11 @@ impl NexusEngine {
     }
 
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
-    pub(crate) fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
+    pub(crate) fn logits_from_hidden(
+        &self,
+        hidden: &[f32],
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
         let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8
         let arch = &self.file.manifest().architecture;
         let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
@@ -4521,7 +5080,13 @@ impl NexusEngine {
     ///
     /// # Security
     /// The token id is bounds-checked against the table (CWE-125); all shapes were checked at load.
-    pub(crate) fn prepare_ple(&self, token_id: u32, pos: usize, hidden: &[f32], state: &mut InferenceState) -> Result<()> {
+    pub(crate) fn prepare_ple(
+        &self,
+        token_id: u32,
+        pos: usize,
+        hidden: &[f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
         let Some(p) = arch.variant.ple_dim else {
             return Ok(());
@@ -4529,7 +5094,9 @@ impl NexusEngine {
         let n_layers = self.file.manifest().layers.len();
         let lp = p * n_layers; // checked at load
         if hidden.len() != arch.hidden_size {
-            return Err(RuntimeError::InvalidInput("residual length does not match hidden_size".into()));
+            return Err(RuntimeError::InvalidInput(
+                "residual length does not match hidden_size".into(),
+            ));
         }
         let mut proj = vec![0.0f32; lp];
         self.linear("per_layer_model_proj.weight", hidden, &mut proj, state)?;
@@ -4547,24 +5114,36 @@ impl NexusEngine {
     fn finish_ple_inputs(&self, token_id: u32, proj: &mut [f32]) -> Result<()> {
         let arch = &self.file.manifest().architecture;
         let Some(p) = arch.variant.ple_dim else {
-            return Err(RuntimeError::Format("per-layer inputs in a model without PLE".into()));
+            return Err(RuntimeError::Format(
+                "per-layer inputs in a model without PLE".into(),
+            ));
         };
         let n_layers = self.file.manifest().layers.len();
         let lp = p * n_layers;
         if proj.len() != lp {
-            return Err(RuntimeError::InvalidInput("per-layer input projection has the wrong length".into()));
+            return Err(RuntimeError::InvalidInput(
+                "per-layer input projection has the wrong length".into(),
+            ));
         }
         let mut table = vec![0.0f32; lp];
         // PRC-21b Gemma 3n: ids past the per-layer table (the audio / vision soft-token ids) read row 0, the padding
         // row (Hugging Face `get_per_layer_inputs`). Other families keep the strict bound (an error).
         let token_id = if arch.variant.altup.is_some()
-            && self.file.tensor_entry("per_layer_token_embd.weight").is_some_and(|e| e.shape.first().is_some_and(|&r| token_id as usize >= r))
+            && self
+                .file
+                .tensor_entry("per_layer_token_embd.weight")
+                .is_some_and(|e| e.shape.first().is_some_and(|&r| token_id as usize >= r))
         {
             0
         } else {
             token_id
         };
-        embed_lookup_named(&self.file, "per_layer_token_embd.weight", token_id, &mut table)?;
+        embed_lookup_named(
+            &self.file,
+            "per_layer_token_embd.weight",
+            token_id,
+            &mut table,
+        )?;
         let norm_w = self.get_norm("per_layer_proj_norm.weight")?;
         let proj_scale = 1.0 / (arch.hidden_size as f32).sqrt();
         let table_scale = (p as f32).sqrt();
@@ -4596,12 +5175,13 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
-        let p = arch
-            .variant
-            .ple_dim
-            .ok_or_else(|| RuntimeError::Format("per-layer embedding tensors in a model without PLE".into()))?;
+        let p = arch.variant.ple_dim.ok_or_else(|| {
+            RuntimeError::Format("per-layer embedding tensors in a model without PLE".into())
+        })?;
         let slice = match &state.ple {
-            Some((at, v)) if *at == pos && v.len() >= (layer_pos + 1) * p => v[layer_pos * p..(layer_pos + 1) * p].to_vec(),
+            Some((at, v)) if *at == pos && v.len() >= (layer_pos + 1) * p => {
+                v[layer_pos * p..(layer_pos + 1) * p].to_vec()
+            }
             _ => {
                 return Err(RuntimeError::InvalidInput(
                     "per-layer embedding inputs were not prepared for this token".into(),
@@ -4619,10 +5199,20 @@ impl NexusEngine {
 
     /// `hidden += RMSNorm(out)` with the layer's `ple_post_norm` (the last step of [`Self::apply_ple`], shared with
     /// the batched pass).
-    fn add_ple_output(&self, layer: &LayerDescriptor, out: &[f32], hidden: &mut [f32]) -> Result<()> {
+    fn add_ple_output(
+        &self,
+        layer: &LayerDescriptor,
+        out: &[f32],
+        hidden: &mut [f32],
+    ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
         let mut normed = vec![0.0f32; arch.hidden_size];
-        rmsnorm(out, self.get_norm(require_role(layer, "ple_post_norm")?)?, arch.rms_norm_eps, &mut normed)?;
+        rmsnorm(
+            out,
+            self.get_norm(require_role(layer, "ple_post_norm")?)?,
+            arch.rms_norm_eps,
+            &mut normed,
+        )?;
         hidden.iter_mut().zip(&normed).for_each(|(h, x)| *h += x);
         Ok(())
     }
@@ -4646,9 +5236,13 @@ impl NexusEngine {
             .architecture
             .variant
             .ple_dim
-            .ok_or_else(|| RuntimeError::Format("per-layer embedding tensors in a model without PLE".into()))?;
+            .ok_or_else(|| {
+                RuntimeError::Format("per-layer embedding tensors in a model without PLE".into())
+            })?;
         if ple.len() != hidden.len() || ple.iter().any(|v| v.len() < (layer_pos + 1) * p) {
-            return Err(RuntimeError::InvalidInput("per-layer embedding inputs do not match the batch".into()));
+            return Err(RuntimeError::InvalidInput(
+                "per-layer embedding inputs do not match the batch".into(),
+            ));
         }
         let hrefs: Vec<&[f32]> = hidden.iter().map(|v| v.as_slice()).collect();
         let gs = self.linear_batch(require_role(layer, "ple_gate")?, &hrefs, ads)?;
@@ -4694,12 +5288,20 @@ impl NexusEngine {
     pub(crate) fn batched_prefill_fits_ram(&self) -> bool {
         // LAT-A9: decided once per engine (environment, RAM and manifest are fixed once loaded).
         *self.batched_fit.get_or_init(|| {
-            if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {
+            if matches!(
+                std::env::var("NEXUS_BATCHED_FORWARD").as_deref(),
+                Ok("1") | Ok("on") | Ok("true")
+            ) {
                 return true;
             }
             let ram = self.hardware.total_ram_bytes;
             // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
-            let model: u64 = self.file.manifest().tensors.iter().fold(0u64, |a, t| a.saturating_add(t.byte_len));
+            let model: u64 = self
+                .file
+                .manifest()
+                .tensors
+                .iter()
+                .fold(0u64, |a, t| a.saturating_add(t.byte_len));
             ram == 0 || model <= ram / 2
         })
     }
@@ -4709,10 +5311,15 @@ impl NexusEngine {
     /// position, see [`SsmTrail`]); Mamba, Mamba-2 and short-convolution layers keep the old refusal.
     pub fn spec_recurrent_ok(&self) -> bool {
         // The MTP drafter (`NEXUS_SPECULATIVE=mtp`) exists for exactly these models, so it implies the rollback.
-        let on = matches!(std::env::var("NEXUS_SPEC_RECURRENT").as_deref(), Ok("1") | Ok("on") | Ok("true"))
-            || crate::engine::mtp_selected();
+        let on = matches!(
+            std::env::var("NEXUS_SPEC_RECURRENT").as_deref(),
+            Ok("1") | Ok("on") | Ok("true")
+        ) || crate::engine::mtp_selected();
         on && self.file.manifest().layers.iter().all(|l| {
-            matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe | LayerKind::GatedDeltaNet)
+            matches!(
+                l.kind,
+                LayerKind::AttentionMlp | LayerKind::AttentionMoe | LayerKind::GatedDeltaNet
+            )
         })
     }
 
@@ -4751,21 +5358,29 @@ impl NexusEngine {
                     "mtp.nextn.shared_head_norm.weight",
                 ];
                 // SECURITY: every tensor must exist before the drafter is offered (fail closed, CWE-20).
-                if roles.iter().any(|(_, t)| self.file.tensor_entry(t).is_none())
+                if roles
+                    .iter()
+                    .any(|(_, t)| self.file.tensor_entry(t).is_none())
                     || extra.iter().any(|t| self.file.tensor_entry(t).is_none())
                 {
                     return None;
                 }
                 let hs = arch.hidden_size;
                 // SECURITY: the fusing projection must map [embedding | hidden] (2 x hidden) to hidden (CWE-125).
-                let eh_shape = self.file.tensor_entry("mtp.nextn.eh_proj.weight").map(|e| e.shape.clone());
+                let eh_shape = self
+                    .file
+                    .tensor_entry("mtp.nextn.eh_proj.weight")
+                    .map(|e| e.shape.clone());
                 if eh_shape != Some(vec![hs, 2 * hs]) {
                     return None;
                 }
                 Some(LayerDescriptor {
                     index: self.file.manifest().layers.len(),
                     kind: LayerKind::AttentionMlp,
-                    tensors: roles.iter().map(|(r, t)| (r.to_string(), t.to_string())).collect(),
+                    tensors: roles
+                        .iter()
+                        .map(|(r, t)| (r.to_string(), t.to_string()))
+                        .collect(),
                     num_experts: None,
                     top_k: None,
                     ssm_d_inner: None,
@@ -4780,16 +5395,21 @@ impl NexusEngine {
     /// BSL-4 step 2b: a state for the MTP block: one KV cache at layer position `layers` (the block's own), nothing
     /// else. The block's attention reads only this cache.
     pub(crate) fn mtp_new_state(&self) -> Result<InferenceState> {
-        let layer = self.mtp_layer().ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
+        let layer = self
+            .mtp_layer()
+            .ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
         let mut st = self.new_state()?;
         st.kv_caches.iter_mut().for_each(|c| *c = None);
         st.ssm_states.iter_mut().for_each(|c| *c = None);
         let (_, n_kv, hd) = self.attn_geometry(layer);
         let stride = n_kv.saturating_mul(hd);
         if stride == 0 {
-            return Err(RuntimeError::Format("MTP block has no key/value heads".into()));
+            return Err(RuntimeError::Format(
+                "MTP block has no key/value heads".into(),
+            ));
         }
-        st.kv_caches.push(Some(KvLayerCache::with_store(stride, hd, self.kv_store())));
+        st.kv_caches
+            .push(Some(KvLayerCache::with_store(stride, hd, self.kv_store())));
         st.ssm_states.push(None);
         Ok(st)
     }
@@ -4811,18 +5431,32 @@ impl NexusEngine {
         state: &mut InferenceState,
         want_token: bool,
     ) -> Result<(Vec<f32>, Option<(u32, f32)>)> {
-        let layer = self.mtp_layer().ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
+        let layer = self
+            .mtp_layer()
+            .ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
         let arch = &self.file.manifest().architecture;
         let hs = arch.hidden_size;
         let eps = arch.rms_norm_eps;
         // SECURITY: one hidden row of the model width (CWE-125).
         if h_normed.len() != hs || pos >= arch.max_seq_len {
-            return Err(RuntimeError::InvalidInput("MTP input does not fit the model".into()));
+            return Err(RuntimeError::InvalidInput(
+                "MTP input does not fit the model".into(),
+            ));
         }
         let emb = self.token_embedding(next)?;
         let mut cat = vec![0.0f32; 2 * hs];
-        rmsnorm(&emb, self.get_norm("mtp.nextn.enorm.weight")?, eps, &mut cat[..hs])?;
-        rmsnorm(h_normed, self.get_norm("mtp.nextn.hnorm.weight")?, eps, &mut cat[hs..])?;
+        rmsnorm(
+            &emb,
+            self.get_norm("mtp.nextn.enorm.weight")?,
+            eps,
+            &mut cat[..hs],
+        )?;
+        rmsnorm(
+            h_normed,
+            self.get_norm("mtp.nextn.hnorm.weight")?,
+            eps,
+            &mut cat[hs..],
+        )?;
         let mut z = vec![0.0f32; hs];
         self.linear("mtp.nextn.eh_proj.weight", &cat, &mut z, state)?;
         let mut norm_buf = vec![0.0f32; hs];
@@ -4831,11 +5465,17 @@ impl NexusEngine {
         self.run_attention_block(layer, lp, pos, &mut z, &mut norm_buf, &mut proj_buf, state)?;
         self.run_dense_mlp_block(layer, &mut z, &mut norm_buf, &mut proj_buf, state)?;
         let mut out = vec![0.0f32; hs];
-        rmsnorm(&z, self.get_norm("mtp.nextn.shared_head_norm.weight")?, eps, &mut out)?;
+        rmsnorm(
+            &z,
+            self.get_norm("mtp.nextn.shared_head_norm.weight")?,
+            eps,
+            &mut out,
+        )?;
         if !want_token {
             return Ok((out, None));
         }
-        let head = if !arch.tie_word_embeddings && self.file.tensor_entry("output.weight").is_some() {
+        let head = if !arch.tie_word_embeddings && self.file.tensor_entry("output.weight").is_some()
+        {
             "output.weight"
         } else {
             "token_embd.weight"
@@ -4886,7 +5526,10 @@ impl NexusEngine {
                 // Gemma 4 26B-A4B dense + expert layer (`pre_ffn_norm_2`) batches via `batch_gemma4_moe_ffn`.
                 // BSL-4 step 1 (2026-12-13): Gated DeltaNet mixers (Qwen3.5) batch too: projections shared, the
                 // recurrence runs item by item in order on each sequence's own state (`batch_gated_delta_block`).
-                matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe | LayerKind::GatedDeltaNet)
+                matches!(
+                    l.kind,
+                    LayerKind::AttentionMlp | LayerKind::AttentionMoe | LayerKind::GatedDeltaNet
+                )
             })
     }
 
@@ -4900,16 +5543,19 @@ impl NexusEngine {
         adapters: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
     ) -> Result<Vec<Vec<f32>>> {
         let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec); // BSL-8
-        // SECURITY: one adapter slot per input, checked before any matvec (CWE-129).
+                                                                               // SECURITY: one adapter slot per input, checked before any matvec (CWE-129).
         if adapters.len() != xs.len() {
-            return Err(RuntimeError::InvalidInput("adapter list does not match the batch".into()));
+            return Err(RuntimeError::InvalidInput(
+                "adapter list does not match the batch".into(),
+            ));
         }
         let rows = self.tensor_out_rows(name)?;
         let mut outs: Vec<Vec<f32>> = (0..xs.len()).map(|_| vec![0.0f32; rows]).collect();
         // LAT-4: the work is the whole batch (items x rows x cols), not one item, so small projections such as K and
         // V (128 x 896 on Qwen2.5 0.5B) shard over the pool during prefill instead of running on one thread.
         let big = xs.first().is_some_and(|x| {
-            x.len().saturating_mul(rows).saturating_mul(xs.len()) >= crate::matvec_parallel_min_elems()
+            x.len().saturating_mul(rows).saturating_mul(xs.len())
+                >= crate::matvec_parallel_min_elems()
         });
         matvec_tensor_batch(
             &self.file,
@@ -4981,14 +5627,21 @@ impl NexusEngine {
         // KV store keeps such models on the token path (same results, just not batched).
         let shared_kv_needs_f32 = arch.variant.kv_shared_from.is_some()
             && states.iter().any(|st| {
-                st.kv_caches.iter().flatten().any(|c| c.store() != crate::kv_store::KvStore::F32)
+                st.kv_caches
+                    .iter()
+                    .flatten()
+                    .any(|c| c.store() != crate::kv_store::KvStore::F32)
             });
         if !self.batched_forward_supported() || items.len() == 1 || shared_kv_needs_f32 {
             let mut out = Vec::with_capacity(items.len());
             for it in items {
                 // LAT-A1: items that want no logits skip the LM head (same KV / state, see forward_token_no_logits).
                 if it.want_logits {
-                    out.push(Some(self.forward_token(it.token, it.pos, states[it.state])?));
+                    out.push(Some(self.forward_token(
+                        it.token,
+                        it.pos,
+                        states[it.state],
+                    )?));
                 } else {
                     self.forward_token_no_logits(it.token, it.pos, states[it.state])?;
                     out.push(None);
@@ -5053,7 +5706,10 @@ impl NexusEngine {
                 };
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
             self.lm_head_rows(lm_head_name, arch.vocab_size)?;
-            let head_ads: Vec<_> = want.iter().map(|&i| states[items[i].state].adapter.clone()).collect();
+            let head_ads: Vec<_> = want
+                .iter()
+                .map(|&i| states[items[i].state].adapter.clone())
+                .collect();
             let logits = self.linear_batch(lm_head_name, &nrefs, &head_ads)?;
             for (&i, mut l) in want.iter().zip(logits) {
                 // Granite logit scale and Gemma 2 final soft-cap, in the order of `logits_from_hidden`.
@@ -5120,7 +5776,10 @@ impl NexusEngine {
             st.reclaim_sliding(layers.clone());
         }
         // RCR-5: each item's own adapter, in item order (the order of every per-item vector below).
-        let ads: Vec<_> = items.iter().map(|it| states[it.state].adapter.clone()).collect();
+        let ads: Vec<_> = items
+            .iter()
+            .map(|it| states[it.state].adapter.clone())
+            .collect();
         // NRT-4 Gemma 4 E2B/E4B: each item's per-layer inputs, from its id and its scaled embedding, exactly as
         // `prepare_ple` builds them on the token path. They need the embedding, so a PLE batch must start at layer 0.
         let ple_inputs: Option<Vec<Vec<f32>>> = match arch.variant.ple_dim {
@@ -5136,7 +5795,9 @@ impl NexusEngine {
                 count_matvecs(states, 1);
                 for (it, proj) in items.iter().zip(projs.iter_mut()) {
                     if proj.len() != lp {
-                        return Err(RuntimeError::Format("per_layer_model_proj has the wrong width".into()));
+                        return Err(RuntimeError::Format(
+                            "per_layer_model_proj has the wrong width".into(),
+                        ));
                     }
                     self.finish_ple_inputs(it.token, proj)?;
                 }
@@ -5148,7 +5809,8 @@ impl NexusEngine {
         // layer, so a later shared layer attends over exactly the keys the token path would have (no item sees a
         // later item of its sequence). Keyed by the source layer's absolute position.
         let shared_kv = arch.variant.kv_shared_from.is_some();
-        let mut source_lens: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
+        let mut source_lens: std::collections::HashMap<usize, Vec<usize>> =
+            std::collections::HashMap::new();
         // `layer_pos` stays absolute so each layer finds its own KV cache in every state.
         for (layer_pos, layer) in manifest
             .layers
@@ -5172,14 +5834,23 @@ impl NexusEngine {
             self.prefetch_layer_dense(layer);
             if layer.kind == LayerKind::GatedDeltaNet {
                 // BSL-4 step 1: Gated DeltaNet mixer, same arithmetic per item as `run_gated_delta_block`.
-                self.batch_gated_delta_block(layer, layer_pos, states, items, &nrefs, hidden, &ads)?;
+                self.batch_gated_delta_block(
+                    layer, layer_pos, states, items, &nrefs, hidden, &ads,
+                )?;
             } else if arch.variant.mla.is_some() {
                 // NRT-4: multi-head latent attention, projections batched, then each item in order (append, attend).
                 let which: Vec<usize> = items.iter().map(|it| it.state).collect();
                 let proj = self.mla_project(layer, &nrefs, states, &which)?;
                 let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
                 for (it, (q, kva)) in items.iter().zip(proj) {
-                    attn_outs.push(self.mla_attend_token(layer, layer_pos, it.pos, q, kva, states[it.state])?);
+                    attn_outs.push(self.mla_attend_token(
+                        layer,
+                        layer_pos,
+                        it.pos,
+                        q,
+                        kva,
+                        states[it.state],
+                    )?);
                 }
                 let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
                 let out = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
@@ -5196,7 +5867,9 @@ impl NexusEngine {
                     .variant
                     .kv_source_layer(layer.index)
                     .filter(|&s| s < layer_pos)
-                    .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
+                    .ok_or_else(|| {
+                        RuntimeError::Format(format!("no KV source for layer {}", layer.index))
+                    })?;
                 let lens = source_lens.get(&src).cloned().ok_or_else(|| {
                     RuntimeError::InvalidInput(format!(
                         "KV-shared layer {} ran before its source layer in this batch",
@@ -5204,13 +5877,23 @@ impl NexusEngine {
                     ))
                 })?;
                 if lens.len() != n {
-                    return Err(RuntimeError::InvalidInput("recorded KV lengths do not match the batch".into()));
+                    return Err(RuntimeError::InvalidInput(
+                        "recorded KV lengths do not match the batch".into(),
+                    ));
                 }
                 let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
                 count_matvecs(states, 1);
                 let mut rotated = Vec::with_capacity(n);
                 for ((it, q), &len) in items.iter().zip(qs).zip(&lens) {
-                    let q = self.attn_prepare(layer, layer_pos, it.pos, q, Vec::new(), Vec::new(), states[it.state])?;
+                    let q = self.attn_prepare(
+                        layer,
+                        layer_pos,
+                        it.pos,
+                        q,
+                        Vec::new(),
+                        Vec::new(),
+                        states[it.state],
+                    )?;
                     rotated.push((it.state, len, q));
                 }
                 let attn_outs = self.attn_attend_items(layer, layer_pos, &rotated, states)?;
@@ -5225,101 +5908,110 @@ impl NexusEngine {
                     }
                 }
             } else {
-            // BSL-4 step 1: Qwen3.5 gated attention. `q_proj` yields `[q_h | gate_h]` per head (as on the token path in
-            // `run_attention_block`); split each item's row into its query and its output gate.
-            let (qs, out_gates) = if arch.variant.attn_output_gate {
-                let (n_q, _, head_dim) = self.attn_geometry(layer);
-                let q_dim = n_q * head_dim;
-                let qgs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
-                let mut qs = Vec::with_capacity(n);
-                let mut gs = Vec::with_capacity(n);
-                for qg in &qgs {
-                    // SECURITY: the gated projection must hold exactly two halves per head (CWE-125).
-                    if qg.len() != 2 * q_dim {
-                        return Err(RuntimeError::Format("gated q_proj has the wrong width".into()));
+                // BSL-4 step 1: Qwen3.5 gated attention. `q_proj` yields `[q_h | gate_h]` per head (as on the token path in
+                // `run_attention_block`); split each item's row into its query and its output gate.
+                let (qs, out_gates) = if arch.variant.attn_output_gate {
+                    let (n_q, _, head_dim) = self.attn_geometry(layer);
+                    let q_dim = n_q * head_dim;
+                    let qgs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+                    let mut qs = Vec::with_capacity(n);
+                    let mut gs = Vec::with_capacity(n);
+                    for qg in &qgs {
+                        // SECURITY: the gated projection must hold exactly two halves per head (CWE-125).
+                        if qg.len() != 2 * q_dim {
+                            return Err(RuntimeError::Format(
+                                "gated q_proj has the wrong width".into(),
+                            ));
+                        }
+                        let mut q = vec![0.0f32; q_dim];
+                        let mut g = vec![0.0f32; q_dim];
+                        for h in 0..n_q {
+                            let src = &qg[2 * h * head_dim..2 * (h + 1) * head_dim];
+                            q[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[..head_dim]);
+                            g[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[head_dim..]);
+                        }
+                        qs.push(q);
+                        gs.push(g);
                     }
-                    let mut q = vec![0.0f32; q_dim];
-                    let mut g = vec![0.0f32; q_dim];
-                    for h in 0..n_q {
-                        let src = &qg[2 * h * head_dim..2 * (h + 1) * head_dim];
-                        q[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[..head_dim]);
-                        g[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[head_dim..]);
+                    (qs, Some(gs))
+                } else {
+                    (
+                        self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?,
+                        None,
+                    )
+                };
+                let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
+                let vs = match layer.tensors.get("v_proj") {
+                    Some(name) => {
+                        count_matvecs(states, 1);
+                        self.linear_batch(name, &nrefs, &ads)?
                     }
-                    qs.push(q);
-                    gs.push(g);
-                }
-                (qs, Some(gs))
-            } else {
-                (self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?, None)
-            };
-            let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
-            let vs = match layer.tensors.get("v_proj") {
-                Some(name) => {
-                    count_matvecs(states, 1);
-                    self.linear_batch(name, &nrefs, &ads)?
-                }
-                // Gemma 4 global layers have no V projection: V is the raw K projection (as in the token path).
-                None if arch.family == "gemma4" => ks.clone(),
-                None => {
-                    return Err(RuntimeError::Format(format!(
-                        "layer {} missing required tensor role 'v_proj'",
-                        layer.index
-                    )))
-                }
-            };
-            count_matvecs(states, 2);
-            let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
-            if self.prefill_attention_all_items(layer, n, states) {
-                // LAT-11: append every item's key/value first (in order, recording the cache length each item
-                // would have seen), then attend all items at once over the pool, items x head ranges.
-                let mut rotated = Vec::with_capacity(n);
-                for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
-                    let q = self.attn_prepare(layer, layer_pos, it.pos, q, k, v, states[it.state])?;
-                    let len = self.attn_cache_len(layer, layer_pos, states[it.state])?;
-                    rotated.push((it.state, len, q));
-                }
-                if shared_kv {
-                    source_lens.insert(layer_pos, rotated.iter().map(|r| r.1).collect());
-                }
-                attn_outs = self.attn_attend_items(layer, layer_pos, &rotated, states)?;
-            } else {
-                let mut lens = Vec::with_capacity(if shared_kv { n } else { 0 });
-                for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
-                    // Items of one sequence run here in order: append, then attend over the prefix (the same two
-                    // halves `attn_post_qkv` runs; split so a KV source can record each item's length).
-                    let q = self.attn_prepare(layer, layer_pos, it.pos, q, k, v, states[it.state])?;
+                    // Gemma 4 global layers have no V projection: V is the raw K projection (as in the token path).
+                    None if arch.family == "gemma4" => ks.clone(),
+                    None => {
+                        return Err(RuntimeError::Format(format!(
+                            "layer {} missing required tensor role 'v_proj'",
+                            layer.index
+                        )))
+                    }
+                };
+                count_matvecs(states, 2);
+                let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
+                if self.prefill_attention_all_items(layer, n, states) {
+                    // LAT-11: append every item's key/value first (in order, recording the cache length each item
+                    // would have seen), then attend all items at once over the pool, items x head ranges.
+                    let mut rotated = Vec::with_capacity(n);
+                    for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
+                        let q =
+                            self.attn_prepare(layer, layer_pos, it.pos, q, k, v, states[it.state])?;
+                        let len = self.attn_cache_len(layer, layer_pos, states[it.state])?;
+                        rotated.push((it.state, len, q));
+                    }
                     if shared_kv {
-                        lens.push(self.attn_cache_len(layer, layer_pos, states[it.state])?);
+                        source_lens.insert(layer_pos, rotated.iter().map(|r| r.1).collect());
                     }
-                    attn_outs.push(self.attn_attend(layer, layer_pos, &q, states[it.state])?);
-                }
-                if shared_kv {
-                    source_lens.insert(layer_pos, lens);
-                }
-            }
-            if let Some(gs) = out_gates {
-                // Qwen3.5 output gate: sigmoid(gate) times each head's output, exactly as `run_attention_block`.
-                for (o, g) in attn_outs.iter_mut().zip(&gs) {
-                    // SECURITY: lengths checked before the elementwise gate (CWE-125).
-                    if g.len() != o.len() {
-                        return Err(RuntimeError::Format("attention output gate does not match the heads".into()));
+                    attn_outs = self.attn_attend_items(layer, layer_pos, &rotated, states)?;
+                } else {
+                    let mut lens = Vec::with_capacity(if shared_kv { n } else { 0 });
+                    for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
+                        // Items of one sequence run here in order: append, then attend over the prefix (the same two
+                        // halves `attn_post_qkv` runs; split so a KV source can record each item's length).
+                        let q =
+                            self.attn_prepare(layer, layer_pos, it.pos, q, k, v, states[it.state])?;
+                        if shared_kv {
+                            lens.push(self.attn_cache_len(layer, layer_pos, states[it.state])?);
+                        }
+                        attn_outs.push(self.attn_attend(layer, layer_pos, &q, states[it.state])?);
                     }
-                    for (x, &y) in o.iter_mut().zip(g) {
-                        *x *= 1.0 / (1.0 + (-y).exp());
+                    if shared_kv {
+                        source_lens.insert(layer_pos, lens);
                     }
                 }
-            }
-            let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
-            let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
-            count_matvecs(states, 1);
-            for (h, mut p) in hidden.iter_mut().zip(proj) {
-                // Output bias, Gemma sandwich norm and Granite residual scale, exactly as `run_attention_block`.
-                self.add_bias(layer, "o_bias", &mut p)?;
-                self.apply_post_norm(layer, "post_attn_norm", &mut p, &mut scratch)?;
-                for (a, b) in h.iter_mut().zip(&p) {
-                    *a += rs * *b;
+                if let Some(gs) = out_gates {
+                    // Qwen3.5 output gate: sigmoid(gate) times each head's output, exactly as `run_attention_block`.
+                    for (o, g) in attn_outs.iter_mut().zip(&gs) {
+                        // SECURITY: lengths checked before the elementwise gate (CWE-125).
+                        if g.len() != o.len() {
+                            return Err(RuntimeError::Format(
+                                "attention output gate does not match the heads".into(),
+                            ));
+                        }
+                        for (x, &y) in o.iter_mut().zip(g) {
+                            *x *= 1.0 / (1.0 + (-y).exp());
+                        }
+                    }
                 }
-            }
+                let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
+                let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
+                count_matvecs(states, 1);
+                for (h, mut p) in hidden.iter_mut().zip(proj) {
+                    // Output bias, Gemma sandwich norm and Granite residual scale, exactly as `run_attention_block`.
+                    self.add_bias(layer, "o_bias", &mut p)?;
+                    self.apply_post_norm(layer, "post_attn_norm", &mut p, &mut scratch)?;
+                    for (a, b) in h.iter_mut().zip(&p) {
+                        *a += rs * *b;
+                    }
+                }
             }
             layer_profile::add(&layer_profile::ATTN_NS, t_attn);
             // --- feed-forward block: sparse MoE (RCR-3) or dense MLP ---
@@ -5336,7 +6028,10 @@ impl NexusEngine {
                     self.batch_moe_block(layer, states, items, hidden, &ads)?;
                 }
                 layer_profile::add(&layer_profile::MOE_NS, t0);
-                if let Some(ple) = ple_inputs.as_ref().filter(|_| layer.tensors.contains_key("ple_gate")) {
+                if let Some(ple) = ple_inputs
+                    .as_ref()
+                    .filter(|_| layer.tensors.contains_key("ple_gate"))
+                {
                     self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
                 }
                 self.apply_out_scale(layer, hidden)?;
@@ -5354,9 +6049,18 @@ impl NexusEngine {
                 let mut norm_buf = vec![0.0f32; hs];
                 let mut proj_buf = vec![0.0f32; hs];
                 for (it, h) in items.iter().zip(hidden.iter_mut()) {
-                    self.run_dense_mlp_block(layer, h, &mut norm_buf, &mut proj_buf, states[it.state])?;
+                    self.run_dense_mlp_block(
+                        layer,
+                        h,
+                        &mut norm_buf,
+                        &mut proj_buf,
+                        states[it.state],
+                    )?;
                 }
-                if let Some(ple) = ple_inputs.as_ref().filter(|_| layer.tensors.contains_key("ple_gate")) {
+                if let Some(ple) = ple_inputs
+                    .as_ref()
+                    .filter(|_| layer.tensors.contains_key("ple_gate"))
+                {
                     self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
                 }
                 self.apply_out_scale(layer, hidden)?;
@@ -5370,7 +6074,10 @@ impl NexusEngine {
                 norms.push(nb);
             }
             // NNS-5: record the batched FFN inputs too when a predictor-training capture is on (off by default).
-            if self.nns_capture_on.load(std::sync::atomic::Ordering::Relaxed) {
+            if self
+                .nns_capture_on
+                .load(std::sync::atomic::Ordering::Relaxed)
+            {
                 for nb in &norms {
                     self.nns_capture_record(layer.index, nb);
                 }
@@ -5402,10 +6109,13 @@ impl NexusEngine {
                     *a += rs * *b;
                 }
             }
-            if let Some(ple) = ple_inputs.as_ref().filter(|_| layer.tensors.contains_key("ple_gate")) {
-                    self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
-                }
-                self.apply_out_scale(layer, hidden)?;
+            if let Some(ple) = ple_inputs
+                .as_ref()
+                .filter(|_| layer.tensors.contains_key("ple_gate"))
+            {
+                self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
+            }
+            self.apply_out_scale(layer, hidden)?;
         }
         Ok(())
     }
@@ -5436,7 +6146,9 @@ impl NexusEngine {
         let n = items.len();
         // SECURITY: one residual and one adapter slot per item, each hidden-sized, before any indexing (CWE-125).
         if hidden.len() != n || ads.len() != n || hidden.iter().any(|v| v.len() != h) {
-            return Err(RuntimeError::InvalidInput("Gemma 4 MoE batch does not match its items".into()));
+            return Err(RuntimeError::InvalidInput(
+                "Gemma 4 MoE batch does not match its items".into(),
+            ));
         }
         let bump = |states: &mut [&mut InferenceState], i: usize, k: u64| {
             let st = &mut *states[items[i].state];
@@ -5485,16 +6197,23 @@ impl NexusEngine {
         }
         let rrefs: Vec<&[f32]> = rins.iter().map(|v| v.as_slice()).collect();
         let logits = self.linear_batch(router_name, &rrefs, ads)?;
-        let top_k = layer.top_k.or(arch.num_experts_per_tok).unwrap_or(2).clamp(1, num_experts);
+        let top_k = layer
+            .top_k
+            .or(arch.num_experts_per_tok)
+            .unwrap_or(2)
+            .clamp(1, num_experts);
         let escale = self.get_norm(require_role(layer, "expert_scale")?)?;
         let mut selected: Vec<Vec<(usize, f32)>> = Vec::with_capacity(n);
-        let mut groups: std::collections::BTreeMap<usize, Vec<usize>> = std::collections::BTreeMap::new();
+        let mut groups: std::collections::BTreeMap<usize, Vec<usize>> =
+            std::collections::BTreeMap::new();
         for (i, lg) in logits.iter().enumerate() {
             bump(states, i, 1);
             let sel = moe_topk_select(lg, top_k);
             let st = &mut *states[items[i].state];
             st.experts_evaluated = st.experts_evaluated.saturating_add(sel.len() as u64);
-            st.experts_skipped = st.experts_skipped.saturating_add(num_experts.saturating_sub(sel.len()) as u64);
+            st.experts_skipped = st
+                .experts_skipped
+                .saturating_add(num_experts.saturating_sub(sel.len()) as u64);
             for &(e, _) in &sel {
                 // SECURITY: the router picks from its own rows and each expert needs a scale; refuse anything else
                 // before an expert name is built or a scale indexed (CWE-129).
@@ -5518,13 +6237,22 @@ impl NexusEngine {
             norms2.push(nb);
         }
         let t_experts = layer_profile::start();
-        layer_profile::EXPERT_PASSES.fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        layer_profile::EXPERT_PASSES
+            .fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
         self.prefetch_experts(layer, groups.keys().copied());
         let run_expert = |e: usize, members: &[usize]| -> Result<Vec<(usize, Vec<f32>)>> {
             let xs: Vec<&[f32]> = members.iter().map(|&i| norms2[i].as_slice()).collect();
             let mads: Vec<_> = members.iter().map(|&i| ads[i].clone()).collect();
-            let g = self.linear_batch(require_role(layer, &format!("expert.{e}.gate_proj"))?, &xs, &mads)?;
-            let u = self.linear_batch(require_role(layer, &format!("expert.{e}.up_proj"))?, &xs, &mads)?;
+            let g = self.linear_batch(
+                require_role(layer, &format!("expert.{e}.gate_proj"))?,
+                &xs,
+                &mads,
+            )?;
+            let u = self.linear_batch(
+                require_role(layer, &format!("expert.{e}.up_proj"))?,
+                &xs,
+                &mads,
+            )?;
             let mut a: Vec<Vec<f32>> = Vec::with_capacity(members.len());
             for (gv, uv) in g.iter().zip(&u) {
                 let mut o = vec![0.0f32; gv.len()];
@@ -5532,48 +6260,59 @@ impl NexusEngine {
                 a.push(o);
             }
             let ar: Vec<&[f32]> = a.iter().map(|v| v.as_slice()).collect();
-            let d = self.linear_batch(require_role(layer, &format!("expert.{e}.down_proj"))?, &ar, &mads)?;
+            let d = self.linear_batch(
+                require_role(layer, &format!("expert.{e}.down_proj"))?,
+                &ar,
+                &mads,
+            )?;
             Ok(members.iter().copied().zip(d).collect())
         };
         // Experts are independent: several run at once (RCR-14 pattern); each expert's matvecs stay on its thread.
-        let mut work: Vec<(usize, &[usize])> = groups.iter().map(|(&e, m)| (e, m.as_slice())).collect();
+        let mut work: Vec<(usize, &[usize])> =
+            groups.iter().map(|(&e, m)| (e, m.as_slice())).collect();
         work.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(&b.0)));
         let workers = crate::matvec_threads().min(work.len()).max(1);
         let per_expert: Vec<(usize, Vec<(usize, Vec<f32>)>)> = if workers > 1 {
             let run = &run_expert;
             let work = &work;
-            let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> = std::thread::scope(|sc| {
-                // SECURITY: at most `matvec_threads()` scoped threads, joined before return (CWE-400, CWE-362).
-                let handles: Vec<_> = (0..workers)
-                    .map(|w| {
-                        sc.spawn(move || {
-                            let _serial = crate::SerialMatvecGuard::enter();
-                            work.iter()
-                                .skip(w)
-                                .step_by(workers)
-                                .map(|&(e, m)| run(e, m).map(|o| (e, o)))
-                                .collect::<Result<Vec<_>>>()
+            let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> =
+                std::thread::scope(|sc| {
+                    // SECURITY: at most `matvec_threads()` scoped threads, joined before return (CWE-400, CWE-362).
+                    let handles: Vec<_> = (0..workers)
+                        .map(|w| {
+                            sc.spawn(move || {
+                                let _serial = crate::SerialMatvecGuard::enter();
+                                work.iter()
+                                    .skip(w)
+                                    .step_by(workers)
+                                    .map(|&(e, m)| run(e, m).map(|o| (e, o)))
+                                    .collect::<Result<Vec<_>>>()
+                            })
                         })
-                    })
-                    .collect();
-                handles
-                    .into_iter()
-                    .map(|hd| {
-                        hd.join().unwrap_or_else(|_| {
-                            Err(RuntimeError::InvalidInput("an expert worker thread failed".into()))
+                        .collect();
+                    handles
+                        .into_iter()
+                        .map(|hd| {
+                            hd.join().unwrap_or_else(|_| {
+                                Err(RuntimeError::InvalidInput(
+                                    "an expert worker thread failed".into(),
+                                ))
+                            })
                         })
-                    })
-                    .collect()
-            });
+                        .collect()
+                });
             let mut all = Vec::with_capacity(work.len());
             for p in parts {
                 all.extend(p?);
             }
             all
         } else {
-            work.iter().map(|&(e, m)| run_expert(e, m).map(|o| (e, o))).collect::<Result<Vec<_>>>()?
+            work.iter()
+                .map(|&(e, m)| run_expert(e, m).map(|o| (e, o)))
+                .collect::<Result<Vec<_>>>()?
         };
-        let mut outputs: Vec<std::collections::HashMap<usize, Vec<f32>>> = (0..n).map(|_| Default::default()).collect();
+        let mut outputs: Vec<std::collections::HashMap<usize, Vec<f32>>> =
+            (0..n).map(|_| Default::default()).collect();
         for (e, outs) in per_expert {
             for (i, d) in outs {
                 bump(states, i, 3);
@@ -5587,7 +6326,10 @@ impl NexusEngine {
             let mut moe = vec![0.0f32; h];
             for &(e, w) in &selected[i] {
                 let d = outputs[i].get(&e).ok_or_else(|| {
-                    RuntimeError::Format(format!("expert {e} output missing in layer {}", layer.index))
+                    RuntimeError::Format(format!(
+                        "expert {e} output missing in layer {}",
+                        layer.index
+                    ))
                 })?;
                 let ws = w * escale[e];
                 for (acc, &v) in moe.iter_mut().zip(d.iter()) {
@@ -5646,7 +6388,13 @@ impl NexusEngine {
             let mut norm_buf = vec![0.0f32; hs];
             let mut proj_buf = vec![0.0f32; hs];
             for (it, h) in items.iter().zip(hidden.iter_mut()) {
-                self.run_sparse_moe_block(layer, h, &mut norm_buf, &mut proj_buf, states[it.state])?;
+                self.run_sparse_moe_block(
+                    layer,
+                    h,
+                    &mut norm_buf,
+                    &mut proj_buf,
+                    states[it.state],
+                )?;
             }
             return Ok(());
         }
@@ -5681,7 +6429,8 @@ impl NexusEngine {
             selected.push(sel);
         }
         // Group items by expert (ascending expert index; items in batch order inside each group).
-        let mut groups: std::collections::BTreeMap<usize, Vec<usize>> = std::collections::BTreeMap::new();
+        let mut groups: std::collections::BTreeMap<usize, Vec<usize>> =
+            std::collections::BTreeMap::new();
         for (i, sel) in selected.iter().enumerate() {
             for &(e, _) in sel {
                 // SECURITY: the router chose `e` from its own `num_experts` rows; refuse anything else (CWE-129).
@@ -5697,7 +6446,8 @@ impl NexusEngine {
         // outputs[i] holds (expert, down output) for item i, filled expert by expert.
         let mut outputs: Vec<Vec<(usize, Vec<f32>)>> = (0..n).map(|_| Vec::new()).collect();
         let t_experts = layer_profile::start();
-        layer_profile::EXPERT_PASSES.fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        layer_profile::EXPERT_PASSES
+            .fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
         self.prefetch_experts(layer, groups.keys().copied());
         // One expert's SwiGLU over every item routed to it: one read of its weights for all of them.
         let run_expert = |e: usize, members: &[usize]| -> Result<Vec<(usize, Vec<f32>)>> {
@@ -5713,7 +6463,10 @@ impl NexusEngine {
                 self.add_bias(layer, &format!("expert.{e}.gate_bias"), g)?;
                 self.add_bias(layer, &format!("expert.{e}.up_bias"), u)?;
                 let mut a = vec![0.0f32; g.len()];
-                match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
+                match (
+                    arch.variant.expert_activation.as_deref(),
+                    arch.variant.expert_activation_params,
+                ) {
                     (Some("swiglu_oai"), Some((alpha, limit))) => {
                         for ((o, &gv), &uv) in a.iter_mut().zip(g.iter()).zip(u.iter()) {
                             let gv = gv.min(limit);
@@ -5738,36 +6491,40 @@ impl NexusEngine {
         // stay on its thread). Small expert matrices are below the row-sharding threshold, so without this one core
         // did all expert work while the others idled. Every expert's arithmetic is unchanged and outputs are summed
         // in routing order below, so the result is bit-identical to the serial loop.
-        let mut work: Vec<(usize, &[usize])> = groups.iter().map(|(&e, m)| (e, m.as_slice())).collect();
+        let mut work: Vec<(usize, &[usize])> =
+            groups.iter().map(|(&e, m)| (e, m.as_slice())).collect();
         // Largest groups first, dealt round-robin, for an even load.
         work.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(&b.0)));
         let workers = crate::matvec_threads().min(work.len()).max(1);
         let per_expert: Vec<(usize, Vec<(usize, Vec<f32>)>)> = if workers > 1 {
             let run = &run_expert;
             let work = &work;
-            let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> = std::thread::scope(|sc| {
-                // SECURITY: at most `matvec_threads()` scoped threads, joined before return (CWE-400, CWE-362).
-                let handles: Vec<_> = (0..workers)
-                    .map(|w| {
-                        sc.spawn(move || {
-                            let _serial = crate::SerialMatvecGuard::enter();
-                            work.iter()
-                                .skip(w)
-                                .step_by(workers)
-                                .map(|&(e, m)| run(e, m).map(|o| (e, o)))
-                                .collect::<Result<Vec<_>>>()
+            let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> =
+                std::thread::scope(|sc| {
+                    // SECURITY: at most `matvec_threads()` scoped threads, joined before return (CWE-400, CWE-362).
+                    let handles: Vec<_> = (0..workers)
+                        .map(|w| {
+                            sc.spawn(move || {
+                                let _serial = crate::SerialMatvecGuard::enter();
+                                work.iter()
+                                    .skip(w)
+                                    .step_by(workers)
+                                    .map(|&(e, m)| run(e, m).map(|o| (e, o)))
+                                    .collect::<Result<Vec<_>>>()
+                            })
                         })
-                    })
-                    .collect();
-                handles
-                    .into_iter()
-                    .map(|h| {
-                        h.join().unwrap_or_else(|_| {
-                            Err(RuntimeError::InvalidInput("an expert worker thread failed".into()))
+                        .collect();
+                    handles
+                        .into_iter()
+                        .map(|h| {
+                            h.join().unwrap_or_else(|_| {
+                                Err(RuntimeError::InvalidInput(
+                                    "an expert worker thread failed".into(),
+                                ))
+                            })
                         })
-                    })
-                    .collect()
-            });
+                        .collect()
+                });
             let mut all = Vec::with_capacity(work.len());
             for p in parts {
                 all.extend(p?);
@@ -5890,7 +6647,10 @@ impl NexusEngine {
         // NRT-3 Gemma 4 KV-shared layer: only the query is normed and rotated; nothing is appended.
         let shared = arch.variant.kv_source_layer(layer.index) != Some(layer.index);
         if shared && !(k.is_empty() && v.is_empty()) {
-            return Err(RuntimeError::Format(format!("KV-shared layer {} was given keys or values", layer.index)));
+            return Err(RuntimeError::Format(format!(
+                "KV-shared layer {} was given keys or values",
+                layer.index
+            )));
         }
         // Qwen2/Qwen2.5-style attention adds a learned bias to the Q/K/V projections. Without it the
         // model produces fluent-looking garbage, so a bias present in the file is always applied and a
@@ -6003,7 +6763,11 @@ impl NexusEngine {
         n: usize,
         states: &[&mut InferenceState],
     ) -> bool {
-        if n < 2 || !prefill_attn_items_enabled() || !parallel_attention_enabled() || crate::matvec_threads() < 2 {
+        if n < 2
+            || !prefill_attn_items_enabled()
+            || !parallel_attention_enabled()
+            || crate::matvec_threads() < 2
+        {
             return false;
         }
         let variant = &self.file.manifest().architecture.variant;
@@ -6025,18 +6789,30 @@ impl NexusEngine {
 
     /// The length of the KV cache an attention layer reads (its own, or its KV source layer's), as
     /// [`Self::attn_attend`] would see it right now.
-    fn attn_cache_len(&self, layer: &LayerDescriptor, layer_pos: usize, state: &InferenceState) -> Result<usize> {
+    fn attn_cache_len(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        state: &InferenceState,
+    ) -> Result<usize> {
         let variant = &self.file.manifest().architecture.variant;
         let cache_pos = variant
             .kv_source_layer(layer.index)
             .filter(|&src| src <= layer_pos)
-            .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
+            .ok_or_else(|| {
+                RuntimeError::Format(format!("no KV source for layer {}", layer.index))
+            })?;
         state
             .kv_caches
             .get(cache_pos)
             .and_then(|c| c.as_ref())
             .map(|c| c.seq_len)
-            .ok_or_else(|| RuntimeError::Format(format!("missing KV cache for attention layer {}", layer.index)))
+            .ok_or_else(|| {
+                RuntimeError::Format(format!(
+                    "missing KV cache for attention layer {}",
+                    layer.index
+                ))
+            })
     }
 
     /// LAT-11: attention for several rotated queries at once. Each entry is `(state index, cache length, query)`;
@@ -6062,9 +6838,15 @@ impl NexusEngine {
         let cache_pos = variant
             .kv_source_layer(layer.index)
             .filter(|&src| src <= layer_pos)
-            .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
+            .ok_or_else(|| {
+                RuntimeError::Format(format!("no KV source for layer {}", layer.index))
+            })?;
         let opts = AttentionOptions {
-            window: if sliding { variant.sliding_window } else { None },
+            window: if sliding {
+                variant.sliding_window
+            } else {
+                None
+            },
             scale: variant.attn_scale,
             softcap: variant.attn_softcap,
             sinks: match layer.tensors.get("attn_sinks") {
@@ -6074,16 +6856,28 @@ impl NexusEngine {
         };
         // One page view per involved state (a batch may mix sequences).
         type Pages<'a> = Vec<std::borrow::Cow<'a, [f32]>>;
-        let mut views: Vec<Option<(Pages<'_>, Pages<'_>)>> = (0..states.len()).map(|_| None).collect();
+        let mut views: Vec<Option<(Pages<'_>, Pages<'_>)>> =
+            (0..states.len()).map(|_| None).collect();
         for &(si, len, ref q) in rotated {
             let cache = states
                 .get(si)
                 .and_then(|st| st.kv_caches.get(cache_pos))
                 .and_then(|c| c.as_ref())
-                .ok_or_else(|| RuntimeError::Format(format!("missing KV cache for attention layer {}", layer.index)))?;
+                .ok_or_else(|| {
+                    RuntimeError::Format(format!(
+                        "missing KV cache for attention layer {}",
+                        layer.index
+                    ))
+                })?;
             // SECURITY: a recorded length can never exceed what the cache holds (CWE-125); queries are full width.
-            if len == 0 || len > cache.seq_len || q.len() != q_dim || cache.store() != crate::kv_store::KvStore::F32 {
-                return Err(RuntimeError::InvalidInput("attention item does not match its KV cache".into()));
+            if len == 0
+                || len > cache.seq_len
+                || q.len() != q_dim
+                || cache.store() != crate::kv_store::KvStore::F32
+            {
+                return Err(RuntimeError::InvalidInput(
+                    "attention item does not match its KV cache".into(),
+                ));
             }
             // AR-07: the item's span must not reach freed pages (fails closed).
             cache.view_len(len, opts.window)?;
@@ -6093,7 +6887,14 @@ impl NexusEngine {
         }
         let refs: Vec<Option<(Vec<&[f32]>, Vec<&[f32]>)>> = views
             .iter()
-            .map(|v| v.as_ref().map(|(k, v)| (k.iter().map(|c| c.as_ref()).collect(), v.iter().map(|c| c.as_ref()).collect())))
+            .map(|v| {
+                v.as_ref().map(|(k, v)| {
+                    (
+                        k.iter().map(|c| c.as_ref()).collect(),
+                        v.iter().map(|c| c.as_ref()).collect(),
+                    )
+                })
+            })
             .collect();
         let t_kernel = layer_profile::start();
         let threads = crate::matvec_threads().max(1);
@@ -6103,8 +6904,14 @@ impl NexusEngine {
         if shared_tiles_enabled() && opts.window.is_none() && n >= 2 {
             let mut prepared: Vec<(&[f32], &[&[f32]], &[&[f32]], usize)> = Vec::with_capacity(n);
             for (si, len, q) in rotated {
-                let (kp, vp) = refs[*si].as_ref().ok_or_else(|| RuntimeError::Format("attention view missing".into()))?;
-                let off = states[*si].kv_caches.get(cache_pos).and_then(|c| c.as_ref()).map_or(0, |c| c.reclaimed_tokens());
+                let (kp, vp) = refs[*si]
+                    .as_ref()
+                    .ok_or_else(|| RuntimeError::Format("attention view missing".into()))?;
+                let off = states[*si]
+                    .kv_caches
+                    .get(cache_pos)
+                    .and_then(|c| c.as_ref())
+                    .map_or(0, |c| c.reclaimed_tokens());
                 prepared.push((q.as_slice(), kp.as_slice(), vp.as_slice(), *len - off));
             }
             // Group by the first key page (same slice = same cache pages); then the common page run of each group.
@@ -6116,21 +6923,38 @@ impl NexusEngine {
                     None => groups.push((key, vec![i])),
                 }
             }
-            let same = |a: &[f32], b: &[f32]| std::ptr::eq(a.as_ptr(), b.as_ptr()) && a.len() == b.len();
+            let same =
+                |a: &[f32], b: &[f32]| std::ptr::eq(a.as_ptr(), b.as_ptr()) && a.len() == b.len();
             let shared_of = |g: &[usize]| -> usize {
                 let lead = &prepared[g[0]];
-                let max_pages = g.iter().map(|&i| prepared[i].3 / KV_PAGE_TOKENS).min().unwrap_or(0);
+                let max_pages = g
+                    .iter()
+                    .map(|&i| prepared[i].3 / KV_PAGE_TOKENS)
+                    .min()
+                    .unwrap_or(0);
                 let pages = (0..max_pages)
-                    .take_while(|&p| g.iter().all(|&i| same(prepared[i].1[p], lead.1[p]) && same(prepared[i].2[p], lead.2[p])))
+                    .take_while(|&p| {
+                        g.iter().all(|&i| {
+                            same(prepared[i].1[p], lead.1[p]) && same(prepared[i].2[p], lead.2[p])
+                        })
+                    })
                     .count();
                 pages * KV_PAGE_TOKENS
             };
             let hs = (n_q * groups.len() / (2 * threads)).clamp(1, n_q);
             let mut outs: Vec<Vec<f32>> = (0..n).map(|_| vec![0.0f32; q_dim]).collect();
             // SECURITY: each item's output is split into disjoint head chunks before any worker starts (CWE-362).
-            let mut chunks: Vec<std::vec::IntoIter<&mut [f32]>> =
-                outs.iter_mut().map(|o| o.chunks_mut(hs * head_dim).collect::<Vec<_>>().into_iter()).collect();
-            type TPart<'a> = (&'a [f32], &'a [&'a [f32]], &'a [&'a [f32]], usize, &'a mut [f32]);
+            let mut chunks: Vec<std::vec::IntoIter<&mut [f32]>> = outs
+                .iter_mut()
+                .map(|o| o.chunks_mut(hs * head_dim).collect::<Vec<_>>().into_iter())
+                .collect();
+            type TPart<'a> = (
+                &'a [f32],
+                &'a [&'a [f32]],
+                &'a [&'a [f32]],
+                usize,
+                &'a mut [f32],
+            );
             let mut shards: Vec<(std::ops::Range<usize>, usize, Vec<TPart<'_>>)> = Vec::new();
             for (_, g) in &groups {
                 let shared = shared_of(g);
@@ -6138,7 +6962,9 @@ impl NexusEngine {
                     let mut parts = Vec::with_capacity(g.len());
                     for &i in g {
                         let (q, kp, vp, len) = prepared[i];
-                        let chunk = chunks[i].next().ok_or_else(|| RuntimeError::Format("attention chunk missing".into()))?;
+                        let chunk = chunks[i].next().ok_or_else(|| {
+                            RuntimeError::Format("attention chunk missing".into())
+                        })?;
                         parts.push((q, kp, vp, len, chunk));
                     }
                     shards.push((h0..(h0 + hs).min(n_q), shared, parts));
@@ -6150,16 +6976,25 @@ impl NexusEngine {
                 }
                 let mut items: Vec<nexus_ternary_kernels::SharedPrefixQuery<'_>> = parts
                     .into_iter()
-                    .map(|(q, k_pages, v_pages, seq_len, out)| nexus_ternary_kernels::SharedPrefixQuery {
-                        q,
-                        k_pages,
-                        v_pages,
-                        seq_len,
-                        out,
+                    .map(|(q, k_pages, v_pages, seq_len, out)| {
+                        nexus_ternary_kernels::SharedPrefixQuery {
+                            q,
+                            k_pages,
+                            v_pages,
+                            seq_len,
+                            out,
+                        }
                     })
                     .collect();
                 nexus_ternary_kernels::gqa_attention_multi_shared(
-                    &mut items, shared, KV_PAGE_TOKENS, n_q, n_kv, head_dim, opts, heads,
+                    &mut items,
+                    shared,
+                    KV_PAGE_TOKENS,
+                    n_q,
+                    n_kv,
+                    head_dim,
+                    opts,
+                    heads,
                 )
                 .map_err(RuntimeError::from)
             })?;
@@ -6173,24 +7008,53 @@ impl NexusEngine {
         let per = n_q / groups;
         let strides = (2 * threads).div_ceil(groups).clamp(1, n);
         let mut outs: Vec<Vec<f32>> = (0..n).map(|_| vec![0.0f32; q_dim]).collect();
-        type Part<'a> = (&'a [f32], &'a [&'a [f32]], &'a [&'a [f32]], usize, &'a mut [f32]);
-        let mut shards: Vec<(std::ops::Range<usize>, Vec<Part<'_>>)> =
-            (0..groups * strides).map(|k| ((k / strides) * per..(k / strides + 1) * per, Vec::new())).collect();
+        type Part<'a> = (
+            &'a [f32],
+            &'a [&'a [f32]],
+            &'a [&'a [f32]],
+            usize,
+            &'a mut [f32],
+        );
+        let mut shards: Vec<(std::ops::Range<usize>, Vec<Part<'_>>)> = (0..groups * strides)
+            .map(|k| ((k / strides) * per..(k / strides + 1) * per, Vec::new()))
+            .collect();
         for (i, ((si, len, q), out)) in rotated.iter().zip(outs.iter_mut()).enumerate() {
-            let (kp, vp) = refs[*si].as_ref().ok_or_else(|| RuntimeError::Format("attention view missing".into()))?;
+            let (kp, vp) = refs[*si]
+                .as_ref()
+                .ok_or_else(|| RuntimeError::Format("attention view missing".into()))?;
             // AR-07: kernel length relative to the live pages (checked above).
-            let off = states[*si].kv_caches.get(cache_pos).and_then(|c| c.as_ref()).map_or(0, |c| c.reclaimed_tokens());
+            let off = states[*si]
+                .kv_caches
+                .get(cache_pos)
+                .and_then(|c| c.as_ref())
+                .map_or(0, |c| c.reclaimed_tokens());
             let len = &(*len - off);
             // SECURITY: disjoint output slices per (item, head group), so workers never alias (CWE-362).
             for (g, chunk) in out.chunks_mut(per * head_dim).enumerate() {
-                shards[g * strides + i % strides].1.push((q.as_slice(), kp.as_slice(), vp.as_slice(), *len, chunk));
+                shards[g * strides + i % strides].1.push((
+                    q.as_slice(),
+                    kp.as_slice(),
+                    vp.as_slice(),
+                    *len,
+                    chunk,
+                ));
             }
         }
         shards.retain(|s| !s.1.is_empty());
         crate::matvec_pool::run_shards(shards, |(heads, parts)| {
             for (q, kp, vp, len, chunk) in parts {
                 gqa_attention_step_paged_heads(
-                    q, kp, vp, KV_PAGE_TOKENS, len, n_q, n_kv, head_dim, opts, heads.clone(), chunk,
+                    q,
+                    kp,
+                    vp,
+                    KV_PAGE_TOKENS,
+                    len,
+                    n_q,
+                    n_kv,
+                    head_dim,
+                    opts,
+                    heads.clone(),
+                    chunk,
                 )?;
             }
             Ok(())
@@ -6218,13 +7082,19 @@ impl NexusEngine {
         let cache_pos = variant
             .kv_source_layer(layer.index)
             .filter(|&src| src <= layer_pos)
-            .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
-        let kv_cache = state.kv_caches.get_mut(cache_pos).and_then(|c| c.as_mut()).ok_or_else(|| {
-            RuntimeError::Format(format!(
-                "missing KV cache for attention layer {}",
-                layer.index
-            ))
-        })?;
+            .ok_or_else(|| {
+                RuntimeError::Format(format!("no KV source for layer {}", layer.index))
+            })?;
+        let kv_cache = state
+            .kv_caches
+            .get_mut(cache_pos)
+            .and_then(|c| c.as_mut())
+            .ok_or_else(|| {
+                RuntimeError::Format(format!(
+                    "missing KV cache for attention layer {}",
+                    layer.index
+                ))
+            })?;
         let mut attn_out = vec![0.0f32; q_dim];
         let opts = AttentionOptions {
             window: if sliding {
@@ -6256,7 +7126,10 @@ impl NexusEngine {
             // head runs the same arithmetic as the one-call kernel, so the output is bit-identical.
             let span = opts.window.map_or(geo.seq_len, |w| geo.seq_len.min(w));
             let threads = crate::matvec_threads().min(n_q);
-            if threads > 1 && parallel_attention_enabled() && span * q_dim >= attn_parallel_min_work() {
+            if threads > 1
+                && parallel_attention_enabled()
+                && span * q_dim >= attn_parallel_min_work()
+            {
                 let per = n_q.div_ceil(threads);
                 let mut items = Vec::with_capacity(threads);
                 let mut rest: &mut [f32] = &mut attn_out;
@@ -6271,7 +7144,9 @@ impl NexusEngine {
                 }
                 let (kp, vp) = (&kv_cache.k_pages, &kv_cache.v_pages);
                 crate::matvec_pool::run_shards(items, |(heads, chunk)| {
-                    crate::kv_attention::attend_compressed_heads(q, kp, vp, centre, geo, opts, heads, chunk)
+                    crate::kv_attention::attend_compressed_heads(
+                        q, kp, vp, centre, geo, opts, heads, chunk,
+                    )
                 })?;
             } else {
                 crate::kv_attention::attend_compressed(
@@ -6313,7 +7188,17 @@ impl NexusEngine {
             let (kp, vp) = (&kp, &vp);
             crate::matvec_pool::run_shards(items, |(heads, chunk)| {
                 gqa_attention_step_paged_heads(
-                    q, kp, vp, KV_PAGE_TOKENS, seq_len, n_q, n_kv, head_dim, opts, heads, chunk,
+                    q,
+                    kp,
+                    vp,
+                    KV_PAGE_TOKENS,
+                    seq_len,
+                    n_q,
+                    n_kv,
+                    head_dim,
+                    opts,
+                    heads,
+                    chunk,
                 )
                 .map_err(RuntimeError::from)
             })?;
@@ -6350,7 +7235,8 @@ impl NexusEngine {
     ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
         if arch.variant.mla.is_some() {
-            return self.run_mla_attention_block(layer, layer_pos, pos, hidden, norm_buf, proj_buf, state);
+            return self
+                .run_mla_attention_block(layer, layer_pos, pos, hidden, norm_buf, proj_buf, state);
         }
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
@@ -6377,8 +7263,17 @@ impl NexusEngine {
             Some(g)
         } else if let Some(v_name) = layer.tensors.get("v_proj") {
             // LAT-8: q, k and v share the normalised input: one pool dispatch for all three.
-            let names = [require_role(layer, "q_proj")?, require_role(layer, "k_proj")?, v_name.as_str()];
-            self.linear_group(&names, norm_buf, &mut [&mut q[..], &mut k[..], &mut v[..]], state)?;
+            let names = [
+                require_role(layer, "q_proj")?,
+                require_role(layer, "k_proj")?,
+                v_name.as_str(),
+            ];
+            self.linear_group(
+                &names,
+                norm_buf,
+                &mut [&mut q[..], &mut k[..], &mut v[..]],
+                state,
+            )?;
             None
         } else {
             self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
@@ -6399,10 +7294,12 @@ impl NexusEngine {
                 Some(name) => self.linear(name, norm_buf, &mut v, state)?,
                 // Gemma 4 global layers have no V projection: V is the raw K projection (before the K norm and RoPE).
                 None if arch.family == "gemma4" => v.copy_from_slice(&k),
-                None => return Err(RuntimeError::Format(format!(
-                    "layer {} missing required tensor role 'v_proj'",
-                    layer.index
-                ))),
+                None => {
+                    return Err(RuntimeError::Format(format!(
+                        "layer {} missing required tensor role 'v_proj'",
+                        layer.index
+                    )))
+                }
             }
         }
 
@@ -6410,7 +7307,9 @@ impl NexusEngine {
         if let Some(g) = gate {
             // SECURITY: lengths checked before the elementwise gate (CWE-125).
             if g.len() != attn_out.len() {
-                return Err(RuntimeError::Format("attention output gate does not match the heads".into()));
+                return Err(RuntimeError::Format(
+                    "attention output gate does not match the heads".into(),
+                ));
             }
             for (o, &x) in attn_out.iter_mut().zip(&g) {
                 *o *= 1.0 / (1.0 + (-x).exp());
@@ -6440,7 +7339,12 @@ impl NexusEngine {
         if let Some(ov) = session {
             let key = ov.update_id.clone().map(|id| (id, name.to_string()));
             if let Some(k) = &key {
-                if let Some(w) = self.mla_kv_b_session.lock().ok().and_then(|c| c.1.get(k).cloned()) {
+                if let Some(w) = self
+                    .mla_kv_b_session
+                    .lock()
+                    .ok()
+                    .and_then(|c| c.1.get(k).cloned())
+                {
                     return Ok(w);
                 }
             }
@@ -6448,7 +7352,9 @@ impl NexusEngine {
             if let Some(d) = ov.delta_matrix(name)? {
                 // SECURITY: length checked before the add (CWE-787).
                 if d.len() != w.len() {
-                    return Err(RuntimeError::Format(format!("adapter shape does not match '{name}'")));
+                    return Err(RuntimeError::Format(format!(
+                        "adapter shape does not match '{name}'"
+                    )));
                 }
                 w.iter_mut().zip(&d).for_each(|(a, b)| *a += b);
             }
@@ -6463,7 +7369,12 @@ impl NexusEngine {
             }
             return Ok(w);
         }
-        if let Some(w) = self.mla_kv_b.lock().ok().and_then(|c| c.1.get(name).cloned()) {
+        if let Some(w) = self
+            .mla_kv_b
+            .lock()
+            .ok()
+            .and_then(|c| c.1.get(name).cloned())
+        {
             return Ok(w);
         }
         let mut w = self.file.read_tensor_f32(name)?;
@@ -6477,7 +7388,9 @@ impl NexusEngine {
         if let Some(d) = delta {
             // SECURITY: the overlay was shape-checked against this base; the length is checked again here (CWE-787).
             if d.len() != w.len() {
-                return Err(RuntimeError::Format(format!("adapter shape does not match '{name}'")));
+                return Err(RuntimeError::Format(format!(
+                    "adapter shape does not match '{name}'"
+                )));
             }
             w.iter_mut().zip(&d).for_each(|(a, b)| *a += b);
         }
@@ -6496,12 +7409,11 @@ impl NexusEngine {
     /// bytes to the cache budget. Called when the adapter leaves the library.
     pub(crate) fn forget_session_adapter(&self, id: &str) {
         if let Ok(mut c) = self.mla_kv_b_session.lock() {
-            let gone: usize = c
-                .1
-                .iter()
-                .filter(|((d, _), _)| d == id)
-                .map(|(_, w)| w.len() * std::mem::size_of::<f32>())
-                .sum();
+            let gone: usize =
+                c.1.iter()
+                    .filter(|((d, _), _)| d == id)
+                    .map(|(_, w)| w.len() * std::mem::size_of::<f32>())
+                    .sum();
             c.1.retain(|(d, _), _| d != id);
             c.0 = c.0.saturating_sub(gone);
         }
@@ -6734,14 +7646,24 @@ impl NexusEngine {
         let per = n_h.div_ceil(threads);
         let one_head = |h: usize, out_h: &mut [f32]| -> Result<()> {
             let wh = &w[h * (dn + dv) * r..(h + 1) * (dn + dv) * r];
-            mla_attend_head(&q[h * hd..h * hd + dn], &q_pe[h * dr..(h + 1) * dr], wh, &pages, seq, &geo, scale, out_h)
+            mla_attend_head(
+                &q[h * hd..h * hd + dn],
+                &q_pe[h * dr..(h + 1) * dr],
+                wh,
+                &pages,
+                seq,
+                &geo,
+                scale,
+                out_h,
+            )
         };
         if threads > 1 && mla_pool_enabled() {
             // LAT-9: head ranges on the persistent matvec pool instead of new OS threads for every layer of every
             // token (a thread spawn costs tens of microseconds; DeepSeek has 27-61 MLA layers). Each head runs the
             // same arithmetic as before, so the output is bit-identical.
             // SECURITY: disjoint output chunks per head range, so workers never alias (CWE-362).
-            let items: Vec<(usize, &mut [f32])> = attn_out.chunks_mut(per * dv).enumerate().collect();
+            let items: Vec<(usize, &mut [f32])> =
+                attn_out.chunks_mut(per * dv).enumerate().collect();
             crate::matvec_pool::run_shards(items, |(chunk_idx, out_chunk)| {
                 for (i, out_h) in out_chunk.chunks_mut(dv).enumerate() {
                     one_head(chunk_idx * per + i, out_h)?;
@@ -6785,7 +7707,12 @@ impl NexusEngine {
     fn prefetch_on(&self) -> bool {
         // LAT-A9: read once per process; this is asked for every layer of every token.
         static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ON.get_or_init(|| matches!(std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(), Ok("1") | Ok("on") | Ok("true")))
+        *ON.get_or_init(|| {
+            matches!(
+                std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(),
+                Ok("1") | Ok("on") | Ok("true")
+            )
+        })
     }
 
     /// NRT-4: pages the named weight tensors in with many reads in flight at once, before they are used.
@@ -6835,7 +7762,10 @@ impl NexusEngine {
     /// DRV-6: the ordered reader, started on first use when `NEXUS_ORDERED_READER=1|on|true`; `None` = off (default).
     fn ordered_reader(&self) -> Option<&crate::ordered_reader::OrderedReader> {
         self.ordered_reader
-            .get_or_init(|| crate::ordered_reader::ReaderConfig::from_env().and_then(crate::ordered_reader::OrderedReader::start))
+            .get_or_init(|| {
+                crate::ordered_reader::ReaderConfig::from_env()
+                    .and_then(crate::ordered_reader::OrderedReader::start)
+            })
             .as_ref()
     }
 
@@ -6843,7 +7773,9 @@ impl NexusEngine {
     /// `false` when the reader was already decided (on or off) for this engine; the first decision stands, so a
     /// running reader is never replaced under the compute.
     pub fn enable_ordered_reader(&self, cfg: crate::ordered_reader::ReaderConfig) -> bool {
-        self.ordered_reader.set(crate::ordered_reader::OrderedReader::start(cfg)).is_ok()
+        self.ordered_reader
+            .set(crate::ordered_reader::OrderedReader::start(cfg))
+            .is_ok()
     }
 
     /// DRV-5: keeps RAM copies of hot routed-expert weights (`expert.*` roles) up to `budget` bytes, copying an expert
@@ -6855,13 +7787,22 @@ impl NexusEngine {
     /// # Security
     /// The budget is clamped to half the machine's RAM (CWE-400); only file-backed tensors are copied.
     pub fn enable_hot_expert_cache(&self, budget: u64, min_hits: u32) -> Result<bool> {
-        if self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+        if self
+            .nns_elastic
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_some()
+        {
             return Err(RuntimeError::Format(
                 "hot expert cache (DRV-5) and elastic precision (NNS-9) cannot both be on".into(),
             ));
         }
         let total = nexus_ollama::big_model::mem_sample().total_phys;
-        let budget = if total > 0 { budget.min(total / 2) } else { budget };
+        let budget = if total > 0 {
+            budget.min(total / 2)
+        } else {
+            budget
+        };
         let names: Vec<&str> = self
             .file
             .manifest()
@@ -6879,7 +7820,10 @@ impl NexusEngine {
     fn autoload_hot_expert_cache(&self) {
         let gib = std::env::var("NEXUS_HOT_EXPERT_CACHE").ok();
         let hits = std::env::var("NEXUS_HOT_EXPERT_CACHE_MIN_HITS").ok();
-        let Some(raw) = gib.as_deref().filter(|v| !v.trim().is_empty() && v.trim() != "0" && v.trim() != "off") else {
+        let Some(raw) = gib
+            .as_deref()
+            .filter(|v| !v.trim().is_empty() && v.trim() != "0" && v.trim() != "off")
+        else {
             return;
         };
         match nexus_ollama::hot_cache::parse_env(Some(raw), hits.as_deref()) {
@@ -6888,21 +7832,29 @@ impl NexusEngine {
                     eprintln!("[nexus-runtime] NEXUS_HOT_EXPERT_CACHE ignored: {e}");
                 }
             }
-            None => eprintln!("[nexus-runtime] NEXUS_HOT_EXPERT_CACHE ignored: expected a whole number of GiB"),
+            None => eprintln!(
+                "[nexus-runtime] NEXUS_HOT_EXPERT_CACHE ignored: expected a whole number of GiB"
+            ),
         }
     }
 
     /// BSL-9 / BSL-10: the tier and trace, built on the first routing step from the environment. `None` when both
     /// are off, or when the tier would clash with DRV-5 copies or NNS-9 elastic precision (one log line).
     fn expert_tier(&self) -> Option<&std::sync::Mutex<ExpertTierRuntime>> {
-        self.expert_tier.get_or_init(|| self.build_expert_tier()).as_ref()
+        self.expert_tier
+            .get_or_init(|| self.build_expert_tier())
+            .as_ref()
     }
 
     fn build_expert_tier(&self) -> Option<std::sync::Mutex<ExpertTierRuntime>> {
         let trace = crate::expert_tier::RoutingTrace::from_env();
         let mut cfg = crate::expert_tier::TierConfig::from_env();
         if cfg.is_some() {
-            let elastic = self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).is_some();
+            let elastic = self
+                .nns_elastic
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_some();
             if elastic || self.file.hot_cache_stats().is_some() {
                 // SECURITY / correctness: the three answer the same RAM question differently; never two at once.
                 eprintln!("[nexus-runtime] NEXUS_EXPERT_TIER ignored: DRV-5 hot copies or NNS-9 elastic precision are on");
@@ -6919,7 +7871,9 @@ impl NexusEngine {
             let mut experts = vec![0usize; n_layers];
             let mut bytes = vec![0u64; n_layers];
             for l in layers {
-                let n = (0..).take_while(|e| l.tensors.contains_key(&format!("expert.{e}.gate_proj"))).count();
+                let n = (0..)
+                    .take_while(|e| l.tensors.contains_key(&format!("expert.{e}.gate_proj")))
+                    .count();
                 if n == 0 {
                     continue;
                 }
@@ -6932,14 +7886,18 @@ impl NexusEngine {
                 experts[l.index] = n;
                 bytes[l.index] = one;
             }
-            let slots = crate::expert_tier::TierPolicy::slots_for_budget(c.budget_bytes, &experts, &bytes);
-            let mut p = crate::expert_tier::TierPolicy::new(&experts, &slots, c.promote_uses, c.half_life);
+            let slots =
+                crate::expert_tier::TierPolicy::slots_for_budget(c.budget_bytes, &experts, &bytes);
+            let mut p =
+                crate::expert_tier::TierPolicy::new(&experts, &slots, c.promote_uses, c.half_life);
             // BSL-10: warm start from a profile when one is named (a bad file prints one line; the tier still runs).
             if let Some(path) = std::env::var_os("NEXUS_EXPERT_PROFILE").filter(|v| !v.is_empty()) {
                 match crate::expert_tier::read_profile(std::path::Path::new(&path)) {
                     Ok(prof) => {
                         let seeded: usize = prof.iter().map(|(l, ranked)| p.seed(*l, ranked)).sum();
-                        eprintln!("[nexus-runtime] expert tier: {seeded} experts seeded from the profile");
+                        eprintln!(
+                            "[nexus-runtime] expert tier: {seeded} experts seeded from the profile"
+                        );
                     }
                     Err(e) => eprintln!("[nexus-runtime] NEXUS_EXPERT_PROFILE ignored: {e}"),
                 }
@@ -6953,8 +7911,14 @@ impl NexusEngine {
             );
             p
         });
-        let release = cfg.as_ref().is_some_and(|c| c.release == crate::expert_tier::ReleaseMode::Cold);
-        Some(std::sync::Mutex::new(ExpertTierRuntime { policy, release, trace }))
+        let release = cfg
+            .as_ref()
+            .is_some_and(|c| c.release == crate::expert_tier::ReleaseMode::Cold);
+        Some(std::sync::Mutex::new(ExpertTierRuntime {
+            policy,
+            release,
+            trace,
+        }))
     }
 
     /// BSL-9: tells the tier (and the trace) which experts `layer` routes to now, then hands back the pages of the
@@ -6975,9 +7939,15 @@ impl NexusEngine {
         let mut freed = 0u64;
         for e in gone {
             for part in ["gate_proj", "up_proj", "down_proj"] {
-                let Some(name) = layer.tensors.get(&format!("expert.{e}.{part}")) else { continue };
+                let Some(name) = layer.tensors.get(&format!("expert.{e}.{part}")) else {
+                    continue;
+                };
                 // SECURITY: only pages of a read-only file map are advised away, never RAM buffers (CWE-119).
-                if let Some(entry) = self.file.tensor_entry(name).filter(|en| self.file.tensor_is_file_backed(en)) {
+                if let Some(entry) = self
+                    .file
+                    .tensor_entry(name)
+                    .filter(|en| self.file.tensor_is_file_backed(en))
+                {
                     if let Ok(b) = self.file.tensor_file_bytes(entry) {
                         freed += crate::neuro_elastic::release_pages(b);
                     }
@@ -6989,7 +7959,9 @@ impl NexusEngine {
 
     /// BSL-13: the route tail skip settings, read from the environment once (`None` = off, the default).
     fn route_tail_config(&self) -> Option<crate::route_tail::RouteTailConfig> {
-        *self.route_tail.get_or_init(crate::route_tail::RouteTailConfig::from_env)
+        *self
+            .route_tail
+            .get_or_init(crate::route_tail::RouteTailConfig::from_env)
     }
 
     /// BSL-13: sets (or clears) the route tail skip for this engine before its first MoE step; later calls are
@@ -6999,20 +7971,35 @@ impl NexusEngine {
     }
 
     /// BSL-13: whether expert `e` of `layer` would have to be read from disk (see `route_tail.rs` residency).
-    fn route_tail_missing(&self, layer: &LayerDescriptor, e: usize, cfg: crate::route_tail::RouteTailConfig) -> bool {
+    fn route_tail_missing(
+        &self,
+        layer: &LayerDescriptor,
+        e: usize,
+        cfg: crate::route_tail::RouteTailConfig,
+    ) -> bool {
         use crate::route_tail::Residency;
         match cfg.residency {
             Residency::None => true,
             Residency::Tier => {
                 // Fail safe: with the tier off nothing counts as missing (no drops).
-                let Some(m) = self.expert_tier() else { return false };
+                let Some(m) = self.expert_tier() else {
+                    return false;
+                };
                 let rt = m.lock().unwrap_or_else(|p| p.into_inner());
-                rt.policy.as_ref().is_some_and(|p| !p.is_member(layer.index, e))
+                rt.policy
+                    .as_ref()
+                    .is_some_and(|p| !p.is_member(layer.index, e))
             }
             Residency::Os => ["gate_proj", "up_proj", "down_proj"].iter().any(|part| {
-                let Some(name) = layer.tensors.get(&format!("expert.{e}.{part}")) else { return false };
+                let Some(name) = layer.tensors.get(&format!("expert.{e}.{part}")) else {
+                    return false;
+                };
                 // SECURITY: only read-only file-backed tensors are queried; RAM copies are resident (CWE-125).
-                match self.file.tensor_entry(name).filter(|en| self.file.tensor_is_file_backed(en)) {
+                match self
+                    .file
+                    .tensor_entry(name)
+                    .filter(|en| self.file.tensor_is_file_backed(en))
+                {
                     Some(entry) => self
                         .file
                         .tensor_file_bytes(entry)
@@ -7025,7 +8012,11 @@ impl NexusEngine {
 
     /// BSL-13: route tail skip counters, or `None` when the skip is off.
     pub fn route_tail_stats(&self) -> Option<crate::route_tail::RouteTailStats> {
-        self.route_tail.get().copied().flatten().map(|_| self.route_tail_counters.snapshot())
+        self.route_tail
+            .get()
+            .copied()
+            .flatten()
+            .map(|_| self.route_tail_counters.snapshot())
     }
 
     /// BSL-9: tier counters (`null` members when only the trace is on), or `None` when off.
@@ -7051,7 +8042,10 @@ impl NexusEngine {
 
     /// DRV-6: counters of the ordered reader, or `None` when it is off.
     pub fn ordered_reader_stats(&self) -> Option<crate::ordered_reader::ReaderSnapshot> {
-        self.ordered_reader.get().and_then(|r| r.as_ref()).map(|r| r.stats())
+        self.ordered_reader
+            .get()
+            .and_then(|r| r.as_ref())
+            .map(|r| r.stats())
     }
 
     /// DRV-6: `(address, length)` of each named tensor inside this engine's own weight mapping.
@@ -7075,16 +8069,28 @@ impl NexusEngine {
             // DRV-6: the single ordered reader replaces the many-thread prefetch (they would compete). While this
             // layer runs, it reads the NEXT layer's non-expert weights in file order.
             let layers = &self.file.manifest().layers;
-            if let Some(next) = layers.iter().position(|l| l.index == layer.index).and_then(|p| layers.get(p + 1)) {
-                let names: Vec<&str> =
-                    next.tensors.iter().filter(|(role, _)| !role.starts_with("expert.")).map(|(_, n)| n.as_str()).collect();
+            if let Some(next) = layers
+                .iter()
+                .position(|l| l.index == layer.index)
+                .and_then(|p| layers.get(p + 1))
+            {
+                let names: Vec<&str> = next
+                    .tensors
+                    .iter()
+                    .filter(|(role, _)| !role.starts_with("expert."))
+                    .map(|(_, n)| n.as_str())
+                    .collect();
                 reader.submit(self.tensor_ranges(&names));
             }
             return;
         }
         if self.prefetch_on() {
-            let names: Vec<&str> =
-                layer.tensors.iter().filter(|(role, _)| !role.starts_with("expert.")).map(|(_, n)| n.as_str()).collect();
+            let names: Vec<&str> = layer
+                .tensors
+                .iter()
+                .filter(|(role, _)| !role.starts_with("expert."))
+                .map(|(_, n)| n.as_str())
+                .collect();
             self.prefetch_tensors(&names);
         }
     }
@@ -7118,7 +8124,12 @@ impl NexusEngine {
 
     /// Chooses the experts for one token and their weights: the default softmax / top-k / renormalise rule, or the
     /// model's own routing (NRT-3, DeepSeek; llama.cpp `build_moe_ffn`).
-    fn route_experts(&self, layer: &LayerDescriptor, logits: &[f32], top_k: usize) -> Result<Vec<(usize, f32)>> {
+    fn route_experts(
+        &self,
+        layer: &LayerDescriptor,
+        logits: &[f32],
+        top_k: usize,
+    ) -> Result<Vec<(usize, f32)>> {
         let Some(routing) = &self.file.manifest().architecture.variant.moe_routing else {
             return Ok(moe_topk_select(logits, top_k));
         };
@@ -7143,7 +8154,10 @@ impl NexusEngine {
         let ffn_norm = self.get_norm(ffn_norm_name)?;
         rmsnorm(hidden, ffn_norm, arch.rms_norm_eps, norm_buf)?;
         // NNS-5: record the FFN input for predictor training when a capture is on (off by default).
-        if self.nns_capture_on.load(std::sync::atomic::Ordering::Relaxed) {
+        if self
+            .nns_capture_on
+            .load(std::sync::atomic::Ordering::Relaxed)
+        {
             self.nns_capture_record(layer.index, norm_buf);
         }
 
@@ -7195,7 +8209,12 @@ impl NexusEngine {
             self.linear_input_major(up_name, &xs, &idx, &mut up, state)?;
         } else {
             // LAT-8: gate and up share the normalised input: one pool dispatch for both.
-            self.linear_group(&[gate_name, up_name], norm_buf, &mut [&mut gate[..], &mut up[..]], state)?;
+            self.linear_group(
+                &[gate_name, up_name],
+                norm_buf,
+                &mut [&mut gate[..], &mut up[..]],
+                state,
+            )?;
         }
         // Biased dense MLPs (Granite Code): each bias is added right after its projection, before the activation.
         // SECURITY: add_bias checks each length against the projection width (CWE-787).
@@ -7283,17 +8302,25 @@ impl NexusEngine {
         out: &mut [f32],
         state: &mut InferenceState,
     ) -> Result<bool> {
-        let (Some(gate_name), Some(up_name), Some(down_name)) =
-            (layer.tensors.get("gate_proj"), layer.tensors.get("up_proj"), layer.tensors.get("down_proj"))
-        else {
+        let (Some(gate_name), Some(up_name), Some(down_name)) = (
+            layer.tensors.get("gate_proj"),
+            layer.tensors.get("up_proj"),
+            layer.tensors.get("down_proj"),
+        ) else {
             return Ok(false);
         };
         if state.adapter.is_some()
-            || self.gpu_q8.as_ref().is_some_and(|g| g.matches(gate_name) || g.matches(up_name))
+            || self
+                .gpu_q8
+                .as_ref()
+                .is_some_and(|g| g.matches(gate_name) || g.matches(up_name))
         {
             return Ok(false);
         }
-        let (Some(ge), Some(ue)) = (self.file.tensor_entry(gate_name), self.file.tensor_entry(up_name)) else {
+        let (Some(ge), Some(ue)) = (
+            self.file.tensor_entry(gate_name),
+            self.file.tensor_entry(up_name),
+        ) else {
             return Ok(false);
         };
         if ge.dtype != NexusTensorDtype::Q8_0
@@ -7310,13 +8337,18 @@ impl NexusEngine {
         let idx;
         if kind != PredKind::Gate {
             let scores = if kind == PredKind::LowRank {
-                let Some(pred) = self.nns_predictor(layer.index, gate_name, up_name, inter, hidden) else {
+                let Some(pred) = self.nns_predictor(layer.index, gate_name, up_name, inter, hidden)
+                else {
                     return Ok(false);
                 };
                 pred.scores(x, gelu)?
             } else {
                 // SECURITY: a predictor trained for another shape is never used (CWE-125); the layer runs dense.
-                let trained = self.nns_trained.read().ok().and_then(|m| m.get(&layer.index).cloned());
+                let trained = self
+                    .nns_trained
+                    .read()
+                    .ok()
+                    .and_then(|m| m.get(&layer.index).cloned());
                 match trained {
                     Some(p) if p.hidden() == hidden && p.inter() == inter => p.scores(x)?,
                     _ => return Ok(false),
@@ -7324,9 +8356,20 @@ impl NexusEngine {
             };
             idx = crate::neuro_predictor::select_top(&scores, keep);
             gv = vec![0.0f32; idx.len()];
-            let threads =
-                if idx.len() * hidden >= crate::matvec_parallel_min_elems() { crate::matvec_threads() } else { 1 };
-            crate::neuro_predictor::rows_q8_0(self.file.tensor_bytes(ge)?, inter, hidden, &idx, x, &mut gv, threads)?;
+            let threads = if idx.len() * hidden >= crate::matvec_parallel_min_elems() {
+                crate::matvec_threads()
+            } else {
+                1
+            };
+            crate::neuro_predictor::rows_q8_0(
+                self.file.tensor_bytes(ge)?,
+                inter,
+                hidden,
+                &idx,
+                x,
+                &mut gv,
+                threads,
+            )?;
             state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
         } else {
             // Gate-guided (CATS-style): the exact gate output, before any bias, ranks the neurons by |act(g)|.
@@ -7340,15 +8383,31 @@ impl NexusEngine {
                     } else {
                         a / (1.0 + (-a).exp())
                     };
-                    if v.is_finite() { v.abs() } else { 0.0 }
+                    if v.is_finite() {
+                        v.abs()
+                    } else {
+                        0.0
+                    }
                 })
                 .collect();
             idx = crate::neuro_predictor::select_top(&scores, keep);
             gv = idx.iter().map(|&i| full[i as usize]).collect();
         }
-        let threads = if idx.len() * hidden >= crate::matvec_parallel_min_elems() { crate::matvec_threads() } else { 1 };
+        let threads = if idx.len() * hidden >= crate::matvec_parallel_min_elems() {
+            crate::matvec_threads()
+        } else {
+            1
+        };
         let mut uv = vec![0.0f32; idx.len()];
-        crate::neuro_predictor::rows_q8_0(self.file.tensor_bytes(ue)?, inter, hidden, &idx, x, &mut uv, threads)?;
+        crate::neuro_predictor::rows_q8_0(
+            self.file.tensor_bytes(ue)?,
+            inter,
+            hidden,
+            &idx,
+            x,
+            &mut uv,
+            threads,
+        )?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
         // Scatter into full-width vectors so biases (Granite Code) and the activation use the dense helpers.
         let mut gate = vec![0.0f32; inter];
@@ -7404,28 +8463,30 @@ impl NexusEngine {
         // SECURITY: planned size checked against the cap before decoding anything (CWE-400, CWE-190).
         let planned = inter.checked_add(hidden)?.checked_mul(r)?.checked_mul(8)?;
         let held = self.nns_predictor_bytes.load(Ordering::Relaxed);
-        let built = if held.saturating_add(planned) <= crate::neuro_predictor::MAX_PREDICTOR_CACHE_BYTES {
-            let g = self.file.read_tensor_f32(gate_name).ok();
-            let u = self.file.read_tensor_f32(up_name).ok();
-            match (g, u) {
-                (Some(g), Some(u)) => crate::neuro_predictor::FfnPredictor::build(
-                    &g,
-                    &u,
-                    inter,
-                    hidden,
-                    0x4E4E_535F_0005_0000 ^ index as u64,
-                )
-                .ok()
-                .map(std::sync::Arc::new),
-                _ => None,
-            }
-        } else {
-            None
-        };
+        let built =
+            if held.saturating_add(planned) <= crate::neuro_predictor::MAX_PREDICTOR_CACHE_BYTES {
+                let g = self.file.read_tensor_f32(gate_name).ok();
+                let u = self.file.read_tensor_f32(up_name).ok();
+                match (g, u) {
+                    (Some(g), Some(u)) => crate::neuro_predictor::FfnPredictor::build(
+                        &g,
+                        &u,
+                        inter,
+                        hidden,
+                        0x4E4E_535F_0005_0000 ^ index as u64,
+                    )
+                    .ok()
+                    .map(std::sync::Arc::new),
+                    _ => None,
+                }
+            } else {
+                None
+            };
         let mut cache = self.nns_predictors.lock().ok()?;
         let entry = cache.entry(index).or_insert_with(|| {
             if let Some(p) = &built {
-                self.nns_predictor_bytes.fetch_add(p.bytes(), Ordering::Relaxed);
+                self.nns_predictor_bytes
+                    .fetch_add(p.bytes(), Ordering::Relaxed);
             }
             built.clone()
         });
@@ -7518,7 +8579,9 @@ impl NexusEngine {
             if let Some(cfg) = self.route_tail_config() {
                 if let Some(first) = cfg.first_rank(selected.len()) {
                     let n = selected.len() as u64;
-                    let c = crate::route_tail::apply(&mut selected, first, |e| self.route_tail_missing(layer, e, cfg));
+                    let c = crate::route_tail::apply(&mut selected, first, |e| {
+                        self.route_tail_missing(layer, e, cfg)
+                    });
                     self.route_tail_counters.add(n, c);
                 }
             }
@@ -7549,7 +8612,11 @@ impl NexusEngine {
         // asked in one call per peer; only the peers holding a selected expert are asked. Every expert output is
         // then added in routing order, so the sum is bit-identical to one node computing all of them.
         let remote: Vec<usize> = match &state.expert_offload {
-            Some(o) => selected.iter().map(|&(e, _)| e).filter(|&e| o.0.owns(layer.index, e)).collect(),
+            Some(o) => selected
+                .iter()
+                .map(|&(e, _)| e)
+                .filter(|&e| o.0.owns(layer.index, e))
+                .collect(),
             None => Vec::new(),
         };
         let remote_out = match (&state.expert_offload, remote.is_empty()) {
@@ -7557,19 +8624,39 @@ impl NexusEngine {
                 let o = std::sync::Arc::clone(&o.0);
                 let out = o.run(layer.index, norm_buf, &remote)?;
                 // SECURITY: exact length before any row is read (CWE-125, CWE-20).
-                if out.len() != remote.len() * proj_buf.len() || out.iter().any(|v| !v.is_finite()) {
-                    return Err(RuntimeError::InvalidInput("remote expert answer has the wrong shape".into()));
+                if out.len() != remote.len() * proj_buf.len() || out.iter().any(|v| !v.is_finite())
+                {
+                    return Err(RuntimeError::InvalidInput(
+                        "remote expert answer has the wrong shape".into(),
+                    ));
                 }
                 out
             }
             _ => Vec::new(),
         };
-        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e).filter(|e| !remote.contains(e)));
-        layer_profile::EXPERT_PASSES.fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        self.prefetch_experts(
+            layer,
+            selected
+                .iter()
+                .map(|&(e, _)| e)
+                .filter(|e| !remote.contains(e)),
+        );
+        layer_profile::EXPERT_PASSES
+            .fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
         for (expert_idx, weight) in selected {
             match remote.iter().position(|&e| e == expert_idx) {
-                Some(k) => proj_buf.copy_from_slice(&remote_out[k * proj_buf.len()..(k + 1) * proj_buf.len()]),
-                None => self.moe_expert_forward(layer, expert_idx, norm_buf, sparse_in.as_ref(), down_keep, &nns, proj_buf, state)?,
+                Some(k) => proj_buf
+                    .copy_from_slice(&remote_out[k * proj_buf.len()..(k + 1) * proj_buf.len()]),
+                None => self.moe_expert_forward(
+                    layer,
+                    expert_idx,
+                    norm_buf,
+                    sparse_in.as_ref(),
+                    down_keep,
+                    &nns,
+                    proj_buf,
+                    state,
+                )?,
             }
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
                 *acc += weight * v;
@@ -7585,7 +8672,15 @@ impl NexusEngine {
             let mut gate = vec![0.0f32; inter];
             let mut up = vec![0.0f32; inter];
             let mut swiglu = vec![0.0f32; inter];
-            self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
+            self.nns_gate_up(
+                gate_name,
+                up_name,
+                norm_buf,
+                sparse_in.as_ref(),
+                &mut gate,
+                &mut up,
+                state,
+            )?;
             swiglu_elementwise(&gate, &up, &mut swiglu)?;
             self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?;
             // Qwen2/3.5-MoE: the shared expert is scaled by `sigmoid(w . x)` when the layer has a gate vector.
@@ -7644,11 +8739,16 @@ impl NexusEngine {
             mv(c.kind, inter, norm_buf.len(), c.up(), norm_buf, &mut up).map_err(kerr)?;
         } else {
             // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
-            self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in, &mut gate, &mut up, state)?;
+            self.nns_gate_up(
+                gate_name, up_name, norm_buf, sparse_in, &mut gate, &mut up, state,
+            )?;
         }
         self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
         self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
-        match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
+        match (
+            arch.variant.expert_activation.as_deref(),
+            arch.variant.expert_activation_params,
+        ) {
             (Some("swiglu_oai"), Some((alpha, limit))) => {
                 // gpt-oss: clamped SwiGLU with a +1 on the linear half (llama.cpp `ggml_swiglu_oai`).
                 for ((o, &g), &u) in swiglu.iter_mut().zip(&gate).zip(&up) {
@@ -7660,8 +8760,15 @@ impl NexusEngine {
             _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
         }
         match &cold {
-            Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, c.down(), &swiglu, proj_buf)
-                .map_err(kerr)?,
+            Some(c) => crate::neuro_elastic::copy_matvec(
+                c.kind,
+                proj_buf.len(),
+                inter,
+                c.down(),
+                &swiglu,
+                proj_buf,
+            )
+            .map_err(kerr)?,
             None => self.nns_down(nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
         }
         self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
@@ -7677,7 +8784,11 @@ impl NexusEngine {
     pub fn moe_layer_experts(&self) -> Result<Vec<(usize, usize)>> {
         let mut v = Vec::new();
         for l in &self.file.manifest().layers {
-            if let Some(r) = l.tensors.get("router").filter(|_| !l.tensors.contains_key("pre_ffn_norm_2")) {
+            if let Some(r) = l
+                .tensors
+                .get("router")
+                .filter(|_| !l.tensors.contains_key("pre_ffn_norm_2"))
+            {
                 v.push((l.index, self.tensor_out_rows(r)?));
             }
         }
@@ -7696,9 +8807,21 @@ impl NexusEngine {
     /// # Security
     /// Every index is checked against the loaded model before a tensor name is built (CWE-129, CWE-125); the work
     /// per call is bounded by [`MAX_REMOTE_EXPERTS`] (CWE-400).
-    pub fn moe_expert_outputs(&self, layer_index: usize, x: &[f32], experts: &[usize], state: &mut InferenceState) -> Result<Vec<f32>> {
+    pub fn moe_expert_outputs(
+        &self,
+        layer_index: usize,
+        x: &[f32],
+        experts: &[usize],
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
         let bad = |m: &str| RuntimeError::InvalidInput(m.to_string());
-        let layer = self.file.manifest().layers.iter().find(|l| l.index == layer_index).ok_or_else(|| bad("expert layer out of range"))?;
+        let layer = self
+            .file
+            .manifest()
+            .layers
+            .iter()
+            .find(|l| l.index == layer_index)
+            .ok_or_else(|| bad("expert layer out of range"))?;
         let dim = self.embedding_dim();
         if x.len() != dim || experts.is_empty() || experts.len() > MAX_REMOTE_EXPERTS {
             return Err(bad("expert request has the wrong shape"));
@@ -7756,14 +8879,25 @@ impl NexusEngine {
         let h = hidden.len();
         // SECURITY: the scratch buffers must be hidden-sized before the norms write into them (CWE-787).
         if norm_buf.len() != h || proj_buf.len() != h {
-            return Err(RuntimeError::Format("Gemma 4 MoE scratch size mismatch".into()));
+            return Err(RuntimeError::Format(
+                "Gemma 4 MoE scratch size mismatch".into(),
+            ));
         }
 
         // Dense GeGLU branch.
-        rmsnorm(hidden, self.get_norm(require_role(layer, "ffn_norm")?)?, eps, norm_buf)?;
+        rmsnorm(
+            hidden,
+            self.get_norm(require_role(layer, "ffn_norm")?)?,
+            eps,
+            norm_buf,
+        )?;
         let gate_name = require_role(layer, "gate_proj")?;
         let inter = self.tensor_out_rows(gate_name)?;
-        let (mut gate, mut up, mut act) = (vec![0.0f32; inter], vec![0.0f32; inter], vec![0.0f32; inter]);
+        let (mut gate, mut up, mut act) = (
+            vec![0.0f32; inter],
+            vec![0.0f32; inter],
+            vec![0.0f32; inter],
+        );
         self.linear(gate_name, norm_buf, &mut gate, state)?;
         self.linear(require_role(layer, "up_proj")?, norm_buf, &mut up, state)?;
         geglu_elementwise(&gate, &up, &mut act)?;
@@ -7775,38 +8909,68 @@ impl NexusEngine {
         let router_name = require_role(layer, "router")?;
         let num_experts = self.tensor_out_rows(router_name)?;
         let rscale = self.get_norm(require_role(layer, "router_scale")?)?;
-        let ms = hidden.iter().map(|&v| f64::from(v) * f64::from(v)).sum::<f64>() / h as f64;
+        let ms = hidden
+            .iter()
+            .map(|&v| f64::from(v) * f64::from(v))
+            .sum::<f64>()
+            / h as f64;
         let inv = (1.0 / (ms + f64::from(eps)).sqrt() / (h as f64).sqrt()) as f32;
         for ((o, &x), &s) in norm_buf.iter_mut().zip(hidden.iter()).zip(rscale) {
             *o = x * inv * s;
         }
         let mut logits = vec![0.0f32; num_experts];
         self.linear(router_name, norm_buf, &mut logits, state)?;
-        let top_k = layer.top_k.or(arch.num_experts_per_tok).unwrap_or(2).clamp(1, num_experts);
+        let top_k = layer
+            .top_k
+            .or(arch.num_experts_per_tok)
+            .unwrap_or(2)
+            .clamp(1, num_experts);
         let selected = moe_topk_select(&logits, top_k);
-        state.experts_evaluated = state.experts_evaluated.saturating_add(selected.len() as u64);
-        state.experts_skipped =
-            state.experts_skipped.saturating_add(num_experts.saturating_sub(selected.len()) as u64);
+        state.experts_evaluated = state
+            .experts_evaluated
+            .saturating_add(selected.len() as u64);
+        state.experts_skipped = state
+            .experts_skipped
+            .saturating_add(num_experts.saturating_sub(selected.len()) as u64);
 
         // Expert branch on its own pre-norm.
-        rmsnorm(hidden, self.get_norm(require_role(layer, "pre_ffn_norm_2")?)?, eps, norm_buf)?;
+        rmsnorm(
+            hidden,
+            self.get_norm(require_role(layer, "pre_ffn_norm_2")?)?,
+            eps,
+            norm_buf,
+        )?;
         let escale = self.get_norm(require_role(layer, "expert_scale")?)?;
         let t_experts = layer_profile::start();
         self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e));
-        layer_profile::EXPERT_PASSES.fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        layer_profile::EXPERT_PASSES
+            .fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
         let mut moe = vec![0.0f32; h];
         for (e, w) in selected {
             // SECURITY: the router picks from its own rows; refuse anything else before indexing (CWE-129).
             let s = *escale.get(e).ok_or_else(|| {
-                RuntimeError::Format(format!("router chose expert {e} outside 0..{num_experts} in layer {}", layer.index))
+                RuntimeError::Format(format!(
+                    "router chose expert {e} outside 0..{num_experts} in layer {}",
+                    layer.index
+                ))
             })?;
             let g_name = require_role(layer, &format!("expert.{e}.gate_proj"))?;
             let ei = self.tensor_out_rows(g_name)?;
             let (mut g, mut u, mut a) = (vec![0.0f32; ei], vec![0.0f32; ei], vec![0.0f32; ei]);
             self.linear(g_name, norm_buf, &mut g, state)?;
-            self.linear(require_role(layer, &format!("expert.{e}.up_proj"))?, norm_buf, &mut u, state)?;
+            self.linear(
+                require_role(layer, &format!("expert.{e}.up_proj"))?,
+                norm_buf,
+                &mut u,
+                state,
+            )?;
             geglu_elementwise(&g, &u, &mut a)?;
-            self.linear(require_role(layer, &format!("expert.{e}.down_proj"))?, &a, proj_buf, state)?;
+            self.linear(
+                require_role(layer, &format!("expert.{e}.down_proj"))?,
+                &a,
+                proj_buf,
+                state,
+            )?;
             let ws = w * s;
             for (acc, &v) in moe.iter_mut().zip(proj_buf.iter()) {
                 *acc += ws * v;
@@ -7890,16 +9054,24 @@ impl NexusEngine {
         let norm = self.get_norm(require_role(layer, "attn_norm")?)?;
         rmsnorm(hidden, norm, arch.rms_norm_eps, norm_buf)?;
         let (kernel, l) = self.shortconv_weights.get(&layer_pos).ok_or_else(|| {
-            RuntimeError::Format(format!("missing short-conv weights for layer {}", layer.index))
+            RuntimeError::Format(format!(
+                "missing short-conv weights for layer {}",
+                layer.index
+            ))
         })?;
         let mut bcx = vec![0.0f32; 3 * h];
         self.linear(require_role(layer, "sc_in")?, norm_buf, &mut bcx, state)?;
         let st = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
-            RuntimeError::Format(format!("missing short-conv state for layer {}", layer.index))
+            RuntimeError::Format(format!(
+                "missing short-conv state for layer {}",
+                layer.index
+            ))
         })?;
         // SECURITY: the state must match the kernel it was built for (CWE-125).
         if st.conv_state.len() != (l - 1) * h || kernel.len() != l * h {
-            return Err(RuntimeError::Format("short-conv state does not match its kernel".into()));
+            return Err(RuntimeError::Format(
+                "short-conv state does not match its kernel".into(),
+            ));
         }
         let (b, rest) = bcx.split_at(h);
         let (c, x) = rest.split_at(h);
@@ -7943,9 +9115,17 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
-        rmsnorm(hidden, self.get_norm(require_role(layer, "attn_norm")?)?, arch.rms_norm_eps, norm_buf)?;
+        rmsnorm(
+            hidden,
+            self.get_norm(require_role(layer, "attn_norm")?)?,
+            arch.rms_norm_eps,
+            norm_buf,
+        )?;
         let gw = self.gdn_weights.get(&layer_pos).ok_or_else(|| {
-            RuntimeError::Format(format!("missing Gated DeltaNet weights for layer {}", layer.index))
+            RuntimeError::Format(format!(
+                "missing Gated DeltaNet weights for layer {}",
+                layer.index
+            ))
         })?;
         let s = &gw.spec;
         let mut qkv = vec![0.0f32; s.conv_dim()];
@@ -7957,7 +9137,10 @@ impl NexusEngine {
         self.linear(require_role(layer, "gdn_beta")?, norm_buf, &mut b, state)?;
         self.linear(require_role(layer, "gdn_alpha")?, norm_buf, &mut a, state)?;
         let st = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
-            RuntimeError::Format(format!("missing Gated DeltaNet state for layer {}", layer.index))
+            RuntimeError::Format(format!(
+                "missing Gated DeltaNet state for layer {}",
+                layer.index
+            ))
         })?;
         let mut o = vec![0.0f32; s.value_dim()];
         crate::gated_delta::gdn_step(
@@ -7974,7 +9157,9 @@ impl NexusEngine {
         .map_err(|e| RuntimeError::Format(format!("layer {}: {e}", layer.index)))?;
         // BSL-4 step 2a: inside a verify window, keep this position's state so a rejected draft can be undone.
         let layers = state.ssm_states.len();
-        if let (Some(trail), Some(Some(st))) = (state.ssm_trail.as_mut(), state.ssm_states.get(layer_pos)) {
+        if let (Some(trail), Some(Some(st))) =
+            (state.ssm_trail.as_mut(), state.ssm_states.get(layer_pos))
+        {
             trail.record(pos, layer_pos, layers, st);
         }
         let mut proj = vec![0.0f32; hidden.len()];
@@ -8013,10 +9198,15 @@ impl NexusEngine {
         let n = items.len();
         // SECURITY: one normalised input and one residual per item (CWE-125).
         if nrefs.len() != n || hidden.len() != n || ads.len() != n {
-            return Err(RuntimeError::InvalidInput("Gated DeltaNet batch does not match the items".into()));
+            return Err(RuntimeError::InvalidInput(
+                "Gated DeltaNet batch does not match the items".into(),
+            ));
         }
         let gw = self.gdn_weights.get(&layer_pos).ok_or_else(|| {
-            RuntimeError::Format(format!("missing Gated DeltaNet weights for layer {}", layer.index))
+            RuntimeError::Format(format!(
+                "missing Gated DeltaNet weights for layer {}",
+                layer.index
+            ))
         })?;
         let s = &gw.spec;
         let qkv = self.linear_batch(require_role(layer, "gdn_qkv")?, nrefs, ads)?;
@@ -8041,7 +9231,10 @@ impl NexusEngine {
                 .and_then(|st| st.ssm_states.get_mut(layer_pos))
                 .and_then(Option::as_mut)
                 .ok_or_else(|| {
-                    RuntimeError::Format(format!("missing Gated DeltaNet state for layer {}", layer.index))
+                    RuntimeError::Format(format!(
+                        "missing Gated DeltaNet state for layer {}",
+                        layer.index
+                    ))
                 })?;
             let mut o = vec![0.0f32; s.value_dim()];
             crate::gated_delta::gdn_step(
@@ -8059,7 +9252,9 @@ impl NexusEngine {
             // BSL-4 step 2a: inside a verify window, keep this position's state so a rejected draft can be undone.
             if let Some(stt) = states.get_mut(it.state) {
                 let layers = stt.ssm_states.len();
-                if let (Some(trail), Some(Some(cur))) = (stt.ssm_trail.as_mut(), stt.ssm_states.get(layer_pos)) {
+                if let (Some(trail), Some(Some(cur))) =
+                    (stt.ssm_trail.as_mut(), stt.ssm_states.get(layer_pos))
+                {
                     trail.record(it.pos, layer_pos, layers, cur);
                 }
             }
@@ -8154,7 +9349,11 @@ impl NexusEngine {
         const FAMILIES: [[&str; 3]; 3] = [
             ["<|fim_prefix|>", "<|fim_suffix|>", "<|fim_middle|>"],
             ["<fim_prefix>", "<fim_suffix>", "<fim_middle>"],
-            ["<|fim\u{2581}begin|>", "<|fim\u{2581}hole|>", "<|fim\u{2581}end|>"],
+            [
+                "<|fim\u{2581}begin|>",
+                "<|fim\u{2581}hole|>",
+                "<|fim\u{2581}end|>",
+            ],
         ];
         for [pre, suf, mid] in FAMILIES {
             let ids = (
@@ -8254,7 +9453,11 @@ impl NexusEngine {
     where
         F: FnMut(u32, &str) -> bool,
     {
-        if let Some(batch) = self.batcher.get().filter(|_| !crate::json_constraint::installed()) {
+        if let Some(batch) = self
+            .batcher
+            .get()
+            .filter(|_| !crate::json_constraint::installed())
+        {
             // Served through the continuous-batching scheduler (`serving.rs`); same session logic, same tokens.
             // A `response_format` constraint is request-scoped on this thread, so those requests run here instead.
             params.validate()?;
@@ -8282,7 +9485,11 @@ impl NexusEngine {
 
     /// True when the prompt prefix cache is on for this engine.
     pub fn prefix_cache_enabled(&self) -> bool {
-        self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).max_entries > 0
+        self.prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .max_entries
+            > 0
     }
 
     /// NXDB-32: attaches a persistent prefix folder for this model (opt-in, `NEXUS_PREFIX_DISK_DIR`). Ignored while
@@ -8297,7 +9504,12 @@ impl NexusEngine {
 
     /// NXDB-32: counters of the persistent prefix folder, when one is attached.
     pub fn prefix_disk_stats(&self) -> Option<crate::prefix_disk::DiskStats> {
-        let d = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).disk.clone();
+        let d = self
+            .prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .disk
+            .clone();
         d.map(|d| d.stats())
     }
 
@@ -8307,8 +9519,17 @@ impl NexusEngine {
     /// recomputed with the current weights and must match bit for bit**: any other model, weights precision or KV
     /// format is refused and the file deleted (NIST SI-7). The prefix-cache lock is not held while reading or
     /// recomputing. A served prefix is also added to the RAM cache.
-    fn disk_prefix(&self, prompt: &[u32], have: usize) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
-        let disk = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).disk.clone()?;
+    fn disk_prefix(
+        &self,
+        prompt: &[u32],
+        have: usize,
+    ) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        let disk = self
+            .prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .disk
+            .clone()?;
         let (k, name) = disk.best(prompt, prompt.len().saturating_sub(1))?;
         if k <= have {
             return None;
@@ -8329,7 +9550,9 @@ impl NexusEngine {
             for (l, t) in loaded.layers.iter().zip(&fresh.kv_caches) {
                 match (l, t) {
                     (None, None) => kv.push(None),
-                    (Some((h, kr, vr)), Some(tc)) if h.stride == tc.kv_stride && h.store == tc.store().name() => {
+                    (Some((h, kr, vr)), Some(tc))
+                        if h.stride == tc.kv_stride && h.store == tc.store().name() =>
+                    {
                         match tc.from_rows(kr, vr, n) {
                             Ok(c) => kv.push(Some(c)),
                             Err(_) => break,
@@ -8345,17 +9568,25 @@ impl NexusEngine {
         }
         // SECURITY: recompute the first page with the current weights and compare exactly before trusting the rest.
         let same = self
-            .forward_chain_opt(&loaded.tokens[..KV_PAGE_TOKENS], 0, &mut fresh, false, false)
+            .forward_chain_opt(
+                &loaded.tokens[..KV_PAGE_TOKENS],
+                0,
+                &mut fresh,
+                false,
+                false,
+            )
             .is_ok()
             && fresh.kv_caches.iter().zip(&kv).all(|(a, b)| match (a, b) {
                 (None, None) => true,
-                (Some(a), Some(b)) => match (a.export_rows(KV_PAGE_TOKENS), b.export_rows(KV_PAGE_TOKENS)) {
-                    (Some((ak, av)), Some((bk, bv))) => {
-                        ak.iter().zip(&bk).all(|(x, y)| x.to_bits() == y.to_bits())
-                            && av.iter().zip(&bv).all(|(x, y)| x.to_bits() == y.to_bits())
+                (Some(a), Some(b)) => {
+                    match (a.export_rows(KV_PAGE_TOKENS), b.export_rows(KV_PAGE_TOKENS)) {
+                        (Some((ak, av)), Some((bk, bv))) => {
+                            ak.iter().zip(&bk).all(|(x, y)| x.to_bits() == y.to_bits())
+                                && av.iter().zip(&bv).all(|(x, y)| x.to_bits() == y.to_bits())
+                        }
+                        _ => false,
                     }
-                    _ => false,
-                },
+                }
                 _ => false,
             });
         if !same {
@@ -8376,7 +9607,11 @@ impl NexusEngine {
 
     /// MPX-10: counters of lingering (hot) sessions of this model.
     pub fn linger_stats(&self) -> crate::linger::LingerStats {
-        self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).linger.stats()
+        self.prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .linger
+            .stats()
     }
 
     /// KV page format used by sessions created from now on (see [`crate::kv_store`]).
@@ -8391,7 +9626,8 @@ impl NexusEngine {
 
     /// AR-07: turns sliding-window page freeing on or off for new sessions (existing sessions keep theirs).
     pub fn set_swa_reclaim(&self, on: bool) {
-        self.swa_reclaim.store(on, std::sync::atomic::Ordering::Relaxed);
+        self.swa_reclaim
+            .store(on, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Selects the KV page format for new sessions (opt-in compression; existing sessions keep theirs).
@@ -8424,7 +9660,11 @@ impl NexusEngine {
         let schema = crate::json_constraint::installed_schema()?;
         let n = self.tokenizer.vocab_size();
         let vocab: Vec<Option<Box<[u8]>>> = (0..n as u32)
-            .map(|id| self.tokenizer.constraint_bytes(id).map(Vec::into_boxed_slice))
+            .map(|id| {
+                self.tokenizer
+                    .constraint_bytes(id)
+                    .map(Vec::into_boxed_slice)
+            })
             .collect();
         Some(crate::json_constraint::JsonGuide {
             machine: crate::json_constraint::JsonMachine::new(schema),
@@ -8561,23 +9801,40 @@ impl NexusEngine {
         let greedy_ok = params.temperature <= 0.0
             && (params.repetition_penalty - 1.0).abs() <= 1e-6
             && state.ssm_states.iter().all(Option::is_none);
-        let draft_run = match (spec.allow_draft_model && greedy_ok && early_exit.is_none(), self.draft_model()) {
+        let draft_run = match (
+            spec.allow_draft_model && greedy_ok && early_exit.is_none(),
+            self.draft_model(),
+        ) {
             (true, Some(engine)) => {
                 let st = engine.new_state()?;
-                let m = if spec.enabled { spec.lookup.draft_m } else { DRAFT_MODEL_DEFAULT_K };
-                Some(DraftRun { engine, state: st, fed: Vec::new(), k: m.clamp(1, MAX_EARLY_EXIT_DRAFT) })
+                let m = if spec.enabled {
+                    spec.lookup.draft_m
+                } else {
+                    DRAFT_MODEL_DEFAULT_K
+                };
+                Some(DraftRun {
+                    engine,
+                    state: st,
+                    fed: Vec::new(),
+                    k: m.clamp(1, MAX_EARLY_EXIT_DRAFT),
+                })
             }
             _ => None,
         };
         // BSL-1 (Basalt plan): `NEXUS_SPECULATIVE=suffix` swaps the linear-scan drafter for the indexed suffix drafter.
-        let use_suffix = spec_enabled && early_exit.is_none() && draft_run.is_none() && crate::spec_suffix::selected();
+        let use_suffix = spec_enabled
+            && early_exit.is_none()
+            && draft_run.is_none()
+            && crate::spec_suffix::selected();
         // BSL-4 step 2b: `NEXUS_SPECULATIVE=mtp` drafts with the model's own MTP block when it has one (else plain).
         let use_mtp = spec_enabled && early_exit.is_none() && draft_run.is_none() && mtp_selected();
         let mtp = if use_mtp && self.mtp_layer().is_some() {
             let m = spec.lookup.draft_m;
             // SECURITY: draft length range-checked (CWE-20, CWE-400).
             if m == 0 || m > crate::speculative::PROMPT_LOOKUP_MAX_DRAFT_M {
-                return Err(RuntimeError::InvalidInput("draft length out of range".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "draft length out of range".into(),
+                ));
             }
             state.hidden_tap = Some(Default::default());
             // BSL-3: opt-in chance-binned windows, seeded with this model's measured widths (RTM-6 table).
@@ -8598,7 +9855,12 @@ impl NexusEngine {
             None
         };
         let draft_m = spec.lookup.draft_m;
-        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() && !use_suffix && !use_mtp {
+        let drafter = if spec_enabled
+            && early_exit.is_none()
+            && draft_run.is_none()
+            && !use_suffix
+            && !use_mtp
+        {
             Some(PromptLookupDrafter::new(spec.lookup).map_err(RuntimeError::InvalidInput)?)
         } else {
             None
@@ -8606,7 +9868,9 @@ impl NexusEngine {
         let suffix = if use_suffix {
             // SECURITY: draft length range-checked (CWE-20, CWE-400).
             if draft_m == 0 || draft_m > crate::speculative::PROMPT_LOOKUP_MAX_DRAFT_M {
-                return Err(RuntimeError::InvalidInput("draft length out of range".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "draft length out of range".into(),
+                ));
             }
             Some(crate::spec_suffix::SuffixRun {
                 drafter: crate::spec_suffix::SuffixDrafter::new(),
@@ -8645,7 +9909,9 @@ impl NexusEngine {
             // RTM-6: opt-in adaptive draft length, only with the prompt-lookup drafter.
             // RTM-6 (2026-12-12): seeded with the widths earlier sessions of this model measured.
             draft_tuner: (drafter.is_some() && crate::spec_adaptive::enabled()).then(|| {
-                crate::spec_adaptive::DraftTuner::with_costs(&self.width_costs.lock().unwrap_or_else(|p| p.into_inner()))
+                crate::spec_adaptive::DraftTuner::with_costs(
+                    &self.width_costs.lock().unwrap_or_else(|p| p.into_inner()),
+                )
             }),
             drafter,
             suffix,
@@ -8707,7 +9973,9 @@ impl NexusEngine {
                 || end.is_none_or(|e| e > prompt_ids.len())
                 || sp.embeds.iter().any(|e| e.len() != hs)
             {
-                return Err(RuntimeError::InvalidInput("image spans do not fit the prompt".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "image spans do not fit the prompt".into(),
+                ));
             }
             last_end = end.unwrap_or(0);
         }
@@ -8715,8 +9983,8 @@ impl NexusEngine {
         let mut session = self.begin_session_inner(prompt_ids, params, spec, use_cache)?;
         if !use_cache {
             session.prefix_offered = true; // never insert an image prompt into the prefix cache
-            // BSL-17 (opt-in): key the prompt by its pictures' content, so a follow-up with the same pictures reuses
-            // their KV rows. Same gates as text prompts (attention-only, no adapter) plus a fresh session.
+                                           // BSL-17 (opt-in): key the prompt by its pictures' content, so a follow-up with the same pictures reuses
+                                           // their KV rows. Same gates as text prompts (attention-only, no adapter) plus a fresh session.
             if crate::prefix_media::enabled()
                 && self.prefix_cache_enabled()
                 && session.state.ssm_states.iter().all(Option::is_none)
@@ -8749,7 +10017,10 @@ impl NexusEngine {
         let Some(key) = crate::prefix_media::media_key(&session.prompt_ids, &views) else {
             return;
         };
-        let ranges: Vec<(usize, usize)> = spans.iter().map(|s| (s.start, s.start + s.embeds.len())).collect();
+        let ranges: Vec<(usize, usize)> = spans
+            .iter()
+            .map(|s| (s.start, s.start + s.embeds.len()))
+            .collect();
         let mut cache = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
         if let Some((mut kv, k)) = cache.lookup_aligned(&key, 1) {
             let used = crate::prefix_media::snap_to_spans(k, &ranges, 1);
@@ -8805,7 +10076,8 @@ impl NexusEngine {
         }
         params.validate()?;
         let (ids, spans) = self.chat_prompt_with_images(messages, images)?;
-        let mut session = self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
+        let mut session =
+            self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
         session.prefill(usize::MAX)?;
         while !session.is_done() {
             session.step(&mut on_token)?;
@@ -8825,7 +10097,9 @@ impl NexusEngine {
             )));
         }
         if self.image_tokens().is_none() {
-            return Err(RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into()));
+            return Err(RuntimeError::InvalidInput(
+                "this model has no vision encoder; it cannot read images".into(),
+            ));
         }
         // Size gates run before any image is encoded (same caps as text prompts, CWE-400).
         self.chat_prompt_token_ids(messages)?;
@@ -8836,7 +10110,9 @@ impl NexusEngine {
         let mut counts = vec![0usize; turns];
         for (ord, _) in images {
             *counts.get_mut(*ord).ok_or_else(|| {
-                RuntimeError::InvalidInput("an image belongs to a message that does not exist".into())
+                RuntimeError::InvalidInput(
+                    "an image belongs to a message that does not exist".into(),
+                )
             })? += 1;
         }
         // Images in message order (stable for several pictures in one message); each picture's token count (fixed,
@@ -8849,38 +10125,53 @@ impl NexusEngine {
             && matches!(self.vision_tower()?, VisionTower::Siglip(_))
             && self.file.manifest().architecture.family == "gemma3";
         let mut crop_counts = Vec::new();
-        let mut expanded: Vec<std::borrow::Cow<'_, crate::image_codec::Rgb>> = Vec::with_capacity(ordered.len());
+        let mut expanded: Vec<std::borrow::Cow<'_, crate::image_codec::Rgb>> =
+            Vec::with_capacity(ordered.len());
         for (_, img) in &ordered {
             expanded.push(std::borrow::Cow::Borrowed(img));
             if pas {
                 // SECURITY: at most MAX_CROPS crops per picture, so at most 5 x MAX_CHAT_IMAGES pictures (CWE-400).
-                let crops = crate::vision_pan_scan::crops(img).map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+                let crops = crate::vision_pan_scan::crops(img)
+                    .map_err(|e| RuntimeError::InvalidInput(e.into()))?;
                 crop_counts.push(crops.len());
                 expanded.extend(crops.into_iter().map(std::borrow::Cow::Owned));
             }
         }
-        let n_tokens: Vec<usize> =
-            expanded.iter().map(|img| self.image_token_count(img)).collect::<Result<_>>()?;
+        let n_tokens: Vec<usize> = expanded
+            .iter()
+            .map(|img| self.image_token_count(img))
+            .collect::<Result<_>>()?;
         let encoded = if pas {
-            self.tokenizer.encode_chat_with_images_pas(messages, &counts, &n_tokens, &crop_counts)
+            self.tokenizer
+                .encode_chat_with_images_pas(messages, &counts, &n_tokens, &crop_counts)
         } else {
-            self.tokenizer.encode_chat_with_images(messages, &counts, &n_tokens)
+            self.tokenizer
+                .encode_chat_with_images(messages, &counts, &n_tokens)
         };
         let (mut ids, starts) = encoded.ok_or_else(|| {
             RuntimeError::InvalidInput("this model's chat format has no image markers".into())
         })?;
         if starts.len() != expanded.len() {
-            return Err(RuntimeError::Format("image marker count does not match the images".into()));
+            return Err(RuntimeError::Format(
+                "image marker count does not match the images".into(),
+            ));
         }
         let mut spans = Vec::with_capacity(expanded.len());
         for ((start, img), n) in starts.into_iter().zip(expanded).zip(n_tokens) {
             let (embeds, grid, deepstack) = self.encode_image_full(&img)?;
             // SECURITY: the placeholder run and the encoder output must agree exactly (CWE-20).
             if embeds.len() != n {
-                return Err(RuntimeError::Format("picture token count does not match its placeholders".into()));
+                return Err(RuntimeError::Format(
+                    "picture token count does not match its placeholders".into(),
+                ));
             }
             self.pixtral_mark_breaks(&mut ids, start, &img)?;
-            spans.push(ImageSpan { start, embeds, grid, deepstack });
+            spans.push(ImageSpan {
+                start,
+                embeds,
+                grid,
+                deepstack,
+            });
         }
         Ok((ids, spans))
     }
@@ -8894,10 +10185,13 @@ impl NexusEngine {
     fn audio_tower(&self) -> Result<&crate::audio_gemma3n::AudioTower> {
         let arch = &self.file.manifest().architecture;
         let spec = arch.variant.audio.as_ref().ok_or_else(|| {
-            RuntimeError::InvalidInput("this model has no audio encoder; it cannot listen to audio".into())
+            RuntimeError::InvalidInput(
+                "this model has no audio encoder; it cannot listen to audio".into(),
+            )
         })?;
         let enc = self.audio.get_or_init(|| {
-            crate::audio_gemma3n::AudioTower::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
+            crate::audio_gemma3n::AudioTower::load(&self.file, spec, arch.hidden_size)
+                .map_err(|e| e.to_string())
         });
         enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
     }
@@ -8914,7 +10208,8 @@ impl NexusEngine {
     /// No audio encoder, an empty, too long or non-finite clip, or malformed encoder tensors (fail closed).
     pub fn encode_audio(&self, samples: &[f32]) -> Result<Vec<Vec<f32>>> {
         // NNS-11: identical 30 s windows (same log-mel values) reuse their tokens when the reuse caches are on.
-        self.audio_tower()?.encode_cached(samples, Some(&self.reuse_audio))
+        self.audio_tower()?
+            .encode_cached(samples, Some(&self.reuse_audio))
     }
 
     /// The log-mel features the audio encoder computes for `samples` (`n_mels x frames`, row-major), for tests.
@@ -8944,7 +10239,8 @@ impl NexusEngine {
         }
         params.validate()?;
         let (ids, spans) = self.chat_prompt_with_audio(messages, clips)?;
-        let mut session = self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
+        let mut session =
+            self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
         session.prefill(usize::MAX)?;
         while !session.is_done() {
             session.step(&mut on_token)?;
@@ -8969,9 +10265,9 @@ impl NexusEngine {
         match (pictures.is_empty(), clips.is_empty()) {
             (_, true) => self.generate_chat_images(messages, pictures, params, on_token),
             (true, false) => self.generate_chat_audio(messages, clips, params, on_token),
-            (false, false) => {
-                Err(RuntimeError::InvalidInput("a request may carry pictures or audio, not both".into()))
-            }
+            (false, false) => Err(RuntimeError::InvalidInput(
+                "a request may carry pictures or audio, not both".into(),
+            )),
         }
     }
 
@@ -8994,32 +10290,50 @@ impl NexusEngine {
         }
         // Size gates run before any clip is encoded (same caps as text prompts, CWE-400).
         self.chat_prompt_token_ids(messages)?;
-        let turns = messages.iter().filter(|m| !m.role.eq_ignore_ascii_case("system")).count();
+        let turns = messages
+            .iter()
+            .filter(|m| !m.role.eq_ignore_ascii_case("system"))
+            .count();
         let mut counts = vec![0usize; turns];
         for (ord, _) in clips {
             *counts.get_mut(*ord).ok_or_else(|| {
-                RuntimeError::InvalidInput("an audio clip belongs to a message that does not exist".into())
+                RuntimeError::InvalidInput(
+                    "an audio clip belongs to a message that does not exist".into(),
+                )
             })? += 1;
         }
         let mut ordered: Vec<&(usize, Vec<f32>)> = clips.iter().collect();
         ordered.sort_by_key(|(ord, _)| *ord);
-        let n_tokens: Vec<usize> =
-            ordered.iter().map(|(_, pcm)| self.audio_token_count(pcm.len())).collect::<Result<_>>()?;
+        let n_tokens: Vec<usize> = ordered
+            .iter()
+            .map(|(_, pcm)| self.audio_token_count(pcm.len()))
+            .collect::<Result<_>>()?;
         let (ids, starts) = self
             .tokenizer
             .encode_chat_with_audio(messages, &counts, &n_tokens)
-            .ok_or_else(|| RuntimeError::InvalidInput("this model's chat format has no audio markers".into()))?;
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput("this model's chat format has no audio markers".into())
+            })?;
         if starts.len() != clips.len() {
-            return Err(RuntimeError::Format("audio marker count does not match the clips".into()));
+            return Err(RuntimeError::Format(
+                "audio marker count does not match the clips".into(),
+            ));
         }
         let mut spans = Vec::with_capacity(clips.len());
         for ((start, (_, pcm)), n) in starts.into_iter().zip(ordered).zip(n_tokens) {
             let embeds = self.encode_audio(pcm)?;
             // SECURITY: the placeholder run and the encoder output must agree exactly (CWE-20).
             if embeds.len() != n {
-                return Err(RuntimeError::Format("audio token count does not match its placeholders".into()));
+                return Err(RuntimeError::Format(
+                    "audio token count does not match its placeholders".into(),
+                ));
             }
-            spans.push(ImageSpan { start, embeds, grid: None, deepstack: Vec::new() });
+            spans.push(ImageSpan {
+                start,
+                embeds,
+                grid: None,
+                deepstack: Vec::new(),
+            });
         }
         Ok((ids, spans))
     }
@@ -9184,7 +10498,12 @@ impl DraftRun {
         }
         let max_seq = self.engine.file.manifest().architecture.max_seq_len;
         // Keep only what still matches the history (a rollback or an edit may have changed the tail).
-        let common = self.fed.iter().zip(history).take_while(|(a, b)| a == b).count();
+        let common = self
+            .fed
+            .iter()
+            .zip(history)
+            .take_while(|(a, b)| a == b)
+            .count();
         let common = common.min(history.len() - 1);
         self.cut(common);
         let end = history.len();
@@ -9198,7 +10517,12 @@ impl DraftRun {
             while p < end {
                 let stop = (p + crate::MAX_BATCH_ITEMS).min(end);
                 let items: Vec<BatchToken> = (p..stop)
-                    .map(|q| BatchToken { state: 0, token: history[q], pos: q, want_logits: q + 1 == end })
+                    .map(|q| BatchToken {
+                        state: 0,
+                        token: history[q],
+                        pos: q,
+                        want_logits: q + 1 == end,
+                    })
                     .collect();
                 let mut states = [&mut self.state];
                 let out = self.engine.forward_batch(&mut states, &items)?;
@@ -9210,7 +10534,9 @@ impl DraftRun {
             }
             let mut drafts = Vec::with_capacity(n);
             for i in 0..n {
-                let Some(best) = argmax_finite(&logits) else { break };
+                let Some(best) = argmax_finite(&logits) else {
+                    break;
+                };
                 let t = best as u32;
                 drafts.push(t);
                 if i + 1 < n {
@@ -9293,7 +10619,8 @@ impl SpecOptions {
         let mode = std::env::var("NEXUS_SPECULATIVE").unwrap_or_default();
         // BSL-1: `suffix` is prompt lookup with the indexed suffix drafter (crate::spec_suffix).
         // BSL-4 step 2b: `mtp` drafts with the model's own multi-token-prediction block (Qwen3.5).
-        let enabled = mode == "prompt-lookup" || mode == "early-exit" || mode == "suffix" || mode == "mtp";
+        let enabled =
+            mode == "prompt-lookup" || mode == "early-exit" || mode == "suffix" || mode == "mtp";
         let mut lookup = PromptLookupConfig::default();
         let get = |k: &str| {
             std::env::var(k)
@@ -9356,7 +10683,10 @@ pub struct StepPlan {
 pub(crate) fn mtp_draft_vocab() -> Option<usize> {
     static V: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
     *V.get_or_init(|| {
-        std::env::var("NEXUS_MTP_VOCAB").ok().and_then(|v| v.trim().parse::<usize>().ok()).filter(|&v| v >= 1024)
+        std::env::var("NEXUS_MTP_VOCAB")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .filter(|&v| v >= 1024)
     })
 }
 
@@ -9433,7 +10763,9 @@ impl MtpRun {
         for c in todo {
             let h = self.pending.remove(&c).unwrap_or_default();
             let hn = engine.output_normed(&h)?;
-            let next = *history.get(c + 1).ok_or_else(|| RuntimeError::InvalidInput("MTP history gap".into()))?;
+            let next = *history
+                .get(c + 1)
+                .ok_or_else(|| RuntimeError::InvalidInput("MTP history gap".into()))?;
             engine.mtp_step(&hn, next, c, &mut self.state, false)?;
             self.entries += 1;
             self.last = Some(c);
@@ -9465,7 +10797,8 @@ impl MtpRun {
                 self.entries += 1;
                 self.last = Some(pos - 1);
             }
-            let (t, chance) = tok.ok_or_else(|| RuntimeError::Format("MTP step gave no token".into()))?;
+            let (t, chance) =
+                tok.ok_or_else(|| RuntimeError::Format("MTP step gave no token".into()))?;
             // BSL-3: stop once no window holding this draft can win; the draft is dropped, not verified.
             if let Some(p) = &self.policy {
                 self.chances.push(chance);
@@ -9490,7 +10823,6 @@ impl MtpRun {
         }
         Ok(drafts)
     }
-
 }
 
 /// One in-flight generation, advanced by [`GenSession::prefill`] and [`GenSession::step`].
@@ -9612,7 +10944,9 @@ pub const MIN_COMPACT_TAIL: usize = 32;
 /// MPX-13: the fixed text that marks where a compaction left tokens out, so the model and anyone reading the
 /// context see that something is missing (labelled lossy). Server text; nothing from the client goes in it.
 pub fn compaction_marker(dropped: usize) -> String {
-    format!("\n\n[... {dropped} earlier tokens were left out here to fit the context window ...]\n\n")
+    format!(
+        "\n\n[... {dropped} earlier tokens were left out here to fit the context window ...]\n\n"
+    )
 }
 
 /// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
@@ -9708,7 +11042,9 @@ impl<'e> GenSession<'e> {
     /// that started earlier, so waits cannot form a cycle (CWE-833) or last for ever (CWE-400). Output is unchanged:
     /// pages are attached only through the late lookup's existing gates.
     pub fn prefix_wait(&mut self) -> bool {
-        let Some(id) = self.prefix_flight.0.as_ref().map(|g| g.id) else { return false };
+        let Some(id) = self.prefix_flight.0.as_ref().map(|g| g.id) else {
+            return false;
+        };
         if !self.late_prefix
             || self.first_chunk_seen
             || self.flight_waits >= PREFIX_FLIGHT_MAX_WAIT_TICKS
@@ -9716,7 +11052,11 @@ impl<'e> GenSession<'e> {
         {
             return false;
         }
-        let mut cache = self.engine.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        let mut cache = self
+            .engine
+            .prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         if !cache.should_wait(&self.prompt_ids, id, self.prefill_pos) {
             return false;
         }
@@ -9823,7 +11163,11 @@ impl<'e> GenSession<'e> {
                 .prefix_cache
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
-                .note_first_chunk(&self.prompt_ids, self.prefix_flight.0.as_ref().map(|g| g.id), self.prefill_pos);
+                .note_first_chunk(
+                    &self.prompt_ids,
+                    self.prefix_flight.0.as_ref().map(|g| g.id),
+                    self.prefill_pos,
+                );
         }
         let end = self
             .prefill_pos
@@ -9837,9 +11181,15 @@ impl<'e> GenSession<'e> {
             }
             // An image span starting here goes through the model as embeddings, whole, with bidirectional
             // attention among its positions (it may run past `max_tokens`; a span is never split).
-            if let Some(sp) = self.image_spans.iter().find(|s| s.start == self.prefill_pos) {
+            if let Some(sp) = self
+                .image_spans
+                .iter()
+                .find(|s| s.start == self.prefill_pos)
+            {
                 let n = sp.embeds.len();
-                self.last_logits = self.engine.forward_image_span(sp, self.prefill_pos, &mut self.state)?;
+                self.last_logits =
+                    self.engine
+                        .forward_image_span(sp, self.prefill_pos, &mut self.state)?;
                 self.prefill_pos += n;
                 continue;
             }
@@ -9852,7 +11202,9 @@ impl<'e> GenSession<'e> {
                 .filter(|&st| st > self.prefill_pos)
                 .min()
                 .unwrap_or(usize::MAX);
-            let stop = end.min(self.prefill_pos + prefill_subchunk()).min(next_span);
+            let stop = end
+                .min(self.prefill_pos + prefill_subchunk())
+                .min(next_span);
             let toks = self.prompt_ids[self.prefill_pos..stop].to_vec();
             // LAT-A2: only the chunk that ends the prompt needs logits; earlier chunks (and a chunk that stops at an
             // image span, which sets `last_logits` itself) skip the LM head. Same KV cache, same final logits.
@@ -9871,7 +11223,10 @@ impl<'e> GenSession<'e> {
             }
             self.prefill_pos = stop;
         }
-        if let (Some(id), true) = (self.prefix_flight.0.as_ref().map(|g| g.id), self.needs_prefill()) {
+        if let (Some(id), true) = (
+            self.prefix_flight.0.as_ref().map(|g| g.id),
+            self.needs_prefill(),
+        ) {
             self.engine
                 .prefix_cache
                 .lock()
@@ -9886,7 +11241,10 @@ impl<'e> GenSession<'e> {
                     .prefix_cache
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
-                    .insert(self.prefix_key.as_deref().unwrap_or(&self.prompt_ids), &self.state);
+                    .insert(
+                        self.prefix_key.as_deref().unwrap_or(&self.prompt_ids),
+                        &self.state,
+                    );
             }
             if let Some(g) = self.prefix_flight.0.take() {
                 // The cache lock is released at the end of this statement, before `g` drops (its drop locks too).
@@ -10010,9 +11368,10 @@ impl<'e> GenSession<'e> {
         let mut tok = match self.forced.pop_front() {
             Some(t) => t,
             None if self.json.is_some() => self.sample_constrained()?,
-            None if self.logit_bias.is_empty() => self
-                .sampler
-                .sample(&self.last_logits, &self.history, &self.params)?,
+            None if self.logit_bias.is_empty() => {
+                self.sampler
+                    .sample(&self.last_logits, &self.history, &self.params)?
+            }
             None => {
                 // MPX-9: the bias is added to a copy, so the logits a checkpoint or a draft check sees stay raw.
                 let mut biased = self.last_logits.clone();
@@ -10054,15 +11413,18 @@ impl<'e> GenSession<'e> {
         // MPX-7: no drafts while the thinking budget is enforced or a cue is being written: a drafted `</think>`
         // would enter the context before the budget check could replace it.
         // UNX-RUN-05: no drafts under a JSON constraint either (a draft token is not checked against the schema).
-        let think_guard =
-            (self.min_think > 0 && (self.in_think || !self.forced.is_empty())) || self.json.is_some();
+        let think_guard = (self.min_think > 0 && (self.in_think || !self.forced.is_empty()))
+            || self.json.is_some();
         // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
         if (self.drafter.is_some()
             || self.suffix.is_some()
             || self.mtp.is_some()
             || self.early_exit.is_some()
             || self.draft_run.is_some())
-            && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
+            && crate::spec_auto_off::should_stop(
+                self.spec_report.proposed,
+                self.spec_report.accepted,
+            )
             && crate::spec_auto_off::enabled()
         {
             self.drafter = None;
@@ -10076,7 +11438,10 @@ impl<'e> GenSession<'e> {
         let draft_clock = crate::step_clock::part(crate::step_clock::Part::Draft); // BSL-8
         if think_guard {
             // Plain one-token step.
-        } else if self.draft_run.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {
+        } else if self.draft_run.is_some()
+            && self.image_spans.is_empty()
+            && self.history.len() == pos + 1
+        {
             // UNX-RUN-15 / N3: the draft model proposes; this engine verifies `tok` + drafts in one chain. Picture
             // soft tokens (image spans) have no meaning to the draft, so those sessions decode plainly.
             let d = self.draft_run.as_mut().expect("checked above");
@@ -10088,7 +11453,8 @@ impl<'e> GenSession<'e> {
                     self.draft_run = None;
                 }
             }
-        } else if self.mtp.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {
+        } else if self.mtp.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1
+        {
             // BSL-4 step 2b: the model's own MTP block proposes; verified with `tok` in one chain like every drafter.
             let m = self.mtp.as_mut().expect("checked above");
             match m.propose(self.engine, &mut self.state, &self.history, pos, remaining) {
@@ -10116,9 +11482,9 @@ impl<'e> GenSession<'e> {
         } else if let Some((exit, n)) = self.early_exit {
             // RCR-8 cube folding: the first `exit` layers draft the next tokens; the full model verifies them in
             // the same forward chain as `tok`, so the output equals plain greedy decoding.
-            let v = self
-                .engine
-                .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;
+            let v =
+                self.engine
+                    .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;
             tokens.extend_from_slice(&v);
         }
         drop(draft_clock);
@@ -10166,7 +11532,13 @@ impl<'e> GenSession<'e> {
         if !self.can_share_kv() {
             return None;
         }
-        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next()?;
+        let kv_len = self
+            .state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(|c| c.seq_len)
+            .next()?;
         if kv_len == 0 || kv_len > self.history.len() {
             return None;
         }
@@ -10212,9 +11584,17 @@ impl<'e> GenSession<'e> {
     /// cannot describe tokens other than this prompt's (CWE-664, CWE-20).
     pub(crate) fn start_from_kv(&mut self, kv: Vec<Option<KvLayerCache>>, k: usize) -> usize {
         let layout_ok = kv.len() == self.state.kv_caches.len()
-            && kv.iter().zip(&self.state.kv_caches).all(|(a, b)| a.is_some() == b.is_some())
+            && kv
+                .iter()
+                .zip(&self.state.kv_caches)
+                .all(|(a, b)| a.is_some() == b.is_some())
             && kv.iter().flatten().all(|c| c.seq_len == k);
-        if !layout_ok || k == 0 || k >= self.prompt_ids.len() || k <= self.prefill_pos || self.step > 0 {
+        if !layout_ok
+            || k == 0
+            || k >= self.prompt_ids.len()
+            || k <= self.prefill_pos
+            || self.step > 0
+        {
             return 0;
         }
         self.state.kv_caches = kv;
@@ -10239,20 +11619,37 @@ impl<'e> GenSession<'e> {
     pub fn rewind(&mut self, new_prompt: Vec<u32>) -> Result<usize> {
         if self.state.ssm_states.iter().any(Option::is_some) {
             return Err(RuntimeError::InvalidInput(
-                "this model keeps a recurrent state that cannot be rewound to an earlier token".into(),
+                "this model keeps a recurrent state that cannot be rewound to an earlier token"
+                    .into(),
             ));
         }
         if !self.image_spans.is_empty() || !self.pending_inject_images.is_empty() {
-            return Err(RuntimeError::InvalidInput("a prompt with pictures cannot be rewound".into()));
+            return Err(RuntimeError::InvalidInput(
+                "a prompt with pictures cannot be rewound".into(),
+            ));
         }
         let vocab = self.engine.manifest().architecture.vocab_size;
         // SECURITY: range check before any lookup or forward pass (CWE-20, CWE-129).
         if new_prompt.is_empty() || new_prompt.iter().any(|&t| t as usize >= vocab) {
-            return Err(RuntimeError::InvalidInput("rewind prompt is empty or has ids outside the vocabulary".into()));
+            return Err(RuntimeError::InvalidInput(
+                "rewind prompt is empty or has ids outside the vocabulary".into(),
+            ));
         }
-        let mut next = self.engine.begin_session_inner(new_prompt, &self.base_params, SpecOptions::off(), false)?;
+        let mut next = self.engine.begin_session_inner(
+            new_prompt,
+            &self.base_params,
+            SpecOptions::off(),
+            false,
+        )?;
         // The KV this session holds covers `history[..kv_len]`.
-        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next().unwrap_or(0);
+        let kv_len = self
+            .state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(|c| c.seq_len)
+            .next()
+            .unwrap_or(0);
         let usable = next.prompt_ids.len().saturating_sub(1);
         let k = self.history[..kv_len.min(self.history.len())]
             .iter()
@@ -10328,13 +11725,23 @@ impl<'e> GenSession<'e> {
     /// MPX-13: true at a step boundary when compaction is on, the window has at most [`COMPACT_MARGIN`] positions
     /// left, the answer still wants more tokens than fit, and the context can be compacted.
     pub fn wants_compaction(&self) -> bool {
-        let Some((head, tail)) = self.compact else { return false };
-        if self.done || self.needs_prefill() || self.compactions >= MAX_COMPACTIONS || !self.can_share_kv() {
+        let Some((head, tail)) = self.compact else {
+            return false;
+        };
+        if self.done
+            || self.needs_prefill()
+            || self.compactions >= MAX_COMPACTIONS
+            || !self.can_share_kv()
+        {
             return false;
         }
         // Held-back text (a possible stop string or a split character) must be out first, so a recompute of the
         // compacted context after a preemption continues from text the caller already has.
-        if !self.pending_inject.is_empty() || !self.forced.is_empty() || self.output.has_pending() || self.decoder.has_pending() {
+        if !self.pending_inject.is_empty()
+            || !self.forced.is_empty()
+            || self.output.has_pending()
+            || self.decoder.has_pending()
+        {
             return false;
         }
         let max_seq = self.engine.manifest().architecture.max_seq_len;
@@ -10358,10 +11765,14 @@ impl<'e> GenSession<'e> {
     /// construction and re-checked by `begin_session_inner` (CWE-20, CWE-400).
     pub fn compact(&mut self) -> Result<CompactReport> {
         let Some((head, tail)) = self.compact else {
-            return Err(RuntimeError::InvalidInput("compaction is off for this request".into()));
+            return Err(RuntimeError::InvalidInput(
+                "compaction is off for this request".into(),
+            ));
         };
         if !self.can_share_kv() || !self.pending_inject.is_empty() {
-            return Err(RuntimeError::InvalidInput("this context cannot be compacted".into()));
+            return Err(RuntimeError::InvalidInput(
+                "this context cannot be compacted".into(),
+            ));
         }
         let n = self.history.len();
         if n <= head + tail + 64 {
@@ -10369,7 +11780,10 @@ impl<'e> GenSession<'e> {
         }
         let head = head.min(self.prompt_ids.len());
         let dropped = n - head - tail;
-        let marker = self.engine.tokenizer.encode(&compaction_marker(dropped), false);
+        let marker = self
+            .engine
+            .tokenizer
+            .encode(&compaction_marker(dropped), false);
         let mut new_prompt = Vec::with_capacity(head + marker.len() + tail);
         new_prompt.extend_from_slice(&self.history[..head]);
         new_prompt.extend_from_slice(&marker);
@@ -10377,8 +11791,17 @@ impl<'e> GenSession<'e> {
         let left = self.compact_left.saturating_sub(self.step).max(1);
         let mut params = self.params.clone();
         params.max_tokens = left;
-        let mut next = self.engine.begin_session_inner(new_prompt, &params, SpecOptions::off(), false)?;
-        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next().unwrap_or(0);
+        let mut next =
+            self.engine
+                .begin_session_inner(new_prompt, &params, SpecOptions::off(), false)?;
+        let kv_len = self
+            .state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(|c| c.seq_len)
+            .next()
+            .unwrap_or(0);
         let usable = next.prompt_ids.len().saturating_sub(1);
         let k = self.history[..kv_len.min(n)]
             .iter()
@@ -10416,7 +11839,11 @@ impl<'e> GenSession<'e> {
         self.compact = old.compact;
         self.compact_left = left;
         self.compactions = old.compactions + 1;
-        Ok(CompactReport { dropped, kept: head + tail, recomputed })
+        Ok(CompactReport {
+            dropped,
+            kept: head + tail,
+            recomputed,
+        })
     }
 
     /// MPX-11 branch (V10): keeps this exact point (context and KV, shared copy-on-write) as a lingering session for
@@ -10452,13 +11879,18 @@ impl<'e> GenSession<'e> {
     /// entry count is bounded (CWE-129, CWE-400). The output token cap cannot be raised here.
     pub fn set_live_params(&mut self, update: &crate::sampler::LiveParams) -> Result<()> {
         if update.is_empty() {
-            return Err(RuntimeError::InvalidInput("the parameter update changes nothing".into()));
+            return Err(RuntimeError::InvalidInput(
+                "the parameter update changes nothing".into(),
+            ));
         }
         let next = update.applied_to(&self.params)?;
         let vocab = self.engine.manifest().architecture.vocab_size;
         update.validate_logit_bias(vocab)?;
         let stops = match &update.stop_sequences {
-            Some(s) => Some(combined_stop_sequences(&self.engine.file.manifest().tokenizer.stop_sequences, s)?),
+            Some(s) => Some(combined_stop_sequences(
+                &self.engine.file.manifest().tokenizer.stop_sequences,
+                s,
+            )?),
             None => None,
         };
         // Everything is valid: commit.
@@ -10598,7 +12030,9 @@ impl<'e> GenSession<'e> {
         }
         let vocab = self.engine.manifest().architecture.vocab_size;
         if ids.iter().any(|&t| t as usize >= vocab) {
-            return Err(RuntimeError::InvalidInput("injected token id out of range".into()));
+            return Err(RuntimeError::InvalidInput(
+                "injected token id out of range".into(),
+            ));
         }
         let queued = self.pending_inject.len().saturating_add(ids.len());
         if queued > MAX_INJECT_TOKENS {
@@ -10667,9 +12101,14 @@ impl<'e> GenSession<'e> {
             if sp.embeds.is_empty()
                 || sp.start < last_end
                 || end.is_none_or(|e| e > ids.len())
-                || sp.embeds.iter().any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite()))
+                || sp
+                    .embeds
+                    .iter()
+                    .any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite()))
             {
-                return Err(RuntimeError::InvalidInput("injected image spans do not fit the injected tokens".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "injected image spans do not fit the injected tokens".into(),
+                ));
             }
             last_end = end.unwrap_or(0);
         }
@@ -10679,7 +12118,12 @@ impl<'e> GenSession<'e> {
         // offered only up to the prompt, which holds no injected picture).
         self.prefix_offered = true;
         self.pending_inject_images
-            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds, grid: sp.grid, deepstack: sp.deepstack }));
+            .extend(spans.into_iter().map(|sp| ImageSpan {
+                start: base + sp.start,
+                embeds: sp.embeds,
+                grid: sp.grid,
+                deepstack: sp.deepstack,
+            }));
         Ok(())
     }
 
@@ -10736,7 +12180,9 @@ impl<'e> GenSession<'e> {
     /// MPX-3: gives the running answer a fresh budget of [`Self::answer_budget`] tokens from here (never lowers it).
     /// The context window still bounds it when the next injection is applied.
     pub fn refresh_budget(&mut self) {
-        self.max_gen = self.max_gen.max(self.step.saturating_add(self.answer_budget));
+        self.max_gen = self
+            .max_gen
+            .max(self.step.saturating_add(self.answer_budget));
     }
 
     /// MPX-2: raises the answer's token budget by `n` (the request then runs longer as one prompt). Returns the new
@@ -10758,7 +12204,8 @@ impl<'e> GenSession<'e> {
             )));
         }
         let max_seq = self.engine.manifest().architecture.max_seq_len;
-        let room = max_seq.saturating_sub(self.prompt_ids.len() + self.injected + self.pending_inject.len());
+        let room = max_seq
+            .saturating_sub(self.prompt_ids.len() + self.injected + self.pending_inject.len());
         self.max_gen = self.max_gen.saturating_add(n).min(room);
         Ok(self.max_gen)
     }
@@ -10777,7 +12224,12 @@ impl<'e> GenSession<'e> {
     /// # Security
     /// The carried tokens are this session's own output, already in its history; picture spans are checked as for
     /// any injection; the mailbox stays bounded (`CWE-20`, `CWE-400`).
-    pub fn inject_turn(&mut self, turn: &[u32], images: Vec<ImageSpan>, carry_answer: bool) -> Result<usize> {
+    pub fn inject_turn(
+        &mut self,
+        turn: &[u32],
+        images: Vec<ImageSpan>,
+        carry_answer: bool,
+    ) -> Result<usize> {
         let from = (self.prompt_ids.len() + self.answer_start).min(self.history.len());
         let answer = &self.history[from..];
         let room = MAX_INJECT_TOKENS.saturating_sub(self.pending_inject.len() + turn.len());
@@ -10827,16 +12279,25 @@ impl<'e> GenSession<'e> {
         for sp in spans.iter().map(Some).chain(std::iter::once(None)) {
             let text_end = sp.map_or(ids.len(), |s| s.start);
             if text_end > at {
-                let mut logits = self.engine.forward_chain(&ids[at..text_end], cursor + at, &mut self.state, false)?;
+                let mut logits = self.engine.forward_chain(
+                    &ids[at..text_end],
+                    cursor + at,
+                    &mut self.state,
+                    false,
+                )?;
                 last = logits.pop();
                 at = text_end;
             }
             if let Some(sp) = sp {
-                last = Some(self.engine.forward_image_span(sp, cursor + at, &mut self.state)?);
+                last = Some(
+                    self.engine
+                        .forward_image_span(sp, cursor + at, &mut self.state)?,
+                );
                 at += sp.embeds.len();
             }
         }
-        self.last_logits = last.ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
+        self.last_logits =
+            last.ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
         self.injected += ids.len();
         let before = self.history.len();
         self.history.extend_from_slice(&ids);
@@ -10872,15 +12333,33 @@ impl<'e> GenSession<'e> {
             if let Some(t) = &mut self.draft_tuner {
                 t.on_complete(0, 0);
                 // RTM-6: width 1 (no drafts) is a measured cost too.
-                t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+                t.publish(
+                    &mut self
+                        .engine
+                        .width_costs
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner()),
+                );
             }
             if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
                 p.on_complete(0, 0);
-                p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+                p.publish(
+                    &mut self
+                        .engine
+                        .width_costs
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner()),
+                );
             }
             if let Some(p) = self.mtp.as_mut().and_then(|m| m.policy.as_mut()) {
                 p.on_complete(0, 0);
-                p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+                p.publish(
+                    &mut self
+                        .engine
+                        .width_costs
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner()),
+                );
             }
             self.last_logits = chain.swap_remove(0);
             return Ok(());
@@ -10893,15 +12372,33 @@ impl<'e> GenSession<'e> {
         if let Some(t) = &mut self.draft_tuner {
             t.on_complete(drafts.len(), accepted);
             // RTM-6: share the measured widths with the model's later sessions.
-            t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+            t.publish(
+                &mut self
+                    .engine
+                    .width_costs
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner()),
+            );
         }
         if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
             p.on_complete(drafts.len(), accepted);
-            p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+            p.publish(
+                &mut self
+                    .engine
+                    .width_costs
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner()),
+            );
         }
         if let Some(p) = self.mtp.as_mut().and_then(|m| m.policy.as_mut()) {
             p.on_complete(drafts.len(), accepted);
-            p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+            p.publish(
+                &mut self
+                    .engine
+                    .width_costs
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner()),
+            );
         }
         self.spec_report.rounds += 1;
         self.spec_report.proposed += drafts.len() as u64;
@@ -10920,12 +12417,16 @@ impl<'e> GenSession<'e> {
             let kept = pos + accepted;
             let row = trail.and_then(|mut t| t.at.remove(&kept)).ok_or_else(|| {
                 // SECURITY: fail closed: never continue from a recurrent state that includes rejected drafts (CWE-664).
-                RuntimeError::InvalidInput("no recurrent-state snapshot for the rejected draft".into())
+                RuntimeError::InvalidInput(
+                    "no recurrent-state snapshot for the rejected draft".into(),
+                )
             })?;
             for (live, snap) in self.state.ssm_states.iter_mut().zip(row) {
                 if live.is_some() {
                     *live = Some(snap.ok_or_else(|| {
-                        RuntimeError::InvalidInput("recurrent-state snapshot is missing a layer".into())
+                        RuntimeError::InvalidInput(
+                            "recurrent-state snapshot is missing a layer".into(),
+                        )
                     })?);
                 }
             }
@@ -11084,11 +12585,19 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
 /// # Security
 /// The byte length must divide evenly into rows and the prefix must fit (checked, CWE-125/CWE-190); threads write
 /// disjoint output ranges and are joined before return (CWE-362, CWE-400).
-pub(crate) fn matvec_tensor_row_prefix(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f32]) -> Result<bool> {
-    let entry = nf
-        .tensor_entry(tensor_name)
-        .ok_or_else(|| RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file")))?;
-    let fixed_rows = matches!(entry.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0 | NexusTensorDtype::F16);
+pub(crate) fn matvec_tensor_row_prefix(
+    nf: &NexusFile,
+    tensor_name: &str,
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<bool> {
+    let entry = nf.tensor_entry(tensor_name).ok_or_else(|| {
+        RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file"))
+    })?;
+    let fixed_rows = matches!(
+        entry.dtype,
+        NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0 | NexusTensorDtype::F16
+    );
     if entry.shape.len() != 2 || !fixed_rows {
         return Ok(false);
     }
@@ -11097,7 +12606,9 @@ pub(crate) fn matvec_tensor_row_prefix(nf: &NexusFile, tensor_name: &str, x: &[f
     let bytes = nf.tensor_bytes(entry)?;
     // SECURITY: fixed-width rows, prefix inside the tensor, input of the right width (CWE-125, CWE-190).
     if rows == 0 || keep == 0 || keep > rows || x.len() != cols || bytes.len() % rows != 0 {
-        return Err(RuntimeError::Format(format!("row prefix does not fit '{tensor_name}'")));
+        return Err(RuntimeError::Format(format!(
+            "row prefix does not fit '{tensor_name}'"
+        )));
     }
     let row_bytes = bytes.len() / rows;
     let dtype = entry.dtype;
@@ -11109,7 +12620,9 @@ pub(crate) fn matvec_tensor_row_prefix(nf: &NexusFile, tensor_name: &str, x: &[f
         }
         Ok(())
     };
-    let threads = crate::matvec_threads().clamp(1, crate::MATVEC_MAX_THREADS).min(keep);
+    let threads = crate::matvec_threads()
+        .clamp(1, crate::MATVEC_MAX_THREADS)
+        .min(keep);
     let per = keep.div_ceil(threads);
     std::thread::scope(|sc| -> Result<()> {
         let mut handles = Vec::with_capacity(threads);
@@ -11120,7 +12633,8 @@ pub(crate) fn matvec_tensor_row_prefix(nf: &NexusFile, tensor_name: &str, x: &[f
             handles.push(sc.spawn(move || run(o.len(), b, o)));
         }
         for h in handles {
-            h.join().map_err(|_| RuntimeError::Format("row prefix worker panicked".into()))??;
+            h.join()
+                .map_err(|_| RuntimeError::Format("row prefix worker panicked".into()))??;
         }
         Ok(())
     })?;
@@ -11179,12 +12693,26 @@ pub fn sharded_matvec_count() -> u64 {
 /// NFL-2 (opt-in): row encoding of the in-place K-quant / BF16 dtypes, `None` for every other dtype.
 fn kquant_row_encoding(dtype: NexusTensorDtype) -> Option<crate::sharding::RowEncoding> {
     use crate::sharding::RowEncoding;
-    use nexus_ternary_kernels::kquant::{Q4_K_BLOCK_BYTES, Q5_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, QK_K};
+    use nexus_ternary_kernels::kquant::{
+        Q4_K_BLOCK_BYTES, Q5_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, QK_K,
+    };
     match dtype {
-        NexusTensorDtype::Q4_K => Some(RowEncoding::Blocks { block_elems: QK_K, block_bytes: Q4_K_BLOCK_BYTES }),
-        NexusTensorDtype::Q5_K => Some(RowEncoding::Blocks { block_elems: QK_K, block_bytes: Q5_K_BLOCK_BYTES }),
-        NexusTensorDtype::Q6_K => Some(RowEncoding::Blocks { block_elems: QK_K, block_bytes: Q6_K_BLOCK_BYTES }),
-        NexusTensorDtype::BF16 => Some(RowEncoding::Blocks { block_elems: 8, block_bytes: 16 }),
+        NexusTensorDtype::Q4_K => Some(RowEncoding::Blocks {
+            block_elems: QK_K,
+            block_bytes: Q4_K_BLOCK_BYTES,
+        }),
+        NexusTensorDtype::Q5_K => Some(RowEncoding::Blocks {
+            block_elems: QK_K,
+            block_bytes: Q5_K_BLOCK_BYTES,
+        }),
+        NexusTensorDtype::Q6_K => Some(RowEncoding::Blocks {
+            block_elems: QK_K,
+            block_bytes: Q6_K_BLOCK_BYTES,
+        }),
+        NexusTensorDtype::BF16 => Some(RowEncoding::Blocks {
+            block_elems: 8,
+            block_bytes: 16,
+        }),
         _ => None,
     }
 }
@@ -11197,17 +12725,34 @@ fn kquant_row_encoding(dtype: NexusTensorDtype) -> Option<crate::sharding::RowEn
 /// identical either way). Read once.
 fn k_multi_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_KQUANT_MULTI").as_deref(), Ok("0") | Ok("off")))
+    *ON.get_or_init(|| {
+        !matches!(
+            std::env::var("NEXUS_KQUANT_MULTI").as_deref(),
+            Ok("0") | Ok("off")
+        )
+    })
 }
 
-fn kquant_matvec(dtype: NexusTensorDtype, rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<()> {
+fn kquant_matvec(
+    dtype: NexusTensorDtype,
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<()> {
     use nexus_ternary_kernels::kquant::{matvec_bf16, matvec_q4_k, matvec_q5_k, matvec_q6_k};
     match dtype {
         NexusTensorDtype::Q4_K => matvec_q4_k(rows, cols, data, x, out)?,
         NexusTensorDtype::Q5_K => matvec_q5_k(rows, cols, data, x, out)?,
         NexusTensorDtype::Q6_K => matvec_q6_k(rows, cols, data, x, out)?,
         NexusTensorDtype::BF16 => matvec_bf16(rows, cols, data, x, out)?,
-        other => return Err(RuntimeError::Format(format!("{} has no K-quant kernel", other.as_str()))),
+        other => {
+            return Err(RuntimeError::Format(format!(
+                "{} has no K-quant kernel",
+                other.as_str()
+            )))
+        }
     }
     Ok(())
 }
@@ -11263,7 +12808,10 @@ fn matvec_serial_rows(
         NexusTensorDtype::Q4_0 => {
             matvec_q4_0(rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+        NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q5_K
+        | NexusTensorDtype::Q6_K
+        | NexusTensorDtype::BF16 => {
             kquant_matvec(entry.dtype, rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
     }
@@ -11292,7 +12840,9 @@ fn matvec_sharded(
     // LAT-A12 / LAT-20: more shards than threads lets the pool's dynamic task claiming even out cores that finish at
     // different times; rows only move between threads, so results are unchanged (`NEXUS_MATVEC_SHARDS_PER_THREAD`,
     // default 2 from the PC measurement).
-    let shards = (threads * crate::matvec_shards_per_thread()).min(rows).min(crate::sharding::MAX_TENSOR_SHARDS);
+    let shards = (threads * crate::matvec_shards_per_thread())
+        .min(rows)
+        .min(crate::sharding::MAX_TENSOR_SHARDS);
     let Some(items) = shard_items(nf, entry, rows, cols, out, shards)? else {
         return Ok(None);
     };
@@ -11326,9 +12876,19 @@ struct ShardItem<'a> {
 /// # Errors
 /// A kernel length check failing, or an F32 shard that is not 4-byte aligned.
 fn run_shard_item(item: ShardItem<'_>, x: &[f32]) -> Result<()> {
-    let ShardItem { dtype, rows, cols, group_size, data, scales, out } = item;
+    let ShardItem {
+        dtype,
+        rows,
+        cols,
+        group_size,
+        data,
+        scales,
+        out,
+    } = item;
     match dtype {
-        NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(rows, cols, group_size, scales, data, x, out)?,
+        NexusTensorDtype::Ternary2BitGrouped => {
+            matmul_packed_bytes(rows, cols, group_size, scales, data, x, out)?
+        }
         NexusTensorDtype::F32 => {
             let w = bytemuck::try_cast_slice::<u8, f32>(data)
                 .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
@@ -11337,9 +12897,10 @@ fn run_shard_item(item: ShardItem<'_>, x: &[f32]) -> Result<()> {
         NexusTensorDtype::F16 => matvec_f16(rows, cols, data, x, out)?,
         NexusTensorDtype::Q8_0 => matvec_q8_0(rows, cols, data, x, out)?,
         NexusTensorDtype::Q4_0 => matvec_q4_0(rows, cols, data, x, out)?,
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
-            kquant_matvec(dtype, rows, cols, data, x, out)?
-        }
+        NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q5_K
+        | NexusTensorDtype::Q6_K
+        | NexusTensorDtype::BF16 => kquant_matvec(dtype, rows, cols, data, x, out)?,
     }
     Ok(())
 }
@@ -11378,9 +12939,13 @@ fn shard_items<'a>(
         NexusTensorDtype::F16 => (RowEncoding::F16, nf.tensor_bytes(entry)?, &[][..], 0),
         NexusTensorDtype::Q8_0 => (RowEncoding::Q8, nf.tensor_bytes(entry)?, &[][..], 0),
         NexusTensorDtype::Q4_0 => (RowEncoding::Q4, nf.tensor_bytes(entry)?, &[][..], 0),
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
-            let enc = kquant_row_encoding(entry.dtype)
-                .ok_or_else(|| RuntimeError::Format("K-quant dtype without a row encoding".into()))?;
+        NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q5_K
+        | NexusTensorDtype::Q6_K
+        | NexusTensorDtype::BF16 => {
+            let enc = kquant_row_encoding(entry.dtype).ok_or_else(|| {
+                RuntimeError::Format("K-quant dtype without a row encoding".into())
+            })?;
             (enc, nf.tensor_bytes(entry)?, &[][..], 0)
         }
     };
@@ -11416,7 +12981,15 @@ fn shard_items<'a>(
         };
         let d = &data[d_range];
         let sc = s_range.map(|r| &scales[r]).unwrap_or(&[][..]);
-        items.push(ShardItem { dtype, rows: n, cols, group_size, data: d, scales: sc, out: chunk });
+        items.push(ShardItem {
+            dtype,
+            rows: n,
+            cols,
+            group_size,
+            data: d,
+            scales: sc,
+            out: chunk,
+        });
     }
     Ok(Some(items))
 }
@@ -11430,11 +13003,23 @@ fn shard_items<'a>(
 /// # Security
 /// Shapes are checked against `x` and each output before slicing (`CWE-125`); the total shard count is bounded by
 /// `MAX_TENSOR_SHARDS` per tensor and by the thread count (`CWE-400`); outputs are disjoint (`CWE-362`).
-pub(crate) fn matvec_tensor_group(nf: &NexusFile, names: &[&str], x: &[f32], outs: &mut [&mut [f32]]) -> Result<bool> {
+pub(crate) fn matvec_tensor_group(
+    nf: &NexusFile,
+    names: &[&str],
+    x: &[f32],
+    outs: &mut [&mut [f32]],
+) -> Result<bool> {
     if !crate::matvec_pool::pool_enabled() {
         return Ok(false);
     }
-    matvec_tensor_group_threads(nf, names, x, outs, crate::matvec_threads(), crate::matvec_parallel_min_elems())
+    matvec_tensor_group_threads(
+        nf,
+        names,
+        x,
+        outs,
+        crate::matvec_threads(),
+        crate::matvec_parallel_min_elems(),
+    )
 }
 
 /// [`matvec_tensor_group`] with an explicit thread count and size threshold (tests use `min_elems = 0` so tiny
@@ -11458,7 +13043,9 @@ pub fn matvec_tensor_group_threads(
     let mut entries = Vec::with_capacity(names.len());
     let mut total = 0usize;
     for (name, out) in names.iter().zip(outs.iter()) {
-        let Some(entry) = nf.tensor_entry(name) else { return Ok(false) };
+        let Some(entry) = nf.tensor_entry(name) else {
+            return Ok(false);
+        };
         if entry.shape.len() != 2 || entry.shape[1] != x.len() || entry.shape[0] != out.len() {
             return Ok(false);
         }
@@ -11473,7 +13060,10 @@ pub fn matvec_tensor_group_threads(
         let (rows, cols) = (entry.shape[0], entry.shape[1]);
         // Shards in proportion to this tensor's share of the work (at least one, at most one per thread).
         let share = (rows.saturating_mul(cols).saturating_mul(threads)).div_ceil(total.max(1));
-        let shards = share.clamp(1, threads).min(rows).min(crate::sharding::MAX_TENSOR_SHARDS);
+        let shards = share
+            .clamp(1, threads)
+            .min(rows)
+            .min(crate::sharding::MAX_TENSOR_SHARDS);
         match shard_items(nf, entry, rows, cols, &mut **out, shards)? {
             Some(mut v) => items.append(&mut v),
             None => return Ok(false),
@@ -11555,14 +13145,16 @@ pub fn matvec_tensor_batch(
             cols / 32 * 18
         }
         // NFL-2: per-item kernels below; unaligned columns go to the serial fallback (which refuses them).
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
-            match kquant_row_encoding(dtype) {
-                Some(crate::sharding::RowEncoding::Blocks { block_elems, block_bytes }) if cols % block_elems == 0 => {
-                    cols / block_elems * block_bytes
-                }
-                _ => return matvec_batch_serial_fallback(nf, tensor_name, xs, outs),
-            }
-        }
+        NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q5_K
+        | NexusTensorDtype::Q6_K
+        | NexusTensorDtype::BF16 => match kquant_row_encoding(dtype) {
+            Some(crate::sharding::RowEncoding::Blocks {
+                block_elems,
+                block_bytes,
+            }) if cols % block_elems == 0 => cols / block_elems * block_bytes,
+            _ => return matvec_batch_serial_fallback(nf, tensor_name, xs, outs),
+        },
     };
     let scale_stride = if dtype == NexusTensorDtype::Ternary2BitGrouped {
         cols.div_ceil(group_size.max(1)) * 4
@@ -11603,7 +13195,13 @@ pub fn matvec_tensor_batch(
     let items: Vec<(usize, usize, Vec<&mut [f32]>)> = per_thread
         .into_iter()
         .enumerate()
-        .map(|(t, outs_t)| (t * rows_per_thread, ((t * rows_per_thread) + rows_per_thread).min(rows), outs_t))
+        .map(|(t, outs_t)| {
+            (
+                t * rows_per_thread,
+                ((t * rows_per_thread) + rows_per_thread).min(rows),
+                outs_t,
+            )
+        })
         .filter(|(row0, row1, _)| row0 < row1)
         .collect();
     crate::matvec_pool::run_shards(items, |(row0, row1, mut outs_t)| -> Result<()> {
@@ -11619,11 +13217,13 @@ pub fn matvec_tensor_batch(
             // RTM-6: Q8_0 rows are decoded once for up to 8 items (bit-identical to the per-item
             // kernel of the same mode). `None` = classic mode or no AVX2/F16C: per-item loop below.
             if dtype == NexusTensorDtype::Q8_0 && xs.len() > 1 {
-                let mut dsts: Vec<&mut [f32]> =
-                    outs_t.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
-                if let Some(res) =
-                    nexus_ternary_kernels::fast_kernels::try_matmul_q8_0_multi(n, cols, d, xs, &mut dsts)
-                {
+                let mut dsts: Vec<&mut [f32]> = outs_t
+                    .iter_mut()
+                    .map(|o| &mut o[r - row0..r - row0 + n])
+                    .collect();
+                if let Some(res) = nexus_ternary_kernels::fast_kernels::try_matmul_q8_0_multi(
+                    n, cols, d, xs, &mut dsts,
+                ) {
                     res?;
                     r += n;
                     continue;
@@ -11632,9 +13232,13 @@ pub fn matvec_tensor_batch(
             // NRT-4: Q4_0 rows are decoded once for up to 8 items (bit-identical to the per-item AVX2 kernel).
             // `None` = no AVX2: per-item loop below.
             if dtype == NexusTensorDtype::Q4_0 && xs.len() > 1 {
-                let mut dsts: Vec<&mut [f32]> =
-                    outs_t.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
-                if let Some(res) = nexus_ternary_kernels::ops::try_matmul_q4_0_multi(n, cols, d, xs, &mut dsts) {
+                let mut dsts: Vec<&mut [f32]> = outs_t
+                    .iter_mut()
+                    .map(|o| &mut o[r - row0..r - row0 + n])
+                    .collect();
+                if let Some(res) =
+                    nexus_ternary_kernels::ops::try_matmul_q4_0_multi(n, cols, d, xs, &mut dsts)
+                {
                     res?;
                     r += n;
                     continue;
@@ -11642,8 +13246,10 @@ pub fn matvec_tensor_batch(
             }
             // BSL-7 (Basalt plan): native Q4_K / Q5_K / Q6_K rows (`NEXUS_KQUANT_NATIVE=1`) are decoded once for up to 8
             // items; every item gets the bits of the one-item kernel. `None` = no AVX2: per-item loop below.
-            if matches!(dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K)
-                && xs.len() > 1
+            if matches!(
+                dtype,
+                NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K
+            ) && xs.len() > 1
                 && k_multi_enabled()
             {
                 let kind = match dtype {
@@ -11655,8 +13261,13 @@ pub fn matvec_tensor_batch(
                     .chunks(nexus_ternary_kernels::kquant::MULTI_MAX)
                     .zip(outs_t.chunks_mut(nexus_ternary_kernels::kquant::MULTI_MAX))
                 {
-                    let mut dsts: Vec<&mut [f32]> = og.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
-                    match nexus_ternary_kernels::kquant::try_matvec_k_multi(kind, n, cols, d, xg, &mut dsts) {
+                    let mut dsts: Vec<&mut [f32]> = og
+                        .iter_mut()
+                        .map(|o| &mut o[r - row0..r - row0 + n])
+                        .collect();
+                    match nexus_ternary_kernels::kquant::try_matvec_k_multi(
+                        kind, n, cols, d, xg, &mut dsts,
+                    ) {
                         Some(res) => res?,
                         None => {
                             // A one-item tail (or no AVX2) runs the one-item kernel.
@@ -11676,17 +13287,17 @@ pub fn matvec_tensor_batch(
                         matmul_packed_bytes(n, cols, group_size, sc, d, x, dst)?
                     }
                     NexusTensorDtype::F32 => {
-                        let w = bytemuck::try_cast_slice::<u8, f32>(d).map_err(|_| {
-                            RuntimeError::Format("misaligned F32 chunk".into())
-                        })?;
+                        let w = bytemuck::try_cast_slice::<u8, f32>(d)
+                            .map_err(|_| RuntimeError::Format("misaligned F32 chunk".into()))?;
                         matvec_f32(n, cols, w, x, dst)?
                     }
                     NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
                     NexusTensorDtype::Q8_0 => matvec_q8_0(n, cols, d, x, dst)?,
                     NexusTensorDtype::Q4_0 => matvec_q4_0(n, cols, d, x, dst)?,
-                    NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
-                        kquant_matvec(dtype, n, cols, d, x, dst)?
-                    }
+                    NexusTensorDtype::Q4_K
+                    | NexusTensorDtype::Q5_K
+                    | NexusTensorDtype::Q6_K
+                    | NexusTensorDtype::BF16 => kquant_matvec(dtype, n, cols, d, x, dst)?,
                 }
             }
             r += n;
@@ -11721,10 +13332,15 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
 ///
 /// # Security
 /// Row and length are bounds-checked before any byte is read (CWE-125, CWE-787).
-pub fn embed_lookup_named(nf: &NexusFile, name: &str, token_id: u32, out: &mut [f32]) -> Result<()> {
-    let entry = nf.tensor_entry(name).ok_or_else(|| {
-        RuntimeError::Format(format!("missing required tensor '{name}'"))
-    })?;
+pub fn embed_lookup_named(
+    nf: &NexusFile,
+    name: &str,
+    token_id: u32,
+    out: &mut [f32],
+) -> Result<()> {
+    let entry = nf
+        .tensor_entry(name)
+        .ok_or_else(|| RuntimeError::Format(format!("missing required tensor '{name}'")))?;
     if entry.shape.len() != 2 {
         return Err(RuntimeError::Format(format!(
             "{name} must be 2D, got {:?}",
@@ -11825,11 +13441,19 @@ pub fn embed_lookup_named(nf: &NexusFile, name: &str, token_id: u32, out: &mut [
         }
         // NFL-2 (opt-in): one embedding row of an in-place K-quant / BF16 table, decoded with the kernels' own
         // block decoders (bit-identical to the load-time dequantiser).
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+        NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q5_K
+        | NexusTensorDtype::Q6_K
+        | NexusTensorDtype::BF16 => {
             use nexus_ternary_kernels::kquant as kq;
-            let Some(crate::sharding::RowEncoding::Blocks { block_elems, block_bytes }) = kquant_row_encoding(entry.dtype)
+            let Some(crate::sharding::RowEncoding::Blocks {
+                block_elems,
+                block_bytes,
+            }) = kquant_row_encoding(entry.dtype)
             else {
-                return Err(RuntimeError::Format("K-quant dtype without a row encoding".into()));
+                return Err(RuntimeError::Format(
+                    "K-quant dtype without a row encoding".into(),
+                ));
             };
             // SECURITY: whole blocks per row and an overflow-checked, bounds-checked row slice (CWE-125, CWE-190).
             if cols % block_elems != 0 {
@@ -11854,18 +13478,24 @@ pub fn embed_lookup_named(nf: &NexusFile, name: &str, token_id: u32, out: &mut [
                 }
                 dt => {
                     let mut buf = [0.0f32; kq::QK_K];
-                    for (blk, dst) in slice.chunks_exact(block_bytes).zip(out.chunks_exact_mut(kq::QK_K)) {
+                    for (blk, dst) in slice
+                        .chunks_exact(block_bytes)
+                        .zip(out.chunks_exact_mut(kq::QK_K))
+                    {
                         if dt == NexusTensorDtype::Q4_K {
-                            let b: &[u8; kq::Q4_K_BLOCK_BYTES] =
-                                blk.try_into().map_err(|_| RuntimeError::Format("Q4_K block size".into()))?;
+                            let b: &[u8; kq::Q4_K_BLOCK_BYTES] = blk
+                                .try_into()
+                                .map_err(|_| RuntimeError::Format("Q4_K block size".into()))?;
                             kq::dequant_block_q4_k(b, &mut buf);
                         } else if dt == NexusTensorDtype::Q5_K {
-                            let b: &[u8; kq::Q5_K_BLOCK_BYTES] =
-                                blk.try_into().map_err(|_| RuntimeError::Format("Q5_K block size".into()))?;
+                            let b: &[u8; kq::Q5_K_BLOCK_BYTES] = blk
+                                .try_into()
+                                .map_err(|_| RuntimeError::Format("Q5_K block size".into()))?;
                             kq::dequant_block_q5_k(b, &mut buf);
                         } else {
-                            let b: &[u8; kq::Q6_K_BLOCK_BYTES] =
-                                blk.try_into().map_err(|_| RuntimeError::Format("Q6_K block size".into()))?;
+                            let b: &[u8; kq::Q6_K_BLOCK_BYTES] = blk
+                                .try_into()
+                                .map_err(|_| RuntimeError::Format("Q6_K block size".into()))?;
                             kq::dequant_block_q6_k(b, &mut buf);
                         }
                         dst.copy_from_slice(&buf);
@@ -11941,7 +13571,9 @@ pub fn mla_attend_head(
         || pages.len() * KV_PAGE_TOKENS < seq
         || pages.iter().any(|p| p.len() < KV_PAGE_TOKENS * stride)
     {
-        return Err(RuntimeError::Format("MLA head inputs do not match the geometry".into()));
+        return Err(RuntimeError::Format(
+            "MLA head inputs do not match the geometry".into(),
+        ));
     }
     // Query mapped into latent space: q_abs = W_UK^T q_nope.
     let mut q_abs = vec![0.0f32; g.r];
@@ -11961,7 +13593,9 @@ pub fn mla_attend_head(
         let e = entry(t);
         let s = (dot(&q_abs, &e[..g.r]) + dot(q_pe, &e[g.r..])) * scale;
         if !s.is_finite() {
-            return Err(RuntimeError::Format("non-finite MLA attention score".into()));
+            return Err(RuntimeError::Format(
+                "non-finite MLA attention score".into(),
+            ));
         }
         max = max.max(s);
         scores.push(s);
@@ -12011,31 +13645,63 @@ pub fn route_experts_with(
     }
     let probs: Vec<f32> = match routing.gating.as_str() {
         "softmax" => {
-            let max = logits.iter().copied().filter(|x| x.is_finite()).fold(f32::NEG_INFINITY, f32::max);
-            let e: Vec<f32> = logits.iter().map(|&x| if x.is_finite() { (x - max).exp() } else { 0.0 }).collect();
+            let max = logits
+                .iter()
+                .copied()
+                .filter(|x| x.is_finite())
+                .fold(f32::NEG_INFINITY, f32::max);
+            let e: Vec<f32> = logits
+                .iter()
+                .map(|&x| if x.is_finite() { (x - max).exp() } else { 0.0 })
+                .collect();
             let s: f32 = e.iter().sum();
-            if s > 0.0 { e.iter().map(|v| v / s).collect() } else { vec![1.0 / n as f32; n] }
+            if s > 0.0 {
+                e.iter().map(|v| v / s).collect()
+            } else {
+                vec![1.0 / n as f32; n]
+            }
         }
-        "sigmoid" => logits.iter().map(|&x| if x.is_finite() { 1.0 / (1.0 + (-x).exp()) } else { 0.0 }).collect(),
-        other => return Err(RuntimeError::Format(format!("unsupported expert gating '{other}'"))),
+        "sigmoid" => logits
+            .iter()
+            .map(|&x| {
+                if x.is_finite() {
+                    1.0 / (1.0 + (-x).exp())
+                } else {
+                    0.0
+                }
+            })
+            .collect(),
+        other => {
+            return Err(RuntimeError::Format(format!(
+                "unsupported expert gating '{other}'"
+            )))
+        }
     };
     let mut sel = probs.clone();
     if let Some(b) = select_bias {
         if b.len() != n {
-            return Err(RuntimeError::Format("expert selection bias does not match the expert count".into()));
+            return Err(RuntimeError::Format(
+                "expert selection bias does not match the expert count".into(),
+            ));
         }
         sel.iter_mut().zip(b).for_each(|(s, x)| *s += x);
     }
     if let Some((groups, kept)) = routing.groups {
         if groups == 0 || n % groups != 0 || kept == 0 || kept > groups {
-            return Err(RuntimeError::Format("expert groups do not fit the expert count".into()));
+            return Err(RuntimeError::Format(
+                "expert groups do not fit the expert count".into(),
+            ));
         }
         let size = n / groups;
         let mut gscore: Vec<(usize, f32)> = (0..groups)
             .map(|g| {
                 let mut v: Vec<f32> = sel[g * size..(g + 1) * size].to_vec();
                 v.sort_by(|a, b| b.total_cmp(a));
-                let score = if routing.gating == "sigmoid" { v.iter().take(2).sum() } else { v[0] };
+                let score = if routing.gating == "sigmoid" {
+                    v.iter().take(2).sum()
+                } else {
+                    v[0]
+                };
                 (g, score)
             })
             .collect();
@@ -12047,7 +13713,9 @@ pub fn route_experts_with(
             }
         }
     }
-    let mut order: Vec<usize> = (0..n).filter(|&i| logits[i].is_finite() && sel[i] > f32::NEG_INFINITY).collect();
+    let mut order: Vec<usize> = (0..n)
+        .filter(|&i| logits[i].is_finite() && sel[i] > f32::NEG_INFINITY)
+        .collect();
     order.sort_by(|&a, &b| sel[b].total_cmp(&sel[a]).then_with(|| a.cmp(&b)));
     order.truncate(top_k.min(n));
     let mut chosen: Vec<(usize, f32)> = order.into_iter().map(|i| (i, probs[i])).collect();
@@ -12081,17 +13749,28 @@ fn require_role<'a>(layer: &'a LayerDescriptor, role: &str) -> Result<&'a str> {
 /// # Security
 /// Geometry bounded by `GatedDeltaSpec::is_valid` (CWE-190, CWE-400); every tensor length checked (CWE-125); `A`
 /// must be finite and not positive so the decay `exp(A softplus(.))` stays in `(0, 1]` (CWE-754).
-fn load_gdn_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<crate::gated_delta::GdnWeights> {
+fn load_gdn_layer_weights(
+    nf: &NexusFile,
+    layer: &LayerDescriptor,
+) -> Result<crate::gated_delta::GdnWeights> {
     let arch = &nf.manifest().architecture;
-    let bad = |what: &str| RuntimeError::Format(format!("Gated DeltaNet layer {}: {what}", layer.index));
-    let spec = arch.variant.gated_delta.clone().ok_or_else(|| bad("missing gated_delta geometry"))?;
+    let bad =
+        |what: &str| RuntimeError::Format(format!("Gated DeltaNet layer {}: {what}", layer.index));
+    let spec = arch
+        .variant
+        .gated_delta
+        .clone()
+        .ok_or_else(|| bad("missing gated_delta geometry"))?;
     if !spec.is_valid() {
         return Err(bad("invalid geometry"));
     }
     let read = |role: &str, len: usize| -> Result<Vec<f32>> {
         let v = nf.read_tensor_f32(require_role(layer, role)?)?;
         if v.len() != len || v.iter().any(|x| !x.is_finite()) {
-            return Err(bad(&format!("tensor '{role}' has {} values (want {len}) or is not finite", v.len())));
+            return Err(bad(&format!(
+                "tensor '{role}' has {} values (want {len}) or is not finite",
+                v.len()
+            )));
         }
         Ok(v)
     };
@@ -12113,7 +13792,9 @@ fn load_gdn_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<cra
             .and_then(|t| t.shape.first().copied())
             .ok_or_else(|| bad(&format!("tensor '{role}' missing")))?;
         if have != rows {
-            return Err(bad(&format!("tensor '{role}' has {have} rows, expected {rows}")));
+            return Err(bad(&format!(
+                "tensor '{role}' has {have} rows, expected {rows}"
+            )));
         }
     }
     Ok(crate::gated_delta::GdnWeights {
@@ -12130,11 +13811,17 @@ fn load_gdn_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<cra
 ///
 /// # Security
 /// Shapes come from the untrusted model file and are checked before any state is sized from them (CWE-20, CWE-400).
-fn load_shortconv_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<(Vec<f32>, usize)> {
+fn load_shortconv_layer_weights(
+    nf: &NexusFile,
+    layer: &LayerDescriptor,
+) -> Result<(Vec<f32>, usize)> {
     let h = nf.manifest().architecture.hidden_size;
-    let bad = |what: &str| RuntimeError::Format(format!("short-conv layer {}: {what}", layer.index));
+    let bad =
+        |what: &str| RuntimeError::Format(format!("short-conv layer {}: {what}", layer.index));
     let shape = |role: &str| -> Result<Vec<usize>> {
-        nf.tensor_entry(require_role(layer, role)?).map(|e| e.shape.clone()).ok_or_else(|| bad("missing tensor"))
+        nf.tensor_entry(require_role(layer, role)?)
+            .map(|e| e.shape.clone())
+            .ok_or_else(|| bad("missing tensor"))
     };
     if shape("sc_in")? != [3 * h, h] || shape("sc_out")? != [h, h] {
         return Err(bad("projection shapes do not match the hidden size"));
@@ -12151,13 +13838,28 @@ fn load_shortconv_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Resu
     Ok((w, l))
 }
 
-fn load_mamba2_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<OwnedMamba2Weights> {
+fn load_mamba2_layer_weights(
+    nf: &NexusFile,
+    layer: &LayerDescriptor,
+) -> Result<OwnedMamba2Weights> {
     let arch = &nf.manifest().architecture;
     let bad = |what: &str| RuntimeError::Format(format!("Mamba-2 layer {}: {what}", layer.index));
-    let d_inner = layer.ssm_d_inner.or(arch.ssm_d_inner).ok_or_else(|| bad("missing d_inner"))?;
-    let d_conv = layer.ssm_d_conv.or(arch.ssm_d_conv).ok_or_else(|| bad("missing d_conv"))?;
-    let d_state = layer.ssm_d_state.or(arch.ssm_d_state).ok_or_else(|| bad("missing d_state"))?;
-    let n_head = layer.ssm_dt_rank.or(arch.ssm_dt_rank).ok_or_else(|| bad("missing head count"))?;
+    let d_inner = layer
+        .ssm_d_inner
+        .or(arch.ssm_d_inner)
+        .ok_or_else(|| bad("missing d_inner"))?;
+    let d_conv = layer
+        .ssm_d_conv
+        .or(arch.ssm_d_conv)
+        .ok_or_else(|| bad("missing d_conv"))?;
+    let d_state = layer
+        .ssm_d_state
+        .or(arch.ssm_d_state)
+        .ok_or_else(|| bad("missing d_state"))?;
+    let n_head = layer
+        .ssm_dt_rank
+        .or(arch.ssm_dt_rank)
+        .ok_or_else(|| bad("missing head count"))?;
     let n_group = arch.variant.ssm_groups.unwrap_or(1);
     if [d_inner, d_conv, d_state, n_head, n_group].contains(&0)
         || n_head % n_group != 0
@@ -12175,7 +13877,10 @@ fn load_mamba2_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<
     let read = |role: &str, len: usize| -> Result<Vec<f32>> {
         let v = nf.read_tensor_f32(require_role(layer, role)?)?;
         if v.len() != len {
-            return Err(bad(&format!("tensor '{role}' has {} values, expected {len}", v.len())));
+            return Err(bad(&format!(
+                "tensor '{role}' has {} values, expected {len}",
+                v.len()
+            )));
         }
         Ok(v)
     };
@@ -12325,7 +14030,9 @@ mod lm_head_padding_tests {
 
 #[cfg(test)]
 mod mrope_tests {
-    use super::{mrope_apply, rope_apply, InferenceState, RopeSpec, SsmLayerState, SsmTrail, MTP_TAP_MAX};
+    use super::{
+        mrope_apply, rope_apply, InferenceState, RopeSpec, SsmLayerState, SsmTrail, MTP_TAP_MAX,
+    };
 
     fn spec() -> RopeSpec<'static> {
         RopeSpec {
@@ -12369,7 +14076,13 @@ mod mrope_tests {
             .collect();
         for h in 0..2 {
             for i in 0..8 {
-                let axis = if i < 2 { 0 } else if i < 5 { 1 } else { 2 };
+                let axis = if i < 2 {
+                    0
+                } else if i < 5 {
+                    1
+                } else {
+                    2
+                };
                 for k in [h * 16 + i, h * 16 + i + 8] {
                     assert_eq!(got[k], by_axis[axis][k], "head {h} pair {i}");
                 }
@@ -12440,7 +14153,11 @@ mod mrope_tests {
     #[test]
     fn ssm_trail_records_only_inside_its_window() {
         let st = SsmLayerState::new(4, 2, 3).unwrap();
-        let mut t = SsmTrail { from: 10, upto: 12, at: Default::default() };
+        let mut t = SsmTrail {
+            from: 10,
+            upto: 12,
+            at: Default::default(),
+        };
         t.record(9, 0, 2, &st); // before the window
         t.record(12, 0, 2, &st); // the last draft: never needed
         t.record(10, 5, 2, &st); // layer outside the state

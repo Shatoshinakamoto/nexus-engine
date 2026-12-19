@@ -43,7 +43,16 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 const KEY: &[u8] = b"fmv-test-seal-key-0123456789abcdef";
-const TOPICS: [&str; 8] = ["latent_cursor", "hybrid", "ledger", "twin", "twin_sync", "artifact_exists", "savepoint", "sandbox"];
+const TOPICS: [&str; 8] = [
+    "latent_cursor",
+    "hybrid",
+    "ledger",
+    "twin",
+    "twin_sync",
+    "artifact_exists",
+    "savepoint",
+    "sandbox",
+];
 
 // ---------------------------------------------------------------------------------------------
 // Per-thread heap accounting (independent measurement for the SLA rows)
@@ -56,11 +65,19 @@ thread_local! {
     static PEAK: StdCell<i64> = const { StdCell::new(0) };
 }
 fn note(delta: i64, count: bool) {
-    let _ = ALLOCS.try_with(|a| if count { a.set(a.get() + 1) });
+    let _ = ALLOCS.try_with(|a| {
+        if count {
+            a.set(a.get() + 1)
+        }
+    });
     let _ = CUR.try_with(|c| {
         let v = c.get() + delta;
         c.set(v);
-        let _ = PEAK.try_with(|p| if v > p.get() { p.set(v) });
+        let _ = PEAK.try_with(|p| {
+            if v > p.get() {
+                p.set(v)
+            }
+        });
     });
 }
 unsafe impl GlobalAlloc for Counting {
@@ -90,7 +107,11 @@ fn heap_probe<T>(f: impl FnOnce() -> T) -> (T, u64, i64) {
     PEAK.with(|p| p.set(base));
     let a0 = ALLOCS.with(|a| a.get());
     let r = f();
-    (r, ALLOCS.with(|a| a.get()) - a0, PEAK.with(|p| p.get()) - base)
+    (
+        r,
+        ALLOCS.with(|a| a.get()) - a0,
+        PEAK.with(|p| p.get()) - base,
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -101,7 +122,11 @@ struct TempDir(PathBuf);
 impl TempDir {
     fn new(tag: &str) -> Self {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
-        let p = std::env::temp_dir().join(format!("nxvii-prof-{tag}-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
+        let p = std::env::temp_dir().join(format!(
+            "nxvii-prof-{tag}-{}-{}",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        ));
         let _ = std::fs::remove_dir_all(&p);
         std::fs::create_dir_all(&p).unwrap();
         Self(p)
@@ -120,7 +145,11 @@ struct Env {
 }
 
 fn env_mem() -> Env {
-    Env { db: SqliteNx::open_in_memory(KEY).unwrap(), store: NexusStore::open_in_memory().unwrap(), cat: CursorCatalog::default() }
+    Env {
+        db: SqliteNx::open_in_memory(KEY).unwrap(),
+        store: NexusStore::open_in_memory().unwrap(),
+        cat: CursorCatalog::default(),
+    }
 }
 
 fn env_files(dir: &Path) -> Env {
@@ -137,11 +166,28 @@ fn unit(v: &[f32]) -> Vec<f32> {
 }
 
 fn emb(i: usize) -> Vec<f32> {
-    unit(&(0..8).map(|j| if j == i % 8 { 1.0 } else { 0.1 * ((i + j) % 3) as f32 }).collect::<Vec<_>>())
+    unit(
+        &(0..8)
+            .map(|j| {
+                if j == i % 8 {
+                    1.0
+                } else {
+                    0.1 * ((i + j) % 3) as f32
+                }
+            })
+            .collect::<Vec<_>>(),
+    )
 }
 
 fn claim(s: &str, p: &str, o: &str, from: i64) -> ClaimInput {
-    ClaimInput { subject: s.into(), predicate: p.into(), object: o.into(), valid_from: from, valid_until: None, span: None }
+    ClaimInput {
+        subject: s.into(),
+        predicate: p.into(),
+        object: o.into(),
+        valid_from: from,
+        valid_until: None,
+        span: None,
+    }
 }
 
 /// Twin source; `salt` (identifier-safe) adds a tenant-specific caller of `leaf`.
@@ -203,18 +249,49 @@ fn register_templates(e: &Env, t: &str) {
 /// Seeds every topic's data for tenant `t`; `salt` makes two tenants' data differ.
 fn seed(e: &Env, t: &str, salt: &str) {
     for i in 0..12i64 {
-        e.db.record_claim(t, &claim(&format!("svc-{}", i % 3), "latency_ms", &format!("{}{salt}", 100 + i), 1_000 + i), 5_000 + i).unwrap();
+        e.db.record_claim(
+            t,
+            &claim(
+                &format!("svc-{}", i % 3),
+                "latency_ms",
+                &format!("{}{salt}", 100 + i),
+                1_000 + i,
+            ),
+            5_000 + i,
+        )
+        .unwrap();
     }
     for i in 0..8usize {
-        e.db.put_doc(t, &format!("d{i:02}"), &format!("sqlite ledger {salt} doc {i}"), Some(&emb(i)), 0, None, 100).unwrap();
+        e.db.put_doc(
+            t,
+            &format!("d{i:02}"),
+            &format!("sqlite ledger {salt} doc {i}"),
+            Some(&emb(i)),
+            0,
+            None,
+            100,
+        )
+        .unwrap();
     }
     for i in 0..7usize {
-        e.db.link_docs(t, &format!("d{i:02}"), &format!("d{:02}", i + 1), "links").unwrap();
+        e.db.link_docs(t, &format!("d{i:02}"), &format!("d{:02}", i + 1), "links")
+            .unwrap();
     }
-    e.db.twin_sync(t, &[TwinFile { path: "src/lib.rs".into(), content: twin_src(salt, "") }], true).unwrap();
-    e.db.twin_on_save(t, "src/sync.rs", &sync_src(0, salt)).unwrap();
+    e.db.twin_sync(
+        t,
+        &[TwinFile {
+            path: "src/lib.rs".into(),
+            content: twin_src(salt, ""),
+        }],
+        true,
+    )
+    .unwrap();
+    e.db.twin_on_save(t, "src/sync.rs", &sync_src(0, salt))
+        .unwrap();
     for i in 0..4 {
-        e.store.insert_artifact(&artifact(art_id(t, i), 64)).unwrap();
+        e.store
+            .insert_artifact(&artifact(art_id(t, i), 64))
+            .unwrap();
     }
     register_templates(e, t);
 }
@@ -235,7 +312,10 @@ impl Out {
 }
 
 fn cursor_delta(subject: &str) -> BTreeMap<String, String> {
-    BTreeMap::from([("db.template".to_string(), "by_subject".to_string()), ("db.slot.subject".to_string(), subject.to_string())])
+    BTreeMap::from([
+        ("db.template".to_string(), "by_subject".to_string()),
+        ("db.slot.subject".to_string(), subject.to_string()),
+    ])
 }
 
 /// Runs topic `k`'s read path for tenant `t`.
@@ -245,28 +325,80 @@ fn probe(e: &Env, k: usize, t: &str) -> Result<Out, StoreError> {
             let delta = cursor_delta("svc-0");
             let c = e.cat.open_cursor(&e.db, t, &delta, 50)?;
             let slices = c.rows.iter().map(|r| r[0].to_string()).collect();
-            Out { cols: c.columns, rows: c.rows, input: serde_json::to_vec(&delta)?, slices }
+            Out {
+                cols: c.columns,
+                rows: c.rows,
+                input: serde_json::to_vec(&delta)?,
+                slices,
+            }
         }
         1 => {
-            let q = HybridQuery { text: "sqlite ledger".into(), vector: Some(emb(2)), k: 5, ..Default::default() };
+            let q = HybridQuery {
+                text: "sqlite ledger".into(),
+                vector: Some(emb(2)),
+                k: 5,
+                ..Default::default()
+            };
             let r = e.db.hybrid_query(t, &q)?;
             let rows = r
                 .hits
                 .iter()
-                .map(|h| vec![json!(h.doc_id), json!(h.body), json!(h.rrf_score), json!(h.lexical_rank), json!(h.vector_rank), json!(h.graph_rank)])
+                .map(|h| {
+                    vec![
+                        json!(h.doc_id),
+                        json!(h.body),
+                        json!(h.rrf_score),
+                        json!(h.lexical_rank),
+                        json!(h.vector_rank),
+                        json!(h.graph_rank),
+                    ]
+                })
                 .collect();
             Out {
-                cols: ["doc_id", "body", "rrf", "lexical_rank", "vector_rank", "graph_rank"].map(String::from).to_vec(),
+                cols: [
+                    "doc_id",
+                    "body",
+                    "rrf",
+                    "lexical_rank",
+                    "vector_rank",
+                    "graph_rank",
+                ]
+                .map(String::from)
+                .to_vec(),
                 rows,
                 input: serde_json::to_vec(&q)?,
                 slices: r.hits.iter().map(|h| h.doc_id.clone()).collect(),
             }
         }
         2 => {
-            let cs = e.db.claims_as_of(t, "svc-0", Some("latency_ms"), 5_000, 100_000)?;
-            let rows = cs.iter().map(|c| vec![json!(c.id), json!(c.subject), json!(c.object), json!(c.valid_from), json!(c.valid_until), json!(c.recorded_at), json!(c.superseded_at)]).collect();
+            let cs =
+                e.db.claims_as_of(t, "svc-0", Some("latency_ms"), 5_000, 100_000)?;
+            let rows = cs
+                .iter()
+                .map(|c| {
+                    vec![
+                        json!(c.id),
+                        json!(c.subject),
+                        json!(c.object),
+                        json!(c.valid_from),
+                        json!(c.valid_until),
+                        json!(c.recorded_at),
+                        json!(c.superseded_at),
+                    ]
+                })
+                .collect();
             Out {
-                cols: ["id", "subject", "object", "valid_from", "valid_until", "recorded_at", "superseded_at"].map(String::from).to_vec(),
+                cols: [
+                    "id",
+                    "subject",
+                    "object",
+                    "valid_from",
+                    "valid_until",
+                    "recorded_at",
+                    "superseded_at",
+                ]
+                .map(String::from)
+                .to_vec(),
                 rows,
                 input: b"svc-0/latency_ms@5000/100000".to_vec(),
                 slices: cs.iter().map(|c| c.id.to_string()).collect(),
@@ -274,35 +406,85 @@ fn probe(e: &Env, k: usize, t: &str) -> Result<Out, StoreError> {
         }
         3 => {
             let imp = e.db.twin_impact(t, "leaf", 3)?;
-            let rows = imp.names.iter().map(|(n, h)| vec![json!(n), json!(h)]).collect();
-            Out { cols: vec!["name".into(), "hops".into()], rows, input: b"impact leaf 3".to_vec(), slices: imp.files }
+            let rows = imp
+                .names
+                .iter()
+                .map(|(n, h)| vec![json!(n), json!(h)])
+                .collect();
+            Out {
+                cols: vec!["name".into(), "hops".into()],
+                rows,
+                input: b"impact leaf 3".to_vec(),
+                slices: imp.files,
+            }
         }
         4 => {
             let q = e.db.twin_query(t, "sync_fn")?;
-            let mut rows: Vec<Vec<Value>> = q.definitions.iter().map(|d| vec![json!("def"), serde_json::to_value(d).unwrap()]).collect();
-            rows.extend(q.callers.iter().map(|c| vec![json!("caller"), serde_json::to_value(c).unwrap()]));
-            Out { cols: vec!["kind".into(), "item".into()], rows, input: b"query sync_fn".to_vec(), slices: vec!["src/sync.rs".into()] }
+            let mut rows: Vec<Vec<Value>> = q
+                .definitions
+                .iter()
+                .map(|d| vec![json!("def"), serde_json::to_value(d).unwrap()])
+                .collect();
+            rows.extend(
+                q.callers
+                    .iter()
+                    .map(|c| vec![json!("caller"), serde_json::to_value(c).unwrap()]),
+            );
+            Out {
+                cols: vec!["kind".into(), "item".into()],
+                rows,
+                input: b"query sync_fn".to_vec(),
+                slices: vec!["src/sync.rs".into()],
+            }
         }
         5 => {
             let ids: Vec<String> = (0..8).map(|i| art_id(t, i)).collect();
             let mut rows = Vec::new();
             for id in &ids {
-                rows.push(vec![json!(id), json!(e.store.artifact_exists(id, 1_700_000_000_001)?)]);
+                rows.push(vec![
+                    json!(id),
+                    json!(e.store.artifact_exists(id, 1_700_000_000_001)?),
+                ]);
             }
-            Out { cols: vec!["id".into(), "exists".into()], rows, input: ids.join(",").into_bytes(), slices: ids }
+            Out {
+                cols: vec!["id".into(), "exists".into()],
+                rows,
+                input: ids.join(",").into_bytes(),
+                slices: ids,
+            }
         }
         6 => {
-            let r = e.db.sandboxed_select(t, "SELECT src, dst FROM doc_edges WHERE relation = 'cites' ORDER BY src, dst", &[], 1000)?;
+            let r = e.db.sandboxed_select(
+                t,
+                "SELECT src, dst FROM doc_edges WHERE relation = 'cites' ORDER BY src, dst",
+                &[],
+                1000,
+            )?;
             let slices = r.rows.iter().map(|x| x[0].to_string()).collect();
-            Out { cols: r.columns, rows: r.rows, input: b"plan edges".to_vec(), slices }
+            Out {
+                cols: r.columns,
+                rows: r.rows,
+                input: b"plan edges".to_vec(),
+                slices,
+            }
         }
         7 => {
-            let r = e.db.sandboxed_select(t, "SELECT subject, object FROM claims WHERE predicate = ?1 ORDER BY subject, object", &[json!("latency_ms")], 1000)?;
+            let r = e.db.sandboxed_select(
+                t,
+                "SELECT subject, object FROM claims WHERE predicate = ?1 ORDER BY subject, object",
+                &[json!("latency_ms")],
+                1000,
+            )?;
             let sealed = e.db.verify_chain(t)?.broken.is_empty();
             let mut rows = r.rows;
             rows.push(vec![json!("seal_chain_ok"), json!(sealed)]);
             let slices = rows.iter().map(|x| x[0].to_string()).collect();
-            Out { cols: r.columns, rows, input: b"sandbox latency".to_vec(), slices }
+            Out {
+                cols: r.columns,
+                rows,
+                input: b"sandbox latency".to_vec(),
+                slices,
+            }
         }
         _ => unreachable!(),
     })
@@ -313,24 +495,50 @@ fn mutate(e: &Env, k: usize, t: &str, n: usize) -> Result<(), StoreError> {
     let ni = n as i64;
     match k {
         0 | 7 => {
-            e.db.record_claim(t, &claim("svc-0", "latency_ms", &format!("m{n}"), 1_100 + ni), 6_000 + ni)?;
+            e.db.record_claim(
+                t,
+                &claim("svc-0", "latency_ms", &format!("m{n}"), 1_100 + ni),
+                6_000 + ni,
+            )?;
         }
         1 => {
-            e.db.put_doc(t, &format!("dm{n}"), &format!("sqlite ledger mutated {n}"), Some(&emb(2)), 0, None, 200 + ni)?;
+            e.db.put_doc(
+                t,
+                &format!("dm{n}"),
+                &format!("sqlite ledger mutated {n}"),
+                Some(&emb(2)),
+                0,
+                None,
+                200 + ni,
+            )?;
         }
         2 => {
-            let id = e.db.claims_as_of(t, "svc-0", Some("latency_ms"), 5_000, 100_000)?[0].id;
-            e.db.supersede_claim(t, id, &claim("svc-0", "latency_ms", &format!("s{n}"), 1_000), 7_000 + ni)?;
+            let id =
+                e.db.claims_as_of(t, "svc-0", Some("latency_ms"), 5_000, 100_000)?[0].id;
+            e.db.supersede_claim(
+                t,
+                id,
+                &claim("svc-0", "latency_ms", &format!("s{n}"), 1_000),
+                7_000 + ni,
+            )?;
         }
         3 => {
             let extra = format!("pub fn caller{n}() {{ leaf(); }}\n");
-            e.db.twin_sync(t, &[TwinFile { path: "src/lib.rs".into(), content: twin_src("m", &extra) }], false)?;
+            e.db.twin_sync(
+                t,
+                &[TwinFile {
+                    path: "src/lib.rs".into(),
+                    content: twin_src("m", &extra),
+                }],
+                false,
+            )?;
         }
         4 => {
             e.db.twin_on_save(t, "src/sync.rs", &sync_src(n, "m"))?;
         }
         5 => {
-            e.store.insert_artifact(&artifact(art_id(t, 4 + n % 4), 64))?;
+            e.store
+                .insert_artifact(&artifact(art_id(t, 4 + n % 4), 64))?;
         }
         6 => {
             let mut st = 0u32;
@@ -355,9 +563,18 @@ fn benign(e: &Env, k: usize, t: &str) -> Result<(), StoreError> {
         0 | 2 | 7 => {
             e.db.record_claim(t, &claim("svc-9", "owner", "ops", 1_000), 9_000)?;
         }
-        1 => e.db.put_doc(t, "zz", "unrelated banana", None, 0, None, 300)?,
+        1 => {
+            e.db.put_doc(t, "zz", "unrelated banana", None, 0, None, 300)?
+        }
         3 => {
-            e.db.twin_sync(t, &[TwinFile { path: "src/other.rs".into(), content: "pub fn unrelated() {}\n".into() }], false)?;
+            e.db.twin_sync(
+                t,
+                &[TwinFile {
+                    path: "src/other.rs".into(),
+                    content: "pub fn unrelated() {}\n".into(),
+                }],
+                false,
+            )?;
         }
         4 => {
             e.db.twin_on_save(t, "src/other2.rs", "pub fn elsewhere() {}\n")?;
@@ -421,9 +638,27 @@ fn check_frame(k: usize) {
     let e = env_mem();
     seed(&e, "acme", "a");
     let out = probe(&e, k, "acme").unwrap();
-    assert!(!out.rows.is_empty(), "{}: topic returned nothing", TOPICS[k]);
+    assert!(
+        !out.rows.is_empty(),
+        "{}: topic returned nothing",
+        TOPICS[k]
+    );
     // Objects / arrays become their JSON text so every cell is representable.
-    let flat: Vec<Vec<Value>> = out.rows.iter().map(|r| r.iter().map(|v| if v.is_object() || v.is_array() { json!(v.to_string()) } else { v.clone() }).collect()).collect();
+    let flat: Vec<Vec<Value>> = out
+        .rows
+        .iter()
+        .map(|r| {
+            r.iter()
+                .map(|v| {
+                    if v.is_object() || v.is_array() {
+                        json!(v.to_string())
+                    } else {
+                        v.clone()
+                    }
+                })
+                .collect()
+        })
+        .collect();
     let (_, cells) = to_cells(&flat);
     let cols: Vec<&str> = out.cols.iter().map(|s| s.as_str()).collect();
     let frame = encode_frame(k as u16, &cols, &cells).unwrap();
@@ -434,7 +669,11 @@ fn check_frame(k: usize) {
     let heap_off = u64::from_le_bytes(frame[32..40].try_into().unwrap()) as usize;
     assert_eq!(cells_off % 64, 0);
     assert_eq!(heap_off % 64, 0);
-    assert_eq!(cells_off, 64 + 64 * cols.len(), "one 64-byte descriptor per column after the 64-byte header");
+    assert_eq!(
+        cells_off,
+        64 + 64 * cols.len(),
+        "one 64-byte descriptor per column after the 64-byte header"
+    );
     // Parse and walk every cell without a single heap allocation (zero-copy).
     let base = frame.as_ptr() as usize..frame.as_ptr() as usize + frame.len();
     let (walk, allocs, _) = heap_probe(|| {
@@ -455,7 +694,11 @@ fn check_frame(k: usize) {
         ok
     });
     assert!(walk, "{}: frame round trip differs", TOPICS[k]);
-    assert_eq!(allocs, 0, "{}: parsing/reading a frame must not allocate", TOPICS[k]);
+    assert_eq!(
+        allocs, 0,
+        "{}: parsing/reading a frame must not allocate",
+        TOPICS[k]
+    );
     // Untrusted frames: every truncation is refused, random corruption never panics.
     for cut in (0..frame.len()).step_by(7) {
         assert!(FrameView::parse(&frame[..cut]).is_err());
@@ -472,7 +715,12 @@ fn check_frame(k: usize) {
     }
     // Smaller than the JSON the topic would otherwise put on the wire for numeric-heavy rows is
     // not claimed; the frame's value is no parse step: report both sizes.
-    eprintln!("{}: frame {} B vs JSON {} B", TOPICS[k], frame.len(), out.bytes().len());
+    eprintln!(
+        "{}: frame {} B vs JSON {} B",
+        TOPICS[k],
+        frame.len(),
+        out.bytes().len()
+    );
 }
 
 /// CAP-1246: latent cursor x zero-copy wire protocol and binary frame encoding: a latent cursor page (typed rows from a state patch) encodes into a frame with a 64-byte header, one 64-byte descriptor per column and 64-aligned sections; parsing and reading every cell borrows from the buffer with zero heap allocations and round-trips exactly; truncated frames are refused and corrupted ones never panic.
@@ -552,82 +800,311 @@ fn check_frame_after(k: usize, prep: impl Fn(&Env)) {
 // q1: deterministic pre-execution gate
 // ---------------------------------------------------------------------------------------------
 
-type Attempt<'a> = (&'static str, Box<dyn Fn(&Env) -> Result<(), StoreError> + 'a>);
+type Attempt<'a> = (
+    &'static str,
+    Box<dyn Fn(&Env) -> Result<(), StoreError> + 'a>,
+);
 
 fn attempts(k: usize) -> Vec<Attempt<'static>> {
     let big = "x".repeat(nexus_store::sqlite_nx::MAX_BODY_BYTES + 1);
     // twin_sync keeps the previous index of a file it cannot accept and reports it in `failed`.
-    fn kept(r: Result<nexus_store::sqlite_nx::twin::SyncReport, StoreError>) -> Result<(), StoreError> {
+    fn kept(
+        r: Result<nexus_store::sqlite_nx::twin::SyncReport, StoreError>,
+    ) -> Result<(), StoreError> {
         let r = r?;
-        if r.failed.is_empty() { Ok(()) } else { Err(StoreError::Validation(format!("refused: {:?}", r.failed))) }
+        if r.failed.is_empty() {
+            Ok(())
+        } else {
+            Err(StoreError::Validation(format!("refused: {:?}", r.failed)))
+        }
     }
     match k {
         0 => vec![
-            ("unknown template", Box::new(|e: &Env| e.cat.open_cursor(&e.db, "acme", &BTreeMap::from([("db.template".into(), "nope".into())]), 5).map(|_| ()))),
-            ("missing slot", Box::new(|e: &Env| e.cat.open_cursor(&e.db, "acme", &BTreeMap::from([("db.template".into(), "by_subject".into())]), 5).map(|_| ()))),
-            ("mistyped slot", Box::new(|e: &Env| e.cat.open_cursor(&e.db, "acme", &BTreeMap::from([("db.template".into(), "count_to".into()), ("db.slot.n".into(), "ten".into())]), 5).map(|_| ()))),
-            ("write template", Box::new(|e: &Env| e.cat.register(&e.db, "acme", CursorTemplate { name: "evil".into(), sql: "DELETE FROM claims".into(), slots: vec![], key: vec![] }))),
-            ("bad tenant", Box::new(|e: &Env| e.cat.open_cursor(&e.db, "acme' OR 1", &cursor_delta("svc-0"), 5).map(|_| ()))),
+            (
+                "unknown template",
+                Box::new(|e: &Env| {
+                    e.cat
+                        .open_cursor(
+                            &e.db,
+                            "acme",
+                            &BTreeMap::from([("db.template".into(), "nope".into())]),
+                            5,
+                        )
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "missing slot",
+                Box::new(|e: &Env| {
+                    e.cat
+                        .open_cursor(
+                            &e.db,
+                            "acme",
+                            &BTreeMap::from([("db.template".into(), "by_subject".into())]),
+                            5,
+                        )
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "mistyped slot",
+                Box::new(|e: &Env| {
+                    e.cat
+                        .open_cursor(
+                            &e.db,
+                            "acme",
+                            &BTreeMap::from([
+                                ("db.template".into(), "count_to".into()),
+                                ("db.slot.n".into(), "ten".into()),
+                            ]),
+                            5,
+                        )
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "write template",
+                Box::new(|e: &Env| {
+                    e.cat.register(
+                        &e.db,
+                        "acme",
+                        CursorTemplate {
+                            name: "evil".into(),
+                            sql: "DELETE FROM claims".into(),
+                            slots: vec![],
+                            key: vec![],
+                        },
+                    )
+                }),
+            ),
+            (
+                "bad tenant",
+                Box::new(|e: &Env| {
+                    e.cat
+                        .open_cursor(&e.db, "acme' OR 1", &cursor_delta("svc-0"), 5)
+                        .map(|_| ())
+                }),
+            ),
         ],
         1 => vec![
-            ("k = 0", Box::new(|e: &Env| e.db.hybrid_query("acme", &HybridQuery { text: "x".into(), k: 0, ..Default::default() }).map(|_| ()))),
-            ("depth 9", Box::new(|e: &Env| e.db.hybrid_query("acme", &HybridQuery { text: "x".into(), depth: 9, ..Default::default() }).map(|_| ()))),
-            ("empty doc id", Box::new(|e: &Env| e.db.put_doc("acme", "", "body", None, 0, None, 1))),
-            ("oversized body", Box::new(move |e: &Env| e.db.put_doc("acme", "big", &big, None, 0, None, 1))),
-            ("bad relation", Box::new(|e: &Env| e.db.link_docs("acme", "d00", "d01", "owns"))),
+            (
+                "k = 0",
+                Box::new(|e: &Env| {
+                    e.db.hybrid_query(
+                        "acme",
+                        &HybridQuery {
+                            text: "x".into(),
+                            k: 0,
+                            ..Default::default()
+                        },
+                    )
+                    .map(|_| ())
+                }),
+            ),
+            (
+                "depth 9",
+                Box::new(|e: &Env| {
+                    e.db.hybrid_query(
+                        "acme",
+                        &HybridQuery {
+                            text: "x".into(),
+                            depth: 9,
+                            ..Default::default()
+                        },
+                    )
+                    .map(|_| ())
+                }),
+            ),
+            (
+                "empty doc id",
+                Box::new(|e: &Env| e.db.put_doc("acme", "", "body", None, 0, None, 1)),
+            ),
+            (
+                "oversized body",
+                Box::new(move |e: &Env| e.db.put_doc("acme", "big", &big, None, 0, None, 1)),
+            ),
+            (
+                "bad relation",
+                Box::new(|e: &Env| e.db.link_docs("acme", "d00", "d01", "owns")),
+            ),
         ],
         2 => vec![
-            ("empty subject", Box::new(|e: &Env| e.db.record_claim("acme", &claim("", "p", "o", 1), 1).map(|_| ()))),
-            ("supersede unknown", Box::new(|e: &Env| e.db.supersede_claim("acme", 999_999, &claim("s", "p", "o", 1), 1).map(|_| ()))),
-            ("bad relation", Box::new(|e: &Env| e.db.link_claims("acme", 1, 2, "owns", 1).map(|_| ()))),
-            ("bad tenant", Box::new(|e: &Env| e.db.record_claim("a b", &claim("s", "p", "o", 1), 1).map(|_| ()))),
+            (
+                "empty subject",
+                Box::new(|e: &Env| {
+                    e.db.record_claim("acme", &claim("", "p", "o", 1), 1)
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "supersede unknown",
+                Box::new(|e: &Env| {
+                    e.db.supersede_claim("acme", 999_999, &claim("s", "p", "o", 1), 1)
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "bad relation",
+                Box::new(|e: &Env| e.db.link_claims("acme", 1, 2, "owns", 1).map(|_| ())),
+            ),
+            (
+                "bad tenant",
+                Box::new(|e: &Env| {
+                    e.db.record_claim("a b", &claim("s", "p", "o", 1), 1)
+                        .map(|_| ())
+                }),
+            ),
         ],
         3 => vec![
-            ("traversal", Box::new(|e: &Env| e.db.twin_sync("acme", &[TwinFile { path: "../etc/x.rs".into(), content: "fn a() {}".into() }], false).map(|_| ()))),
-            ("absolute", Box::new(|e: &Env| e.db.twin_sync("acme", &[TwinFile { path: "/abs.rs".into(), content: "fn a() {}".into() }], false).map(|_| ()))),
-            ("not rust", Box::new(|e: &Env| e.db.twin_sync("acme", &[TwinFile { path: "src/a.txt".into(), content: "x".into() }], false).map(|_| ()))),
-            ("impact depth", Box::new(|e: &Env| e.db.twin_impact("acme", "leaf", 99).map(|_| ()))),
+            (
+                "traversal",
+                Box::new(|e: &Env| {
+                    e.db.twin_sync(
+                        "acme",
+                        &[TwinFile {
+                            path: "../etc/x.rs".into(),
+                            content: "fn a() {}".into(),
+                        }],
+                        false,
+                    )
+                    .map(|_| ())
+                }),
+            ),
+            (
+                "absolute",
+                Box::new(|e: &Env| {
+                    e.db.twin_sync(
+                        "acme",
+                        &[TwinFile {
+                            path: "/abs.rs".into(),
+                            content: "fn a() {}".into(),
+                        }],
+                        false,
+                    )
+                    .map(|_| ())
+                }),
+            ),
+            (
+                "not rust",
+                Box::new(|e: &Env| {
+                    e.db.twin_sync(
+                        "acme",
+                        &[TwinFile {
+                            path: "src/a.txt".into(),
+                            content: "x".into(),
+                        }],
+                        false,
+                    )
+                    .map(|_| ())
+                }),
+            ),
+            (
+                "impact depth",
+                Box::new(|e: &Env| e.db.twin_impact("acme", "leaf", 99).map(|_| ())),
+            ),
         ],
         4 => vec![
-            ("traversal", Box::new(|e: &Env| e.db.twin_on_save("acme", "src/../../x.rs", "fn a() {}").map(|_| ()))),
-            ("oversized", Box::new(move |e: &Env| kept(e.db.twin_on_save("acme", "src/sync.rs", &big)))),
-            ("unparsable", Box::new(|e: &Env| kept(e.db.twin_on_save("acme", "src/sync.rs", "pub fn (")))),
-            ("bad tenant", Box::new(|e: &Env| e.db.twin_on_save("", "src/sync.rs", "fn a() {}").map(|_| ()))),
+            (
+                "traversal",
+                Box::new(|e: &Env| {
+                    e.db.twin_on_save("acme", "src/../../x.rs", "fn a() {}")
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "oversized",
+                Box::new(move |e: &Env| kept(e.db.twin_on_save("acme", "src/sync.rs", &big))),
+            ),
+            (
+                "unparsable",
+                Box::new(|e: &Env| kept(e.db.twin_on_save("acme", "src/sync.rs", "pub fn ("))),
+            ),
+            (
+                "bad tenant",
+                Box::new(|e: &Env| {
+                    e.db.twin_on_save("", "src/sync.rs", "fn a() {}")
+                        .map(|_| ())
+                }),
+            ),
         ],
         5 => vec![
-            ("empty id", Box::new(|e: &Env| e.store.insert_artifact(&artifact(String::new(), 4)))),
-            ("empty tool", Box::new(|e: &Env| {
-                let mut a = artifact(art_id("acme", 50), 4);
-                a.tool_name = " ".into();
-                e.store.insert_artifact(&a)
-            })),
+            (
+                "empty id",
+                Box::new(|e: &Env| e.store.insert_artifact(&artifact(String::new(), 4))),
+            ),
+            (
+                "empty tool",
+                Box::new(|e: &Env| {
+                    let mut a = artifact(art_id("acme", 50), 4);
+                    a.tool_name = " ".into();
+                    e.store.insert_artifact(&a)
+                }),
+            ),
         ],
         6 => vec![
-            ("verifier refuses", Box::new(|e: &Env| {
-                let mut st = 0u32;
-                let r = e.db.speculative_subgoal(9, &mut st, |c, _| {
+            (
+                "verifier refuses",
+                Box::new(|e: &Env| {
+                    let mut st = 0u32;
+                    let r = e.db.speculative_subgoal(9, &mut st, |c, _| {
                     c.execute("INSERT INTO nx_doc_edges (tenant, src, dst, relation) VALUES ('acme', 'g1', 'g2', 'cites')", [])?;
                     Ok(())
                 }, |_, _, _| false)?;
-                match r {
-                    nexus_store::sqlite_nx::sandbox::SubgoalOutcome::RolledBack => Err(StoreError::Validation("refused".into())),
-                    _ => Ok(()),
-                }
-            })),
-            ("body fails", Box::new(|e: &Env| {
-                let mut st = 0u32;
-                e.db.speculative_subgoal(10, &mut st, |c, _| {
+                    match r {
+                        nexus_store::sqlite_nx::sandbox::SubgoalOutcome::RolledBack => {
+                            Err(StoreError::Validation("refused".into()))
+                        }
+                        _ => Ok(()),
+                    }
+                }),
+            ),
+            (
+                "body fails",
+                Box::new(|e: &Env| {
+                    let mut st = 0u32;
+                    e.db.speculative_subgoal(10, &mut st, |c, _| {
                     c.execute("INSERT INTO nx_doc_edges (tenant, src, dst, relation) VALUES ('acme', 'g3', 'g4', 'cites')", [])?;
                     Err::<(), _>(StoreError::Validation("tool failed".into()))
                 }, |_, _, _| true).map(|_| ())
-            })),
+                }),
+            ),
         ],
         7 => vec![
-            ("delete", Box::new(|e: &Env| e.db.sandboxed_select("acme", "DELETE FROM claims", &[], 10).map(|_| ()))),
-            ("pragma", Box::new(|e: &Env| e.db.sandboxed_select("acme", "PRAGMA writable_schema = 1", &[], 10).map(|_| ()))),
-            ("attach", Box::new(|e: &Env| e.db.sandboxed_select("acme", "ATTACH DATABASE 'x.db' AS x", &[], 10).map(|_| ()))),
-            ("stacked", Box::new(|e: &Env| e.db.sandboxed_select("acme", "SELECT 1; DROP TABLE nx_claims", &[], 10).map(|_| ()))),
-            ("bad tenant", Box::new(|e: &Env| e.db.sandboxed_select("x'--", "SELECT 1", &[], 10).map(|_| ()))),
+            (
+                "delete",
+                Box::new(|e: &Env| {
+                    e.db.sandboxed_select("acme", "DELETE FROM claims", &[], 10)
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "pragma",
+                Box::new(|e: &Env| {
+                    e.db.sandboxed_select("acme", "PRAGMA writable_schema = 1", &[], 10)
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "attach",
+                Box::new(|e: &Env| {
+                    e.db.sandboxed_select("acme", "ATTACH DATABASE 'x.db' AS x", &[], 10)
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "stacked",
+                Box::new(|e: &Env| {
+                    e.db.sandboxed_select("acme", "SELECT 1; DROP TABLE nx_claims", &[], 10)
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "bad tenant",
+                Box::new(|e: &Env| {
+                    e.db.sandboxed_select("x'--", "SELECT 1", &[], 10)
+                        .map(|_| ())
+                }),
+            ),
         ],
         _ => unreachable!(),
     }
@@ -640,7 +1117,12 @@ fn check_gate(k: usize) {
     let probe_before = probe(&e, k, "acme").unwrap();
     for (name, f) in attempts(k) {
         assert!(f(&e).is_err(), "{}: '{name}' was not refused", TOPICS[k]);
-        assert_eq!(digests(&e), before, "{}: '{name}' changed the database before being refused", TOPICS[k]);
+        assert_eq!(
+            digests(&e),
+            before,
+            "{}: '{name}' changed the database before being refused",
+            TOPICS[k]
+        );
     }
     assert_eq!(probe(&e, k, "acme").unwrap(), probe_before);
     // The gate is not "refuse everything": a valid transition still goes through and changes state.
@@ -708,10 +1190,19 @@ fn check_provenance(k: usize) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
     let pk = signer.public_key();
-    assert_eq!(ProvenanceSigner::load_or_create(&key_path).unwrap().public_key(), pk, "reload gives the same key");
+    assert_eq!(
+        ProvenanceSigner::load_or_create(&key_path)
+            .unwrap()
+            .public_key(),
+        pk,
+        "reload gives the same key"
+    );
 
     let e = env_mem();
     seed(&e, "acme", "a");
@@ -720,7 +1211,9 @@ fn check_provenance(k: usize) {
     }
     let out = probe(&e, k, "acme").unwrap();
     let output = out.bytes();
-    let r = signer.sign(TOPICS[k], "acme", &out.input, &out.slices, &output).unwrap();
+    let r = signer
+        .sign(TOPICS[k], "acme", &out.input, &out.slices, &output)
+        .unwrap();
 
     // Independent reference: recompute every digest with sha2 and verify with ring directly.
     assert_eq!(r.input_sha256, hex::encode(Sha256::digest(&out.input)));
@@ -741,20 +1234,29 @@ fn check_provenance(k: usize) {
     put(r.output_sha256.as_bytes());
     assert_eq!(r.lineage_digest, hex::encode(h.finalize()));
     ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, &pk)
-        .verify(r.lineage_digest.as_bytes(), &hex::decode(&r.signature).unwrap())
+        .verify(
+            r.lineage_digest.as_bytes(),
+            &hex::decode(&r.signature).unwrap(),
+        )
         .expect("ring verifies the Ed25519 signature independently");
     verify_receipt(&r, &out.input, &output, &pk).unwrap();
 
     // Stored per tenant.
     e.db.record_provenance(&r).unwrap();
-    assert_eq!(e.db.provenance("acme", &r.lineage_digest).unwrap(), Some(r.clone()));
+    assert_eq!(
+        e.db.provenance("acme", &r.lineage_digest).unwrap(),
+        Some(r.clone())
+    );
     assert_eq!(e.db.provenance("globex", &r.lineage_digest).unwrap(), None);
 
     // Tamper evidence: a new state, a changed slice list, a flipped signature, another key.
     mutate(&e, k, "acme", 2).unwrap();
     let later = probe(&e, k, "acme").unwrap().bytes();
     assert_ne!(later, output);
-    assert!(verify_receipt(&r, &out.input, &later, &pk).is_err(), "output changed after signing");
+    assert!(
+        verify_receipt(&r, &out.input, &later, &pk).is_err(),
+        "output changed after signing"
+    );
     let mut r2 = r.clone();
     r2.slice_ids.push("injected".into());
     assert!(verify_receipt(&r2, &out.input, &output, &pk).is_err());
@@ -764,8 +1266,13 @@ fn check_provenance(k: usize) {
     r3.signature = hex::encode(sig);
     assert!(verify_receipt(&r3, &out.input, &output, &pk).is_err());
     let (other, _) = ProvenanceSigner::generate().unwrap();
-    let forged = other.sign(TOPICS[k], "acme", &out.input, &out.slices, &output).unwrap();
-    assert!(verify_receipt(&forged, &out.input, &output, &pk).is_err(), "a receipt by another key is not trusted");
+    let forged = other
+        .sign(TOPICS[k], "acme", &out.input, &out.slices, &output)
+        .unwrap();
+    assert!(
+        verify_receipt(&forged, &out.input, &output, &pk).is_err(),
+        "a receipt by another key is not trusted"
+    );
 }
 
 /// CAP-1262: latent cursor x cryptographic SHA-256 / Ed25519 provenance binding: a cursor page gets a receipt binding the state patch, the row ids it touched and the page bytes; the SHA-256 lineage digest and Ed25519 signature are re-derived independently (sha2 + ring), the receipt is stored per tenant, and a changed page, an injected slice id, a flipped signature or another signer all fail verification. Key file 0600.
@@ -878,21 +1385,47 @@ fn adversarial(e: &Env, k: usize) -> Result<usize, StoreError> {
 fn adversarial_setup(e: &Env, k: usize) {
     match k {
         2 => {
-            let mut id = e.db.record_claim("acme", &claim("chain", "v", "0", 1_000), 5_000).unwrap();
+            let mut id =
+                e.db.record_claim("acme", &claim("chain", "v", "0", 1_000), 5_000)
+                    .unwrap();
             for i in 1..300 {
-                id = e.db.supersede_claim("acme", id, &claim("chain", "v", &i.to_string(), 1_000), 5_000 + i).unwrap();
+                id =
+                    e.db.supersede_claim(
+                        "acme",
+                        id,
+                        &claim("chain", "v", &i.to_string(), 1_000),
+                        5_000 + i,
+                    )
+                    .unwrap();
             }
         }
         3 => {
             let mut src = String::new();
             for i in 0..400 {
-                src.push_str(&format!("pub fn c{i}() {{ {}(); }}\n", if i == 0 { "leaf".to_string() } else { format!("c{}", i - 1) }));
+                src.push_str(&format!(
+                    "pub fn c{i}() {{ {}(); }}\n",
+                    if i == 0 {
+                        "leaf".to_string()
+                    } else {
+                        format!("c{}", i - 1)
+                    }
+                ));
             }
-            e.db.twin_sync("acme", &[TwinFile { path: "src/chain.rs".into(), content: src }], false).unwrap();
+            e.db.twin_sync(
+                "acme",
+                &[TwinFile {
+                    path: "src/chain.rs".into(),
+                    content: src,
+                }],
+                false,
+            )
+            .unwrap();
         }
         5 => {
             // 8 MiB payloads: an existence check that read the BLOB would blow the heap bound.
-            e.store.insert_artifact(&artifact(art_id("acme", 1_000), 8 << 20)).unwrap();
+            e.store
+                .insert_artifact(&artifact(art_id("acme", 1_000), 8 << 20))
+                .unwrap();
         }
         _ => {}
     }
@@ -907,12 +1440,35 @@ fn check_sla(k: usize, max_ms: u64, heap_cap: i64) {
     }
     let before = digests(&e);
     // Normal call under a generous SLA succeeds; the same call under a tiny output ceiling is refused.
-    let out = e.db.with_sla(&Sla { max_ms: 5_000, max_output_bytes: 1 << 20 }, || probe(&e, k, "acme"), |o| o.bytes().len()).unwrap();
+    let out =
+        e.db.with_sla(
+            &Sla {
+                max_ms: 5_000,
+                max_output_bytes: 1 << 20,
+            },
+            || probe(&e, k, "acme"),
+            |o| o.bytes().len(),
+        )
+        .unwrap();
     assert_eq!(out, probe(&e, k, "acme").unwrap());
-    let small = e.db.with_sla(&Sla { max_ms: 5_000, max_output_bytes: 8 }, || probe(&e, k, "acme"), |o| o.bytes().len());
-    assert!(matches!(small, Err(StoreError::Validation(m)) if m.contains("SLA")), "{}: output ceiling not enforced", TOPICS[k]);
+    let small = e.db.with_sla(
+        &Sla {
+            max_ms: 5_000,
+            max_output_bytes: 8,
+        },
+        || probe(&e, k, "acme"),
+        |o| o.bytes().len(),
+    );
+    assert!(
+        matches!(small, Err(StoreError::Validation(m)) if m.contains("SLA")),
+        "{}: output ceiling not enforced",
+        TOPICS[k]
+    );
     // Adversarial load: bounded time and bounded heap whatever the outcome.
-    let sla = Sla { max_ms, max_output_bytes: 1 << 20 };
+    let sla = Sla {
+        max_ms,
+        max_output_bytes: 1 << 20,
+    };
     let t0 = Instant::now();
     let (r, _, peak) = heap_probe(|| {
         if k == 5 {
@@ -922,15 +1478,35 @@ fn check_sla(k: usize, max_ms: u64, heap_cap: i64) {
         }
     });
     let took = t0.elapsed();
-    eprintln!("{}: adversarial {:?} in {took:?}, peak heap {peak} B", TOPICS[k], r.as_ref().map_err(|e| e.to_string()));
-    assert!(took <= Duration::from_millis(max_ms + 150), "{}: took {took:?} under a {max_ms} ms SLA", TOPICS[k]);
-    assert!(peak <= heap_cap, "{}: peak heap {peak} B above {heap_cap} B", TOPICS[k]);
+    eprintln!(
+        "{}: adversarial {:?} in {took:?}, peak heap {peak} B",
+        TOPICS[k],
+        r.as_ref().map_err(|e| e.to_string())
+    );
+    assert!(
+        took <= Duration::from_millis(max_ms + 150),
+        "{}: took {took:?} under a {max_ms} ms SLA",
+        TOPICS[k]
+    );
+    assert!(
+        peak <= heap_cap,
+        "{}: peak heap {peak} B above {heap_cap} B",
+        TOPICS[k]
+    );
     if let Err(err) = &r {
-        assert!(err.to_string().contains("SLA") || matches!(err, StoreError::Validation(_)), "{err}");
+        assert!(
+            err.to_string().contains("SLA") || matches!(err, StoreError::Validation(_)),
+            "{err}"
+        );
     }
     // Read-only adversarial loads and interrupted writes leave no trace.
     if k != 4 {
-        assert_eq!(digests(&e), before, "{}: interrupted work changed the database", TOPICS[k]);
+        assert_eq!(
+            digests(&e),
+            before,
+            "{}: interrupted work changed the database",
+            TOPICS[k]
+        );
     }
     // The connection is healthy afterwards (no stale deadline left installed).
     std::thread::sleep(Duration::from_millis(5));
@@ -989,7 +1565,12 @@ fn grid_vii_sla_sandbox() {
 // q4: transactional rollback and crash recovery
 // ---------------------------------------------------------------------------------------------
 
-fn transition_on<T>(e: &Env, k: usize, body: impl FnOnce() -> Result<T, StoreError>, verify: impl FnOnce(&T) -> bool) -> TransitionOutcome<T> {
+fn transition_on<T>(
+    e: &Env,
+    k: usize,
+    body: impl FnOnce() -> Result<T, StoreError>,
+    verify: impl FnOnce(&T) -> bool,
+) -> TransitionOutcome<T> {
     if k == 5 {
         e.store.transition(body, verify).unwrap()
     } else {
@@ -1001,17 +1582,24 @@ fn transition_on<T>(e: &Env, k: usize, body: impl FnOnce() -> Result<T, StoreErr
 /// already ran mutate(2). Does nothing unless NXVII_CRASH is set by the parent test.
 #[test]
 fn crash_child() {
-    let Ok(spec) = std::env::var("NXVII_CRASH") else { return };
+    let Ok(spec) = std::env::var("NXVII_CRASH") else {
+        return;
+    };
     let mut it = spec.splitn(2, '|');
     let k: usize = it.next().unwrap().parse().unwrap();
     let dir = PathBuf::from(it.next().unwrap());
     let e = env_files(&dir);
     register_templates(&e, "acme");
     mutate(&e, k, "acme", 1).unwrap();
-    let _ = transition_on(&e, k, || -> Result<(), StoreError> {
-        mutate(&e, k, "acme", 2)?;
-        std::process::abort();
-    }, |_| true);
+    let _ = transition_on(
+        &e,
+        k,
+        || -> Result<(), StoreError> {
+            mutate(&e, k, "acme", 2)?;
+            std::process::abort();
+        },
+        |_| true,
+    );
 }
 
 fn check_rollback(k: usize) {
@@ -1022,11 +1610,16 @@ fn check_rollback(k: usize) {
     // Several transitions inside one unit, then a failure: everything goes back, fast.
     let mut times = Vec::new();
     for round in 0..15 {
-        let o = transition_on(&e, k, || {
-            mutate(&e, k, "acme", 10 + 2 * round)?;
-            mutate(&e, k, "acme", 11 + 2 * round)?;
-            Err::<(), _>(StoreError::Validation("injected failure".into()))
-        }, |_| true);
+        let o = transition_on(
+            &e,
+            k,
+            || {
+                mutate(&e, k, "acme", 10 + 2 * round)?;
+                mutate(&e, k, "acme", 11 + 2 * round)?;
+                Err::<(), _>(StoreError::Validation("injected failure".into()))
+            },
+            |_| true,
+        );
         match o {
             TransitionOutcome::RolledBack { rollback, error } => {
                 assert!(error.unwrap().contains("injected"));
@@ -1038,26 +1631,44 @@ fn check_rollback(k: usize) {
     }
     times.sort();
     let median = times[times.len() / 2];
-    eprintln!("{}: rollback median {median:?}, max {:?}", TOPICS[k], times.last().unwrap());
-    assert!(median < Duration::from_millis(1), "{}: rollback median {median:?} >= 1 ms", TOPICS[k]);
+    eprintln!(
+        "{}: rollback median {median:?}, max {:?}",
+        TOPICS[k],
+        times.last().unwrap()
+    );
+    assert!(
+        median < Duration::from_millis(1),
+        "{}: rollback median {median:?} >= 1 ms",
+        TOPICS[k]
+    );
     // A verifier refusal and a panic roll back too.
     let o = transition_on(&e, k, || mutate(&e, k, "acme", 50), |_| false);
     assert!(matches!(o, TransitionOutcome::RolledBack { .. }));
     assert_eq!(digests(&e), before);
     let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        transition_on(&e, k, || -> Result<(), StoreError> {
-            mutate(&e, k, "acme", 51)?;
-            panic!("verifier crashed")
-        }, |_| true)
+        transition_on(
+            &e,
+            k,
+            || -> Result<(), StoreError> {
+                mutate(&e, k, "acme", 51)?;
+                panic!("verifier crashed")
+            },
+            |_| true,
+        )
     }));
     assert!(caught.is_err());
     assert_eq!(digests(&e), before);
     assert_eq!(probe(&e, k, "acme").unwrap(), p0);
     // A committed transition keeps both steps.
-    let o = transition_on(&e, k, || {
-        mutate(&e, k, "acme", 60)?;
-        mutate(&e, k, "acme", 61)
-    }, |_| true);
+    let o = transition_on(
+        &e,
+        k,
+        || {
+            mutate(&e, k, "acme", 60)?;
+            mutate(&e, k, "acme", 61)
+        },
+        |_| true,
+    );
     assert!(matches!(o, TransitionOutcome::Committed(())));
     assert_ne!(probe(&e, k, "acme").unwrap(), p0);
 
@@ -1083,7 +1694,12 @@ fn check_rollback(k: usize) {
     let want = env_mem();
     seed(&want, "acme", "a");
     mutate(&want, k, "acme", 1).unwrap();
-    assert_eq!(probe(&reopened, k, "acme").unwrap(), probe(&want, k, "acme").unwrap(), "{}: recovered state is not the last commit", TOPICS[k]);
+    assert_eq!(
+        probe(&reopened, k, "acme").unwrap(),
+        probe(&want, k, "acme").unwrap(),
+        "{}: recovered state is not the last commit",
+        TOPICS[k]
+    );
     eprintln!("{}: reopen + WAL recovery {reopen:?}", TOPICS[k]);
 }
 
@@ -1146,7 +1762,10 @@ fn check_tenant(k: usize) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
     let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
     let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
@@ -1161,12 +1780,21 @@ fn check_tenant(k: usize) {
     register_templates(&e, &tc);
     let pa = probe(&e, k, &ta).unwrap();
     let pb = probe(&e, k, &tb).unwrap();
-    assert_ne!(pa.bytes(), pb.bytes(), "{}: tenants see each other's data", TOPICS[k]);
+    assert_ne!(
+        pa.bytes(),
+        pb.bytes(),
+        "{}: tenants see each other's data",
+        TOPICS[k]
+    );
     // Workspace 2 of the same tenant sees none of workspace 1's data (A's salt never appears,
     // no artifact of A exists for it, row-returning topics come back empty).
     if let Ok(pc) = probe(&e, k, &tc) {
         let text = String::from_utf8_lossy(&pc.bytes()).to_string();
-        assert!(!text.contains("alpha"), "{}: other workspace reads A's data: {text}", TOPICS[k]);
+        assert!(
+            !text.contains("alpha"),
+            "{}: other workspace reads A's data: {text}",
+            TOPICS[k]
+        );
         if k == 5 {
             assert!(pc.rows.iter().all(|r| r[1] == json!(false)));
         }
@@ -1178,15 +1806,26 @@ fn check_tenant(k: usize) {
     // A transition in A leaves B's view untouched.
     mutate(&e, k, &ta, 1).unwrap();
     assert_ne!(probe(&e, k, &ta).unwrap(), pa);
-    assert_eq!(probe(&e, k, &tb).unwrap(), pb, "{}: A's write changed B's view", TOPICS[k]);
+    assert_eq!(
+        probe(&e, k, &tb).unwrap(),
+        pb,
+        "{}: A's write changed B's view",
+        TOPICS[k]
+    );
     // Namespaced cache keys and sealed results.
-    let (na, nb) = (a.namespaced(TOPICS[k]).unwrap(), b.namespaced(TOPICS[k]).unwrap());
+    let (na, nb) = (
+        a.namespaced(TOPICS[k]).unwrap(),
+        b.namespaced(TOPICS[k]).unwrap(),
+    );
     assert_ne!(na, nb);
     assert!(!na.contains(TOPICS[k]));
     assert_ne!(a.scoped_id("x"), b.scoped_id("x"));
     let sealed = a.seal(&pa.bytes()).unwrap();
     assert_eq!(a.open(&sealed).unwrap(), pa.bytes());
-    assert!(b.open(&sealed).is_err() && c.open(&sealed).is_err(), "sealed result opened under another scope");
+    assert!(
+        b.open(&sealed).is_err() && c.open(&sealed).is_err(),
+        "sealed result opened under another scope"
+    );
     let mut flipped = sealed.clone();
     let last = flipped.len() - 1;
     flipped[last] ^= 1;
@@ -1282,24 +1921,49 @@ fn check_canary(k: usize) {
     // Held-out probes: the topic's own output plus a cross-topic probe (sandboxed claim count).
     let run = |e: &Env| -> Result<Vec<u8>, StoreError> { Ok(probe(e, k, "acme")?.bytes()) };
     // Cross-topic probe over data this topic's benign change does not touch.
-    let cross_sql = if k == 1 { "SELECT count(*) AS n FROM claims" } else { "SELECT count(*) AS n FROM docs" };
+    let cross_sql = if k == 1 {
+        "SELECT count(*) AS n FROM claims"
+    } else {
+        "SELECT count(*) AS n FROM docs"
+    };
     let cross = move |e: &Env| -> Result<Vec<u8>, StoreError> {
-        Ok(serde_json::to_vec(&e.db.sandboxed_select("acme", cross_sql, &[], 1)?.rows)?)
+        Ok(serde_json::to_vec(
+            &e.db.sandboxed_select("acme", cross_sql, &[], 1)?.rows,
+        )?)
     };
     if k == 5 {
         let mut suite: CanarySuite<'_, NexusStore> = CanarySuite::new();
-        suite.add(&e.store, "exists", |s: &NexusStore| {
-            let ids: Vec<String> = (0..8).map(|i| art_id("acme", i)).collect();
-            let v: Result<Vec<bool>, _> = ids.iter().map(|id| s.artifact_exists(id, 1_700_000_000_001)).collect();
-            Ok(serde_json::to_vec(&v?)?)
-        }).unwrap();
-        canary_rounds(&e, k, |f| suite.guarded(&e.store, |_| f()), || suite.check(&e.store));
+        suite
+            .add(&e.store, "exists", |s: &NexusStore| {
+                let ids: Vec<String> = (0..8).map(|i| art_id("acme", i)).collect();
+                let v: Result<Vec<bool>, _> = ids
+                    .iter()
+                    .map(|id| s.artifact_exists(id, 1_700_000_000_001))
+                    .collect();
+                Ok(serde_json::to_vec(&v?)?)
+            })
+            .unwrap();
+        canary_rounds(
+            &e,
+            k,
+            |f| suite.guarded(&e.store, |_| f()),
+            || suite.check(&e.store),
+        );
     } else {
         let mut suite: CanarySuite<'_, SqliteNx> = CanarySuite::new();
         let env_ref = &e;
-        suite.add(&e.db, TOPICS[k], move |_db| run(env_ref)).unwrap();
-        suite.add(&e.db, "doc_count", move |_db| cross(env_ref)).unwrap();
-        canary_rounds(&e, k, |f| suite.guarded(&e.db, |_| f()), || suite.check(&e.db));
+        suite
+            .add(&e.db, TOPICS[k], move |_db| run(env_ref))
+            .unwrap();
+        suite
+            .add(&e.db, "doc_count", move |_db| cross(env_ref))
+            .unwrap();
+        canary_rounds(
+            &e,
+            k,
+            |f| suite.guarded(&e.db, |_| f()),
+            || suite.check(&e.db),
+        );
     }
 }
 
@@ -1314,14 +1978,23 @@ fn canary_rounds(
     // A change that leaves the probes alone is accepted and stays.
     let d0 = digests(e);
     let o = guarded(&|| benign(e, k, "acme")).unwrap();
-    assert!(matches!(o, CanaryOutcome::Accepted(())), "{}: benign change not accepted: {o:?}", TOPICS[k]);
+    assert!(
+        matches!(o, CanaryOutcome::Accepted(())),
+        "{}: benign change not accepted: {o:?}",
+        TOPICS[k]
+    );
     let d1 = digests(e);
     assert_ne!(d1, d0, "benign change must really change the database");
     assert_eq!(probe(e, k, "acme").unwrap(), p0);
     // A regressing change is detected by the held-out probe and reverted automatically.
     let o = guarded(&|| mutate(e, k, "acme", 5)).unwrap();
     match o {
-        CanaryOutcome::Reverted { failed, healed, rollback, error } => {
+        CanaryOutcome::Reverted {
+            failed,
+            healed,
+            rollback,
+            error,
+        } => {
             assert!(!failed.is_empty(), "{}: no probe failed", TOPICS[k]);
             assert!(healed, "{}: probes still failing after revert", TOPICS[k]);
             assert!(error.is_none());
@@ -1329,7 +2002,12 @@ fn canary_rounds(
         }
         other => panic!("{}: regression accepted: {other:?}", TOPICS[k]),
     }
-    assert_eq!(digests(e), d1, "{}: revert did not restore the database exactly", TOPICS[k]);
+    assert_eq!(
+        digests(e),
+        d1,
+        "{}: revert did not restore the database exactly",
+        TOPICS[k]
+    );
     assert_eq!(probe(e, k, "acme").unwrap(), p0);
     // A change that fails outright is reverted as well.
     let o = guarded(&|| {
@@ -1337,7 +2015,14 @@ fn canary_rounds(
         Err(StoreError::Validation("tool crashed".into()))
     })
     .unwrap();
-    assert!(matches!(o, CanaryOutcome::Reverted { healed: true, error: Some(_), .. }));
+    assert!(matches!(
+        o,
+        CanaryOutcome::Reverted {
+            healed: true,
+            error: Some(_),
+            ..
+        }
+    ));
     assert_eq!(digests(e), d1);
 }
 
@@ -1393,11 +2078,22 @@ fn grid_vii_canary_sandbox() {
 // q8: adaptive hardware proprioception and power-budget scaling
 // ---------------------------------------------------------------------------------------------
 
-fn fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_mc: i64, bat: Option<(&str, u8)>) -> TempDir {
+fn fake_root(
+    tag: &str,
+    avail_kb: u64,
+    total_kb: u64,
+    temp_mc: i64,
+    passive_mc: i64,
+    bat: Option<(&str, u8)>,
+) -> TempDir {
     let d = TempDir::new(&format!("power-{tag}"));
     let r = &d.0;
     std::fs::create_dir_all(r.join("proc")).unwrap();
-    std::fs::write(r.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemFree: 1 kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    std::fs::write(
+        r.join("proc/meminfo"),
+        format!("MemTotal: {total_kb} kB\nMemFree: 1 kB\nMemAvailable: {avail_kb} kB\n"),
+    )
+    .unwrap();
     let z = r.join("sys/class/thermal/thermal_zone0");
     std::fs::create_dir_all(&z).unwrap();
     std::fs::write(z.join("temp"), temp_mc.to_string()).unwrap();
@@ -1421,12 +2117,36 @@ fn check_power(k: usize) {
     }
     let serial = probe(&e, k, "acme").unwrap();
     let cases = [
-        ("ok", 12_000_000u64, 16_000_000u64, 50_000i64, 85_000i64, None, 1.0f32),
+        (
+            "ok",
+            12_000_000u64,
+            16_000_000u64,
+            50_000i64,
+            85_000i64,
+            None,
+            1.0f32,
+        ),
         ("ram", 1_000_000, 16_000_000, 50_000, 85_000, None, 0.25),
         ("warm", 12_000_000, 16_000_000, 81_000, 85_000, None, 0.5),
         ("hot", 12_000_000, 16_000_000, 86_000, 85_000, None, 0.25),
-        ("batt", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Discharging", 15u8)), 0.5),
-        ("ac", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Charging", 5u8)), 1.0),
+        (
+            "batt",
+            12_000_000,
+            16_000_000,
+            50_000,
+            85_000,
+            Some(("Discharging", 15u8)),
+            0.5,
+        ),
+        (
+            "ac",
+            12_000_000,
+            16_000_000,
+            50_000,
+            85_000,
+            Some(("Charging", 5u8)),
+            1.0,
+        ),
     ];
     for (tag, a, t, temp, pass, bat, want) in cases {
         let root = fake_root(tag, a, t, temp, pass, bat);
@@ -1445,9 +2165,20 @@ fn check_power(k: usize) {
             std::thread::sleep(Duration::from_millis(2));
             probe(&e, k, "acme").unwrap()
         });
-        assert_eq!(results.len(), allowed, "{tag}: topic ran a different amount than allowed");
-        assert!(results.iter().all(|r| *r == serial), "{tag}: parallel slices disagree with the serial result");
-        assert!(peak >= 1 && peak <= s.max_concurrency, "{tag}: peak concurrency {peak} > cap {}", s.max_concurrency);
+        assert_eq!(
+            results.len(),
+            allowed,
+            "{tag}: topic ran a different amount than allowed"
+        );
+        assert!(
+            results.iter().all(|r| *r == serial),
+            "{tag}: parallel slices disagree with the serial result"
+        );
+        assert!(
+            peak >= 1 && peak <= s.max_concurrency,
+            "{tag}: peak concurrency {peak} > cap {}",
+            s.max_concurrency
+        );
     }
     let live = current_scale();
     assert!((0.25..=1.0).contains(&live.width_factor));
@@ -1515,15 +2246,36 @@ fn check_divergence(states: &[Vec<f32>], noise: Option<&[f64]>) -> Uncertainty {
     let mut epi = 0f64;
     for j in 0..d {
         let m: f64 = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
-        epi += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+        epi += states
+            .iter()
+            .map(|s| (s[j] as f64 - m).powi(2))
+            .sum::<f64>()
+            / k;
     }
-    assert!((u.epistemic - epi / d as f64).abs() < 1e-9, "{} vs {}", u.epistemic, epi / d as f64);
+    assert!(
+        (u.epistemic - epi / d as f64).abs() < 1e-9,
+        "{} vs {}",
+        u.epistemic,
+        epi / d as f64
+    );
     if let Some(nv) = noise {
         assert!((u.aleatoric - nv.iter().sum::<f64>() / k).abs() < 1e-12);
     }
-    let input = Uncertainty { mean: u.mean, aleatoric: u.aleatoric.max(0.3), epistemic: u.epistemic };
-    let h1 = Uncertainty { mean: 1.0, aleatoric: 0.25, epistemic: 0.0 };
-    let h2 = Uncertainty { mean: 0.0, aleatoric: 0.0, epistemic: 0.1 };
+    let input = Uncertainty {
+        mean: u.mean,
+        aleatoric: u.aleatoric.max(0.3),
+        epistemic: u.epistemic,
+    };
+    let h1 = Uncertainty {
+        mean: 1.0,
+        aleatoric: 0.25,
+        epistemic: 0.0,
+    };
+    let h2 = Uncertainty {
+        mean: 0.0,
+        aleatoric: 0.0,
+        epistemic: 0.1,
+    };
     let out = propagate_pipeline(input, &[(2.0, h1), (-0.5, h2)]).unwrap();
     let mut rng = 0x9E3779B97F4A7C15u64;
     let mut gauss = || {
@@ -1548,7 +2300,11 @@ fn check_divergence(states: &[Vec<f32>], noise: Option<&[f64]>) -> Uncertainty {
     let mc_mean = sum / n as f64;
     let mc_var = sq / n as f64 - mc_mean * mc_mean;
     assert!((mc_mean - out.mean).abs() < 0.02 + 0.01 * out.total().sqrt());
-    assert!((mc_var / out.total() - 1.0).abs() < 0.03, "{mc_var} vs {}", out.total());
+    assert!(
+        (mc_var / out.total() - 1.0).abs() < 0.03,
+        "{mc_var} vs {}",
+        out.total()
+    );
     u
 }
 
@@ -1557,21 +2313,41 @@ fn check_divergence(states: &[Vec<f32>], noise: Option<&[f64]>) -> Uncertainty {
 fn grid_vii_divergence_latent_cursor() {
     let e = env_mem();
     seed(&e, "acme", "a");
-    let slices = [unit(&[1.0, 0.05, 0.0, 0.0]), unit(&[0.98, 0.0, 0.05, 0.0]), unit(&[1.0, 0.0, 0.0, 0.04])];
+    let slices = [
+        unit(&[1.0, 0.05, 0.0, 0.0]),
+        unit(&[0.98, 0.0, 0.05, 0.0]),
+        unit(&[1.0, 0.0, 0.0, 0.04]),
+    ];
     let mut bound = Vec::new();
     for h in &slices {
         let delta = BTreeMap::from([
-            ("db.h".to_string(), h.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")),
+            (
+                "db.h".to_string(),
+                h.iter()
+                    .map(|x| x.to_string())
+                    .collect::<Vec<_>>()
+                    .join(","),
+            ),
             ("db.slot.subject".to_string(), "svc-0".to_string()),
         ]);
-        bound.push(e.cat.open_cursor(&e.db, "acme", &delta, 50).unwrap().template);
+        bound.push(
+            e.cat
+                .open_cursor(&e.db, "acme", &delta, 50)
+                .unwrap()
+                .template,
+        );
     }
     assert!(bound.iter().all(|t| t == "by_subject"));
     let agree = check_divergence(&slices, None);
     let mut split = slices.to_vec();
     split.push(unit(&[0.0, 1.0, 0.0, 0.0]));
     let disagree = check_divergence(&split, None);
-    assert!(disagree.epistemic > 20.0 * agree.epistemic, "{} vs {}", disagree.epistemic, agree.epistemic);
+    assert!(
+        disagree.epistemic > 20.0 * agree.epistemic,
+        "{} vs {}",
+        disagree.epistemic,
+        agree.epistemic
+    );
 }
 
 /// CAP-1319: hybrid query x cross-slice epistemic uncertainty and divergence scoring: the three retrieval engines (lexical, vector, graph) are treated as slices scoring the fused hits (reciprocal rank, 0 when absent); their disagreement is the epistemic part, matched exactly by a plain-loop reference, zero for a control where one engine is repeated, and its two-hop propagation matches Monte Carlo within 3%.
@@ -1588,7 +2364,12 @@ fn grid_vii_divergence_hybrid() {
             r.hits.iter().map(|h| rr(h.graph_rank)).collect(),
         ]
     };
-    let st = states(&HybridQuery { text: "sqlite doc 0".into(), vector: Some(emb(6)), k: 6, ..Default::default() });
+    let st = states(&HybridQuery {
+        text: "sqlite doc 0".into(),
+        vector: Some(emb(6)),
+        k: 6,
+        ..Default::default()
+    });
     let engines = check_divergence(&st, None);
     assert!(engines.epistemic > 0.0, "engines disagree on this query");
     // Control: one engine repeated three times has zero epistemic uncertainty.
@@ -1600,20 +2381,47 @@ fn grid_vii_divergence_hybrid() {
 #[test]
 fn grid_vii_divergence_ledger() {
     let e = env_mem();
-    for (i, (v, sd)) in [(120.0, 4.0), (126.0, 2.0), (118.0, 3.0), (131.0, 5.0)].iter().enumerate() {
-        e.db.record_claim("acme", &claim("api", &format!("p95_ms/src{i}"), &format!("{v}+-{sd}"), 1_000), 2_000 + i as i64).unwrap();
+    for (i, (v, sd)) in [(120.0, 4.0), (126.0, 2.0), (118.0, 3.0), (131.0, 5.0)]
+        .iter()
+        .enumerate()
+    {
+        e.db.record_claim(
+            "acme",
+            &claim(
+                "api",
+                &format!("p95_ms/src{i}"),
+                &format!("{v}+-{sd}"),
+                1_000,
+            ),
+            2_000 + i as i64,
+        )
+        .unwrap();
     }
     let mut est = Vec::new();
     for i in 0..4 {
-        let c = &e.db.claims_as_of("acme", "api", Some(&format!("p95_ms/src{i}")), 1_500, 10_000).unwrap()[0];
+        let c = &e
+            .db
+            .claims_as_of(
+                "acme",
+                "api",
+                Some(&format!("p95_ms/src{i}")),
+                1_500,
+                10_000,
+            )
+            .unwrap()[0];
         let (v, sd) = c.object.split_once("+-").unwrap();
-        est.push(Estimate { mean: v.parse().unwrap(), var: sd.parse::<f64>().unwrap().powi(2) });
+        est.push(Estimate {
+            mean: v.parse().unwrap(),
+            var: sd.parse::<f64>().unwrap().powi(2),
+        });
     }
     let u = decompose(&est).unwrap();
     let m = est.iter().map(|x| x.mean).sum::<f64>() / 4.0;
     assert!((u.mean - m).abs() < 1e-12);
     assert!((u.aleatoric - est.iter().map(|x| x.var).sum::<f64>() / 4.0).abs() < 1e-12);
-    assert!((u.epistemic - est.iter().map(|x| (x.mean - m).powi(2)).sum::<f64>() / 4.0).abs() < 1e-12);
+    assert!(
+        (u.epistemic - est.iter().map(|x| (x.mean - m).powi(2)).sum::<f64>() / 4.0).abs() < 1e-12
+    );
     let states: Vec<Vec<f32>> = est.iter().map(|x| vec![x.mean as f32]).collect();
     let noise: Vec<f64> = est.iter().map(|x| x.var).collect();
     let v = check_divergence(&states, Some(&noise));
@@ -1626,14 +2434,35 @@ fn grid_vii_divergence_twin() {
     let names = ["entry", "helper", "leaf", "caller7"];
     let snapshot = |extra: &str| -> Vec<f32> {
         let e = env_mem();
-        e.db.twin_sync("acme", &[TwinFile { path: "src/lib.rs".into(), content: twin_src("s", extra) }], true).unwrap();
+        e.db.twin_sync(
+            "acme",
+            &[TwinFile {
+                path: "src/lib.rs".into(),
+                content: twin_src("s", extra),
+            }],
+            true,
+        )
+        .unwrap();
         let imp = e.db.twin_impact("acme", "leaf", 4).unwrap();
-        names.iter().map(|n| imp.names.iter().find(|(x, _)| x == n).map(|(_, h)| *h as f32 + 1.0).unwrap_or(0.0)).collect()
+        names
+            .iter()
+            .map(|n| {
+                imp.names
+                    .iter()
+                    .find(|(x, _)| x == n)
+                    .map(|(_, h)| *h as f32 + 1.0)
+                    .unwrap_or(0.0)
+            })
+            .collect()
     };
     let same = vec![snapshot(""), snapshot(""), snapshot("")];
     let z = vector_divergence(&same, None).unwrap();
     assert_eq!(z.epistemic, 0.0);
-    let diverged = vec![snapshot(""), snapshot(""), snapshot("pub fn caller7() { entry(); }\n")];
+    let diverged = vec![
+        snapshot(""),
+        snapshot(""),
+        snapshot("pub fn caller7() { entry(); }\n"),
+    ];
     let u = check_divergence(&diverged, None);
     assert!(u.epistemic > 0.0);
 }
@@ -1644,9 +2473,14 @@ fn grid_vii_divergence_twin_sync() {
     let replica = |saves: usize| -> Vec<f32> {
         let e = env_mem();
         for k in 0..saves {
-            e.db.twin_on_save("acme", "src/sync.rs", &sync_src(k, "r")).unwrap();
+            e.db.twin_on_save("acme", "src/sync.rs", &sync_src(k, "r"))
+                .unwrap();
         }
-        hex::decode(e.db.twin_merkle_root("acme").unwrap()).unwrap().iter().map(|b| *b as f32 / 255.0).collect()
+        hex::decode(e.db.twin_merkle_root("acme").unwrap())
+            .unwrap()
+            .iter()
+            .map(|b| *b as f32 / 255.0)
+            .collect()
     };
     let synced = vec![replica(3), replica(3), replica(3)];
     assert_eq!(vector_divergence(&synced, None).unwrap().epistemic, 0.0);

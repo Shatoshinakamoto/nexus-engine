@@ -185,7 +185,10 @@ impl TrainParams {
             dp.validate()?;
         }
         // SECURITY: bounded like every other count (CWE-20, CWE-400).
-        if self.max_steps.is_some_and(|n| !(1..=1_000_000).contains(&n)) {
+        if self
+            .max_steps
+            .is_some_and(|n| !(1..=1_000_000).contains(&n))
+        {
             return Err("max_steps must be within 1..=1000000");
         }
         Ok(())
@@ -1050,20 +1053,56 @@ mod tests {
         );
         assert_eq!(rep.steps, 125);
         // NT-12 follow-up: `max_steps` ends the run early and the accountant counts only the steps taken.
-        let capped = TrainParams { max_steps: Some(30), ..params };
-        let rep = run_finetune(&base, &ds, &capped, &d.join("b.safetensors"), 1 << 20, &|| None).unwrap();
+        let capped = TrainParams {
+            max_steps: Some(30),
+            ..params
+        };
+        let rep = run_finetune(
+            &base,
+            &ds,
+            &capped,
+            &d.join("b.safetensors"),
+            1 << 20,
+            &|| None,
+        )
+        .unwrap();
         let (eps30, _, steps30) = rep.dp.unwrap();
         assert_eq!((steps30, rep.steps), (30, 30));
         assert!((eps30 - crate::dp::epsilon(0.04, 1.0, 30, 1e-5).unwrap().0).abs() < 1e-12);
         assert!(eps30 < eps, "fewer steps spend less privacy");
         // Without DP: 5 epochs x 25 batches, capped at 40.
-        let plain = TrainParams { dp: None, max_steps: Some(40), ..params };
-        let rep = run_finetune(&base, &ds, &plain, &d.join("c.safetensors"), 1 << 20, &|| None).unwrap();
+        let plain = TrainParams {
+            dp: None,
+            max_steps: Some(40),
+            ..params
+        };
+        let rep = run_finetune(
+            &base,
+            &ds,
+            &plain,
+            &d.join("c.safetensors"),
+            1 << 20,
+            &|| None,
+        )
+        .unwrap();
         assert_eq!(rep.steps, 40);
         let full = TrainParams { dp: None, ..params };
-        let rep = run_finetune(&base, &ds, &full, &d.join("e.safetensors"), 1 << 20, &|| None).unwrap();
+        let rep = run_finetune(
+            &base,
+            &ds,
+            &full,
+            &d.join("e.safetensors"),
+            1 << 20,
+            &|| None,
+        )
+        .unwrap();
         assert_eq!(rep.steps, 125);
-        assert!(TrainParams { max_steps: Some(0), ..params }.validate().is_err());
+        assert!(TrainParams {
+            max_steps: Some(0),
+            ..params
+        }
+        .validate()
+        .is_err());
         let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -47,7 +47,9 @@ pub fn parse_tolerance(text: &str) -> Result<Option<f32>, String> {
     }
     match t.parse::<f32>() {
         Ok(x) if x.is_finite() && (MIN_TOLERANCE..=MAX_TOLERANCE).contains(&x) => Ok(Some(x)),
-        _ => Err(format!("token reuse tolerance must be off or {MIN_TOLERANCE} to {MAX_TOLERANCE}")),
+        _ => Err(format!(
+            "token reuse tolerance must be off or {MIN_TOLERANCE} to {MAX_TOLERANCE}"
+        )),
     }
 }
 
@@ -64,7 +66,11 @@ pub fn tolerance_from_env() -> Option<f32> {
 
 /// State bytes for `layers` layers of `n` patches of width `h` (None on overflow).
 pub fn state_bytes(layers: usize, n: usize, h: usize) -> Option<usize> {
-    layers.checked_mul(6)?.checked_mul(n)?.checked_mul(h)?.checked_mul(4)
+    layers
+        .checked_mul(6)?
+        .checked_mul(n)?
+        .checked_mul(h)?
+        .checked_mul(4)
 }
 
 /// One layer's stored rows, each `n * h` floats, row-major.
@@ -115,7 +121,10 @@ pub fn changed_rows(x: &[f32], reference: &[f32], h: usize, tol: f32) -> Vec<usi
                 m += q * q;
             }
             // Not-finite differences count as changed so they are recomputed, never silently kept (CWE-754).
-            let within = matches!(d.partial_cmp(&(t2 * m)), Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal));
+            let within = matches!(
+                d.partial_cmp(&(t2 * m)),
+                Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
+            );
             (!within || (m == 0.0 && d > 0.0)).then_some(i)
         })
         .collect()
@@ -146,7 +155,15 @@ mod tests {
         assert_eq!(parse_tolerance("off").unwrap(), None);
         assert_eq!(parse_tolerance("").unwrap(), None);
         assert_eq!(parse_tolerance("0.05").unwrap(), Some(0.05));
-        for bad in ["0", "2", "nan", "inf", "-0.1", "0.05x", "0.0000000000000001"] {
+        for bad in [
+            "0",
+            "2",
+            "nan",
+            "inf",
+            "-0.1",
+            "0.05x",
+            "0.0000000000000001",
+        ] {
             assert!(parse_tolerance(bad).is_err(), "{bad}");
         }
     }

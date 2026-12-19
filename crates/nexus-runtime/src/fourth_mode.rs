@@ -492,7 +492,14 @@ impl ProgressiveModelCycler {
         // (`GET /v1/nexus/telemetry/stream`, management token). Only counts and the sanitised sweep id leave
         // this process; no findings text or prompt content (CWE-200). The bus limits updates to 60 Hz per id.
         let visited = self.visited_bitmap.iter().filter(|v| **v).count();
-        crate::telemetry_bus::publish("sweep.cursor", &crate::telemetry_bus::id_of(&self.sweep_id), crate::telemetry_bus::TelemetryKind::Progress, visited as f64, Some(n as f64), visited == n);
+        crate::telemetry_bus::publish(
+            "sweep.cursor",
+            &crate::telemetry_bus::id_of(&self.sweep_id),
+            crate::telemetry_bus::TelemetryKind::Progress,
+            visited as f64,
+            Some(n as f64),
+            visited == n,
+        );
         mounted
     }
 
@@ -511,7 +518,14 @@ impl ProgressiveModelCycler {
             // SECURITY: no fabricated findings (MA-36, CWE-345); only the cursor and coverage bitmap advance.
             self.step_turn((step as f32 + 1.0) * 0.01, None);
             // FM-V 2026-12-08 (CAP-902): audit coverage on the telemetry stream; the last step is `done`.
-            crate::telemetry_bus::publish("sweep.audit", &crate::telemetry_bus::id_of(&self.sweep_id), crate::telemetry_bus::TelemetryKind::Coverage, self.coverage_ratio(), Some(1.0), step + 1 == total_steps);
+            crate::telemetry_bus::publish(
+                "sweep.audit",
+                &crate::telemetry_bus::id_of(&self.sweep_id),
+                crate::telemetry_bus::TelemetryKind::Coverage,
+                self.coverage_ratio(),
+                Some(1.0),
+                step + 1 == total_steps,
+            );
         }
         self.compute_proof_of_coverage_certificate(codebase_merkle_root)
     }
@@ -1099,7 +1113,10 @@ impl CognitiveGitRepo {
         }
         let mut h = Sha256::new();
         h.update(b"NEXUS_COGGIT_COMMIT_V2:");
-        put(&mut h, c.parent_commit_id.as_deref().unwrap_or("").as_bytes());
+        put(
+            &mut h,
+            c.parent_commit_id.as_deref().unwrap_or("").as_bytes(),
+        );
         put(&mut h, c.branch_name.as_bytes());
         h.update((c.ssm_state_h.len() as u64).to_le_bytes());
         for v in &c.ssm_state_h {
@@ -1124,7 +1141,10 @@ impl CognitiveGitRepo {
         // Anchors are hashed only when present, so ids of commits without them are unchanged.
         if c.db_snapshot_sha256.is_some() || c.kv_anchor_id.is_some() {
             h.update(b"ANCHORS:");
-            put(&mut h, c.db_snapshot_sha256.as_deref().unwrap_or("").as_bytes());
+            put(
+                &mut h,
+                c.db_snapshot_sha256.as_deref().unwrap_or("").as_bytes(),
+            );
             put(&mut h, c.kv_anchor_id.as_deref().unwrap_or("").as_bytes());
         }
         format!("nxstate_{}", &hex::encode(h.finalize())[..24])
@@ -1172,7 +1192,14 @@ impl CognitiveGitRepo {
         db_snapshot_sha256: Option<String>,
         kv_anchor_id: Option<String>,
     ) -> Result<String> {
-        self.fork_inner(branch_name, ssm_delta, new_bindings, db_snapshot_sha256, kv_anchor_id, None)
+        self.fork_inner(
+            branch_name,
+            ssm_delta,
+            new_bindings,
+            db_snapshot_sha256,
+            kv_anchor_id,
+            None,
+        )
     }
 
     /// Shared fork body; `scratchpad` replaces the carried latent registers when given (it has
@@ -1246,7 +1273,14 @@ impl CognitiveGitRepo {
         let commit_id = self.insert_commit(commit)?;
         self.head_commit_id = commit_id.clone();
         // CAP-1594 telemetry: fork done (ids and counts only, CWE-200).
-        crate::telemetry_bus::publish("cognitive_git.fork", &crate::telemetry_bus::id_of(&commit_id), crate::telemetry_bus::TelemetryKind::Progress, self.commits.len() as f64, None, true);
+        crate::telemetry_bus::publish(
+            "cognitive_git.fork",
+            &crate::telemetry_bus::id_of(&commit_id),
+            crate::telemetry_bus::TelemetryKind::Progress,
+            self.commits.len() as f64,
+            None,
+            true,
+        );
         Ok(commit_id)
     }
 
@@ -1289,7 +1323,14 @@ impl CognitiveGitRepo {
         let id = self.insert_commit(child)?;
         self.head_commit_id = id.clone();
         // CAP-1595 telemetry: revert done (ids and counts only, CWE-200).
-        crate::telemetry_bus::publish("cognitive_git.revert", &crate::telemetry_bus::id_of(&id), crate::telemetry_bus::TelemetryKind::Progress, self.commits.len() as f64, None, true);
+        crate::telemetry_bus::publish(
+            "cognitive_git.revert",
+            &crate::telemetry_bus::id_of(&id),
+            crate::telemetry_bus::TelemetryKind::Progress,
+            self.commits.len() as f64,
+            None,
+            true,
+        );
         Ok(self.commits[&id].clone())
     }
 
@@ -1339,7 +1380,12 @@ impl CognitiveGitRepo {
     /// Merges two cognitive branches using Fisher-weighted SSM state interpolation and
     /// entity binding union (`CAP-403`, `CAP-529`). Returns the merged commit id; see
     /// [`Self::merge_reporting_conflicts`] for the keys that were left out.
-    pub fn merge(&mut self, commit_a: &str, commit_b: &str, fisher_weight_a: f32) -> Result<String> {
+    pub fn merge(
+        &mut self,
+        commit_a: &str,
+        commit_b: &str,
+        fisher_weight_a: f32,
+    ) -> Result<String> {
         Ok(self
             .merge_reporting_conflicts(commit_a, commit_b, fisher_weight_a)?
             .0)
@@ -1364,7 +1410,9 @@ impl CognitiveGitRepo {
     /// Creates a repo whose genesis latent registers are `dim` wide (1..=512; default 16).
     pub fn with_scratchpad_dim(dim: usize) -> Result<Self> {
         if dim == 0 || dim > Self::MAX_SCRATCHPAD_DIM {
-            return Err(RuntimeError::InvalidInput("scratchpad dim must be 1..=512".into()));
+            return Err(RuntimeError::InvalidInput(
+                "scratchpad dim must be 1..=512".into(),
+            ));
         }
         let mut g = Self::new();
         let mut genesis = g.commits.remove(&g.head_commit_id).expect("genesis");
@@ -1394,13 +1442,15 @@ impl CognitiveGitRepo {
             .ok_or_else(|| RuntimeError::InvalidInput("HEAD commit missing".into()))?
             .clone();
         if writes.is_empty() || writes.len() > LATENT_SCRATCHPAD_SLOTS {
-            return Err(RuntimeError::InvalidInput("1..=8 scratchpad writes per turn".into()));
+            return Err(RuntimeError::InvalidInput(
+                "1..=8 scratchpad writes per turn".into(),
+            ));
         }
         let mut regs = parent.latent_scratchpad.clone();
         for (slot, v) in writes {
-            let row = regs
-                .get_mut(*slot)
-                .ok_or_else(|| RuntimeError::InvalidInput("scratchpad slot must be 0..=7".into()))?;
+            let row = regs.get_mut(*slot).ok_or_else(|| {
+                RuntimeError::InvalidInput("scratchpad slot must be 0..=7".into())
+            })?;
             if v.len() != row.len() || v.iter().any(|x| !x.is_finite()) {
                 return Err(RuntimeError::InvalidInput(format!(
                     "scratchpad write must have {} finite values",
@@ -1412,7 +1462,6 @@ impl CognitiveGitRepo {
         let branch = parent.branch_name.clone();
         self.fork_inner(&branch, &[], BTreeMap::new(), None, None, Some(regs))
     }
-
 
     /// Like [`Self::merge_reporting_conflicts`], recording the merged database snapshot digest
     /// and KV anchor in the merged commit (`None` keeps branch A's).
@@ -1475,7 +1524,10 @@ impl CognitiveGitRepo {
         // CAP-429: latent registers merge with the same Fisher weight as the SSM state when their
         // shapes agree; otherwise branch A's registers are kept.
         let same_shape = a.latent_scratchpad.len() == b.latent_scratchpad.len()
-            && a.latent_scratchpad.iter().zip(&b.latent_scratchpad).all(|(x, y)| x.len() == y.len());
+            && a.latent_scratchpad
+                .iter()
+                .zip(&b.latent_scratchpad)
+                .all(|(x, y)| x.len() == y.len());
         let merged_scratch = same_shape.then(|| {
             a.latent_scratchpad
                 .iter()
@@ -1483,10 +1535,24 @@ impl CognitiveGitRepo {
                 .map(|(x, y)| x.iter().zip(y).map(|(p, q)| wa * p + wb * q).collect())
                 .collect::<Vec<Vec<f32>>>()
         });
-        match self.fork_inner("merged", &delta, merged_bindings, db_snapshot_sha256, kv_anchor_id, merged_scratch) {
+        match self.fork_inner(
+            "merged",
+            &delta,
+            merged_bindings,
+            db_snapshot_sha256,
+            kv_anchor_id,
+            merged_scratch,
+        ) {
             Ok(id) => {
                 // CAP-1596 telemetry: merge done; epistemic value = number of conflicting bindings.
-                crate::telemetry_bus::publish("cognitive_git.merge", &crate::telemetry_bus::id_of(&id), crate::telemetry_bus::TelemetryKind::Epistemic, conflicts.len() as f64, None, true);
+                crate::telemetry_bus::publish(
+                    "cognitive_git.merge",
+                    &crate::telemetry_bus::id_of(&id),
+                    crate::telemetry_bus::TelemetryKind::Epistemic,
+                    conflicts.len() as f64,
+                    None,
+                    true,
+                );
                 Ok((id, conflicts))
             }
             Err(e) => {
@@ -1593,7 +1659,11 @@ impl NxDatasetLedger {
         use crate::mesh_egress::{guard_text, EgressPath};
         // SECURITY: every text field passes the one wire-side check before it leaves (p2p porting plan C2,
         // CWE-798). Rows merged from elsewhere and the DPO negative were not scrubbed at write time.
-        let scrub = |t: &str| guard_text(EgressPath::MeshDelta, t).map(|c| c.into_owned()).unwrap_or_default();
+        let scrub = |t: &str| {
+            guard_text(EgressPath::MeshDelta, t)
+                .map(|c| c.into_owned())
+                .unwrap_or_default()
+        };
         self.rows
             .iter()
             .filter(|(id, _)| !peer_row_ids.contains(*id))
@@ -2099,7 +2169,8 @@ impl DistributedSwarmCoordinator {
         added_verified_nxdataset_rows: usize,
     ) -> Result<DeterminedModelCapacity> {
         let current = self.determined_capacity()?.determined_model_b;
-        let added = added_mitosis_cells_b + added_assimilated_skills_b + added_dynamic_concept_vocab_b;
+        let added =
+            added_mitosis_cells_b + added_assimilated_skills_b + added_dynamic_concept_vocab_b;
         limits
             .check_live_b(current, added)
             .map_err(RuntimeError::InvalidInput)?;

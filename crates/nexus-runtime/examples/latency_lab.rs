@@ -86,7 +86,11 @@ fn main() {
         let model = "qwen2.5-0.5b-instruct-q8_0".to_string();
         let pieces: Vec<String> = (0..n).map(|i| format!(" tok{}\"\n", i % 97)).collect();
         let (mut a, mut b, mut c) = (Vec::new(), Vec::new(), Vec::new());
-        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("rt");
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .expect("rt");
         for _ in 0..5 {
             // (a) current pattern.
             let t = Instant::now();
@@ -101,9 +105,7 @@ fn main() {
             a.push(t.elapsed().as_nanos() as f64 / n as f64);
             // (b) template: identical bytes (serde_json sorts no keys here: json! keeps insertion order only with
             // preserve_order; we compare lengths below so a mismatch is visible).
-            let prefix = format!(
-                "{{\"choices\":[{{\"delta\":{{\"content\":"
-            );
+            let prefix = format!("{{\"choices\":[{{\"delta\":{{\"content\":");
             let suffix = format!(
                 ",\"role\":\"assistant\"}},\"finish_reason\":null,\"index\":0}}],\"created\":1700000000,\"id\":{},\"model\":{},\"object\":\"chat.completion.chunk\"}}",
                 serde_json::to_string(&id).unwrap(),
@@ -131,7 +133,8 @@ fn main() {
             });
             let t = Instant::now();
             for p in &pieces {
-                tx.blocking_send(Event::default().data(p.as_str())).expect("send");
+                tx.blocking_send(Event::default().data(p.as_str()))
+                    .expect("send");
             }
             drop(tx);
             let got = rt.block_on(reader).expect("join");
@@ -152,9 +155,15 @@ fn main() {
         let vocab = 151_936usize;
         // Deterministic pseudo-logits (no RNG dependency): a smooth hash spread over about -10..10.
         let logits: Vec<f32> = (0..vocab)
-            .map(|i| (((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40) as f32 / 16_777_216.0) * 20.0 - 10.0)
+            .map(|i| {
+                (((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40) as f32 / 16_777_216.0)
+                    * 20.0
+                    - 10.0
+            })
             .collect();
-        let history: Vec<u32> = (0..512u32).map(|i| (i * 2654435761u32) % vocab as u32).collect();
+        let history: Vec<u32> = (0..512u32)
+            .map(|i| (i * 2654435761u32) % vocab as u32)
+            .collect();
         let mut out = serde_json::Map::new();
         for (name, temp, rp) in [("greedy", 0.0f32, 1.0f32), ("sampled", 0.8, 1.1)] {
             let params = GenParams {
@@ -173,7 +182,15 @@ fn main() {
                 times.push(t.elapsed().as_secs_f64() * 1e6);
             }
             out.insert(format!("{name}_us"), serde_json::json!(median(&times)));
-            out.insert(format!("{name}_ids_fnv1a"), serde_json::json!(format!("{:016x}", ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| (h ^ u64::from(id)).wrapping_mul(0x100_0000_01b3)))));
+            out.insert(
+                format!("{name}_ids_fnv1a"),
+                serde_json::json!(format!(
+                    "{:016x}",
+                    ids.iter()
+                        .fold(0xcbf2_9ce4_8422_2325u64, |h, &id| (h ^ u64::from(id))
+                            .wrapping_mul(0x100_0000_01b3))
+                )),
+            );
         }
         println!("{}", serde_json::Value::Object(out));
         return;
@@ -262,8 +279,13 @@ fn main() {
             tps.push(r);
             ids = i;
         }
-        let fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| (h ^ id as u64).wrapping_mul(0x100_0000_01b3));
-        println!("{}", serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "ids_fnv1a": format!("{fnv:016x}")}));
+        let fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| {
+            (h ^ id as u64).wrapping_mul(0x100_0000_01b3)
+        });
+        println!(
+            "{}",
+            serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "ids_fnv1a": format!("{fnv:016x}")})
+        );
         return;
     }
 
@@ -272,19 +294,29 @@ fn main() {
     // the time to first token of every turn and the prefix-cache counters. Compare NEXUS_PREFIX_CACHE=0 with =8.
     if std::env::var("LAT_ONLY").as_deref() == Ok("chat") {
         use nexus_runtime::ChatMessageInput;
-        let msg = |role: &str, content: String| ChatMessageInput { role: role.to_string(), content };
+        let msg = |role: &str, content: String| ChatMessageInput {
+            role: role.to_string(),
+            content,
+        };
         let system = "You are a careful assistant for a small software team. ".repeat(10)
             + &"Rules: answer briefly, cite the file you used, never invent APIs, prefer the standard library, and \
                say when you are unsure. "
                 .repeat(25);
         let mut messages = vec![msg("system", system)];
-        let questions = ["What is a mutex?", "And a semaphore?", "When would I pick one over the other?",
-            "Give a one-line Rust example.", "Summarise in five words."];
+        let questions = [
+            "What is a mutex?",
+            "And a semaphore?",
+            "When would I pick one over the other?",
+            "Give a one-line Rust example.",
+            "Summarise in five words.",
+        ];
         let mut ttft = Vec::new();
         let mut fnv = 0xcbf2_9ce4_8422_2325u64;
         for q in questions {
             messages.push(msg("user", q.to_string()));
-            let r = engine.generate_chat(&messages, &greedy(32), |_, _| true).expect("chat");
+            let r = engine
+                .generate_chat(&messages, &greedy(32), |_, _| true)
+                .expect("chat");
             ttft.push((r.ttft_ms * 10.0).round() / 10.0);
             for &id in &r.token_ids {
                 fnv = (fnv ^ id as u64).wrapping_mul(0x100_0000_01b3);
@@ -292,15 +324,22 @@ fn main() {
             messages.push(msg("assistant", r.text.clone()));
         }
         let st = engine.prefix_cache_stats();
-        println!("{}", serde_json::json!({"ttft_ms": ttft, "ttft_total_ms": ttft.iter().sum::<f64>(),
-            "hits": st.hits, "misses": st.misses, "reused_tokens": st.reused_tokens, "ids_fnv1a": format!("{fnv:016x}")}));
+        println!(
+            "{}",
+            serde_json::json!({"ttft_ms": ttft, "ttft_total_ms": ttft.iter().sum::<f64>(),
+            "hits": st.hits, "misses": st.misses, "reused_tokens": st.reused_tokens, "ids_fnv1a": format!("{fnv:016x}")})
+        );
         return;
     }
 
     // LAT_ONLY=served: N concurrent greedy requests (LAT_SESSIONS, default 4; 64 tokens each) through the batching
     // scheduler with a reading caller per request (`generate_ids_injectable`), median wall-clock tok/s of REPS.
     if std::env::var("LAT_ONLY").as_deref() == Ok("served") {
-        let sessions = std::env::var("LAT_SESSIONS").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(4).clamp(1, 16);
+        let sessions = std::env::var("LAT_SESSIONS")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(4)
+            .clamp(1, 16);
         let engine = std::sync::Arc::new(engine);
         engine
             .enable_batching(nexus_runtime::serving::BatchingConfig {
@@ -309,7 +348,9 @@ fn main() {
                 ..nexus_runtime::serving::BatchingConfig::default()
             })
             .expect("batching");
-        let short = engine.prompt_token_ids(&prompt_of(&engine, 16)).expect("tokenize");
+        let short = engine
+            .prompt_token_ids(&prompt_of(&engine, 16))
+            .expect("tokenize");
         let mut tps = Vec::new();
         let mut fnv = 0u64;
         for _ in 0..reps {
@@ -320,7 +361,9 @@ fn main() {
                     let p = short.clone();
                     std::thread::spawn(move || {
                         let inj = e.new_injector();
-                        e.generate_ids_injectable(p, &greedy(64), &inj, |_, _| true).expect("served").token_ids
+                        e.generate_ids_injectable(p, &greedy(64), &inj, |_, _| true)
+                            .expect("served")
+                            .token_ids
                     })
                 })
                 .collect();
@@ -328,11 +371,16 @@ fn main() {
             for h in handles {
                 let ids = h.join().expect("join");
                 total += ids.len();
-                fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| (h ^ id as u64).wrapping_mul(0x100_0000_01b3));
+                fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| {
+                    (h ^ id as u64).wrapping_mul(0x100_0000_01b3)
+                });
             }
             tps.push(total as f64 / t.elapsed().as_secs_f64());
         }
-        println!("{}", serde_json::json!({"sessions": sessions, "served_tok_s": median(&tps), "all": tps, "ids_fnv1a": format!("{fnv:016x}")}));
+        println!(
+            "{}",
+            serde_json::json!({"sessions": sessions, "served_tok_s": median(&tps), "all": tps, "ids_fnv1a": format!("{fnv:016x}")})
+        );
         return;
     }
 

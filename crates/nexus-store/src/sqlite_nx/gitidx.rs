@@ -86,23 +86,47 @@ fn git(repo: &Path, args: &[&str]) -> Result<String, StoreError> {
 fn classify(subject: &str) -> (bool, bool) {
     let s = subject.to_lowercase();
     let revert = s.starts_with("revert") || s.contains("this reverts commit");
-    let fix = ["fix", "bug", "regression", "hotfix", "patch", "crash"].iter().any(|k| s.contains(k));
+    let fix = ["fix", "bug", "regression", "hotfix", "patch", "crash"]
+        .iter()
+        .any(|k| s.contains(k));
     (fix, revert)
 }
 
 fn is_test_path(p: &str) -> bool {
-    p.starts_with("tests/") || p.contains("/tests/") || p.ends_with("_test.rs") || p.ends_with("_tests.rs") || p.contains("test_")
+    p.starts_with("tests/")
+        || p.contains("/tests/")
+        || p.ends_with("_test.rs")
+        || p.ends_with("_tests.rs")
+        || p.contains("test_")
 }
 
 impl SqliteNx {
     /// Indexes the last `max_commits` commits of `repo`. Returns commits indexed.
-    pub fn git_index(&self, tenant: &str, repo: &Path, max_commits: usize) -> Result<usize, StoreError> {
+    pub fn git_index(
+        &self,
+        tenant: &str,
+        repo: &Path,
+        max_commits: usize,
+    ) -> Result<usize, StoreError> {
         validate_tenant(tenant)?;
         if !repo.is_dir() {
-            return Err(StoreError::Validation("repository directory not found".into()));
+            return Err(StoreError::Validation(
+                "repository directory not found".into(),
+            ));
         }
         let n = max_commits.clamp(1, MAX_COMMITS).to_string();
-        let log = git(repo, &["log", "--no-color", "--no-renames", "-n", &n, "--pretty=format:%x1e%H%x1f%ct%x1f%s", "--name-only"])?;
+        let log = git(
+            repo,
+            &[
+                "log",
+                "--no-color",
+                "--no-renames",
+                "-n",
+                &n,
+                "--pretty=format:%x1e%H%x1f%ct%x1f%s",
+                "--name-only",
+            ],
+        )?;
         let mut conn = self.lock();
         let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Deferred)?;
         let mut count = 0;
@@ -120,7 +144,10 @@ impl SqliteNx {
                 "INSERT OR REPLACE INTO nx_git_commits(tenant, sha, ts, subject, is_fix, is_revert) VALUES (?1,?2,?3,?4,?5,?6)",
                 params![tenant, f[0], ts, subject, fix, revert],
             )?;
-            for p in lines.map(str::trim).filter(|p| !p.is_empty() && p.len() <= 512) {
+            for p in lines
+                .map(str::trim)
+                .filter(|p| !p.is_empty() && p.len() <= 512)
+            {
                 tx.execute(
                     "INSERT OR IGNORE INTO nx_git_files(tenant, sha, path, is_test) VALUES (?1,?2,?3,?4)",
                     params![tenant, f[0], p, is_test_path(p)],
@@ -134,10 +161,18 @@ impl SqliteNx {
 
     /// Commits that touched `symbol` (via blame of its current line range) or its file, fixes
     /// first, newest first.
-    pub fn twin_history(&self, tenant: &str, repo: &Path, symbol: &str) -> Result<Vec<HistoryHit>, StoreError> {
+    pub fn twin_history(
+        &self,
+        tenant: &str,
+        repo: &Path,
+        symbol: &str,
+    ) -> Result<Vec<HistoryHit>, StoreError> {
         validate_tenant(tenant)?;
         let info = self.twin_query(tenant, symbol)?;
-        let def = info.definitions.first().ok_or_else(|| StoreError::NotFound(format!("symbol {symbol}")))?;
+        let def = info
+            .definitions
+            .first()
+            .ok_or_else(|| StoreError::NotFound(format!("symbol {symbol}")))?;
         validate_twin_path(&def.path)?;
         // Line range of the definition: the AST node that starts on the symbol's line.
         let end: i64 = {
@@ -149,11 +184,17 @@ impl SqliteNx {
             )?
         };
         let range = format!("{},{}", def.line, end.max(def.line as i64));
-        let blame = git(repo, &["blame", "--porcelain", "-L", &range, "--", &def.path])?;
+        let blame = git(
+            repo,
+            &["blame", "--porcelain", "-L", &range, "--", &def.path],
+        )?;
         let mut blamed = BTreeSet::new();
         for l in blame.lines() {
             let h = l.split(' ').next().unwrap_or("");
-            if h.len() == 40 && h.bytes().all(|b| b.is_ascii_hexdigit()) && l.split(' ').count() >= 3 {
+            if h.len() == 40
+                && h.bytes().all(|b| b.is_ascii_hexdigit())
+                && l.split(' ').count() >= 3
+            {
                 blamed.insert(h.to_string());
             }
         }
@@ -181,10 +222,17 @@ impl SqliteNx {
         let mut tst = conn.prepare("SELECT path FROM nx_git_files WHERE tenant = ?1 AND sha = ?2 AND is_test = 1 ORDER BY path")?;
         for (sha, h) in hits.iter_mut() {
             h.via_blame = blamed.contains(sha);
-            h.regression_tests = tst.query_map(params![tenant, sha], |r| r.get(0))?.collect::<Result<_, _>>()?;
+            h.regression_tests = tst
+                .query_map(params![tenant, sha], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
         }
         let mut v: Vec<HistoryHit> = hits.into_values().collect();
-        v.sort_by(|a, b| (b.is_fix || b.is_revert).cmp(&(a.is_fix || a.is_revert)).then(b.ts.cmp(&a.ts)).then(a.sha.cmp(&b.sha)));
+        v.sort_by(|a, b| {
+            (b.is_fix || b.is_revert)
+                .cmp(&(a.is_fix || a.is_revert))
+                .then(b.ts.cmp(&a.ts))
+                .then(a.sha.cmp(&b.sha))
+        });
         Ok(v)
     }
 }

@@ -24,7 +24,10 @@ fn softmax(l: &[f32]) -> Vec<f64> {
 fn argmax(l: &[f32]) -> usize {
     l.iter()
         .enumerate()
-        .fold((0, f32::NEG_INFINITY), |b, (i, &x)| if x > b.1 { (i, x) } else { b })
+        .fold(
+            (0, f32::NEG_INFINITY),
+            |b, (i, &x)| if x > b.1 { (i, x) } else { b },
+        )
         .0
 }
 
@@ -46,8 +49,16 @@ fn main() {
         (Some(m), Some(t)) => (m, t),
         _ => panic!("usage: bsl13_route_fidelity <model> <text> [prefix] [forced] [ranks]"),
     };
-    let prefix: usize = args.get(3).and_then(|v| v.parse().ok()).unwrap_or(256).clamp(8, 8192);
-    let forced: usize = args.get(4).and_then(|v| v.parse().ok()).unwrap_or(64).clamp(1, 2048);
+    let prefix: usize = args
+        .get(3)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(256)
+        .clamp(8, 8192);
+    let forced: usize = args
+        .get(4)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(64)
+        .clamp(1, 2048);
     let ranks: Vec<usize> = args
         .get(5)
         .map(|s| {
@@ -99,7 +110,11 @@ fn main() {
         let mean = kls.iter().sum::<f64>() / kls.len() as f64;
         kls.sort_by(|a, b| a.total_cmp(b));
         let p99 = kls[(kls.len() * 99 / 100).min(kls.len() - 1)];
-        let name = if r == 0 { "on".to_string() } else { r.to_string() };
+        let name = if r == 0 {
+            "on".to_string()
+        } else {
+            r.to_string()
+        };
         println!(
             "{name:<5} {:<16} {mean:<11.6} {p99:<11.6} {:.3}",
             format!("{}/{}", s.dropped, s.entries),

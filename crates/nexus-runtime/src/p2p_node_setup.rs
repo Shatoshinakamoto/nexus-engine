@@ -178,7 +178,9 @@ impl PrepareError {
 }
 
 fn valid_name(s: &str) -> bool {
-    (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+    (1..=64).contains(&s.len())
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
 /// The Go node's token rule (nexus_backend.go): 32-4096 visible ASCII characters.
@@ -212,7 +214,10 @@ pub fn check_backend(b: &PrepareBody) -> Result<(Backend, Option<u16>), PrepareE
         (None, None) => None,
         (Some(p), Some(t)) => {
             // SECURITY: the Go node refuses the same address for both lanes; check it here for a clear answer.
-            if !port_ok(p) || p == 11434 || matches!(backend, Backend::NexusProxy { port } if port == p) {
+            if !port_ok(p)
+                || p == 11434
+                || matches!(backend, Backend::NexusProxy { port } if port == p)
+            {
                 return Err(PrepareError::BadBackend);
             }
             if !valid_token(t) {
@@ -227,9 +232,13 @@ pub fn check_backend(b: &PrepareBody) -> Result<(Backend, Option<u16>), PrepareE
 
 /// A public-looking STUN `host:port` (the node itself refuses private addresses unless told otherwise).
 fn valid_stun(s: &str) -> bool {
-    let Some((host, port)) = s.rsplit_once(':') else { return false };
+    let Some((host, port)) = s.rsplit_once(':') else {
+        return false;
+    };
     (1..=253).contains(&host.len())
-        && host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
         && !host.starts_with(['.', '-'])
         && port.parse::<u16>().is_ok_and(|p| p > 0)
         && !port.starts_with('0')
@@ -239,7 +248,8 @@ fn valid_model(s: &str) -> bool {
     (1..=128).contains(&s.len())
         && !s.starts_with(['.', '/', '-'])
         && !s.contains("..")
-        && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'/' | b'-'))
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'/' | b'-'))
 }
 
 /// The node folder: `NEXUS_P2P_NODE_DIR` (absolute) or `<models>/.nexus-p2p-node`.
@@ -255,7 +265,9 @@ fn ensure_private_dir(dir: &Path) -> Result<PathBuf, PrepareError> {
     let dir = if dir.is_absolute() {
         dir.to_path_buf()
     } else {
-        std::env::current_dir().map_err(|_| PrepareError::Folder)?.join(dir)
+        std::env::current_dir()
+            .map_err(|_| PrepareError::Folder)?
+            .join(dir)
     };
     if let Ok(m) = std::fs::symlink_metadata(&dir) {
         // SECURITY: never follow a link planted where the folder should be.
@@ -269,7 +281,8 @@ fn ensure_private_dir(dir: &Path) -> Result<PathBuf, PrepareError> {
     {
         use std::os::unix::fs::PermissionsExt;
         // SECURITY: owner-only folder; it holds the enrollment token and the node's identity key (CWE-522).
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).map_err(|_| PrepareError::Folder)?;
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))
+            .map_err(|_| PrepareError::Folder)?;
     }
     Ok(dir)
 }
@@ -290,7 +303,9 @@ fn write_private(path: &Path, data: &[u8]) -> Result<(), PrepareError> {
         o.mode(0o600);
     }
     let mut f = o.open(&tmp).map_err(|_| PrepareError::Write)?;
-    f.write_all(data).and_then(|_| f.sync_all()).map_err(|_| PrepareError::Write)?;
+    f.write_all(data)
+        .and_then(|_| f.sync_all())
+        .map_err(|_| PrepareError::Write)?;
     drop(f);
     std::fs::rename(&tmp, path).map_err(|_| PrepareError::Write)
 }
@@ -307,7 +322,13 @@ pub fn node_config(
     native: Option<u16>,
     reach: Option<(&[String], &[String])>,
 ) -> Value {
-    let s = |k: &str| choices.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+    let s = |k: &str| {
+        choices
+            .get(k)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
     let mut tls = serde_json::Map::new();
     let pin = s("pin");
     if !pin.is_empty() {
@@ -346,7 +367,10 @@ pub fn node_config(
         Backend::NexusProxy { port } => {
             // SECURITY: loopback only, built from a checked port (CWE-918); token by file path (CWE-798).
             o.insert("model_engine".into(), json!("nexus-proxy"));
-            o.insert("nexus_url".into(), json!(format!("http://127.0.0.1:{port}")));
+            o.insert(
+                "nexus_url".into(),
+                json!(format!("http://127.0.0.1:{port}")),
+            );
             o.insert("nexus_token_file".into(), json!("nexus_token"));
         }
     }
@@ -359,8 +383,14 @@ pub fn node_config(
         );
     }
     if let Some(p) = native {
-        o.insert("nexus_runtime_url".into(), json!(format!("http://127.0.0.1:{p}")));
-        o.insert("nexus_runtime_token_file".into(), json!("nexus_runtime_token"));
+        o.insert(
+            "nexus_runtime_url".into(),
+            json!(format!("http://127.0.0.1:{p}")),
+        );
+        o.insert(
+            "nexus_runtime_token_file".into(),
+            json!("nexus_runtime_token"),
+        );
         // NR-8: the lane serves only models on the parity list (an empty list serves none, fail closed).
         o.insert("nexus_parity_list".into(), json!("parity-pass-list.json"));
     }
@@ -372,7 +402,10 @@ pub fn prepare(dir: &Path, b: &PrepareBody, now_unix: i64) -> Result<PathBuf, Pr
     if !valid_name(&b.node_name) {
         return Err(PrepareError::BadName);
     }
-    if b.models.is_empty() || b.models.len() > MAX_MODELS || !b.models.iter().all(|m| valid_model(m)) {
+    if b.models.is_empty()
+        || b.models.len() > MAX_MODELS
+        || !b.models.iter().all(|m| valid_model(m))
+    {
         return Err(PrepareError::BadModels);
     }
     let role = b.role.as_deref().unwrap_or("both");
@@ -394,7 +427,9 @@ pub fn prepare(dir: &Path, b: &PrepareBody, now_unix: i64) -> Result<PathBuf, Pr
     }
     let dir = ensure_private_dir(dir)?;
     // SECURITY: the token goes straight from the checked join file into a 0600 file (CWE-532).
-    let choices = join.write_and_choices(&dir).map_err(|_| PrepareError::Join)?;
+    let choices = join
+        .write_and_choices(&dir)
+        .map_err(|_| PrepareError::Join)?;
     let choices: serde_json::Map<String, Value> = choices.into_iter().collect();
     // SECURITY: profile tokens go to 0600 files next to node.json (resolved there by the node), never into it.
     let token_file = |name: &str, t: Option<&str>| -> Result<(), PrepareError> {
@@ -408,12 +443,20 @@ pub fn prepare(dir: &Path, b: &PrepareBody, now_unix: i64) -> Result<PathBuf, Pr
             }
         }
     };
-    token_file("nexus_token", matches!(backend, Backend::NexusProxy { .. }).then_some(b.nexus_token.as_deref()).flatten())?;
+    token_file(
+        "nexus_token",
+        matches!(backend, Backend::NexusProxy { .. })
+            .then_some(b.nexus_token.as_deref())
+            .flatten(),
+    )?;
     token_file("nexus_runtime_token", native.and(b.native_token.as_deref()))?;
     if native.is_some() {
         write_private(&dir.join("parity-pass-list.json"), PARITY_LIST.as_bytes())?;
     }
-    let reach = behind_nat.then_some((join.reach_relays.as_slice(), join.reach_rendezvous.as_slice()));
+    let reach = behind_nat.then_some((
+        join.reach_relays.as_slice(),
+        join.reach_rendezvous.as_slice(),
+    ));
     let cfg = node_config(&choices, b, role, port, backend, native, reach);
     let path = dir.join(CONFIG_NAME);
     let bytes = serde_json::to_vec_pretty(&cfg).map_err(|_| PrepareError::Write)?;
@@ -424,7 +467,11 @@ pub fn prepare(dir: &Path, b: &PrepareBody, now_unix: i64) -> Result<PathBuf, Pr
 /// The supervisor start request for the node (argument array only).
 pub fn start_request(config: &Path) -> Option<StartRequest> {
     let cfg = config.to_str()?.to_string();
-    let program = if cfg!(windows) { "p2p-node.exe" } else { "p2p-node" };
+    let program = if cfg!(windows) {
+        "p2p-node.exe"
+    } else {
+        "p2p-node"
+    };
     Some(StartRequest {
         name: NODE_SERVICE.into(),
         program: program.into(),
@@ -451,7 +498,11 @@ fn off() -> Option<Response> {
     if crate::p2p_control::enabled() {
         None
     } else {
-        Some(refuse(StatusCode::NOT_FOUND, "p2p_control_off", "P2P control is off; start the runtime with --enable-p2p-control"))
+        Some(refuse(
+            StatusCode::NOT_FOUND,
+            "p2p_control_off",
+            "P2P control is off; start the runtime with --enable-p2p-control",
+        ))
     }
 }
 
@@ -466,7 +517,11 @@ fn supervisor_entry(state: &RuntimeAppState) -> Value {
     let list = state.supervised.list();
     list.get("helpers")
         .and_then(Value::as_array)
-        .and_then(|a| a.iter().find(|h| h.get("name").and_then(Value::as_str) == Some(NODE_SERVICE)).cloned())
+        .and_then(|a| {
+            a.iter()
+                .find(|h| h.get("name").and_then(Value::as_str) == Some(NODE_SERVICE))
+                .cloned()
+        })
         .unwrap_or(Value::Null)
 }
 
@@ -485,18 +540,32 @@ async fn live_readings(cfg: &Value) -> Value {
     else {
         return Value::Null;
     };
-    let Ok(client) = nexus_tls::http_client_builder().no_proxy().timeout(std::time::Duration::from_secs(2)).build() else {
+    let Ok(client) = nexus_tls::http_client_builder()
+        .no_proxy()
+        .timeout(std::time::Duration::from_secs(2))
+        .build()
+    else {
         return Value::Null;
     };
-    let Ok(r) = client.get(format!("http://127.0.0.1:{port}/status")).send().await else { return Value::Null };
+    let Ok(r) = client
+        .get(format!("http://127.0.0.1:{port}/status"))
+        .send()
+        .await
+    else {
+        return Value::Null;
+    };
     if r.content_length().is_some_and(|n| n > 1 << 20) {
         return Value::Null;
     }
-    let Ok(bytes) = r.bytes().await else { return Value::Null };
+    let Ok(bytes) = r.bytes().await else {
+        return Value::Null;
+    };
     if bytes.len() > 1 << 20 {
         return Value::Null;
     }
-    let Ok(v) = serde_json::from_slice::<Value>(&bytes) else { return Value::Null };
+    let Ok(v) = serde_json::from_slice::<Value>(&bytes) else {
+        return Value::Null;
+    };
     let pick = |k: &str| v.get(k).cloned().unwrap_or(Value::Null);
     json!({
         "registered": pick("registered"),
@@ -518,8 +587,15 @@ pub async fn handle_status(State(state): State<Arc<RuntimeAppState>>) -> Respons
         return r;
     }
     let path = node_dir(&state.models_dir).join(CONFIG_NAME);
-    let cfg: Option<Value> = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok());
-    let pick = |k: &str| cfg.as_ref().and_then(|c| c.get(k)).cloned().unwrap_or(Value::Null);
+    let cfg: Option<Value> = std::fs::read(&path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok());
+    let pick = |k: &str| {
+        cfg.as_ref()
+            .and_then(|c| c.get(k))
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
     let running = supervisor_entry(&state);
     let live = match (&cfg, running.get("state").and_then(Value::as_str)) {
         (Some(c), Some("running")) => live_readings(c).await,
@@ -548,14 +624,23 @@ pub async fn handle_prepare(State(state): State<Arc<RuntimeAppState>>, body: Byt
         return r;
     }
     if body.len() > crate::p2p_control::MAX_BODY_BYTES {
-        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "body_too_large", "the request body is over 64 KiB");
+        return refuse(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "body_too_large",
+            "the request body is over 64 KiB",
+        );
     }
     let Ok(b) = serde_json::from_slice::<PrepareBody>(&body) else {
-        return refuse(StatusCode::BAD_REQUEST, "bad_json", "the body is not the expected JSON");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "bad_json",
+            "the body is not the expected JSON",
+        );
     };
     let dir = node_dir(&state.models_dir);
     match prepare(&dir, &b, now_unix()) {
-        Ok(_) => Json(json!({ "prepared": true, "models": b.models, "node_name": b.node_name })).into_response(),
+        Ok(_) => Json(json!({ "prepared": true, "models": b.models, "node_name": b.node_name }))
+            .into_response(),
         Err(e) => {
             let (code, msg) = e.code();
             let status = match e {
@@ -574,10 +659,18 @@ pub async fn handle_start(State(state): State<Arc<RuntimeAppState>>) -> Response
     }
     let path = node_dir(&state.models_dir).join(CONFIG_NAME);
     if !path.is_file() {
-        return refuse(StatusCode::CONFLICT, "not_prepared", "prepare the node first");
+        return refuse(
+            StatusCode::CONFLICT,
+            "not_prepared",
+            "prepare the node first",
+        );
     }
     let Some(req) = start_request(&path) else {
-        return refuse(StatusCode::INTERNAL_SERVER_ERROR, "node_path", "the node folder path is not usable");
+        return refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "node_path",
+            "the node folder path is not usable",
+        );
     };
     match state.supervised.start(&req) {
         Ok(v) => (StatusCode::CREATED, Json(v)).into_response(),
@@ -602,16 +695,30 @@ mod tests {
     use super::*;
 
     fn body(name: &str, models: &[&str]) -> PrepareBody {
-        PrepareBody::new(String::new(), name.into(), models.iter().map(|s| s.to_string()).collect())
+        PrepareBody::new(
+            String::new(),
+            name.into(),
+            models.iter().map(|s| s.to_string()).collect(),
+        )
     }
 
     #[test]
     fn names_models_role_and_port_are_allow_listed_before_the_join_file() {
         let d = std::env::temp_dir();
-        assert_eq!(prepare(&d, &body("my node", &["qwen2.5:0.5b"]), 0).unwrap_err(), PrepareError::BadName);
-        assert_eq!(prepare(&d, &body("n1", &[]), 0).unwrap_err(), PrepareError::BadModels);
+        assert_eq!(
+            prepare(&d, &body("my node", &["qwen2.5:0.5b"]), 0).unwrap_err(),
+            PrepareError::BadName
+        );
+        assert_eq!(
+            prepare(&d, &body("n1", &[]), 0).unwrap_err(),
+            PrepareError::BadModels
+        );
         for bad in ["../x", "a b", "-flag", "x;rm", "/abs", &"m".repeat(129)] {
-            assert_eq!(prepare(&d, &body("n1", &[bad]), 0).unwrap_err(), PrepareError::BadModels, "{bad}");
+            assert_eq!(
+                prepare(&d, &body("n1", &[bad]), 0).unwrap_err(),
+                PrepareError::BadModels,
+                "{bad}"
+            );
         }
         let mut b = body("n1", &["qwen2.5:0.5b", "library/llama3.2:1b"]);
         b.role = Some("root".into());
@@ -640,7 +747,15 @@ mod tests {
         ch.insert("pubkey".into(), json!("ab".repeat(32)));
         ch.insert("pin".into(), json!("cd".repeat(32)));
         ch.insert("token".into(), json!("/x/enroll_token"));
-        let c = node_config(&ch, &body("n1", &["m:1"]), "both", 8081, Backend::Ollama, None, None);
+        let c = node_config(
+            &ch,
+            &body("n1", &["m:1"]),
+            "both",
+            8081,
+            Backend::Ollama,
+            None,
+            None,
+        );
         assert!(c.get("reach").is_none());
         assert_eq!(c["model_engine"], "ollama");
         assert!(c.get("nexus_url").is_none() && c.get("nexus_runtime_url").is_none());
@@ -652,12 +767,15 @@ mod tests {
         assert_eq!(c["tls"]["pin_sha256"], "cd".repeat(32));
         assert!(c["tls"].get("ca_file").is_none());
         let r = start_request(Path::new("/x/node.json")).unwrap();
-        assert_eq!(r.args, vec!["--config".to_string(), "/x/node.json".to_string()]);
+        assert_eq!(
+            r.args,
+            vec!["--config".to_string(), "/x/node.json".to_string()]
+        );
         assert_eq!(r.name, NODE_SERVICE);
     }
 
     const NOW: i64 = 1_794_758_400; // 2026-11-15T16:00:00Z
-    // A fixed dummy token, not a real secret.
+                                    // A fixed dummy token, not a real secret.
     const TOKEN: &str = "dummy-enroll-token-not-a-secret-0123456789";
 
     fn join(extra: Value) -> String {
@@ -692,10 +810,16 @@ mod tests {
         let text = std::fs::read_to_string(&cfg).unwrap();
         // SECURITY: the token lives only in enroll_token (CWE-532).
         assert!(!text.contains(TOKEN));
-        assert_eq!(std::fs::read_to_string(d.join("enroll_token")).unwrap(), TOKEN);
+        assert_eq!(
+            std::fs::read_to_string(d.join("enroll_token")).unwrap(),
+            TOKEN
+        );
         let v: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(v["gateway_url"], "https://gw.example.org:8090");
-        assert_eq!(v["enroll_token_file"], d.join("enroll_token").to_str().unwrap());
+        assert_eq!(
+            v["enroll_token_file"],
+            d.join("enroll_token").to_str().unwrap()
+        );
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -714,35 +838,61 @@ mod tests {
         let d = temp("refused");
         let mut b = body("n1", &["m:1"]);
         b.join_text = join(json!({}));
-        assert_eq!(prepare(&d, &b, NOW + 2 * 86_400).unwrap_err(), PrepareError::Join);
+        assert_eq!(
+            prepare(&d, &b, NOW + 2 * 86_400).unwrap_err(),
+            PrepareError::Join
+        );
         // Relays for a gateway that is not a relay name: the join check refuses it.
         b.join_text = join(json!({"reach_relays": ["https://relay.example.org:8443"]}));
         assert_eq!(prepare(&d, &b, NOW).unwrap_err(), PrepareError::Join);
         // Hole punching only, without STUN servers: refused with a clear code.
-        b.join_text = join(json!({"gateway_url": relay_name_url(), "reach_rendezvous": ["https://rv.example.org"]}));
-        assert_eq!(prepare(&d, &b, NOW).unwrap_err(), PrepareError::ReachNeedsStun);
+        b.join_text = join(
+            json!({"gateway_url": relay_name_url(), "reach_rendezvous": ["https://rv.example.org"]}),
+        );
+        assert_eq!(
+            prepare(&d, &b, NOW).unwrap_err(),
+            PrepareError::ReachNeedsStun
+        );
         b.stun = vec!["stun.example.org:3478; rm".into()];
-        assert_eq!(prepare(&d, &b, NOW).unwrap_err(), PrepareError::ReachNeedsStun);
-        assert!(!d.exists(), "a refused join file must not create the folder");
+        assert_eq!(
+            prepare(&d, &b, NOW).unwrap_err(),
+            PrepareError::ReachNeedsStun
+        );
+        assert!(
+            !d.exists(),
+            "a refused join file must not create the folder"
+        );
     }
 
     fn relay_name_url() -> String {
-        format!("https://{}.reach.p2p-ai.invalid:8090", "0123456789abcdef0123456789abcdef01234567")
+        format!(
+            "https://{}.reach.p2p-ai.invalid:8090",
+            "0123456789abcdef0123456789abcdef01234567"
+        )
     }
 
     #[test]
     fn a_gateway_behind_nat_gets_the_reach_block_from_its_join_file() {
         let d = temp("nat");
         let mut b = body("n1", &["m:1"]);
-        b.join_text = join(json!({"gateway_url": relay_name_url(), "reach_relays": ["https://relay.example.org:8443"]}));
-        let v: Value = serde_json::from_slice(&std::fs::read(prepare(&d, &b, NOW).unwrap()).unwrap()).unwrap();
+        b.join_text = join(
+            json!({"gateway_url": relay_name_url(), "reach_relays": ["https://relay.example.org:8443"]}),
+        );
+        let v: Value =
+            serde_json::from_slice(&std::fs::read(prepare(&d, &b, NOW).unwrap()).unwrap()).unwrap();
         assert_eq!(v["gateway_url"], relay_name_url());
-        assert_eq!(v["reach"]["relays"], json!(["https://relay.example.org:8443"]));
+        assert_eq!(
+            v["reach"]["relays"],
+            json!(["https://relay.example.org:8443"])
+        );
         assert_eq!(v["reach"]["punch"], true);
         // Rendezvous-only with the owner's STUN servers.
-        b.join_text = join(json!({"gateway_url": relay_name_url(), "reach_rendezvous": ["https://rv.example.org"]}));
+        b.join_text = join(
+            json!({"gateway_url": relay_name_url(), "reach_rendezvous": ["https://rv.example.org"]}),
+        );
         b.stun = vec!["stun.example.org:3478".into()];
-        let v: Value = serde_json::from_slice(&std::fs::read(prepare(&d, &b, NOW).unwrap()).unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_slice(&std::fs::read(prepare(&d, &b, NOW).unwrap()).unwrap()).unwrap();
         assert_eq!(v["reach"]["relays"], json!([]));
         assert_eq!(v["reach"]["stun"], json!(["stun.example.org:3478"]));
         let _ = std::fs::remove_dir_all(&d);
@@ -777,29 +927,53 @@ mod tests {
         b.nexus_token = Some(format!("{PTOKEN} with space"));
         assert_eq!(check_backend(&b).unwrap_err(), PrepareError::BadToken);
         b.nexus_token = Some(PTOKEN.into());
-        assert_eq!(check_backend(&b).unwrap(), (Backend::NexusProxy { port: 11435 }, None));
+        assert_eq!(
+            check_backend(&b).unwrap(),
+            (Backend::NexusProxy { port: 11435 }, None)
+        );
         b.native_port = Some(11435);
         b.native_token = Some(PTOKEN.into());
-        assert_eq!(check_backend(&b).unwrap_err(), PrepareError::BadBackend, "same port for both lanes");
+        assert_eq!(
+            check_backend(&b).unwrap_err(),
+            PrepareError::BadBackend,
+            "same port for both lanes"
+        );
         b.native_port = Some(11437);
-        assert_eq!(check_backend(&b).unwrap(), (Backend::NexusProxy { port: 11435 }, Some(11437)));
+        assert_eq!(
+            check_backend(&b).unwrap(),
+            (Backend::NexusProxy { port: 11435 }, Some(11437))
+        );
         b.native_token = None;
-        assert_eq!(check_backend(&b).unwrap_err(), PrepareError::BadBackend, "port without token");
+        assert_eq!(
+            check_backend(&b).unwrap_err(),
+            PrepareError::BadBackend,
+            "port without token"
+        );
         let mut o = body("n1", &["m:1"]);
         o.nexus_port = Some(11435);
-        assert_eq!(check_backend(&o).unwrap_err(), PrepareError::BadBackend, "nexus fields with the ollama backend");
+        assert_eq!(
+            check_backend(&o).unwrap_err(),
+            PrepareError::BadBackend,
+            "nexus fields with the ollama backend"
+        );
 
         let d = temp("backend");
         b.native_token = Some(PTOKEN.into());
         b.join_text = join(json!({}));
         let cfg = prepare(&d, &b, NOW).unwrap();
         let text = std::fs::read_to_string(&cfg).unwrap();
-        assert!(!text.contains(PTOKEN), "profile tokens never in node.json (CWE-798)");
+        assert!(
+            !text.contains(PTOKEN),
+            "profile tokens never in node.json (CWE-798)"
+        );
         let v: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(v["model_engine"], "nexus-proxy");
         assert_eq!(v["nexus_url"], "http://127.0.0.1:11435");
         assert_eq!(v["nexus_runtime_url"], "http://127.0.0.1:11437");
-        assert_eq!(std::fs::read_to_string(d.join("nexus_token")).unwrap(), PTOKEN);
+        assert_eq!(
+            std::fs::read_to_string(d.join("nexus_token")).unwrap(),
+            PTOKEN
+        );
         assert!(d.join("parity-pass-list.json").exists());
         // Switching back to Ollama removes the old tokens.
         let mut back = body("n1", &["m:1"]);
@@ -829,8 +1003,14 @@ mod tests {
         let stderr = String::from_utf8_lossy(&out.stderr);
         assert!(out.status.success(), "go node refused the config: {stderr}");
         let caps: Value = serde_json::from_slice(&out.stdout).expect("capabilities JSON");
-        println!("go node capabilities keys: {:?}", caps.as_object().map(|o| o.keys().collect::<Vec<_>>()));
-        assert!(d.join("node-go.key").exists(), "identity key created next to the config");
+        println!(
+            "go node capabilities keys: {:?}",
+            caps.as_object().map(|o| o.keys().collect::<Vec<_>>())
+        );
+        assert!(
+            d.join("node-go.key").exists(),
+            "identity key created next to the config"
+        );
         // The NEXUS backends: proxy inference plus the native lane with the parity list.
         let mut n = body("nexus-desktop-1", &["qwen2.5:0.5b"]);
         n.join_text = join(json!({}));
@@ -844,13 +1024,26 @@ mod tests {
             .env_clear()
             .output()
             .unwrap();
-        assert!(out.status.success(), "go node refused the NEXUS backend config: {}", String::from_utf8_lossy(&out.stderr));
+        assert!(
+            out.status.success(),
+            "go node refused the NEXUS backend config: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
         let caps: Value = serde_json::from_slice(&out.stdout).unwrap();
-        println!("nexus backend model_engine: {} engines: {}", caps["model_engine"], caps["engines"]);
+        println!(
+            "nexus backend model_engine: {} engines: {}",
+            caps["model_engine"], caps["engines"]
+        );
         // A gateway behind NAT: relays from the join file, and rendezvous-only with STUN.
         for (extra, stun) in [
-            (json!({"gateway_url": relay_name_url(), "reach_relays": ["https://relay.example.org:8443"]}), vec![]),
-            (json!({"gateway_url": relay_name_url(), "reach_rendezvous": ["https://rv.example.org"]}), vec!["stun.example.org:3478".to_string()]),
+            (
+                json!({"gateway_url": relay_name_url(), "reach_relays": ["https://relay.example.org:8443"]}),
+                vec![],
+            ),
+            (
+                json!({"gateway_url": relay_name_url(), "reach_rendezvous": ["https://rv.example.org"]}),
+                vec!["stun.example.org:3478".to_string()],
+            ),
         ] {
             let mut r = body("nexus-desktop-1", &["qwen2.5:0.5b"]);
             r.join_text = join(extra);
@@ -861,9 +1054,12 @@ mod tests {
                 .env_clear()
                 .output()
                 .unwrap();
-            assert!(out.status.success(), "go node refused the reach config: {}", String::from_utf8_lossy(&out.stderr));
+            assert!(
+                out.status.success(),
+                "go node refused the reach config: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
         }
         let _ = std::fs::remove_dir_all(&d);
     }
 }
-

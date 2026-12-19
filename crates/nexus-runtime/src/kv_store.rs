@@ -121,7 +121,11 @@ fn half_to_f32(h: u16) -> f32 {
     let h = u32::from(h);
     let mag = (h & 0x7fff) << 13;
     let scaled = (f32::from_bits(mag) * f32::from_bits(0x7780_0000)).to_bits(); // * 2^112
-    let inf_nan = if (h & 0x7c00) == 0x7c00 { 0x7f80_0000 | mag } else { scaled };
+    let inf_nan = if (h & 0x7c00) == 0x7c00 {
+        0x7f80_0000 | mag
+    } else {
+        scaled
+    };
     f32::from_bits(((h & 0x8000) << 16) | inf_nan)
 }
 
@@ -139,7 +143,10 @@ pub enum KvPageBuf {
         scale: Vec<f32>,
     },
     /// BSL-16 keys: rotated heads as ggml Q8_0 (`q` one int8 per value, `d` one f16 scale per 32 values).
-    Q8R { q: Vec<i8>, d: Vec<u16> },
+    Q8R {
+        q: Vec<i8>,
+        d: Vec<u16>,
+    },
     /// BSL-16 values: rotated heads as ggml Q5_1. Per 32-value block: `qs` 16 bytes (element e's low four bits in
     /// byte `e % 16`, low nibble for e < 16, high nibble otherwise), `qh` the fifth bits (bit e), f16 `d` and `m`.
     Q5R {
@@ -166,7 +173,16 @@ pub(crate) fn fwht_normalized(x: &mut [f32]) {
             let (b4, b5, b6, b7) = (c[4] + c[5], c[4] - c[5], c[6] + c[7], c[6] - c[7]);
             let (d0, d1, d2, d3) = (b0 + b2, b1 + b3, b0 - b2, b1 - b3);
             let (d4, d5, d6, d7) = (b4 + b6, b5 + b7, b4 - b6, b5 - b7);
-            c.copy_from_slice(&[d0 + d4, d1 + d5, d2 + d6, d3 + d7, d0 - d4, d1 - d5, d2 - d6, d3 - d7]);
+            c.copy_from_slice(&[
+                d0 + d4,
+                d1 + d5,
+                d2 + d6,
+                d3 + d7,
+                d0 - d4,
+                d1 - d5,
+                d2 - d6,
+                d3 - d7,
+            ]);
         }
         h = 8;
     }
@@ -218,7 +234,11 @@ fn q8_block(src: &[f32], q: &mut [i8], d: &mut u16) -> bool {
     let bits = f32_to_f16(amax / 127.0);
     let df = half_to_f32(bits);
     for (o, &x) in q.iter_mut().zip(src) {
-        *o = if df > 0.0 { (x / df).round().clamp(-127.0, 127.0) as i8 } else { 0 };
+        *o = if df > 0.0 {
+            (x / df).round().clamp(-127.0, 127.0) as i8
+        } else {
+            0
+        };
     }
     *d = bits;
     true
@@ -240,7 +260,11 @@ fn q5_block(src: &[f32], qs: &mut [u8], qh: &mut u32, d: &mut u16, m: &mut u16) 
     let mut hi = 0u32;
     qs.fill(0);
     for (e, &x) in src.iter().enumerate() {
-        let c = if df > 0.0 { ((x - mf) / df).round().clamp(0.0, 31.0) as u32 } else { 0 };
+        let c = if df > 0.0 {
+            ((x - mf) / df).round().clamp(0.0, 31.0) as u32
+        } else {
+            0
+        };
         hi |= ((c >> 4) & 1) << e;
         let nib = (c & 15) as u8;
         qs[e % 16] |= if e < 16 { nib } else { nib << 4 };
@@ -369,7 +393,10 @@ impl KvPageBuf {
         centre: Option<&[f32]>,
         out: &mut [f32],
     ) {
-        assert!(out.len() == group && start.is_multiple_of(group), "rotated read needs one whole head");
+        assert!(
+            out.len() == group && start.is_multiple_of(group),
+            "rotated read needs one whole head"
+        );
         if self.decode_rotated_codes(slot * stride + start, out) {
             return;
         }
@@ -468,7 +495,14 @@ impl KvPageBuf {
 
     /// K8V5: rotates each head of `row` (minus `centre`, keys only) and stores token `slot`'s blocks. Returns `false`
     /// and leaves the page as it was when a block cannot be held, so the caller can widen the page.
-    fn write_rotated(&mut self, slot: usize, stride: usize, group: usize, row: &[f32], centre: Option<&[f32]>) -> bool {
+    fn write_rotated(
+        &mut self,
+        slot: usize,
+        stride: usize,
+        group: usize,
+        row: &[f32],
+        centre: Option<&[f32]>,
+    ) -> bool {
         let mut head = vec![0f32; group];
         // Encode into scratch first so a refused block never leaves a half-written row.
         let blocks = stride / K8V5_BLOCK;
@@ -485,7 +519,11 @@ impl KvPageBuf {
                     fwht_normalized(&mut head);
                     for (b, src) in head.chunks_exact(K8V5_BLOCK).enumerate() {
                         let k = h * group / K8V5_BLOCK + b;
-                        if !q8_block(src, &mut nq[k * K8V5_BLOCK..(k + 1) * K8V5_BLOCK], &mut nd[k]) {
+                        if !q8_block(
+                            src,
+                            &mut nq[k * K8V5_BLOCK..(k + 1) * K8V5_BLOCK],
+                            &mut nd[k],
+                        ) {
                             return false;
                         }
                     }
@@ -496,7 +534,8 @@ impl KvPageBuf {
             }
             Self::Q5R { qs, qh, d, m } => {
                 let mut nqs = vec![0u8; stride / 2];
-                let (mut nqh, mut nd, mut nm) = (vec![0u32; blocks], vec![0u16; blocks], vec![0u16; blocks]);
+                let (mut nqh, mut nd, mut nm) =
+                    (vec![0u32; blocks], vec![0u16; blocks], vec![0u16; blocks]);
                 for h in 0..stride / group {
                     head.copy_from_slice(&row[h * group..(h + 1) * group]);
                     if let Some(c) = centre {
@@ -636,7 +675,10 @@ impl KvPageBuf {
             }
             Self::Q8R { .. } | Self::Q5R { .. } => {
                 for t in 0..tokens.min(KV_PAGE_TOKENS) {
-                    for (h, chunk) in out[t * stride..(t + 1) * stride].chunks_exact_mut(group).enumerate() {
+                    for (h, chunk) in out[t * stride..(t + 1) * stride]
+                        .chunks_exact_mut(group)
+                        .enumerate()
+                    {
                         self.decode_rotated_head(t, stride, group, h, centre, chunk);
                     }
                 }
@@ -652,7 +694,11 @@ mod tests {
     #[test]
     fn half_decode_matches_reference_for_every_bit_pattern() {
         for h in 0..=u16::MAX {
-            assert_eq!(half_to_f32(h).to_bits(), f16_to_f32(h).to_bits(), "{h:#06x}");
+            assert_eq!(
+                half_to_f32(h).to_bits(),
+                f16_to_f32(h).to_bits(),
+                "{h:#06x}"
+            );
         }
         // Hardware path (when present): same bits for every non-NaN pattern, NaN stays NaN (quieted).
         let all: Vec<u16> = (0..=u16::MAX).collect();
@@ -670,9 +716,15 @@ mod tests {
         // Odd lengths (tail loop) and length mismatch.
         let mut odd = vec![0.0f32; 13];
         if nexus_ternary_kernels::fast_kernels::try_halves_to_f32(&all[1000..1013], &mut odd) {
-            assert!(odd.iter().zip(&all[1000..1013]).all(|(a, &h)| a.to_bits() == f16_to_f32(h).to_bits()));
+            assert!(odd
+                .iter()
+                .zip(&all[1000..1013])
+                .all(|(a, &h)| a.to_bits() == f16_to_f32(h).to_bits()));
         }
-        assert!(!nexus_ternary_kernels::fast_kernels::try_halves_to_f32(&all[..3], &mut odd));
+        assert!(!nexus_ternary_kernels::fast_kernels::try_halves_to_f32(
+            &all[..3],
+            &mut odd
+        ));
     }
 
     #[test]
@@ -736,17 +788,24 @@ mod tests {
     #[test]
     fn fast_hadamard_matches_reference_bits() {
         for n in [1usize, 2, 4, 8, 16, 32, 64, 128, 256] {
-            let x: Vec<f32> = (0..n).map(|i| ((i * 2654435761usize) % 1000) as f32 * 0.0137 - 6.1).collect();
+            let x: Vec<f32> = (0..n)
+                .map(|i| ((i * 2654435761usize) % 1000) as f32 * 0.0137 - 6.1)
+                .collect();
             let (mut a, mut b) = (x.clone(), x);
             fwht_normalized(&mut a);
             fwht_reference(&mut b);
-            assert!(a.iter().zip(&b).all(|(p, q)| p.to_bits() == q.to_bits()), "n={n}");
+            assert!(
+                a.iter().zip(&b).all(|(p, q)| p.to_bits() == q.to_bits()),
+                "n={n}"
+            );
         }
     }
 
     #[test]
     fn hadamard_is_its_own_inverse() {
-        let x: Vec<f32> = (0..128).map(|i| ((i * 37) % 19) as f32 * 0.3 - 2.0).collect();
+        let x: Vec<f32> = (0..128)
+            .map(|i| ((i * 37) % 19) as f32 * 0.3 - 2.0)
+            .collect();
         let mut y = x.clone();
         fwht_normalized(&mut y);
         // Orthogonal: the norm is kept.
@@ -763,7 +822,13 @@ mod tests {
         let mut rows = Vec::new();
         for t in 0..KV_PAGE_TOKENS {
             let row: Vec<f32> = (0..stride)
-                .map(|i| if i % group == 3 { 40.0 } else { ((t * 13 + i * 7) % 29) as f32 * 0.11 - 1.5 })
+                .map(|i| {
+                    if i % group == 3 {
+                        40.0
+                    } else {
+                        ((t * 13 + i * 7) % 29) as f32 * 0.11 - 1.5
+                    }
+                })
                 .collect();
             k.write_row(t, stride, group, &row, None);
             v.write_row(t, stride, group, &row, None);
@@ -802,7 +867,12 @@ mod tests {
                 let mut out = vec![0f32; len];
                 page.decode_head_into(7, stride, group, start, None, &mut out);
                 let want = &full[7 * stride + start..7 * stride + start + len];
-                assert!(out.iter().zip(want).all(|(a, b)| a.to_bits() == b.to_bits()), "{start} {len}");
+                assert!(
+                    out.iter()
+                        .zip(want)
+                        .all(|(a, b)| a.to_bits() == b.to_bits()),
+                    "{start} {len}"
+                );
             }
         }
     }
@@ -812,8 +882,14 @@ mod tests {
         // Head size 48 (not a power of two) and 16 (below one block): f16 pages instead.
         for (stride, group) in [(96, 48), (32, 16)] {
             assert!(!k8v5_supported(stride, group));
-            assert!(matches!(KvPageBuf::new(KvStore::K8V5, stride, group), KvPageBuf::F16(_)));
-            assert!(matches!(KvPageBuf::new_value(KvStore::K8V5, stride, group), KvPageBuf::F16(_)));
+            assert!(matches!(
+                KvPageBuf::new(KvStore::K8V5, stride, group),
+                KvPageBuf::F16(_)
+            ));
+            assert!(matches!(
+                KvPageBuf::new_value(KvStore::K8V5, stride, group),
+                KvPageBuf::F16(_)
+            ));
         }
         let (stride, group) = (64, 32);
         let (rows, mut k, mut v) = k8v5_roundtrip(stride, group);
@@ -827,13 +903,20 @@ mod tests {
         assert!((k.as_f32().unwrap()[5] - rows[0][5]).abs() < 0.2);
         assert_eq!(KvStore::parse("K8V5"), Some(KvStore::K8V5));
         // Centred keys: a big constant per channel is removed before rotating and added back on read.
-        let centre: Vec<f32> = (0..stride).map(|i| if i % group == 3 { 80.0 } else { 0.5 }).collect();
+        let centre: Vec<f32> = (0..stride)
+            .map(|i| if i % group == 3 { 80.0 } else { 0.5 })
+            .collect();
         let mut kc = KvPageBuf::new(KvStore::K8V5, stride, group);
-        let row: Vec<f32> = (0..stride).map(|i| centre[i] + (i % 7) as f32 * 0.1).collect();
+        let row: Vec<f32> = (0..stride)
+            .map(|i| centre[i] + (i % 7) as f32 * 0.1)
+            .collect();
         kc.write_row(0, stride, group, &row, Some(&centre));
         let mut out = vec![0f32; stride];
         kc.decode_head_into(0, stride, group, 0, Some(&centre), &mut out);
-        assert!(row.iter().zip(&out).all(|(a, b)| (a - b).abs() < 0.01), "{out:?}");
+        assert!(
+            row.iter().zip(&out).all(|(a, b)| (a - b).abs() < 0.01),
+            "{out:?}"
+        );
         assert_eq!(KvStore::from_u8(KvStore::K8V5.as_u8()), KvStore::K8V5);
     }
 }

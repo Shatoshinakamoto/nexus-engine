@@ -73,7 +73,10 @@ pub struct RouteTailConfig {
 
 impl RouteTailConfig {
     /// Parses the two switches. `Ok(None)` = off; `Err` = a bad value (the caller turns the feature off).
-    pub fn parse(skip: Option<&str>, residency: Option<&str>) -> Result<Option<Self>, &'static str> {
+    pub fn parse(
+        skip: Option<&str>,
+        residency: Option<&str>,
+    ) -> Result<Option<Self>, &'static str> {
         let rank = match skip.map(|s| s.trim().to_ascii_lowercase()) {
             None => return Ok(None),
             Some(s) if s.is_empty() || s == "0" || s == "off" => return Ok(None),
@@ -92,7 +95,9 @@ impl RouteTailConfig {
                 }
             }
             Some("os") if cfg!(unix) => Residency::Os,
-            Some("os") => return Err("NEXUS_ROUTE_TAIL_RESIDENCY=os needs a Unix system; use tier"),
+            Some("os") => {
+                return Err("NEXUS_ROUTE_TAIL_RESIDENCY=os needs a Unix system; use tier")
+            }
             Some("tier") => Residency::Tier,
             Some("none") => Residency::None,
             Some(_) => return Err("NEXUS_ROUTE_TAIL_RESIDENCY must be os, tier or none"),
@@ -107,7 +112,9 @@ impl RouteTailConfig {
         match Self::parse(skip.as_deref(), res.as_deref()) {
             Ok(c) => {
                 if c.is_some() {
-                    eprintln!("nexus: BSL-13 route tail skip ON (lossy; output differs from the default)");
+                    eprintln!(
+                        "nexus: BSL-13 route tail skip ON (lossy; output differs from the default)"
+                    );
                 }
                 c
             }
@@ -144,7 +151,9 @@ pub fn apply(
     first_rank: usize,
     mut missing: impl FnMut(usize) -> bool,
 ) -> (u64, u64, u64) {
-    let ranks: Vec<usize> = (0..entries.len()).map(|i| weight_rank(entries, i)).collect();
+    let ranks: Vec<usize> = (0..entries.len())
+        .map(|i| weight_rank(entries, i))
+        .collect();
     let (mut checked, mut miss) = (0u64, 0u64);
     let mut keep = Vec::with_capacity(entries.len());
     for (i, &(e, w)) in entries.iter().enumerate() {
@@ -226,7 +235,8 @@ pub fn pages_resident(bytes: &[u8]) -> bool {
         let mut vec = vec![0u8; len.div_ceil(page)];
         // SAFETY: [start, start + len) covers `bytes` aligned down to its page, inside the caller's live mapping;
         // `vec` holds one byte per page of that range.
-        let rc = unsafe { libc::mincore(start as *mut libc::c_void, len, vec.as_mut_ptr() as *mut _) };
+        let rc =
+            unsafe { libc::mincore(start as *mut libc::c_void, len, vec.as_mut_ptr() as *mut _) };
         if rc != 0 {
             return true;
         }
@@ -248,9 +258,19 @@ mod tests {
         assert_eq!(RouteTailConfig::parse(None, None), Ok(None));
         assert_eq!(RouteTailConfig::parse(Some("0"), None), Ok(None));
         assert_eq!(RouteTailConfig::parse(Some("off"), Some("none")), Ok(None));
-        let on = RouteTailConfig::parse(Some("on"), Some("none")).unwrap().unwrap();
-        assert_eq!(on, RouteTailConfig { rank: None, residency: Residency::None });
-        let r = RouteTailConfig::parse(Some("4"), Some("tier")).unwrap().unwrap();
+        let on = RouteTailConfig::parse(Some("on"), Some("none"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            on,
+            RouteTailConfig {
+                rank: None,
+                residency: Residency::None
+            }
+        );
+        let r = RouteTailConfig::parse(Some("4"), Some("tier"))
+            .unwrap()
+            .unwrap();
         assert_eq!(r.rank, Some(4));
         assert!(RouteTailConfig::parse(Some("16"), None).is_err());
         assert!(RouteTailConfig::parse(Some("-1"), None).is_err());
@@ -266,7 +286,10 @@ mod tests {
     fn rank_and_drop_follow_the_rule() {
         let base = vec![(10, 0.1f32), (3, 0.4), (7, 0.2), (5, 0.2), (1, 0.1)];
         // Ranks: 3 -> 0, 7 -> 1, 5 -> 2 (tie, later), 10 -> 3, 1 -> 4 (tie, later).
-        assert_eq!((0..5).map(|i| weight_rank(&base, i)).collect::<Vec<_>>(), vec![3, 0, 1, 2, 4]);
+        assert_eq!(
+            (0..5).map(|i| weight_rank(&base, i)).collect::<Vec<_>>(),
+            vec![3, 0, 1, 2, 4]
+        );
         // Everything missing, R = 2: ranks 2.. dropped; others keep their weights (no renormalisation).
         let mut e = base.clone();
         let c = apply(&mut e, 2, |_| true);

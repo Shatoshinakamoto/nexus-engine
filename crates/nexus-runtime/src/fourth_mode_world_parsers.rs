@@ -45,16 +45,26 @@ struct Rd<'a> {
 impl<'a> Rd<'a> {
     fn slice(&self, at: usize, n: usize) -> Result<&'a [u8]> {
         let end = at.checked_add(n).ok_or_else(|| bad("read: overflow"))?;
-        self.b.get(at..end).ok_or_else(|| bad("read: truncated input"))
+        self.b
+            .get(at..end)
+            .ok_or_else(|| bad("read: truncated input"))
     }
     fn u16(&self, at: usize) -> Result<u16> {
         let s = self.slice(at, 2)?;
-        Ok(if self.be { u16::from_be_bytes([s[0], s[1]]) } else { u16::from_le_bytes([s[0], s[1]]) })
+        Ok(if self.be {
+            u16::from_be_bytes([s[0], s[1]])
+        } else {
+            u16::from_le_bytes([s[0], s[1]])
+        })
     }
     fn u32(&self, at: usize) -> Result<u32> {
         let s = self.slice(at, 4)?;
         let a = [s[0], s[1], s[2], s[3]];
-        Ok(if self.be { u32::from_be_bytes(a) } else { u32::from_le_bytes(a) })
+        Ok(if self.be {
+            u32::from_be_bytes(a)
+        } else {
+            u32::from_le_bytes(a)
+        })
     }
 }
 
@@ -134,7 +144,11 @@ pub fn tls_client_hello_sni(p: &[u8]) -> Option<String> {
             let br = Rd { b: body, be: true };
             let nlen = br.u16(3).ok()? as usize;
             let name = br.slice(5, nlen).ok()?;
-            if nlen <= 253 && name.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'.' || *c == b'-') {
+            if nlen <= 253
+                && name
+                    .iter()
+                    .all(|c| c.is_ascii_alphanumeric() || *c == b'.' || *c == b'-')
+            {
                 return Some(String::from_utf8_lossy(name).into_owned());
             }
             return None;
@@ -168,7 +182,13 @@ pub fn dissect_pcap(bytes: &[u8]) -> Result<PcapMap> {
     };
     let r = Rd { b: bytes, be };
     let link_type = r.u32(20)?;
-    let mut map = PcapMap { link_type, packets: Vec::new(), flows: BTreeMap::new(), sni_hosts: BTreeSet::new(), skipped: 0 };
+    let mut map = PcapMap {
+        link_type,
+        packets: Vec::new(),
+        flows: BTreeMap::new(),
+        sni_hosts: BTreeSet::new(),
+        skipped: 0,
+    };
     let mut at = 24usize;
     while at + 16 <= bytes.len() {
         if map.packets.len() + map.skipped >= 1_000_000 {
@@ -198,7 +218,10 @@ pub fn dissect_pcap(bytes: &[u8]) -> Result<PcapMap> {
                 let ea = format!("{}:{}", p.src, p.src_port.unwrap_or(0));
                 let eb = format!("{}:{}", p.dst, p.dst_port.unwrap_or(0));
                 let (a, b) = if ea <= eb { (ea, eb) } else { (eb, ea) };
-                let e = map.flows.entry(format!("{} {} <-> {}", p.proto, a, b)).or_insert((0, 0));
+                let e = map
+                    .flows
+                    .entry(format!("{} {} <-> {}", p.proto, a, b))
+                    .or_insert((0, 0));
                 e.0 += 1;
                 e.1 += p.payload_len;
                 map.packets.push(p);
@@ -227,9 +250,19 @@ fn decode_ethernet(f: &[u8], base: usize) -> Option<PacketSummary> {
             if ihl < 20 {
                 return None;
             }
-            (ip_text(r.slice(l3 + 12, 4).ok()?), ip_text(r.slice(l3 + 16, 4).ok()?), *f.get(l3 + 9)?, l3 + ihl)
+            (
+                ip_text(r.slice(l3 + 12, 4).ok()?),
+                ip_text(r.slice(l3 + 16, 4).ok()?),
+                *f.get(l3 + 9)?,
+                l3 + ihl,
+            )
         }
-        0x86DD => (ip_text(r.slice(l3 + 8, 16).ok()?), ip_text(r.slice(l3 + 24, 16).ok()?), *f.get(l3 + 6)?, l3 + 40),
+        0x86DD => (
+            ip_text(r.slice(l3 + 8, 16).ok()?),
+            ip_text(r.slice(l3 + 24, 16).ok()?),
+            *f.get(l3 + 6)?,
+            l3 + 40,
+        ),
         _ => return None,
     };
     let (proto_s, sp, dp, payload_at) = match proto {
@@ -238,9 +271,19 @@ fn decode_ethernet(f: &[u8], base: usize) -> Option<PacketSummary> {
             if off < 20 {
                 return None;
             }
-            ("tcp".to_string(), r.u16(l4).ok(), r.u16(l4 + 2).ok(), l4 + off)
+            (
+                "tcp".to_string(),
+                r.u16(l4).ok(),
+                r.u16(l4 + 2).ok(),
+                l4 + off,
+            )
         }
-        17 => ("udp".to_string(), r.u16(l4).ok(), r.u16(l4 + 2).ok(), l4 + 8),
+        17 => (
+            "udp".to_string(),
+            r.u16(l4).ok(),
+            r.u16(l4 + 2).ok(),
+            l4 + 8,
+        ),
         1 | 58 => ("icmp".to_string(), None, None, l4),
         n => (format!("ip-{n}"), None, None, l4),
     };
@@ -250,7 +293,11 @@ fn decode_ethernet(f: &[u8], base: usize) -> Option<PacketSummary> {
         ts_ns: 0,
         src,
         dst,
-        tls_sni: if proto == 6 { tls_client_hello_sni(payload) } else { None },
+        tls_sni: if proto == 6 {
+            tls_client_hello_sni(payload)
+        } else {
+            None
+        },
         proto: proto_s,
         src_port: sp,
         dst_port: dp,
@@ -295,14 +342,20 @@ pub fn summarize_folded_stacks(text: &str, k: usize) -> Result<FlameSummary> {
         if line.is_empty() {
             continue;
         }
-        let (stack, n) = line.rsplit_once(' ').ok_or_else(|| bad("flame: line without a count"))?;
+        let (stack, n) = line
+            .rsplit_once(' ')
+            .ok_or_else(|| bad("flame: line without a count"))?;
         let n: u64 = n.parse().map_err(|_| bad("flame: bad count"))?;
         if stack.split(';').count() > 512 {
             return Err(bad("flame: stack too deep"));
         }
-        total = total.checked_add(n).ok_or_else(|| bad("flame: sample overflow"))?;
+        total = total
+            .checked_add(n)
+            .ok_or_else(|| bad("flame: sample overflow"))?;
         let e = stacks.entry(stack.to_string()).or_insert(0);
-        *e = e.checked_add(n).ok_or_else(|| bad("flame: sample overflow"))?;
+        *e = e
+            .checked_add(n)
+            .ok_or_else(|| bad("flame: sample overflow"))?;
     }
     let mut self_s: BTreeMap<String, u64> = BTreeMap::new();
     let mut incl: BTreeMap<String, u64> = BTreeMap::new();
@@ -319,7 +372,12 @@ pub fn summarize_folded_stacks(text: &str, k: usize) -> Result<FlameSummary> {
     let mut hot: Vec<(String, u64)> = stacks.into_iter().collect();
     hot.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     hot.truncate(k);
-    Ok(FlameSummary { total_samples: total, self_samples: self_s, inclusive_samples: incl, hot_paths: hot })
+    Ok(FlameSummary {
+        total_samples: total,
+        self_samples: self_s,
+        inclusive_samples: incl,
+        hot_paths: hot,
+    })
 }
 
 // =============================================================================
@@ -341,7 +399,15 @@ impl MeshMap {
     pub fn concept_line(&self) -> String {
         format!(
             "mesh:{} v={} tri={} aabb=[{:.3},{:.3},{:.3}]..[{:.3},{:.3},{:.3}]",
-            self.format, self.vertices, self.triangles, self.aabb_min[0], self.aabb_min[1], self.aabb_min[2], self.aabb_max[0], self.aabb_max[1], self.aabb_max[2]
+            self.format,
+            self.vertices,
+            self.triangles,
+            self.aabb_min[0],
+            self.aabb_min[1],
+            self.aabb_min[2],
+            self.aabb_max[0],
+            self.aabb_max[1],
+            self.aabb_max[2]
         )
     }
 }
@@ -373,7 +439,10 @@ pub fn parse_obj(text: &str) -> Result<(MeshMap, Vec<[f32; 3]>)> {
         let mut it = line.split_whitespace();
         match it.next() {
             Some("v") => {
-                let c: Vec<f32> = it.take(3).map(|s| s.parse::<f32>().map_err(|_| bad("obj: bad vertex"))).collect::<Result<_>>()?;
+                let c: Vec<f32> = it
+                    .take(3)
+                    .map(|s| s.parse::<f32>().map_err(|_| bad("obj: bad vertex")))
+                    .collect::<Result<_>>()?;
                 if c.len() != 3 || c.iter().any(|x| !x.is_finite()) {
                     return Err(bad("obj: vertex needs 3 finite numbers"));
                 }
@@ -383,7 +452,15 @@ pub fn parse_obj(text: &str) -> Result<(MeshMap, Vec<[f32; 3]>)> {
                 v.push([c[0], c[1], c[2]]);
             }
             Some("f") => {
-                let idx: Vec<i64> = it.map(|s| s.split('/').next().unwrap_or("").parse::<i64>().map_err(|_| bad("obj: bad face"))).collect::<Result<_>>()?;
+                let idx: Vec<i64> = it
+                    .map(|s| {
+                        s.split('/')
+                            .next()
+                            .unwrap_or("")
+                            .parse::<i64>()
+                            .map_err(|_| bad("obj: bad face"))
+                    })
+                    .collect::<Result<_>>()?;
                 if idx.len() < 3 {
                     return Err(bad("obj: face needs 3 vertices"));
                 }
@@ -399,12 +476,24 @@ pub fn parse_obj(text: &str) -> Result<(MeshMap, Vec<[f32; 3]>)> {
         }
     }
     let (lo, hi) = aabb(&v);
-    Ok((MeshMap { format: "obj".into(), vertices: v.len(), triangles: tris, aabb_min: lo, aabb_max: hi }, v))
+    Ok((
+        MeshMap {
+            format: "obj".into(),
+            vertices: v.len(),
+            triangles: tris,
+            aabb_min: lo,
+            aabb_max: hi,
+        },
+        v,
+    ))
 }
 
 /// Parses STL, binary (80-byte header + u32 count + 50-byte facets) or ASCII (`solid`).
 pub fn parse_stl(bytes: &[u8]) -> Result<(MeshMap, Vec<[f32; 3]>)> {
-    let r = Rd { b: bytes, be: false };
+    let r = Rd {
+        b: bytes,
+        be: false,
+    };
     // Binary when the declared facet count matches the file size exactly.
     if let Ok(n) = r.u32(80) {
         let n = n as usize;
@@ -424,7 +513,16 @@ pub fn parse_stl(bytes: &[u8]) -> Result<(MeshMap, Vec<[f32; 3]>)> {
                 }
             }
             let (lo, hi) = aabb(&v);
-            return Ok((MeshMap { format: "stl-binary".into(), vertices: v.len(), triangles: n, aabb_min: lo, aabb_max: hi }, v));
+            return Ok((
+                MeshMap {
+                    format: "stl-binary".into(),
+                    vertices: v.len(),
+                    triangles: n,
+                    aabb_min: lo,
+                    aabb_max: hi,
+                },
+                v,
+            ));
         }
     }
     let text = std::str::from_utf8(bytes).map_err(|_| bad("stl: neither binary nor ASCII"))?;
@@ -435,7 +533,10 @@ pub fn parse_stl(bytes: &[u8]) -> Result<(MeshMap, Vec<[f32; 3]>)> {
     for line in text.lines() {
         let mut it = line.split_whitespace();
         if it.next() == Some("vertex") {
-            let c: Vec<f32> = it.take(3).map(|s| s.parse::<f32>().map_err(|_| bad("stl: bad vertex"))).collect::<Result<_>>()?;
+            let c: Vec<f32> = it
+                .take(3)
+                .map(|s| s.parse::<f32>().map_err(|_| bad("stl: bad vertex")))
+                .collect::<Result<_>>()?;
             if c.len() != 3 || v.len() >= MESH_MAX_VERTS {
                 return Err(bad("stl: bad or too many vertices"));
             }
@@ -446,7 +547,16 @@ pub fn parse_stl(bytes: &[u8]) -> Result<(MeshMap, Vec<[f32; 3]>)> {
         return Err(bad("stl: vertex count not a multiple of 3"));
     }
     let (lo, hi) = aabb(&v);
-    Ok((MeshMap { format: "stl-ascii".into(), vertices: v.len(), triangles: v.len() / 3, aabb_min: lo, aabb_max: hi }, v))
+    Ok((
+        MeshMap {
+            format: "stl-ascii".into(),
+            vertices: v.len(),
+            triangles: v.len() / 3,
+            aabb_min: lo,
+            aabb_max: hi,
+        },
+        v,
+    ))
 }
 
 /// Summary of a glTF 2.0 JSON document's scene graph.
@@ -466,13 +576,38 @@ pub fn parse_gltf_json(text: &str) -> Result<GltfMap> {
         return Err(bad("gltf: too large"));
     }
     let v: serde_json::Value = serde_json::from_str(text).map_err(|_| bad("gltf: not JSON"))?;
-    let nodes = v.get("nodes").and_then(|n| n.as_array()).cloned().unwrap_or_default();
-    let meshes = v.get("meshes").and_then(|n| n.as_array()).cloned().unwrap_or_default();
-    let primitives = meshes.iter().map(|m| m.get("primitives").and_then(|p| p.as_array()).map(|p| p.len()).unwrap_or(0)).sum();
+    let nodes = v
+        .get("nodes")
+        .and_then(|n| n.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let meshes = v
+        .get("meshes")
+        .and_then(|n| n.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let primitives = meshes
+        .iter()
+        .map(|m| {
+            m.get("primitives")
+                .and_then(|p| p.as_array())
+                .map(|p| p.len())
+                .unwrap_or(0)
+        })
+        .sum();
     let mut children: Vec<Vec<usize>> = Vec::with_capacity(nodes.len());
     let mut has_parent = vec![false; nodes.len()];
     for n in &nodes {
-        let c: Vec<usize> = n.get("children").and_then(|c| c.as_array()).map(|a| a.iter().filter_map(|x| x.as_u64()).map(|x| x as usize).collect()).unwrap_or_default();
+        let c: Vec<usize> = n
+            .get("children")
+            .and_then(|c| c.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_u64())
+                    .map(|x| x as usize)
+                    .collect()
+            })
+            .unwrap_or_default();
         for &ch in &c {
             if ch >= nodes.len() {
                 return Err(bad("gltf: child index out of range"));
@@ -496,7 +631,13 @@ pub fn parse_gltf_json(text: &str) -> Result<GltfMap> {
     if seen != nodes.len() {
         return Err(bad("gltf: node hierarchy has a cycle"));
     }
-    Ok(GltfMap { nodes: nodes.len(), meshes: meshes.len(), primitives, max_depth, roots })
+    Ok(GltfMap {
+        nodes: nodes.len(),
+        meshes: meshes.len(),
+        primitives,
+        max_depth,
+        roots,
+    })
 }
 
 /// One URDF joint.
@@ -530,7 +671,10 @@ pub fn parse_urdf_joints(xml: &str) -> Result<(Vec<UrdfJoint>, String)> {
     let mut joints = Vec::new();
     let mut rest = xml;
     while let Some(i) = rest.find("<joint ") {
-        let body_end = rest[i..].find("</joint>").ok_or_else(|| bad("urdf: unterminated joint"))? + i;
+        let body_end = rest[i..]
+            .find("</joint>")
+            .ok_or_else(|| bad("urdf: unterminated joint"))?
+            + i;
         let body = &rest[i..body_end];
         let head = &body[..body.find('>').ok_or_else(|| bad("urdf: bad joint"))?];
         let sub = |el: &str, a: &str| -> Option<String> {
@@ -539,7 +683,10 @@ pub fn parse_urdf_joints(xml: &str) -> Result<(Vec<UrdfJoint>, String)> {
             attr(&body[s..e], a)
         };
         let limits = match (sub("limit", "lower"), sub("limit", "upper")) {
-            (Some(l), Some(u)) => Some((l.parse().map_err(|_| bad("urdf: bad limit"))?, u.parse().map_err(|_| bad("urdf: bad limit"))?)),
+            (Some(l), Some(u)) => Some((
+                l.parse().map_err(|_| bad("urdf: bad limit"))?,
+                u.parse().map_err(|_| bad("urdf: bad limit"))?,
+            )),
             _ => None,
         };
         joints.push(UrdfJoint {
@@ -560,7 +707,11 @@ pub fn parse_urdf_joints(xml: &str) -> Result<(Vec<UrdfJoint>, String)> {
             return Err(bad("urdf: link has two parents"));
         }
     }
-    let roots: BTreeSet<&str> = joints.iter().map(|j| j.parent.as_str()).filter(|p| !parent_of.contains_key(p)).collect();
+    let roots: BTreeSet<&str> = joints
+        .iter()
+        .map(|j| j.parent.as_str())
+        .filter(|p| !parent_of.contains_key(p))
+        .collect();
     if roots.len() != 1 {
         return Err(bad("urdf: kinematic tree must have exactly one root"));
     }
@@ -571,10 +722,16 @@ pub fn parse_urdf_joints(xml: &str) -> Result<(Vec<UrdfJoint>, String)> {
 /// Points inside an octant path such as `octant:0/7/3` (each digit picks x|y|z halves:
 /// bit 0 = x upper, bit 1 = y upper, bit 2 = z upper), starting from the points' AABB.
 pub fn octree_query(points: &[[f32; 3]], path: &str) -> Result<Vec<usize>> {
-    let steps = path.strip_prefix("octant:").ok_or_else(|| bad("octree: path must start with octant:"))?;
+    let steps = path
+        .strip_prefix("octant:")
+        .ok_or_else(|| bad("octree: path must start with octant:"))?;
     let (mut lo, mut hi) = aabb(points);
     for s in steps.split('/').filter(|s| !s.is_empty()) {
-        let o: u8 = s.parse().ok().filter(|o| *o < 8).ok_or_else(|| bad("octree: octant must be 0..7"))?;
+        let o: u8 = s
+            .parse()
+            .ok()
+            .filter(|o| *o < 8)
+            .ok_or_else(|| bad("octree: octant must be 0..7"))?;
         if steps.len() > 64 {
             return Err(bad("octree: path too deep"));
         }
@@ -622,7 +779,10 @@ pub struct GeoBox {
 
 impl GeoBox {
     pub fn intersects(&self, o: &GeoBox) -> bool {
-        self.min_lon <= o.max_lon && o.min_lon <= self.max_lon && self.min_lat <= o.max_lat && o.min_lat <= self.max_lat
+        self.min_lon <= o.max_lon
+            && o.min_lon <= self.max_lon
+            && self.min_lat <= o.max_lat
+            && o.min_lat <= self.max_lat
     }
     pub fn contains(&self, lon: f64, lat: f64) -> bool {
         lon >= self.min_lon && lon <= self.max_lon && lat >= self.min_lat && lat <= self.max_lat
@@ -652,15 +812,24 @@ pub fn geojson_polygon_rings(geom: &serde_json::Value) -> Result<Vec<Vec<[f64; 2
     if geom.get("type").and_then(|t| t.as_str()) != Some("Polygon") {
         return Err(bad("geojson: not a Polygon"));
     }
-    let rings = geom.get("coordinates").and_then(|c| c.as_array()).ok_or_else(|| bad("geojson: no coordinates"))?;
+    let rings = geom
+        .get("coordinates")
+        .and_then(|c| c.as_array())
+        .ok_or_else(|| bad("geojson: no coordinates"))?;
     let mut out = Vec::new();
     let mut total = 0usize;
     for r in rings {
         let pts = r.as_array().ok_or_else(|| bad("geojson: bad ring"))?;
         let mut ring = Vec::with_capacity(pts.len().min(4096));
         for p in pts {
-            let a = p.as_array().filter(|a| a.len() >= 2).ok_or_else(|| bad("geojson: bad position"))?;
-            let (lon, lat) = (a[0].as_f64().unwrap_or(f64::NAN), a[1].as_f64().unwrap_or(f64::NAN));
+            let a = p
+                .as_array()
+                .filter(|a| a.len() >= 2)
+                .ok_or_else(|| bad("geojson: bad position"))?;
+            let (lon, lat) = (
+                a[0].as_f64().unwrap_or(f64::NAN),
+                a[1].as_f64().unwrap_or(f64::NAN),
+            );
             if !(-180.0..=180.0).contains(&lon) || !(-90.0..=90.0).contains(&lat) {
                 return Err(bad("geojson: position outside WGS84 range"));
             }
@@ -686,7 +855,12 @@ pub struct StrRTree {
 }
 
 fn union_box(bs: &[(GeoBox, usize, usize)]) -> GeoBox {
-    let mut g = GeoBox { min_lon: f64::INFINITY, min_lat: f64::INFINITY, max_lon: f64::NEG_INFINITY, max_lat: f64::NEG_INFINITY };
+    let mut g = GeoBox {
+        min_lon: f64::INFINITY,
+        min_lat: f64::INFINITY,
+        max_lon: f64::NEG_INFINITY,
+        max_lat: f64::NEG_INFINITY,
+    };
     for (b, _, _) in bs {
         g.min_lon = g.min_lon.min(b.min_lon);
         g.min_lat = g.min_lat.min(b.min_lat);
@@ -704,7 +878,8 @@ impl StrRTree {
         if boxes.len() > 5_000_000 {
             return Err(bad("rtree: too many items"));
         }
-        let mut leaves: Vec<(GeoBox, usize, usize)> = boxes.iter().enumerate().map(|(i, b)| (*b, i, i)).collect();
+        let mut leaves: Vec<(GeoBox, usize, usize)> =
+            boxes.iter().enumerate().map(|(i, b)| (*b, i, i)).collect();
         let cx = |b: &GeoBox| (b.min_lon + b.max_lon) / 2.0;
         let cy = |b: &GeoBox| (b.min_lat + b.max_lat) / 2.0;
         leaves.sort_by(|a, b| cx(&a.0).total_cmp(&cx(&b.0)));
@@ -717,7 +892,11 @@ impl StrRTree {
         let mut levels = vec![leaves];
         while levels.last().map(|l| l.len()).unwrap_or(0) > Self::FAN {
             let prev = levels.last().cloned().unwrap_or_default();
-            let next = prev.chunks(Self::FAN).enumerate().map(|(i, c)| (union_box(c), i * Self::FAN, i * Self::FAN + c.len())).collect();
+            let next = prev
+                .chunks(Self::FAN)
+                .enumerate()
+                .map(|(i, c)| (union_box(c), i * Self::FAN, i * Self::FAN + c.len()))
+                .collect();
             levels.push(next);
         }
         Ok(Self { levels })
@@ -763,7 +942,11 @@ pub enum Expr {
 
 fn cell_name_ok(s: &str) -> bool {
     let letters = s.bytes().take_while(|b| b.is_ascii_uppercase()).count();
-    (1..=3).contains(&letters) && s.len() > letters && s.len() <= letters + 7 && s[letters..].bytes().all(|b| b.is_ascii_digit()) && !s[letters..].starts_with('0')
+    (1..=3).contains(&letters)
+        && s.len() > letters
+        && s.len() <= letters + 7
+        && s[letters..].bytes().all(|b| b.is_ascii_digit())
+        && !s[letters..].starts_with('0')
 }
 
 /// Column letters -> 1-based column number and row number.
@@ -772,8 +955,13 @@ pub fn cell_coords(s: &str) -> Result<(u32, u32)> {
         return Err(bad(format!("sheet: bad cell name {s:?}")));
     }
     let letters = s.bytes().take_while(|b| b.is_ascii_uppercase()).count();
-    let col = s[..letters].bytes().fold(0u32, |a, b| a * 26 + (b - b'A' + 1) as u32);
-    Ok((col, s[letters..].parse().map_err(|_| bad("sheet: bad row"))?))
+    let col = s[..letters]
+        .bytes()
+        .fold(0u32, |a, b| a * 26 + (b - b'A' + 1) as u32);
+    Ok((
+        col,
+        s[letters..].parse().map_err(|_| bad("sheet: bad row"))?,
+    ))
 }
 
 fn col_name(mut c: u32) -> String {
@@ -837,7 +1025,12 @@ impl FormulaParser<'_> {
     }
     fn word(&mut self) -> String {
         let st = self.i;
-        while self.s.get(self.i).map(|c| c.is_ascii_alphanumeric()).unwrap_or(false) {
+        while self
+            .s
+            .get(self.i)
+            .map(|c| c.is_ascii_alphanumeric())
+            .unwrap_or(false)
+        {
             self.i += 1;
         }
         String::from_utf8_lossy(&self.s[st..self.i]).into_owned()
@@ -861,11 +1054,18 @@ impl FormulaParser<'_> {
             }
             Some(c) if c.is_ascii_digit() || *c == b'.' => {
                 let st = self.i;
-                while self.s.get(self.i).map(|c| c.is_ascii_digit() || *c == b'.').unwrap_or(false) {
+                while self
+                    .s
+                    .get(self.i)
+                    .map(|c| c.is_ascii_digit() || *c == b'.')
+                    .unwrap_or(false)
+                {
                     self.i += 1;
                 }
                 let t = std::str::from_utf8(&self.s[st..self.i]).unwrap_or("");
-                Ok(Expr::Num(t.parse().map_err(|_| bad("formula: bad number"))?))
+                Ok(Expr::Num(
+                    t.parse().map_err(|_| bad("formula: bad number"))?,
+                ))
             }
             Some(c) if c.is_ascii_uppercase() => {
                 let w = self.word();
@@ -916,7 +1116,11 @@ pub fn parse_formula(src: &str) -> Result<Expr> {
     if src.len() > 4096 {
         return Err(bad("formula: too long"));
     }
-    let mut p = FormulaParser { s: src.as_bytes(), i: 0, depth: 0 };
+    let mut p = FormulaParser {
+        s: src.as_bytes(),
+        i: 0,
+        depth: 0,
+    };
     let e = p.expr()?;
     p.ws();
     if p.i != src.len() {
@@ -997,11 +1201,21 @@ impl Sheet {
                 if let Some(f) = cell.strip_prefix('=') {
                     formulas.insert(name, parse_formula(f)?);
                 } else {
-                    constants.insert(name, cell.parse::<f64>().map_err(|_| bad("sheet: only numbers and formulas are supported"))?);
+                    constants.insert(
+                        name,
+                        cell.parse::<f64>()
+                            .map_err(|_| bad("sheet: only numbers and formulas are supported"))?,
+                    );
                 }
             }
         }
-        let mut s = Self { constants, formulas, deps: BTreeMap::new(), order: Vec::new(), values: BTreeMap::new() };
+        let mut s = Self {
+            constants,
+            formulas,
+            deps: BTreeMap::new(),
+            order: Vec::new(),
+            values: BTreeMap::new(),
+        };
         s.rebuild()?;
         Ok(s)
     }
@@ -1014,7 +1228,8 @@ impl Sheet {
             self.deps.insert(k.clone(), d);
         }
         // Kahn's algorithm over formula cells only.
-        let mut indeg: BTreeMap<&str, usize> = self.formulas.keys().map(|k| (k.as_str(), 0)).collect();
+        let mut indeg: BTreeMap<&str, usize> =
+            self.formulas.keys().map(|k| (k.as_str(), 0)).collect();
         let mut users: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
         for (k, d) in &self.deps {
             for x in d {
@@ -1026,7 +1241,11 @@ impl Sheet {
                 }
             }
         }
-        let mut q: VecDeque<&str> = indeg.iter().filter(|(_, n)| **n == 0).map(|(k, _)| *k).collect();
+        let mut q: VecDeque<&str> = indeg
+            .iter()
+            .filter(|(_, n)| **n == 0)
+            .map(|(k, _)| *k)
+            .collect();
         let mut order = Vec::new();
         while let Some(n) = q.pop_front() {
             order.push(n.to_string());
@@ -1040,7 +1259,11 @@ impl Sheet {
             }
         }
         if order.len() != self.formulas.len() {
-            let stuck = indeg.iter().find(|(_, n)| **n > 0).map(|(k, _)| k.to_string()).unwrap_or_default();
+            let stuck = indeg
+                .iter()
+                .find(|(_, n)| **n > 0)
+                .map(|(k, _)| k.to_string())
+                .unwrap_or_default();
             return Err(bad(format!("sheet: circular reference involving {stuck}")));
         }
         self.order = order;
@@ -1048,7 +1271,13 @@ impl Sheet {
     }
 
     fn eval(&self, e: &Expr) -> f64 {
-        let get = |c: &str| self.values.get(c).or_else(|| self.constants.get(c)).copied().unwrap_or(0.0);
+        let get = |c: &str| {
+            self.values
+                .get(c)
+                .or_else(|| self.constants.get(c))
+                .copied()
+                .unwrap_or(0.0)
+        };
         match e {
             Expr::Num(n) => *n,
             Expr::Ref(r) => get(r),
@@ -1069,7 +1298,12 @@ impl Sheet {
                 }
             }
             Expr::Func(f, rs) => {
-                let vals: Vec<f64> = rs.iter().flat_map(|(a, b)| expand_range(a, b).unwrap_or_default()).filter(|c| self.values.contains_key(c) || self.constants.contains_key(c)).map(|c| get(&c)).collect();
+                let vals: Vec<f64> = rs
+                    .iter()
+                    .flat_map(|(a, b)| expand_range(a, b).unwrap_or_default())
+                    .filter(|c| self.values.contains_key(c) || self.constants.contains_key(c))
+                    .map(|c| get(&c))
+                    .collect();
                 match f.as_str() {
                     "SUM" => vals.iter().sum(),
                     "MIN" => vals.iter().cloned().fold(f64::INFINITY, f64::min),
@@ -1091,7 +1325,10 @@ impl Sheet {
     }
 
     pub fn value(&self, cell: &str) -> Option<f64> {
-        self.values.get(cell).or_else(|| self.constants.get(cell)).copied()
+        self.values
+            .get(cell)
+            .or_else(|| self.constants.get(cell))
+            .copied()
     }
 
     /// Changes one constant and recomputes only the formulas downstream of it. Returns the
@@ -1141,10 +1378,17 @@ pub fn parse_fasta(text: &str) -> Result<Vec<FastaRecord>> {
             if out.len() >= 1_000_000 {
                 return Err(bad("fasta: too many records"));
             }
-            out.push(FastaRecord { header: h.trim().chars().take(512).collect(), seq: Vec::new(), alphabet: String::new() });
+            out.push(FastaRecord {
+                header: h.trim().chars().take(512).collect(),
+                seq: Vec::new(),
+                alphabet: String::new(),
+            });
         } else if !line.trim().is_empty() {
-            let r = out.last_mut().ok_or_else(|| bad("fasta: sequence before header"))?;
-            r.seq.extend(line.trim().bytes().map(|b| b.to_ascii_uppercase()));
+            let r = out
+                .last_mut()
+                .ok_or_else(|| bad("fasta: sequence before header"))?;
+            r.seq
+                .extend(line.trim().bytes().map(|b| b.to_ascii_uppercase()));
         }
     }
     for r in &mut out {
@@ -1187,16 +1431,23 @@ pub fn pack_2bit(seq: &[u8]) -> Result<Packed2Bit> {
         };
         bits[i / 4] |= code << ((i % 4) * 2);
     }
-    Ok(Packed2Bit { len: seq.len(), bits, exceptions })
+    Ok(Packed2Bit {
+        len: seq.len(),
+        bits,
+        exceptions,
+    })
 }
 
 pub fn unpack_2bit(p: &Packed2Bit) -> Result<Vec<u8>> {
     if p.bits.len() != p.len.div_ceil(4) {
         return Err(bad("2bit: length mismatch"));
     }
-    let mut out: Vec<u8> = (0..p.len).map(|i| b"ACGT"[((p.bits[i / 4] >> ((i % 4) * 2)) & 3) as usize]).collect();
+    let mut out: Vec<u8> = (0..p.len)
+        .map(|i| b"ACGT"[((p.bits[i / 4] >> ((i % 4) * 2)) & 3) as usize])
+        .collect();
     for (pos, b) in &p.exceptions {
-        *out.get_mut(*pos as usize).ok_or_else(|| bad("2bit: exception out of range"))? = *b;
+        *out.get_mut(*pos as usize)
+            .ok_or_else(|| bad("2bit: exception out of range"))? = *b;
     }
     Ok(out)
 }
@@ -1204,12 +1455,20 @@ pub fn unpack_2bit(p: &Packed2Bit) -> Result<Vec<u8>> {
 /// Entropy-driven byte patching (BLT style): an order-`k` context model counts next-byte
 /// frequencies over the sequence; a new patch starts where the next byte's surprisal
 /// (bits) exceeds `threshold_bits`, or the patch reaches `max_patch`. Returns patch starts.
-pub fn entropy_patch_boundaries(seq: &[u8], k: usize, threshold_bits: f64, max_patch: usize) -> Vec<usize> {
+pub fn entropy_patch_boundaries(
+    seq: &[u8],
+    k: usize,
+    threshold_bits: f64,
+    max_patch: usize,
+) -> Vec<usize> {
     let k = k.clamp(1, 8);
     let max_patch = max_patch.max(1);
     let mut ctx: BTreeMap<&[u8], BTreeMap<u8, u32>> = BTreeMap::new();
     for i in k..seq.len() {
-        *ctx.entry(&seq[i - k..i]).or_default().entry(seq[i]).or_insert(0) += 1;
+        *ctx.entry(&seq[i - k..i])
+            .or_default()
+            .entry(seq[i])
+            .or_insert(0) += 1;
     }
     let mut starts = vec![0];
     let mut last = 0;
@@ -1251,13 +1510,19 @@ pub fn validate_smiles(s: &str) -> Result<(usize, usize)> {
                 }
             }
             b'[' => {
-                let e = s[i..].find(']').ok_or_else(|| bad("smiles: unterminated ["))? + i;
+                let e = s[i..]
+                    .find(']')
+                    .ok_or_else(|| bad("smiles: unterminated ["))?
+                    + i;
                 atoms += 1;
                 i = e;
             }
-            b'B' | b'C' | b'N' | b'O' | b'P' | b'S' | b'F' | b'I' | b'b' | b'c' | b'n' | b'o' | b'p' | b's' => {
+            b'B' | b'C' | b'N' | b'O' | b'P' | b'S' | b'F' | b'I' | b'b' | b'c' | b'n' | b'o'
+            | b'p' | b's' => {
                 atoms += 1;
-                if (b[i] == b'C' && b.get(i + 1) == Some(&b'l')) || (b[i] == b'B' && b.get(i + 1) == Some(&b'r')) {
+                if (b[i] == b'C' && b.get(i + 1) == Some(&b'l'))
+                    || (b[i] == b'B' && b.get(i + 1) == Some(&b'r'))
+                {
                     i += 1;
                 }
             }
@@ -1296,9 +1561,17 @@ pub enum MediaSpec {
     #[serde(rename = "diagram.render")]
     DiagramRender { mermaid: String },
     #[serde(rename = "audio.synthesize")]
-    AudioSynthesize { tone_hz: u32, duration_ms: u32, sample_rate: u32 },
+    AudioSynthesize {
+        tone_hz: u32,
+        duration_ms: u32,
+        sample_rate: u32,
+    },
     #[serde(rename = "image.generate")]
-    ImageGenerate { prompt: String, width: u32, height: u32 },
+    ImageGenerate {
+        prompt: String,
+        width: u32,
+        height: u32,
+    },
 }
 
 impl MediaSpec {
@@ -1312,9 +1585,31 @@ impl MediaSpec {
     /// Contract checks before any worker runs (fail closed, CWE-20 / CWE-400).
     pub fn validate(&self) -> Result<()> {
         match self {
-            MediaSpec::DiagramRender { mermaid } if mermaid.len() <= 16_384 && !mermaid.trim().is_empty() => Ok(()),
-            MediaSpec::AudioSynthesize { tone_hz, duration_ms, sample_rate } if (20..=20_000).contains(tone_hz) && (1..=60_000).contains(duration_ms) && (8_000..=48_000).contains(sample_rate) => Ok(()),
-            MediaSpec::ImageGenerate { prompt, width, height } if prompt.len() <= 4096 && (64..=2048).contains(width) && (64..=2048).contains(height) => Ok(()),
+            MediaSpec::DiagramRender { mermaid }
+                if mermaid.len() <= 16_384 && !mermaid.trim().is_empty() =>
+            {
+                Ok(())
+            }
+            MediaSpec::AudioSynthesize {
+                tone_hz,
+                duration_ms,
+                sample_rate,
+            } if (20..=20_000).contains(tone_hz)
+                && (1..=60_000).contains(duration_ms)
+                && (8_000..=48_000).contains(sample_rate) =>
+            {
+                Ok(())
+            }
+            MediaSpec::ImageGenerate {
+                prompt,
+                width,
+                height,
+            } if prompt.len() <= 4096
+                && (64..=2048).contains(width)
+                && (64..=2048).contains(height) =>
+            {
+                Ok(())
+            }
             _ => Err(bad("media: spec out of contract")),
         }
     }
@@ -1348,14 +1643,22 @@ pub struct MermaidSvgWorker;
 pub fn mermaid_edges(src: &str) -> Result<Vec<(String, String)>> {
     let mut lines = src.lines().map(str::trim).filter(|l| !l.is_empty());
     let head = lines.next().unwrap_or("");
-    if !(head.starts_with("graph TD") || head.starts_with("graph LR") || head.starts_with("flowchart TD") || head.starts_with("flowchart LR")) {
+    if !(head.starts_with("graph TD")
+        || head.starts_with("graph LR")
+        || head.starts_with("flowchart TD")
+        || head.starts_with("flowchart LR"))
+    {
         return Err(bad("mermaid: must start with graph/flowchart TD|LR"));
     }
-    let id_ok = |s: &str| !s.is_empty() && s.len() <= 32 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    let id_ok = |s: &str| {
+        !s.is_empty() && s.len() <= 32 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    };
     let mut edges = Vec::new();
     for l in lines {
         for part in l.split(';').map(str::trim).filter(|p| !p.is_empty()) {
-            let (a, b) = part.split_once("-->").ok_or_else(|| bad("mermaid: only A-->B edges are supported"))?;
+            let (a, b) = part
+                .split_once("-->")
+                .ok_or_else(|| bad("mermaid: only A-->B edges are supported"))?;
             let (a, b) = (a.trim(), b.trim());
             if !id_ok(a) || !id_ok(b) {
                 return Err(bad("mermaid: bad node id"));
@@ -1380,7 +1683,9 @@ impl MediaWorker for MermaidSvgWorker {
         "image/svg+xml"
     }
     fn generate(&self, spec: &MediaSpec) -> Result<Vec<u8>> {
-        let MediaSpec::DiagramRender { mermaid } = spec else { return Err(bad("worker: wrong spec")) };
+        let MediaSpec::DiagramRender { mermaid } = spec else {
+            return Err(bad("worker: wrong spec"));
+        };
         let edges = mermaid_edges(mermaid)?;
         // Layer nodes by longest path from a root (Kahn), lay them out on a grid.
         let mut nodes: Vec<String> = Vec::new();
@@ -1410,10 +1715,17 @@ impl MediaWorker for MermaidSvgWorker {
         }
         let w = col.values().max().copied().unwrap_or(1) * 140 + 20;
         let h = (layer.values().max().copied().unwrap_or(0) + 1) * 80 + 20;
-        let mut svg = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\">");
+        let mut svg =
+            format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\">");
         for (a, b) in &edges {
             let (pa, pb) = (pos[a.as_str()], pos[b.as_str()]);
-            svg.push_str(&format!("<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#000\"/>", 10 + pa.0 * 140 + 60, 10 + pa.1 * 80 + 40, 10 + pb.0 * 140 + 60, 10 + pb.1 * 80));
+            svg.push_str(&format!(
+                "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#000\"/>",
+                10 + pa.0 * 140 + 60,
+                10 + pa.1 * 80 + 40,
+                10 + pb.0 * 140 + 60,
+                10 + pb.1 * 80
+            ));
         }
         for n in &nodes {
             let p = pos[n.as_str()];
@@ -1439,7 +1751,14 @@ impl MediaWorker for ToneWavWorker {
         "audio/wav"
     }
     fn generate(&self, spec: &MediaSpec) -> Result<Vec<u8>> {
-        let MediaSpec::AudioSynthesize { tone_hz, duration_ms, sample_rate } = spec else { return Err(bad("worker: wrong spec")) };
+        let MediaSpec::AudioSynthesize {
+            tone_hz,
+            duration_ms,
+            sample_rate,
+        } = spec
+        else {
+            return Err(bad("worker: wrong spec"));
+        };
         let n = (*sample_rate as u64 * *duration_ms as u64 / 1000) as u32;
         let data_len = n * 2;
         let mut w = Vec::with_capacity(44 + data_len as usize);
@@ -1456,7 +1775,9 @@ impl MediaWorker for ToneWavWorker {
         w.extend_from_slice(b"data");
         w.extend_from_slice(&data_len.to_le_bytes());
         for i in 0..n {
-            let s = (2.0 * std::f64::consts::PI * *tone_hz as f64 * i as f64 / *sample_rate as f64).sin() * 0.5;
+            let s = (2.0 * std::f64::consts::PI * *tone_hz as f64 * i as f64 / *sample_rate as f64)
+                .sin()
+                * 0.5;
             w.extend_from_slice(&((s * 32767.0) as i16).to_le_bytes());
         }
         Ok(w)
@@ -1482,7 +1803,10 @@ impl MediaBroker {
     /// Out-of-contract spec, no worker for the kind (default deny), oversize output (> 32 MiB).
     pub fn generate(&mut self, spec: &MediaSpec) -> Result<MediaArtifact> {
         spec.validate()?;
-        let w = self.workers.get(spec.kind()).ok_or_else(|| bad("media: no authorized worker for this kind"))?;
+        let w = self
+            .workers
+            .get(spec.kind())
+            .ok_or_else(|| bad("media: no authorized worker for this kind"))?;
         let bytes = w.generate(spec)?;
         if bytes.len() > 32 * 1024 * 1024 {
             return Err(bad("media: output too large"));
@@ -1519,20 +1843,38 @@ pub struct EntityBinding {
 
 /// Binds a grounded UI element (by DOM id, else by its visible name inside a tag) to the
 /// source lines that declare it. Returns every match, id matches first.
-pub fn bind_element_to_source(roi_ref: &str, element_id: &str, visible_name: &str, files: &BTreeMap<String, String>) -> Vec<EntityBinding> {
+pub fn bind_element_to_source(
+    roi_ref: &str,
+    element_id: &str,
+    visible_name: &str,
+    files: &BTreeMap<String, String>,
+) -> Vec<EntityBinding> {
     let mut by_id = Vec::new();
     let mut by_text = Vec::new();
     let pats: Vec<String> = if element_id.is_empty() {
         Vec::new()
     } else {
-        vec![format!("id=\"{element_id}\""), format!("id='{element_id}'"), format!("id={{\"{element_id}\"}}")]
+        vec![
+            format!("id=\"{element_id}\""),
+            format!("id='{element_id}'"),
+            format!("id={{\"{element_id}\"}}"),
+        ]
     };
     for (path, text) in files.iter().take(10_000) {
         for (i, line) in text.lines().enumerate() {
-            let mk = |m: &str| EntityBinding { roi_ref: roi_ref.into(), element_id: element_id.into(), file: path.clone(), line: i + 1, snippet: line.trim().chars().take(200).collect(), matched_by: m.into() };
+            let mk = |m: &str| EntityBinding {
+                roi_ref: roi_ref.into(),
+                element_id: element_id.into(),
+                file: path.clone(),
+                line: i + 1,
+                snippet: line.trim().chars().take(200).collect(),
+                matched_by: m.into(),
+            };
             if pats.iter().any(|p| line.contains(p.as_str())) {
                 by_id.push(mk("id"));
-            } else if !visible_name.trim().is_empty() && line.contains(&format!(">{}<", visible_name.trim())) {
+            } else if !visible_name.trim().is_empty()
+                && line.contains(&format!(">{}<", visible_name.trim()))
+            {
                 by_text.push(mk("text"));
             }
         }

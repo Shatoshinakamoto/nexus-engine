@@ -96,7 +96,9 @@ impl DirectLoadSettings {
             "q8_0" => Ok(QuantPolicy::Q8_0),
             "q4_0" => Ok(QuantPolicy::Q4_0),
             "f16" => Ok(QuantPolicy::F16),
-            other => Err(format!("transcode must be q8_0, q4_0 or f16, not '{other}'")),
+            other => Err(format!(
+                "transcode must be q8_0, q4_0 or f16, not '{other}'"
+            )),
         }
     }
 
@@ -105,7 +107,9 @@ impl DirectLoadSettings {
         DirectLoadOptions {
             transcode: self.policy().unwrap_or(QuantPolicy::Q8_0),
             zero_copy: true,
-            max_transcoded_bytes: self.max_transcoded_mb.map(|mb| mb.saturating_mul(1024 * 1024)),
+            max_transcoded_bytes: self
+                .max_transcoded_mb
+                .map(|mb| mb.saturating_mul(1024 * 1024)),
             verify_digest: self.verify_ollama_digest,
         }
     }
@@ -115,10 +119,16 @@ impl DirectLoadSettings {
     pub fn from_env() -> Self {
         let mut s = Self::default();
         if let Ok(v) = std::env::var("NEXUS_DIRECT_LOAD") {
-            s.enabled = !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no");
+            s.enabled = !matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "0" | "off" | "false" | "no"
+            );
         }
         if let Ok(v) = std::env::var("NEXUS_DIRECT_TRANSCODE") {
-            let cand = Self { transcode: v, ..s.clone() };
+            let cand = Self {
+                transcode: v,
+                ..s.clone()
+            };
             match cand.validate() {
                 Ok(()) => s = cand,
                 Err(e) => eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_TRANSCODE ignored: {e}"),
@@ -153,7 +163,9 @@ pub fn settings() -> DirectLoadSettings {
 /// Replaces the current setting after validating it.
 pub fn set_settings(next: DirectLoadSettings) -> std::result::Result<(), String> {
     next.validate()?;
-    let mut g = cell().write().map_err(|_| "settings lock poisoned".to_string())?;
+    let mut g = cell()
+        .write()
+        .map_err(|_| "settings lock poisoned".to_string())?;
     *g = next;
     Ok(())
 }
@@ -162,23 +174,33 @@ pub fn set_settings(next: DirectLoadSettings) -> std::result::Result<(), String>
 /// reported and ignored (the environment/defaults stay in force: fail safe, not silently on a wrong value).
 pub fn load_settings_file(models_dir: &Path) {
     let path = models_dir.join(SETTINGS_FILE);
-    let Ok(meta) = std::fs::metadata(&path) else { return };
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return;
+    };
     if !meta.is_file() || meta.len() > 64 * 1024 {
         eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored (not a small regular file)");
         return;
     }
-    match std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<DirectLoadSettings>(&b).ok()) {
+    match std::fs::read(&path)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<DirectLoadSettings>(&b).ok())
+    {
         Some(s) => {
             if let Err(e) = set_settings(s) {
                 eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored: {e}");
             }
         }
-        None => eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored (not valid settings JSON)"),
+        None => {
+            eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored (not valid settings JSON)")
+        }
     }
 }
 
 /// Saves `s` to `<models_dir>/direct-load.json` (write to a temp file, then rename).
-pub fn save_settings_file(models_dir: &Path, s: &DirectLoadSettings) -> std::result::Result<(), String> {
+pub fn save_settings_file(
+    models_dir: &Path,
+    s: &DirectLoadSettings,
+) -> std::result::Result<(), String> {
     let path = models_dir.join(SETTINGS_FILE);
     let tmp = models_dir.join(format!(".{SETTINGS_FILE}.{}.tmp", std::process::id()));
     let bytes = serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?;
@@ -290,7 +312,9 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
                 }
                 // Shards 2..N of a split set load with shard 1; listing them would offer models that cannot open.
                 let fname = m.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if nexus_ollama::big_model::parse_split_name(fname).is_some_and(|(_, idx, _)| idx != 1) {
+                if nexus_ollama::big_model::parse_split_name(fname)
+                    .is_some_and(|(_, idx, _)| idx != 1)
+                {
                     continue;
                 }
                 out.push(DirectModel {
@@ -310,7 +334,6 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     out
 }
 
-
 /// Name with an optional source prefix (`dir--<name>`), so extra folders cannot shadow the models folder.
 fn prefixed(prefix: Option<&str>, name: &str) -> String {
     match prefix {
@@ -327,11 +350,20 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
     let canon_dir = std::fs::canonicalize(containment).ok();
     // NXDB-50/60: a model folder (model.nxdbp + per-block partitions) is a loadable source by itself.
     if is_nxdb_model_folder(dir) {
-        let Some(fname) = dir.file_name().and_then(|n| n.to_str()).map(str::to_string) else { return };
+        let Some(fname) = dir.file_name().and_then(|n| n.to_str()).map(str::to_string) else {
+            return;
+        };
         let name = prefixed(prefix, &fname);
         if crate::server::validate_model_name(&name).is_ok() {
             let size = dir_size(dir);
-            out.push(DirectModel { name: name.clone(), source: DirectSource::Nxdb, label: fname, size_bytes: size, path: dir.to_path_buf(), licence_text: None });
+            out.push(DirectModel {
+                name: name.clone(),
+                source: DirectSource::Nxdb,
+                label: fname,
+                size_bytes: size,
+                path: dir.to_path_buf(),
+                licence_text: None,
+            });
         }
         return;
     }
@@ -341,7 +373,13 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
             if !std::fs::canonicalize(&path).is_ok_and(|p| p.starts_with(&canon_dir)) {
                 continue;
             }
-            let Some(fname) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
+            let Some(fname) = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .map(str::to_string)
+            else {
+                continue;
+            };
             if fname.starts_with('.') || fname.to_ascii_lowercase().starts_with("mmproj") {
                 continue;
             }
@@ -350,16 +388,29 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
                 let name = prefixed(prefix, &fname);
                 if crate::server::validate_model_name(&name).is_ok() {
                     let size = dir_size(&path);
-                    out.push(DirectModel { name: name.clone(), source: DirectSource::Nxdb, label: fname, size_bytes: size, path, licence_text: None });
+                    out.push(DirectModel {
+                        name: name.clone(),
+                        source: DirectSource::Nxdb,
+                        label: fname,
+                        size_bytes: size,
+                        path,
+                        licence_text: None,
+                    });
                 }
                 continue;
             }
             match nexus_ollama::sniff_direct_source(&path) {
                 Some(nexus_ollama::DirectSourceKind::Gguf) => {
-                    let mut stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                    let mut stem = path
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_string();
                     let mut size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
                     // A split set (`<stem>-00001-of-0000N.gguf`) is one model, listed once under its first shard.
-                    if let Some((set_stem, idx, total)) = nexus_ollama::big_model::parse_split_name(&fname) {
+                    if let Some((set_stem, idx, total)) =
+                        nexus_ollama::big_model::parse_split_name(&fname)
+                    {
                         if idx != 1 {
                             continue;
                         }
@@ -371,23 +422,49 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
                     }
                     let stem = prefixed(prefix, &stem);
                     if crate::server::validate_model_name(&stem).is_ok() {
-                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
+                        out.push(DirectModel {
+                            name: stem,
+                            source: DirectSource::Gguf,
+                            label: fname,
+                            size_bytes: size,
+                            path,
+                            licence_text: None,
+                        });
                     }
                 }
                 // PRC-12b: llamafiles are listed only when opted in (`NEXUS_DIRECT_LLAMAFILE=1`); their stored GGUF
                 // member is mapped in place and the program part is never run.
                 Some(nexus_ollama::DirectSourceKind::Llamafile) if llamafile_enabled() => {
-                    let stem = prefixed(prefix, path.file_stem().and_then(|s| s.to_str()).unwrap_or(""));
+                    let stem = prefixed(
+                        prefix,
+                        path.file_stem().and_then(|s| s.to_str()).unwrap_or(""),
+                    );
                     let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
                     if crate::server::validate_model_name(&stem).is_ok() {
-                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
+                        out.push(DirectModel {
+                            name: stem,
+                            source: DirectSource::Gguf,
+                            label: fname,
+                            size_bytes: size,
+                            path,
+                            licence_text: None,
+                        });
                     }
                 }
                 Some(nexus_ollama::DirectSourceKind::Safetensors)
-                    if path.is_dir() && crate::server::validate_model_name(&prefixed(prefix, &fname)).is_ok() =>
+                    if path.is_dir()
+                        && crate::server::validate_model_name(&prefixed(prefix, &fname))
+                            .is_ok() =>
                 {
                     let size = dir_size(&path);
-                    out.push(DirectModel { name: prefixed(prefix, &fname), source: DirectSource::Safetensors, label: fname, size_bytes: size, path, licence_text: None });
+                    out.push(DirectModel {
+                        name: prefixed(prefix, &fname),
+                        source: DirectSource::Safetensors,
+                        label: fname,
+                        size_bytes: size,
+                        path,
+                        licence_text: None,
+                    });
                 }
                 _ => {}
             }
@@ -397,19 +474,37 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
 
 /// True when `NEXUS_DIRECT_LLAMAFILE` is `1`, `true` or `on` (PRC-12b; off by default).
 pub fn llamafile_enabled() -> bool {
-    matches!(std::env::var("NEXUS_DIRECT_LLAMAFILE").ok().as_deref().map(str::trim), Some("1") | Some("true") | Some("on"))
+    matches!(
+        std::env::var("NEXUS_DIRECT_LLAMAFILE")
+            .ok()
+            .as_deref()
+            .map(str::trim),
+        Some("1") | Some("true") | Some("on")
+    )
 }
 
 /// Extra model folders from `NEXUS_DIRECT_DIRS` (platform path-list syntax). At most 8, each an existing directory.
 /// Security: opt-in only; listed entries must resolve inside their own root (CWE-22, CWE-59).
 pub fn extra_roots() -> Vec<PathBuf> {
-    let Some(v) = std::env::var_os("NEXUS_DIRECT_DIRS") else { return Vec::new() };
-    std::env::split_paths(&v).filter(|p| !p.as_os_str().is_empty() && p.is_dir()).take(8).collect()
+    let Some(v) = std::env::var_os("NEXUS_DIRECT_DIRS") else {
+        return Vec::new();
+    };
+    std::env::split_paths(&v)
+        .filter(|p| !p.as_os_str().is_empty() && p.is_dir())
+        .take(8)
+        .collect()
 }
 
 /// Areas of the NEXUS library the desktop writes: `imported` (NTI-128 `models.import`) and one folder per Discover
 /// source (NTI-32, NTI-118..122).
-const LIBRARY_AREAS: [&str; 6] = ["imported", "hf", "modelscope", "docker", "ollama", "civitai"];
+const LIBRARY_AREAS: [&str; 6] = [
+    "imported",
+    "hf",
+    "modelscope",
+    "docker",
+    "ollama",
+    "civitai",
+];
 
 /// The NEXUS library folders (where NEXUS Desktop downloads and imports), unless `NEXUS_DIRECT_LIBRARY=0`: the
 /// folder the person chose (`NEXUS_LIBRARY_DIR`, PC finding 2026-12-13) first, then the default
@@ -417,19 +512,31 @@ const LIBRARY_AREAS: [&str; 6] = ["imported", "hf", "modelscope", "docker", "oll
 /// Security: the chosen folder is used only when absolute and without `..` segments (CWE-22); the default is a fixed
 /// folder under the person's home; nothing outside these roots is followed.
 pub fn library_roots() -> Vec<PathBuf> {
-    if matches!(std::env::var("NEXUS_DIRECT_LIBRARY").ok().as_deref().map(str::trim), Some("0") | Some("false") | Some("off")) {
+    if matches!(
+        std::env::var("NEXUS_DIRECT_LIBRARY")
+            .ok()
+            .as_deref()
+            .map(str::trim),
+        Some("0") | Some("false") | Some("off")
+    ) {
         return vec![];
     }
     let mut out = vec![];
     if let Some(chosen) = std::env::var_os("NEXUS_LIBRARY_DIR").filter(|v| !v.is_empty()) {
         let dir = PathBuf::from(chosen);
-        let clean = dir.is_absolute() && !dir.components().any(|c| matches!(c, std::path::Component::ParentDir));
+        let clean = dir.is_absolute()
+            && !dir
+                .components()
+                .any(|c| matches!(c, std::path::Component::ParentDir));
         if clean && dir.is_dir() {
             out.push(dir);
         }
     }
     if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
-        let dir = PathBuf::from(home).join(".cache").join("nexus").join("models");
+        let dir = PathBuf::from(home)
+            .join(".cache")
+            .join("nexus")
+            .join("models");
         if dir.is_dir() && !out.contains(&dir) {
             out.push(dir);
         }
@@ -452,13 +559,23 @@ fn scan_library(lib: &Path, out: &mut Vec<DirectModel>) {
         if !is_real_dir(&area_dir) {
             continue;
         }
-        for owner in std::fs::read_dir(&area_dir).into_iter().flatten().flatten().take(MAX_LISTED) {
+        for owner in std::fs::read_dir(&area_dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .take(MAX_LISTED)
+        {
             let op = owner.path();
             let oname = owner.file_name().to_string_lossy().to_string();
             if oname.starts_with('.') || !is_real_dir(&op) {
                 continue;
             }
-            for model in std::fs::read_dir(&op).into_iter().flatten().flatten().take(MAX_LISTED) {
+            for model in std::fs::read_dir(&op)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .take(MAX_LISTED)
+            {
                 let mp = model.path();
                 let mname = model.file_name().to_string_lossy().to_string();
                 if mname.starts_with('.') || !is_real_dir(&mp) || out.len() >= MAX_LISTED {
@@ -484,32 +601,63 @@ pub fn hf_cache_root() -> Option<PathBuf> {
     if std::env::var("NEXUS_DIRECT_HF_CACHE").ok().as_deref() != Some("1") {
         return None;
     }
-    let dir = std::env::var_os("HF_HUB_CACHE").map(PathBuf::from)
+    let dir = std::env::var_os("HF_HUB_CACHE")
+        .map(PathBuf::from)
         .or_else(|| std::env::var_os("HF_HOME").map(|h| PathBuf::from(h).join("hub")))
-        .or_else(|| std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))
-            .map(|h| PathBuf::from(h).join(".cache").join("huggingface").join("hub")))?;
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .or_else(|| std::env::var_os("USERPROFILE"))
+                .map(|h| {
+                    PathBuf::from(h)
+                        .join(".cache")
+                        .join("huggingface")
+                        .join("hub")
+                })
+        })?;
     dir.is_dir().then_some(dir)
 }
 
 /// Lists `models--<org>--<name>/snapshots/<rev>` folders of a hub cache. Snapshot files are symlinks into the
 /// cache's `blobs/` folder; they are accepted only when they resolve inside the cache root.
 fn scan_hf_cache(hub: &Path, out: &mut Vec<DirectModel>) {
-    let Ok(canon_hub) = std::fs::canonicalize(hub) else { return };
-    for repo in std::fs::read_dir(hub).into_iter().flatten().flatten().take(MAX_LISTED) {
+    let Ok(canon_hub) = std::fs::canonicalize(hub) else {
+        return;
+    };
+    for repo in std::fs::read_dir(hub)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .take(MAX_LISTED)
+    {
         let fname = repo.file_name().to_string_lossy().to_string();
-        let Some(repo_name) = fname.strip_prefix("models--") else { continue };
+        let Some(repo_name) = fname.strip_prefix("models--") else {
+            continue;
+        };
         let snaps = repo.path().join("snapshots");
-        for snap in std::fs::read_dir(&snaps).into_iter().flatten().flatten().take(8) {
+        for snap in std::fs::read_dir(&snaps)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .take(8)
+        {
             let sp = snap.path();
             if !std::fs::canonicalize(&sp).is_ok_and(|p| p.starts_with(&canon_hub)) {
                 continue;
             }
             let rev: String = snap.file_name().to_string_lossy().chars().take(8).collect();
             let prefix = slug("hf", &format!("{}/{rev}", repo_name.replace("--", "/")));
-            if nexus_ollama::sniff_direct_source(&sp) == Some(nexus_ollama::DirectSourceKind::Safetensors)
+            if nexus_ollama::sniff_direct_source(&sp)
+                == Some(nexus_ollama::DirectSourceKind::Safetensors)
                 && crate::server::validate_model_name(&prefix).is_ok()
             {
-                out.push(DirectModel { name: prefix.clone(), source: DirectSource::Safetensors, label: prefix.clone(), size_bytes: dir_size(&sp), path: sp.clone(), licence_text: None });
+                out.push(DirectModel {
+                    name: prefix.clone(),
+                    source: DirectSource::Safetensors,
+                    label: prefix.clone(),
+                    size_bytes: dir_size(&sp),
+                    path: sp.clone(),
+                    licence_text: None,
+                });
             }
             scan_root(&sp, hub, Some(&prefix), out);
         }
@@ -545,16 +693,28 @@ fn split_set_size(first: &Path, stem: &str, total: usize, canon_dir: &Path) -> O
 
 fn dir_size(dir: &Path) -> u64 {
     std::fs::read_dir(dir)
-        .map(|it| it.flatten().take(10_000).filter_map(|e| e.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum())
+        .map(|it| {
+            it.flatten()
+                .take(10_000)
+                .filter_map(|e| e.metadata().ok())
+                .filter(|m| m.is_file())
+                .map(|m| m.len())
+                .sum()
+        })
         .unwrap_or(0)
 }
 
 /// Finds the directly loadable model called `name` (a server model name), if any. The name is matched against
 /// the listing only, so it can never name an arbitrary path (CWE-22).
 pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel> {
-    let found = list_direct_models(models_dir).into_iter().find(|m| m.name == name)?;
+    let found = list_direct_models(models_dir)
+        .into_iter()
+        .find(|m| m.name == name)?;
     // SECURITY: a folder entry must stay inside the models folder after resolving links (CWE-22, CWE-59).
-    if matches!(found.source, DirectSource::Gguf | DirectSource::Safetensors | DirectSource::Nxdb) {
+    if matches!(
+        found.source,
+        DirectSource::Gguf | DirectSource::Safetensors | DirectSource::Nxdb
+    ) {
         let p = std::fs::canonicalize(&found.path).ok()?;
         // NFL-5: the entry must sit inside the models folder, an opted-in extra folder, the opted-in HF cache or
         // (NTI-128) the NEXUS library.
@@ -563,7 +723,11 @@ pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel>
         roots.extend(hf_cache_root());
         // NTI-128: or the NEXUS library the desktop downloads and imports into.
         roots.extend(library_roots());
-        if !roots.iter().filter_map(|r| std::fs::canonicalize(r).ok()).any(|r| p.starts_with(&r)) {
+        if !roots
+            .iter()
+            .filter_map(|r| std::fs::canonicalize(r).ok())
+            .any(|r| p.starts_with(&r))
+        {
             return None;
         }
     }
@@ -576,8 +740,9 @@ pub fn open_direct_model(models_dir: &Path, m: &DirectModel) -> Result<NexusFile
     let opts = s.options();
     let file = match m.source {
         DirectSource::Ollama => {
-            let dir = nexus_ollama::discover_models_dir(None)
-                .ok_or_else(|| RuntimeError::ModelNotFound("no Ollama models folder found".into()))?;
+            let dir = nexus_ollama::discover_models_dir(None).ok_or_else(|| {
+                RuntimeError::ModelNotFound("no Ollama models folder found".into())
+            })?;
             nexus_ollama::open_ollama_direct(&dir, &m.label, &opts)?
         }
         DirectSource::Nxdb => {
@@ -614,8 +779,12 @@ pub fn open_direct_model(models_dir: &Path, m: &DirectModel) -> Result<NexusFile
 /// A foreign source while the setting is off is refused with a message saying how to turn it on or convert.
 pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
     let spec = path.to_str().unwrap_or("");
-    let store_spec = !path.exists() && (spec.starts_with("ollama:") || spec.starts_with("lmstudio:"));
-    if !store_spec && nexus_ollama::sniff_direct_source(path).is_none() && !is_nxdb_model_folder(path) {
+    let store_spec =
+        !path.exists() && (spec.starts_with("ollama:") || spec.starts_with("lmstudio:"));
+    if !store_spec
+        && nexus_ollama::sniff_direct_source(path).is_none()
+        && !is_nxdb_model_folder(path)
+    {
         return Ok(None);
     }
     let s = settings();
@@ -630,19 +799,31 @@ pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
     let (file, label) = if let Some(r) = spec.strip_prefix("ollama:").filter(|_| store_spec) {
         let dir = nexus_ollama::discover_models_dir(None)
             .ok_or_else(|| RuntimeError::ModelNotFound("no Ollama models folder found".into()))?;
-        (nexus_ollama::open_ollama_direct(&dir, r, &opts)?, r.to_string())
+        (
+            nexus_ollama::open_ollama_direct(&dir, r, &opts)?,
+            r.to_string(),
+        )
     } else if let Some(id) = spec.strip_prefix("lmstudio:").filter(|_| store_spec) {
-        let dir = nexus_ollama::discover_lmstudio_dir(None)
-            .ok_or_else(|| RuntimeError::ModelNotFound("no LM Studio models folder found".into()))?;
+        let dir = nexus_ollama::discover_lmstudio_dir(None).ok_or_else(|| {
+            RuntimeError::ModelNotFound("no LM Studio models folder found".into())
+        })?;
         let m = nexus_ollama::list_lmstudio_models(&dir)?
             .into_iter()
             .find(|m| m.id == id)
-            .ok_or_else(|| RuntimeError::ModelNotFound(format!("LM Studio model '{id}' not found")))?;
+            .ok_or_else(|| {
+                RuntimeError::ModelNotFound(format!("LM Studio model '{id}' not found"))
+            })?;
         (nexus_ollama::open_direct(&m.path, &opts)?, id.to_string())
     } else if is_nxdb_model_folder(path) {
         // NXDB-50/60: a model folder given by path is opened through the NXDB reader.
-        let label = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let label = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let dir = path
+            .parent()
+            .filter(|d| !d.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
         let id = crate::direct_identity::model_identity(dir, path, s.identity)?;
         let mut f = open_nxdb_model(path, &opts)?;
         if let Some(id) = id {
@@ -650,9 +831,15 @@ pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
         }
         (f, label)
     } else {
-        let label = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let label = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         // NFL-6: a file given by path keeps its digest cache in its own folder (written only if it can be).
-        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let dir = path
+            .parent()
+            .filter(|d| !d.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
         let id = crate::direct_identity::model_identity(dir, path, s.identity)?;
         let mut f = nexus_ollama::open_direct(path, &opts)?;
         if let Some(id) = id {
@@ -672,7 +859,11 @@ pub fn is_nxdb_model_folder(path: &Path) -> bool {
 
 /// Partition files, `(tensor, partition, offset, length)` placements and `(partition, offset, length)` stacked-expert
 /// extents (read without readahead) of a zero-copy NXDB model load.
-type ZeroCopyParts = (Vec<PathBuf>, Vec<(String, usize, u64, u64)>, Vec<(usize, u64, u64)>);
+type ZeroCopyParts = (
+    Vec<PathBuf>,
+    Vec<(String, usize, u64, u64)>,
+    Vec<(usize, u64, u64)>,
+);
 
 /// Partition files and `(tensor, partition index, offset, length)` placements for a zero-copy load of `model`, or
 /// `None` when a stacked expert tensor's per-expert segments are not one contiguous extent (the caller then uses
@@ -692,7 +883,8 @@ fn zero_copy_parts(
     let mut part_paths: Vec<PathBuf> = Vec::new();
     let mut part_index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     let mut readers: Vec<nexus_nxdb::partition::PartitionReader> = Vec::new();
-    let mut placements: Vec<(String, usize, u64, u64)> = Vec::with_capacity(model.schema.tensors.len());
+    let mut placements: Vec<(String, usize, u64, u64)> =
+        Vec::with_capacity(model.schema.tensors.len());
     let mut expert_ranges: Vec<(usize, u64, u64)> = Vec::new();
 
     for t in &model.schema.tensors {
@@ -703,8 +895,9 @@ fn zero_copy_parts(
             let mut r = nexus_nxdb::partition::PartitionReader::open(&p)
                 .map_err(|e| RuntimeError::Format(format!("NXDB partition {}: {e}", t.part)))?;
             if opts.verify_digest {
-                r.verify_all()
-                    .map_err(|e| RuntimeError::Format(format!("NXDB partition {} verify: {e}", t.part)))?;
+                r.verify_all().map_err(|e| {
+                    RuntimeError::Format(format!("NXDB partition {} verify: {e}", t.part))
+                })?;
             }
             let idx = part_paths.len();
             part_paths.push(p);
@@ -714,29 +907,37 @@ fn zero_copy_parts(
         };
         match t.experts {
             None => {
-                let seg = readers[shard]
-                    .segment(&t.role)
-                    .ok_or_else(|| RuntimeError::Format(format!("NXDB missing segment {}", t.role)))?;
+                let seg = readers[shard].segment(&t.role).ok_or_else(|| {
+                    RuntimeError::Format(format!("NXDB missing segment {}", t.role))
+                })?;
                 if seg.length != t.bytes {
-                    return Err(RuntimeError::Format(format!("NXDB segment {} has the wrong length", t.role)));
+                    return Err(RuntimeError::Format(format!(
+                        "NXDB segment {} has the wrong length",
+                        t.role
+                    )));
                 }
                 placements.push((t.name.clone(), shard, seg.offset, seg.length));
             }
             Some(n) => {
                 // SECURITY (CWE-190): checked share; a zero or uneven split is refused, not wrapped.
                 if n == 0 || t.bytes % n != 0 {
-                    return Err(RuntimeError::Format(format!("NXDB expert split of {} is invalid", t.name)));
+                    return Err(RuntimeError::Format(format!(
+                        "NXDB expert split of {} is invalid",
+                        t.name
+                    )));
                 }
                 let each = t.bytes / n;
                 let mut start = None;
                 let mut next = 0u64;
                 for e in 0..n {
                     let name = format!("{}/e{e:04}", t.role);
-                    let seg = readers[shard]
-                        .segment(&name)
-                        .ok_or_else(|| RuntimeError::Format(format!("NXDB missing segment {name}")))?;
+                    let seg = readers[shard].segment(&name).ok_or_else(|| {
+                        RuntimeError::Format(format!("NXDB missing segment {name}"))
+                    })?;
                     if seg.length != each {
-                        return Err(RuntimeError::Format(format!("NXDB segment {name} has the wrong length")));
+                        return Err(RuntimeError::Format(format!(
+                            "NXDB segment {name} has the wrong length"
+                        )));
                     }
                     match start {
                         None => start = Some(seg.offset),
@@ -821,13 +1022,16 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
         Ok(r) => r,
         Err(e) => {
             let _ = std::fs::remove_file(&tmp);
-            return Err(RuntimeError::Format(format!("NXDB model rebuild failed: {e}")));
+            return Err(RuntimeError::Format(format!(
+                "NXDB model rebuild failed: {e}"
+            )));
         }
     };
     if report.bytes != source_bytes || report.sha256 != source_sha {
         let _ = std::fs::remove_file(&tmp);
         return Err(RuntimeError::Format(
-            "NXDB rebuilt source does not match the recorded SHA-256/size; refusing to load it".into(),
+            "NXDB rebuilt source does not match the recorded SHA-256/size; refusing to load it"
+                .into(),
         ));
     }
     let load = nexus_ollama::open_gguf_direct(&tmp, None, opts);
@@ -840,13 +1044,21 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
 /// A short hex prefix of a source SHA-256 for a temp name; the full digest is already verified.
 fn hex_prefix(sha: &str) -> String {
     let s: String = sha.chars().take(16).collect();
-    if s.is_empty() { "model".into() } else { s }
+    if s.is_empty() {
+        "model".into()
+    } else {
+        s
+    }
 }
 
 /// One line on stderr saying how the model was loaded (names and sizes only, CWE-532).
 fn report(file: &NexusFile, label: &str) {
     let r = &file.manifest().conversion_report;
-    let in_place = r.layers.iter().filter(|l| l.source_dtype == l.target_dtype && l.mse == 0.0).count();
+    let in_place = r
+        .layers
+        .iter()
+        .filter(|l| l.source_dtype == l.target_dtype && l.mse == 0.0)
+        .count();
     eprintln!(
         "[nexus-runtime] loaded '{label}' directly ({}): {in_place} of {} tensors used in place, {} MiB transcoded into RAM",
         file.manifest().source.format,
@@ -880,8 +1092,14 @@ mod tests {
         let mut out = Vec::new();
         scan_hf_cache(&hub, &mut out);
         let names: Vec<_> = out.iter().map(|m| m.name.clone()).collect();
-        assert_eq!(names, vec!["hf--acme__tiny__abcdef12--tiny-q8".to_string()], "{names:?}");
-        assert!(out.iter().all(|m| crate::server::validate_model_name(&m.name).is_ok()));
+        assert_eq!(
+            names,
+            vec!["hf--acme__tiny__abcdef12--tiny-q8".to_string()],
+            "{names:?}"
+        );
+        assert!(out
+            .iter()
+            .all(|m| crate::server::validate_model_name(&m.name).is_ok()));
         let _ = std::fs::remove_dir_all(&base);
     }
 
@@ -929,10 +1147,16 @@ mod tests {
         names.sort();
         assert_eq!(
             names,
-            vec!["hf--acme--pair--a-q4", "hf--acme--pair--a-q8", "imported--local--tiny-q4"],
+            vec![
+                "hf--acme--pair--a-q4",
+                "hf--acme--pair--a-q8",
+                "imported--local--tiny-q4"
+            ],
             "{names:?}"
         );
-        assert!(out.iter().all(|m| crate::server::validate_model_name(&m.name).is_ok()));
+        assert!(out
+            .iter()
+            .all(|m| crate::server::validate_model_name(&m.name).is_ok()));
         let _ = std::fs::remove_dir_all(&base);
     }
 
@@ -955,6 +1179,8 @@ mod tests {
         assert!(s.validate().is_ok());
         s.max_transcoded_mb = Some(0);
         assert!(s.validate().is_err());
-        assert!(serde_json::from_str::<DirectLoadSettings>(r#"{"enabled":true,"evil":1}"#).is_err());
+        assert!(
+            serde_json::from_str::<DirectLoadSettings>(r#"{"enabled":true,"evil":1}"#).is_err()
+        );
     }
 }

@@ -26,7 +26,13 @@ use sha2::{Digest, Sha256};
 const BASE: [u8; 32] = [0x42; 32];
 
 async fn manager(tag: &str, share_nxu: bool, lan_port: Option<u16>) -> SwarmManager {
-    let s = SwarmSettings { enabled: true, consent_version: CONSENT_VERSION, lan_listen: lan_port.is_some(), share_nxu, ..Default::default() };
+    let s = SwarmSettings {
+        enabled: true,
+        consent_version: CONSENT_VERSION,
+        lan_listen: lan_port.is_some(),
+        share_nxu,
+        ..Default::default()
+    };
     let id = Arc::new(NodeIdentity::ephemeral().unwrap());
     let dir = std::env::temp_dir().join(format!("nexus_topic_lab_{tag}_{}", std::process::id()));
     let mut cfg = ManagerConfig::new(s, id, dir);
@@ -42,7 +48,10 @@ fn lan_port() -> u16 {
 }
 
 async fn recv(rx: &mut tokio::sync::mpsc::Receiver<topic::ReceivedBlob>) -> topic::ReceivedBlob {
-    tokio::time::timeout(Duration::from_secs(15), rx.recv()).await.expect("a blob within 15 s").expect("channel open")
+    tokio::time::timeout(Duration::from_secs(15), rx.recv())
+        .await
+        .expect("a blob within 15 s")
+        .expect("channel open")
 }
 
 #[tokio::test]
@@ -52,7 +61,9 @@ async fn a_published_update_reaches_every_subscriber_once_verified() {
     let b = manager("b", true, Some(port)).await;
     let c = manager("c", true, Some(port)).await;
     // 9 MiB: three chunks.
-    let blob: Vec<u8> = (0..9u32 << 20).map(|i| (i.wrapping_mul(2654435761) >> 9) as u8).collect();
+    let blob: Vec<u8> = (0..9u32 << 20)
+        .map(|i| (i.wrapping_mul(2654435761) >> 9) as u8)
+        .collect();
     let sha = a.publish_blob(BASE, blob.clone()).unwrap();
     assert_eq!(sha, <[u8; 32]>::from(Sha256::digest(&blob)));
     let mut rb = b.subscribe_blobs(BASE).unwrap();
@@ -77,7 +88,10 @@ async fn a_published_update_reaches_every_subscriber_once_verified() {
 #[tokio::test]
 async fn nothing_flows_without_share_nxu() {
     let m = manager("off", false, None).await;
-    assert_eq!(m.publish_blob(BASE, vec![1]).unwrap_err(), ManagerError::Disabled);
+    assert_eq!(
+        m.publish_blob(BASE, vec![1]).unwrap_err(),
+        ManagerError::Disabled
+    );
     assert_eq!(m.subscribe_blobs(BASE).unwrap_err(), ManagerError::Disabled);
 }
 
@@ -85,9 +99,24 @@ async fn nothing_flows_without_share_nxu() {
 async fn a_peer_serving_bad_bytes_is_struck_out() {
     // The liar's have-list names a real blob, but every chunk it sends is altered.
     let liar_id = Arc::new(NodeIdentity::ephemeral().unwrap());
-    let sw = CapabilitySwitches { enabled: true, share_nxu: true, ..Default::default() };
+    let sw = CapabilitySwitches {
+        enabled: true,
+        share_nxu: true,
+        ..Default::default()
+    };
     let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    let ep = Arc::new(SwarmEndpoint::bind(sock, Arc::clone(&liar_id), &sw, EndpointOptions { lab: true, ..Default::default() }).unwrap());
+    let ep = Arc::new(
+        SwarmEndpoint::bind(
+            sock,
+            Arc::clone(&liar_id),
+            &sw,
+            EndpointOptions {
+                lab: true,
+                ..Default::default()
+            },
+        )
+        .unwrap(),
+    );
     let good = vec![3u8; 5000];
     let sha: [u8; 32] = Sha256::digest(&good).into();
     let ep2 = Arc::clone(&ep);
@@ -114,8 +143,20 @@ async fn a_peer_serving_bad_bytes_is_struck_out() {
         }
     });
     let me = manager("victim", true, None).await;
-    let models = [ModelEntry { swarm: topic::topic_id(&BASE), caps: vec![Capability::ShareNxu] }];
-    let ad = advert::build(&liar_id, 1, discovery::unix_now(), 120, &[ep.local_addr().unwrap()], &models, &sw).unwrap();
+    let models = [ModelEntry {
+        swarm: topic::topic_id(&BASE),
+        caps: vec![Capability::ShareNxu],
+    }];
+    let ad = advert::build(
+        &liar_id,
+        1,
+        discovery::unix_now(),
+        120,
+        &[ep.local_addr().unwrap()],
+        &models,
+        &sw,
+    )
+    .unwrap();
     me.peers().accept(&ad, None, discovery::unix_now()).unwrap();
     let mut rx = me.subscribe_blobs(BASE).unwrap();
     for _ in 0..50 {
@@ -124,6 +165,10 @@ async fn a_peer_serving_bad_bytes_is_struck_out() {
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    assert_eq!(me.status().banned_peers, 1, "three bad blobs and the liar is refused");
+    assert_eq!(
+        me.status().banned_peers,
+        1,
+        "three bad blobs and the liar is refused"
+    );
     assert!(rx.try_recv().is_err(), "nothing unverified is delivered");
 }

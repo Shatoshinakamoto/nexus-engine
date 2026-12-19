@@ -146,30 +146,68 @@ async fn share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest() {
     nexus_runtime::p2p_control::enable();
 
     // Local tools: names P2P-AI cannot carry are listed but not shareable.
-    let v: Value = c.get(url("/local-tools")).send().await.unwrap().json().await.unwrap();
+    let v: Value = c
+        .get(url("/local-tools"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let tools = v["tools"].as_array().unwrap();
     assert_eq!(tools.len(), 4);
-    assert_eq!(tools.iter().find(|t| t["server"] == "Bad-Server").unwrap()["shareable"], false);
+    assert_eq!(
+        tools.iter().find(|t| t["server"] == "Bad-Server").unwrap()["shareable"],
+        false
+    );
 
     // Refusals before anything is sent: remote http, unknown field (a caller-chosen level), unshareable tool.
     let start = |gw_url: &str, tools: Value| json!({ "gateway_url": gw_url, "api_key": API_KEY, "project_id": "proj_1", "name": "ann", "tools": tools });
-    let r = c.post(url("/start")).json(&start("http://gw.example.org", json!([{ "server": "notes", "tool": "find" }]))).send().await.unwrap();
+    let r = c
+        .post(url("/start"))
+        .json(&start(
+            "http://gw.example.org",
+            json!([{ "server": "notes", "tool": "find" }]),
+        ))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 400);
-    let r = c.post(url("/start")).json(&json!({ "gateway_url": gw, "api_key": API_KEY, "project_id": "p", "name": "ann",
-        "tools": [{ "server": "notes", "tool": "find", "level": "readonly" }] })).send().await.unwrap();
+    let r = c
+        .post(url("/start"))
+        .json(
+            &json!({ "gateway_url": gw, "api_key": API_KEY, "project_id": "p", "name": "ann",
+        "tools": [{ "server": "notes", "tool": "find", "level": "readonly" }] }),
+        )
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 400);
-    let r = c.post(url("/start")).json(&start(&gw, json!([{ "server": "Bad-Server", "tool": "x" }]))).send().await.unwrap();
+    let r = c
+        .post(url("/start"))
+        .json(&start(
+            &gw,
+            json!([{ "server": "Bad-Server", "tool": "x" }]),
+        ))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 400);
     assert!(m.lock().unwrap().created.is_empty());
 
     // Start: levels and schemas come from the MCP gateway; the key is sent as a bearer token and never returned.
     {
         let mut g = m.lock().unwrap();
-        g.queue.push(call("shc_00000000000000a1", "notes.find", false));
-        g.queue.push(call("shc_00000000000000a2", "notes.save", false));
-        g.queue.push(call("shc_00000000000000a3", "shell.run", false));
-        g.queue.push(call("shc_00000000000000a4", "notes.find", true));
-        g.queue.push(call("shc_00000000000000a5", "notes.leak", false));
+        g.queue
+            .push(call("shc_00000000000000a1", "notes.find", false));
+        g.queue
+            .push(call("shc_00000000000000a2", "notes.save", false));
+        g.queue
+            .push(call("shc_00000000000000a3", "shell.run", false));
+        g.queue
+            .push(call("shc_00000000000000a4", "notes.find", true));
+        g.queue
+            .push(call("shc_00000000000000a5", "notes.leak", false));
     }
     let r = c.post(url("/start")).json(&start(&gw, json!([{ "server": "notes", "tool": "find" }, { "server": "notes", "tool": "save" }, { "server": "notes", "tool": "leak" }]))).send().await.unwrap();
     assert_eq!(r.status().as_u16(), 201);
@@ -184,9 +222,19 @@ async fn share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest() {
     }
 
     // The read-only call runs at once; the out-of-share call and the leaking result are refused.
-    let answered = |id: &str| m.lock().unwrap().answers.iter().find(|(c, _)| c == id).map(|(_, b)| b.clone());
+    let answered = |id: &str| {
+        m.lock()
+            .unwrap()
+            .answers
+            .iter()
+            .find(|(c, _)| c == id)
+            .map(|(_, b)| b.clone())
+    };
     assert!(wait_for(|| answered("shc_00000000000000a1").is_some()).await);
-    assert!(answered("shc_00000000000000a1").unwrap()["result"].as_str().unwrap().contains("ran"));
+    assert!(answered("shc_00000000000000a1").unwrap()["result"]
+        .as_str()
+        .unwrap()
+        .contains("ran"));
     assert!(wait_for(|| answered("shc_00000000000000a3").is_some()).await);
     assert_eq!(answered("shc_00000000000000a3").unwrap()["is_error"], true);
     assert!(wait_for(|| answered("shc_00000000000000a5").is_some()).await);
@@ -195,10 +243,21 @@ async fn share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest() {
     assert!(!leak.to_string().contains("AAAA"));
 
     // The write call and the ask_owner call wait for the owner.
-    let status = || async { c.get(url("")).send().await.unwrap().json::<Value>().await.unwrap() };
+    let status = || async {
+        c.get(url(""))
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()
+    };
     let mut pending = Vec::new();
     for _ in 0..100 {
-        pending = status().await["pending"].as_array().cloned().unwrap_or_default();
+        pending = status().await["pending"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
         if pending.len() == 2 {
             break;
         }
@@ -206,12 +265,29 @@ async fn share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest() {
     }
     assert_eq!(pending.len(), 2, "{pending:?}");
     assert!(answered("shc_00000000000000a2").is_none());
-    let r = c.post(url("/decide")).json(&json!({ "call_id": "shc_00000000000000a2", "approve": true })).send().await.unwrap();
+    let r = c
+        .post(url("/decide"))
+        .json(&json!({ "call_id": "shc_00000000000000a2", "approve": true }))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 200);
-    let r = c.post(url("/decide")).json(&json!({ "call_id": "shc_00000000000000a4", "approve": false })).send().await.unwrap();
+    let r = c
+        .post(url("/decide"))
+        .json(&json!({ "call_id": "shc_00000000000000a4", "approve": false }))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 200);
-    assert!(wait_for(|| answered("shc_00000000000000a2").is_some() && answered("shc_00000000000000a4").is_some()).await);
-    assert!(answered("shc_00000000000000a2").unwrap()["result"].as_str().unwrap().contains("save"));
+    assert!(
+        wait_for(|| answered("shc_00000000000000a2").is_some()
+            && answered("shc_00000000000000a4").is_some())
+        .await
+    );
+    assert!(answered("shc_00000000000000a2").unwrap()["result"]
+        .as_str()
+        .unwrap()
+        .contains("save"));
     assert_eq!(answered("shc_00000000000000a4").unwrap()["denied"], true);
     {
         let g = m.lock().unwrap();
@@ -224,7 +300,12 @@ async fn share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest() {
     assert!(!s.to_string().contains(API_KEY));
 
     // Stop: the loop ends after its poll and deletes the share.
-    let r = c.post(url("/stop")).json(&json!({ "id": SHARE })).send().await.unwrap();
+    let r = c
+        .post(url("/stop"))
+        .json(&json!({ "id": SHARE }))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 200);
     assert!(wait_for(|| m.lock().unwrap().deleted).await);
     let _ = std::fs::remove_dir_all(&dir);

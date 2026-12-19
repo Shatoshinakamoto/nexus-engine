@@ -46,7 +46,11 @@ pub struct Ledger {
 
 /// The default ledger folder: `dp-ledger` next to the growth limits file.
 pub fn default_dir() -> Option<PathBuf> {
-    Some(crate::growth_limits::default_policy_path()?.parent()?.join("dp-ledger"))
+    Some(
+        crate::growth_limits::default_policy_path()?
+            .parent()?
+            .join("dp-ledger"),
+    )
 }
 
 fn is_hex64(s: &str) -> bool {
@@ -68,9 +72,14 @@ fn path_for(dir: &Path, data_sha256: &str) -> Result<PathBuf, String> {
 pub fn load(dir: &Path, data_sha256: &str) -> Result<Ledger, String> {
     let path = path_for(dir, data_sha256)?;
     let Some(text) = crate::passive_train::read_small(&path, "privacy ledger")? else {
-        return Ok(Ledger { version: 1, data_sha256: data_sha256.into(), runs: Vec::new() });
+        return Ok(Ledger {
+            version: 1,
+            data_sha256: data_sha256.into(),
+            runs: Vec::new(),
+        });
     };
-    let l: Ledger = serde_json::from_str(&text).map_err(|_| "the privacy ledger file is not valid".to_string())?;
+    let l: Ledger = serde_json::from_str(&text)
+        .map_err(|_| "the privacy ledger file is not valid".to_string())?;
     // SECURITY: a ledger copied over from other data must not lend this data its (smaller) spend (CWE-345).
     if l.version != 1 || l.data_sha256 != data_sha256 || l.runs.len() > MAX_LEDGER_RUNS {
         return Err("the privacy ledger file is not valid".into());
@@ -104,7 +113,11 @@ pub fn check(ledger: &Ledger, run: DpRun, delta: f64, max_epsilon: f64) -> Resul
     if ledger.runs.len() >= MAX_LEDGER_RUNS {
         return Err("the privacy ledger for this data is full".into());
     }
-    let spent = if ledger.runs.is_empty() { 0.0 } else { crate::dp::epsilon_composed(&ledger.runs, delta)?.0 };
+    let spent = if ledger.runs.is_empty() {
+        0.0
+    } else {
+        crate::dp::epsilon_composed(&ledger.runs, delta)?.0
+    };
     let mut all = ledger.runs.clone();
     all.push(run);
     let total = crate::dp::epsilon_composed(&all, delta)?.0;
@@ -115,7 +128,12 @@ pub fn check(ledger: &Ledger, run: DpRun, delta: f64, max_epsilon: f64) -> Resul
             ledger.runs.len()
         ));
     }
-    Ok(Plan { spent, total, max_epsilon, earlier_runs: ledger.runs.len() })
+    Ok(Plan {
+        spent,
+        total,
+        max_epsilon,
+        earlier_runs: ledger.runs.len(),
+    })
 }
 
 /// Records a finished run and writes the ledger. Call only after the update was written.
@@ -129,7 +147,8 @@ pub fn record(dir: &Path, ledger: &mut Ledger, run: DpRun) -> Result<(), String>
     ledger.version = 1;
     ledger.runs.push(run);
     let path = path_for(dir, &ledger.data_sha256)?;
-    let body = serde_json::to_string(ledger).map_err(|_| "the privacy ledger could not be written".to_string())?;
+    let body = serde_json::to_string(ledger)
+        .map_err(|_| "the privacy ledger could not be written".to_string())?;
     crate::passive_train::write_atomic(&path, &body, "privacy ledger")
 }
 
@@ -148,7 +167,11 @@ mod tests {
     #[test]
     fn runs_compose_and_the_budget_stops_the_next_one() {
         let d = dir("compose");
-        let run = DpRun { q: 0.25, sigma: 1.0, steps: 16 };
+        let run = DpRun {
+            q: 0.25,
+            sigma: 1.0,
+            steps: 16,
+        };
         let mut l = load(&d, SHA).unwrap();
         assert!(l.runs.is_empty());
         let one = check(&l, run, 1e-5, 50.0).unwrap();
@@ -160,7 +183,10 @@ mod tests {
         let two = check(&l2, run, 1e-5, 50.0).unwrap();
         assert!((two.spent - one.total).abs() < 1e-9);
         // Composition through RDP is tighter than adding the epsilons, and larger than one run.
-        assert!(two.total > one.total && two.total < 2.0 * one.total, "{two:?}");
+        assert!(
+            two.total > one.total && two.total < 2.0 * one.total,
+            "{two:?}"
+        );
         // A budget between one and two runs refuses the second, before training.
         let err = check(&l2, run, 1e-5, (one.total + two.total) / 2.0).unwrap_err();
         assert!(err.contains("above the budget"), "{err}");
@@ -178,16 +204,54 @@ mod tests {
         assert!(load(&d, SHA).is_err());
         // A ledger recorded for other data is refused, not reused.
         let other = "cd".repeat(32);
-        std::fs::write(&p, format!("{{\"version\":1,\"data_sha256\":\"{other}\",\"runs\":[]}}")).unwrap();
+        std::fs::write(
+            &p,
+            format!("{{\"version\":1,\"data_sha256\":\"{other}\",\"runs\":[]}}"),
+        )
+        .unwrap();
         assert!(load(&d, SHA).is_err());
         // An out-of-range recorded run stops the accountant.
         std::fs::write(&p, format!("{{\"version\":1,\"data_sha256\":\"{SHA}\",\"runs\":[{{\"q\":2.0,\"sigma\":1.0,\"steps\":1}}]}}"))
             .unwrap();
         let l = load(&d, SHA).unwrap();
-        assert!(check(&l, DpRun { q: 0.5, sigma: 1.0, steps: 1 }, 1e-5, 8.0).is_err());
-        let empty = Ledger { version: 1, data_sha256: SHA.into(), runs: Vec::new() };
-        assert!(check(&empty, DpRun { q: 0.5, sigma: 1.0, steps: 1 }, 1e-5, 0.0).is_err());
-        assert!(check(&empty, DpRun { q: 0.5, sigma: 1.0, steps: 1 }, 1e-5, 1000.0).is_err());
+        assert!(check(
+            &l,
+            DpRun {
+                q: 0.5,
+                sigma: 1.0,
+                steps: 1
+            },
+            1e-5,
+            8.0
+        )
+        .is_err());
+        let empty = Ledger {
+            version: 1,
+            data_sha256: SHA.into(),
+            runs: Vec::new(),
+        };
+        assert!(check(
+            &empty,
+            DpRun {
+                q: 0.5,
+                sigma: 1.0,
+                steps: 1
+            },
+            1e-5,
+            0.0
+        )
+        .is_err());
+        assert!(check(
+            &empty,
+            DpRun {
+                q: 0.5,
+                sigma: 1.0,
+                steps: 1
+            },
+            1e-5,
+            1000.0
+        )
+        .is_err());
         #[cfg(unix)]
         {
             std::fs::remove_file(&p).unwrap();

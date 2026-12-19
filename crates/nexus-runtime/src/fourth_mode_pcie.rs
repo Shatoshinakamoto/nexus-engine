@@ -48,11 +48,19 @@ impl PcieLink {
     /// Parses sysfs text such as `"16.0 GT/s PCIe"` and `"16"`. Fails closed on anything else.
     pub fn parse_sysfs(speed: &str, width: &str) -> Result<Self> {
         // SECURITY: strict allow-list of generations and widths; sysfs text is not trusted blindly (CWE-20).
-        let gts: f64 = speed.split_whitespace().next().ok_or_else(|| bad("empty link speed"))?.parse().map_err(|_| bad("link speed not a number"))?;
+        let gts: f64 = speed
+            .split_whitespace()
+            .next()
+            .ok_or_else(|| bad("empty link speed"))?
+            .parse()
+            .map_err(|_| bad("link speed not a number"))?;
         if ![2.5, 5.0, 8.0, 16.0, 32.0, 64.0].contains(&gts) {
             return Err(bad("unknown PCIe transfer rate"));
         }
-        let lanes: u16 = width.trim().parse().map_err(|_| bad("link width not a number"))?;
+        let lanes: u16 = width
+            .trim()
+            .parse()
+            .map_err(|_| bad("link width not a number"))?;
         if ![1, 2, 4, 8, 12, 16, 32].contains(&lanes) {
             return Err(bad("unknown PCIe link width"));
         }
@@ -112,14 +120,23 @@ impl CongestionValve {
         if !threshold_ms.is_finite() || threshold_ms <= 0.0 {
             return Err(bad("threshold must be a positive number of milliseconds"));
         }
-        Ok(Self { threshold_ms, alpha: 0.5, ema: None, route: Route::Device })
+        Ok(Self {
+            threshold_ms,
+            alpha: 0.5,
+            ema: None,
+            route: Route::Device,
+        })
     }
     /// Takes one probe sample and returns the route for the next cell.
     pub fn observe(&mut self, probe: &mut dyn DmaQueueProbe) -> Route {
         let raw = probe.queue_latency_ms();
         // SECURITY: a NaN / negative / absurd reading from a broken counter must not hold the valve open
         // on the device path; treat it as congested and fail to the host (fail closed, CWE-20).
-        let sample = if raw.is_finite() && raw >= 0.0 { raw } else { self.threshold_ms * 4.0 };
+        let sample = if raw.is_finite() && raw >= 0.0 {
+            raw
+        } else {
+            self.threshold_ms * 4.0
+        };
         let e = match self.ema {
             None => sample,
             Some(p) => self.alpha * sample + (1.0 - self.alpha) * p,
@@ -210,7 +227,12 @@ pub fn f16_bits_to_f32(h: u16) -> f32 {
 /// * `Host`: the host computes `y` in place; only `rows * 2` bytes (f16 output vector) cross the link.
 ///
 /// Returns `y` as f16 bits in both cases so the two routes are comparable.
-pub fn execute_cold_cell(cell: &TopicTile, x: &[f32], route: Route, link: &mut LinkMeter) -> Result<Vec<u16>> {
+pub fn execute_cold_cell(
+    cell: &TopicTile,
+    x: &[f32],
+    route: Route,
+    link: &mut LinkMeter,
+) -> Result<Vec<u16>> {
     if x.len() != cell.cols {
         return Err(bad("input length must equal cell columns"));
     }
@@ -220,7 +242,12 @@ pub fn execute_cold_cell(cell: &TopicTile, x: &[f32], route: Route, link: &mut L
     // The math is identical on both routes (the "device" is the same CPU code in this stand-in).
     let y: Vec<u16> = (0..cell.rows)
         .map(|r| {
-            let acc: f64 = cell.row(r).iter().zip(x).map(|(a, b)| f64::from(*a) * f64::from(*b)).sum();
+            let acc: f64 = cell
+                .row(r)
+                .iter()
+                .zip(x)
+                .map(|(a, b)| f64::from(*a) * f64::from(*b))
+                .sum();
             f32_to_f16_bits(acc as f32)
         })
         .collect();
@@ -245,7 +272,9 @@ pub fn execute_cold_cell(cell: &TopicTile, x: &[f32], route: Route, link: &mut L
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Engine {
     /// CPU cores of one NUMA node.
-    Cpu { numa: u8 },
+    Cpu {
+        numa: u8,
+    },
     IGpu,
     DGpu,
     Npu,
@@ -265,7 +294,11 @@ pub struct Placement {
 /// Decides the placement. Attention -> dGPU, else iGPU, else first CPU node. SSM scans -> NPU, else iGPU
 /// (when the iGPU is not already carrying attention), else CPU. Cold cells -> every CPU NUMA node.
 pub fn plan_placement(engines: &[Engine]) -> Result<Placement> {
-    let cpus: Vec<Engine> = engines.iter().copied().filter(|e| matches!(e, Engine::Cpu { .. })).collect();
+    let cpus: Vec<Engine> = engines
+        .iter()
+        .copied()
+        .filter(|e| matches!(e, Engine::Cpu { .. }))
+        .collect();
     if cpus.is_empty() {
         return Err(bad("a machine needs at least one CPU node"));
     }
@@ -287,7 +320,11 @@ pub fn plan_placement(engines: &[Engine]) -> Result<Placement> {
     let mut cold = cpus;
     cold.sort();
     cold.dedup();
-    Ok(Placement { attention, ssm, cold })
+    Ok(Placement {
+        attention,
+        ssm,
+        cold,
+    })
 }
 
 /// Result of one parallel layer pass.
@@ -321,12 +358,24 @@ pub fn run_layer_parallel(
             .map(|(n, e)| {
                 let e = *e;
                 sc.spawn(move || {
-                    cold_cells.iter().enumerate().filter(|(i, _)| i % nodes == n).map(|(i, c)| (i, cold(e, c))).collect::<Vec<_>>()
+                    cold_cells
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| i % nodes == n)
+                        .map(|(i, c)| (i, cold(e, c)))
+                        .collect::<Vec<_>>()
                 })
             })
             .collect();
-        let parts: Vec<Vec<(usize, f32)>> = hc.into_iter().map(|h| h.join().unwrap_or_default()).collect();
-        (ha.join().unwrap_or_default(), hs.join().unwrap_or_default(), parts)
+        let parts: Vec<Vec<(usize, f32)>> = hc
+            .into_iter()
+            .map(|h| h.join().unwrap_or_default())
+            .collect();
+        (
+            ha.join().unwrap_or_default(),
+            hs.join().unwrap_or_default(),
+            parts,
+        )
     });
     let mut cold_out = vec![0f32; cold_cells.len()];
     for (i, v) in parts.into_iter().flatten() {
@@ -336,7 +385,12 @@ pub fn run_layer_parallel(
     busy.extend(p.cold.iter().copied());
     busy.sort();
     busy.dedup();
-    LayerReport { attention_out: a, ssm_out: s, cold_out, busy }
+    LayerReport {
+        attention_out: a,
+        ssm_out: s,
+        cold_out,
+        busy,
+    }
 }
 
 // =============================================================================
@@ -359,7 +413,10 @@ impl ColdStore for MemColdStore {
         Ok(())
     }
     fn get(&mut self, id: u32) -> Result<Vec<u8>> {
-        self.0.get(&id).cloned().ok_or_else(|| bad("cell not in cold tier"))
+        self.0
+            .get(&id)
+            .cloned()
+            .ok_or_else(|| bad("cell not in cold tier"))
     }
 }
 
@@ -371,17 +428,21 @@ pub struct FileColdStore {
 impl FileColdStore {
     pub fn new(dir: &std::path::Path) -> Result<Self> {
         std::fs::create_dir_all(dir).map_err(|e| bad(format!("cold dir: {e}")))?;
-        Ok(Self { dir: dir.to_path_buf() })
+        Ok(Self {
+            dir: dir.to_path_buf(),
+        })
     }
 }
 
 impl ColdStore for FileColdStore {
     fn put(&mut self, id: u32, bytes: &[u8]) -> Result<()> {
         // SECURITY: the file name is built from a u32 only, never from caller text (CWE-22).
-        std::fs::write(self.dir.join(format!("cell_{id}.bin")), bytes).map_err(|e| bad(format!("cold write: {e}")))
+        std::fs::write(self.dir.join(format!("cell_{id}.bin")), bytes)
+            .map_err(|e| bad(format!("cold write: {e}")))
     }
     fn get(&mut self, id: u32) -> Result<Vec<u8>> {
-        std::fs::read(self.dir.join(format!("cell_{id}.bin"))).map_err(|e| bad(format!("cold read: {e}")))
+        std::fs::read(self.dir.join(format!("cell_{id}.bin")))
+            .map_err(|e| bad(format!("cold read: {e}")))
     }
 }
 
@@ -408,7 +469,10 @@ impl DeviceTier for HostTier {
         self.0.contains_key(&id)
     }
     fn read(&mut self, id: u32) -> Result<Vec<u8>> {
-        self.0.get(&id).cloned().ok_or_else(|| bad("cell not in L1"))
+        self.0
+            .get(&id)
+            .cloned()
+            .ok_or_else(|| bad("cell not in L1"))
     }
     fn write(&mut self, id: u32, bytes: &[u8]) -> Result<()> {
         self.0.insert(id, bytes.to_vec());
@@ -450,11 +514,24 @@ impl WaterfallCache {
         Self::with_device_tier(cap_l1, cap_l2, cold, Box::new(HostTier::default()))
     }
     /// Same cache with a caller-chosen L1 tier (for example a GPU page pool on the PC).
-    pub fn with_device_tier(cap_l1: usize, cap_l2: usize, cold: Box<dyn ColdStore>, l1: Box<dyn DeviceTier>) -> Result<Self> {
+    pub fn with_device_tier(
+        cap_l1: usize,
+        cap_l2: usize,
+        cold: Box<dyn ColdStore>,
+        l1: Box<dyn DeviceTier>,
+    ) -> Result<Self> {
         if cap_l1 == 0 || cap_l2 == 0 || cap_l1 > 1 << 20 || cap_l2 > 1 << 22 {
             return Err(bad("tier capacities must be 1..=limits"));
         }
-        Ok(Self { cap_l1, cap_l2, l1, l2: BTreeMap::new(), cold, heat: HashMap::new(), known: BTreeMap::new() })
+        Ok(Self {
+            cap_l1,
+            cap_l2,
+            l1,
+            l2: BTreeMap::new(),
+            cold,
+            heat: HashMap::new(),
+            known: BTreeMap::new(),
+        })
     }
     fn score(&self, id: u32) -> f32 {
         let (v, f) = self.heat.get(&id).copied().unwrap_or((0.0, 0));
@@ -463,7 +540,11 @@ impl WaterfallCache {
     /// Records activation velocity for a cell (rising = recently more active).
     pub fn observe(&mut self, id: u32, velocity: f32) {
         let e = self.heat.entry(id).or_insert((0.0, 0));
-        e.0 = if velocity.is_finite() { velocity.max(0.0) } else { 0.0 };
+        e.0 = if velocity.is_finite() {
+            velocity.max(0.0)
+        } else {
+            0.0
+        };
         e.1 = e.1.saturating_add(1);
     }
     pub fn tier_of(&self, id: u32) -> Option<Tier> {
@@ -505,7 +586,11 @@ impl WaterfallCache {
     }
     fn promote_l3(&mut self, id: u32, b: &[u8]) -> Result<()> {
         if self.l2.len() >= self.cap_l2 {
-            let victim = *self.l2.keys().min_by(|a, c| self.score(**a).total_cmp(&self.score(**c)).then(a.cmp(c))).unwrap();
+            let victim = *self
+                .l2
+                .keys()
+                .min_by(|a, c| self.score(**a).total_cmp(&self.score(**c)).then(a.cmp(c)))
+                .unwrap();
             if self.score(victim) > self.score(id) {
                 return Ok(()); // the cell stays on NVMe; the resident is hotter
             }
@@ -518,7 +603,10 @@ impl WaterfallCache {
     fn maybe_promote_l2(&mut self, id: u32) -> Result<()> {
         if self.l1.len() >= self.cap_l1 {
             let ids = self.l1.ids();
-            let victim = *ids.iter().min_by(|a, c| self.score(**a).total_cmp(&self.score(**c)).then(a.cmp(c))).ok_or_else(|| bad("empty L1"))?;
+            let victim = *ids
+                .iter()
+                .min_by(|a, c| self.score(**a).total_cmp(&self.score(**c)).then(a.cmp(c)))
+                .ok_or_else(|| bad("empty L1"))?;
             if self.score(victim) >= self.score(id) {
                 return Ok(());
             }
@@ -539,7 +627,11 @@ impl WaterfallCache {
         let cells = ((free_pages * 4096) / cell_bytes).max(1);
         self.cap_l2 = cells;
         while self.l2.len() > self.cap_l2 {
-            let victim = *self.l2.keys().min_by(|a, c| self.score(**a).total_cmp(&self.score(**c)).then(a.cmp(c))).unwrap();
+            let victim = *self
+                .l2
+                .keys()
+                .min_by(|a, c| self.score(**a).total_cmp(&self.score(**c)).then(a.cmp(c)))
+                .unwrap();
             let vb = self.l2.remove(&victim).unwrap();
             self.cold.put(victim, &vb)?;
         }
@@ -565,10 +657,17 @@ pub struct NodeRange {
 /// Splits `total_slices` (1-based ids `1..=total`) over nodes in proportion to `weight`. Ranges are contiguous,
 /// disjoint, cover every slice exactly once, and every node with weight > 0 gets at least one slice.
 pub fn plan_lan_partition(nodes: &[(&str, u32)], total_slices: usize) -> Result<Vec<NodeRange>> {
-    if nodes.is_empty() || nodes.len() > 256 || total_slices < nodes.len() || total_slices > 10_000_000 {
+    if nodes.is_empty()
+        || nodes.len() > 256
+        || total_slices < nodes.len()
+        || total_slices > 10_000_000
+    {
         return Err(bad("need 1..=256 nodes and at least one slice per node"));
     }
-    if nodes.iter().any(|(n, w)| *w == 0 || n.is_empty() || n.len() > 64) {
+    if nodes
+        .iter()
+        .any(|(n, w)| *w == 0 || n.is_empty() || n.len() > 64)
+    {
         return Err(bad("node names 1..=64 chars and weights > 0"));
     }
     let wsum: u64 = nodes.iter().map(|(_, w)| u64::from(*w)).sum();
@@ -577,10 +676,18 @@ pub fn plan_lan_partition(nodes: &[(&str, u32)], total_slices: usize) -> Result<
     let mut acc = 0u64;
     for (i, (name, w)) in nodes.iter().enumerate() {
         acc += u64::from(*w);
-        let end = if i + 1 == nodes.len() { total_slices } else { ((total_slices as u64 * acc) / wsum) as usize };
+        let end = if i + 1 == nodes.len() {
+            total_slices
+        } else {
+            ((total_slices as u64 * acc) / wsum) as usize
+        };
         // keep at least one slice for every node still to come
         let end = end.max(next).min(total_slices - (nodes.len() - 1 - i));
-        out.push(NodeRange { node: (*name).to_string(), first: next, last: end });
+        out.push(NodeRange {
+            node: (*name).to_string(),
+            first: next,
+            last: end,
+        });
         next = end + 1;
     }
     Ok(out)
@@ -601,7 +708,9 @@ fn row_key(f: &SweepFinding) -> String {
 
 impl LedgerExport {
     pub fn from_findings(findings: &[SweepFinding]) -> Self {
-        Self { rows: findings.iter().map(|f| (row_key(f), f.clone())).collect() }
+        Self {
+            rows: findings.iter().map(|f| (row_key(f), f.clone())).collect(),
+        }
     }
     /// Merkle-CRDT merge: union by content hash. Commutative, associative and idempotent.
     pub fn merge(&mut self, other: &LedgerExport) {
@@ -628,7 +737,10 @@ const MAX_EXPORT_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Serves one export once on `127.0.0.1:0`-style address and returns the bound address. Frame:
 /// `u64 BE length | 32-byte SHA-256 | JSON`. The server thread exits after one client.
-pub fn serve_export(bind: SocketAddr, export: LedgerExport) -> Result<(SocketAddr, std::thread::JoinHandle<u64>)> {
+pub fn serve_export(
+    bind: SocketAddr,
+    export: LedgerExport,
+) -> Result<(SocketAddr, std::thread::JoinHandle<u64>)> {
     let l = TcpListener::bind(bind).map_err(|e| bad(format!("bind: {e}")))?;
     let addr = l.local_addr().map_err(|e| bad(format!("addr: {e}")))?;
     let body = serde_json::to_vec(&export).map_err(|e| bad(format!("encode: {e}")))?;
@@ -637,7 +749,10 @@ pub fn serve_export(bind: SocketAddr, export: LedgerExport) -> Result<(SocketAdd
         let _ = s.set_write_timeout(Some(Duration::from_secs(10)));
         let digest = Sha256::digest(&body);
         let mut n = 0u64;
-        if s.write_all(&(body.len() as u64).to_be_bytes()).is_ok() && s.write_all(&digest).is_ok() && s.write_all(&body).is_ok() {
+        if s.write_all(&(body.len() as u64).to_be_bytes()).is_ok()
+            && s.write_all(&digest).is_ok()
+            && s.write_all(&body).is_ok()
+        {
             n = 8 + 32 + body.len() as u64;
         }
         n
@@ -647,24 +762,30 @@ pub fn serve_export(bind: SocketAddr, export: LedgerExport) -> Result<(SocketAdd
 
 /// Fetches and verifies one export. Returns the export and the bytes received.
 pub fn fetch_export(addr: SocketAddr) -> Result<(LedgerExport, u64)> {
-    let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(5)).map_err(|e| bad(format!("connect: {e}")))?;
-    s.set_read_timeout(Some(Duration::from_secs(10))).map_err(|e| bad(format!("timeout: {e}")))?;
+    let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(5))
+        .map_err(|e| bad(format!("connect: {e}")))?;
+    s.set_read_timeout(Some(Duration::from_secs(10)))
+        .map_err(|e| bad(format!("timeout: {e}")))?;
     let mut len = [0u8; 8];
-    s.read_exact(&mut len).map_err(|e| bad(format!("read length: {e}")))?;
+    s.read_exact(&mut len)
+        .map_err(|e| bad(format!("read length: {e}")))?;
     let len = u64::from_be_bytes(len);
     // SECURITY: a peer cannot make us allocate more than the cap (CWE-770).
     if len > MAX_EXPORT_BYTES {
         return Err(bad("export too large"));
     }
     let mut want = [0u8; 32];
-    s.read_exact(&mut want).map_err(|e| bad(format!("read digest: {e}")))?;
+    s.read_exact(&mut want)
+        .map_err(|e| bad(format!("read digest: {e}")))?;
     let mut body = vec![0u8; len as usize];
-    s.read_exact(&mut body).map_err(|e| bad(format!("read body: {e}")))?;
+    s.read_exact(&mut body)
+        .map_err(|e| bad(format!("read body: {e}")))?;
     // SECURITY: integrity check before parsing (CWE-345).
     if Sha256::digest(&body).as_slice() != want {
         return Err(bad("export digest mismatch"));
     }
-    let ex: LedgerExport = serde_json::from_slice(&body).map_err(|e| bad(format!("decode: {e}")))?;
+    let ex: LedgerExport =
+        serde_json::from_slice(&body).map_err(|e| bad(format!("decode: {e}")))?;
     if !ex.verify() {
         return Err(bad("export row keys do not match their rows"));
     }

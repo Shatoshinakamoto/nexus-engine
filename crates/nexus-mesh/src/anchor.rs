@@ -39,7 +39,11 @@ pub struct Mat {
 impl Mat {
     /// Zero matrix.
     pub fn zeros(r: usize, c: usize) -> Self {
-        Self { r, c, d: vec![0.0; r * c] }
+        Self {
+            r,
+            c,
+            d: vec![0.0; r * c],
+        }
     }
     fn at(&self, i: usize, j: usize) -> f64 {
         self.d[i * self.c + j]
@@ -140,7 +144,11 @@ impl AnchorMap {
         if h.c > MAX_HIDDEN || h.r > MAX_ANCHORS {
             return Err(MeshError("anchor_too_large"));
         }
-        Ok(Self { hidden: h.c, to_anchor: ridge(h, e, lambda)?, from_anchor: ridge(e, h, lambda)? })
+        Ok(Self {
+            hidden: h.c,
+            to_anchor: ridge(h, e, lambda)?,
+            from_anchor: ridge(e, h, lambda)?,
+        })
     }
 
     /// Projects a hidden-space direction into the anchor subspace.
@@ -148,7 +156,14 @@ impl AnchorMap {
         if v.len() != self.hidden {
             return Err(MeshError("anchor_shape"));
         }
-        Ok((0..D_ANCHOR).map(|j| v.iter().enumerate().map(|(i, x)| x * self.to_anchor.at(i, j)).sum()).collect())
+        Ok((0..D_ANCHOR)
+            .map(|j| {
+                v.iter()
+                    .enumerate()
+                    .map(|(i, x)| x * self.to_anchor.at(i, j))
+                    .sum()
+            })
+            .collect())
     }
 
     /// Lifts an anchor-space direction into this model's hidden space.
@@ -156,7 +171,14 @@ impl AnchorMap {
         if u.len() != D_ANCHOR {
             return Err(MeshError("anchor_shape"));
         }
-        Ok((0..self.hidden).map(|j| u.iter().enumerate().map(|(i, x)| x * self.from_anchor.at(i, j)).sum()).collect())
+        Ok((0..self.hidden)
+            .map(|j| {
+                u.iter()
+                    .enumerate()
+                    .map(|(i, x)| x * self.from_anchor.at(i, j))
+                    .sum()
+            })
+            .collect())
     }
 }
 
@@ -175,7 +197,10 @@ pub fn from_cell(b: &[u8]) -> Result<Vec<f64>> {
     if b.len() != crate::skill::CELL_BYTES || b[D_ANCHOR * 4..].iter().any(|x| *x != 0) {
         return Err(MeshError("anchor_cell"));
     }
-    let v: Vec<f64> = b[..D_ANCHOR * 4].chunks(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f64).collect();
+    let v: Vec<f64> = b[..D_ANCHOR * 4]
+        .chunks(4)
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f64)
+        .collect();
     if v.iter().any(|x| !x.is_finite()) {
         return Err(MeshError("anchor_cell"));
     }
@@ -187,5 +212,9 @@ pub fn cosine(a: &[f64], b: &[f64]) -> f64 {
     let d: f64 = a.iter().zip(b).map(|(x, y)| x * y).sum();
     let na: f64 = a.iter().map(|x| x * x).sum::<f64>().sqrt();
     let nb: f64 = b.iter().map(|x| x * x).sum::<f64>().sqrt();
-    if na == 0.0 || nb == 0.0 { 0.0 } else { d / (na * nb) }
+    if na == 0.0 || nb == 0.0 {
+        0.0
+    } else {
+        d / (na * nb)
+    }
 }

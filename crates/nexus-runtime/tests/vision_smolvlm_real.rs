@@ -30,16 +30,31 @@ fn engine() -> Option<NexusEngine> {
 }
 
 fn pic(name: &str) -> nexus_runtime::image_codec::Rgb {
-    let dir = PathBuf::from(std::env::var("NEXUS_REAL_PICS").expect("NEXUS_REAL_PICS names the picture folder"));
+    let dir = PathBuf::from(
+        std::env::var("NEXUS_REAL_PICS").expect("NEXUS_REAL_PICS names the picture folder"),
+    );
     decode_png_rgb(&std::fs::read(dir.join(name)).unwrap()).unwrap()
 }
 
 fn ask(engine: &NexusEngine, picture: &str, question: &str) -> String {
-    let msgs = vec![ChatMessageInput { role: "user".into(), content: question.into() }];
-    let params = GenParams { max_tokens: 40, temperature: 0.0, ..GenParams::default() };
+    let msgs = vec![ChatMessageInput {
+        role: "user".into(),
+        content: question.into(),
+    }];
+    let params = GenParams {
+        max_tokens: 40,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
     let t0 = std::time::Instant::now();
-    let r = engine.generate_chat_images(&msgs, &[(0, pic(picture))], &params, |_, _| true).unwrap();
-    eprintln!("{picture} / {question:?} -> {:?} ({:.1} s)", r.text, t0.elapsed().as_secs_f64());
+    let r = engine
+        .generate_chat_images(&msgs, &[(0, pic(picture))], &params, |_, _| true)
+        .unwrap();
+    eprintln!(
+        "{picture} / {question:?} -> {:?} ({:.1} s)",
+        r.text,
+        t0.elapsed().as_secs_f64()
+    );
     r.text
 }
 
@@ -49,10 +64,19 @@ fn smolvlm_reads_pictures_natively() {
         eprintln!("skipped: NEXUS_REAL_SMOLVLM_GGUF not set");
         return;
     };
-    let v = engine.manifest().architecture.variant.vision.clone().expect("the mmproj next to the model is used");
+    let v = engine
+        .manifest()
+        .architecture
+        .variant
+        .vision
+        .clone()
+        .expect("the mmproj next to the model is used");
     assert_eq!(v.projector, "idefics3");
     assert_eq!(engine.image_tokens(), Some(64));
-    assert!(!engine.image_tokens_bidirectional(), "SmolVLM image tokens are causal");
+    assert!(
+        !engine.image_tokens_bidirectional(),
+        "SmolVLM image tokens are causal"
+    );
 
     let a = ask(&engine, "coco.png", "Describe this image briefly.").to_lowercase();
     assert!(a.contains("cat"), "{a}");
@@ -62,9 +86,20 @@ fn smolvlm_reads_pictures_natively() {
     assert!(c.contains("insect") || c.contains("bee"), "{c}");
 
     // Text-only chat goes through the same SmolVLM renderer.
-    let msgs = vec![ChatMessageInput { role: "user".into(), content: "What is 2 + 3?".into() }];
+    let msgs = vec![ChatMessageInput {
+        role: "user".into(),
+        content: "What is 2 + 3?".into(),
+    }];
     let r = engine
-        .generate_chat(&msgs, &GenParams { max_tokens: 16, temperature: 0.0, ..GenParams::default() }, |_, _| true)
+        .generate_chat(
+            &msgs,
+            &GenParams {
+                max_tokens: 16,
+                temperature: 0.0,
+                ..GenParams::default()
+            },
+            |_, _| true,
+        )
         .unwrap();
     eprintln!("text chat -> {:?}", r.text);
     assert!(r.text.contains('5'), "{:?}", r.text);
@@ -82,12 +117,29 @@ fn soft_tokens_match_the_reference() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|row| row.as_array().unwrap().iter().map(|x| x.as_f64().unwrap() as f32).collect())
+        .map(|row| {
+            row.as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_f64().unwrap() as f32)
+                .collect()
+        })
         .collect();
-    let got = engine.encode_image(&pic(r["picture"].as_str().unwrap())).unwrap();
+    let got = engine
+        .encode_image(&pic(r["picture"].as_str().unwrap()))
+        .unwrap();
     assert_eq!((got.len(), got[0].len()), (want.len(), want[0].len()));
-    let scale = want.iter().flatten().map(|x| x.abs()).fold(0.0f32, f32::max);
-    let max_abs = got.iter().flatten().zip(want.iter().flatten()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+    let scale = want
+        .iter()
+        .flatten()
+        .map(|x| x.abs())
+        .fold(0.0f32, f32::max);
+    let max_abs = got
+        .iter()
+        .flatten()
+        .zip(want.iter().flatten())
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0f32, f32::max);
     // Cosine per token: the direction the text model sees.
     let worst_cos = got
         .iter()
@@ -101,5 +153,8 @@ fn soft_tokens_match_the_reference() {
         .fold(1.0f32, f32::min);
     eprintln!("reference: {} tokens, max |diff| {max_abs:.5} (largest value {scale:.2}), worst cosine {worst_cos:.6}", got.len());
     assert!(worst_cos > 0.9999, "worst cosine {worst_cos}");
-    assert!(max_abs < 0.01 * scale.max(1.0), "max |diff| {max_abs} too large");
+    assert!(
+        max_abs < 0.01 * scale.max(1.0),
+        "max |diff| {max_abs} too large"
+    );
 }

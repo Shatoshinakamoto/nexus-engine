@@ -272,7 +272,13 @@ mod tests {
 
     fn model() -> Vec<u8> {
         let mut m = Vec::new();
-        for (s, sc) in [("<unk>", 0.0), ("<s>", 0.0), ("</s>", 0.0), ("\u{2581}the", -1.5), ("<0x0A>", 0.0)] {
+        for (s, sc) in [
+            ("<unk>", 0.0),
+            ("<s>", 0.0),
+            ("</s>", 0.0),
+            ("\u{2581}the", -1.5),
+            ("<0x0A>", 0.0),
+        ] {
             field_bytes(1, &piece(s, sc), &mut m);
         }
         let mut t = Vec::new();
@@ -294,9 +300,15 @@ mod tests {
     fn reads_pieces_scores_ids_and_prefix() {
         let t = tokenizer_from_spm(&model(), None, None).unwrap();
         assert_eq!(t.kind, "llama");
-        assert_eq!(t.vocab, vec!["<unk>", "<s>", "</s>", "\u{2581}the", "<0x0A>"]);
+        assert_eq!(
+            t.vocab,
+            vec!["<unk>", "<s>", "</s>", "\u{2581}the", "<0x0A>"]
+        );
         assert_eq!(t.scores[3], -1.5);
-        assert_eq!((t.unk_token_id, t.bos_token_id, t.eos_token_id), (Some(0), Some(1), Some(2)));
+        assert_eq!(
+            (t.unk_token_id, t.bos_token_id, t.eos_token_id),
+            (Some(0), Some(1), Some(2))
+        );
         assert_eq!(t.add_space_prefix, Some(false));
         assert_eq!(t.add_bos, Some(true));
     }
@@ -309,7 +321,12 @@ mod tests {
             let _ = tokenizer_from_spm(&m[..cut], None, None);
         }
         assert!(tokenizer_from_spm(&[], None, None).is_none());
-        assert!(tokenizer_from_spm(&[0x0a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01], None, None).is_none());
+        assert!(tokenizer_from_spm(
+            &[0x0a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01],
+            None,
+            None
+        )
+        .is_none());
         // Invalid UTF-8 in a piece.
         let mut bad = Vec::new();
         let mut p = Vec::new();

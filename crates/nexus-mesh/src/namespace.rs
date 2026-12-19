@@ -45,7 +45,10 @@ impl std::fmt::Debug for Keyring {
 impl Keyring {
     /// Builds a keyring from a 32-byte master key.
     pub fn new(master: [u8; 32]) -> Self {
-        Self { master: Some(master), ns_keys: Default::default() }
+        Self {
+            master: Some(master),
+            ns_keys: Default::default(),
+        }
     }
 
     /// The master key, when this node holds one. SECURITY: secret; only for the `.nxbrain` backup.
@@ -56,7 +59,10 @@ impl Keyring {
     /// A keyring holding only the given namespace keys (least privilege: a guest-like node gets
     /// exactly the namespaces it may read, NIST AC-6).
     pub fn with_namespace_keys(keys: std::collections::BTreeMap<String, [u8; 32]>) -> Self {
-        Self { master: None, ns_keys: keys }
+        Self {
+            master: None,
+            ns_keys: keys,
+        }
     }
 
     /// The 32-byte root key of one namespace (what an admin hands to a single-namespace node).
@@ -95,7 +101,9 @@ impl Keyring {
     /// `CAP-236` and needs the owner's PC (listed in docs/qa/single-pc-pass-2026-12.md).
     pub fn load(key_file: &std::path::Path) -> Result<Self> {
         if let Ok(v) = std::env::var("NEXUS_MESH_MASTER_KEY") {
-            return Ok(Self::new(crate::parse_hex(v.trim()).map_err(|_| MeshError("bad_master_key"))?));
+            return Ok(Self::new(
+                crate::parse_hex(v.trim()).map_err(|_| MeshError("bad_master_key"))?,
+            ));
         }
         match std::fs::read(key_file) {
             Ok(b) if b.len() == 32 => {
@@ -106,7 +114,9 @@ impl Keyring {
             Ok(_) => Err(MeshError("bad_master_key")),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let mut k = [0u8; 32];
-                SystemRandom::new().fill(&mut k).map_err(|_| MeshError("rng"))?;
+                SystemRandom::new()
+                    .fill(&mut k)
+                    .map_err(|_| MeshError("rng"))?;
                 crate::write_atomic(key_file, &k)?;
                 Ok(Self::new(k))
             }
@@ -118,7 +128,9 @@ impl Keyring {
         let root = self.namespace_key(namespace)?;
         let prk = Salt::new(HKDF_SHA256, SALT).extract(&root);
         let info = [b"aead".as_slice()];
-        let okm = prk.expand(&info, &AES_256_GCM).map_err(|_| MeshError("kdf"))?;
+        let okm = prk
+            .expand(&info, &AES_256_GCM)
+            .map_err(|_| MeshError("kdf"))?;
         Ok(LessSafeKey::new(UnboundKey::from(okm)))
     }
 
@@ -137,7 +149,9 @@ impl Keyring {
     pub fn seal(&self, namespace: &str, record_id: &str, plaintext: &[u8]) -> Result<Vec<u8>> {
         let key = self.key(namespace)?;
         let mut nonce = [0u8; NONCE_LEN];
-        SystemRandom::new().fill(&mut nonce).map_err(|_| MeshError("rng"))?;
+        SystemRandom::new()
+            .fill(&mut nonce)
+            .map_err(|_| MeshError("rng"))?;
         let mut buf = plaintext.to_vec();
         key.seal_in_place_append_tag(
             Nonce::assume_unique_for_key(nonce),
@@ -161,7 +175,11 @@ impl Keyring {
         nonce.copy_from_slice(&sealed[..NONCE_LEN]);
         let mut buf = sealed[NONCE_LEN..].to_vec();
         let pt = key
-            .open_in_place(Nonce::assume_unique_for_key(nonce), Aad::from(aad(namespace, record_id)), &mut buf)
+            .open_in_place(
+                Nonce::assume_unique_for_key(nonce),
+                Aad::from(aad(namespace, record_id)),
+                &mut buf,
+            )
             .map_err(|_| MeshError("open"))?;
         Ok(pt.to_vec())
     }

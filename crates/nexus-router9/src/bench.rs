@@ -57,9 +57,17 @@ impl BenchState {
     /// Pass rate per model from the last report (feeds the planner).
     pub fn scores(&self) -> HashMap<String, f64> {
         let mut out = HashMap::new();
-        if let Some(ms) = self.report.as_ref().and_then(|r| r.get("models")).and_then(Value::as_array) {
+        if let Some(ms) = self
+            .report
+            .as_ref()
+            .and_then(|r| r.get("models"))
+            .and_then(Value::as_array)
+        {
             for m in ms {
-                if let (Some(name), Some(rate)) = (m.get("model").and_then(Value::as_str), m.get("pass_rate").and_then(Value::as_f64)) {
+                if let (Some(name), Some(rate)) = (
+                    m.get("model").and_then(Value::as_str),
+                    m.get("pass_rate").and_then(Value::as_f64),
+                ) {
                     out.insert(name.to_string(), rate);
                 }
             }
@@ -70,10 +78,18 @@ impl BenchState {
     /// Memory Ollama really used per model in the last report: model -> (num_ctx, bytes).
     pub fn measured(&self) -> HashMap<String, (u32, u64)> {
         let mut out = HashMap::new();
-        if let Some(ms) = self.report.as_ref().and_then(|r| r.get("models")).and_then(Value::as_array) {
+        if let Some(ms) = self
+            .report
+            .as_ref()
+            .and_then(|r| r.get("models"))
+            .and_then(Value::as_array)
+        {
             for m in ms {
                 let name = m.get("model").and_then(Value::as_str);
-                let ctx = m.get("num_ctx").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok());
+                let ctx = m
+                    .get("num_ctx")
+                    .and_then(Value::as_u64)
+                    .and_then(|v| u32::try_from(v).ok());
                 let bytes = m.get("measured_bytes").and_then(Value::as_u64);
                 if let (Some(n), Some(c), Some(b)) = (name, ctx, bytes) {
                     out.insert(n.to_string(), (c, b));
@@ -85,7 +101,10 @@ impl BenchState {
 }
 
 fn now_unix() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 fn log(s: &AppState, line: String) {
@@ -140,7 +159,10 @@ const FILLER: &[&str] = &[
 ];
 
 fn filler(sentences: usize, seed: usize) -> String {
-    (0..sentences).map(|i| FILLER[(i * 5 + seed) % FILLER.len()]).collect::<Vec<_>>().join(" ")
+    (0..sentences)
+        .map(|i| FILLER[(i * 5 + seed) % FILLER.len()])
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn user(content: String) -> Value {
@@ -181,7 +203,13 @@ fn single_tasks() -> Vec<Task> {
 }
 
 fn orchestration_tasks() -> Vec<Task> {
-    let report = |region: &str, n: i64, seed: usize| format!("REPORT {region}\n{} Incidents recorded this quarter in the {region} region: {n}. {}", filler(50, seed), filler(40, seed + 2));
+    let report = |region: &str, n: i64, seed: usize| {
+        format!(
+            "REPORT {region}\n{} Incidents recorded this quarter in the {region} region: {n}. {}",
+            filler(50, seed),
+            filler(40, seed + 2)
+        )
+    };
     vec![
         Task {
             id: "reports",
@@ -207,7 +235,10 @@ fn ints(t: &str) -> Vec<i64> {
     let mut out = Vec::new();
     let mut cur = String::new();
     for ch in t.chars().chain(std::iter::once(' ')) {
-        if ch.is_ascii_digit() || (ch == '-' && cur.is_empty()) || (ch == ',' && cur.chars().any(|c| c.is_ascii_digit())) {
+        if ch.is_ascii_digit()
+            || (ch == '-' && cur.is_empty())
+            || (ch == ',' && cur.chars().any(|c| c.is_ascii_digit()))
+        {
             cur.push(ch);
         } else {
             if let Ok(v) = cur.replace(',', "").parse::<i64>() {
@@ -238,12 +269,20 @@ fn verify(check: &Check, c: &Collected, offered: &[String]) -> (bool, String) {
         },
         Check::HubbleJson => match first_json_object(&text) {
             Some(v) => {
-                let name_ok = v.get("name").and_then(Value::as_str).is_some_and(|s| s.to_lowercase().contains("hubble"));
-                let year_ok = v.get("year").is_some_and(|y| y.as_i64() == Some(1990) || y.as_str().map(str::trim) == Some("1990"));
+                let name_ok = v
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .is_some_and(|s| s.to_lowercase().contains("hubble"));
+                let year_ok = v.get("year").is_some_and(|y| {
+                    y.as_i64() == Some(1990) || y.as_str().map(str::trim) == Some("1990")
+                });
                 if name_ok && year_ok {
                     (true, "valid JSON with both facts".into())
                 } else {
-                    (false, format!("JSON had wrong values: {}", cut(&v.to_string(), 80)))
+                    (
+                        false,
+                        format!("JSON had wrong values: {}", cut(&v.to_string(), 80)),
+                    )
                 }
             }
             None => (false, "no JSON object in answer".into()),
@@ -251,14 +290,27 @@ fn verify(check: &Check, c: &Collected, offered: &[String]) -> (bool, String) {
         Check::WriteHello => {
             let ok_args = |args: &str| {
                 serde_json::from_str::<Value>(args).ok().is_some_and(|a| {
-                    a.get("path").and_then(Value::as_str).is_some_and(|p| p.trim().ends_with("hello.txt")) && a.get("content").and_then(Value::as_str).map(str::trim) == Some("hi")
+                    a.get("path")
+                        .and_then(Value::as_str)
+                        .is_some_and(|p| p.trim().ends_with("hello.txt"))
+                        && a.get("content").and_then(Value::as_str).map(str::trim) == Some("hi")
                 })
             };
             if let Some(t) = c.tools.iter().find(|t| t.1 == "write_file") {
-                return if ok_args(&t.2) { (true, "real tool call".into()) } else { (false, format!("tool called with wrong arguments {}", cut(&t.2, 80))) };
+                return if ok_args(&t.2) {
+                    (true, "real tool call".into())
+                } else {
+                    (
+                        false,
+                        format!("tool called with wrong arguments {}", cut(&t.2, 80)),
+                    )
+                };
             }
             match translate::rescue_tool_call(&c.text, offered) {
-                Some((name, args)) if name == "write_file" && ok_args(&args) => (true, "tool call written as text (the router rescues it)".into()),
+                Some((name, args)) if name == "write_file" && ok_args(&args) => (
+                    true,
+                    "tool call written as text (the router rescues it)".into(),
+                ),
                 _ => (false, "no tool call; answered in text".into()),
             }
         }
@@ -270,20 +322,32 @@ fn cut(s: &str, n: usize) -> String {
 }
 
 /// Runs one task on one target (a model or a swarm), with a timeout. Returns a result row.
-async fn run_task(s: &Arc<AppState>, cfg: &Config, target: &Target, t: &Task, timeout: Duration) -> Value {
+async fn run_task(
+    s: &Arc<AppState>,
+    cfg: &Config,
+    target: &Target,
+    t: &Task,
+    timeout: Duration,
+) -> Value {
     let t0 = Instant::now();
     let offered = translate::offered_tools(&t.body);
     let r = tokio::time::timeout(timeout, async {
         match target {
-            Target::Model(m) => call_collect(s, cfg, &format!("bench_{}", t.id), t.body.clone(), m, None).await,
+            Target::Model(m) => {
+                call_collect(s, cfg, &format!("bench_{}", t.id), t.body.clone(), m, None).await
+            }
             Target::Swarm(combo) => run_swarm(s, combo, t.body.clone()).await,
         }
     })
     .await;
     let ms = t0.elapsed().as_millis() as u64;
     match r {
-        Err(_) => json!({"task": t.id, "what": t.what, "could": false, "reason": format!("no answer within {}s", timeout.as_secs()), "ms": ms}),
-        Ok(Err(e)) => json!({"task": t.id, "what": t.what, "could": false, "reason": cut(&e, 200), "ms": ms}),
+        Err(_) => {
+            json!({"task": t.id, "what": t.what, "could": false, "reason": format!("no answer within {}s", timeout.as_secs()), "ms": ms})
+        }
+        Ok(Err(e)) => {
+            json!({"task": t.id, "what": t.what, "could": false, "reason": cut(&e, 200), "ms": ms})
+        }
         Ok(Ok(c)) => {
             let (ok, why) = verify(&t.check, &c, &offered);
             let secs = (ms as f64 / 1000.0).max(0.001);
@@ -303,7 +367,12 @@ enum Target {
 async fn run_swarm(s: &Arc<AppState>, combo: &Combo, body: Value) -> Result<Collected, String> {
     let (tx, mut rx) = mpsc::channel::<Out>(512);
     let order: Vec<String> = combo.models.iter().map(|m| m.model().to_string()).collect();
-    let job = crate::server::Job { id: translate::rand_id("bench_swarm_"), body, wants_thinking: false, session: None };
+    let job = crate::server::Job {
+        id: translate::rand_id("bench_swarm_"),
+        body,
+        wants_thinking: false,
+        session: None,
+    };
     let h = tokio::spawn(orchestra::swarm(s.clone(), job, combo.clone(), order, tx));
     let mut c = Collected::default();
     let mut fail = None;
@@ -376,7 +445,11 @@ pub(crate) async fn bench_stop(State(s): State<Arc<AppState>>, h: HeaderMap) -> 
     Json(json!({"ok": true})).into_response()
 }
 
-pub(crate) async fn bench_start(State(s): State<Arc<AppState>>, h: HeaderMap, Json(req): Json<BenchReq>) -> Response {
+pub(crate) async fn bench_start(
+    State(s): State<Arc<AppState>>,
+    h: HeaderMap,
+    Json(req): Json<BenchReq>,
+) -> Response {
     if let Err(r) = mgmt_auth(&h) {
         return *r;
     }
@@ -384,14 +457,28 @@ pub(crate) async fn bench_start(State(s): State<Arc<AppState>>, h: HeaderMap, Js
         return err(StatusCode::BAD_REQUEST, ClientApi::Openai, "the benchmark loads models (on the GPU when there is one); send confirm_gpu: true after the person agrees");
     }
     if !(30..=3600).contains(&req.task_timeout_s) || req.models.len() > MAX_BENCH_MODELS * 4 {
-        return err(StatusCode::BAD_REQUEST, ClientApi::Openai, "task_timeout_s must be 30-3600");
+        return err(
+            StatusCode::BAD_REQUEST,
+            ClientApi::Openai,
+            "task_timeout_s must be 30-3600",
+        );
     }
     {
         let mut b = s.bench.lock().unwrap_or_else(|e| e.into_inner());
         if b.running {
-            return err(StatusCode::CONFLICT, ClientApi::Openai, "a benchmark is already running");
+            return err(
+                StatusCode::CONFLICT,
+                ClientApi::Openai,
+                "a benchmark is already running",
+            );
         }
-        *b = BenchState { running: true, phase: "starting".into(), started_unix: now_unix(), report: b.report.take(), ..Default::default() };
+        *b = BenchState {
+            running: true,
+            phase: "starting".into(),
+            started_unix: now_unix(),
+            report: b.report.take(),
+            ..Default::default()
+        };
     }
     s.bench_stop.store(false, Ordering::SeqCst);
     let st = s.clone();
@@ -415,7 +502,11 @@ pub(crate) async fn bench_start(State(s): State<Arc<AppState>>, h: HeaderMap, Js
 
 /// Unloads every model on every enabled Ollama-format provider (clean start for load-time measurements).
 async fn unload_all(s: &Arc<AppState>, cfg: &Config) {
-    for p in cfg.providers.iter().filter(|p| p.enabled && p.format == Format::Ollama) {
+    for p in cfg
+        .providers
+        .iter()
+        .filter(|p| p.enabled && p.format == Format::Ollama)
+    {
         let base = p.base_url.trim_end_matches('/');
         for m in ollama::ps(&s.http, base).await.unwrap_or_default() {
             let _ = ollama::unload(&s.http, base, &m.name).await;
@@ -425,8 +516,15 @@ async fn unload_all(s: &Arc<AppState>, cfg: &Config) {
 
 async fn loaded_now(s: &Arc<AppState>, cfg: &Config) -> Vec<(String, u64, u64)> {
     let mut out = Vec::new();
-    for p in cfg.providers.iter().filter(|p| p.enabled && p.format == Format::Ollama) {
-        for m in ollama::ps(&s.http, p.base_url.trim_end_matches('/')).await.unwrap_or_default() {
+    for p in cfg
+        .providers
+        .iter()
+        .filter(|p| p.enabled && p.format == Format::Ollama)
+    {
+        for m in ollama::ps(&s.http, p.base_url.trim_end_matches('/'))
+            .await
+            .unwrap_or_default()
+        {
             out.push((format!("{}/{}", p.id, m.name), m.size, m.size_vram));
         }
     }
@@ -440,7 +538,11 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
     let timeout = Duration::from_secs(req.task_timeout_s);
     let num_ctx = req.num_ctx.unwrap_or(8192).clamp(2048, 131_072);
     // Long task needs ~6.5k tokens: make sure the window allows it.
-    cfg.settings.min_num_ctx = cfg.settings.min_num_ctx.max(num_ctx).min(cfg.settings.max_num_ctx.max(num_ctx));
+    cfg.settings.min_num_ctx = cfg
+        .settings
+        .min_num_ctx
+        .max(num_ctx)
+        .min(cfg.settings.max_num_ctx.max(num_ctx));
     cfg.settings.max_num_ctx = cfg.settings.max_num_ctx.max(num_ctx);
     let started = now_unix();
 
@@ -450,13 +552,25 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
     if !req.models.is_empty() {
         cards.retain(|c| req.models.contains(&c.model));
     }
-    cards.sort_by(|a, b| a.params_b().partial_cmp(&b.params_b()).unwrap_or(std::cmp::Ordering::Equal));
+    cards.sort_by(|a, b| {
+        a.params_b()
+            .partial_cmp(&b.params_b())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     cards.truncate(MAX_BENCH_MODELS);
     if cards.is_empty() {
         return Err(format!("no local models to test {}", notes.join("; ")));
     }
     let host = crate::pool::probe_host();
-    log(s, format!("testing {} model(s) on {} CPUs, {:.1} GiB RAM free", cards.len(), host.cpus, host.ram_avail as f64 / crate::pool::GIB));
+    log(
+        s,
+        format!(
+            "testing {} model(s) on {} CPUs, {:.1} GiB RAM free",
+            cards.len(),
+            host.cpus,
+            host.ram_avail as f64 / crate::pool::GIB
+        ),
+    );
 
     // 2. each model alone
     let tasks = single_tasks();
@@ -468,31 +582,63 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
             return Err("stopped by the person".into());
         }
         let (pid, name) = split_model(&c.model);
-        let base = cfg.provider(pid).map(|p| p.base_url.trim_end_matches('/').to_string()).unwrap_or_default();
+        let base = cfg
+            .provider(pid)
+            .map(|p| p.base_url.trim_end_matches('/').to_string())
+            .unwrap_or_default();
         set_phase(s, &format!("loading {name}"), mi * tasks.len(), total);
         let ctx = c.ctx_max.map(|m| m.min(num_ctx)).unwrap_or(num_ctx);
-        let load = ollama::preload(&s.http, &base, name, ctx, "10m", Duration::from_secs(cfg.clamped().load_timeout_s)).await;
+        let load = ollama::preload(
+            &s.http,
+            &base,
+            name,
+            ctx,
+            "10m",
+            Duration::from_secs(cfg.clamped().load_timeout_s),
+        )
+        .await;
         let load_ms = load.as_ref().ok().map(|d| d.as_millis() as u64);
         if let Err(e) = &load {
             log(s, format!("{name}: could not load: {e}"));
         }
-        let measured = loaded_now(s, &cfg).await.into_iter().find(|l| ollama::same_model(split_model(&l.0).1, name));
+        let measured = loaded_now(s, &cfg)
+            .await
+            .into_iter()
+            .find(|l| ollama::same_model(split_model(&l.0).1, name));
         let mut rows = Vec::new();
         for (ti, t) in tasks.iter().enumerate() {
             if stopped(s) {
                 return Err("stopped by the person".into());
             }
-            set_phase(s, &format!("{name}: {}", t.what), mi * tasks.len() + ti, total);
+            set_phase(
+                s,
+                &format!("{name}: {}", t.what),
+                mi * tasks.len() + ti,
+                total,
+            );
             let row = if load.is_err() {
                 json!({"task": t.id, "what": t.what, "could": false, "reason": "model did not load"})
             } else {
                 run_task(s, &cfg, &Target::Model(c.model.clone()), t, timeout).await
             };
-            log(s, format!("{name} {}: {} ({})", t.id, if row["could"] == true { "could" } else { "couldn't" }, row["reason"].as_str().unwrap_or("")));
+            log(
+                s,
+                format!(
+                    "{name} {}: {} ({})",
+                    t.id,
+                    if row["could"] == true {
+                        "could"
+                    } else {
+                        "couldn't"
+                    },
+                    row["reason"].as_str().unwrap_or("")
+                ),
+            );
             rows.push(row);
         }
         let passed = rows.iter().filter(|r| r["could"] == true).count();
-        let avg_ms = rows.iter().filter_map(|r| r["ms"].as_u64()).sum::<u64>() / rows.len().max(1) as u64;
+        let avg_ms =
+            rows.iter().filter_map(|r| r["ms"].as_u64()).sum::<u64>() / rows.len().max(1) as u64;
         model_rows.push(json!({
             "model": c.model, "params_b": (c.params_b() * 100.0).round() / 100.0, "tags": c.tags, "file_bytes": c.file_bytes,
             "num_ctx": ctx, "load_ms": load_ms, "measured_bytes": measured.as_ref().map(|m| m.1), "gpu_bytes": measured.as_ref().map(|m| m.2),
@@ -507,7 +653,13 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
 
     // 3. plan
     set_phase(s, "planning the warm pool", total, total);
-    let preq = orchestra::PlanReq { target: req.target, num_ctx: Some(num_ctx), models: cards.iter().map(|c| c.model.clone()).collect(), vram_gb: req.vram_gb, use_cache: req.use_cache };
+    let preq = orchestra::PlanReq {
+        target: req.target,
+        num_ctx: Some(num_ctx),
+        models: cards.iter().map(|c| c.model.clone()).collect(),
+        vram_gb: req.vram_gb,
+        use_cache: req.use_cache,
+    };
     let (plan, _, _) = orchestra::make_plan(s, &cfg, &preq).await;
     log(s, format!("plan: {}", plan.why));
 
@@ -519,12 +671,27 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
         let mut load_rows = Vec::new();
         for m in &plan.members {
             let (pid, name) = split_model(&m.model);
-            let base = cfg.provider(pid).map(|p| p.base_url.trim_end_matches('/').to_string()).unwrap_or_default();
-            let r = ollama::preload(&s.http, &base, name, m.num_ctx, "15m", Duration::from_secs(cfg.clamped().load_timeout_s)).await;
+            let base = cfg
+                .provider(pid)
+                .map(|p| p.base_url.trim_end_matches('/').to_string())
+                .unwrap_or_default();
+            let r = ollama::preload(
+                &s.http,
+                &base,
+                name,
+                m.num_ctx,
+                "15m",
+                Duration::from_secs(cfg.clamped().load_timeout_s),
+            )
+            .await;
             load_rows.push(json!({"model": m.model, "ok": r.is_ok(), "ms": r.as_ref().ok().map(|d| d.as_millis() as u64), "error": r.err()}));
         }
         let after_load = loaded_now(s, &cfg).await;
-        let all_loaded = plan.members.iter().all(|m| after_load.iter().any(|l| l.0 == m.model || ollama::same_model(split_model(&l.0).1, split_model(&m.model).1)));
+        let all_loaded = plan.members.iter().all(|m| {
+            after_load.iter().any(|l| {
+                l.0 == m.model || ollama::same_model(split_model(&l.0).1, split_model(&m.model).1)
+            })
+        });
         // Everyone answers at once: models must stay loaded (no reload, no eviction).
         set_phase(s, "all pool models answering at once", total, total);
         let follow = single_tasks().remove(0);
@@ -541,7 +708,11 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
         let answers = futures_util::future::join_all(futs).await;
         let wall_ms = t0.elapsed().as_millis() as u64;
         let after = loaded_now(s, &cfg).await;
-        let still = plan.members.iter().all(|m| after.iter().any(|l| ollama::same_model(split_model(&l.0).1, split_model(&m.model).1)));
+        let still = plan.members.iter().all(|m| {
+            after
+                .iter()
+                .any(|l| ollama::same_model(split_model(&l.0).1, split_model(&m.model).1))
+        });
         let reloads = s.st(|st| st.loads) - loads_before;
         // Every member must also have answered (right or wrong): an error means the setup did not work.
         let answered = answers.iter().all(|a| a.get("answer").is_some());
@@ -556,18 +727,37 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
                        else if !answered { "couldn't: not every pool model answered (see answers)".to_string() }
                        else { "couldn't: a model was unloaded or reloaded while all answered".to_string() },
         });
-        log(s, format!("pool test: {}", pool_test["verdict"].as_str().unwrap_or("")));
+        log(
+            s,
+            format!("pool test: {}", pool_test["verdict"].as_str().unwrap_or("")),
+        );
     }
 
     // 5. orchestration A/B
     let mut orch = Vec::new();
     if req.orchestration && plan.achieved >= 2 && !stopped(s) {
         let lead = plan.members[0].model.clone();
-        let smallest = plan.members.iter().min_by(|a, b| a.params_b.partial_cmp(&b.params_b).unwrap_or(std::cmp::Ordering::Equal)).map(|m| m.model.clone()).unwrap_or_default();
+        let smallest = plan
+            .members
+            .iter()
+            .min_by(|a, b| {
+                a.params_b
+                    .partial_cmp(&b.params_b)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .map(|m| m.model.clone())
+            .unwrap_or_default();
         let combo = Combo {
             name: "bench-swarm".into(),
             strategy: Strategy::Swarm,
-            models: plan.members.iter().map(|m| Member::Tagged { model: m.model.clone(), tags: vec![m.role.clone()] }).collect(),
+            models: plan
+                .members
+                .iter()
+                .map(|m| Member::Tagged {
+                    model: m.model.clone(),
+                    tags: vec![m.role.clone()],
+                })
+                .collect(),
             sticky_limit: 1,
             smart: Default::default(),
             judge: None,
@@ -577,9 +767,22 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
         pcfg.pool.enabled = true;
         pcfg.pool.members = plan.to_members();
         let setups: Vec<(String, Target)> = vec![
-            (format!("lead alone ({})", split_model(&lead).1), Target::Model(lead.clone())),
-            (format!("swarm ({} + {} helper(s))", split_model(&lead).1, plan.achieved - 1), Target::Swarm(combo)),
-            (format!("smallest alone ({})", split_model(&smallest).1), Target::Model(smallest.clone())),
+            (
+                format!("lead alone ({})", split_model(&lead).1),
+                Target::Model(lead.clone()),
+            ),
+            (
+                format!(
+                    "swarm ({} + {} helper(s))",
+                    split_model(&lead).1,
+                    plan.achieved - 1
+                ),
+                Target::Swarm(combo),
+            ),
+            (
+                format!("smallest alone ({})", split_model(&smallest).1),
+                Target::Model(smallest.clone()),
+            ),
         ];
         let otasks = orchestration_tasks();
         for (name, target) in &setups {
@@ -588,9 +791,25 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
                 if stopped(s) {
                     break;
                 }
-                set_phase(s, &format!("orchestration: {name}: {}", t.what), total, total);
+                set_phase(
+                    s,
+                    &format!("orchestration: {name}: {}", t.what),
+                    total,
+                    total,
+                );
                 let row = run_task(s, &pcfg, target, t, timeout * 2).await;
-                log(s, format!("{name} {}: {}", t.id, if row["could"] == true { "could" } else { "couldn't" }));
+                log(
+                    s,
+                    format!(
+                        "{name} {}: {}",
+                        t.id,
+                        if row["could"] == true {
+                            "could"
+                        } else {
+                            "couldn't"
+                        }
+                    ),
+                );
                 rows.push(row);
             }
             let passed = rows.iter().filter(|r| r["could"] == true).count();
@@ -603,25 +822,57 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
     let best_agent = model_rows
         .iter()
         .filter(|m| m["agent_ready"] == true)
-        .max_by(|a, b| a["pass_rate"].as_f64().partial_cmp(&b["pass_rate"].as_f64()).unwrap_or(std::cmp::Ordering::Equal))
+        .max_by(|a, b| {
+            a["pass_rate"]
+                .as_f64()
+                .partial_cmp(&b["pass_rate"].as_f64())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
         .and_then(|m| m["model"].as_str())
         .map(str::to_string);
     let best_setup = orch
         .iter()
         .max_by(|a, b| {
-            (a["passed"].as_u64(), std::cmp::Reverse(a["total_ms"].as_u64())).cmp(&(b["passed"].as_u64(), std::cmp::Reverse(b["total_ms"].as_u64())))
+            (
+                a["passed"].as_u64(),
+                std::cmp::Reverse(a["total_ms"].as_u64()),
+            )
+                .cmp(&(
+                    b["passed"].as_u64(),
+                    std::cmp::Reverse(b["total_ms"].as_u64()),
+                ))
         })
         .and_then(|o| o["setup"].as_str())
         .map(str::to_string);
     let mut summary = Vec::new();
     for m in &model_rows {
-        let could: Vec<&str> = m["tasks"].as_array().into_iter().flatten().filter(|t| t["could"] == true).filter_map(|t| t["task"].as_str()).collect();
-        let couldnt: Vec<&str> = m["tasks"].as_array().into_iter().flatten().filter(|t| t["could"] != true).filter_map(|t| t["task"].as_str()).collect();
+        let could: Vec<&str> = m["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|t| t["could"] == true)
+            .filter_map(|t| t["task"].as_str())
+            .collect();
+        let couldnt: Vec<&str> = m["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|t| t["could"] != true)
+            .filter_map(|t| t["task"].as_str())
+            .collect();
         summary.push(format!(
             "{}: could {} | couldn't {}",
             m["model"].as_str().unwrap_or(""),
-            if could.is_empty() { "none".into() } else { could.join(", ") },
-            if couldnt.is_empty() { "none".into() } else { couldnt.join(", ") }
+            if could.is_empty() {
+                "none".into()
+            } else {
+                could.join(", ")
+            },
+            if couldnt.is_empty() {
+                "none".into()
+            } else {
+                couldnt.join(", ")
+            }
         ));
     }
     let report = json!({
@@ -646,7 +897,14 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
 }
 
 fn save_report(s: &AppState, report: &Value) {
-    let Some(dir) = s.cfg_path.as_ref().and_then(|p| p.parent()).map(|d| d.join("router9-bench")) else { return };
+    let Some(dir) = s
+        .cfg_path
+        .as_ref()
+        .and_then(|p| p.parent())
+        .map(|d| d.join("router9-bench"))
+    else {
+        return;
+    };
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }
@@ -662,22 +920,50 @@ mod tests {
     use super::*;
 
     fn col(text: &str) -> Collected {
-        Collected { text: text.into(), ..Default::default() }
+        Collected {
+            text: text.into(),
+            ..Default::default()
+        }
     }
 
     #[test]
     fn verifiers() {
-        assert!(verify(&Check::Word("READY"), &col("<think>ok</think>\nREADY."), &[]).0);
+        assert!(
+            verify(
+                &Check::Word("READY"),
+                &col("<think>ok</think>\nREADY."),
+                &[]
+            )
+            .0
+        );
         assert!(!verify(&Check::Word("READY"), &col("Sure! READY"), &[]).0);
         assert!(verify(&Check::Number(195), &col("17*12=204, 204-9 = 195"), &[]).0);
         assert!(!verify(&Check::Number(195), &col("204"), &[]).0);
-        assert!(verify(&Check::HubbleJson, &col("```json\n{\"name\": \"Hubble Space Telescope\", \"year\": 1990}\n```"), &[]).0);
+        assert!(
+            verify(
+                &Check::HubbleJson,
+                &col("```json\n{\"name\": \"Hubble Space Telescope\", \"year\": 1990}\n```"),
+                &[]
+            )
+            .0
+        );
         let mut c = col("");
-        c.tools.push(("c1".into(), "write_file".into(), r#"{"path":"hello.txt","content":"hi"}"#.into()));
+        c.tools.push((
+            "c1".into(),
+            "write_file".into(),
+            r#"{"path":"hello.txt","content":"hi"}"#.into(),
+        ));
         assert!(verify(&Check::WriteHello, &c, &["write_file".into()]).0);
         let t = col(r#"{"name":"write_file","arguments":{"path":"hello.txt","content":"hi"}}"#);
         assert!(verify(&Check::WriteHello, &t, &["write_file".into()]).0);
-        assert!(!verify(&Check::WriteHello, &col("I wrote the file."), &["write_file".into()]).0);
+        assert!(
+            !verify(
+                &Check::WriteHello,
+                &col("I wrote the file."),
+                &["write_file".into()]
+            )
+            .0
+        );
     }
 
     #[test]

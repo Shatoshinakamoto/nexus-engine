@@ -27,7 +27,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 fn src(files: &[(&str, &str)]) -> SourceMap {
-    files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect()
+    files
+        .iter()
+        .map(|(p, t)| (p.to_string(), t.to_string()))
+        .collect()
 }
 
 fn rules(f: &[Finding]) -> BTreeSet<(String, usize)> {
@@ -66,7 +69,11 @@ fn cap442_foveated_roi_slicing() {
     assert_eq!(req.zoom, 4);
     let plan = foveated_plan(&f, &req, 128, 16).unwrap();
     assert!(plan.thumbnail.width.max(plan.thumbnail.height) <= 128);
-    assert!(plan.thumbnail_tokens <= 64, "thumb tokens {}", plan.thumbnail_tokens);
+    assert!(
+        plan.thumbnail_tokens <= 64,
+        "thumb tokens {}",
+        plan.thumbnail_tokens
+    );
     assert_eq!((plan.roi.width, plan.roi.height), (100, 40));
     for y in 0..40 {
         for x in 0..100 {
@@ -78,14 +85,29 @@ fn cap442_foveated_roi_slicing() {
     let (a, r) = parse_roi_reference(&plan.roi_ref).unwrap();
     assert_eq!((a, r), (art.clone(), Rect::new(3700, 2080, 100, 40)));
     // Out-of-frame boxes are clamped, not read past.
-    let req2 = parse_vision_roi_tag(&format!("<VISION_ROI artifact=\"{art}\" bbox=[3800,2100,500,500]>")).unwrap();
+    let req2 = parse_vision_roi_tag(&format!(
+        "<VISION_ROI artifact=\"{art}\" bbox=[3800,2100,500,500]>"
+    ))
+    .unwrap();
     let p2 = foveated_plan(&f, &req2, 128, 16).unwrap();
     assert_eq!((p2.roi.width, p2.roi.height), (40, 60));
     // Refusals.
     let other = Frame::filled(8, 8, [1, 2, 3]).unwrap().artifact_id();
-    assert!(foveated_plan(&f, &parse_vision_roi_tag(&format!("<VISION_ROI artifact=\"{other}\" bbox=[0,0,8,8]>")).unwrap(), 128, 16).is_err());
-    assert!(parse_vision_roi_tag(&format!("<VISION_ROI artifact=\"{art}\" bbox=[0,0,8,8] zoom=3x>")).is_err());
-    assert!(parse_vision_roi_tag(&format!("<VISION_ROI artifact=\"{art}\" bbox=[0,0,0,8]>")).is_err());
+    assert!(foveated_plan(
+        &f,
+        &parse_vision_roi_tag(&format!("<VISION_ROI artifact=\"{other}\" bbox=[0,0,8,8]>"))
+            .unwrap(),
+        128,
+        16
+    )
+    .is_err());
+    assert!(parse_vision_roi_tag(&format!(
+        "<VISION_ROI artifact=\"{art}\" bbox=[0,0,8,8] zoom=3x>"
+    ))
+    .is_err());
+    assert!(
+        parse_vision_roi_tag(&format!("<VISION_ROI artifact=\"{art}\" bbox=[0,0,0,8]>")).is_err()
+    );
     assert!(parse_vision_roi_tag(&"<VISION_ROI artifact=\"".repeat(30)).is_err());
     assert!(parse_roi_reference("art_ZZZZZZZZZZZZ#bbox(1,2,3,4)").is_err());
 }
@@ -97,7 +119,10 @@ fn cap442_foveated_roi_slicing() {
 #[test]
 fn cap443_observation_gap_world_state() {
     let g = ObservationGap::new(2500, "frames_dropped").unwrap();
-    assert_eq!(g.envelope(), "<OBSERVATION_GAP duration_ms=2500 reason=frames_dropped>");
+    assert_eq!(
+        g.envelope(),
+        "<OBSERVATION_GAP duration_ms=2500 reason=frames_dropped>"
+    );
     assert_eq!(ObservationGap::parse(&g.envelope()).unwrap(), g);
     assert!(ObservationGap::new(10, "because").is_err());
     assert!(ObservationGap::new(0, "capture_paused").is_err());
@@ -126,27 +151,69 @@ fn cap443_observation_gap_world_state() {
 fn cap444_dom_a11y_pixel_grounding() {
     let layout = |s: u32| {
         vec![
-            UiNode { id: "submit".into(), role: "button".into(), name: "Submit".into(), bounds_px: Rect::new(640 * s, 400 * s, 128 * s, 40 * s), source: UiSource::Dom },
-            UiNode { id: "ax-17".into(), role: "button".into(), name: "Submit".into(), bounds_px: Rect::new(641 * s, 401 * s, 127 * s, 39 * s), source: UiSource::Accessibility },
-            UiNode { id: "form".into(), role: "form".into(), name: "".into(), bounds_px: Rect::new(320 * s, 200 * s, 640 * s, 400 * s), source: UiSource::Dom },
-            UiNode { id: "px-0".into(), role: "canvas-knob".into(), name: "".into(), bounds_px: Rect::new(100 * s, 700 * s, 50 * s, 50 * s), source: UiSource::Pixel },
+            UiNode {
+                id: "submit".into(),
+                role: "button".into(),
+                name: "Submit".into(),
+                bounds_px: Rect::new(640 * s, 400 * s, 128 * s, 40 * s),
+                source: UiSource::Dom,
+            },
+            UiNode {
+                id: "ax-17".into(),
+                role: "button".into(),
+                name: "Submit".into(),
+                bounds_px: Rect::new(641 * s, 401 * s, 127 * s, 39 * s),
+                source: UiSource::Accessibility,
+            },
+            UiNode {
+                id: "form".into(),
+                role: "form".into(),
+                name: "".into(),
+                bounds_px: Rect::new(320 * s, 200 * s, 640 * s, 400 * s),
+                source: UiSource::Dom,
+            },
+            UiNode {
+                id: "px-0".into(),
+                role: "canvas-knob".into(),
+                name: "".into(),
+                bounds_px: Rect::new(100 * s, 700 * s, 50 * s, 50 * s),
+                source: UiSource::Pixel,
+            },
         ]
     };
     let g1 = ground_ui_nodes(&layout(1), 1280, 800, 0.8).unwrap();
     let g2 = ground_ui_nodes(&layout(2), 2560, 1600, 0.8).unwrap();
     assert_eq!(g1.len(), 3, "{g1:?}");
-    assert_eq!(g1.iter().map(|e| e.norm).collect::<Vec<_>>(), g2.iter().map(|e| e.norm).collect::<Vec<_>>());
+    assert_eq!(
+        g1.iter().map(|e| e.norm).collect::<Vec<_>>(),
+        g2.iter().map(|e| e.norm).collect::<Vec<_>>()
+    );
     let b = g1.iter().find(|e| e.id == "submit").unwrap();
-    assert_eq!(b.sources, [UiSource::Dom, UiSource::Accessibility].into_iter().collect());
+    assert_eq!(
+        b.sources,
+        [UiSource::Dom, UiSource::Accessibility]
+            .into_iter()
+            .collect()
+    );
     assert_eq!(b.norm, Rect::new(500, 500, 100, 50));
     // Hit test at the button centre picks the button (smallest), not the form.
     assert_eq!(hit_test(&g1, 550, 525).unwrap().id, "submit");
     assert_eq!(hit_test(&g1, 300, 300).unwrap().id, "form");
-    assert!(g1.iter().any(|e| e.role == "canvas-knob" && e.sources == [UiSource::Pixel].into_iter().collect()));
+    assert!(g1
+        .iter()
+        .any(|e| e.role == "canvas-knob" && e.sources == [UiSource::Pixel].into_iter().collect()));
     assert_eq!(denormalize_point(550, 525, 1280, 800), (704, 420));
     assert_eq!(denormalize_point(550, 525, 2560, 1600), (1408, 840));
     assert!(Rect::new(640, 400, 128, 40).contains(704, 420));
-    let too_many: Vec<UiNode> = (0..20_001).map(|i| UiNode { id: i.to_string(), role: "x".into(), name: "".into(), bounds_px: Rect::new(0, 0, 1, 1), source: UiSource::Dom }).collect();
+    let too_many: Vec<UiNode> = (0..20_001)
+        .map(|i| UiNode {
+            id: i.to_string(),
+            role: "x".into(),
+            name: "".into(),
+            bounds_px: Rect::new(0, 0, 1, 1),
+            source: UiSource::Dom,
+        })
+        .collect();
     assert!(ground_ui_nodes(&too_many, 10, 10, 0.5).is_err());
 }
 
@@ -201,7 +268,10 @@ fn cap447_visual_diff_ssim_boxes() {
     for y in 0..240 {
         for x in 0..320 {
             if exp.get(x, y) != act.get(x, y) {
-                assert!(d.anomalies.iter().any(|b| b.contains(x, y)), "changed pixel ({x},{y}) not boxed");
+                assert!(
+                    d.anomalies.iter().any(|b| b.contains(x, y)),
+                    "changed pixel ({x},{y}) not boxed"
+                );
             }
         }
     }
@@ -213,7 +283,13 @@ fn cap447_visual_diff_ssim_boxes() {
 
 fn tone(sr: u32, ms: u32, hz: f64, amp: f64, start: usize) -> Vec<i16> {
     let n = (sr as u64 * ms as u64 / 1000) as usize;
-    (0..n).map(|i| ((2.0 * std::f64::consts::PI * hz * (i + start) as f64 / sr as f64).sin() * amp * 32767.0) as i16).collect()
+    (0..n)
+        .map(|i| {
+            ((2.0 * std::f64::consts::PI * hz * (i + start) as f64 / sr as f64).sin()
+                * amp
+                * 32767.0) as i16
+        })
+        .collect()
 }
 
 /// CAP-449: full-duplex barge-in on 20 ms frames. With the assistant speaking, user speech
@@ -229,7 +305,9 @@ fn cap449_barge_in_detection() {
     let mut t_ms = 0u64;
     let mut hit = None;
     for _ in 0..50 {
-        let noise: Vec<i16> = (0..320).map(|_| (rng.next_u64() % 64) as i16 - 32).collect();
+        let noise: Vec<i16> = (0..320)
+            .map(|_| (rng.next_u64() % 64) as i16 - 32)
+            .collect();
         assert!(d.push_frame(&noise).unwrap().is_none());
         t_ms += 20;
     }
@@ -247,7 +325,10 @@ fn cap449_barge_in_detection() {
     assert!(!d.assistant_speaking);
     // Assistant silent: speech does not trigger.
     for k in 0..10 {
-        assert!(d.push_frame(&tone(sr, 20, 220.0, 0.3, k * 320)).unwrap().is_none());
+        assert!(d
+            .push_frame(&tone(sr, 20, 220.0, 0.3, k * 320))
+            .unwrap()
+            .is_none());
     }
     assert!(d.push_frame(&[0i16; 100]).is_err());
     assert!(BargeInDetector::new(1000).is_err());
@@ -262,7 +343,9 @@ fn cap450_ternary_anomaly_encoder_and_spectrogram() {
     let enc = TernaryDilatedEncoder::high_pass(0.8);
     assert!(enc.kernels.iter().flatten().all(|w| (-1..=1).contains(w)));
     let sr = 4000.0f32;
-    let mut x: Vec<f32> = (0..4000).map(|i| (2.0 * std::f32::consts::PI * 50.0 * i as f32 / sr).sin()).collect();
+    let mut x: Vec<f32> = (0..4000)
+        .map(|i| (2.0 * std::f32::consts::PI * 50.0 * i as f32 / sr).sin())
+        .collect();
     for (k, v) in x[2000..2030].iter_mut().enumerate() {
         *v += if k % 2 == 0 { 3.0 } else { -3.0 };
     }
@@ -271,15 +354,33 @@ fn cap450_ternary_anomaly_encoder_and_spectrogram() {
     for v in &mut y[1500..] {
         *v = 99.0;
     }
-    assert_eq!(&enc.encode(&y).unwrap()[..1500], &base[..1500], "output depends on the future");
+    assert_eq!(
+        &enc.encode(&y).unwrap()[..1500],
+        &base[..1500],
+        "output depends on the future"
+    );
     let an = enc.anomalies(&x, 4.0).unwrap();
-    assert!(!an.is_empty() && an.iter().all(|i| (2000..2060).contains(i)), "{an:?}");
-    let bad = TernaryDilatedEncoder { kernels: vec![vec![2]], dilations: vec![1], ssm_decay: 0.5 };
+    assert!(
+        !an.is_empty() && an.iter().all(|i| (2000..2060).contains(i)),
+        "{an:?}"
+    );
+    let bad = TernaryDilatedEncoder {
+        kernels: vec![vec![2]],
+        dilations: vec![1],
+        ssm_decay: 0.5,
+    };
     assert!(bad.encode(&x).is_err());
-    let tone: Vec<f32> = (0..2048).map(|i| (2.0 * std::f32::consts::PI * 1000.0 * i as f32 / 8000.0).sin()).collect();
+    let tone: Vec<f32> = (0..2048)
+        .map(|i| (2.0 * std::f32::consts::PI * 1000.0 * i as f32 / 8000.0).sin())
+        .collect();
     let spec = magnitude_spectrogram(&tone, 256, 128).unwrap();
     let col = &spec[3];
-    let peak = col.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0;
+    let peak = col
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .unwrap()
+        .0;
     assert_eq!(peak, 32); // 1000 Hz / (8000 Hz / 256)
     assert!(magnitude_spectrogram(&tone, 4096, 1).is_err());
 }
@@ -291,17 +392,36 @@ fn cap450_ternary_anomaly_encoder_and_spectrogram() {
 #[test]
 fn cap452_privacy_mask_default_deny() {
     let wins = vec![
-        CapturedWindow { handle: 1, app: "editor".into(), bounds: Rect::new(0, 0, 200, 100), secret_fields: vec![Rect::new(10, 10, 50, 10)] },
-        CapturedWindow { handle: 2, app: "password-manager".into(), bounds: Rect::new(150, 50, 100, 100), secret_fields: vec![] },
+        CapturedWindow {
+            handle: 1,
+            app: "editor".into(),
+            bounds: Rect::new(0, 0, 200, 100),
+            secret_fields: vec![Rect::new(10, 10, 50, 10)],
+        },
+        CapturedWindow {
+            handle: 2,
+            app: "password-manager".into(),
+            bounds: Rect::new(150, 50, 100, 100),
+            secret_fields: vec![],
+        },
     ];
     let mut f = Frame::filled(300, 200, [255, 255, 255]).unwrap();
     let r = mask_frame(&mut f, &wins, &PrivacyPolicy::default());
     assert_eq!(r.visible_pixels, 0);
     assert!(f.rgb.iter().all(|b| *b == 0));
     let mut f = Frame::filled(300, 200, [255, 255, 255]).unwrap();
-    let pol = PrivacyPolicy { allowed_apps: ["editor".to_string()].into_iter().collect() };
+    let pol = PrivacyPolicy {
+        allowed_apps: ["editor".to_string()].into_iter().collect(),
+    };
     let r = mask_frame(&mut f, &wins, &pol);
-    let expect_visible = (0..200u32).flat_map(|y| (0..300u32).map(move |x| (x, y))).filter(|(x, y)| Rect::new(0, 0, 200, 100).contains(*x, *y) && !Rect::new(10, 10, 50, 10).contains(*x, *y) && !Rect::new(150, 50, 100, 100).contains(*x, *y)).count() as u64;
+    let expect_visible = (0..200u32)
+        .flat_map(|y| (0..300u32).map(move |x| (x, y)))
+        .filter(|(x, y)| {
+            Rect::new(0, 0, 200, 100).contains(*x, *y)
+                && !Rect::new(10, 10, 50, 10).contains(*x, *y)
+                && !Rect::new(150, 50, 100, 100).contains(*x, *y)
+        })
+        .count() as u64;
     assert_eq!(r.visible_pixels, expect_visible);
     assert_eq!(r.allowed_windows, vec![1]);
     assert_eq!(f.get(20, 15), [0, 0, 0]); // password field
@@ -321,24 +441,60 @@ fn cap453_media_generator_broker() {
     let mut b = MediaBroker::default();
     b.register(Box::new(MermaidSvgWorker));
     b.register(Box::new(ToneWavWorker));
-    let spec = MediaSpec::DiagramRender { mermaid: "graph TD\nA-->B\nB-->C\nA-->C".into() };
+    let spec = MediaSpec::DiagramRender {
+        mermaid: "graph TD\nA-->B\nB-->C\nA-->C".into(),
+    };
     let art = b.generate(&spec).unwrap();
     assert_eq!(art.sha256, hex::encode(Sha256::digest(&art.bytes)));
-    assert_eq!(art.spec_sha256, hex::encode(Sha256::digest(serde_json::to_vec(&json!({"kind":"diagram.render","mermaid":"graph TD\nA-->B\nB-->C\nA-->C"})).unwrap())));
+    assert_eq!(
+        art.spec_sha256,
+        hex::encode(Sha256::digest(
+            serde_json::to_vec(
+                &json!({"kind":"diagram.render","mermaid":"graph TD\nA-->B\nB-->C\nA-->C"})
+            )
+            .unwrap()
+        ))
+    );
     let svg = String::from_utf8(art.bytes.clone()).unwrap();
     for n in ["A", "B", "C"] {
         assert!(svg.contains(&format!("<rect id=\"{n}\"")));
     }
     assert_eq!(svg.matches("<line").count(), 3);
     assert_eq!(art.mime, "image/svg+xml");
-    let wav = b.generate(&MediaSpec::AudioSynthesize { tone_hz: 440, duration_ms: 250, sample_rate: 16_000 }).unwrap();
+    let wav = b
+        .generate(&MediaSpec::AudioSynthesize {
+            tone_hz: 440,
+            duration_ms: 250,
+            sample_rate: 16_000,
+        })
+        .unwrap();
     assert_eq!(&wav.bytes[0..4], b"RIFF");
     assert_eq!(wav.bytes.len(), 44 + 4000 * 2);
     assert_eq!(b.archive.len(), 2);
-    assert!(b.generate(&MediaSpec::ImageGenerate { prompt: "x".into(), width: 512, height: 512 }).is_err()); // no worker
-    assert!(b.generate(&MediaSpec::AudioSynthesize { tone_hz: 5, duration_ms: 10, sample_rate: 16_000 }).is_err());
-    assert!(b.generate(&MediaSpec::DiagramRender { mermaid: "graph TD\nA-->B<script>".into() }).is_err());
-    assert!(b.generate(&MediaSpec::DiagramRender { mermaid: "sequenceDiagram\nA->>B: hi".into() }).is_err());
+    assert!(b
+        .generate(&MediaSpec::ImageGenerate {
+            prompt: "x".into(),
+            width: 512,
+            height: 512
+        })
+        .is_err()); // no worker
+    assert!(b
+        .generate(&MediaSpec::AudioSynthesize {
+            tone_hz: 5,
+            duration_ms: 10,
+            sample_rate: 16_000
+        })
+        .is_err());
+    assert!(b
+        .generate(&MediaSpec::DiagramRender {
+            mermaid: "graph TD\nA-->B<script>".into()
+        })
+        .is_err());
+    assert!(b
+        .generate(&MediaSpec::DiagramRender {
+            mermaid: "sequenceDiagram\nA->>B: hi".into()
+        })
+        .is_err());
     assert_eq!(b.archive.len(), 2);
 }
 
@@ -355,11 +511,17 @@ fn cap454_cross_modal_entity_binding() {
     .collect();
     let roi = roi_reference("art_1a2b3c4d5e6f", Rect::new(640, 400, 128, 40));
     let b = bind_element_to_source(&roi, "submit", "Submit", &files);
-    assert_eq!((b[0].file.as_str(), b[0].line, b[0].matched_by.as_str()), ("src/App.tsx", 4, "id"));
+    assert_eq!(
+        (b[0].file.as_str(), b[0].line, b[0].matched_by.as_str()),
+        ("src/App.tsx", 4, "id")
+    );
     assert_eq!(b[0].roi_ref, "art_1a2b3c4d5e6f#bbox(640,400,128,40)");
     assert!(b.iter().skip(1).all(|x| x.matched_by == "text"));
     let c = bind_element_to_source(&roi, "cancel", "", &files);
-    assert_eq!((c.len(), c[0].file.as_str(), c[0].line), (1, "src/Other.tsx", 2));
+    assert_eq!(
+        (c.len(), c[0].file.as_str(), c[0].line),
+        (1, "src/Other.tsx", 2)
+    );
     let t = bind_element_to_source(&roi, "", "Submit", &files);
     assert_eq!(t.len(), 2);
     assert!(t.iter().all(|x| x.matched_by == "text"));
@@ -376,14 +538,24 @@ fn cap455_svg_raster_loopback() {
     let doc = SvgDoc::parse(svg).unwrap();
     let rep = svg_loopback_check(&doc, 4.5).unwrap();
     assert_eq!(rep.off_canvas, vec!["c".to_string()]);
-    assert!(rep.overlapping_pixels >= 30 * 30, "{}", rep.overlapping_pixels);
+    assert!(
+        rep.overlapping_pixels >= 30 * 30,
+        "{}",
+        rep.overlapping_pixels
+    );
     assert_eq!(rep.low_contrast, vec!["d".to_string()]);
     let (fixed, rep2) = svg_self_correct(&doc, 4.5).unwrap();
     assert!(rep2.clean());
     let (_, cover) = SvgDoc::parse(&fixed.to_svg()).unwrap().rasterize().unwrap();
     assert!(cover.iter().all(|c| *c <= 1));
     assert!((contrast_ratio([0, 0, 0], [255, 255, 255]) - 21.0).abs() < 1e-9);
-    for evil in ["<!DOCTYPE x [<!ENTITY a \"b\">]><svg width=\"1\" height=\"1\"></svg>", "<svg width=\"1\" height=\"1\"><script>alert(1)</script></svg>", "<svg width=\"1\" height=\"1\" onload=\"x()\"></svg>", "<svg width=\"1\" height=\"1\"><image href=\"http://x\"/></svg>", "<svg width=\"99999\" height=\"1\"></svg>"] {
+    for evil in [
+        "<!DOCTYPE x [<!ENTITY a \"b\">]><svg width=\"1\" height=\"1\"></svg>",
+        "<svg width=\"1\" height=\"1\"><script>alert(1)</script></svg>",
+        "<svg width=\"1\" height=\"1\" onload=\"x()\"></svg>",
+        "<svg width=\"1\" height=\"1\"><image href=\"http://x\"/></svg>",
+        "<svg width=\"99999\" height=\"1\"></svg>",
+    ] {
         assert!(SvgDoc::parse(evil).is_err(), "{evil}");
     }
 }
@@ -398,7 +570,13 @@ fn cap458_pcap_dissector() {
     fn client_hello(host: &str) -> Vec<u8> {
         let mut ext = Vec::new();
         let name = host.as_bytes();
-        let sni_body: Vec<u8> = [&((name.len() + 3) as u16).to_be_bytes()[..], &[0u8], &(name.len() as u16).to_be_bytes(), name].concat();
+        let sni_body: Vec<u8> = [
+            &((name.len() + 3) as u16).to_be_bytes()[..],
+            &[0u8],
+            &(name.len() as u16).to_be_bytes(),
+            name,
+        ]
+        .concat();
         ext.extend_from_slice(&0u16.to_be_bytes());
         ext.extend_from_slice(&(sni_body.len() as u16).to_be_bytes());
         ext.extend_from_slice(&sni_body);
@@ -437,18 +615,41 @@ fn cap458_pcap_dissector() {
     }
     fn rec(le: bool, sec: u32, frac: u32, data: &[u8], incl: Option<u32>) -> Vec<u8> {
         let f = |v: u32| if le { v.to_le_bytes() } else { v.to_be_bytes() };
-        [&f(sec)[..], &f(frac), &f(incl.unwrap_or(data.len() as u32)), &f(data.len() as u32), data].concat()
+        [
+            &f(sec)[..],
+            &f(frac),
+            &f(incl.unwrap_or(data.len() as u32)),
+            &f(data.len() as u32),
+            data,
+        ]
+        .concat()
     }
     let hello = client_hello("api.example.org");
-    let p1 = eth(0x0800, &ipv4(6, [10, 0, 0, 2], [93, 184, 216, 34], &tcp(50000, 443, &hello)));
-    let udp = [&53000u16.to_be_bytes()[..], &53u16.to_be_bytes(), &[0, 12, 0, 0], b"dnsq"].concat();
+    let p1 = eth(
+        0x0800,
+        &ipv4(
+            6,
+            [10, 0, 0, 2],
+            [93, 184, 216, 34],
+            &tcp(50000, 443, &hello),
+        ),
+    );
+    let udp = [
+        &53000u16.to_be_bytes()[..],
+        &53u16.to_be_bytes(),
+        &[0, 12, 0, 0],
+        b"dnsq",
+    ]
+    .concat();
     let p2 = eth(0x0800, &ipv4(17, [10, 0, 0, 2], [10, 0, 0, 1], &udp));
     let mut v6 = vec![0x60, 0, 0, 0, 0, 0, 6, 64];
     v6.extend_from_slice(&[0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
     v6.extend_from_slice(&[0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]);
     v6.extend_from_slice(&tcp(1234, 80, b"GET /"));
     let p3 = eth(0x86DD, &v6);
-    let mut cap = vec![0xd4, 0xc3, 0xb2, 0xa1, 2, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 1, 0, 0, 0];
+    let mut cap = vec![
+        0xd4, 0xc3, 0xb2, 0xa1, 2, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 1, 0, 0, 0,
+    ];
     cap.extend(rec(true, 100, 5, &p1, None));
     cap.extend(rec(true, 100, 6, &p2, None));
     cap.extend(rec(true, 101, 0, &p3, None));
@@ -457,20 +658,50 @@ fn cap458_pcap_dissector() {
     assert_eq!(m.packets.len(), 3);
     assert_eq!(m.skipped, 1);
     let a = &m.packets[0];
-    assert_eq!((a.src.as_str(), a.dst.as_str(), a.proto.as_str(), a.src_port, a.dst_port), ("10.0.0.2", "93.184.216.34", "tcp", Some(50000), Some(443)));
+    assert_eq!(
+        (
+            a.src.as_str(),
+            a.dst.as_str(),
+            a.proto.as_str(),
+            a.src_port,
+            a.dst_port
+        ),
+        ("10.0.0.2", "93.184.216.34", "tcp", Some(50000), Some(443))
+    );
     assert_eq!(a.tls_sni.as_deref(), Some("api.example.org"));
     assert_eq!(a.ts_ns, 100_000_005_000);
-    assert_eq!(&cap[a.payload_offset..a.payload_offset + a.payload_len], &hello[..]);
-    assert_eq!((m.packets[1].proto.as_str(), m.packets[1].dst_port, m.packets[1].payload_len), ("udp", Some(53), 4));
-    assert_eq!((m.packets[2].src.as_str(), m.packets[2].dst.as_str()), ("2001:db8::1", "2001:db8::2"));
-    assert_eq!(m.sni_hosts.iter().cloned().collect::<Vec<_>>(), vec!["api.example.org".to_string()]);
+    assert_eq!(
+        &cap[a.payload_offset..a.payload_offset + a.payload_len],
+        &hello[..]
+    );
+    assert_eq!(
+        (
+            m.packets[1].proto.as_str(),
+            m.packets[1].dst_port,
+            m.packets[1].payload_len
+        ),
+        ("udp", Some(53), 4)
+    );
+    assert_eq!(
+        (m.packets[2].src.as_str(), m.packets[2].dst.as_str()),
+        ("2001:db8::1", "2001:db8::2")
+    );
+    assert_eq!(
+        m.sni_hosts.iter().cloned().collect::<Vec<_>>(),
+        vec!["api.example.org".to_string()]
+    );
     assert_eq!(m.flows.len(), 3);
     // Big-endian nanosecond capture; truncated last record is skipped.
-    let mut be = vec![0xa1, 0xb2, 0x3c, 0x4d, 0, 2, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 1];
+    let mut be = vec![
+        0xa1, 0xb2, 0x3c, 0x4d, 0, 2, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 1,
+    ];
     be.extend(rec(false, 1, 7, &p2, None));
     be.extend(rec(false, 2, 0, &p1, Some(5000))[..40].to_vec());
     let mb = dissect_pcap(&be).unwrap();
-    assert_eq!((mb.packets.len(), mb.packets[0].ts_ns, mb.skipped), (1, 1_000_000_007, 1));
+    assert_eq!(
+        (mb.packets.len(), mb.packets[0].ts_ns, mb.skipped),
+        (1, 1_000_000_007, 1)
+    );
     assert!(dissect_pcap(b"not a pcap at all.......").is_err());
     // SNI parser refuses lengths past the buffer.
     let mut evil = client_hello("a.b");
@@ -492,7 +723,13 @@ fn cap459_flamegraph_hot_paths() {
     assert_eq!(s.inclusive_samples["main"], 215);
     assert_eq!(s.inclusive_samples["eval"], 60); // recursion counted once per stack
     assert_eq!(s.inclusive_samples["parse"], 150);
-    assert_eq!(s.hot_paths, vec![("main;parse;lex".to_string(), 150), ("main;eval;eval;add".to_string(), 50)]);
+    assert_eq!(
+        s.hot_paths,
+        vec![
+            ("main;parse;lex".to_string(), 150),
+            ("main;eval;eval;add".to_string(), 50)
+        ]
+    );
     assert!(summarize_folded_stacks("main;x notanumber", 3).is_err());
     assert!(summarize_folded_stacks(&format!("a {}\nb 1\n", u64::MAX), 3).is_err());
     assert!(summarize_folded_stacks(&format!("{} 1", vec!["f"; 600].join(";")), 3).is_err());
@@ -520,12 +757,20 @@ fn cap460_multi_sensor_timeline() {
         };
         let aligned = 10_000_000 + rng.next_u64() % 1_000_000_000;
         let local = (aligned as i128 - off) as u64;
-        assert_eq!(t.insert(src, local, kind, &format!("art_{i:012x}"), "e").unwrap(), aligned);
+        assert_eq!(
+            t.insert(src, local, kind, &format!("art_{i:012x}"), "e")
+                .unwrap(),
+            aligned
+        );
         want.push(aligned);
     }
     let (t0, t1) = (200_000_000, 600_000_000);
     let got: Vec<u64> = t.query(t0, t1).iter().map(|e| e.t_ns).collect();
-    let mut exp: Vec<u64> = want.iter().copied().filter(|x| (t0..t1).contains(x)).collect();
+    let mut exp: Vec<u64> = want
+        .iter()
+        .copied()
+        .filter(|x| (t0..t1).contains(x))
+        .collect();
     exp.sort();
     assert_eq!(got, exp);
     assert!(t.insert("unknown", 1, SensorKind::Log, "a", "b").is_err());
@@ -552,7 +797,10 @@ fn cap462_adaptive_resolution_pyramid() {
     }
     let f = noise_frame(3000, 1500, 2);
     let p = resolution_pyramid(&f).unwrap();
-    assert_eq!(p.iter().map(|l| l.width.max(l.height)).collect::<Vec<_>>(), vec![128, 512, 2048]);
+    assert_eq!(
+        p.iter().map(|l| l.width.max(l.height)).collect::<Vec<_>>(),
+        vec![128, 512, 2048]
+    );
     let small = resolution_pyramid(&noise_frame(300, 200, 1)).unwrap();
     assert_eq!(small[2].width, 300);
 }
@@ -565,7 +813,10 @@ fn cap466_cross_modal_contradiction() {
     let blank = Frame::filled(320, 200, [255, 255, 255]).unwrap();
     let ui = noise_frame(320, 200, 5);
     let c = cross_modal_contradiction("test result: ok. 12 passed; exit code 0", &blank).unwrap();
-    assert_eq!((c.log_claim.as_str(), c.visual_fact.as_str()), ("success", "blank screen"));
+    assert_eq!(
+        (c.log_claim.as_str(), c.visual_fact.as_str()),
+        ("success", "blank screen")
+    );
     let c2 = cross_modal_contradiction("thread 'main' panicked at src/app.rs:10", &ui).unwrap();
     assert_eq!(c2.visual_fact, "UI rendered");
     assert!(cross_modal_contradiction("test result: ok. exit code 0", &ui).is_none());
@@ -622,22 +873,53 @@ fn cap468_keyframe_archive() {
 #[test]
 fn cap471_display_topology() {
     let t = DisplayTopology::new(vec![
-        Monitor { monitor_id: 1, logical_x: 0, logical_y: 0, logical_w: 1280, logical_h: 800, dpi_scale: 1.5 },
-        Monitor { monitor_id: 2, logical_x: -1920, logical_y: -280, logical_w: 1920, logical_h: 1080, dpi_scale: 1.0 },
+        Monitor {
+            monitor_id: 1,
+            logical_x: 0,
+            logical_y: 0,
+            logical_w: 1280,
+            logical_h: 800,
+            dpi_scale: 1.5,
+        },
+        Monitor {
+            monitor_id: 2,
+            logical_x: -1920,
+            logical_y: -280,
+            logical_w: 1920,
+            logical_h: 1080,
+            dpi_scale: 1.0,
+        },
     ])
     .unwrap();
     assert_eq!(t.to_physical(100, 100), Some((1, 150, 150)));
     assert_eq!(t.to_physical(-1, 0), Some((2, 1919, 280)));
     assert_eq!(t.to_physical(-1920, -280), Some((2, 0, 0)));
     assert_eq!(t.to_physical(500, 900), None);
-    for (gx, gy) in [(0i64, 0i64), (1279, 799), (-1920, 799), (-5, -100), (640, 400)] {
+    for (gx, gy) in [
+        (0i64, 0i64),
+        (1279, 799),
+        (-1920, 799),
+        (-5, -100),
+        (640, 400),
+    ] {
         let (m, px, py) = t.to_physical(gx, gy).unwrap();
         assert_eq!(t.to_logical(m, px, py), Some((gx, gy)));
     }
-    let m = |id, x| Monitor { monitor_id: id, logical_x: x, logical_y: 0, logical_w: 100, logical_h: 100, dpi_scale: 1.0 };
+    let m = |id, x| Monitor {
+        monitor_id: id,
+        logical_x: x,
+        logical_y: 0,
+        logical_w: 100,
+        logical_h: 100,
+        dpi_scale: 1.0,
+    };
     assert!(DisplayTopology::new(vec![m(1, 0), m(2, 50)]).is_err());
     assert!(DisplayTopology::new(vec![m(1, 0), m(1, 200)]).is_err());
-    assert!(DisplayTopology::new(vec![Monitor { dpi_scale: 9.0, ..m(1, 0) }]).is_err());
+    assert!(DisplayTopology::new(vec![Monitor {
+        dpi_scale: 9.0,
+        ..m(1, 0)
+    }])
+    .is_err());
 }
 
 /// CAP-472: shared `pts_us` anchoring. 48 kHz audio stamped from sample positions never
@@ -656,7 +938,9 @@ fn cap472_av_pts_sync() {
         let pts = rng.next_u64() % 3_600_000_000;
         let n = nearest_video_frame(pts, 30_000, 1001);
         let d = |i: u64| (video_pts_us(i, 30_000, 1001) as i64 - pts as i64).abs();
-        let best = (n.saturating_sub(2)..=n + 2).min_by_key(|i| (d(*i), *i)).unwrap();
+        let best = (n.saturating_sub(2)..=n + 2)
+            .min_by_key(|i| (d(*i), *i))
+            .unwrap();
         assert_eq!(d(n), d(best), "pts {pts}: got {n}, best {best}");
     }
     assert_eq!(av_drift_us(48_000, sr, 1_000_250), 250);
@@ -671,8 +955,20 @@ fn cap472_av_pts_sync() {
 fn cap479_golden_snapshot_suite() {
     let f = noise_frame(200, 100, 8);
     let nodes = vec![
-        UiNode { id: "ok".into(), role: "button".into(), name: "OK".into(), bounds_px: Rect::new(10, 10, 80, 30), source: UiSource::Accessibility },
-        UiNode { id: "title".into(), role: "heading".into(), name: "Settings".into(), bounds_px: Rect::new(10, 50, 180, 20), source: UiSource::Accessibility },
+        UiNode {
+            id: "ok".into(),
+            role: "button".into(),
+            name: "OK".into(),
+            bounds_px: Rect::new(10, 10, 80, 30),
+            source: UiSource::Accessibility,
+        },
+        UiNode {
+            id: "title".into(),
+            role: "heading".into(),
+            name: "Settings".into(),
+            bounds_px: Rect::new(10, 50, 180, 20),
+            source: UiSource::Accessibility,
+        },
     ];
     let g = golden_snapshot(&f, &nodes, 2);
     assert_eq!(g.artifact, f.artifact_id());
@@ -680,15 +976,37 @@ fn cap479_golden_snapshot_suite() {
     assert!(run_golden_suite(&g.suite, &nodes).is_empty());
     let mut moved = nodes.clone();
     moved[0].bounds_px.x = 20;
-    assert_eq!(run_golden_suite(&g.suite, &moved), vec![UiAssertion::BoundsWithin { id: "ok".into(), expected: Rect::new(10, 10, 80, 30), tolerance: 2 }]);
+    assert_eq!(
+        run_golden_suite(&g.suite, &moved),
+        vec![UiAssertion::BoundsWithin {
+            id: "ok".into(),
+            expected: Rect::new(10, 10, 80, 30),
+            tolerance: 2
+        }]
+    );
     let missing = vec![nodes[0].clone()];
     assert_eq!(run_golden_suite(&g.suite, &missing).len(), 2);
     let mut unnamed = nodes.clone();
     unnamed[0].name = " ".into();
-    assert_eq!(run_golden_suite(&g.suite, &unnamed), vec![UiAssertion::HasAccessibleName { id: "ok".into() }]);
-    let tiny = vec![UiNode { id: "x".into(), role: "button".into(), name: "Close".into(), bounds_px: Rect::new(0, 0, 16, 16), source: UiSource::Dom }];
+    assert_eq!(
+        run_golden_suite(&g.suite, &unnamed),
+        vec![UiAssertion::HasAccessibleName { id: "ok".into() }]
+    );
+    let tiny = vec![UiNode {
+        id: "x".into(),
+        role: "button".into(),
+        name: "Close".into(),
+        bounds_px: Rect::new(0, 0, 16, 16),
+        source: UiSource::Dom,
+    }];
     let gt = golden_snapshot(&f, &tiny, 0);
-    assert_eq!(run_golden_suite(&gt.suite, &tiny), vec![UiAssertion::MinTargetSize { id: "x".into(), px: 24 }]);
+    assert_eq!(
+        run_golden_suite(&gt.suite, &tiny),
+        vec![UiAssertion::MinTargetSize {
+            id: "x".into(),
+            px: 24
+        }]
+    );
 }
 
 /// CAP-464: 3D / CAD concept mapper. OBJ (with quads and negative indices), binary STL and
@@ -700,12 +1018,18 @@ fn cap479_golden_snapshot_suite() {
 fn cap464_mesh_scene_mapper() {
     let obj = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nv 0 0 2\nf 1 2 3 4\nf -1 -2 -3\n";
     let (m, _) = parse_obj(obj).unwrap();
-    assert_eq!((m.vertices, m.triangles, m.aabb_max), (5, 3, [1.0, 1.0, 2.0]));
+    assert_eq!(
+        (m.vertices, m.triangles, m.aabb_max),
+        (5, 3, [1.0, 1.0, 2.0])
+    );
     assert!(m.concept_line().len() < 120);
     assert!(parse_obj("v 0 0 0\nf 1 2 3\n").is_err());
     let mut stl = vec![0u8; 80];
     stl.extend_from_slice(&2u32.to_le_bytes());
-    for tri in [[[0f32, 0., 0.], [1., 0., 0.], [0., 1., 0.]], [[0., 0., 0.], [0., 1., 0.], [0., 0., -3.]]] {
+    for tri in [
+        [[0f32, 0., 0.], [1., 0., 0.], [0., 1., 0.]],
+        [[0., 0., 0.], [0., 1., 0.], [0., 0., -3.]],
+    ] {
         stl.extend_from_slice(&[0u8; 12]);
         for v in tri {
             for c in v {
@@ -715,11 +1039,17 @@ fn cap464_mesh_scene_mapper() {
         stl.extend_from_slice(&[0, 0]);
     }
     let (s, _) = parse_stl(&stl).unwrap();
-    assert_eq!((s.format.as_str(), s.triangles, s.aabb_min), ("stl-binary", 2, [0.0, 0.0, -3.0]));
+    assert_eq!(
+        (s.format.as_str(), s.triangles, s.aabb_min),
+        ("stl-binary", 2, [0.0, 0.0, -3.0])
+    );
     let ascii = "solid t\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 2 0 0\nvertex 0 2 0\nendloop\nendfacet\nendsolid t\n";
     assert_eq!(parse_stl(ascii.as_bytes()).unwrap().0.triangles, 1);
     let g = parse_gltf_json(r#"{"nodes":[{"children":[1,2]},{"children":[3]},{},{"mesh":0}],"meshes":[{"primitives":[{},{}]}]}"#).unwrap();
-    assert_eq!((g.nodes, g.max_depth, g.roots.clone(), g.primitives), (4, 3, vec![0], 2));
+    assert_eq!(
+        (g.nodes, g.max_depth, g.roots.clone(), g.primitives),
+        (4, 3, vec![0], 2)
+    );
     assert!(parse_gltf_json(r#"{"nodes":[{"children":[1]},{"children":[0]}]}"#).is_err());
     assert!(parse_gltf_json(r#"{"nodes":[{"children":[9]}]}"#).is_err());
     let urdf = r#"<robot name="arm"><link name="base"/><link name="l1"/><link name="l2"/>
@@ -727,12 +1057,30 @@ fn cap464_mesh_scene_mapper() {
 <joint name="elbow" type="prismatic"><parent link="l1"/><child link="l2"/></joint></robot>"#;
     let (j, root) = parse_urdf_joints(urdf).unwrap();
     assert_eq!(root, "base");
-    assert_eq!((j.len(), j[0].limits, j[1].kind.as_str()), (2, Some((-1.57, 1.57)), "prismatic"));
+    assert_eq!(
+        (j.len(), j[0].limits, j[1].kind.as_str()),
+        (2, Some((-1.57, 1.57)), "prismatic")
+    );
     assert!(parse_urdf_joints("<!DOCTYPE r [<!ENTITY a \"aaaa\">]><robot/>").is_err());
     let mut rng = Rng64::new(3);
-    let pts: Vec<[f32; 3]> = (0..2000).map(|_| [(rng.next_u64() % 1000) as f32, (rng.next_u64() % 1000) as f32, (rng.next_u64() % 1000) as f32]).collect();
+    let pts: Vec<[f32; 3]> = (0..2000)
+        .map(|_| {
+            [
+                (rng.next_u64() % 1000) as f32,
+                (rng.next_u64() % 1000) as f32,
+                (rng.next_u64() % 1000) as f32,
+            ]
+        })
+        .collect();
     let got = octree_query(&pts, "octant:5/2").unwrap();
-    let (lo, hi) = (pts.iter().fold([f32::MAX; 3], |a, p| [a[0].min(p[0]), a[1].min(p[1]), a[2].min(p[2])]), pts.iter().fold([f32::MIN; 3], |a, p| [a[0].max(p[0]), a[1].max(p[1]), a[2].max(p[2])]));
+    let (lo, hi) = (
+        pts.iter().fold([f32::MAX; 3], |a, p| {
+            [a[0].min(p[0]), a[1].min(p[1]), a[2].min(p[2])]
+        }),
+        pts.iter().fold([f32::MIN; 3], |a, p| {
+            [a[0].max(p[0]), a[1].max(p[1]), a[2].max(p[2])]
+        }),
+    );
     let mid = |a: f32, b: f32| (a + b) / 2.0;
     // octant 5 = x upper, z upper; then octant 2 = y upper within it.
     let (x0, x1) = (mid(lo[0], hi[0]), hi[0]);
@@ -740,7 +1088,14 @@ fn cap464_mesh_scene_mapper() {
     let (y0, y1) = (mid(lo[1], mid(lo[1], hi[1])), mid(lo[1], hi[1]));
     let (xa, xb) = (x0, mid(x0, x1));
     let (za, zb) = (z0, mid(z0, z1));
-    let brute: Vec<usize> = pts.iter().enumerate().filter(|(_, p)| p[0] >= xa && p[0] <= xb && p[1] >= y0 && p[1] <= y1 && p[2] >= za && p[2] <= zb).map(|(i, _)| i).collect();
+    let brute: Vec<usize> = pts
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| {
+            p[0] >= xa && p[0] <= xb && p[1] >= y0 && p[1] <= y1 && p[2] >= za && p[2] <= zb
+        })
+        .map(|(i, _)| i)
+        .collect();
     assert_eq!(got, brute);
     assert!(octree_query(&pts, "octant:9").is_err());
 }
@@ -760,22 +1115,52 @@ fn cap474_geospatial_coprocessor() {
     assert!(point_in_polygon(2.0, 2.0, &rings));
     assert!(!point_in_polygon(5.0, 5.0, &rings));
     assert!(!point_in_polygon(11.0, 5.0, &rings));
-    assert!(geojson_polygon_rings(&json!({"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1]]]})).is_err());
-    assert!(geojson_polygon_rings(&json!({"type":"Polygon","coordinates":[[[0,0],[200,0],[1,1],[0,0]]]})).is_err());
+    assert!(
+        geojson_polygon_rings(&json!({"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1]]]}))
+            .is_err()
+    );
+    assert!(geojson_polygon_rings(
+        &json!({"type":"Polygon","coordinates":[[[0,0],[200,0],[1,1],[0,0]]]})
+    )
+    .is_err());
     let mut rng = Rng64::new(21);
     let mut f = || (rng.next_u64() % 100_000) as f64 / 100_000.0;
-    let boxes: Vec<GeoBox> = (0..5000).map(|_| { let (x, y) = (f() * 360.0 - 180.0, f() * 170.0 - 85.0); GeoBox { min_lon: x, min_lat: y, max_lon: x + f() * 2.0, max_lat: y + f() * 2.0 } }).collect();
+    let boxes: Vec<GeoBox> = (0..5000)
+        .map(|_| {
+            let (x, y) = (f() * 360.0 - 180.0, f() * 170.0 - 85.0);
+            GeoBox {
+                min_lon: x,
+                min_lat: y,
+                max_lon: x + f() * 2.0,
+                max_lat: y + f() * 2.0,
+            }
+        })
+        .collect();
     let t = StrRTree::build(&boxes).unwrap();
     let mut visited_total = 0;
     for _ in 0..300 {
         let (x, y) = (f() * 360.0 - 180.0, f() * 170.0 - 85.0);
-        let q = GeoBox { min_lon: x, min_lat: y, max_lon: x + 5.0, max_lat: y + 5.0 };
+        let q = GeoBox {
+            min_lon: x,
+            min_lat: y,
+            max_lon: x + 5.0,
+            max_lat: y + 5.0,
+        };
         let (got, visited) = t.query(&q);
-        let brute: Vec<usize> = boxes.iter().enumerate().filter(|(_, b)| b.intersects(&q)).map(|(i, _)| i).collect();
+        let brute: Vec<usize> = boxes
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.intersects(&q))
+            .map(|(i, _)| i)
+            .collect();
         assert_eq!(got, brute);
         visited_total += visited;
     }
-    assert!(visited_total / 300 < 5000, "R-tree should prune: avg {}", visited_total / 300);
+    assert!(
+        visited_total / 300 < 5000,
+        "R-tree should prune: avg {}",
+        visited_total / 300
+    );
 }
 
 /// CAP-475: spreadsheet formula DAG. A CSV with SUM / AVERAGE / MAX over ranges and chained
@@ -793,12 +1178,18 @@ fn cap475_spreadsheet_formula_dag() {
     assert_eq!(s.value("C3"), Some(0.3));
     assert_eq!(s.value("A4"), Some(19.0));
     let touched: BTreeSet<String> = s.perturb("B2", 140.0).unwrap().into_iter().collect();
-    assert_eq!(touched, ["C2", "B3", "C3"].iter().map(|x| x.to_string()).collect());
+    assert_eq!(
+        touched,
+        ["C2", "B3", "C3"].iter().map(|x| x.to_string()).collect()
+    );
     let fresh = Sheet::from_csv(&csv.replace("30,40", "30,140")).unwrap();
     for c in ["C1", "C2", "A3", "B3", "C3", "A4"] {
         assert_eq!(s.value(c), fresh.value(c), "{c}");
     }
-    assert!(Sheet::from_csv("=B1,=A1\n").unwrap_err().to_string().contains("circular"));
+    assert!(Sheet::from_csv("=B1,=A1\n")
+        .unwrap_err()
+        .to_string()
+        .contains("circular"));
     assert!(Sheet::from_csv("=FOO(A1:A2)\n").is_err());
     assert!(Sheet::from_csv("hello\n").is_err());
     assert!(parse_formula(&format!("{}1{}", "(".repeat(65), ")".repeat(65))).is_err());
@@ -813,18 +1204,31 @@ fn cap475_spreadsheet_formula_dag() {
 fn cap476_fasta_smiles_codec() {
     let fa = ">seq1 test\nACGTNACGT\nacgt\n>prot\nMKV*\n";
     let r = parse_fasta(fa).unwrap();
-    assert_eq!((r.len(), r[0].seq.as_slice(), r[0].alphabet.as_str(), r[1].alphabet.as_str()), (2, &b"ACGTNACGTACGT"[..], "nucleotide", "protein"));
+    assert_eq!(
+        (
+            r.len(),
+            r[0].seq.as_slice(),
+            r[0].alphabet.as_str(),
+            r[1].alphabet.as_str()
+        ),
+        (2, &b"ACGTNACGTACGT"[..], "nucleotide", "protein")
+    );
     assert!(parse_fasta(">x\nAC$T\n").is_err());
     assert!(parse_fasta("ACGT\n").is_err());
     let mut rng = Rng64::new(5);
-    let mut dna: Vec<u8> = (0..10_000).map(|_| b"ACGT"[(rng.next_u64() % 4) as usize]).collect();
+    let mut dna: Vec<u8> = (0..10_000)
+        .map(|_| b"ACGT"[(rng.next_u64() % 4) as usize])
+        .collect();
     for i in 5000..5100 {
         dna[i] = b'N';
     }
     let p = pack_2bit(&dna).unwrap();
     assert_eq!(unpack_2bit(&p).unwrap(), dna);
     assert_eq!(p.exceptions.len(), 100);
-    let pure: Vec<u8> = dna.iter().map(|b| if *b == b'N' { b'A' } else { *b }).collect();
+    let pure: Vec<u8> = dna
+        .iter()
+        .map(|b| if *b == b'N' { b'A' } else { *b })
+        .collect();
     let pp = pack_2bit(&pure).unwrap();
     assert!(pp.exceptions.is_empty() && pp.bits.len() * 4 == pure.len());
     let mut seq = b"ACGT".repeat(50);
@@ -858,11 +1262,27 @@ fn sorted_ok(v: &[i64]) -> bool {
 #[test]
 fn cap481_property_harness_synthesis() {
     let h = synthesize_harness("pub fn sort(v: Vec<i64>) -> Vec<i64>", &[]).unwrap();
-    assert!(h.properties.contains(&Property::Idempotent) && h.properties.contains(&Property::LengthPreserving));
-    assert!(h.proptest_rs.contains("with_cases(10_000)") && h.proptest_rs.contains("prop_assert_eq!(sort(out.clone()), out)"));
-    assert!(h.fast_check_ts.contains("numRuns: 10000") && h.hypothesis_py.contains("max_examples=10_000"));
-    let rt = synthesize_harness("pub fn encode_frame(b: &[u8]) -> Vec<u8>", &["decode_frame"]).unwrap();
-    assert!(rt.properties.contains(&Property::RoundTrip { inverse: "decode_frame".into() }));
+    assert!(
+        h.properties.contains(&Property::Idempotent)
+            && h.properties.contains(&Property::LengthPreserving)
+    );
+    assert!(
+        h.proptest_rs.contains("with_cases(10_000)")
+            && h.proptest_rs
+                .contains("prop_assert_eq!(sort(out.clone()), out)")
+    );
+    assert!(
+        h.fast_check_ts.contains("numRuns: 10000")
+            && h.hypothesis_py.contains("max_examples=10_000")
+    );
+    let rt = synthesize_harness(
+        "pub fn encode_frame(b: &[u8]) -> Vec<u8>",
+        &["decode_frame"],
+    )
+    .unwrap();
+    assert!(rt.properties.contains(&Property::RoundTrip {
+        inverse: "decode_frame".into()
+    }));
     assert!(rt.proptest_rs.contains("decode_frame(out.clone())"));
     let c = synthesize_harness("fn max_of(a: i64, b: i64) -> i64", &[]).unwrap();
     assert!(c.properties.contains(&Property::Commutative));
@@ -886,7 +1306,10 @@ fn cap481_property_harness_synthesis() {
         }
         s
     };
-    let bad = check_vec_property(2, 10_000, 32, -1000, 1000, |v| buggy(v).windows(2).all(|w| w[0] <= w[1])).unwrap();
+    let bad = check_vec_property(2, 10_000, 32, -1000, 1000, |v| {
+        buggy(v).windows(2).all(|w| w[0] <= w[1])
+    })
+    .unwrap();
     let ce = bad.counterexample.expect("bug found");
     let ce_v: Vec<i64> = serde_json::from_str(&ce).unwrap();
     assert_eq!(ce_v.len(), 2, "not minimal: {ce}");
@@ -912,7 +1335,12 @@ fn cap482_differential_oracle() {
         }
         acc.iter().sum::<f64>() + rem.iter().map(|x| *x as f64 * *x as f64).sum::<f64>()
     };
-    let no_tail = |v: &[f32]| v.chunks_exact(8).flat_map(|c| c.iter()).map(|x| *x as f64 * *x as f64).sum::<f64>();
+    let no_tail = |v: &[f32]| {
+        v.chunks_exact(8)
+            .flat_map(|c| c.iter())
+            .map(|x| *x as f64 * *x as f64)
+            .sum::<f64>()
+    };
     let lens: Vec<usize> = (0..=257).collect();
     let ok = differential_f32(1, &lens, 4, 1e-9, reference, unrolled).unwrap();
     assert_eq!((ok.cases, ok.first_mismatch), (258 * 4, None));
@@ -922,12 +1350,29 @@ fn cap482_differential_oracle() {
     let exact = differential_f32(2, &[16], 50, 0.0, reference, reference).unwrap();
     assert!(exact.first_mismatch.is_none());
     // A 0.1% drift is caught at a 1e-9 tolerance.
-    assert!(differential_f32(2, &[16], 50, 1e-9, reference, |v| reference(v) * 1.001).unwrap().first_mismatch.is_some());
+    assert!(
+        differential_f32(2, &[16], 50, 1e-9, reference, |v| reference(v) * 1.001)
+            .unwrap()
+            .first_mismatch
+            .is_some()
+    );
 }
 
 fn git(dir: &Path, args: &[&str]) -> String {
-    let o = std::process::Command::new("git").args(args).current_dir(dir).env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.invalid").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.invalid").output().unwrap();
-    assert!(o.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&o.stderr));
+    let o = std::process::Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .env("GIT_AUTHOR_NAME", "t")
+        .env("GIT_AUTHOR_EMAIL", "t@example.invalid")
+        .env("GIT_COMMITTER_NAME", "t")
+        .env("GIT_COMMITTER_EMAIL", "t@example.invalid")
+        .output()
+        .unwrap();
+    assert!(
+        o.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
     String::from_utf8_lossy(&o.stdout).trim().to_string()
 }
 
@@ -949,14 +1394,24 @@ fn cap489_git_bisect_locator() {
         ids.push(git(&d, &["rev-parse", "HEAD"]));
     }
     let before = std::fs::read_to_string(d.join("state.txt")).unwrap();
-    let scratch = d.join("..").join(format!("nexus_bisect_wt_{}", std::process::id()));
-    let r = bisect_first_bad(&d, &ids[0], &ids[31], &scratch, |wt| std::fs::read_to_string(wt.join("state.txt")).unwrap().starts_with("broken")).unwrap();
+    let scratch = d
+        .join("..")
+        .join(format!("nexus_bisect_wt_{}", std::process::id()));
+    let r = bisect_first_bad(&d, &ids[0], &ids[31], &scratch, |wt| {
+        std::fs::read_to_string(wt.join("state.txt"))
+            .unwrap()
+            .starts_with("broken")
+    })
+    .unwrap();
     assert_eq!(r.first_bad, ids[21]);
     assert_eq!(r.subject, "change 21");
     assert!(r.diff.contains("+broken") && r.diff.contains("-ok"));
     assert!(r.predicate_calls <= 7, "{} calls", r.predicate_calls);
     assert_eq!(r.candidates, 31);
-    assert_eq!(std::fs::read_to_string(d.join("state.txt")).unwrap(), before);
+    assert_eq!(
+        std::fs::read_to_string(d.join("state.txt")).unwrap(),
+        before
+    );
     assert!(!git(&d, &["worktree", "list"]).contains("wt-"));
     assert!(bisect_first_bad(&d, "HEAD~3", &ids[31], &scratch, |_| true).is_err());
     assert!(bisect_first_bad(&d, &ids[31], &ids[0], &scratch, |_| true).is_err());
@@ -975,29 +1430,76 @@ fn cap490_atomic_cross_crate_refactor() {
     let w = d.join("ws");
     std::fs::create_dir_all(w.join("a/src")).unwrap();
     std::fs::create_dir_all(w.join("b/src")).unwrap();
-    std::fs::write(w.join("Cargo.toml"), "[workspace]\nmembers = [\"a\", \"b\"]\nresolver = \"2\"\n").unwrap();
-    std::fs::write(w.join("a/Cargo.toml"), "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
+    std::fs::write(
+        w.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"a\", \"b\"]\nresolver = \"2\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        w.join("a/Cargo.toml"),
+        "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .unwrap();
     std::fs::write(w.join("b/Cargo.toml"), "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\na = { path = \"../a\" }\n").unwrap();
     std::fs::write(w.join("a/src/lib.rs"), "pub fn old_name() -> u32 { 7 }\n").unwrap();
-    std::fs::write(w.join("b/src/lib.rs"), "pub fn twice() -> u32 { a::old_name() * 2 }\n").unwrap();
+    std::fs::write(
+        w.join("b/src/lib.rs"),
+        "pub fn twice() -> u32 { a::old_name() * 2 }\n",
+    )
+    .unwrap();
     let target = d.join("target").to_string_lossy().to_string();
     let env = [("CARGO_TARGET_DIR", target.as_str())];
-    let snapshot = |p: &Path| -> Vec<(String, String)> { ["a/src/lib.rs", "b/src/lib.rs"].iter().map(|f| (f.to_string(), std::fs::read_to_string(p.join(f)).unwrap())).collect() };
+    let snapshot = |p: &Path| -> Vec<(String, String)> {
+        ["a/src/lib.rs", "b/src/lib.rs"]
+            .iter()
+            .map(|f| (f.to_string(), std::fs::read_to_string(p.join(f)).unwrap()))
+            .collect()
+    };
     let before = snapshot(&w);
-    let half: BTreeMap<String, String> = [("a/src/lib.rs".to_string(), "pub fn new_name() -> u32 { 7 }\n".to_string())].into_iter().collect();
-    let o = atomic_refactor(&w, &d.join("stage1"), &half, ("cargo", &["check", "--workspace", "--offline", "--quiet"]), &env).unwrap();
+    let half: BTreeMap<String, String> = [(
+        "a/src/lib.rs".to_string(),
+        "pub fn new_name() -> u32 { 7 }\n".to_string(),
+    )]
+    .into_iter()
+    .collect();
+    let o = atomic_refactor(
+        &w,
+        &d.join("stage1"),
+        &half,
+        ("cargo", &["check", "--workspace", "--offline", "--quiet"]),
+        &env,
+    )
+    .unwrap();
     assert!(!o.committed);
     assert!(o.check_output.contains("old_name"), "{}", o.check_output);
     assert_eq!(snapshot(&w), before);
     let mut full = half.clone();
-    full.insert("b/src/lib.rs".into(), "pub fn twice() -> u32 { a::new_name() * 2 }\n".into());
-    let o2 = atomic_refactor(&w, &d.join("stage2"), &full, ("cargo", &["check", "--workspace", "--offline", "--quiet"]), &env).unwrap();
+    full.insert(
+        "b/src/lib.rs".into(),
+        "pub fn twice() -> u32 { a::new_name() * 2 }\n".into(),
+    );
+    let o2 = atomic_refactor(
+        &w,
+        &d.join("stage2"),
+        &full,
+        ("cargo", &["check", "--workspace", "--offline", "--quiet"]),
+        &env,
+    )
+    .unwrap();
     assert!(o2.committed, "{}", o2.check_output);
-    assert!(std::fs::read_to_string(w.join("b/src/lib.rs")).unwrap().contains("new_name"));
-    assert!(std::fs::read_to_string(w.join("a/src/lib.rs")).unwrap().contains("new_name"));
+    assert!(std::fs::read_to_string(w.join("b/src/lib.rs"))
+        .unwrap()
+        .contains("new_name"));
+    assert!(std::fs::read_to_string(w.join("a/src/lib.rs"))
+        .unwrap()
+        .contains("new_name"));
     for evil in ["../x.rs", "/etc/passwd", "a/../../x", ""] {
-        let e: BTreeMap<String, String> = [(evil.to_string(), "x".to_string())].into_iter().collect();
-        assert!(atomic_refactor(&w, &d.join("stage3"), &e, ("true", &[]), &[]).is_err(), "{evil}");
+        let e: BTreeMap<String, String> =
+            [(evil.to_string(), "x".to_string())].into_iter().collect();
+        assert!(
+            atomic_refactor(&w, &d.join("stage3"), &e, ("true", &[]), &[]).is_err(),
+            "{evil}"
+        );
     }
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -1012,23 +1514,68 @@ fn cap491_supply_chain_audit() {
     let before = parse_cargo_lock("version = 3\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde\",\n]\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\n").unwrap();
     let after_txt = "version = 3\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde\",\n \"time\",\n \"gpl-thing\",\n]\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\n\n[[package]]\nname = \"time\"\nversion = \"0.1.40\"\ndependencies = [\"deep1\"]\n\n[[package]]\nname = \"gpl-thing\"\nversion = \"2.0.0\"\n\n[[package]]\nname = \"deep1\"\nversion = \"1.0.0\"\ndependencies = [\"deep2\"]\n\n[[package]]\nname = \"deep2\"\nversion = \"1.0.0\"\n";
     let after = parse_cargo_lock(after_txt).unwrap();
-    assert_eq!(after.iter().find(|p| p.name == "app").unwrap().deps, vec!["serde", "time", "gpl-thing"]);
-    let adv = vec![Advisory { id: "TEST-ADV-0001".into(), package: "time".into(), vulnerable: "<0.2.23".into() }];
-    let lic: BTreeMap<String, String> = [("time", "MIT OR Apache-2.0"), ("gpl-thing", "GPL-3.0-only"), ("deep1", "MIT"), ("deep2", "MIT"), ("serde", "MIT")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
-    let allowed: BTreeSet<String> = ["MIT", "Apache-2.0", "BSD-3-Clause"].iter().map(|s| s.to_string()).collect();
+    assert_eq!(
+        after.iter().find(|p| p.name == "app").unwrap().deps,
+        vec!["serde", "time", "gpl-thing"]
+    );
+    let adv = vec![Advisory {
+        id: "TEST-ADV-0001".into(),
+        package: "time".into(),
+        vulnerable: "<0.2.23".into(),
+    }];
+    let lic: BTreeMap<String, String> = [
+        ("time", "MIT OR Apache-2.0"),
+        ("gpl-thing", "GPL-3.0-only"),
+        ("deep1", "MIT"),
+        ("deep2", "MIT"),
+        ("serde", "MIT"),
+    ]
+    .iter()
+    .map(|(a, b)| (a.to_string(), b.to_string()))
+    .collect();
+    let allowed: BTreeSet<String> = ["MIT", "Apache-2.0", "BSD-3-Clause"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     let v = audit_lock_change(&before, &after, "app", &adv, &lic, &allowed, 2);
     assert!(!v.permitted);
-    assert_eq!(v.vulnerable, vec![("time@0.1.40".to_string(), "TEST-ADV-0001".to_string())]);
-    assert_eq!(v.licence_violations, vec![("gpl-thing".to_string(), "GPL-3.0-only".to_string())]);
+    assert_eq!(
+        v.vulnerable,
+        vec![("time@0.1.40".to_string(), "TEST-ADV-0001".to_string())]
+    );
+    assert_eq!(
+        v.licence_violations,
+        vec![("gpl-thing".to_string(), "GPL-3.0-only".to_string())]
+    );
     assert_eq!(v.too_deep, vec!["deep2".to_string()]);
     assert_eq!(v.max_depth, 3);
-    let fixed = parse_cargo_lock(&after_txt.replace("0.1.40", "0.3.36").replace(" \"gpl-thing\",\n", "").replace("dependencies = [\"deep1\"]", "")).unwrap();
-    let ok = audit_lock_change(&before, &fixed.into_iter().filter(|p| p.name != "gpl-thing" && !p.name.starts_with("deep")).collect::<Vec<_>>(), "app", &adv, &lic, &allowed, 2);
+    let fixed = parse_cargo_lock(
+        &after_txt
+            .replace("0.1.40", "0.3.36")
+            .replace(" \"gpl-thing\",\n", "")
+            .replace("dependencies = [\"deep1\"]", ""),
+    )
+    .unwrap();
+    let ok = audit_lock_change(
+        &before,
+        &fixed
+            .into_iter()
+            .filter(|p| p.name != "gpl-thing" && !p.name.starts_with("deep"))
+            .collect::<Vec<_>>(),
+        "app",
+        &adv,
+        &lic,
+        &allowed,
+        2,
+    );
     assert!(ok.permitted, "{ok:?}");
     let npm = parse_package_lock(r#"{"lockfileVersion":3,"packages":{"":{"name":"web","dependencies":{"left-pad":"^1"}},"node_modules/left-pad":{"version":"1.3.0","license":"WTFPL"}}}"#).unwrap();
     assert_eq!(npm.len(), 2);
     let nv = audit_lock_change(&[], &npm, "web", &[], &BTreeMap::new(), &allowed, 5);
-    assert_eq!(nv.licence_violations, vec![("left-pad".to_string(), "WTFPL".to_string())]);
+    assert_eq!(
+        nv.licence_violations,
+        vec![("left-pad".to_string(), "WTFPL".to_string())]
+    );
     assert!(version_in_range("1.10.0", ">=1.9.9") && !version_in_range("1.10.0", "<1.9.9"));
     assert!(version_in_range("0.9.1", "=0.9.1") && version_in_range("1.2.0", ">=1.0.0,<1.4.2"));
     assert!(parse_package_lock(r#"{"lockfileVersion":1,"dependencies":{}}"#).is_err());
@@ -1049,8 +1596,14 @@ impl ExecAdapter for Live {
         "live"
     }
     fn execute(&self, req: &serde_json::Value) -> nexus_runtime::error::Result<serde_json::Value> {
-        if req["sql"].as_str().map(|s| s.contains("DROP")).unwrap_or(false) {
-            return Err(nexus_runtime::error::RuntimeError::InvalidInput("engine refused".into()));
+        if req["sql"]
+            .as_str()
+            .map(|s| s.contains("DROP"))
+            .unwrap_or(false)
+        {
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                "engine refused".into(),
+            ));
         }
         Ok(json!({"id": req["id"], "rows": [1]}))
     }
@@ -1064,17 +1617,45 @@ impl ExecAdapter for Live {
 fn cap497_mock_live_parity() {
     let v = SharedVerifier {
         check_request: Box::new(|r| {
-            let sql = r["sql"].as_str().ok_or_else(|| nexus_runtime::error::RuntimeError::InvalidInput("sql required".into()))?;
-            if !r["id"].is_u64() || sql.len() > 200 || !sql.trim_start().to_ascii_uppercase().starts_with("SELECT") {
-                return Err(nexus_runtime::error::RuntimeError::InvalidInput("only bounded SELECT".into()));
+            let sql = r["sql"].as_str().ok_or_else(|| {
+                nexus_runtime::error::RuntimeError::InvalidInput("sql required".into())
+            })?;
+            if !r["id"].is_u64()
+                || sql.len() > 200
+                || !sql.trim_start().to_ascii_uppercase().starts_with("SELECT")
+            {
+                return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                    "only bounded SELECT".into(),
+                ));
             }
             Ok(())
         }),
-        check_response: Box::new(|o| if o.get("rows").map(|r| r.is_array()).unwrap_or(false) { Ok(()) } else { Err(nexus_runtime::error::RuntimeError::InvalidInput("bad shape".into())) }),
+        check_response: Box::new(|o| {
+            if o.get("rows").map(|r| r.is_array()).unwrap_or(false) {
+                Ok(())
+            } else {
+                Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                    "bad shape".into(),
+                ))
+            }
+        }),
     };
-    let gm = Guarded { inner: Mock, verifier: &v };
-    let gl = Guarded { inner: Live, verifier: &v };
-    let cases = vec![json!({"id":1,"sql":"SELECT 1"}), json!({"id":2,"sql":"DROP TABLE t"}), json!({"id":"x","sql":"SELECT 1"}), json!({"id":3}), json!({"id":4,"sql":"select * from t"}), json!({"id":5,"sql":format!("SELECT {}", "x".repeat(300))})];
+    let gm = Guarded {
+        inner: Mock,
+        verifier: &v,
+    };
+    let gl = Guarded {
+        inner: Live,
+        verifier: &v,
+    };
+    let cases = vec![
+        json!({"id":1,"sql":"SELECT 1"}),
+        json!({"id":2,"sql":"DROP TABLE t"}),
+        json!({"id":"x","sql":"SELECT 1"}),
+        json!({"id":3}),
+        json!({"id":4,"sql":"select * from t"}),
+        json!({"id":5,"sql":format!("SELECT {}", "x".repeat(300))}),
+    ];
     let rep = verify_mock_live_parity(&|r| gm.call(r), &|r| gl.call(r), &cases);
     assert_eq!((rep.cases, rep.divergent.len()), (6, 0), "{rep:?}");
     let raw = verify_mock_live_parity(&|r| Mock.execute(r), &|r| gl.call(r), &cases);
@@ -1118,7 +1699,10 @@ fn cap498_fault_injection_sweep() {
         Ok(())
     };
     let all_or_nothing = |s: &Store| s.committed.is_empty() || s.committed.len() == 3;
-    let init = Store { committed: vec![], staged: vec![] };
+    let init = Store {
+        committed: vec![],
+        staged: vec![],
+    };
     let a = fault_injection_sweep(&init, txn, all_or_nothing).unwrap();
     assert_eq!((a.fallible_steps, a.unsafe_steps.clone()), (7, vec![]));
     let b = fault_injection_sweep(&init, naive, all_or_nothing).unwrap();
@@ -1140,7 +1724,8 @@ fn cap499_resource_leak_audit() {
     let mut held: Vec<std::fs::File> = Vec::new();
     // fd counts are process-wide and other tests run in parallel threads, so the tolerance
     // (16) absorbs their churn while 64 leaked handles stand far above it.
-    let leaky = audit_resource_leaks(64, 16, 1e9, || held.push(std::fs::File::open(&f).unwrap())).unwrap();
+    let leaky =
+        audit_resource_leaks(64, 16, 1e9, || held.push(std::fs::File::open(&f).unwrap())).unwrap();
     assert!(leaky.leaking && leaky.fd_growth >= 48, "{leaky:?}");
     drop(held);
     let clean = audit_resource_leaks(64, 16, 1e9, || {
@@ -1156,7 +1741,16 @@ fn cap499_resource_leak_audit() {
     let mem = audit_resource_leaks(20, 2, 512.0, || {
         // SAFETY / SECURITY: private anonymous mapping of a fixed size, checked for
         // MAP_FAILED, written only inside its bounds, unmapped below (CWE-119, CWE-401).
-        let p = unsafe { libc::mmap(std::ptr::null_mut(), MIB, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS, -1, 0) };
+        let p = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                MIB,
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+                -1,
+                0,
+            )
+        };
         assert_ne!(p, libc::MAP_FAILED);
         unsafe { std::ptr::write_bytes(p as *mut u8, 1, MIB) };
         maps.push(p as usize);
@@ -1188,11 +1782,25 @@ fn cap499_resource_leak_audit() {
 #[test]
 fn cap500_readiness_seal() {
     let rng = ring::rand::SystemRandom::new();
-    let pkcs8 = ring::signature::EcdsaKeyPair::generate_pkcs8(&ring::signature::ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+    let pkcs8 = ring::signature::EcdsaKeyPair::generate_pkcs8(
+        &ring::signature::ECDSA_P256_SHA256_ASN1_SIGNING,
+        &rng,
+    )
+    .unwrap();
     let commit = "a".repeat(40);
     let tree = "b".repeat(64);
     let gates = || -> Vec<(&'static str, Box<dyn FnOnce() -> (bool, String)>)> {
-        vec![("tests", Box::new(|| (true, "test result: ok. 12 passed".to_string()))), ("coverage-audit", Box::new(|| (true, "ok".to_string()))), ("f20-security", Box::new(|| (true, "0 findings".to_string())))]
+        vec![
+            (
+                "tests",
+                Box::new(|| (true, "test result: ok. 12 passed".to_string())),
+            ),
+            ("coverage-audit", Box::new(|| (true, "ok".to_string()))),
+            (
+                "f20-security",
+                Box::new(|| (true, "0 findings".to_string())),
+            ),
+        ]
     };
     let c = readiness_seal(&commit, &tree, gates(), pkcs8.as_ref()).unwrap();
     let key = c.public_key_hex.clone();
@@ -1206,7 +1814,11 @@ fn cap500_readiness_seal() {
     let mut y = c.clone();
     y.commit = "c".repeat(40);
     assert!(y.verify(&key).is_err());
-    let other = ring::signature::EcdsaKeyPair::generate_pkcs8(&ring::signature::ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+    let other = ring::signature::EcdsaKeyPair::generate_pkcs8(
+        &ring::signature::ECDSA_P256_SHA256_ASN1_SIGNING,
+        &rng,
+    )
+    .unwrap();
     let c2 = readiness_seal(&commit, &tree, gates(), other.as_ref()).unwrap();
     assert!(c2.verify(&key).is_err());
     let mut red = gates();
@@ -1234,22 +1846,40 @@ fn cap517_porting_plan_golden_vectors() {
     .map(|(a, b)| (a.to_string(), b.iter().map(|s| s.to_string()).collect()))
     .collect();
     let plan = porting_plan(&calls).unwrap();
-    let pos: BTreeMap<String, usize> = plan.iter().enumerate().flat_map(|(i, u)| u.functions.iter().map(move |f| (f.clone(), i))).collect();
+    let pos: BTreeMap<String, usize> = plan
+        .iter()
+        .enumerate()
+        .flat_map(|(i, u)| u.functions.iter().map(move |f| (f.clone(), i)))
+        .collect();
     for (f, cs) in &calls {
         for c in cs {
             assert!(pos[c] <= pos[f], "{c} must be ported before {f}");
         }
     }
-    assert!(plan.iter().any(|u| u.functions == vec!["parse_expr".to_string(), "parse_term".to_string()]));
+    assert!(plan
+        .iter()
+        .any(|u| u.functions == vec!["parse_expr".to_string(), "parse_term".to_string()]));
     assert_eq!(plan.len(), 6);
     // C's round-half-away-from-zero vs a port using Rust's round_ties_even-style bug.
     let legacy = |x: &f64| (x.abs() + 0.5).floor().copysign(*x);
     let faithful = |x: &f64| x.round();
-    let buggy = |x: &f64| { let r = x.round(); if (x.fract().abs() - 0.5).abs() < 1e-12 && (r as i64) % 2 != 0 { r - x.signum() } else { r } };
+    let buggy = |x: &f64| {
+        let r = x.round();
+        if (x.fract().abs() - 0.5).abs() < 1e-12 && (r as i64) % 2 != 0 {
+            r - x.signum()
+        } else {
+            r
+        }
+    };
     let inputs: Vec<f64> = (-20..=20).map(|i| i as f64 / 4.0).collect();
     assert!(verify_port_against_golden(&inputs, legacy, faithful).is_empty());
     let bad = verify_port_against_golden(&inputs, legacy, buggy);
-    assert!(!bad.is_empty() && bad.iter().all(|i| (inputs[*i].fract().abs() - 0.5).abs() < 1e-12));
+    assert!(
+        !bad.is_empty()
+            && bad
+                .iter()
+                .all(|i| (inputs[*i].fract().abs() - 0.5).abs() < 1e-12)
+    );
 }
 
 /// CAP-483: CSR taint-flow traversal. In a graph with an HTTP source reaching a SQL sink
@@ -1270,15 +1900,41 @@ fn cap483_taint_flow_graph() {
         ("fs::read", TaintRole::Sink("fs".into())),
         ("const", TaintRole::Plain),
     ];
-    let edges = vec![("http.query", "handler"), ("handler", "bind_params"), ("bind_params", "db.execute"), ("handler", "build_cmd"), ("build_cmd", "Command::new"), ("handler", "html_escape"), ("html_escape", "fs::read"), ("const", "db.execute")];
+    let edges = vec![
+        ("http.query", "handler"),
+        ("handler", "bind_params"),
+        ("bind_params", "db.execute"),
+        ("handler", "build_cmd"),
+        ("build_cmd", "Command::new"),
+        ("handler", "html_escape"),
+        ("html_escape", "fs::read"),
+        ("const", "db.execute"),
+    ];
     let g = TaintGraph::build(&nodes, &edges).unwrap();
     assert_eq!(g.row_ptr.len(), 10);
     assert_eq!(g.col_idx.len(), 8);
     let v = g.violations();
-    let got: BTreeSet<(String, String, Vec<String>)> = v.iter().map(|x| (x.sink_kind.clone(), x.cwe.clone(), x.path.clone())).collect();
+    let got: BTreeSet<(String, String, Vec<String>)> = v
+        .iter()
+        .map(|x| (x.sink_kind.clone(), x.cwe.clone(), x.path.clone()))
+        .collect();
     let want: BTreeSet<(String, String, Vec<String>)> = [
-        ("shell".to_string(), "CWE-78".to_string(), vec!["http.query", "handler", "build_cmd", "Command::new"].into_iter().map(String::from).collect()),
-        ("fs".to_string(), "CWE-22".to_string(), vec!["http.query", "handler", "html_escape", "fs::read"].into_iter().map(String::from).collect()),
+        (
+            "shell".to_string(),
+            "CWE-78".to_string(),
+            vec!["http.query", "handler", "build_cmd", "Command::new"]
+                .into_iter()
+                .map(String::from)
+                .collect(),
+        ),
+        (
+            "fs".to_string(),
+            "CWE-22".to_string(),
+            vec!["http.query", "handler", "html_escape", "fs::read"]
+                .into_iter()
+                .map(String::from)
+                .collect(),
+        ),
     ]
     .into_iter()
     .collect();
@@ -1293,7 +1949,16 @@ fn cap483_taint_flow_graph() {
 fn cap485_alloc_arithmetic_trap() {
     let files = src(&[("src/a.rs", "fn f(n: usize, size: usize, w: usize, h: usize, buf: &[u8], off: usize, len: usize) {\n    let a: Vec<u8> = Vec::with_capacity(n * size);\n    let b = vec![0u8; w * h];\n    let c = &buf[off..off + len];\n    let d: Vec<u8> = Vec::with_capacity(n.checked_mul(size).unwrap());\n    let e = vec![0u8; (w * h).min(MAX_ALLOC_BYTES)];\n    let g = &buf[off..off.saturating_add(len)];\n    let ok: Vec<u8> = Vec::with_capacity(n);\n}\n")]);
     let f = audit_alloc_arithmetic(&files).unwrap();
-    assert_eq!(rules(&f), [("src/a.rs".to_string(), 2), ("src/a.rs".to_string(), 3), ("src/a.rs".to_string(), 4)].into_iter().collect());
+    assert_eq!(
+        rules(&f),
+        [
+            ("src/a.rs".to_string(), 2),
+            ("src/a.rs".to_string(), 3),
+            ("src/a.rs".to_string(), 4)
+        ]
+        .into_iter()
+        .collect()
+    );
     assert!(f.iter().all(|x| x.cwe == "CWE-190"));
 }
 
@@ -1308,7 +1973,17 @@ fn cap486_toctou_atomic_publication() {
     )]);
     let f = audit_toctou(&files).unwrap();
     let got: BTreeSet<(String, usize)> = f.iter().map(|x| (x.cwe.clone(), x.line)).collect();
-    assert_eq!(got, [("CWE-367".to_string(), 2), ("CWE-362".to_string(), 3), ("CWE-362".to_string(), 8)].into_iter().collect(), "{f:?}");
+    assert_eq!(
+        got,
+        [
+            ("CWE-367".to_string(), 2),
+            ("CWE-362".to_string(), 3),
+            ("CWE-362".to_string(), 8)
+        ]
+        .into_iter()
+        .collect(),
+        "{f:?}"
+    );
 }
 
 /// CAP-487: SemVer verifier. Removing a pub fn, changing a signature, adding a variant to
@@ -1320,10 +1995,24 @@ fn cap487_semver_verifier() {
     let api = |t: &str| extract_public_api(&src(&[("src/lib.rs", t)])).unwrap();
     let b = api(base);
     assert_eq!(b.len(), 4);
-    assert_eq!(semver_verdict(&b, &api(&base.replace("todo!()", "unimplemented!()"))).bump, "patch");
-    assert_eq!(semver_verdict(&b, &api(&format!("{base}pub fn extra() {{}}\n"))).bump, "minor");
-    assert_eq!(semver_verdict(&b, &api(&base.replace("    A,\n", "    A,\n    B,\n"))).bump, "minor");
-    for broken in [base.replace("pub fn load", "fn load"), base.replace("path: &Path", "path: &str"), base.replace("    Exact,\n", "    Exact,\n    Turbo,\n"), base.replace("pub threads: u32,", "pub threads: u32,\n    pub gpu: bool,")] {
+    assert_eq!(
+        semver_verdict(&b, &api(&base.replace("todo!()", "unimplemented!()"))).bump,
+        "patch"
+    );
+    assert_eq!(
+        semver_verdict(&b, &api(&format!("{base}pub fn extra() {{}}\n"))).bump,
+        "minor"
+    );
+    assert_eq!(
+        semver_verdict(&b, &api(&base.replace("    A,\n", "    A,\n    B,\n"))).bump,
+        "minor"
+    );
+    for broken in [
+        base.replace("pub fn load", "fn load"),
+        base.replace("path: &Path", "path: &str"),
+        base.replace("    Exact,\n", "    Exact,\n    Turbo,\n"),
+        base.replace("pub threads: u32,", "pub threads: u32,\n    pub gpu: bool,"),
+    ] {
         let v = semver_verdict(&b, &api(&broken));
         assert_eq!(v.bump, "major", "{broken}\n{v:?}");
     }
@@ -1339,7 +2028,10 @@ fn cap492_dead_code_and_unused_deps() {
         "pub fn api() -> u32 { helper() }\nfn helper() -> u32 { 1 }\nfn orphan() -> u32 { 2 }\nfn main() {}\nimpl Display for X {\nfn fmt(&self) {}\n}\n#[test]\nfn t() { api(); }\nuse serde_json::Value;\n",
     )]);
     let d = dead_functions(&files).unwrap();
-    assert_eq!(d.iter().map(|f| f.message.clone()).collect::<Vec<_>>(), vec!["function `orphan` is never called".to_string()]);
+    assert_eq!(
+        d.iter().map(|f| f.message.clone()).collect::<Vec<_>>(),
+        vec!["function `orphan` is never called".to_string()]
+    );
     let unused = unused_dependencies("[package]\nname = \"x\"\n[dependencies]\nserde_json = \"1\"\nregex-lite = \"0.1\"\ntokio = { version = \"1\" }\n[dev-dependencies]\nproptest = \"1\"\n", &files).unwrap();
     assert_eq!(unused, vec!["regex-lite".to_string(), "tokio".to_string()]);
 }
@@ -1351,7 +2043,11 @@ fn cap492_dead_code_and_unused_deps() {
 fn cap493_loop_complexity_trap() {
     let files = src(&[("src/hot.rs", "fn f(items: &[String], db: &Conn) {\n    for it in items {\n        let re = Regex::new(\"a+\").unwrap();\n        db.query(\"SELECT 1\", [])?;\n        for other in items.iter() {\n            cmp(it, other);\n        }\n    }\n    let re = Regex::new(\"a+\").unwrap();\n    for it in items {\n        re.is_match(it);\n    }\n}\n")]);
     let f = audit_loop_complexity(&files).unwrap();
-    assert_eq!(f.iter().map(|x| x.line).collect::<BTreeSet<_>>(), [3usize, 4, 5].into_iter().collect(), "{f:?}");
+    assert_eq!(
+        f.iter().map(|x| x.line).collect::<BTreeSet<_>>(),
+        [3usize, 4, 5].into_iter().collect(),
+        "{f:?}"
+    );
 }
 
 /// CAP-494: docs drift. An undocumented `--max-tokens` flag, an undocumented route and env
@@ -1361,7 +2057,13 @@ fn cap493_loop_complexity_trap() {
 fn cap494_docs_code_drift() {
     let code = src(&[("src/cli.rs", "#[arg(long = \"model\")]\nmodel: String,\n#[arg(long = \"max-tokens\")]\nmax: u32,\nlet v = std::env::var(\"NEXUS_HOME\");\nlet w = std::env::var(\"NEXUS_SECRET_DIR\");\nRouter::new().route(\"/v1/models\", get(a)).route(\"/v1/models/{id}\", get(b)).route(\"/v1/admin\", get(c));\n")]);
     let facts = extract_interface(&code).unwrap();
-    assert_eq!(facts.flags, ["--model", "--max-tokens"].iter().map(|s| s.to_string()).collect());
+    assert_eq!(
+        facts.flags,
+        ["--model", "--max-tokens"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect()
+    );
     let docs = src(&[("docs/commands/nexus.md", "# nexus\n\nUse `--model NAME`. Old: `--legacy-mode`.\n\nGET /v1/models and /v1/models/abc and /v1/removed.\n\nEnv: `NEXUS_HOME`.\n")]);
     let d = docs_drift(&facts, &docs);
     let msgs: BTreeSet<String> = d.iter().map(|f| f.message.clone()).collect();
@@ -1383,7 +2085,13 @@ fn cap496_portability_linter() {
         ("src/b.rs", "#[cfg(windows)]\nfn w() {}\nCommand::new(\"sh\").arg(\"-c\").arg(cmd);\n"),
     ]);
     let f = audit_portability(&files).unwrap();
-    assert_eq!(rules(&f), [1usize, 2, 3, 4, 5].iter().map(|l| ("src/a.rs".to_string(), *l)).collect());
+    assert_eq!(
+        rules(&f),
+        [1usize, 2, 3, 4, 5]
+            .iter()
+            .map(|l| ("src/a.rs".to_string(), *l))
+            .collect()
+    );
 }
 
 /// CAP-501: state-machine extractor. From an imperative `match (state, event)` it extracts
@@ -1396,12 +2104,27 @@ fn cap501_state_machine_extractor() {
     let m = extract_state_machine(code, "Conn", "Ev", "Idle").unwrap();
     assert_eq!(m.states.len(), 4);
     assert_eq!(m.events.len(), 3);
-    assert!(m.transitions.contains(&("Open".into(), "Ack".into(), "Idle".into())));
+    assert!(m
+        .transitions
+        .contains(&("Open".into(), "Ack".into(), "Idle".into())));
     assert_eq!(m.unreachable, ["Zombie".to_string()].into_iter().collect());
-    let want: BTreeSet<(String, String)> = [("Idle", "Ack"), ("Idle", "Close"), ("Connecting", "Dial"), ("Zombie", "Dial"), ("Zombie", "Ack"), ("Zombie", "Close")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+    let want: BTreeSet<(String, String)> = [
+        ("Idle", "Ack"),
+        ("Idle", "Close"),
+        ("Connecting", "Dial"),
+        ("Zombie", "Dial"),
+        ("Zombie", "Ack"),
+        ("Zombie", "Close"),
+    ]
+    .iter()
+    .map(|(a, b)| (a.to_string(), b.to_string()))
+    .collect();
     assert_eq!(m.unhandled, want);
     let mm = m.mermaid("Idle");
-    assert!(mm.starts_with("stateDiagram-v2\n    [*] --> Idle\n") && mm.contains("Idle --> Connecting : Dial"));
+    assert!(
+        mm.starts_with("stateDiagram-v2\n    [*] --> Idle\n")
+            && mm.contains("Idle --> Connecting : Dial")
+    );
 }
 
 /// CAP-502: SQL index coverage + lock contention. Queries filtering or joining on columns
@@ -1410,13 +2133,26 @@ fn cap501_state_machine_extractor() {
 #[test]
 fn cap502_sql_index_and_txn_scope() {
     let schema = "CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, org_id INTEGER, name TEXT);\nCREATE TABLE orgs (id INTEGER PRIMARY KEY, slug TEXT);\nCREATE INDEX idx_users_org ON users(org_id, name);";
-    let qs = ["SELECT * FROM users WHERE email = ?1", "SELECT * FROM users WHERE name = ?1", "SELECT * FROM users u JOIN orgs ON orgs.slug = u.org_id WHERE u.org_id = ?1", "DELETE FROM orgs WHERE id = ?1", "UPDATE users SET name = ?1 WHERE org_id = ?2 AND name = ?3"];
+    let qs = [
+        "SELECT * FROM users WHERE email = ?1",
+        "SELECT * FROM users WHERE name = ?1",
+        "SELECT * FROM users u JOIN orgs ON orgs.slug = u.org_id WHERE u.org_id = ?1",
+        "DELETE FROM orgs WHERE id = ?1",
+        "UPDATE users SET name = ?1 WHERE org_id = ?2 AND name = ?3",
+    ];
     let f = sql_index_coverage(schema, &qs).unwrap();
     let got: BTreeSet<(usize, String)> = f.iter().map(|x| (x.line, x.message.clone())).collect();
     // `line` is the 0-based query index. Query 4 filters org_id AND name, so the composite
     // index (org_id, name) covers it; query 2 reaches users through the alias `u`.
-    assert_eq!(got.iter().map(|(l, _)| *l).collect::<Vec<_>>(), vec![1, 2], "{got:?}");
-    assert!(got.iter().any(|(_, m)| m.contains("orgs.slug")) && !got.iter().any(|(_, m)| m.contains("org_id")));
+    assert_eq!(
+        got.iter().map(|(l, _)| *l).collect::<Vec<_>>(),
+        vec![1, 2],
+        "{got:?}"
+    );
+    assert!(
+        got.iter().any(|(_, m)| m.contains("orgs.slug"))
+            && !got.iter().any(|(_, m)| m.contains("org_id"))
+    );
     let code = src(&[("src/db.rs", "let resp = reqwest::get(url).await?;\nlet tx = conn.transaction()?;\ntx.execute(\"INSERT ...\", [])?;\nlet body = std::fs::read_to_string(p)?;\nlet r = reqwest::blocking::get(u)?;\ntx.commit()?;\nlet after = std::fs::read_to_string(p)?;\n")]);
     let t = audit_transaction_scope(&code).unwrap();
     assert_eq!(t.iter().map(|x| x.line).collect::<Vec<_>>(), vec![4, 5]);
@@ -1430,7 +2166,12 @@ fn cap505_error_message_linter() {
     let files = src(&[("src/api.rs", "return Err(bad(\"model not found at /home/alice/models/x.nxm\"));\nbail!(\"panicked at src/lib.rs:10 backtrace\");\nreturn Err(format!(\"bad state {:?}\", st));\nreturn Err(InvalidInput(\"failed\"));\nreturn Err(InvalidInput(\"max_tokens must be 1..4096\"));\n")]);
     let f = audit_error_messages(&files).unwrap();
     let by: BTreeSet<(usize, String)> = f.iter().map(|x| (x.line, x.cwe.clone())).collect();
-    assert!(by.contains(&(1, "CWE-209".into())) && by.contains(&(2, "CWE-209".into())) && by.contains(&(3, "CWE-209".into())) && by.contains(&(4, "CWE-1059".into())));
+    assert!(
+        by.contains(&(1, "CWE-209".into()))
+            && by.contains(&(2, "CWE-209".into()))
+            && by.contains(&(3, "CWE-209".into()))
+            && by.contains(&(4, "CWE-1059".into()))
+    );
     assert!(!f.iter().any(|x| x.line == 5), "{f:?}");
 }
 
@@ -1446,10 +2187,16 @@ fn cap507_env_default_ssot() {
         ("docs/configuration/env.md", "| `NEXUS_PORT` | port | default `8080` |\n"),
     ]);
     let d = divergent_env_defaults(&files).unwrap();
-    assert_eq!(d.keys().cloned().collect::<Vec<_>>(), vec!["NEXUS_PORT".to_string()]);
+    assert_eq!(
+        d.keys().cloned().collect::<Vec<_>>(),
+        vec!["NEXUS_PORT".to_string()]
+    );
     let p = &d["NEXUS_PORT"];
     // Locations are listed in file-path order.
-    assert_eq!(p["11435"], vec!["Dockerfile:1".to_string(), "src/main.rs:1".to_string()]);
+    assert_eq!(
+        p["11435"],
+        vec!["Dockerfile:1".to_string(), "src/main.rs:1".to_string()]
+    );
     assert_eq!(p["8080"].len(), 2);
 }
 
@@ -1461,22 +2208,54 @@ fn cap507_env_default_ssot() {
 fn cap508_redos_analyzer() {
     // The recursive regex parser/backtracker needs more than the 2 MiB default test-thread stack on
     // Windows; run on a thread with an explicit 64 MiB stack so no RUST_MIN_STACK env var is needed.
-    std::thread::Builder::new().stack_size(64 << 20).spawn(cap508_body).unwrap().join().unwrap();
+    std::thread::Builder::new()
+        .stack_size(64 << 20)
+        .spawn(cap508_body)
+        .unwrap()
+        .join()
+        .unwrap();
 }
 
 fn cap508_body() {
     for p in ["(a+)+$", "(a|aa)*$", "(\\w+\\s?)*$", "\\d*\\d*x", "(.*)*z"] {
-        assert!(!redos_findings(p).unwrap().is_empty(), "{p} should be flagged");
+        assert!(
+            !redos_findings(p).unwrap().is_empty(),
+            "{p} should be flagged"
+        );
     }
-    for p in ["^[a-z]+@[a-z]+\\.com$", "a{1,5}b", "(ab|cd)*e", "[0-9]+-[a-z]+"] {
-        assert!(redos_findings(p).unwrap().is_empty(), "{p} should be clean: {:?}", redos_findings(p));
+    for p in [
+        "^[a-z]+@[a-z]+\\.com$",
+        "a{1,5}b",
+        "(ab|cd)*e",
+        "[0-9]+-[a-z]+",
+    ] {
+        assert!(
+            redos_findings(p).unwrap().is_empty(),
+            "{p} should be clean: {:?}",
+            redos_findings(p)
+        );
     }
-    let probe = |n: usize| backtracking_probe("(a+)+$", &format!("{}!", "a".repeat(n)), 50_000_000).map(|r| r.1);
+    let probe = |n: usize| {
+        backtracking_probe("(a+)+$", &format!("{}!", "a".repeat(n)), 50_000_000).map(|r| r.1)
+    };
     let (s14, s16) = (probe(14).unwrap(), probe(16).unwrap());
     assert!(s16 >= 3 * s14, "{s14} -> {s16}");
     assert!(backtracking_probe("(a+)+$", &format!("{}!", "a".repeat(22)), 1_000_000).is_err());
-    let safe = |n: usize| backtracking_probe("^[a-z]+@[a-z]+\\.com$", &format!("{}@x.co", "a".repeat(n)), 10_000_000).unwrap().1;
-    assert!(safe(2000) < 40 * safe(100), "linear-ish: {} vs {}", safe(100), safe(2000));
+    let safe = |n: usize| {
+        backtracking_probe(
+            "^[a-z]+@[a-z]+\\.com$",
+            &format!("{}@x.co", "a".repeat(n)),
+            10_000_000,
+        )
+        .unwrap()
+        .1
+    };
+    assert!(
+        safe(2000) < 40 * safe(100),
+        "linear-ish: {} vs {}",
+        safe(100),
+        safe(2000)
+    );
     assert_eq!(backtracking_probe("a{1,5}b", "aaab", 1000).unwrap().0, true);
     assert!(parse_regex(&"(".repeat(70)).is_err());
 }
@@ -1490,18 +2269,40 @@ fn cap508_body() {
 fn cap509_parser_bomb_guards() {
     let deep = format!("{}{}", "[".repeat(10_000), "]".repeat(10_000));
     assert!(json_bomb_guard(deep.as_bytes(), 1 << 20, 128).is_err());
-    assert_eq!(json_bomb_guard(br#"{"a":"[[[[[[","b":[1,[2]]}"#, 1024, 4).unwrap(), 3);
+    assert_eq!(
+        json_bomb_guard(br#"{"a":"[[[[[[","b":[1,[2]]}"#, 1024, 4).unwrap(),
+        3
+    );
     assert!(json_bomb_guard(&vec![b' '; 2000], 1024, 4).is_err());
     let lol = "<!DOCTYPE l [<!ENTITY a \"lol\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\"><!ENTITY c \"&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;\"><!ENTITY d \"&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;\"><!ENTITY e \"&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;\"><!ENTITY f \"&e;&e;&e;&e;&e;&e;&e;&e;&e;&e;\"><!ENTITY g \"&f;&f;&f;&f;&f;&f;&f;&f;&f;&f;\">]><l>&g;</l>";
     assert!(xml_entity_bomb_guard(lol, 1 << 20).is_err());
-    assert_eq!(xml_entity_bomb_guard("<!DOCTYPE l [<!ENTITY a \"hi\"><!ENTITY b \"&a;-&a;\">]>", 1 << 20).unwrap(), 5);
-    assert!(xml_entity_bomb_guard("<!DOCTYPE l [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>", 1 << 20).is_err());
+    assert_eq!(
+        xml_entity_bomb_guard(
+            "<!DOCTYPE l [<!ENTITY a \"hi\"><!ENTITY b \"&a;-&a;\">]>",
+            1 << 20
+        )
+        .unwrap(),
+        5
+    );
+    assert!(xml_entity_bomb_guard(
+        "<!DOCTYPE l [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>",
+        1 << 20
+    )
+    .is_err());
     assert!(archive_ratio_guard(&[(1_000, 1_000_000)], 100, 1 << 30).is_err());
     assert!(archive_ratio_guard(&[(1 << 20, 1 << 22); 300], 100, 1 << 30).is_err());
-    assert_eq!(archive_ratio_guard(&[(100, 300), (5000, 20_000)], 100, 1 << 30).unwrap(), 20_300);
+    assert_eq!(
+        archive_ratio_guard(&[(100, 300), (5000, 20_000)], 100, 1 << 30).unwrap(),
+        20_300
+    );
     let code = src(&[("src/p.rs", "fn a(body: &[u8]) { let v: Value = serde_json::from_slice(body)?; }\nfn b(body: &[u8]) {\n    if body.len() > MAX_BODY { return; }\n    let v: Value = serde_json::from_slice(body)?;\n}\nfn c(b: &[u8]) {\n    let count = u32::from_le_bytes(b[0..4].try_into()?) as usize;\n    let mut v = Vec::with_capacity(count);\n    let mut w: Vec<u8> = Vec::with_capacity(count.min(4096));\n}\n")]);
     let f = audit_parser_entrypoints(&code).unwrap();
-    assert_eq!(f.iter().map(|x| (x.line, x.cwe.clone())).collect::<Vec<_>>(), vec![(1, "CWE-400".to_string()), (8, "CWE-789".to_string())]);
+    assert_eq!(
+        f.iter()
+            .map(|x| (x.line, x.cwe.clone()))
+            .collect::<Vec<_>>(),
+        vec![(1, "CWE-400".to_string()), (8, "CWE-789".to_string())]
+    );
 }
 
 /// CAP-510: crypto misuse scanner. MD5 (Rust, Python, Node), SHA-1, 3DES, RC4, ECB, a
@@ -1516,7 +2317,20 @@ fn cap510_crypto_misuse_scanner() {
     ]);
     let f = audit_crypto_misuse(&files).unwrap();
     let lines: BTreeSet<(String, usize)> = rules(&f);
-    let want: BTreeSet<(String, usize)> = [("src/a.rs", 1), ("src/a.rs", 2), ("src/a.rs", 3), ("src/a.rs", 4), ("web/t.ts", 1), ("web/t.ts", 2), ("tools/x.py", 1), ("tools/x.py", 2), ("tools/x.py", 3)].iter().map(|(a, b)| (a.to_string(), *b)).collect();
+    let want: BTreeSet<(String, usize)> = [
+        ("src/a.rs", 1),
+        ("src/a.rs", 2),
+        ("src/a.rs", 3),
+        ("src/a.rs", 4),
+        ("web/t.ts", 1),
+        ("web/t.ts", 2),
+        ("tools/x.py", 1),
+        ("tools/x.py", 2),
+        ("tools/x.py", 3),
+    ]
+    .iter()
+    .map(|(a, b)| (a.to_string(), *b))
+    .collect();
     assert_eq!(lines, want, "{f:?}");
     assert!(f.iter().any(|x| x.file == "web/t.ts" && x.cwe == "CWE-338"));
     assert!(f.iter().any(|x| x.line == 4 && x.cwe == "CWE-329"));
@@ -1537,7 +2351,13 @@ fn cap511_secret_precommit_blocker() {
     let lines: BTreeSet<usize> = found.iter().map(|f| f.line).collect();
     assert_eq!(lines, [2usize, 3, 4, 5].into_iter().collect(), "{found:?}");
     for f in &found {
-        assert!(!f.message.contains(&aws[4..]) && !f.message.contains(&gh[8..]) && !f.message.contains(&pw[4..]), "leaked: {}", f.message);
+        assert!(
+            !f.message.contains(&aws[4..])
+                && !f.message.contains(&gh[8..])
+                && !f.message.contains(&pw[4..]),
+            "leaked: {}",
+            f.message
+        );
         assert_eq!(f.cwe, "CWE-798");
     }
     let clean = "--- a/x\n+++ b/x\n@@ -1 +1,3 @@\n+password = \"changeme-example\"\n+api_key = \"${API_KEY}\"\n+token = \"aaaaaaaaaaaaaaaa\"\n";
@@ -1560,7 +2380,17 @@ fn cap512_lockfile_drift_enforcer() {
         ("app/package-lock.json", "{}"),
     ]);
     let f = audit_lockfile_drift(&files).unwrap();
-    let want: BTreeSet<(String, usize)> = [(".github/workflows/ci.yml", 2), (".github/workflows/ci.yml", 4), ("scripts/setup.sh", 1), ("scripts/setup.sh", 3), ("Dockerfile", 2), ("web/package.json", 0)].iter().map(|(a, b)| (a.to_string(), *b)).collect();
+    let want: BTreeSet<(String, usize)> = [
+        (".github/workflows/ci.yml", 2),
+        (".github/workflows/ci.yml", 4),
+        ("scripts/setup.sh", 1),
+        ("scripts/setup.sh", 3),
+        ("Dockerfile", 2),
+        ("web/package.json", 0),
+    ]
+    .iter()
+    .map(|(a, b)| (a.to_string(), *b))
+    .collect();
     assert_eq!(rules(&f), want, "{f:?}");
 }
 
@@ -1579,15 +2409,43 @@ fn cap513_container_least_privilege() {
     ]);
     let f = audit_containers(&files).unwrap();
     let bad: Vec<&Finding> = f.iter().filter(|x| x.file == "bad/Dockerfile").collect();
-    let msgs: String = bad.iter().map(|x| x.message.clone()).collect::<Vec<_>>().join("|");
-    for want in ["not pinned by digest", "latest", "ADD from a URL", "pipe-to-shell", "runs as root", "no HEALTHCHECK"] {
+    let msgs: String = bad
+        .iter()
+        .map(|x| x.message.clone())
+        .collect::<Vec<_>>()
+        .join("|");
+    for want in [
+        "not pinned by digest",
+        "latest",
+        "ADD from a URL",
+        "pipe-to-shell",
+        "runs as root",
+        "no HEALTHCHECK",
+    ] {
         assert!(msgs.contains(want), "missing {want}: {msgs}");
     }
     assert!(f.iter().all(|x| x.file != "good/Dockerfile"), "{f:?}");
-    let comp: Vec<String> = f.iter().filter(|x| x.file == "docker-compose.yml").map(|x| x.message.clone()).collect();
-    assert!(comp.iter().any(|m| m.contains("privileged")) && comp.iter().any(|m| m.contains("8080:8080")));
-    assert_eq!(comp.iter().filter(|m| m.starts_with("service `worker`")).count(), 3);
-    assert!(!comp.iter().any(|m| m.contains("`api`") || m.contains("11435")), "{comp:?}");
+    let comp: Vec<String> = f
+        .iter()
+        .filter(|x| x.file == "docker-compose.yml")
+        .map(|x| x.message.clone())
+        .collect();
+    assert!(
+        comp.iter().any(|m| m.contains("privileged"))
+            && comp.iter().any(|m| m.contains("8080:8080"))
+    );
+    assert_eq!(
+        comp.iter()
+            .filter(|m| m.starts_with("service `worker`"))
+            .count(),
+        3
+    );
+    assert!(
+        !comp
+            .iter()
+            .any(|m| m.contains("`api`") || m.contains("11435")),
+        "{comp:?}"
+    );
 }
 
 /// CAP-515: PR walkthrough. A two-file diff yields per-hunk `file://` links with the new
@@ -1596,7 +2454,10 @@ fn cap513_container_least_privilege() {
 #[test]
 fn cap515_pr_walkthrough_links() {
     let diff = "diff --git a/src/auth.rs b/src/auth.rs\n--- a/src/auth.rs\n+++ b/src/auth.rs\n@@ -10,3 +10,6 @@ pub fn verify_token(t: &str) -> bool {\n+    // SECURITY: constant-time compare prevents timing leaks (CWE-208)\n+    ring::constant_time::verify_slices_are_equal(a, b).is_ok()\n@@ -40,2 +43,4 @@ impl X {\n+fn rotate_keys() {}\n--- a/src/util.rs\n+++ b/src/util.rs\n@@ -1,1 +1,2 @@\n+fn helper_untested() {}\n";
-    let tests = src(&[("tests/auth.rs", "#[test] fn t() { assert!(verify_token(\"x\")); rotate_keys(); }")]);
+    let tests = src(&[(
+        "tests/auth.rs",
+        "#[test] fn t() { assert!(verify_token(\"x\")); rotate_keys(); }",
+    )]);
     let md = pr_walkthrough(diff, "/repo", &tests).unwrap();
     assert!(md.contains("[src/auth.rs#L10-L15](file:///repo/src/auth.rs#L10-L15) changes `verify_token`; verified by [tests/auth.rs](file:///repo/tests/auth.rs)"), "{md}");
     assert!(md.contains("security: constant-time compare prevents timing leaks (CWE-208)"));
@@ -1616,10 +2477,31 @@ fn cap516_flaky_test_detector() {
         ("src/server.rs", "let l = TcpListener::bind(\"127.0.0.1:11435\")?;\n"),
     ]);
     let f = audit_flaky_patterns(&files).unwrap();
-    assert_eq!(rules(&f), [("tests/net.rs".to_string(), 3), ("tests/net.rs".to_string(), 4)].into_iter().collect());
-    let runs: BTreeMap<String, Vec<bool>> = [("stable", vec![true; 10]), ("broken", vec![false; 10]), ("flaky", vec![true, true, false, true, true, true, false, true, true, true])].iter().map(|(a, b)| (a.to_string(), b.clone())).collect();
+    assert_eq!(
+        rules(&f),
+        [
+            ("tests/net.rs".to_string(), 3),
+            ("tests/net.rs".to_string(), 4)
+        ]
+        .into_iter()
+        .collect()
+    );
+    let runs: BTreeMap<String, Vec<bool>> = [
+        ("stable", vec![true; 10]),
+        ("broken", vec![false; 10]),
+        (
+            "flaky",
+            vec![true, true, false, true, true, true, false, true, true, true],
+        ),
+    ]
+    .iter()
+    .map(|(a, b)| (a.to_string(), b.clone()))
+    .collect();
     let fl = detect_flaky(&runs);
-    assert_eq!(fl.keys().cloned().collect::<Vec<_>>(), vec!["flaky".to_string()]);
+    assert_eq!(
+        fl.keys().cloned().collect::<Vec<_>>(),
+        vec!["flaky".to_string()]
+    );
     assert!((fl["flaky"] - 0.2).abs() < 1e-12);
 }
 
@@ -1632,12 +2514,22 @@ fn cap518_security_header_normalizer() {
     let out = normalize_security_header("src/new.rs", rs).unwrap();
     assert!(out.starts_with("// ====="));
     let head: String = out.lines().take(5).collect::<Vec<_>>().join("\n");
-    for c in ["NIST SP 800-53 SC-13", "FIPS 140-3", "OWASP ASVS L2 V5", "NIST SP 800-53 SI-10", "@security"] {
+    for c in [
+        "NIST SP 800-53 SC-13",
+        "FIPS 140-3",
+        "OWASP ASVS L2 V5",
+        "NIST SP 800-53 SI-10",
+        "@security",
+    ] {
         assert!(head.contains(c), "{c}");
     }
     assert!(out.ends_with(rs));
     assert_eq!(normalize_security_header("src/new.rs", &out).unwrap(), out);
-    let py = normalize_security_header("tools/run.py", "#!/usr/bin/env python3\nimport subprocess\n").unwrap();
+    let py = normalize_security_header(
+        "tools/run.py",
+        "#!/usr/bin/env python3\nimport subprocess\n",
+    )
+    .unwrap();
     assert!(py.starts_with("#!/usr/bin/env python3\n# ====="));
     assert!(py.contains("CWE-78"));
     assert!(normalize_security_header("x.bin", "").is_err());
@@ -1654,10 +2546,23 @@ fn cap519_doc_links_and_orphans() {
         ("docs/commands/b.md", "# B\n"),
         ("docs/features/orphan.md", "# Lost\n"),
     ]);
-    let all: BTreeSet<String> = docs.keys().cloned().chain(["crates/x/src/lib.rs".to_string()]).collect();
+    let all: BTreeSet<String> = docs
+        .keys()
+        .cloned()
+        .chain(["crates/x/src/lib.rs".to_string()])
+        .collect();
     let (f, orphans) = audit_doc_links(&docs, &all, "docs/README.md").unwrap();
     let got: BTreeSet<(String, usize)> = rules(&f);
-    assert_eq!(got, [("docs/README.md".to_string(), 5), ("docs/features/a.md".to_string(), 5)].into_iter().collect(), "{f:?}");
+    assert_eq!(
+        got,
+        [
+            ("docs/README.md".to_string(), 5),
+            ("docs/features/a.md".to_string(), 5)
+        ]
+        .into_iter()
+        .collect(),
+        "{f:?}"
+    );
     assert_eq!(f.len(), 3);
     assert!(f.iter().any(|x| x.cwe == "CWE-22"));
     assert_eq!(orphans, vec!["docs/features/orphan.md".to_string()]);

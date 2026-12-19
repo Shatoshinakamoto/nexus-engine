@@ -47,7 +47,11 @@ use crate::slice_pipe::{SliceStage, TernaryLinearStage};
 use crate::tenancy::{RootKey, ScopeKeys, TenantScope, TenantVault};
 
 fn refuse(status: StatusCode, msg: &str) -> Response {
-    (status, Json(json!({"error": {"message": msg, "type": "invalid_request_error"}}))).into_response()
+    (
+        status,
+        Json(json!({"error": {"message": msg, "type": "invalid_request_error"}})),
+    )
+        .into_response()
 }
 
 // ----------------------------------------------------------------------------- CAP-546
@@ -82,10 +86,18 @@ fn key_id(keys: &ScopeKeys) -> crate::Result<String> {
 }
 
 /// `POST /v1/nexus/workspaces/create`.
-pub async fn handle_workspace_create(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<WorkspaceCreate>) -> Response {
+pub async fn handle_workspace_create(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<WorkspaceCreate>,
+) -> Response {
     let scope = match TenantScope::new(&req.tenant_id, &req.workspace) {
         Ok(s) => s,
-        Err(_) => return refuse(StatusCode::BAD_REQUEST, "tenant_id and workspace must be [a-z0-9_-]{1,64}"),
+        Err(_) => {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "tenant_id and workspace must be [a-z0-9_-]{1,64}",
+            )
+        }
     };
     // Shared read-only base: loaded once through the engine cache, the same Arc for every workspace.
     let base = match &req.base_model {
@@ -103,7 +115,10 @@ pub async fn handle_workspace_create(State(state): State<Arc<RuntimeAppState>>, 
     let root_dir = state.models_dir.join(".workspaces");
     // SECURITY: owner-only folder for the tenancy key and workspace data (CWE-732).
     if std::fs::create_dir_all(&root_dir).is_err() {
-        return refuse(StatusCode::INTERNAL_SERVER_ERROR, "cannot create the workspaces folder");
+        return refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "cannot create the workspaces folder",
+        );
     }
     let root = match RootKey::load_or_create(&root_dir.join("tenancy.key")) {
         Ok(k) => k,
@@ -118,26 +133,60 @@ pub async fn handle_workspace_create(State(state): State<Arc<RuntimeAppState>>, 
     let k = (req.tenant_id.clone(), req.workspace.clone());
     if !ws.contains_key(&k) {
         if ws.len() >= 256 {
-            return refuse(StatusCode::TOO_MANY_REQUESTS, "too many workspaces (max 256)");
+            return refuse(
+                StatusCode::TOO_MANY_REQUESTS,
+                "too many workspaces (max 256)",
+            );
         }
         // SECURITY: ids are allow-listed, so the joined path stays inside `.workspaces` (CWE-22).
         let dir = root_dir.join(&req.tenant_id).join(&req.workspace);
         if std::fs::create_dir_all(&dir).is_err() {
-            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "cannot create the workspace folder");
+            return refuse(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "cannot create the workspace folder",
+            );
         }
         let store = match nexus_store::NexusStore::open(dir.join("state.db")) {
             Ok(s) => s,
-            Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "cannot open the workspace database"),
+            Err(_) => {
+                return refuse(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "cannot open the workspace database",
+                )
+            }
         };
         let overlay = dir.join("overlay.nxdelta");
         if !overlay.exists() && std::fs::write(&overlay, b"").is_err() {
-            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "cannot create the workspace overlay");
+            return refuse(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "cannot create the workspace overlay",
+            );
         }
-        ws.insert(k.clone(), Workspace { keys, dir, store, state: crate::fourth_mode::CognitiveGitRepo::new(), vault: TenantVault::new() });
+        ws.insert(
+            k.clone(),
+            Workspace {
+                keys,
+                dir,
+                store,
+                state: crate::fourth_mode::CognitiveGitRepo::new(),
+                vault: TenantVault::new(),
+            },
+        );
     }
     let w = &ws[&k];
-    let journal = w.store.database_stats().map(|s| s.journal_mode).unwrap_or_default();
-    crate::telemetry_bus::publish("workspaces.create", &crate::telemetry_bus::id_of(&req.workspace), crate::telemetry_bus::TelemetryKind::Progress, ws.len() as f64, None, true);
+    let journal = w
+        .store
+        .database_stats()
+        .map(|s| s.journal_mode)
+        .unwrap_or_default();
+    crate::telemetry_bus::publish(
+        "workspaces.create",
+        &crate::telemetry_bus::id_of(&req.workspace),
+        crate::telemetry_bus::TelemetryKind::Progress,
+        ws.len() as f64,
+        None,
+        true,
+    );
     Json(json!({
         "tenant_id": req.tenant_id,
         "workspace": req.workspace,
@@ -170,7 +219,10 @@ pub async fn handle_workspace_put(Json(req): Json<WorkspaceKv>) -> Response {
         return refuse(StatusCode::BAD_REQUEST, "value is required");
     };
     if req.key.is_empty() || req.key.len() > 256 || value.len() > 16 * 1024 {
-        return refuse(StatusCode::BAD_REQUEST, "key 1..=256 bytes, value <= 16 KiB");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "key 1..=256 bytes, value <= 16 KiB",
+        );
     }
     let mut ws = workspaces().lock().unwrap_or_else(|p| p.into_inner());
     let Some(w) = ws.get_mut(&(req.tenant_id.clone(), req.workspace.clone())) else {
@@ -187,8 +239,15 @@ pub async fn handle_workspace_put(Json(req): Json<WorkspaceKv>) -> Response {
     // `t.<first 62 hex>` (62 hex = 248 bits of the keyed hash, still collision-resistant).
     let flat = nk.replace(':', ".");
     let db_key = &flat[..flat.len().min(nexus_store::NexusStore::MAX_SETTING_KEY)];
-    if hex::encode(&sealed).len() > nexus_store::NexusStore::MAX_SETTING_VALUE || w.store.put_setting(db_key, &hex::encode(&sealed), 0).is_err() {
-        return refuse(StatusCode::INTERNAL_SERVER_ERROR, "workspace database write failed");
+    if hex::encode(&sealed).len() > nexus_store::NexusStore::MAX_SETTING_VALUE
+        || w.store
+            .put_setting(db_key, &hex::encode(&sealed), 0)
+            .is_err()
+    {
+        return refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "workspace database write failed",
+        );
     }
     Json(json!({"stored": true, "namespaced_key": nk})).into_response()
 }
@@ -263,11 +322,17 @@ pub fn glob_match(pat: &str, path: &str) -> bool {
             return s.is_empty();
         }
         if p.starts_with(b"**") {
-            let rest = if p.len() > 2 && p[2] == b'/' { &p[3..] } else { &p[2..] };
+            let rest = if p.len() > 2 && p[2] == b'/' {
+                &p[3..]
+            } else {
+                &p[2..]
+            };
             return (0..=s.len()).any(|i| rec(rest, &s[i..]));
         }
         if p[0] == b'*' {
-            return (0..=s.len()).take_while(|&i| i == 0 || s[i - 1] != b'/').any(|i| rec(&p[1..], &s[i..]));
+            return (0..=s.len())
+                .take_while(|&i| i == 0 || s[i - 1] != b'/')
+                .any(|i| rec(&p[1..], &s[i..]));
         }
         !s.is_empty() && p[0] == s[0] && rec(&p[1..], &s[1..])
     }
@@ -280,39 +345,76 @@ pub async fn handle_daemon_subscribe(Json(req): Json<DaemonSubscribe>) -> Respon
     let Ok(root) = std::path::Path::new(&req.root).canonicalize() else {
         return refuse(StatusCode::BAD_REQUEST, "root does not exist");
     };
-    let allowed: Vec<PathBuf> = std::env::var("NEXUS_DAEMON_ROOTS").unwrap_or_default().split(':').filter(|s| !s.is_empty()).filter_map(|s| std::path::Path::new(s).canonicalize().ok()).collect();
+    let allowed: Vec<PathBuf> = std::env::var("NEXUS_DAEMON_ROOTS")
+        .unwrap_or_default()
+        .split(':')
+        .filter(|s| !s.is_empty())
+        .filter_map(|s| std::path::Path::new(s).canonicalize().ok())
+        .collect();
     if !allowed.iter().any(|a| root.starts_with(a)) {
-        return refuse(StatusCode::FORBIDDEN, "root is not under NEXUS_DAEMON_ROOTS");
+        return refuse(
+            StatusCode::FORBIDDEN,
+            "root is not under NEXUS_DAEMON_ROOTS",
+        );
     }
     if req.rules.is_empty() || req.rules.len() > 16 || req.globs.len() > 32 {
         return refuse(StatusCode::BAD_REQUEST, "1..=16 rules and at most 32 globs");
     }
     for r in &req.rules {
-        if !["anomaly", "warning", "git"].contains(&r.on.as_str()) || !ACTIONS.contains(&r.action.as_str()) {
-            return refuse(StatusCode::BAD_REQUEST, "rule `on` must be anomaly|warning|git and `action` one of the allowed actions");
+        if !["anomaly", "warning", "git"].contains(&r.on.as_str())
+            || !ACTIONS.contains(&r.action.as_str())
+        {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "rule `on` must be anomaly|warning|git and `action` one of the allowed actions",
+            );
         }
     }
     for g in &req.globs {
-        if g.is_empty() || g.len() > 128 || !g.bytes().all(|b| b.is_ascii_alphanumeric() || b"_./*-".contains(&b)) || g.contains("..") {
-            return refuse(StatusCode::BAD_REQUEST, "glob must be [A-Za-z0-9_./*-]{1,128} without ..");
+        if g.is_empty()
+            || g.len() > 128
+            || !g
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_./*-".contains(&b))
+            || g.contains("..")
+        {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "glob must be [A-Za-z0-9_./*-]{1,128} without ..",
+            );
         }
     }
-    let cooldown = std::time::Duration::from_millis(req.cooldown_ms.unwrap_or(30_000).min(3_600_000));
-    let mut sentinel = match crate::sentinel::Sentinel::new(&root, crate::sentinel::RuleScorer, 0.0, cooldown) {
-        Ok(s) => s,
-        Err(e) => return crate::server::api_error_response(e),
-    };
+    let cooldown =
+        std::time::Duration::from_millis(req.cooldown_ms.unwrap_or(30_000).min(3_600_000));
+    let mut sentinel =
+        match crate::sentinel::Sentinel::new(&root, crate::sentinel::RuleScorer, 0.0, cooldown) {
+            Ok(s) => s,
+            Err(e) => return crate::server::api_error_response(e),
+        };
     let _ = sentinel.poll(); // baseline
     let mut s = subs().lock().unwrap_or_else(|p| p.into_inner());
     if s.len() >= 32 {
-        return refuse(StatusCode::TOO_MANY_REQUESTS, "too many subscriptions (max 32)");
+        return refuse(
+            StatusCode::TOO_MANY_REQUESTS,
+            "too many subscriptions (max 32)",
+        );
     }
     let mut idb = [0u8; 8];
     if getrandom::getrandom(&mut idb).is_err() {
-        return refuse(StatusCode::INTERNAL_SERVER_ERROR, "random source unavailable");
+        return refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "random source unavailable",
+        );
     }
     let id = format!("sub_{}", hex::encode(idb));
-    s.insert(id.clone(), Subscription { sentinel, globs: req.globs.clone(), rules: req.rules.clone() });
+    s.insert(
+        id.clone(),
+        Subscription {
+            sentinel,
+            globs: req.globs.clone(),
+            rules: req.rules.clone(),
+        },
+    );
     Json(json!({"subscription": id, "watching": root.file_name().map(|n| n.to_string_lossy().to_string()), "rules": req.rules.len(), "sentinel_ram_mb": crate::sentinel::SENTINEL_RAM_MB})).into_response()
 }
 
@@ -323,7 +425,9 @@ pub struct DaemonEventsQuery {
 }
 
 /// `GET /v1/nexus/daemon/events?subscription=`: polls the sentinel and returns triggered actions.
-pub async fn handle_daemon_events(q: std::result::Result<Query<DaemonEventsQuery>, axum::extract::rejection::QueryRejection>) -> Response {
+pub async fn handle_daemon_events(
+    q: std::result::Result<Query<DaemonEventsQuery>, axum::extract::rejection::QueryRejection>,
+) -> Response {
     let Ok(Query(q)) = q else {
         return refuse(StatusCode::BAD_REQUEST, "invalid query");
     };
@@ -335,7 +439,11 @@ pub async fn handle_daemon_events(q: std::result::Result<Query<DaemonEventsQuery
         .sentinel
         .poll()
         .into_iter()
-        .filter(|e| e.kind == crate::sentinel::EventKind::GitRef || sub.globs.is_empty() || sub.globs.iter().any(|g| glob_match(g, &e.path)))
+        .filter(|e| {
+            e.kind == crate::sentinel::EventKind::GitRef
+                || sub.globs.is_empty()
+                || sub.globs.iter().any(|g| glob_match(g, &e.path))
+        })
         .collect();
     let mut fired = Vec::new();
     let mut scorer = crate::sentinel::RuleScorer;
@@ -354,8 +462,12 @@ pub async fn handle_daemon_events(q: std::result::Result<Query<DaemonEventsQuery
         }
     }
     // The sentinel's own triage applies the cool-down to the strongest event.
-    let escalation = sub.sentinel.triage(events).map(|e| json!({"path": e.event.path, "score": e.score, "wake_slice_b": e.wake_slice_b}));
-    Json(json!({"subscription": q.subscription, "fired": fired, "escalation": escalation})).into_response()
+    let escalation = sub
+        .sentinel
+        .triage(events)
+        .map(|e| json!({"path": e.event.path, "score": e.score, "wake_slice_b": e.wake_slice_b}));
+    Json(json!({"subscription": q.subscription, "fired": fired, "escalation": escalation}))
+        .into_response()
 }
 
 // ----------------------------------------------------------------------------- CAP-558
@@ -381,8 +493,17 @@ pub async fn handle_pipe_slices(Json(req): Json<SliceRegister>) -> Response {
     let Ok(p) = crate::slice_pipe::Pipe::parse(&req.slice) else {
         return refuse(StatusCode::BAD_REQUEST, "slice must be <size>:<name>");
     };
-    if req.rows == 0 || req.cols == 0 || req.rows > 4096 || req.cols > 4096 || req.rows * req.cols > (1 << 20) || req.weights.len() != req.rows * req.cols {
-        return refuse(StatusCode::BAD_REQUEST, "rows, cols 1..=4096, at most 1 Mi weights, weights.len() == rows*cols");
+    if req.rows == 0
+        || req.cols == 0
+        || req.rows > 4096
+        || req.cols > 4096
+        || req.rows * req.cols > (1 << 20)
+        || req.weights.len() != req.rows * req.cols
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "rows, cols 1..=4096, at most 1 Mi weights, weights.len() == rows*cols",
+        );
     }
     if req.weights.iter().any(|w| !(-1..=1).contains(w)) {
         return refuse(StatusCode::BAD_REQUEST, "weights must be -1, 0 or 1");
@@ -392,7 +513,14 @@ pub async fn handle_pipe_slices(Json(req): Json<SliceRegister>) -> Response {
     if !s.contains_key(&id) && s.len() >= 64 {
         return refuse(StatusCode::TOO_MANY_REQUESTS, "too many slices (max 64)");
     }
-    s.insert(id.clone(), TernaryLinearStage { rows: req.rows, cols: req.cols, weights: req.weights });
+    s.insert(
+        id.clone(),
+        TernaryLinearStage {
+            rows: req.rows,
+            cols: req.cols,
+            weights: req.weights,
+        },
+    );
     Json(json!({"registered": id})).into_response()
 }
 
@@ -422,32 +550,65 @@ pub async fn handle_pipe_execute(Json(req): Json<PipeExecute>) -> Response {
         if let Some(v) = s.strip_prefix("verifier:") {
             let st = if v == "finite" {
                 Stage::Finite
-            } else if let Some(x) = v.strip_prefix("norm-max:").and_then(|x| x.parse::<f32>().ok()).filter(|x| x.is_finite() && *x > 0.0) {
+            } else if let Some(x) = v
+                .strip_prefix("norm-max:")
+                .and_then(|x| x.parse::<f32>().ok())
+                .filter(|x| x.is_finite() && *x > 0.0)
+            {
                 Stage::NormMax(x)
-            } else if let Some(k) = v.strip_prefix("argmax:").and_then(|x| x.parse::<usize>().ok()) {
+            } else if let Some(k) = v
+                .strip_prefix("argmax:")
+                .and_then(|x| x.parse::<usize>().ok())
+            {
                 Stage::Argmax(k)
             } else {
-                return refuse(StatusCode::BAD_REQUEST, "verifier must be finite, norm-max:<x> or argmax:<k>");
+                return refuse(
+                    StatusCode::BAD_REQUEST,
+                    "verifier must be finite, norm-max:<x> or argmax:<k>",
+                );
             };
             stages.push(st);
         } else {
             match crate::slice_pipe::Pipe::parse(s) {
                 Ok(p) => stages.push(Stage::Slice(p.stages[0].slice_id())),
-                Err(_) => return refuse(StatusCode::BAD_REQUEST, "stage must be <size>:<name> or verifier:<kind>"),
+                Err(_) => {
+                    return refuse(
+                        StatusCode::BAD_REQUEST,
+                        "stage must be <size>:<name> or verifier:<kind>",
+                    )
+                }
             }
         }
     }
     let mut reg = slices().lock().unwrap_or_else(|p| p.into_inner());
-    let first_cols = stages.iter().find_map(|s| if let Stage::Slice(id) = s { reg.get(id).map(|t| t.cols) } else { None });
+    let first_cols = stages.iter().find_map(|s| {
+        if let Stage::Slice(id) = s {
+            reg.get(id).map(|t| t.cols)
+        } else {
+            None
+        }
+    });
     let input: Vec<f32> = match (&req.input_anchors, &req.input_text) {
-        (Some(a), _) if !a.is_empty() && a.len() <= 4096 && a.iter().all(|v| v.is_finite()) => a.clone(),
-        (None, Some(t)) if !t.is_empty() && t.len() <= 64 * 1024 => nexus_store::compute_deterministic_embedding(t, first_cols.unwrap_or(64)),
-        _ => return refuse(StatusCode::BAD_REQUEST, "give input_anchors (1..=4096 finite) or input_text (1..=64 KiB)"),
+        (Some(a), _) if !a.is_empty() && a.len() <= 4096 && a.iter().all(|v| v.is_finite()) => {
+            a.clone()
+        }
+        (None, Some(t)) if !t.is_empty() && t.len() <= 64 * 1024 => {
+            nexus_store::compute_deterministic_embedding(t, first_cols.unwrap_or(64))
+        }
+        _ => {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "give input_anchors (1..=4096 finite) or input_text (1..=64 KiB)",
+            )
+        }
     };
     for s in &stages {
         if let Stage::Slice(id) = s {
             if !reg.contains_key(id) {
-                return refuse(StatusCode::NOT_FOUND, &format!("slice {id} is not registered"));
+                return refuse(
+                    StatusCode::NOT_FOUND,
+                    &format!("slice {id} is not registered"),
+                );
             }
         }
     }
@@ -502,13 +663,19 @@ pub async fn handle_pipe_execute(Json(req): Json<PipeExecute>) -> Response {
                 let n = current.iter().map(|v| v * v).sum::<f32>().sqrt();
                 let ok = n <= *x;
                 verified &= ok;
-                verdicts.push(json!({"verifier": format!("norm-max:{x}"), "passed": ok, "norm": n}));
+                verdicts
+                    .push(json!({"verifier": format!("norm-max:{x}"), "passed": ok, "norm": n}));
             }
             Stage::Argmax(k) => {
-                let am = current.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i);
+                let am = current
+                    .iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.total_cmp(b.1))
+                    .map(|(i, _)| i);
                 let ok = am == Some(*k);
                 verified &= ok;
-                verdicts.push(json!({"verifier": format!("argmax:{k}"), "passed": ok, "argmax": am}));
+                verdicts
+                    .push(json!({"verifier": format!("argmax:{k}"), "passed": ok, "argmax": am}));
             }
         }
     }

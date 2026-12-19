@@ -119,7 +119,9 @@ impl StorageGuardConfig {
             return fmt_err("read_volume_warn must be above 0");
         }
         self.auto_throttle.validate()?;
-        self.drive_health.validate().map_err(crate::error::Error::Format)?;
+        self.drive_health
+            .validate()
+            .map_err(crate::error::Error::Format)?;
         self.resource.validate()
     }
 
@@ -514,7 +516,9 @@ impl StorageGuard {
             None
         };
         let resource = if cfg.resource.enabled || cfg.resource.gpu {
-            Some(crate::resource_monitor::ResourceGuard::new(cfg.resource.clone())?)
+            Some(crate::resource_monitor::ResourceGuard::new(
+                cfg.resource.clone(),
+            )?)
         } else {
             None
         };
@@ -652,7 +656,14 @@ impl StorageGuard {
             let p = t.take_pause();
             if !p.is_zero() {
                 if let Ok(mut s) = self.state.lock() {
-                    Self::event(&mut s, "drive-hot", format!("pause {} ms: drive at or above its temperature limit", p.as_millis()));
+                    Self::event(
+                        &mut s,
+                        "drive-hot",
+                        format!(
+                            "pause {} ms: drive at or above its temperature limit",
+                            p.as_millis()
+                        ),
+                    );
                 }
                 wait = wait.max(p);
             }
@@ -673,7 +684,8 @@ impl StorageGuard {
     pub fn watch_drive(mut self, path: &std::path::Path) -> Self {
         if self.cfg.drive_health.enabled {
             // validate() already ran in new(), so this cannot fail on the config.
-            self.temp = crate::drive_health::DriveTempWatch::new(self.cfg.drive_health.clone(), path).ok();
+            self.temp =
+                crate::drive_health::DriveTempWatch::new(self.cfg.drive_health.clone(), path).ok();
         }
         self
     }
@@ -1104,13 +1116,28 @@ mod tests {
 
     #[test]
     fn drive_health_heat_pause_is_applied_and_reported() {
-        use crate::drive_health::{DriveHealth, DriveHealthConfig, DriveTempWatch, Missing, Reading};
-        let dh = DriveHealthConfig { enabled: true, hot_c: 60, pause_ms: 700 };
-        let cfg = StorageGuardConfig { drive_health: dh.clone(), ..Default::default() };
+        use crate::drive_health::{
+            DriveHealth, DriveHealthConfig, DriveTempWatch, Missing, Reading,
+        };
+        let dh = DriveHealthConfig {
+            enabled: true,
+            hot_c: 60,
+            pause_ms: 700,
+        };
+        let cfg = StorageGuardConfig {
+            drive_health: dh.clone(),
+            ..Default::default()
+        };
         assert!(cfg.any_on());
-        assert!(StorageGuardConfig { drive_health: DriveHealthConfig { hot_c: 5, ..dh.clone() }, ..Default::default() }
-            .validate()
-            .is_err());
+        assert!(StorageGuardConfig {
+            drive_health: DriveHealthConfig {
+                hot_c: 5,
+                ..dh.clone()
+            },
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
         let watch = DriveTempWatch::with_sampler(
             dh,
             Box::new(|| DriveHealth {
@@ -1120,15 +1147,18 @@ mod tests {
             }),
         )
         .unwrap();
-        let g = StorageGuard::new(cfg, DriveKind::SolidState).unwrap().with_temp_watch(watch);
+        let g = StorageGuard::new(cfg, DriveKind::SolidState)
+            .unwrap()
+            .with_temp_watch(watch);
         assert_eq!(g.before_read(1 << 20).as_millis(), 700);
         let r = g.report();
         let dr = r.drive_health.expect("drive health in the report");
         assert_eq!((dr.hot_c, dr.max_c, dr.heat_pauses), (60, Some(65), 1));
         assert!(r.events.iter().any(|e| e.kind == "drive-hot"));
         // Off by default: no watch, no report field.
-        let off = StorageGuard::new(StorageGuardConfig::default(), DriveKind::SolidState).unwrap().watch_drive(Path::new("."));
+        let off = StorageGuard::new(StorageGuardConfig::default(), DriveKind::SolidState)
+            .unwrap()
+            .watch_drive(Path::new("."));
         assert!(off.report().drive_health.is_none());
     }
-
 }

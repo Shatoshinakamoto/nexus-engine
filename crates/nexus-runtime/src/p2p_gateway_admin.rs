@@ -62,7 +62,11 @@ fn off() -> Option<Response> {
     if crate::p2p_control::enabled() {
         None
     } else {
-        Some(refuse(StatusCode::NOT_FOUND, "p2p_control_off", "P2P control is off; start the runtime with --enable-p2p-control"))
+        Some(refuse(
+            StatusCode::NOT_FOUND,
+            "p2p_control_off",
+            "P2P control is off; start the runtime with --enable-p2p-control",
+        ))
     }
 }
 
@@ -98,9 +102,19 @@ fn admin_error(e: AdminError) -> Response {
 
 fn parse<T: for<'de> Deserialize<'de>>(body: &Bytes) -> Result<T, Box<Response>> {
     if body.len() > crate::p2p_control::MAX_BODY_BYTES {
-        return Err(Box::new(refuse(StatusCode::PAYLOAD_TOO_LARGE, "body_too_large", "the request body is over 64 KiB")));
+        return Err(Box::new(refuse(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "body_too_large",
+            "the request body is over 64 KiB",
+        )));
     }
-    serde_json::from_slice(body).map_err(|_| Box::new(refuse(StatusCode::BAD_REQUEST, "bad_json", "the body is not the expected JSON")))
+    serde_json::from_slice(body).map_err(|_| {
+        Box::new(refuse(
+            StatusCode::BAD_REQUEST,
+            "bad_json",
+            "the body is not the expected JSON",
+        ))
+    })
 }
 
 /// Runs `f` with an [`Admin`] for the configured setup folder on a blocking thread.
@@ -120,12 +134,28 @@ where
         Err(e) => admin_error(e),
     })
     .await
-    .unwrap_or_else(|_| refuse(StatusCode::INTERNAL_SERVER_ERROR, "internal", "the gateway call stopped unexpectedly"))
+    .unwrap_or_else(|_| {
+        refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "the gateway call stopped unexpectedly",
+        )
+    })
 }
 
 /// A file-name label: ASCII letters, digits, `-` and `_` only (others become `_`), at most 40 characters.
 pub fn label(s: &str) -> String {
-    let l: String = s.chars().take(40).map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
+    let l: String = s
+        .chars()
+        .take(40)
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
     if l.is_empty() {
         "x".into()
     } else {
@@ -135,11 +165,20 @@ pub fn label(s: &str) -> String {
 
 /// The handout folder, created owner-only; refuses a link in its place (CWE-59, CWE-522).
 fn handout_dir(models_dir: &Path) -> Result<PathBuf, Box<Response>> {
-    let fail = || Box::new(refuse(StatusCode::INTERNAL_SERVER_ERROR, "handout_folder", "the handout folder could not be made owner-only"));
+    let fail = || {
+        Box::new(refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "handout_folder",
+            "the handout folder could not be made owner-only",
+        ))
+    };
     let dir = if models_dir.is_absolute() {
         models_dir.join(HANDOUT_DIR)
     } else {
-        std::env::current_dir().map_err(|_| fail())?.join(models_dir).join(HANDOUT_DIR)
+        std::env::current_dir()
+            .map_err(|_| fail())?
+            .join(models_dir)
+            .join(HANDOUT_DIR)
     };
     match std::fs::symlink_metadata(&dir) {
         Ok(m) if m.file_type().is_symlink() || !m.is_dir() => return Err(fail()),
@@ -149,13 +188,17 @@ fn handout_dir(models_dir: &Path) -> Result<PathBuf, Box<Response>> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).map_err(|_| fail())?;
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))
+            .map_err(|_| fail())?;
     }
     Ok(dir)
 }
 
 fn now_unix() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
 }
 
 #[derive(Deserialize)]
@@ -208,13 +251,21 @@ const MAX_CERT_BYTES: u64 = 64 * 1024;
 /// Parse only: a size cap, no link following, the x509-parser crate's bounded DER parser (CWE-20, CWE-400); the
 /// certificate is public material and nothing else is read.
 pub fn cert_expiry(path: &Path, now_unix: i64) -> Value {
-    let Ok(meta) = std::fs::symlink_metadata(path) else { return Value::Null };
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return Value::Null;
+    };
     if !meta.is_file() || meta.len() > MAX_CERT_BYTES {
         return Value::Null;
     }
-    let Ok(pem) = std::fs::read(path) else { return Value::Null };
-    let Ok((_, pem)) = x509_parser::pem::parse_x509_pem(&pem) else { return Value::Null };
-    let Ok((_, cert)) = x509_parser::parse_x509_certificate(&pem.contents) else { return Value::Null };
+    let Ok(pem) = std::fs::read(path) else {
+        return Value::Null;
+    };
+    let Ok((_, pem)) = x509_parser::pem::parse_x509_pem(&pem) else {
+        return Value::Null;
+    };
+    let Ok((_, cert)) = x509_parser::parse_x509_certificate(&pem.contents) else {
+        return Value::Null;
+    };
     let not_after = cert.validity().not_after.timestamp();
     json!({ "not_after_unix": not_after, "days_left": (not_after - now_unix).div_euclid(86_400) })
 }
@@ -252,10 +303,12 @@ pub async fn handle_approve(body: Bytes) -> Response {
         Ok(b) => b,
         Err(r) => return *r,
     };
-    with_admin(move |a, _| match a.approve(&b.peer_id, b.trust.as_deref()) {
-        Ok(()) => Json(json!({ "approved": true })).into_response(),
-        Err(e) => admin_error(e),
-    })
+    with_admin(
+        move |a, _| match a.approve(&b.peer_id, b.trust.as_deref()) {
+            Ok(()) => Json(json!({ "approved": true })).into_response(),
+            Err(e) => admin_error(e),
+        },
+    )
     .await
 }
 
@@ -266,7 +319,11 @@ pub async fn handle_revoke(body: Bytes) -> Response {
         Err(r) => return *r,
     };
     if b.trust.is_some() {
-        return refuse(StatusCode::BAD_REQUEST, "bad_json", "the body is not the expected JSON");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "bad_json",
+            "the body is not the expected JSON",
+        );
     }
     with_admin(move |a, _| match a.revoke(&b.peer_id) {
         Ok(()) => Json(json!({ "revoked": true })).into_response(),
@@ -297,7 +354,8 @@ pub async fn handle_key_create(State(state): State<Arc<RuntimeAppState>>, body: 
     with_admin(move |a, _| {
         // SECURITY: the runtime names the file (CWE-22); the core creates it new, 0600 (CWE-59, CWE-522).
         let path = dir.join(format!("key-{}-{}.txt", label(&b.name), now_unix()));
-        match nexus_p2p_core::keys::create(a, &b.name, b.monthly_cap, b.min_trust.as_deref(), &path) {
+        match nexus_p2p_core::keys::create(a, &b.name, b.monthly_cap, b.min_trust.as_deref(), &path)
+        {
             Ok(row) => Json(json!({ "key": row, "file": path.to_string_lossy() })).into_response(),
             Err(e) => admin_error(e),
         }
@@ -311,9 +369,11 @@ pub async fn handle_key_update(body: Bytes) -> Response {
         Ok(b) => b,
         Err(r) => return *r,
     };
-    with_admin(move |a, _| match nexus_p2p_core::keys::update(a, &b.id, b.monthly_cap, &b.min_trust) {
-        Ok(()) => Json(json!({ "updated": true })).into_response(),
-        Err(e) => admin_error(e),
+    with_admin(move |a, _| {
+        match nexus_p2p_core::keys::update(a, &b.id, b.monthly_cap, &b.min_trust) {
+            Ok(()) => Json(json!({ "updated": true })).into_response(),
+            Err(e) => admin_error(e),
+        }
     })
     .await
 }
@@ -355,7 +415,11 @@ pub async fn handle_join_file(State(state): State<Arc<RuntimeAppState>>, body: B
             Ok(i) => i,
             Err(e) => return refuse(StatusCode::BAD_REQUEST, "join_issue", &e.to_string()),
         };
-        let path = out.join(format!("join-{}-{}.p2pjoin", label(&issued.gateway_id), now_unix()));
+        let path = out.join(format!(
+            "join-{}-{}.p2pjoin",
+            label(&issued.gateway_id),
+            now_unix()
+        ));
         match nexus_p2p_core::issue::write_new(&path, &issued) {
             Ok(()) => Json(json!({
                 "file": path.to_string_lossy(),
@@ -364,11 +428,21 @@ pub async fn handle_join_file(State(state): State<Arc<RuntimeAppState>>, body: B
                 "expires": issued.expires,
             }))
             .into_response(),
-            Err(e) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "join_write", &e.to_string()),
+            Err(e) => refuse(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "join_write",
+                &e.to_string(),
+            ),
         }
     })
     .await
-    .unwrap_or_else(|_| refuse(StatusCode::INTERNAL_SERVER_ERROR, "internal", "the join file call stopped unexpectedly"))
+    .unwrap_or_else(|_| {
+        refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "the join file call stopped unexpectedly",
+        )
+    })
 }
 
 #[cfg(test)]
@@ -380,7 +454,9 @@ mod tests {
         assert_eq!(label("Team A/../../etc"), "Team_A_______etc");
         assert_eq!(label(""), "x");
         assert_eq!(label(&"a".repeat(100)).len(), 40);
-        assert!(label("x\0y\\z:").chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'));
+        assert!(label("x\0y\\z:")
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'));
     }
 
     #[test]
@@ -395,7 +471,11 @@ mod tests {
     /// null for garbage, oversized files and symlinks (CWE-59) instead of failing the status route.
     #[test]
     fn cert_expiry_reads_real_certificates_and_refuses_the_rest() {
-        let dir = std::env::temp_dir().join(format!("nexus-gw-cert-{}-{}", std::process::id(), now_unix()));
+        let dir = std::env::temp_dir().join(format!(
+            "nexus-gw-cert-{}-{}",
+            std::process::id(),
+            now_unix()
+        ));
         std::fs::create_dir_all(&dir).unwrap();
         let mut params = rcgen::CertificateParams::new(vec!["127.0.0.1".to_string()]).unwrap();
         let now = now_unix();
@@ -406,9 +486,17 @@ mod tests {
         std::fs::write(&good, cert.pem()).unwrap();
         let v = cert_expiry(&good, now);
         assert_eq!(v["not_after_unix"], json!(1_893_456_000_i64));
-        assert_eq!(v["days_left"], json!((1_893_456_000_i64 - now).div_euclid(86_400)));
+        assert_eq!(
+            v["days_left"],
+            json!((1_893_456_000_i64 - now).div_euclid(86_400))
+        );
         // A clock past expiry gives a negative day count (the desktop shows "expired").
-        assert!(cert_expiry(&good, 1_893_456_000 + 86_400)["days_left"].as_i64().unwrap() < 0);
+        assert!(
+            cert_expiry(&good, 1_893_456_000 + 86_400)["days_left"]
+                .as_i64()
+                .unwrap()
+                < 0
+        );
 
         let junk = dir.join("junk.crt");
         std::fs::write(&junk, b"not a certificate").unwrap();

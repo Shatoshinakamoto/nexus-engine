@@ -33,25 +33,43 @@ fn engine() -> Option<NexusEngine> {
 }
 
 fn clip() -> Vec<f32> {
-    let p = PathBuf::from(std::env::var("NEXUS_REAL_AUDIO").expect("NEXUS_REAL_AUDIO names the WAV clip"));
-    decode_wav_to_mono_16k(&std::fs::read(p).unwrap()).unwrap().samples
+    let p = PathBuf::from(
+        std::env::var("NEXUS_REAL_AUDIO").expect("NEXUS_REAL_AUDIO names the WAV clip"),
+    );
+    decode_wav_to_mono_16k(&std::fs::read(p).unwrap())
+        .unwrap()
+        .samples
 }
 
 fn user(text: &str) -> Vec<ChatMessageInput> {
-    vec![ChatMessageInput { role: "user".into(), content: text.into() }]
+    vec![ChatMessageInput {
+        role: "user".into(),
+        content: text.into(),
+    }]
 }
 
 fn ask(engine: &NexusEngine, question: &str) -> String {
-    let params = GenParams { max_tokens: 48, temperature: 0.0, ..GenParams::default() };
+    let params = GenParams {
+        max_tokens: 48,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
     let t0 = std::time::Instant::now();
-    let r = engine.generate_chat_audio(&user(question), &[(0, clip())], &params, |_, _| true).unwrap();
-    eprintln!("{question:?} -> {:?} ({:.1} s)", r.text, t0.elapsed().as_secs_f64());
+    let r = engine
+        .generate_chat_audio(&user(question), &[(0, clip())], &params, |_, _| true)
+        .unwrap();
+    eprintln!(
+        "{question:?} -> {:?} ({:.1} s)",
+        r.text,
+        t0.elapsed().as_secs_f64()
+    );
     r.text.to_lowercase()
 }
 
 /// Whole-word check (a substring check once accepted "beetle" for "bee" in the vision tests).
 fn has_word(text: &str, word: &str) -> bool {
-    text.split(|c: char| !c.is_alphanumeric()).any(|w| w == word)
+    text.split(|c: char| !c.is_alphanumeric())
+        .any(|w| w == word)
 }
 
 #[test]
@@ -60,7 +78,13 @@ fn voxtral_listens_natively() {
         eprintln!("skipped: NEXUS_REAL_VOXTRAL_GGUF not set");
         return;
     };
-    let a = engine.manifest().architecture.variant.audio.clone().expect("the mmproj next to the model is used");
+    let a = engine
+        .manifest()
+        .architecture
+        .variant
+        .audio
+        .clone()
+        .expect("the mmproj next to the model is used");
     assert_eq!(a.projector, "voxtral");
     assert!(engine.has_audio_encoder());
     assert_eq!(engine.audio_token_count(11 * 16_000).unwrap(), 375);
@@ -69,7 +93,10 @@ fn voxtral_listens_natively() {
     assert!(engine.audio_token_count(0).is_err());
     assert!(engine.audio_token_count(121 * 16_000).is_err());
 
-    let t = ask(&engine, "What does the speaker ask people not to do? Answer briefly.");
+    let t = ask(
+        &engine,
+        "What does the speaker ask people not to do? Answer briefly.",
+    );
     assert!(has_word(&t, "country"), "{t}");
     let w = ask(&engine, "Transcribe this audio exactly.");
     for word in ["fellow", "americans", "ask", "country"] {
@@ -78,14 +105,26 @@ fn voxtral_listens_natively() {
 
     // Text-only chat goes through the same Voxtral renderer.
     let r = engine
-        .generate_chat(&user("What is 2 + 3? Answer with the number."), &GenParams { max_tokens: 16, temperature: 0.0, ..GenParams::default() }, |_, _| true)
+        .generate_chat(
+            &user("What is 2 + 3? Answer with the number."),
+            &GenParams {
+                max_tokens: 16,
+                temperature: 0.0,
+                ..GenParams::default()
+            },
+            |_, _| true,
+        )
         .unwrap();
     eprintln!("text chat -> {:?}", r.text);
     assert!(r.text.contains('5'), "{:?}", r.text);
 }
 
 fn read_f32(path: PathBuf) -> Vec<f32> {
-    std::fs::read(path).unwrap().chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect()
+    std::fs::read(path)
+        .unwrap()
+        .chunks_exact(4)
+        .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .collect()
 }
 
 /// Log-mel features and soft tokens against the independent NumPy reference (float64), when given.
@@ -100,8 +139,15 @@ fn features_and_tokens_match_the_reference() {
     let (mel, frames) = engine.audio_features(&pcm).unwrap();
     let want_mel = read_f32(dir.join("mel.f32"));
     assert_eq!(mel.len(), want_mel.len());
-    let mel_diff = mel.iter().zip(&want_mel).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
-    eprintln!("log-mel: {} x {frames}, max |diff| {mel_diff:.6}", mel.len() / frames);
+    let mel_diff = mel
+        .iter()
+        .zip(&want_mel)
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0f32, f32::max);
+    eprintln!(
+        "log-mel: {} x {frames}, max |diff| {mel_diff:.6}",
+        mel.len() / frames
+    );
     assert!(mel_diff < 1e-3, "log-mel max |diff| {mel_diff}");
 
     let got = engine.encode_audio(&pcm).unwrap();
@@ -109,8 +155,17 @@ fn features_and_tokens_match_the_reference() {
     let width = got[0].len();
     assert_eq!(got.len() * width, want.len());
     let want: Vec<&[f32]> = want.chunks_exact(width).collect();
-    let scale = want.iter().flat_map(|r| r.iter()).map(|x| x.abs()).fold(0.0f32, f32::max);
-    let max_abs = got.iter().flatten().zip(want.iter().flat_map(|r| r.iter())).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+    let scale = want
+        .iter()
+        .flat_map(|r| r.iter())
+        .map(|x| x.abs())
+        .fold(0.0f32, f32::max);
+    let max_abs = got
+        .iter()
+        .flatten()
+        .zip(want.iter().flat_map(|r| r.iter()))
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0f32, f32::max);
     let worst_cos = got
         .iter()
         .zip(&want)
@@ -123,5 +178,8 @@ fn features_and_tokens_match_the_reference() {
         .fold(1.0f32, f32::min);
     eprintln!("tokens: {} x {width}, max |diff| {max_abs:.5} (largest value {scale:.2}), worst cosine {worst_cos:.6}", got.len());
     assert!(worst_cos > 0.9999, "worst cosine {worst_cos}");
-    assert!(max_abs < 0.01 * scale.max(1.0), "max |diff| {max_abs} too large");
+    assert!(
+        max_abs < 0.01 * scale.max(1.0),
+        "max |diff| {max_abs} too large"
+    );
 }

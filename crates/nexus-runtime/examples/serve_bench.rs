@@ -53,14 +53,24 @@ fn main() {
         std::process::exit(2);
     }
     // SECURITY: bounded inputs (CWE-20, CWE-400).
-    let n: usize = args[2].parse().ok().filter(|v| (1..=64).contains(v)).expect("SESSIONS 1..=64");
-    let t: usize = args[3].parse().ok().filter(|v| (1..=1024).contains(v)).expect("TOKENS 1..=1024");
+    let n: usize = args[2]
+        .parse()
+        .ok()
+        .filter(|v| (1..=64).contains(v))
+        .expect("SESSIONS 1..=64");
+    let t: usize = args[3]
+        .parse()
+        .ok()
+        .filter(|v| (1..=1024).contains(v))
+        .expect("TOKENS 1..=1024");
     let inject_at: usize = args
         .get(4)
         .and_then(|v| v.parse().ok())
         .filter(|v| *v <= 512)
         .unwrap_or(8);
-    let model_gb = std::fs::metadata(&args[1]).map(|m| m.len() as f64 / 1e9).unwrap_or(0.0);
+    let model_gb = std::fs::metadata(&args[1])
+        .map(|m| m.len() as f64 / 1e9)
+        .unwrap_or(0.0);
     let engine = Arc::new(NexusEngine::load(&args[1], None).expect("load model"));
     engine
         .enable_batching(BatchingConfig {
@@ -96,7 +106,8 @@ fn main() {
                         if received == 0 {
                             one.ttft_ms = now.duration_since(t0).as_secs_f64() * 1e3;
                         } else {
-                            one.itl_ms.push(now.duration_since(last).as_secs_f64() * 1e3);
+                            one.itl_ms
+                                .push(now.duration_since(last).as_secs_f64() * 1e3);
                         }
                         last = now;
                         received += 1;
@@ -115,7 +126,11 @@ fn main() {
                             inj.inject(&[11, 12, 13]).expect("inject");
                             inject_sent = Some(Instant::now());
                         }
-                        if inject_at > 0 && one.inject_ms.is_some() && undo_sent.is_none() && received >= inject_at + 4 {
+                        if inject_at > 0
+                            && one.inject_ms.is_some()
+                            && undo_sent.is_none()
+                            && received >= inject_at + 4
+                        {
                             let _ = inj.request_undo();
                             undo_sent = Some(Instant::now());
                         }
@@ -127,13 +142,19 @@ fn main() {
             })
         })
         .collect();
-    let results: Vec<One> = workers.into_iter().map(|w| w.join().expect("worker")).collect();
+    let results: Vec<One> = workers
+        .into_iter()
+        .map(|w| w.join().expect("worker"))
+        .collect();
     let secs = start.elapsed().as_secs_f64();
     // Tokens kept in the answers (rolled-back tokens are regenerated and not counted twice). A request may end
     // early at an end-of-text token; the count is what was really produced.
     let tokens: usize = results.iter().map(|r| r.tokens).sum();
     let mut ttft: Vec<f64> = results.iter().map(|r| r.ttft_ms).collect();
-    let mut itl: Vec<f64> = results.iter().flat_map(|r| r.itl_ms.iter().copied()).collect();
+    let mut itl: Vec<f64> = results
+        .iter()
+        .flat_map(|r| r.itl_ms.iter().copied())
+        .collect();
     let mut inj: Vec<f64> = results.iter().filter_map(|r| r.inject_ms).collect();
     let mut und: Vec<f64> = results.iter().filter_map(|r| r.undo_ms).collect();
     let st = engine.batching_stats().expect("stats");

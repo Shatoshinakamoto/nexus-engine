@@ -38,7 +38,9 @@ impl SavepointImage {
 fn image_digest(conn: &mut Connection) -> Result<String, StoreError> {
     let data = conn.serialize("main")?;
     if data.len() > MAX_SAVEPOINT_IMAGE {
-        return Err(StoreError::Validation("database too large for a savepoint".into()));
+        return Err(StoreError::Validation(
+            "database too large for a savepoint".into(),
+        ));
     }
     let mut img = data.to_vec();
     // The file-change counter (bytes 24..28) and version-valid-for / library version (92..100) change on every commit

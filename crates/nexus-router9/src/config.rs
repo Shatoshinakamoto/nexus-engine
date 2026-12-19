@@ -165,7 +165,11 @@ fn default_worker_tokens() -> u32 {
 
 impl Default for SwarmCfg {
     fn default() -> Self {
-        SwarmCfg { max_rounds: default_rounds(), max_delegations: default_delegations(), worker_max_tokens: default_worker_tokens() }
+        SwarmCfg {
+            max_rounds: default_rounds(),
+            max_delegations: default_delegations(),
+            worker_max_tokens: default_worker_tokens(),
+        }
     }
 }
 
@@ -210,7 +214,17 @@ pub struct PoolCfg {
 
 impl Default for PoolCfg {
     fn default() -> Self {
-        PoolCfg { enabled: false, members: Vec::new(), keep_alive: "-1".into(), check_s: 60, protect: true, headroom_pct: 15, vram_gb: 0.0, use_cache: false, ollama_parallel: 1 }
+        PoolCfg {
+            enabled: false,
+            members: Vec::new(),
+            keep_alive: "-1".into(),
+            check_s: 60,
+            protect: true,
+            headroom_pct: 15,
+            vram_gb: 0.0,
+            use_cache: false,
+            ollama_parallel: 1,
+        }
     }
 }
 
@@ -223,7 +237,12 @@ fn default_threshold() -> f64 {
 
 impl Default for SmartCfg {
     fn default() -> Self {
-        SmartCfg { policy: default_policy(), threshold: default_threshold(), router_model: None, router_timeout_s: default_router_timeout() }
+        SmartCfg {
+            policy: default_policy(),
+            threshold: default_threshold(),
+            router_model: None,
+            router_timeout_s: default_router_timeout(),
+        }
     }
 }
 
@@ -358,7 +377,9 @@ impl std::fmt::Display for ConfigError {
 
 fn check_str(what: &str, s: &str) -> Result<(), ConfigError> {
     if s.is_empty() || s.len() > MAX_STR || s.chars().any(|c| c.is_control()) {
-        return Err(ConfigError(format!("{what} must be 1-{MAX_STR} printable characters")));
+        return Err(ConfigError(format!(
+            "{what} must be 1-{MAX_STR} printable characters"
+        )));
     }
     Ok(())
 }
@@ -366,8 +387,13 @@ fn check_str(what: &str, s: &str) -> Result<(), ConfigError> {
 /// SECURITY: allow-list check of an id: letters, digits, `-`, `_`, `.`, `:` only (no path or URL syntax).
 fn check_id(what: &str, s: &str) -> Result<(), ConfigError> {
     check_str(what, s)?;
-    if !s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':')) {
-        return Err(ConfigError(format!("{what} may only use letters, digits, '-', '_', '.' and ':'")));
+    if !s
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'))
+    {
+        return Err(ConfigError(format!(
+            "{what} may only use letters, digits, '-', '_', '.' and ':'"
+        )));
     }
     Ok(())
 }
@@ -381,10 +407,14 @@ pub fn check_base_url(url: &str) -> Result<(), ConfigError> {
         .ok_or_else(|| ConfigError("base_url must start with http:// or https://".into()))?;
     let authority = rest.split('/').next().unwrap_or("");
     if authority.is_empty() || authority.contains('@') {
-        return Err(ConfigError("base_url needs a host and must not carry user:password@".into()));
+        return Err(ConfigError(
+            "base_url needs a host and must not carry user:password@".into(),
+        ));
     }
     if url.contains('{') || url.contains('}') || url.contains(' ') {
-        return Err(ConfigError("base_url still has a {placeholder} or a space; fill it in first".into()));
+        return Err(ConfigError(
+            "base_url still has a {placeholder} or a space; fill it in first".into(),
+        ));
     }
     Ok(())
 }
@@ -393,17 +423,22 @@ impl Config {
     /// Parses and validates a config file body.
     pub fn from_json(text: &str) -> Result<Config, ConfigError> {
         if text.len() > MAX_CONFIG_BYTES {
-            return Err(ConfigError(format!("config is larger than {MAX_CONFIG_BYTES} bytes")));
+            return Err(ConfigError(format!(
+                "config is larger than {MAX_CONFIG_BYTES} bytes"
+            )));
         }
-        let cfg: Config =
-            serde_json::from_str(text).map_err(|e| ConfigError(format!("config is not valid: {e}")))?;
+        let cfg: Config = serde_json::from_str(text)
+            .map_err(|e| ConfigError(format!("config is not valid: {e}")))?;
         cfg.validate()?;
         Ok(cfg)
     }
 
     /// Checks sizes, ids, URLs and references; clamps nothing silently (the caller sees every problem).
     pub fn validate(&self) -> Result<(), ConfigError> {
-        if self.providers.len() > MAX_PROVIDERS || self.combos.len() > MAX_COMBOS || self.aliases.len() > MAX_ALIASES {
+        if self.providers.len() > MAX_PROVIDERS
+            || self.combos.len() > MAX_COMBOS
+            || self.aliases.len() > MAX_ALIASES
+        {
             return Err(ConfigError("too many providers, combos or aliases".into()));
         }
         let mut seen = std::collections::HashSet::new();
@@ -415,7 +450,12 @@ impl Config {
             check_base_url(&p.base_url)?;
             if let Some(k) = &p.key_env {
                 // SECURITY: only an env var *name* is accepted here; anything that looks like a key is refused.
-                if k.is_empty() || k.len() > 128 || !k.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_') {
+                if k.is_empty()
+                    || k.len() > 128
+                    || !k
+                        .chars()
+                        .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+                {
                     return Err(ConfigError(format!(
                         "provider '{}': key_env must be an environment variable NAME like GROQ_API_KEY, never the key itself",
                         p.id
@@ -427,10 +467,16 @@ impl Config {
         for c in &self.combos {
             check_id("combo name", &c.name)?;
             if c.name.contains('/') || !names.insert(c.name.clone()) {
-                return Err(ConfigError(format!("combo name '{}' is invalid or used twice", c.name)));
+                return Err(ConfigError(format!(
+                    "combo name '{}' is invalid or used twice",
+                    c.name
+                )));
             }
             if c.models.is_empty() || c.models.len() > MAX_MEMBERS {
-                return Err(ConfigError(format!("combo '{}' needs 1-{MAX_MEMBERS} models", c.name)));
+                return Err(ConfigError(format!(
+                    "combo '{}' needs 1-{MAX_MEMBERS} models",
+                    c.name
+                )));
             }
             for m in &c.models {
                 check_str("combo model", m.model())?;
@@ -439,10 +485,16 @@ impl Config {
                 }
             }
             if !(0.0..=1.0).contains(&c.smart.threshold) {
-                return Err(ConfigError(format!("combo '{}': smart threshold must be between 0 and 1", c.name)));
+                return Err(ConfigError(format!(
+                    "combo '{}': smart threshold must be between 0 and 1",
+                    c.name
+                )));
             }
             if !matches!(c.smart.policy.as_str(), "smart" | "strict" | "per-turn") {
-                return Err(ConfigError(format!("combo '{}': smart policy must be smart, strict or per-turn", c.name)));
+                return Err(ConfigError(format!(
+                    "combo '{}': smart policy must be smart, strict or per-turn",
+                    c.name
+                )));
             }
             if let Some(j) = &c.judge {
                 check_str("judge", j)?;
@@ -451,10 +503,16 @@ impl Config {
                 check_str("router_model", r)?;
             }
             if !(1..=120).contains(&c.smart.router_timeout_s) {
-                return Err(ConfigError(format!("combo '{}': router_timeout_s must be 1-120", c.name)));
+                return Err(ConfigError(format!(
+                    "combo '{}': router_timeout_s must be 1-120",
+                    c.name
+                )));
             }
             let w = &c.swarm;
-            if !(1..=8).contains(&w.max_rounds) || !(1..=8).contains(&w.max_delegations) || !(64..=8192).contains(&w.worker_max_tokens) {
+            if !(1..=8).contains(&w.max_rounds)
+                || !(1..=8).contains(&w.max_delegations)
+                || !(64..=8192).contains(&w.worker_max_tokens)
+            {
                 return Err(ConfigError(format!("combo '{}': swarm needs max_rounds 1-8, max_delegations 1-8, worker_max_tokens 64-8192", c.name)));
             }
         }
@@ -467,22 +525,32 @@ impl Config {
         }
         let s = &self.settings;
         if !matches!(s.ollama_think.as_str(), "request" | "on" | "off") {
-            return Err(ConfigError("settings.ollama_think must be request, on or off".into()));
+            return Err(ConfigError(
+                "settings.ollama_think must be request, on or off".into(),
+            ));
         }
         if s.min_num_ctx < 2048 || s.max_num_ctx < s.min_num_ctx || s.max_num_ctx > 1_048_576 {
-            return Err(ConfigError("settings: need 2048 <= min_num_ctx <= max_num_ctx <= 1048576".into()));
+            return Err(ConfigError(
+                "settings: need 2048 <= min_num_ctx <= max_num_ctx <= 1048576".into(),
+            ));
         }
         check_str("keep_alive", &s.keep_alive)?;
         let p = &self.pool;
         if p.members.len() > MAX_POOL {
-            return Err(ConfigError(format!("the warm pool holds at most {MAX_POOL} models")));
+            return Err(ConfigError(format!(
+                "the warm pool holds at most {MAX_POOL} models"
+            )));
         }
         for m in &p.members {
             check_str("pool model", &m.model)?;
             if !m.model.contains('/') {
                 return Err(ConfigError("pool models are written provider/model".into()));
             }
-            if m.role.len() > 32 || m.role.chars().any(|c| !c.is_ascii_alphanumeric() && c != '-') {
+            if m.role.len() > 32
+                || m.role
+                    .chars()
+                    .any(|c| !c.is_ascii_alphanumeric() && c != '-')
+            {
                 return Err(ConfigError("pool role must be a short word".into()));
             }
             if !(2048..=1_048_576).contains(&m.num_ctx) {
@@ -490,8 +558,13 @@ impl Config {
             }
         }
         check_str("pool keep_alive", &p.keep_alive)?;
-        if !(10..=3600).contains(&p.check_s) || p.headroom_pct > 90 || !(0.0..=4096.0).contains(&p.vram_gb) {
-            return Err(ConfigError("pool needs check_s 10-3600, headroom_pct 0-90, vram_gb 0-4096".into()));
+        if !(10..=3600).contains(&p.check_s)
+            || p.headroom_pct > 90
+            || !(0.0..=4096.0).contains(&p.vram_gb)
+        {
+            return Err(ConfigError(
+                "pool needs check_s 10-3600, headroom_pct 0-90, vram_gb 0-4096".into(),
+            ));
         }
         if !(1..=16).contains(&p.ollama_parallel) {
             return Err(ConfigError("pool.ollama_parallel must be 1-16".into()));
@@ -528,7 +601,11 @@ impl Config {
         }
         self.aliases
             .iter()
-            .filter_map(|(k, v)| k.strip_suffix('*').filter(|p| model.starts_with(p)).map(|p| (p.len(), v)))
+            .filter_map(|(k, v)| {
+                k.strip_suffix('*')
+                    .filter(|p| model.starts_with(p))
+                    .map(|p| (p.len(), v))
+            })
             .max_by_key(|(n, _)| *n)
             .map(|(_, v)| v.as_str())
     }
@@ -550,7 +627,12 @@ mod tests {
     fn refuses_key_in_key_env_and_bad_urls() {
         let bad = r#"{"providers":[{"id":"x","format":"openai","base_url":"https://a.b/v1","key_env":"sk-live-123"}]}"#;
         assert!(Config::from_json(bad).unwrap_err().0.contains("NAME"));
-        for u in ["ftp://a", "https://u:p@a.b", "https://api.x/{accountId}/v1", "http://"] {
+        for u in [
+            "ftp://a",
+            "https://u:p@a.b",
+            "https://api.x/{accountId}/v1",
+            "http://",
+        ] {
             assert!(check_base_url(u).is_err(), "{u}");
         }
         check_base_url("http://127.0.0.1:11434").unwrap();

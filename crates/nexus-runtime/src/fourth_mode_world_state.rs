@@ -126,7 +126,11 @@ impl Frame {
         for _ in 0..n {
             v.extend_from_slice(&rgb);
         }
-        Ok(Self { width, height, rgb: v })
+        Ok(Self {
+            width,
+            height,
+            rgb: v,
+        })
     }
 
     /// Wraps raw RGB bytes after checking the length matches the dimensions (CWE-20).
@@ -201,7 +205,9 @@ impl Frame {
 
     /// Copies a clamped crop at native resolution.
     pub fn crop(&self, r: Rect) -> Result<Frame> {
-        let r = self.clamp(r).ok_or_else(|| bad("crop: rectangle outside the frame"))?;
+        let r = self
+            .clamp(r)
+            .ok_or_else(|| bad("crop: rectangle outside the frame"))?;
         let mut out = Vec::with_capacity(r.area() as usize * 3);
         for y in r.y..r.y2() {
             let start = (y as usize * self.width as usize + r.x as usize) * 3;
@@ -264,7 +270,9 @@ pub struct VisionRoiRequest {
 fn parse_artifact_id(s: &str) -> Result<String> {
     let ok = s.len() == 16
         && s.starts_with("art_")
-        && s[4..].bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase());
+        && s[4..]
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase());
     if !ok {
         return Err(bad("roi: artifact id must be art_ + 12 lowercase hex"));
     }
@@ -295,9 +303,15 @@ pub fn parse_vision_roi_tag(tag: &str) -> Result<VisionRoiRequest> {
         .strip_prefix("<VISION_ROI artifact=\"")
         .and_then(|s| s.strip_suffix('>'))
         .ok_or_else(|| bad("roi: not a VISION_ROI tag"))?;
-    let (artifact, rest) = body.split_once('"').ok_or_else(|| bad("roi: unterminated artifact"))?;
-    let rest = rest.strip_prefix(" bbox=[").ok_or_else(|| bad("roi: missing bbox"))?;
-    let (nums, rest) = rest.split_once(']').ok_or_else(|| bad("roi: unterminated bbox"))?;
+    let (artifact, rest) = body
+        .split_once('"')
+        .ok_or_else(|| bad("roi: unterminated artifact"))?;
+    let rest = rest
+        .strip_prefix(" bbox=[")
+        .ok_or_else(|| bad("roi: missing bbox"))?;
+    let (nums, rest) = rest
+        .split_once(']')
+        .ok_or_else(|| bad("roi: unterminated bbox"))?;
     let v = parse_u32_list(nums, 4)?;
     let zoom = match rest.strip_prefix(" zoom=") {
         None if rest.is_empty() => 1,
@@ -311,7 +325,11 @@ pub fn parse_vision_roi_tag(tag: &str) -> Result<VisionRoiRequest> {
     if v[2] == 0 || v[3] == 0 {
         return Err(bad("roi: empty bbox"));
     }
-    Ok(VisionRoiRequest { artifact: parse_artifact_id(artifact)?, bbox: Rect::new(v[0], v[1], v[2], v[3]), zoom })
+    Ok(VisionRoiRequest {
+        artifact: parse_artifact_id(artifact)?,
+        bbox: Rect::new(v[0], v[1], v[2], v[3]),
+        zoom,
+    })
 }
 
 /// Formats the Airlock ROI reference `art_<hash12>#bbox(x,y,w,h)`.
@@ -324,8 +342,12 @@ pub fn parse_roi_reference(s: &str) -> Result<(String, Rect)> {
     if s.len() > 96 {
         return Err(bad("roi ref: too long"));
     }
-    let (a, b) = s.split_once("#bbox(").ok_or_else(|| bad("roi ref: missing #bbox("))?;
-    let nums = b.strip_suffix(')').ok_or_else(|| bad("roi ref: missing )"))?;
+    let (a, b) = s
+        .split_once("#bbox(")
+        .ok_or_else(|| bad("roi ref: missing #bbox("))?;
+    let nums = b
+        .strip_suffix(')')
+        .ok_or_else(|| bad("roi ref: missing )"))?;
     let v = parse_u32_list(nums, 4)?;
     Ok((parse_artifact_id(a)?, Rect::new(v[0], v[1], v[2], v[3])))
 }
@@ -352,17 +374,25 @@ pub struct FoveatedPlan {
 /// # Security
 /// The ROI comes from model output: the artifact id must match this frame's content id
 /// (no cross-artifact reads, AC-4) and the box is clamped (CWE-125).
-pub fn foveated_plan(frame: &Frame, req: &VisionRoiRequest, thumb_side: u32, patch: u32) -> Result<FoveatedPlan> {
+pub fn foveated_plan(
+    frame: &Frame,
+    req: &VisionRoiRequest,
+    thumb_side: u32,
+    patch: u32,
+) -> Result<FoveatedPlan> {
     if req.artifact != frame.artifact_id() {
         return Err(bad("roi: request names a different artifact"));
     }
     let thumbnail = frame.downscale(thumb_side)?;
-    let roi_box = frame.clamp(req.bbox).ok_or_else(|| bad("roi: bbox outside the frame"))?;
+    let roi_box = frame
+        .clamp(req.bbox)
+        .ok_or_else(|| bad("roi: bbox outside the frame"))?;
     let roi = frame.crop(roi_box)?;
     let thumbnail_tokens = patch_tokens(thumbnail.width, thumbnail.height, patch);
     let roi_tokens = patch_tokens(roi.width, roi.height, patch);
     let full_frame_tokens = patch_tokens(frame.width, frame.height, patch);
-    let token_savings = 1.0 - (thumbnail_tokens + roi_tokens) as f64 / full_frame_tokens.max(1) as f64;
+    let token_savings =
+        1.0 - (thumbnail_tokens + roi_tokens) as f64 / full_frame_tokens.max(1) as f64;
     Ok(FoveatedPlan {
         roi_ref: roi_reference(&req.artifact, roi_box),
         thumbnail,
@@ -387,7 +417,13 @@ pub struct ObservationGap {
 }
 
 /// Reasons a gap may carry; anything else is refused (CWE-20).
-pub const OBSERVATION_GAP_REASONS: [&str; 5] = ["frames_dropped", "capture_paused", "log_truncated", "sensor_offline", "network_loss"];
+pub const OBSERVATION_GAP_REASONS: [&str; 5] = [
+    "frames_dropped",
+    "capture_paused",
+    "log_truncated",
+    "sensor_offline",
+    "network_loss",
+];
 
 impl ObservationGap {
     pub fn new(duration_ms: u64, reason: &str) -> Result<Self> {
@@ -398,11 +434,17 @@ impl ObservationGap {
         if duration_ms == 0 || duration_ms > 86_400_000 {
             return Err(bad("observation gap: duration must be 1 ms .. 24 h"));
         }
-        Ok(Self { duration_ms, reason: reason.to_string() })
+        Ok(Self {
+            duration_ms,
+            reason: reason.to_string(),
+        })
     }
     /// The envelope injected into the event stream.
     pub fn envelope(&self) -> String {
-        format!("<OBSERVATION_GAP duration_ms={} reason={}>", self.duration_ms, self.reason)
+        format!(
+            "<OBSERVATION_GAP duration_ms={} reason={}>",
+            self.duration_ms, self.reason
+        )
     }
     /// Parses an envelope produced by [`Self::envelope`] (strict, bounded).
     pub fn parse(tag: &str) -> Result<Self> {
@@ -413,8 +455,14 @@ impl ObservationGap {
             .strip_prefix("<OBSERVATION_GAP duration_ms=")
             .and_then(|s| s.strip_suffix('>'))
             .ok_or_else(|| bad("observation gap: not an envelope"))?;
-        let (d, r) = body.split_once(" reason=").ok_or_else(|| bad("observation gap: missing reason"))?;
-        Self::new(d.parse().map_err(|_| bad("observation gap: bad duration"))?, r)
+        let (d, r) = body
+            .split_once(" reason=")
+            .ok_or_else(|| bad("observation gap: missing reason"))?;
+        Self::new(
+            d.parse()
+                .map_err(|_| bad("observation gap: bad duration"))?,
+            r,
+        )
     }
 }
 
@@ -438,14 +486,24 @@ pub struct WorldState {
 
 impl WorldState {
     pub fn new(act_threshold: f64) -> Self {
-        Self { act_threshold: act_threshold.clamp(0.0, 1.0), ..Default::default() }
+        Self {
+            act_threshold: act_threshold.clamp(0.0, 1.0),
+            ..Default::default()
+        }
     }
     /// Records a fresh observation (certainty back to 1.0). Bounded to 4096 bindings.
     pub fn observe(&mut self, key: &str, decay_per_s: f64) -> Result<()> {
         if self.bindings.len() >= 4096 && !self.bindings.contains_key(key) {
             return Err(bad("world state: too many bindings"));
         }
-        self.bindings.insert(key.into(), VisualBinding { key: key.into(), certainty: 1.0, decay_per_s: decay_per_s.abs() });
+        self.bindings.insert(
+            key.into(),
+            VisualBinding {
+                key: key.into(),
+                certainty: 1.0,
+                decay_per_s: decay_per_s.abs(),
+            },
+        );
         Ok(())
     }
     /// Applies a gap: certainty *= exp(-rate * seconds) for every binding (O(bindings)).
@@ -460,7 +518,10 @@ impl WorldState {
     }
     /// True when acting on `key` must wait for a fresh frame (unknown keys always need one).
     pub fn needs_fresh_frame(&self, key: &str) -> bool {
-        self.bindings.get(key).map(|b| b.certainty < self.act_threshold).unwrap_or(true)
+        self.bindings
+            .get(key)
+            .map(|b| b.certainty < self.act_threshold)
+            .unwrap_or(true)
     }
 }
 
@@ -503,7 +564,12 @@ pub fn normalize_rect(r: Rect, w: u32, h: u32) -> Rect {
     let ny = |v: u32| ((v as u64 * 1000 + h as u64 / 2) / h.max(1) as u64).min(1000) as u32;
     let x = nx(r.x);
     let y = ny(r.y);
-    Rect::new(x, y, nx(r.x2()).saturating_sub(x), ny(r.y2()).saturating_sub(y))
+    Rect::new(
+        x,
+        y,
+        nx(r.x2()).saturating_sub(x),
+        ny(r.y2()).saturating_sub(y),
+    )
 }
 
 /// Fuses nodes from all sources: nodes whose normalized boxes overlap with IoU >= `min_iou`
@@ -512,7 +578,12 @@ pub fn normalize_rect(r: Rect, w: u32, h: u32) -> Rect {
 ///
 /// # Security
 /// Bounded to 20,000 nodes (CWE-400); names truncated to 256 chars before storage.
-pub fn ground_ui_nodes(nodes: &[UiNode], surface_w: u32, surface_h: u32, min_iou: f64) -> Result<Vec<GroundedElement>> {
+pub fn ground_ui_nodes(
+    nodes: &[UiNode],
+    surface_w: u32,
+    surface_h: u32,
+    min_iou: f64,
+) -> Result<Vec<GroundedElement>> {
     if nodes.len() > 20_000 {
         return Err(bad("grounding: too many nodes"));
     }
@@ -521,7 +592,9 @@ pub fn ground_ui_nodes(nodes: &[UiNode], surface_w: u32, surface_h: u32, min_iou
     let mut out: Vec<GroundedElement> = Vec::new();
     for n in sorted {
         let norm = normalize_rect(n.bounds_px, surface_w, surface_h);
-        let hit = out.iter_mut().find(|e| e.role == n.role && e.norm.iou(&norm) >= min_iou);
+        let hit = out
+            .iter_mut()
+            .find(|e| e.role == n.role && e.norm.iou(&norm) >= min_iou);
         match hit {
             Some(e) => {
                 e.sources.insert(n.source);
@@ -540,12 +613,18 @@ pub fn ground_ui_nodes(nodes: &[UiNode], surface_w: u32, surface_h: u32, min_iou
 
 /// Returns the smallest element containing a normalized point (topmost-most-specific).
 pub fn hit_test(elements: &[GroundedElement], nx: u32, ny: u32) -> Option<&GroundedElement> {
-    elements.iter().filter(|e| e.norm.contains(nx, ny)).min_by_key(|e| e.norm.area())
+    elements
+        .iter()
+        .filter(|e| e.norm.contains(nx, ny))
+        .min_by_key(|e| e.norm.area())
 }
 
 /// Converts a normalized point back to physical pixels on a `w x h` surface (centre of unit).
 pub fn denormalize_point(nx: u32, ny: u32, w: u32, h: u32) -> (u32, u32) {
-    (((nx.min(1000) as u64 * w as u64) / 1000) as u32, ((ny.min(1000) as u64 * h as u64) / 1000) as u32)
+    (
+        ((nx.min(1000) as u64 * w as u64) / 1000) as u32,
+        ((ny.min(1000) as u64 * h as u64) / 1000) as u32,
+    )
 }
 
 // =============================================================================
@@ -596,11 +675,22 @@ pub fn encode_delta_frame(reference: &Frame, next: &Frame, tile: u32) -> Result<
                 }
             }
             if changed {
-                tiles.push(DeltaTile { tx, ty, rect: r, rgb: next.crop(r)?.rgb });
+                tiles.push(DeltaTile {
+                    tx,
+                    ty,
+                    rect: r,
+                    rgb: next.crop(r)?.rgb,
+                });
             }
         }
     }
-    Ok(DeltaFrame { width: w, height: h, tile: t, tiles, total_tiles: total })
+    Ok(DeltaFrame {
+        width: w,
+        height: h,
+        tile: t,
+        tiles,
+        total_tiles: total,
+    })
 }
 
 /// Applies a delta to the reference (in place). Every tile is bounds- and length-checked.
@@ -610,7 +700,10 @@ pub fn apply_delta_frame(reference: &mut Frame, d: &DeltaFrame) -> Result<()> {
     }
     for t in &d.tiles {
         // SECURITY: an untrusted delta cannot write outside the frame (CWE-787).
-        let r = reference.clamp(t.rect).filter(|c| *c == t.rect).ok_or_else(|| bad("delta: tile outside frame"))?;
+        let r = reference
+            .clamp(t.rect)
+            .filter(|c| *c == t.rect)
+            .ok_or_else(|| bad("delta: tile outside frame"))?;
         if t.rgb.len() as u64 != r.area() * 3 {
             return Err(bad("delta: tile byte length mismatch"));
         }
@@ -660,7 +753,12 @@ pub struct VisualDiff {
 }
 
 /// Tile-wise SSIM; tiles under `threshold` are merged into connected boxes.
-pub fn visual_diff(expected: &Frame, actual: &Frame, tile: u32, threshold: f64) -> Result<VisualDiff> {
+pub fn visual_diff(
+    expected: &Frame,
+    actual: &Frame,
+    tile: u32,
+    threshold: f64,
+) -> Result<VisualDiff> {
     if expected.width != actual.width || expected.height != actual.height {
         return Err(bad("visual diff: sizes differ"));
     }
@@ -690,7 +788,12 @@ pub fn visual_diff(expected: &Frame, actual: &Frame, tile: u32, threshold: f64) 
     // Merge touching anomalous tiles into boxes (repeat until stable).
     let mut boxes: Vec<Rect> = Vec::new();
     for r in bad_tiles {
-        let grown = Rect::new(r.x.saturating_sub(1), r.y.saturating_sub(1), r.w + 2, r.h + 2);
+        let grown = Rect::new(
+            r.x.saturating_sub(1),
+            r.y.saturating_sub(1),
+            r.w + 2,
+            r.h + 2,
+        );
         let mut merged = r;
         boxes.retain(|b| {
             if b.intersect(&grown).is_some() {
@@ -707,7 +810,12 @@ pub fn visual_diff(expected: &Frame, actual: &Frame, tile: u32, threshold: f64) 
         changed = false;
         'outer: for i in 0..boxes.len() {
             for j in i + 1..boxes.len() {
-                let g = Rect::new(boxes[i].x.saturating_sub(1), boxes[i].y.saturating_sub(1), boxes[i].w + 2, boxes[i].h + 2);
+                let g = Rect::new(
+                    boxes[i].x.saturating_sub(1),
+                    boxes[i].y.saturating_sub(1),
+                    boxes[i].w + 2,
+                    boxes[i].h + 2,
+                );
                 if g.intersect(&boxes[j]).is_some() {
                     let u = boxes[i].union(&boxes[j]);
                     boxes.remove(j);
@@ -719,7 +827,12 @@ pub fn visual_diff(expected: &Frame, actual: &Frame, tile: u32, threshold: f64) 
         }
     }
     let ssim = heat.iter().sum::<f64>() / heat.len().max(1) as f64;
-    Ok(VisualDiff { ssim, heatmap: heat, tiles_x: tx_n, anomalies: boxes })
+    Ok(VisualDiff {
+        ssim,
+        heatmap: heat,
+        tiles_x: tx_n,
+        anomalies: boxes,
+    })
 }
 
 // =============================================================================
@@ -771,7 +884,11 @@ impl BargeInDetector {
     }
 
     fn rms_db(frame: &[i16]) -> f64 {
-        let e = frame.iter().map(|s| (*s as f64 / 32768.0).powi(2)).sum::<f64>() / frame.len().max(1) as f64;
+        let e = frame
+            .iter()
+            .map(|s| (*s as f64 / 32768.0).powi(2))
+            .sum::<f64>()
+            / frame.len().max(1) as f64;
         10.0 * (e + 1e-12).log10()
     }
 
@@ -790,7 +907,11 @@ impl BargeInDetector {
         // noise floor (minimum level seen); nothing can be voiced yet. Without this, a fixed
         // starting floor would call ordinary background noise "speech".
         if self.frames_seen <= Self::CALIBRATION_FRAMES {
-            self.noise_floor_db = if self.frames_seen == 1 { db } else { self.noise_floor_db.min(db) };
+            self.noise_floor_db = if self.frames_seen == 1 {
+                db
+            } else {
+                self.noise_floor_db.min(db)
+            };
             return Ok(None);
         }
         let voiced = db > self.noise_floor_db + self.margin_db;
@@ -799,13 +920,20 @@ impl BargeInDetector {
         } else {
             self.voiced_run = 0;
             // Slow upward / fast downward noise-floor tracking.
-            self.noise_floor_db = if db < self.noise_floor_db { db } else { 0.95 * self.noise_floor_db + 0.05 * db };
+            self.noise_floor_db = if db < self.noise_floor_db {
+                db
+            } else {
+                0.95 * self.noise_floor_db + 0.05 * db
+            };
         }
         if self.assistant_speaking && self.voiced_run >= self.onset_frames {
             self.assistant_speaking = false;
             self.voiced_run = 0;
             let at_ms = self.frames_seen * 20;
-            return Ok(Some(BargeIn { at_ms, tag: format!("<USER_BARGE_IN at_ms={at_ms}>") }));
+            return Ok(Some(BargeIn {
+                at_ms,
+                tag: format!("<USER_BARGE_IN at_ms={at_ms}>"),
+            }));
         }
         Ok(None)
     }
@@ -829,7 +957,11 @@ pub struct TernaryDilatedEncoder {
 impl TernaryDilatedEncoder {
     /// A difference-detector stack: taps [+1, -1] (a ternary high-pass) at dilations 1, 2, 4, 8.
     pub fn high_pass(ssm_decay: f32) -> Self {
-        Self { kernels: vec![vec![1, -1]; 4], dilations: vec![1, 2, 4, 8], ssm_decay: ssm_decay.clamp(0.01, 0.999) }
+        Self {
+            kernels: vec![vec![1, -1]; 4],
+            dilations: vec![1, 2, 4, 8],
+            ssm_decay: ssm_decay.clamp(0.01, 0.999),
+        }
     }
 
     /// Runs the encoder. Output `t` depends only on inputs `0..=t` (causal).
@@ -837,7 +969,9 @@ impl TernaryDilatedEncoder {
         if x.len() > 10_000_000 {
             return Err(bad("encoder: series too long"));
         }
-        if self.kernels.len() != self.dilations.len() || self.kernels.iter().flatten().any(|w| !(-1..=1).contains(w)) {
+        if self.kernels.len() != self.dilations.len()
+            || self.kernels.iter().flatten().any(|w| !(-1..=1).contains(w))
+        {
             return Err(bad("encoder: kernels must be ternary and match dilations"));
         }
         let mut cur = x.to_vec();
@@ -874,8 +1008,14 @@ impl TernaryDilatedEncoder {
         let e = self.encode(x)?;
         let n = e.len().max(1) as f32;
         let mean = e.iter().sum::<f32>() / n;
-        let sd = (e.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / n).sqrt().max(1e-9);
-        Ok(e.iter().enumerate().filter(|(_, v)| (**v - mean) / sd > z).map(|(i, _)| i).collect())
+        let sd = (e.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / n)
+            .sqrt()
+            .max(1e-9);
+        Ok(e.iter()
+            .enumerate()
+            .filter(|(_, v)| (**v - mean) / sd > z)
+            .map(|(i, _)| i)
+            .collect())
     }
 }
 
@@ -884,11 +1024,17 @@ pub fn magnitude_spectrogram(x: &[f32], win: usize, hop: usize) -> Result<Vec<Ve
     if !(8..=2048).contains(&win) || hop == 0 || x.len() > 4_000_000 {
         return Err(bad("spectrogram: bad window, hop or length"));
     }
-    let hann: Vec<f32> = (0..win).map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / win as f32).cos()).collect();
+    let hann: Vec<f32> = (0..win)
+        .map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / win as f32).cos())
+        .collect();
     let mut out = Vec::new();
     let mut start = 0;
     while start + win <= x.len() {
-        let seg: Vec<f32> = x[start..start + win].iter().zip(&hann).map(|(a, b)| a * b).collect();
+        let seg: Vec<f32> = x[start..start + win]
+            .iter()
+            .zip(&hann)
+            .map(|(a, b)| a * b)
+            .collect();
         let mut col = Vec::with_capacity(win / 2 + 1);
         for k in 0..=win / 2 {
             let (mut re, mut im) = (0f32, 0f32);
@@ -939,7 +1085,11 @@ pub struct MaskReport {
 /// # Security
 /// Default deny (AC-3, CWE-200): a pixel is visible only if the topmost window covering it
 /// is allowed and it is not in a secret field. Runs on the raw frame before any encoder.
-pub fn mask_frame(frame: &mut Frame, windows: &[CapturedWindow], policy: &PrivacyPolicy) -> MaskReport {
+pub fn mask_frame(
+    frame: &mut Frame,
+    windows: &[CapturedWindow],
+    policy: &PrivacyPolicy,
+) -> MaskReport {
     let (w, h) = (frame.width, frame.height);
     let mut visible = vec![false; w as usize * h as usize];
     let mut allowed_windows = Vec::new();
@@ -972,7 +1122,11 @@ pub fn mask_frame(frame: &mut Frame, windows: &[CapturedWindow], policy: &Privac
             masked += 1;
         }
     }
-    MaskReport { visible_pixels: visible.len() as u64 - masked, masked_pixels: masked, allowed_windows }
+    MaskReport {
+        visible_pixels: visible.len() as u64 - masked,
+        masked_pixels: masked,
+        allowed_windows,
+    }
 }
 
 // =============================================================================
@@ -982,8 +1136,21 @@ pub fn mask_frame(frame: &mut Frame, windows: &[CapturedWindow], policy: &Privac
 /// A shape from the supported SVG subset (`<rect>` and `<circle>`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum SvgShape {
-    Rect { id: String, x: i64, y: i64, w: i64, h: i64, fill: [u8; 3] },
-    Circle { id: String, cx: i64, cy: i64, r: i64, fill: [u8; 3] },
+    Rect {
+        id: String,
+        x: i64,
+        y: i64,
+        w: i64,
+        h: i64,
+        fill: [u8; 3],
+    },
+    Circle {
+        id: String,
+        cx: i64,
+        cy: i64,
+        r: i64,
+        fill: [u8; 3],
+    },
 }
 
 impl SvgShape {
@@ -1043,7 +1210,10 @@ fn attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
 }
 
 fn parse_hex_colour(s: &str) -> Result<[u8; 3]> {
-    let h = s.strip_prefix('#').filter(|h| h.len() == 6).ok_or_else(|| bad("svg: fill must be #rrggbb"))?;
+    let h = s
+        .strip_prefix('#')
+        .filter(|h| h.len() == 6)
+        .ok_or_else(|| bad("svg: fill must be #rrggbb"))?;
     let v = u32::from_str_radix(h, 16).map_err(|_| bad("svg: fill must be #rrggbb"))?;
     Ok([(v >> 16) as u8, (v >> 8) as u8, v as u8])
 }
@@ -1061,7 +1231,15 @@ impl SvgDoc {
         }
         let lower = src.to_ascii_lowercase();
         // SECURITY: refuse active content and external references outright (XXE, XSS).
-        for banned in ["<!doctype", "<!entity", "<script", "href", "foreignobject", "<style", "url("] {
+        for banned in [
+            "<!doctype",
+            "<!entity",
+            "<script",
+            "href",
+            "foreignobject",
+            "<style",
+            "url(",
+        ] {
             if lower.contains(banned) {
                 return Err(bad("svg: forbidden construct"));
             }
@@ -1078,25 +1256,48 @@ impl SvgDoc {
         let end = src[open..].find('>').ok_or_else(|| bad("svg: bad <svg>"))? + open;
         let head = &src[open..end];
         let num = |t: &str, n: &str| -> Result<i64> {
-            attr(t, n).ok_or_else(|| bad(format!("svg: missing {n}")))?.parse::<i64>().map_err(|_| bad(format!("svg: bad {n}")))
+            attr(t, n)
+                .ok_or_else(|| bad(format!("svg: missing {n}")))?
+                .parse::<i64>()
+                .map_err(|_| bad(format!("svg: bad {n}")))
         };
         let width = num(head, "width")?;
         let height = num(head, "height")?;
         if !(1..=4096).contains(&width) || !(1..=4096).contains(&height) {
             return Err(bad("svg: canvas must be 1..4096"));
         }
-        let background = attr(head, "data-bg").map(parse_hex_colour).transpose()?.unwrap_or([255, 255, 255]);
+        let background = attr(head, "data-bg")
+            .map(parse_hex_colour)
+            .transpose()?
+            .unwrap_or([255, 255, 255]);
         let mut shapes = Vec::new();
         let mut rest = &src[end..];
         while let Some(i) = rest.find('<') {
             rest = &rest[i..];
             let e = rest.find('>').ok_or_else(|| bad("svg: unterminated tag"))?;
             let tag = &rest[..e];
-            let id = attr(tag, "id").unwrap_or("").chars().take(64).collect::<String>();
+            let id = attr(tag, "id")
+                .unwrap_or("")
+                .chars()
+                .take(64)
+                .collect::<String>();
             if tag.starts_with("<rect") {
-                shapes.push(SvgShape::Rect { id, x: num(tag, "x")?, y: num(tag, "y")?, w: num(tag, "width")?, h: num(tag, "height")?, fill: parse_hex_colour(attr(tag, "fill").unwrap_or("#000000"))? });
+                shapes.push(SvgShape::Rect {
+                    id,
+                    x: num(tag, "x")?,
+                    y: num(tag, "y")?,
+                    w: num(tag, "width")?,
+                    h: num(tag, "height")?,
+                    fill: parse_hex_colour(attr(tag, "fill").unwrap_or("#000000"))?,
+                });
             } else if tag.starts_with("<circle") {
-                shapes.push(SvgShape::Circle { id, cx: num(tag, "cx")?, cy: num(tag, "cy")?, r: num(tag, "r")?, fill: parse_hex_colour(attr(tag, "fill").unwrap_or("#000000"))? });
+                shapes.push(SvgShape::Circle {
+                    id,
+                    cx: num(tag, "cx")?,
+                    cy: num(tag, "cy")?,
+                    r: num(tag, "r")?,
+                    fill: parse_hex_colour(attr(tag, "fill").unwrap_or("#000000"))?,
+                });
             } else if !(tag.starts_with("</") || tag.starts_with("<svg")) {
                 return Err(bad("svg: unsupported element"));
             }
@@ -1111,7 +1312,12 @@ impl SvgDoc {
                 return Err(bad("svg: shape size out of range"));
             }
         }
-        Ok(Self { width, height, background, shapes })
+        Ok(Self {
+            width,
+            height,
+            background,
+            shapes,
+        })
     }
 
     /// Serializes back to the subset.
@@ -1196,8 +1402,17 @@ pub fn svg_loopback_check(doc: &SvgDoc, min_contrast: f64) -> Result<SvgLoopback
         })
         .map(|s| s.id().to_string())
         .collect();
-    let low_contrast = doc.shapes.iter().filter(|s| contrast_ratio(s.fill(), doc.background) < min_contrast).map(|s| s.id().to_string()).collect();
-    Ok(SvgLoopbackReport { off_canvas, overlapping_pixels: cover.iter().filter(|c| **c > 1).count() as u64, low_contrast })
+    let low_contrast = doc
+        .shapes
+        .iter()
+        .filter(|s| contrast_ratio(s.fill(), doc.background) < min_contrast)
+        .map(|s| s.id().to_string())
+        .collect();
+    Ok(SvgLoopbackReport {
+        off_canvas,
+        overlapping_pixels: cover.iter().filter(|c| **c > 1).count() as u64,
+        low_contrast,
+    })
 }
 
 /// Self-corrects a layout: clamps shapes into the canvas, moves overlapping shapes onto free
@@ -1212,10 +1427,17 @@ pub fn svg_self_correct(doc: &SvgDoc, min_contrast: f64) -> Result<(SvgDoc, SvgL
         if w > doc.width || h > doc.height {
             return Err(bad("svg: shape larger than the canvas"));
         }
-        s.shift((-x).max(0) - (x + w - doc.width).max(0), (-y).max(0) - (y + h - doc.height).max(0));
+        s.shift(
+            (-x).max(0) - (x + w - doc.width).max(0),
+            (-y).max(0) - (y + h - doc.height).max(0),
+        );
         // Find the first free position (bounding-box disjoint from placed shapes).
         let placed: Vec<(i64, i64, i64, i64)> = out.shapes.iter().map(|p| p.bbox()).collect();
-        let disjoint = |b: (i64, i64, i64, i64)| placed.iter().all(|p| b.0 + b.2 <= p.0 || p.0 + p.2 <= b.0 || b.1 + b.3 <= p.1 || p.1 + p.3 <= b.1);
+        let disjoint = |b: (i64, i64, i64, i64)| {
+            placed.iter().all(|p| {
+                b.0 + b.2 <= p.0 || p.0 + p.2 <= b.0 || b.1 + b.3 <= p.1 || p.1 + p.3 <= b.1
+            })
+        };
         if !disjoint(s.bbox()) {
             let (_, _, w, h) = s.bbox();
             let mut found = false;
@@ -1285,14 +1507,25 @@ pub struct Timeline {
 impl Timeline {
     /// Learns a source's clock offset from one sync point observed by both clocks.
     pub fn sync_source(&mut self, source: &str, local_ns: u64, reference_ns: u64) {
-        self.offsets_ns.insert(source.into(), reference_ns as i128 - local_ns as i128);
+        self.offsets_ns
+            .insert(source.into(), reference_ns as i128 - local_ns as i128);
     }
     /// Inserts an event stamped by `source`'s local clock; keeps the list ordered.
     ///
     /// # Errors
     /// Unknown source (no sync point), a negative aligned time, or more than 1,000,000 events.
-    pub fn insert(&mut self, source: &str, local_ns: u64, kind: SensorKind, artifact: &str, summary: &str) -> Result<u64> {
-        let off = *self.offsets_ns.get(source).ok_or_else(|| bad("timeline: source has no sync point"))?;
+    pub fn insert(
+        &mut self,
+        source: &str,
+        local_ns: u64,
+        kind: SensorKind,
+        artifact: &str,
+        summary: &str,
+    ) -> Result<u64> {
+        let off = *self
+            .offsets_ns
+            .get(source)
+            .ok_or_else(|| bad("timeline: source has no sync point"))?;
         let t = local_ns as i128 + off;
         if !(0..=u64::MAX as i128).contains(&t) {
             return Err(bad("timeline: aligned time out of range"));
@@ -1300,7 +1533,12 @@ impl Timeline {
         if self.events.len() >= 1_000_000 {
             return Err(bad("timeline: full"));
         }
-        let ev = TimelineEvent { t_ns: t as u64, kind, artifact: artifact.chars().take(80).collect(), summary: summary.chars().take(512).collect() };
+        let ev = TimelineEvent {
+            t_ns: t as u64,
+            kind,
+            artifact: artifact.chars().take(80).collect(),
+            summary: summary.chars().take(512).collect(),
+        };
         let pos = self.events.partition_point(|e| e.t_ns <= ev.t_ns);
         self.events.insert(pos, ev);
         Ok(t as u64)
@@ -1339,7 +1577,10 @@ pub fn choose_resolution(sla_budget_ms: u64, visual_uncertainty: f64) -> u32 {
 
 /// Builds the 128 / 512 / 2048 levels (each capped at the source size).
 pub fn resolution_pyramid(frame: &Frame) -> Result<Vec<Frame>> {
-    [128, 512, 2048].iter().map(|s| frame.downscale(*s)).collect()
+    [128, 512, 2048]
+        .iter()
+        .map(|s| frame.downscale(*s))
+        .collect()
 }
 
 // =============================================================================
@@ -1365,14 +1606,26 @@ pub fn frame_is_blank(frame: &Frame, eps: f32) -> bool {
 /// the log reports a crash while the UI clearly renders. Returns `None` when they agree.
 pub fn cross_modal_contradiction(log: &str, frame: &Frame) -> Option<CrossModalContradiction> {
     let l = log.to_ascii_lowercase();
-    let success = l.contains("exit code 0") || l.contains("exit 0") || l.contains("test result: ok") || l.contains("passed");
-    let failure = l.contains("panicked") || l.contains("exit code 1") || l.contains("failed") || l.contains("crash");
+    let success = l.contains("exit code 0")
+        || l.contains("exit 0")
+        || l.contains("test result: ok")
+        || l.contains("passed");
+    let failure = l.contains("panicked")
+        || l.contains("exit code 1")
+        || l.contains("failed")
+        || l.contains("crash");
     let blank = frame_is_blank(frame, 2.0);
     if success && !failure && blank {
-        return Some(CrossModalContradiction { log_claim: "success".into(), visual_fact: "blank screen".into() });
+        return Some(CrossModalContradiction {
+            log_claim: "success".into(),
+            visual_fact: "blank screen".into(),
+        });
     }
     if failure && !success && !blank {
-        return Some(CrossModalContradiction { log_claim: "failure".into(), visual_fact: "UI rendered".into() });
+        return Some(CrossModalContradiction {
+            log_claim: "failure".into(),
+            visual_fact: "UI rendered".into(),
+        });
     }
     None
 }
@@ -1430,7 +1683,13 @@ pub fn anchor_512(thumb: &[f32]) -> Vec<f32> {
 
 impl KeyframeArchive {
     pub fn new(threshold: f32) -> Self {
-        Self { threshold, keyframes: Vec::new(), stored: BTreeMap::new(), last: None, seen: 0 }
+        Self {
+            threshold,
+            keyframes: Vec::new(),
+            stored: BTreeMap::new(),
+            last: None,
+            seen: 0,
+        }
     }
     /// Offers a frame. Archived only when the mean absolute luma change of its 16x16 thumbnail
     /// against the last keyframe exceeds `threshold` (the first frame is always kept).
@@ -1449,8 +1708,19 @@ impl KeyframeArchive {
         if self.keyframes.len() >= 100_000 {
             return Err(bad("keyframes: archive full"));
         }
-        self.stored.entry(sha.clone()).or_insert_with(|| frame.clone());
-        self.keyframes.push(Keyframe { index: idx, sha256: sha, surprise: if surprise.is_finite() { surprise } else { 255.0 }, anchor: anchor_512(&th) });
+        self.stored
+            .entry(sha.clone())
+            .or_insert_with(|| frame.clone());
+        self.keyframes.push(Keyframe {
+            index: idx,
+            sha256: sha,
+            surprise: if surprise.is_finite() {
+                surprise
+            } else {
+                255.0
+            },
+            anchor: anchor_512(&th),
+        });
         self.last = Some(th);
         Ok(true)
     }
@@ -1485,11 +1755,18 @@ impl DisplayTopology {
         }
         let mut ids = BTreeSet::new();
         for (i, m) in monitors.iter().enumerate() {
-            if !(0.5..=4.0).contains(&m.dpi_scale) || m.logical_w == 0 || m.logical_h == 0 || !ids.insert(m.monitor_id) {
+            if !(0.5..=4.0).contains(&m.dpi_scale)
+                || m.logical_w == 0
+                || m.logical_h == 0
+                || !ids.insert(m.monitor_id)
+            {
                 return Err(bad("topology: bad monitor"));
             }
             for o in &monitors[i + 1..] {
-                let sep = m.logical_x + m.logical_w as i64 <= o.logical_x || o.logical_x + o.logical_w as i64 <= m.logical_x || m.logical_y + m.logical_h as i64 <= o.logical_y || o.logical_y + o.logical_h as i64 <= m.logical_y;
+                let sep = m.logical_x + m.logical_w as i64 <= o.logical_x
+                    || o.logical_x + o.logical_w as i64 <= m.logical_x
+                    || m.logical_y + m.logical_h as i64 <= o.logical_y
+                    || o.logical_y + o.logical_h as i64 <= m.logical_y;
                 if !sep {
                     return Err(bad("topology: monitors overlap"));
                 }
@@ -1503,14 +1780,24 @@ impl DisplayTopology {
             let (lx, ly) = (gx - m.logical_x, gy - m.logical_y);
             // Map the logical pixel's centre, so the round trip back to logical is exact
             // for scales >= 1 (a plain floor of lx*scale lands on the previous pixel at 1.5x).
-            (lx >= 0 && ly >= 0 && lx < m.logical_w as i64 && ly < m.logical_h as i64).then(|| (m.monitor_id, ((lx as f64 + 0.5) * m.dpi_scale).floor() as u32, ((ly as f64 + 0.5) * m.dpi_scale).floor() as u32))
+            (lx >= 0 && ly >= 0 && lx < m.logical_w as i64 && ly < m.logical_h as i64).then(|| {
+                (
+                    m.monitor_id,
+                    ((lx as f64 + 0.5) * m.dpi_scale).floor() as u32,
+                    ((ly as f64 + 0.5) * m.dpi_scale).floor() as u32,
+                )
+            })
         })
     }
     /// (monitor id, physical pixel) -> global logical point.
     pub fn to_logical(&self, monitor_id: u32, px: u32, py: u32) -> Option<(i64, i64)> {
         let m = self.monitors.iter().find(|m| m.monitor_id == monitor_id)?;
-        let (lx, ly) = (((px as f64 + 0.5) / m.dpi_scale).floor() as i64, ((py as f64 + 0.5) / m.dpi_scale).floor() as i64);
-        (lx < m.logical_w as i64 && ly < m.logical_h as i64).then(|| (m.logical_x + lx, m.logical_y + ly))
+        let (lx, ly) = (
+            ((px as f64 + 0.5) / m.dpi_scale).floor() as i64,
+            ((py as f64 + 0.5) / m.dpi_scale).floor() as i64,
+        );
+        (lx < m.logical_w as i64 && ly < m.logical_h as i64)
+            .then(|| (m.logical_x + lx, m.logical_y + ly))
     }
 }
 
@@ -1554,10 +1841,21 @@ pub fn av_drift_us(sample_index: u64, sample_rate: u32, device_clock_us: u64) ->
 /// One generated assertion.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum UiAssertion {
-    Exists { id: String },
-    BoundsWithin { id: String, expected: Rect, tolerance: u32 },
-    HasAccessibleName { id: String },
-    MinTargetSize { id: String, px: u32 },
+    Exists {
+        id: String,
+    },
+    BoundsWithin {
+        id: String,
+        expected: Rect,
+        tolerance: u32,
+    },
+    HasAccessibleName {
+        id: String,
+    },
+    MinTargetSize {
+        id: String,
+        px: u32,
+    },
 }
 
 /// A content-addressed golden snapshot.
@@ -1575,13 +1873,23 @@ pub fn golden_snapshot(frame: &Frame, nodes: &[UiNode], tolerance: u32) -> Golde
     let mut suite = Vec::new();
     for n in nodes.iter().take(5000) {
         suite.push(UiAssertion::Exists { id: n.id.clone() });
-        suite.push(UiAssertion::BoundsWithin { id: n.id.clone(), expected: n.bounds_px, tolerance });
+        suite.push(UiAssertion::BoundsWithin {
+            id: n.id.clone(),
+            expected: n.bounds_px,
+            tolerance,
+        });
         if INTERACTIVE.contains(&n.role.as_str()) {
             suite.push(UiAssertion::HasAccessibleName { id: n.id.clone() });
-            suite.push(UiAssertion::MinTargetSize { id: n.id.clone(), px: 24 });
+            suite.push(UiAssertion::MinTargetSize {
+                id: n.id.clone(),
+                px: 24,
+            });
         }
     }
-    GoldenSnapshot { artifact: frame.artifact_id(), suite }
+    GoldenSnapshot {
+        artifact: frame.artifact_id(),
+        suite,
+    }
 }
 
 /// Runs a suite against an actual node list; returns the failed assertions.
@@ -1591,12 +1899,28 @@ pub fn run_golden_suite(suite: &[UiAssertion], actual: &[UiNode]) -> Vec<UiAsser
         .iter()
         .filter(|a| match a {
             UiAssertion::Exists { id } => !by_id.contains_key(id.as_str()),
-            UiAssertion::BoundsWithin { id, expected, tolerance } => by_id.get(id.as_str()).map(|n| {
-                let d = |a: u32, b: u32| a.abs_diff(b) > *tolerance;
-                d(n.bounds_px.x, expected.x) || d(n.bounds_px.y, expected.y) || d(n.bounds_px.w, expected.w) || d(n.bounds_px.h, expected.h)
-            }).unwrap_or(true),
-            UiAssertion::HasAccessibleName { id } => by_id.get(id.as_str()).map(|n| n.name.trim().is_empty()).unwrap_or(true),
-            UiAssertion::MinTargetSize { id, px } => by_id.get(id.as_str()).map(|n| n.bounds_px.w < *px || n.bounds_px.h < *px).unwrap_or(true),
+            UiAssertion::BoundsWithin {
+                id,
+                expected,
+                tolerance,
+            } => by_id
+                .get(id.as_str())
+                .map(|n| {
+                    let d = |a: u32, b: u32| a.abs_diff(b) > *tolerance;
+                    d(n.bounds_px.x, expected.x)
+                        || d(n.bounds_px.y, expected.y)
+                        || d(n.bounds_px.w, expected.w)
+                        || d(n.bounds_px.h, expected.h)
+                })
+                .unwrap_or(true),
+            UiAssertion::HasAccessibleName { id } => by_id
+                .get(id.as_str())
+                .map(|n| n.name.trim().is_empty())
+                .unwrap_or(true),
+            UiAssertion::MinTargetSize { id, px } => by_id
+                .get(id.as_str())
+                .map(|n| n.bounds_px.w < *px || n.bounds_px.h < *px)
+                .unwrap_or(true),
         })
         .cloned()
         .collect()

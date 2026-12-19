@@ -74,19 +74,30 @@ impl InfoCache {
         if self.map.len() > 1024 {
             self.map.clear();
         }
-        self.map.insert((base.to_string(), model.to_string()), (Instant::now(), info));
+        self.map.insert(
+            (base.to_string(), model.to_string()),
+            (Instant::now(), info),
+        );
     }
 }
 
 async fn read_capped(resp: reqwest::Response) -> Result<Value, String> {
     let status = resp.status();
-    let bytes = resp.bytes().await.map_err(|e| format!("Ollama read failed: {}", short(&e)))?;
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|e| format!("Ollama read failed: {}", short(&e)))?;
     if bytes.len() > MAX_META_BYTES {
         return Err("Ollama answer too large".into());
     }
-    let v: Value = serde_json::from_slice(&bytes).map_err(|_| "Ollama answer was not JSON".to_string())?;
+    let v: Value =
+        serde_json::from_slice(&bytes).map_err(|_| "Ollama answer was not JSON".to_string())?;
     if !status.is_success() {
-        return Err(v.get("error").and_then(Value::as_str).unwrap_or("Ollama error").to_string());
+        return Err(v
+            .get("error")
+            .and_then(Value::as_str)
+            .unwrap_or("Ollama error")
+            .to_string());
     }
     Ok(v)
 }
@@ -104,15 +115,28 @@ pub fn short(e: &reqwest::Error) -> String {
 
 /// Models in memory now.
 pub async fn ps(http: &reqwest::Client, base: &str) -> Result<Vec<Loaded>, String> {
-    let r = http.get(format!("{base}/api/ps")).timeout(Duration::from_secs(5)).send().await.map_err(|e| format!("Ollama {}", short(&e)))?;
+    let r = http
+        .get(format!("{base}/api/ps"))
+        .timeout(Duration::from_secs(5))
+        .send()
+        .await
+        .map_err(|e| format!("Ollama {}", short(&e)))?;
     let v = read_capped(r).await?;
     Ok(v.get("models")
         .and_then(Value::as_array)
         .map(|a| {
             a.iter()
                 .map(|m| Loaded {
-                    name: m.get("name").or(m.get("model")).and_then(Value::as_str).unwrap_or("").to_string(),
-                    context_length: m.get("context_length").and_then(Value::as_u64).map(|c| c as u32),
+                    name: m
+                        .get("name")
+                        .or(m.get("model"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                    context_length: m
+                        .get("context_length")
+                        .and_then(Value::as_u64)
+                        .map(|c| c as u32),
                     size_vram: m.get("size_vram").and_then(Value::as_u64).unwrap_or(0),
                     size: m.get("size").and_then(Value::as_u64).unwrap_or(0),
                 })
@@ -134,24 +158,46 @@ pub async fn show(http: &reqwest::Client, base: &str, model: &str) -> Result<Mod
         // Some Ollama-compatible servers list a model in /api/tags but cannot describe it in /api/show (the NEXUS
         // runtime's direct-load GGUF models, found in a live run 2026-12-06). A listed model with local weights is
         // installed; its facts stay unknown, so the planner and context logic fall back to safe defaults.
-        let listed = tags(http, base).await.unwrap_or_default().into_iter().any(|m| m.name == model && !m.cloud);
-        return Ok(ModelInfo { missing: !listed, ..Default::default() });
+        let listed = tags(http, base)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .any(|m| m.name == model && !m.cloud);
+        return Ok(ModelInfo {
+            missing: !listed,
+            ..Default::default()
+        });
     }
     let v = read_capped(r).await?;
     let ctx_max = v
         .get("model_info")
         .and_then(Value::as_object)
-        .and_then(|o| o.iter().find(|(k, _)| k.ends_with(".context_length")).and_then(|(_, v)| v.as_u64()))
+        .and_then(|o| {
+            o.iter()
+                .find(|(k, _)| k.ends_with(".context_length"))
+                .and_then(|(_, v)| v.as_u64())
+        })
         .map(|c| c.min(u32::MAX as u64) as u32);
     let caps = v
         .get("capabilities")
         .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
         .unwrap_or_default();
     // A cloud-only manifest (no local weights) shows `remote_host`; treat it as not local.
     let missing = v.get("remote_host").is_some_and(|h| !h.is_null());
     let mi = v.get("model_info").and_then(Value::as_object);
-    let num = |suffix: &str| -> Option<u64> { mi.and_then(|o| o.iter().find(|(k, _)| k.ends_with(suffix)).and_then(|(_, v)| v.as_u64())) };
+    let num = |suffix: &str| -> Option<u64> {
+        mi.and_then(|o| {
+            o.iter()
+                .find(|(k, _)| k.ends_with(suffix))
+                .and_then(|(_, v)| v.as_u64())
+        })
+    };
     let params = num("general.parameter_count");
     let layers = num(".block_count").map(|x| x.min(100_000) as u32);
     let kv_heads = num(".attention.head_count_kv");
@@ -165,8 +211,22 @@ pub async fn show(http: &reqwest::Client, base: &str, model: &str) -> Result<Mod
         _ => None,
     }
     .map(|x| x.min(1 << 24) as u32);
-    let family = v.pointer("/details/family").and_then(Value::as_str).unwrap_or("").chars().take(64).collect();
-    Ok(ModelInfo { ctx_max, caps, missing, params, layers, kv_dim, family })
+    let family = v
+        .pointer("/details/family")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .chars()
+        .take(64)
+        .collect();
+    Ok(ModelInfo {
+        ctx_max,
+        caps,
+        missing,
+        params,
+        layers,
+        kv_dim,
+        family,
+    })
 }
 
 /// One installed model from `/api/tags`.
@@ -181,7 +241,12 @@ pub struct Installed {
 
 /// Installed models (`/api/tags`), capped at 512 entries.
 pub async fn tags(http: &reqwest::Client, base: &str) -> Result<Vec<Installed>, String> {
-    let r = http.get(format!("{base}/api/tags")).timeout(Duration::from_secs(10)).send().await.map_err(|e| format!("Ollama {}", short(&e)))?;
+    let r = http
+        .get(format!("{base}/api/tags"))
+        .timeout(Duration::from_secs(10))
+        .send()
+        .await
+        .map_err(|e| format!("Ollama {}", short(&e)))?;
     let v = read_capped(r).await?;
     Ok(v.get("models")
         .and_then(Value::as_array)
@@ -191,9 +256,17 @@ pub async fn tags(http: &reqwest::Client, base: &str) -> Result<Vec<Installed>, 
                 .map(|m| {
                     let size = m.get("size").and_then(Value::as_u64).unwrap_or(0);
                     Installed {
-                        name: m.get("name").or(m.get("model")).and_then(Value::as_str).unwrap_or("").chars().take(200).collect(),
+                        name: m
+                            .get("name")
+                            .or(m.get("model"))
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .chars()
+                            .take(200)
+                            .collect(),
                         size,
-                        cloud: m.get("remote_host").is_some_and(|h| !h.is_null()) || size < 1024 * 1024,
+                        cloud: m.get("remote_host").is_some_and(|h| !h.is_null())
+                            || size < 1024 * 1024,
                     }
                 })
                 .filter(|i| !i.name.is_empty())
@@ -211,7 +284,10 @@ pub async fn unload(http: &reqwest::Client, base: &str, model: &str) -> Result<(
         .send()
         .await
         .map_err(|e| format!("unloading {model}: {}", short(&e)))?;
-    read_capped(r).await.map(|_| ()).map_err(|e| format!("unloading {model}: {e}"))
+    read_capped(r)
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("unloading {model}: {e}"))
 }
 
 /// Ollama reads a JSON string keep-alive as a Go duration ("30m") and a JSON number as seconds; "-1" or "0" as a
@@ -230,7 +306,13 @@ pub fn kv_bytes(info: &ModelInfo, num_ctx: u32) -> Option<u64> {
 
 /// Name match the way Ollama reports names (`qwen3` == `qwen3:latest`).
 pub fn same_model(a: &str, b: &str) -> bool {
-    let n = |s: &str| if s.contains(':') { s.to_string() } else { format!("{s}:latest") };
+    let n = |s: &str| {
+        if s.contains(':') {
+            s.to_string()
+        } else {
+            format!("{s}:latest")
+        }
+    };
     n(a) == n(b)
 }
 
@@ -258,7 +340,14 @@ pub enum CtxPlan {
 
 /// Picks `num_ctx`: prompt + room for output, rounded up to a multiple of 4096 (KV memory grows with it), at least `min`, at most
 /// min(`max`, model's trained length). Keeps an already-loaded larger window to avoid a reload.
-pub fn plan_ctx(prompt_tokens: u64, max_tokens: Option<u64>, min: u32, max: u32, model_max: Option<u32>, loaded_ctx: Option<u32>) -> CtxPlan {
+pub fn plan_ctx(
+    prompt_tokens: u64,
+    max_tokens: Option<u64>,
+    min: u32,
+    max: u32,
+    model_max: Option<u32>,
+    loaded_ctx: Option<u32>,
+) -> CtxPlan {
     let limit = model_max.map_or(max, |m| m.min(max)).max(2048);
     // Room for the answer: what the client asked, but plan at least 2k and at most 8k when sizing the window.
     let want_out = max_tokens.unwrap_or(4096).clamp(256, 8192);
@@ -266,7 +355,11 @@ pub fn plan_ctx(prompt_tokens: u64, max_tokens: Option<u64>, min: u32, max: u32,
     if prompt_tokens + 256 > limit as u64 {
         return CtxPlan::TooBig { need, limit };
     }
-    let mut ctx = need.max(min as u64).div_ceil(4096).saturating_mul(4096).min(limit as u64) as u32;
+    let mut ctx = need
+        .max(min as u64)
+        .div_ceil(4096)
+        .saturating_mul(4096)
+        .min(limit as u64) as u32;
     if let Some(l) = loaded_ctx {
         if l >= ctx && l <= limit {
             ctx = l; // SECURITY/robustness: reuse the loaded window, no reload (this is the thrash fix).
@@ -274,12 +367,22 @@ pub fn plan_ctx(prompt_tokens: u64, max_tokens: Option<u64>, min: u32, max: u32,
     }
     let room = (ctx as u64).saturating_sub(prompt_tokens).max(256);
     let num_predict = max_tokens.unwrap_or(room).min(room);
-    CtxPlan::Fit { num_ctx: ctx, num_predict }
+    CtxPlan::Fit {
+        num_ctx: ctx,
+        num_predict,
+    }
 }
 
 /// Loads a model (or confirms it is loaded) with the chosen window and keep-alive. Returns how long it took.
 /// Ollama answers `{"done":true,"done_reason":"load"}` once the model is in memory.
-pub async fn preload(http: &reqwest::Client, base: &str, model: &str, num_ctx: u32, keep_alive: &str, timeout: Duration) -> Result<Duration, String> {
+pub async fn preload(
+    http: &reqwest::Client,
+    base: &str,
+    model: &str,
+    num_ctx: u32,
+    keep_alive: &str,
+    timeout: Duration,
+) -> Result<Duration, String> {
     let t0 = Instant::now();
     let r = http
         .post(format!("{base}/api/generate"))
@@ -291,7 +394,9 @@ pub async fn preload(http: &reqwest::Client, base: &str, model: &str, num_ctx: u
         .send()
         .await
         .map_err(|e| format!("loading {model}: {}", short(&e)))?;
-    let v = read_capped(r).await.map_err(|e| format!("loading {model}: {e}"))?;
+    let v = read_capped(r)
+        .await
+        .map_err(|e| format!("loading {model}: {e}"))?;
     if v.get("done").and_then(Value::as_bool) != Some(true) {
         return Err(format!("loading {model}: Ollama did not confirm the load"));
     }
@@ -306,18 +411,30 @@ mod tests {
     fn ctx_plan_grows_for_agents_and_reuses_loaded() {
         // Claude Code sized prompt: ~12k tokens, max_tokens 32000.
         match plan_ctx(12_000, Some(32_000), 8192, 32768, Some(32768), None) {
-            CtxPlan::Fit { num_ctx, num_predict } => {
+            CtxPlan::Fit {
+                num_ctx,
+                num_predict,
+            } => {
                 assert_eq!(num_ctx, 16384);
                 assert_eq!(num_predict, 4384);
             }
             p => panic!("{p:?}"),
         }
         // Small chat uses the floor, not Ollama's 4096 default.
-        assert!(matches!(plan_ctx(50, None, 8192, 32768, None, None), CtxPlan::Fit { num_ctx: 8192, .. }));
+        assert!(matches!(
+            plan_ctx(50, None, 8192, 32768, None, None),
+            CtxPlan::Fit { num_ctx: 8192, .. }
+        ));
         // A loaded 32k window is reused for a request that needs 8k: no reload.
-        assert!(matches!(plan_ctx(50, None, 8192, 32768, None, Some(32768)), CtxPlan::Fit { num_ctx: 32768, .. }));
+        assert!(matches!(
+            plan_ctx(50, None, 8192, 32768, None, Some(32768)),
+            CtxPlan::Fit { num_ctx: 32768, .. }
+        ));
         // Model trained for 4k cannot take a 12k prompt: refuse instead of truncating.
-        assert!(matches!(plan_ctx(12_000, None, 8192, 32768, Some(4096), None), CtxPlan::TooBig { .. }));
+        assert!(matches!(
+            plan_ctx(12_000, None, 8192, 32768, Some(4096), None),
+            CtxPlan::TooBig { .. }
+        ));
     }
 
     #[test]

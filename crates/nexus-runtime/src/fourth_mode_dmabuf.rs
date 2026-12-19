@@ -35,7 +35,10 @@
 //! Both are the exact versions wgpu already locks; OSV 2026-12-12: no advisories.
 
 use crate::error::{Result, RuntimeError};
-use crate::fourth_mode_gpu_texture::{gpu_cells_enabled, seeded_rgba, summary_with_path, ternary_weights, texture_to_tensor_cpu, TextureJob, TextureTensor, ADAPTER_ENV};
+use crate::fourth_mode_gpu_texture::{
+    gpu_cells_enabled, seeded_rgba, summary_with_path, ternary_weights, texture_to_tensor_cpu,
+    TextureJob, TextureTensor, ADAPTER_ENV,
+};
 use ash::vk;
 use nexus_ternary_kernels::gpu_safety;
 use serde_json::Value;
@@ -62,7 +65,9 @@ pub const PATH: &str = crate::fourth_mode_gpu_texture::DMABUF_PATH;
 
 /// True when software Vulkan devices are allowed (developer self-check only).
 pub fn software_allowed() -> bool {
-    std::env::var(ALLOW_SOFTWARE_ENV).map(|v| v == "1").unwrap_or(false)
+    std::env::var(ALLOW_SOFTWARE_ENV)
+        .map(|v| v == "1")
+        .unwrap_or(false)
 }
 
 const SHADER: &str = r#"
@@ -115,17 +120,25 @@ fn embed_patches(@builtin(global_invocation_id) g: vec3<u32>) {
 
 /// Compiles one entry point of [`SHADER`] to SPIR-V with bounds checks on every buffer access.
 fn spirv(entry: &str) -> Result<Vec<u32>> {
-    let module = naga::front::wgsl::parse_str(SHADER).map_err(|e| bad(format!("dmabuf shader: {e}")))?;
-    let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::default())
-        .validate(&module)
-        .map_err(|e| bad(format!("dmabuf shader validation: {e}")))?;
+    let module =
+        naga::front::wgsl::parse_str(SHADER).map_err(|e| bad(format!("dmabuf shader: {e}")))?;
+    let info = naga::valid::Validator::new(
+        naga::valid::ValidationFlags::all(),
+        naga::valid::Capabilities::default(),
+    )
+    .validate(&module)
+    .map_err(|e| bad(format!("dmabuf shader validation: {e}")))?;
     let mut opts = naga::back::spv::Options::default();
     // SECURITY: out-of-range reads give 0 and writes are dropped (CWE-125, CWE-787 on the GPU).
     opts.bounds_check_policies.index = naga::proc::BoundsCheckPolicy::ReadZeroSkipWrite;
     opts.bounds_check_policies.buffer = naga::proc::BoundsCheckPolicy::ReadZeroSkipWrite;
     opts.flags.remove(naga::back::spv::WriterFlags::DEBUG);
-    let po = naga::back::spv::PipelineOptions { shader_stage: naga::ShaderStage::Compute, entry_point: entry.to_string() };
-    naga::back::spv::write_vec(&module, &info, &opts, Some(&po)).map_err(|e| bad(format!("dmabuf SPIR-V: {e}")))
+    let po = naga::back::spv::PipelineOptions {
+        shader_stage: naga::ShaderStage::Compute,
+        entry_point: entry.to_string(),
+    };
+    naga::back::spv::write_vec(&module, &info, &opts, Some(&po))
+        .map_err(|e| bad(format!("dmabuf SPIR-V: {e}")))
 }
 
 /// What the import ran on (not part of any deterministic output).
@@ -205,20 +218,36 @@ impl Drop for Vk {
 }
 
 fn is_hw(t: vk::PhysicalDeviceType) -> bool {
-    matches!(t, vk::PhysicalDeviceType::DISCRETE_GPU | vk::PhysicalDeviceType::INTEGRATED_GPU | vk::PhysicalDeviceType::VIRTUAL_GPU)
+    matches!(
+        t,
+        vk::PhysicalDeviceType::DISCRETE_GPU
+            | vk::PhysicalDeviceType::INTEGRATED_GPU
+            | vk::PhysicalDeviceType::VIRTUAL_GPU
+    )
 }
 
 impl Vk {
     /// Opens a Vulkan 1.1 instance and a device that has both DMA-BUF extensions and a compute queue.
     fn open() -> Result<Self> {
         if !gpu_cells_enabled() {
-            return Err(bad("GPU work is opt-in: set NEXUS_GPU_CELLS=1 (owner's yes) to import DMA-BUF frames"));
+            return Err(bad(
+                "GPU work is opt-in: set NEXUS_GPU_CELLS=1 (owner's yes) to import DMA-BUF frames",
+            ));
         }
         // SAFETY: loads the system libvulkan; failure is reported, not a panic.
-        let entry = unsafe { ash::Entry::load() }.map_err(|e| bad(format!("dmabuf: no Vulkan loader: {e}")))?;
-        let app = vk::ApplicationInfo::default().application_name(c"nexus-xii-dmabuf").api_version(vk::API_VERSION_1_1);
+        let entry = unsafe { ash::Entry::load() }
+            .map_err(|e| bad(format!("dmabuf: no Vulkan loader: {e}")))?;
+        let app = vk::ApplicationInfo::default()
+            .application_name(c"nexus-xii-dmabuf")
+            .api_version(vk::API_VERSION_1_1);
         // SECURITY (GS-5): no layers, no instance extensions.
-        let instance = unsafe { entry.create_instance(&vk::InstanceCreateInfo::default().application_info(&app), None) }.map_err(vkerr("create_instance"))?;
+        let instance = unsafe {
+            entry.create_instance(
+                &vk::InstanceCreateInfo::default().application_info(&app),
+                None,
+            )
+        }
+        .map_err(vkerr("create_instance"))?;
         let mut me = Vk {
             _entry: entry,
             instance,
@@ -238,34 +267,56 @@ impl Vk {
             fence: vk::Fence::null(),
             leak: false,
         };
-        let need = [ash::khr::external_memory_fd::NAME, ash::ext::external_memory_dma_buf::NAME];
+        let need = [
+            ash::khr::external_memory_fd::NAME,
+            ash::ext::external_memory_dma_buf::NAME,
+        ];
         let mut cands = Vec::new();
-        for pd in unsafe { me.instance.enumerate_physical_devices() }.map_err(vkerr("enumerate_physical_devices"))? {
+        for pd in unsafe { me.instance.enumerate_physical_devices() }
+            .map_err(vkerr("enumerate_physical_devices"))?
+        {
             let props = unsafe { me.instance.get_physical_device_properties(pd) };
             let hw = is_hw(props.device_type);
             // SECURITY (GS-6): hardware only, unless the developer self-check switch is set.
             if !hw && !software_allowed() {
                 continue;
             }
-            let exts = unsafe { me.instance.enumerate_device_extension_properties(pd) }.unwrap_or_default();
-            let has = |n: &std::ffi::CStr| exts.iter().any(|e| e.extension_name_as_c_str().map(|x| x == n).unwrap_or(false));
+            let exts = unsafe { me.instance.enumerate_device_extension_properties(pd) }
+                .unwrap_or_default();
+            let has = |n: &std::ffi::CStr| {
+                exts.iter()
+                    .any(|e| e.extension_name_as_c_str().map(|x| x == n).unwrap_or(false))
+            };
             if !need.iter().all(|n| has(n)) {
                 continue;
             }
             let qf = unsafe { me.instance.get_physical_device_queue_family_properties(pd) };
-            let Some(q) = qf.iter().position(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE)) else { continue };
-            let name = props.device_name_as_c_str().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default();
+            let Some(q) = qf
+                .iter()
+                .position(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE))
+            else {
+                continue;
+            };
+            let name = props
+                .device_name_as_c_str()
+                .map(|c| c.to_string_lossy().into_owned())
+                .unwrap_or_default();
             cands.push((pd, q as u32, name, hw));
         }
         if cands.is_empty() {
-            return Err(bad("dmabuf: no hardware Vulkan device with VK_EXT_external_memory_dma_buf"));
+            return Err(bad(
+                "dmabuf: no hardware Vulkan device with VK_EXT_external_memory_dma_buf",
+            ));
         }
         let pick = match std::env::var(ADAPTER_ENV) {
             Ok(sel) if !sel.trim().is_empty() => {
                 let sel = sel.trim().to_lowercase();
                 match sel.parse::<usize>() {
                     Ok(i) => cands.get(i).cloned(),
-                    Err(_) => cands.iter().find(|c| c.2.to_lowercase().contains(&sel)).cloned(),
+                    Err(_) => cands
+                        .iter()
+                        .find(|c| c.2.to_lowercase().contains(&sel))
+                        .cloned(),
                 }
                 .ok_or_else(|| bad("dmabuf: no Vulkan device matches NEXUS_GPU_ADAPTER"))?
             }
@@ -273,10 +324,17 @@ impl Vk {
         };
         (me.pd, me.queue_family, me.name, me.hardware) = pick;
         let prio = [1.0f32];
-        let qci = [vk::DeviceQueueCreateInfo::default().queue_family_index(me.queue_family).queue_priorities(&prio)];
+        let qci = [vk::DeviceQueueCreateInfo::default()
+            .queue_family_index(me.queue_family)
+            .queue_priorities(&prio)];
         let ext_ptrs: Vec<*const std::ffi::c_char> = need.iter().map(|n| n.as_ptr()).collect();
-        let dci = vk::DeviceCreateInfo::default().queue_create_infos(&qci).enabled_extension_names(&ext_ptrs);
-        me.device = Some(unsafe { me.instance.create_device(me.pd, &dci, None) }.map_err(vkerr("create_device"))?);
+        let dci = vk::DeviceCreateInfo::default()
+            .queue_create_infos(&qci)
+            .enabled_extension_names(&ext_ptrs);
+        me.device = Some(
+            unsafe { me.instance.create_device(me.pd, &dci, None) }
+                .map_err(vkerr("create_device"))?,
+        );
         Ok(me)
     }
 
@@ -286,25 +344,58 @@ impl Vk {
 
     /// External-memory features of a DMA-BUF storage buffer on this device (exportable / importable).
     fn dmabuf_features(&self, usage: vk::BufferUsageFlags) -> vk::ExternalMemoryFeatureFlags {
-        let info = vk::PhysicalDeviceExternalBufferInfo::default().usage(usage).handle_type(DMA);
+        let info = vk::PhysicalDeviceExternalBufferInfo::default()
+            .usage(usage)
+            .handle_type(DMA);
         let mut out = vk::ExternalBufferProperties::default();
-        unsafe { self.instance.get_physical_device_external_buffer_properties(self.pd, &info, &mut out) };
+        unsafe {
+            self.instance
+                .get_physical_device_external_buffer_properties(self.pd, &info, &mut out)
+        };
         out.external_memory_properties.external_memory_features
     }
 
     fn mem_type(&self, bits: u32, want: vk::MemoryPropertyFlags) -> Option<u32> {
         let mp = unsafe { self.instance.get_physical_device_memory_properties(self.pd) };
-        (0..mp.memory_type_count).find(|i| bits & (1 << i) != 0 && mp.memory_types[*i as usize].property_flags.contains(want))
+        (0..mp.memory_type_count).find(|i| {
+            bits & (1 << i) != 0 && mp.memory_types[*i as usize].property_flags.contains(want)
+        })
     }
 
     /// A plain host-visible, coherent buffer (params, weights, outputs).
-    fn host_buffer(&mut self, size: u64, usage: vk::BufferUsageFlags) -> Result<(vk::Buffer, vk::DeviceMemory)> {
+    fn host_buffer(
+        &mut self,
+        size: u64,
+        usage: vk::BufferUsageFlags,
+    ) -> Result<(vk::Buffer, vk::DeviceMemory)> {
         let d = self.dev().clone();
-        let b = unsafe { d.create_buffer(&vk::BufferCreateInfo::default().size(size.max(4)).usage(usage).sharing_mode(vk::SharingMode::EXCLUSIVE), None) }.map_err(vkerr("create_buffer"))?;
+        let b = unsafe {
+            d.create_buffer(
+                &vk::BufferCreateInfo::default()
+                    .size(size.max(4))
+                    .usage(usage)
+                    .sharing_mode(vk::SharingMode::EXCLUSIVE),
+                None,
+            )
+        }
+        .map_err(vkerr("create_buffer"))?;
         self.buffers.push(b);
         let req = unsafe { d.get_buffer_memory_requirements(b) };
-        let t = self.mem_type(req.memory_type_bits, vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT).ok_or_else(|| bad("dmabuf: no host-visible memory"))?;
-        let m = unsafe { d.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(t), None) }.map_err(vkerr("allocate_memory"))?;
+        let t = self
+            .mem_type(
+                req.memory_type_bits,
+                vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT,
+            )
+            .ok_or_else(|| bad("dmabuf: no host-visible memory"))?;
+        let m = unsafe {
+            d.allocate_memory(
+                &vk::MemoryAllocateInfo::default()
+                    .allocation_size(req.size)
+                    .memory_type_index(t),
+                None,
+            )
+        }
+        .map_err(vkerr("allocate_memory"))?;
         self.memories.push(m);
         unsafe { d.bind_buffer_memory(b, m, 0) }.map_err(vkerr("bind_buffer_memory"))?;
         Ok((b, m))
@@ -314,7 +405,9 @@ impl Vk {
         let d = self.dev();
         // SAFETY: `m` is host-visible, at least `bytes.len()` long (allocated for it) and not in use by the GPU.
         unsafe {
-            let p = d.map_memory(m, 0, bytes.len() as u64, vk::MemoryMapFlags::empty()).map_err(vkerr("map_memory"))?;
+            let p = d
+                .map_memory(m, 0, bytes.len() as u64, vk::MemoryMapFlags::empty())
+                .map_err(vkerr("map_memory"))?;
             std::ptr::copy_nonoverlapping(bytes.as_ptr(), p as *mut u8, bytes.len());
             d.unmap_memory(m);
         }
@@ -326,7 +419,9 @@ impl Vk {
         let mut out = vec![0f32; n];
         // SAFETY: `m` is host-visible, holds `n` f32 written by the finished (fenced) submission.
         unsafe {
-            let p = d.map_memory(m, 0, (n * 4) as u64, vk::MemoryMapFlags::empty()).map_err(vkerr("map_memory"))?;
+            let p = d
+                .map_memory(m, 0, (n * 4) as u64, vk::MemoryMapFlags::empty())
+                .map_err(vkerr("map_memory"))?;
             std::ptr::copy_nonoverlapping(p as *const f32, out.as_mut_ptr(), n);
             d.unmap_memory(m);
         }
@@ -336,31 +431,69 @@ impl Vk {
     /// Imports a DMA-BUF fd as the storage buffer the shader reads. Takes ownership of `fd`.
     fn import(&mut self, fd: OwnedFd, size: u64) -> Result<(vk::Buffer, u64)> {
         let usage = vk::BufferUsageFlags::STORAGE_BUFFER;
-        if !self.dmabuf_features(usage).contains(vk::ExternalMemoryFeatureFlags::IMPORTABLE) {
-            return Err(bad("dmabuf: this device cannot import DMA-BUF storage buffers"));
+        if !self
+            .dmabuf_features(usage)
+            .contains(vk::ExternalMemoryFeatureFlags::IMPORTABLE)
+        {
+            return Err(bad(
+                "dmabuf: this device cannot import DMA-BUF storage buffers",
+            ));
         }
         // SECURITY: the fd's real size must cover what Vulkan will address (CWE-125, CWE-787).
         let mut file = std::fs::File::from(fd);
-        let fd_bytes = file.seek(SeekFrom::End(0)).map_err(|e| bad(format!("dmabuf: fd size unknown: {e}")))?;
+        let fd_bytes = file
+            .seek(SeekFrom::End(0))
+            .map_err(|e| bad(format!("dmabuf: fd size unknown: {e}")))?;
         let _ = file.seek(SeekFrom::Start(0));
         if fd_bytes < size || size == 0 || size > MAX_FRAME_BYTES {
-            return Err(sec(format!("dmabuf: fd has {fd_bytes} bytes, the frame needs {size} (cap {MAX_FRAME_BYTES})")));
+            return Err(sec(format!(
+                "dmabuf: fd has {fd_bytes} bytes, the frame needs {size} (cap {MAX_FRAME_BYTES})"
+            )));
         }
         let d = self.dev().clone();
         let mut ext = vk::ExternalMemoryBufferCreateInfo::default().handle_types(DMA);
-        let b = unsafe { d.create_buffer(&vk::BufferCreateInfo::default().size(size).usage(usage).sharing_mode(vk::SharingMode::EXCLUSIVE).push_next(&mut ext), None) }.map_err(vkerr("create_buffer (import)"))?;
+        let b = unsafe {
+            d.create_buffer(
+                &vk::BufferCreateInfo::default()
+                    .size(size)
+                    .usage(usage)
+                    .sharing_mode(vk::SharingMode::EXCLUSIVE)
+                    .push_next(&mut ext),
+                None,
+            )
+        }
+        .map_err(vkerr("create_buffer (import)"))?;
         self.buffers.push(b);
         let req = unsafe { d.get_buffer_memory_requirements(b) };
         if req.size > fd_bytes {
-            return Err(sec(format!("dmabuf: the buffer needs {} bytes but the fd has {fd_bytes}", req.size)));
+            return Err(sec(format!(
+                "dmabuf: the buffer needs {} bytes but the fd has {fd_bytes}",
+                req.size
+            )));
         }
         let fdx = ash::khr::external_memory_fd::Device::new(&self.instance, &d);
         let mut fp = vk::MemoryFdPropertiesKHR::default();
-        unsafe { fdx.get_memory_fd_properties(DMA, file.as_raw_fd(), &mut fp) }.map_err(vkerr("get_memory_fd_properties"))?;
-        let t = self.mem_type(req.memory_type_bits & fp.memory_type_bits, vk::MemoryPropertyFlags::empty()).ok_or_else(|| bad("dmabuf: no memory type fits both the buffer and the fd"))?;
+        unsafe { fdx.get_memory_fd_properties(DMA, file.as_raw_fd(), &mut fp) }
+            .map_err(vkerr("get_memory_fd_properties"))?;
+        let t = self
+            .mem_type(
+                req.memory_type_bits & fp.memory_type_bits,
+                vk::MemoryPropertyFlags::empty(),
+            )
+            .ok_or_else(|| bad("dmabuf: no memory type fits both the buffer and the fd"))?;
         let raw = std::os::fd::OwnedFd::from(file).into_raw_fd();
-        let mut imp = vk::ImportMemoryFdInfoKHR::default().handle_type(DMA).fd(raw);
-        let m = match unsafe { d.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(t).push_next(&mut imp), None) } {
+        let mut imp = vk::ImportMemoryFdInfoKHR::default()
+            .handle_type(DMA)
+            .fd(raw);
+        let m = match unsafe {
+            d.allocate_memory(
+                &vk::MemoryAllocateInfo::default()
+                    .allocation_size(req.size)
+                    .memory_type_index(t)
+                    .push_next(&mut imp),
+                None,
+            )
+        } {
             Ok(m) => m, // Vulkan now owns `raw`.
             Err(e) => {
                 // SECURITY: on failure the fd is still ours; close it (CWE-775).
@@ -378,21 +511,50 @@ impl Vk {
         let usage = vk::BufferUsageFlags::STORAGE_BUFFER;
         let f = self.dmabuf_features(usage);
         if !f.contains(vk::ExternalMemoryFeatureFlags::EXPORTABLE) {
-            return Err(bad(format!("dmabuf: this device cannot export DMA-BUF storage buffers (features {f:?})")));
+            return Err(bad(format!(
+                "dmabuf: this device cannot export DMA-BUF storage buffers (features {f:?})"
+            )));
         }
         let d = self.dev().clone();
         let mut ext = vk::ExternalMemoryBufferCreateInfo::default().handle_types(DMA);
-        let b = unsafe { d.create_buffer(&vk::BufferCreateInfo::default().size(bytes.len() as u64).usage(usage).sharing_mode(vk::SharingMode::EXCLUSIVE).push_next(&mut ext), None) }.map_err(vkerr("create_buffer (export)"))?;
+        let b = unsafe {
+            d.create_buffer(
+                &vk::BufferCreateInfo::default()
+                    .size(bytes.len() as u64)
+                    .usage(usage)
+                    .sharing_mode(vk::SharingMode::EXCLUSIVE)
+                    .push_next(&mut ext),
+                None,
+            )
+        }
+        .map_err(vkerr("create_buffer (export)"))?;
         self.buffers.push(b);
         let req = unsafe { d.get_buffer_memory_requirements(b) };
-        let t = self.mem_type(req.memory_type_bits, vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT).ok_or_else(|| bad("dmabuf: no host-visible exportable memory"))?;
+        let t = self
+            .mem_type(
+                req.memory_type_bits,
+                vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT,
+            )
+            .ok_or_else(|| bad("dmabuf: no host-visible exportable memory"))?;
         let mut exp = vk::ExportMemoryAllocateInfo::default().handle_types(DMA);
-        let m = unsafe { d.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(t).push_next(&mut exp), None) }.map_err(vkerr("allocate_memory (export)"))?;
+        let m = unsafe {
+            d.allocate_memory(
+                &vk::MemoryAllocateInfo::default()
+                    .allocation_size(req.size)
+                    .memory_type_index(t)
+                    .push_next(&mut exp),
+                None,
+            )
+        }
+        .map_err(vkerr("allocate_memory (export)"))?;
         self.memories.push(m);
         unsafe { d.bind_buffer_memory(b, m, 0) }.map_err(vkerr("bind_buffer_memory (export)"))?;
         self.write(m, bytes)?;
         let fdx = ash::khr::external_memory_fd::Device::new(&self.instance, &d);
-        let fd = unsafe { fdx.get_memory_fd(&vk::MemoryGetFdInfoKHR::default().memory(m).handle_type(DMA)) }.map_err(vkerr("get_memory_fd"))?;
+        let fd = unsafe {
+            fdx.get_memory_fd(&vk::MemoryGetFdInfoKHR::default().memory(m).handle_type(DMA))
+        }
+        .map_err(vkerr("get_memory_fd"))?;
         // SAFETY: vkGetMemoryFdKHR returns a new fd owned by the caller.
         Ok(unsafe { OwnedFd::from_raw_fd(fd) })
     }
@@ -400,12 +562,21 @@ impl Vk {
     fn pipeline(&mut self, entry: &str) -> Result<vk::Pipeline> {
         let d = self.dev().clone();
         let code = spirv(entry)?;
-        let sm = unsafe { d.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None) }.map_err(vkerr("create_shader_module"))?;
+        let sm = unsafe {
+            d.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)
+        }
+        .map_err(vkerr("create_shader_module"))?;
         self.shaders.push(sm);
         let name = std::ffi::CString::new(entry).map_err(|_| bad("entry name"))?;
-        let stage = vk::PipelineShaderStageCreateInfo::default().stage(vk::ShaderStageFlags::COMPUTE).module(sm).name(&name);
-        let ci = [vk::ComputePipelineCreateInfo::default().stage(stage).layout(self.layout)];
-        let p = unsafe { d.create_compute_pipelines(vk::PipelineCache::null(), &ci, None) }.map_err(|(_, e)| bad(format!("dmabuf: create_compute_pipelines failed: {e}")))?;
+        let stage = vk::PipelineShaderStageCreateInfo::default()
+            .stage(vk::ShaderStageFlags::COMPUTE)
+            .module(sm)
+            .name(&name);
+        let ci = [vk::ComputePipelineCreateInfo::default()
+            .stage(stage)
+            .layout(self.layout)];
+        let p = unsafe { d.create_compute_pipelines(vk::PipelineCache::null(), &ci, None) }
+            .map_err(|(_, e)| bad(format!("dmabuf: create_compute_pipelines failed: {e}")))?;
         self.pipelines.extend(&p);
         Ok(p[0])
     }
@@ -417,14 +588,30 @@ impl Vk {
             .map(|i| {
                 vk::DescriptorSetLayoutBinding::default()
                     .binding(i)
-                    .descriptor_type(if i == 3 { vk::DescriptorType::UNIFORM_BUFFER } else { vk::DescriptorType::STORAGE_BUFFER })
+                    .descriptor_type(if i == 3 {
+                        vk::DescriptorType::UNIFORM_BUFFER
+                    } else {
+                        vk::DescriptorType::STORAGE_BUFFER
+                    })
                     .descriptor_count(1)
                     .stage_flags(vk::ShaderStageFlags::COMPUTE)
             })
             .collect();
-        self.set_layout = unsafe { d.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings), None) }.map_err(vkerr("create_descriptor_set_layout"))?;
+        self.set_layout = unsafe {
+            d.create_descriptor_set_layout(
+                &vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings),
+                None,
+            )
+        }
+        .map_err(vkerr("create_descriptor_set_layout"))?;
         let sl = [self.set_layout];
-        self.layout = unsafe { d.create_pipeline_layout(&vk::PipelineLayoutCreateInfo::default().set_layouts(&sl), None) }.map_err(vkerr("create_pipeline_layout"))?;
+        self.layout = unsafe {
+            d.create_pipeline_layout(
+                &vk::PipelineLayoutCreateInfo::default().set_layouts(&sl),
+                None,
+            )
+        }
+        .map_err(vkerr("create_pipeline_layout"))?;
         let (p_tensor, p_embed) = (self.pipeline("to_tensor")?, self.pipeline("embed_patches")?);
         let (n, dimn) = (job.pixels(), job.patches() * job.dim as usize);
         let st = vk::BufferUsageFlags::STORAGE_BUFFER;
@@ -435,19 +622,56 @@ impl Vk {
         let (wb, wm) = self.host_buffer(wbytes.len() as u64, st)?;
         self.write(wm, &wbytes)?;
         let mut params = [0u32; 12];
-        params[..7].copy_from_slice(&[job.w, job.h, job.patch, job.dim, job.mean[0], job.mean[1], job.mean[2]]);
+        params[..7].copy_from_slice(&[
+            job.w,
+            job.h,
+            job.patch,
+            job.dim,
+            job.mean[0],
+            job.mean[1],
+            job.mean[2],
+        ]);
         let s = 2f32.powi(job.scale_log2).to_bits();
         params[8..12].copy_from_slice(&[s, s, s, 2f32.powi(job.embed_log2).to_bits()]);
         let pbytes: Vec<u8> = params.iter().flat_map(|x| x.to_le_bytes()).collect();
         let (ub, um) = self.host_buffer(48, vk::BufferUsageFlags::UNIFORM_BUFFER)?;
         self.write(um, &pbytes)?;
         let sizes = [
-            vk::DescriptorPoolSize { ty: vk::DescriptorType::STORAGE_BUFFER, descriptor_count: 4 },
-            vk::DescriptorPoolSize { ty: vk::DescriptorType::UNIFORM_BUFFER, descriptor_count: 1 },
+            vk::DescriptorPoolSize {
+                ty: vk::DescriptorType::STORAGE_BUFFER,
+                descriptor_count: 4,
+            },
+            vk::DescriptorPoolSize {
+                ty: vk::DescriptorType::UNIFORM_BUFFER,
+                descriptor_count: 1,
+            },
         ];
-        self.pool = unsafe { d.create_descriptor_pool(&vk::DescriptorPoolCreateInfo::default().max_sets(1).pool_sizes(&sizes), None) }.map_err(vkerr("create_descriptor_pool"))?;
-        let set = unsafe { d.allocate_descriptor_sets(&vk::DescriptorSetAllocateInfo::default().descriptor_pool(self.pool).set_layouts(&sl)) }.map_err(vkerr("allocate_descriptor_sets"))?[0];
-        let infos: Vec<[vk::DescriptorBufferInfo; 1]> = [src, tb, wb, ub, eb].iter().map(|b| [vk::DescriptorBufferInfo::default().buffer(*b).offset(0).range(vk::WHOLE_SIZE)]).collect();
+        self.pool = unsafe {
+            d.create_descriptor_pool(
+                &vk::DescriptorPoolCreateInfo::default()
+                    .max_sets(1)
+                    .pool_sizes(&sizes),
+                None,
+            )
+        }
+        .map_err(vkerr("create_descriptor_pool"))?;
+        let set = unsafe {
+            d.allocate_descriptor_sets(
+                &vk::DescriptorSetAllocateInfo::default()
+                    .descriptor_pool(self.pool)
+                    .set_layouts(&sl),
+            )
+        }
+        .map_err(vkerr("allocate_descriptor_sets"))?[0];
+        let infos: Vec<[vk::DescriptorBufferInfo; 1]> = [src, tb, wb, ub, eb]
+            .iter()
+            .map(|b| {
+                [vk::DescriptorBufferInfo::default()
+                    .buffer(*b)
+                    .offset(0)
+                    .range(vk::WHOLE_SIZE)]
+            })
+            .collect();
         let writes: Vec<vk::WriteDescriptorSet> = infos
             .iter()
             .enumerate()
@@ -455,39 +679,94 @@ impl Vk {
                 vk::WriteDescriptorSet::default()
                     .dst_set(set)
                     .dst_binding(i as u32)
-                    .descriptor_type(if i == 3 { vk::DescriptorType::UNIFORM_BUFFER } else { vk::DescriptorType::STORAGE_BUFFER })
+                    .descriptor_type(if i == 3 {
+                        vk::DescriptorType::UNIFORM_BUFFER
+                    } else {
+                        vk::DescriptorType::STORAGE_BUFFER
+                    })
                     .buffer_info(info)
             })
             .collect();
         unsafe { d.update_descriptor_sets(&writes, &[]) };
-        self.cmd_pool = unsafe { d.create_command_pool(&vk::CommandPoolCreateInfo::default().queue_family_index(self.queue_family), None) }.map_err(vkerr("create_command_pool"))?;
-        let cb = unsafe { d.allocate_command_buffers(&vk::CommandBufferAllocateInfo::default().command_pool(self.cmd_pool).level(vk::CommandBufferLevel::PRIMARY).command_buffer_count(1)) }.map_err(vkerr("allocate_command_buffers"))?[0];
+        self.cmd_pool = unsafe {
+            d.create_command_pool(
+                &vk::CommandPoolCreateInfo::default().queue_family_index(self.queue_family),
+                None,
+            )
+        }
+        .map_err(vkerr("create_command_pool"))?;
+        let cb = unsafe {
+            d.allocate_command_buffers(
+                &vk::CommandBufferAllocateInfo::default()
+                    .command_pool(self.cmd_pool)
+                    .level(vk::CommandBufferLevel::PRIMARY)
+                    .command_buffer_count(1),
+            )
+        }
+        .map_err(vkerr("allocate_command_buffers"))?[0];
         // SAFETY: standard one-shot recording of two dispatches on handles created above.
         unsafe {
-            d.begin_command_buffer(cb, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT)).map_err(vkerr("begin_command_buffer"))?;
-            d.cmd_bind_descriptor_sets(cb, vk::PipelineBindPoint::COMPUTE, self.layout, 0, &[set], &[]);
+            d.begin_command_buffer(
+                cb,
+                &vk::CommandBufferBeginInfo::default()
+                    .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT),
+            )
+            .map_err(vkerr("begin_command_buffer"))?;
+            d.cmd_bind_descriptor_sets(
+                cb,
+                vk::PipelineBindPoint::COMPUTE,
+                self.layout,
+                0,
+                &[set],
+                &[],
+            );
             d.cmd_bind_pipeline(cb, vk::PipelineBindPoint::COMPUTE, p_tensor);
             d.cmd_dispatch(cb, job.w.div_ceil(8), job.h.div_ceil(8), 1);
             d.cmd_bind_pipeline(cb, vk::PipelineBindPoint::COMPUTE, p_embed);
             d.cmd_dispatch(cb, (dimn as u32).div_ceil(64), 1, 1);
-            let mb = [vk::MemoryBarrier::default().src_access_mask(vk::AccessFlags::SHADER_WRITE).dst_access_mask(vk::AccessFlags::HOST_READ)];
-            d.cmd_pipeline_barrier(cb, vk::PipelineStageFlags::COMPUTE_SHADER, vk::PipelineStageFlags::HOST, vk::DependencyFlags::empty(), &mb, &[], &[]);
-            d.end_command_buffer(cb).map_err(vkerr("end_command_buffer"))?;
+            let mb = [vk::MemoryBarrier::default()
+                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                .dst_access_mask(vk::AccessFlags::HOST_READ)];
+            d.cmd_pipeline_barrier(
+                cb,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::HOST,
+                vk::DependencyFlags::empty(),
+                &mb,
+                &[],
+                &[],
+            );
+            d.end_command_buffer(cb)
+                .map_err(vkerr("end_command_buffer"))?;
         }
-        self.fence = unsafe { d.create_fence(&vk::FenceCreateInfo::default(), None) }.map_err(vkerr("create_fence"))?;
+        self.fence = unsafe { d.create_fence(&vk::FenceCreateInfo::default(), None) }
+            .map_err(vkerr("create_fence"))?;
         let queue = unsafe { d.get_device_queue(self.queue_family, 0) };
         let cbs = [cb];
-        unsafe { d.queue_submit(queue, &[vk::SubmitInfo::default().command_buffers(&cbs)], self.fence) }.map_err(vkerr("queue_submit"))?;
+        unsafe {
+            d.queue_submit(
+                queue,
+                &[vk::SubmitInfo::default().command_buffers(&cbs)],
+                self.fence,
+            )
+        }
+        .map_err(vkerr("queue_submit"))?;
         // SECURITY (GS-4): bounded wait, below the Windows/Linux GPU watchdogs; never an unbounded wait.
         let ns = gpu_safety::SUBMISSION_TIMEOUT.as_nanos() as u64;
         match unsafe { d.wait_for_fences(&[self.fence], true, ns) } {
             Ok(()) => {}
             Err(e) => {
                 self.leak = true;
-                return Err(bad(format!("dmabuf: the GPU did not finish within {} ms ({e}); NEXUS stopped waiting", gpu_safety::SUBMISSION_TIMEOUT.as_millis())));
+                return Err(bad(format!(
+                    "dmabuf: the GPU did not finish within {} ms ({e}); NEXUS stopped waiting",
+                    gpu_safety::SUBMISSION_TIMEOUT.as_millis()
+                )));
             }
         }
-        Ok(TextureTensor { tensor: self.read_f32(tm, 3 * n)?, embed: self.read_f32(em, dimn)? })
+        Ok(TextureTensor {
+            tensor: self.read_f32(tm, 3 * n)?,
+            embed: self.read_f32(em, dimn)?,
+        })
     }
 }
 
@@ -495,7 +774,9 @@ impl Vk {
 fn check_job(job: &TextureJob) -> Result<u64> {
     job.validate()?;
     gpu_safety::check_submission(job.patches() * job.dim as usize, job.k()).map_err(bad)?;
-    let bytes = (job.pixels() as u64).checked_mul(4).ok_or_else(|| bad("dmabuf: size overflow"))?;
+    let bytes = (job.pixels() as u64)
+        .checked_mul(4)
+        .ok_or_else(|| bad("dmabuf: size overflow"))?;
     if bytes > MAX_FRAME_BYTES {
         return Err(bad("dmabuf: frame over the 64 MiB cap"));
     }
@@ -515,7 +796,15 @@ pub fn import_and_project(job: &TextureJob, fd: OwnedFd) -> Result<(TextureTenso
     let mut v = Vk::open()?;
     let (src, fd_bytes) = v.import(fd, bytes)?;
     let out = v.project(job, src)?;
-    Ok((out, DmabufInfo { device: v.name.clone(), hardware: v.hardware, fd_bytes, millis: t0.elapsed().as_secs_f64() * 1e3 }))
+    Ok((
+        out,
+        DmabufInfo {
+            device: v.name.clone(),
+            hardware: v.hardware,
+            fd_bytes,
+            millis: t0.elapsed().as_secs_f64() * 1e3,
+        },
+    ))
 }
 
 /// Test / self-check path: the frame is put into a DMA-BUF made by exporting Vulkan memory, the fd is imported
@@ -541,22 +830,42 @@ pub fn export_frame_dmabuf(job: &TextureJob, rgba: &[u8]) -> Result<(TextureTens
     };
     let (src, fd_bytes) = v.import(fd, bytes)?;
     let out = v.project(job, src)?;
-    Ok((out, DmabufInfo { device: v.name.clone(), hardware: v.hardware, fd_bytes, millis: t0.elapsed().as_secs_f64() * 1e3 }))
+    Ok((
+        out,
+        DmabufInfo {
+            device: v.name.clone(),
+            hardware: v.hardware,
+            fd_bytes,
+            millis: t0.elapsed().as_secs_f64() * 1e3,
+        },
+    ))
 }
 
 /// Dev-only frame source for software Vulkan: an anonymous, size-sealed memfd holding the frame.
 fn memfd_frame(rgba: &[u8]) -> Result<OwnedFd> {
     use std::io::Write;
     // SAFETY: memfd_create with a static C name; the returned fd is owned by us.
-    let raw = unsafe { libc::memfd_create(c"nexus-xii-frame".as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
+    let raw = unsafe {
+        libc::memfd_create(
+            c"nexus-xii-frame".as_ptr(),
+            libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING,
+        )
+    };
     if raw < 0 {
         return Err(bad("dmabuf self-check: memfd_create failed"));
     }
     let fd = unsafe { OwnedFd::from_raw_fd(raw) };
     let mut f = std::fs::File::from(fd);
-    f.write_all(rgba).map_err(|e| bad(format!("dmabuf self-check: memfd write: {e}")))?;
+    f.write_all(rgba)
+        .map_err(|e| bad(format!("dmabuf self-check: memfd write: {e}")))?;
     // SECURITY: seal the size so the importer's length check cannot be raced (CWE-367).
-    unsafe { libc::fcntl(f.as_raw_fd(), libc::F_ADD_SEALS, libc::F_SEAL_SHRINK | libc::F_SEAL_GROW) };
+    unsafe {
+        libc::fcntl(
+            f.as_raw_fd(),
+            libc::F_ADD_SEALS,
+            libc::F_SEAL_SHRINK | libc::F_SEAL_GROW,
+        )
+    };
     Ok(OwnedFd::from(f))
 }
 
@@ -564,11 +873,24 @@ fn memfd_frame(rgba: &[u8]) -> Result<OwnedFd> {
 /// summary (same fields as the WebGPU path, `path` names the DMA-BUF import).
 pub fn ingest(input: &Value) -> Result<Value> {
     let job = TextureJob::from_json(input)?;
-    let seed: u64 = input.get("seed").and_then(Value::as_u64).ok_or_else(|| bad("dmabuf: `seed` missing"))?;
+    let seed: u64 = input
+        .get("seed")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| bad("dmabuf: `seed` missing"))?;
     let rgba = seeded_rgba(job.w, job.h, seed);
     let (gpu, _info) = export_frame_dmabuf(&job, &rgba)?;
     let cpu = texture_to_tensor_cpu(&job, &rgba)?;
-    if gpu.tensor.iter().map(|x| x.to_bits()).ne(cpu.tensor.iter().map(|x| x.to_bits())) || gpu.embed.iter().map(|x| x.to_bits()).ne(cpu.embed.iter().map(|x| x.to_bits())) {
+    if gpu
+        .tensor
+        .iter()
+        .map(|x| x.to_bits())
+        .ne(cpu.tensor.iter().map(|x| x.to_bits()))
+        || gpu
+            .embed
+            .iter()
+            .map(|x| x.to_bits())
+            .ne(cpu.embed.iter().map(|x| x.to_bits()))
+    {
         return Err(sec("dmabuf: GPU result differs from the CPU reference"));
     }
     Ok(summary_with_path(&job, &cpu, PATH))
@@ -605,21 +927,42 @@ mod tests {
     fn selfcheck_export_import_project_bit_exact() {
         use std::io::Write;
         for seed in 0..3u64 {
-            let job = TextureJob::from_json(&crate::fourth_mode_gpu_texture::fixture_job(seed)).unwrap();
+            let job =
+                TextureJob::from_json(&crate::fourth_mode_gpu_texture::fixture_job(seed)).unwrap();
             let rgba = seeded_rgba(job.w, job.h, seed);
             let (gpu, info) = export_frame_dmabuf(&job, &rgba).unwrap();
             let cpu = texture_to_tensor_cpu(&job, &rgba).unwrap();
             assert!(info.fd_bytes >= rgba.len() as u64);
-            assert!(gpu.tensor.iter().zip(&cpu.tensor).all(|(a, b)| a.to_bits() == b.to_bits()), "tensor");
-            assert!(gpu.embed.iter().zip(&cpu.embed).all(|(a, b)| a.to_bits() == b.to_bits()), "embed");
-            eprintln!("dmabuf self-check seed {seed}: {:.1} ms on {} (hardware {})", info.millis, info.device, info.hardware);
+            assert!(
+                gpu.tensor
+                    .iter()
+                    .zip(&cpu.tensor)
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                "tensor"
+            );
+            assert!(
+                gpu.embed
+                    .iter()
+                    .zip(&cpu.embed)
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                "embed"
+            );
+            eprintln!(
+                "dmabuf self-check seed {seed}: {:.1} ms on {} (hardware {})",
+                info.millis, info.device, info.hardware
+            );
         }
         // A plain 16-byte file is refused before import: too small for the frame (and not a DMA-BUF).
         let path = std::env::temp_dir().join(format!("nexus_dmabuf_small_{}", std::process::id()));
-        std::fs::File::create(&path).unwrap().write_all(&[0u8; 16]).unwrap();
+        std::fs::File::create(&path)
+            .unwrap()
+            .write_all(&[0u8; 16])
+            .unwrap();
         let f = std::fs::File::open(&path).unwrap();
         let job = TextureJob::from_json(&crate::fourth_mode_gpu_texture::fixture_job(0)).unwrap();
-        let e = import_and_project(&job, OwnedFd::from(f)).unwrap_err().to_string();
+        let e = import_and_project(&job, OwnedFd::from(f))
+            .unwrap_err()
+            .to_string();
         let _ = std::fs::remove_file(&path);
         assert!(e.contains("fd has 16 bytes"), "{e}");
     }

@@ -41,7 +41,8 @@ async fn upstream(State(seen): State<Arc<Seen>>, Json(req): Json<Value>) -> Resp
         .is_some_and(|t| t.iter().any(|t| t["function"]["name"] == "write_file"));
     let stream = req["stream"].as_bool().unwrap_or(false);
     if offers && !has_result {
-        let args = json!({"file_path":"hello.py","content":"print('hello from nexus')\n"}).to_string();
+        let args =
+            json!({"file_path":"hello.py","content":"print('hello from nexus')\n"}).to_string();
         if !stream {
             return Json(
                 json!({"choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","content":null,
@@ -56,8 +57,16 @@ async fn upstream(State(seen): State<Arc<Seen>>, Json(req): Json<Value>) -> Resp
             json!({"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":b}}]}}]}),
             json!({"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":9,"completion_tokens":4}}),
         ];
-        let body: String = frames.iter().map(|f| format!("data: {f}\n\n")).collect::<String>() + "data: [DONE]\n\n";
-        return ([(axum::http::header::CONTENT_TYPE, "text/event-stream")], body).into_response();
+        let body: String = frames
+            .iter()
+            .map(|f| format!("data: {f}\n\n"))
+            .collect::<String>()
+            + "data: [DONE]\n\n";
+        return (
+            [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+            body,
+        )
+            .into_response();
     }
     if !stream {
         return Json(
@@ -71,7 +80,11 @@ async fn upstream(State(seen): State<Arc<Seen>>, Json(req): Json<Value>) -> Resp
         json!({"choices":[{"index":0,"delta":{"role":"assistant","content":"done"}}]}),
         json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]})
     );
-    ([(axum::http::header::CONTENT_TYPE, "text/event-stream")], body).into_response()
+    (
+        [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+        body,
+    )
+        .into_response()
 }
 
 /// Starts the scripted upstream and the router; returns (router base URL, what the upstream saw).
@@ -126,7 +139,9 @@ fn sdk_frames(body: &str) -> (Vec<Value>, String) {
     let mut buf = body;
     loop {
         let t = buf.trim_start();
-        let Some(rest) = t.strip_prefix("data: ") else { break };
+        let Some(rest) = t.strip_prefix("data: ") else {
+            break;
+        };
         let Some(end) = rest.find("\n\n") else { break };
         out.push(serde_json::from_str(&rest[..end]).expect("frame is one JSON object"));
         buf = &rest[end + 2..];
@@ -204,12 +219,22 @@ async fn non_streaming_answer_and_token_count() {
     let _g = ENV.lock().await;
     let (base, _) = start(true).await;
     let req = json!({"contents":[{"role":"user","parts":[{"text":"Reply with the single word: ready"}]}]});
-    let (code, body) = send(&format!("{base}/v1beta/models/up/m:generateContent"), &req, None).await;
+    let (code, body) = send(
+        &format!("{base}/v1beta/models/up/m:generateContent"),
+        &req,
+        None,
+    )
+    .await;
     assert_eq!(code, 200, "{body}");
     let v: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(v["candidates"][0]["content"]["parts"][0]["text"], "done");
     assert_eq!(v["candidates"][0]["finishReason"], "STOP");
-    let (code, body) = send(&format!("{base}/v1beta/models/up/m:countTokens"), &req, None).await;
+    let (code, body) = send(
+        &format!("{base}/v1beta/models/up/m:countTokens"),
+        &req,
+        None,
+    )
+    .await;
     assert_eq!(code, 200);
     let v: Value = serde_json::from_str(&body).unwrap();
     assert!(v["totalTokens"].as_u64().unwrap() > 0);
@@ -242,7 +267,11 @@ async fn bad_paths_and_bodies_get_gemini_errors() {
     let _g = ENV.lock().await;
     let (base, _) = start(true).await;
     let req = json!({"contents":[{"role":"user","parts":[{"text":"hi"}]}]});
-    for (path, want) in [("up/m:deleteModel", 404), ("up/m", 404), ("up m:generateContent", 404)] {
+    for (path, want) in [
+        ("up/m:deleteModel", 404),
+        ("up/m", 404),
+        ("up m:generateContent", 404),
+    ] {
         let (code, body) = send(&format!("{base}/v1beta/models/{path}"), &req, None).await;
         assert_eq!(code, want, "{path}: {body}");
         let v: Value = serde_json::from_str(&body).unwrap();
@@ -264,7 +293,12 @@ async fn upstream_failure_fails_closed() {
     let _g = ENV.lock().await;
     let (base, _) = start(false).await;
     let req = json!({"contents":[{"role":"user","parts":[{"text":"hi"}]}]});
-    let (code, body) = send(&format!("{base}/v1beta/models/up/m:generateContent"), &req, None).await;
+    let (code, body) = send(
+        &format!("{base}/v1beta/models/up/m:generateContent"),
+        &req,
+        None,
+    )
+    .await;
     assert_eq!(code, 503, "{body}");
     assert_eq!(
         serde_json::from_str::<Value>(&body).unwrap()["error"]["status"],
@@ -280,7 +314,9 @@ async fn upstream_failure_fails_closed() {
     .await;
     assert_eq!(code, 200);
     let (frames, rest) = sdk_frames(&body);
-    assert!(frames.iter().all(|f| f["candidates"][0]["finishReason"].is_null()));
+    assert!(frames
+        .iter()
+        .all(|f| f["candidates"][0]["finishReason"].is_null()));
     let v: Value = serde_json::from_str(rest.trim()).expect("error object");
     assert_eq!(v["error"]["code"], 503);
 }

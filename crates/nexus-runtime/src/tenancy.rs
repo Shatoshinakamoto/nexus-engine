@@ -78,7 +78,9 @@ impl RootKey {
     pub fn load_or_create(path: &Path) -> Result<Self> {
         match std::fs::read(path) {
             Ok(b) => {
-                let arr: [u8; 32] = b.try_into().map_err(|_| bad("tenancy root key must be 32 bytes"))?;
+                let arr: [u8; 32] = b
+                    .try_into()
+                    .map_err(|_| bad("tenancy root key must be 32 bytes"))?;
                 Ok(Self(arr))
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -92,8 +94,11 @@ impl RootKey {
                     opts.mode(0o600);
                 }
                 use std::io::Write;
-                let mut f = opts.open(path).map_err(|_| bad("cannot create tenancy root key"))?;
-                f.write_all(&k.0).map_err(|_| bad("cannot write tenancy root key"))?;
+                let mut f = opts
+                    .open(path)
+                    .map_err(|_| bad("cannot create tenancy root key"))?;
+                f.write_all(&k.0)
+                    .map_err(|_| bad("cannot write tenancy root key"))?;
                 Ok(k)
             }
             Err(_) => Err(bad("cannot read tenancy root key")),
@@ -109,7 +114,10 @@ pub struct TenantScope {
 }
 
 fn valid_id(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
 impl TenantScope {
@@ -118,7 +126,10 @@ impl TenantScope {
         if !valid_id(tenant) || !valid_id(workspace) {
             return Err(bad("tenant and workspace ids must match [a-z0-9_-]{1,64}"));
         }
-        Ok(Self { tenant: tenant.into(), workspace: workspace.into() })
+        Ok(Self {
+            tenant: tenant.into(),
+            workspace: workspace.into(),
+        })
     }
     pub fn tenant(&self) -> &str {
         &self.tenant
@@ -180,7 +191,10 @@ impl ScopeKeys {
         if key.len() > MAX_KEY {
             return Err(bad("key too long"));
         }
-        Ok(format!("t:{}", hex::encode(hmac(&self.name_key, &[key.as_bytes()]))))
+        Ok(format!(
+            "t:{}",
+            hex::encode(hmac(&self.name_key, &[key.as_bytes()]))
+        ))
     }
 
     /// AES-256-GCM seal; output = nonce (12) || ciphertext+tag. The scope is associated data.
@@ -188,14 +202,20 @@ impl ScopeKeys {
         if plain.len() > MAX_VALUE {
             return Err(bad("value too large"));
         }
-        let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &self.seal_key).map_err(|_| bad("bad key"))?);
+        let key = LessSafeKey::new(
+            UnboundKey::new(&AES_256_GCM, &self.seal_key).map_err(|_| bad("bad key"))?,
+        );
         let mut nonce = [0u8; NONCE_LEN];
         // SECURITY: fresh random nonce per seal (CWE-323 nonce reuse avoided; 2^-32 collision bound
         // stays negligible for the vault sizes capped above).
         getrandom::getrandom(&mut nonce).map_err(|_| bad("OS random source unavailable"))?;
         let mut buf = plain.to_vec();
-        key.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::from(self.scope.encode()), &mut buf)
-            .map_err(|_| bad("seal failed"))?;
+        key.seal_in_place_append_tag(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(self.scope.encode()),
+            &mut buf,
+        )
+        .map_err(|_| bad("seal failed"))?;
         let mut out = nonce.to_vec();
         out.extend_from_slice(&buf);
         Ok(out)
@@ -206,8 +226,11 @@ impl ScopeKeys {
         if sealed.len() < NONCE_LEN + 16 || sealed.len() > MAX_VALUE + NONCE_LEN + 16 {
             return Err(bad("sealed value has a bad size"));
         }
-        let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &self.seal_key).map_err(|_| bad("bad key"))?);
-        let nonce = Nonce::try_assume_unique_for_key(&sealed[..NONCE_LEN]).map_err(|_| bad("bad nonce"))?;
+        let key = LessSafeKey::new(
+            UnboundKey::new(&AES_256_GCM, &self.seal_key).map_err(|_| bad("bad key"))?,
+        );
+        let nonce =
+            Nonce::try_assume_unique_for_key(&sealed[..NONCE_LEN]).map_err(|_| bad("bad nonce"))?;
         let mut buf = sealed[NONCE_LEN..].to_vec();
         let plain = key
             .open_in_place(nonce, Aad::from(self.scope.encode()), &mut buf)

@@ -591,7 +591,9 @@ async fn tick(
     }
     // SECURITY: the one wire-side secret check for outbound text (p2p porting plan C2, CWE-798); the report is
     // typed and should never hold one, so a hit means a bug upstream: share nothing.
-    if crate::mesh_egress::guard_bytes(crate::mesh_egress::EgressPath::PublicDiagnostics, &bytes).is_err() {
+    if crate::mesh_egress::guard_bytes(crate::mesh_egress::EgressPath::PublicDiagnostics, &bytes)
+        .is_err()
+    {
         withdraw(Some("self_check_failed"));
         return None;
     }

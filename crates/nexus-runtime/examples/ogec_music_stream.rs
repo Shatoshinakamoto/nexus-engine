@@ -29,7 +29,11 @@ fn die(msg: &str) -> ! {
 /// SNR of `b` against reference `a` in dB (equal lengths required).
 fn snr_db(a: &[i16], b: &[i16]) -> f64 {
     let sig: f64 = a.iter().map(|&x| (x as f64).powi(2)).sum();
-    let err: f64 = a.iter().zip(b).map(|(&x, &y)| (x as f64 - y as f64).powi(2)).sum();
+    let err: f64 = a
+        .iter()
+        .zip(b)
+        .map(|(&x, &y)| (x as f64 - y as f64).powi(2))
+        .sum();
     if err == 0.0 {
         999.0
     } else {
@@ -39,7 +43,10 @@ fn snr_db(a: &[i16], b: &[i16]) -> f64 {
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let sep = a.iter().position(|s| s == "--").unwrap_or_else(|| die("missing --"));
+    let sep = a
+        .iter()
+        .position(|s| s == "--")
+        .unwrap_or_else(|| die("missing --"));
     if sep != 6 || a.len() <= sep + 1 {
         die("usage: <musicgen-dir> <out-dir> <seconds> <seed> <plan,...> -- <prompt>...");
     }
@@ -50,11 +57,18 @@ fn main() {
     let plans: Vec<StreamPlan> = a[5]
         .split(',')
         .map(|p| {
-            let v: Vec<usize> = p.split(':').map(|x| x.parse().unwrap_or_else(|_| die("plan"))).collect();
+            let v: Vec<usize> = p
+                .split(':')
+                .map(|x| x.parse().unwrap_or_else(|_| die("plan")))
+                .collect();
             if v.len() != 3 {
                 die("plan must be chunk:context:lookahead");
             }
-            let s = StreamPlan { chunk_frames: v[0], context_frames: v[1], lookahead_frames: v[2] };
+            let s = StreamPlan {
+                chunk_frames: v[0],
+                context_frames: v[1],
+                lookahead_frames: v[2],
+            };
             s.validate().unwrap_or_else(|e| die(&e));
             s
         })
@@ -66,9 +80,17 @@ fn main() {
     let mut mg = MusicGen::load(Path::new(&a[1])).unwrap_or_else(|e| die(&e));
     for (pi, prompt) in prompts.iter().enumerate() {
         let mut whole: Vec<i16> = Vec::new();
-        let mut runs: Vec<(String, StreamPlan, bool)> = vec![("whole".into(), StreamPlan::whole_clip(), false)];
+        let mut runs: Vec<(String, StreamPlan, bool)> =
+            vec![("whole".into(), StreamPlan::whole_clip(), false)];
         for p in &plans {
-            runs.push((format!("c{}x{}l{}", p.chunk_frames, p.context_frames, p.lookahead_frames), *p, false));
+            runs.push((
+                format!(
+                    "c{}x{}l{}",
+                    p.chunk_frames, p.context_frames, p.lookahead_frames
+                ),
+                *p,
+                false,
+            ));
         }
         // Cancel run: the first plan, stopped after its first chunk.
         runs.push(("cancel".into(), plans[0], true));
@@ -88,9 +110,16 @@ fn main() {
             if name == "whole" {
                 whole = got.clone();
             }
-            std::fs::write(out.join(format!("p{pi}_{name}.wav")), encode_wav_mono16(&got, SAMPLE_RATE))
-                .unwrap_or_else(|_| die("wav write"));
-            let snr = if !cancel && got.len() == whole.len() { Some(snr_db(&whole, &got)) } else { None };
+            std::fs::write(
+                out.join(format!("p{pi}_{name}.wav")),
+                encode_wav_mono16(&got, SAMPLE_RATE),
+            )
+            .unwrap_or_else(|_| die("wav write"));
+            let snr = if !cancel && got.len() == whole.len() {
+                Some(snr_db(&whole, &got))
+            } else {
+                None
+            };
             println!(
                 "{}",
                 serde_json::json!({

@@ -209,7 +209,14 @@ pub fn compile_safetensors_to_nxm_v2_with_card(
     if let Some(c) = fit_card {
         check_fit_card_shape(c)?;
     }
-    compile_to_nxm_v2(source, output, opts, max_bytes, compile_safetensors, fit_card)
+    compile_to_nxm_v2(
+        source,
+        output,
+        opts,
+        max_bytes,
+        compile_safetensors,
+        fit_card,
+    )
 }
 
 /// Shape check of a fit card before it is embedded: a JSON object whose `format` is `nexus-fit-card-v1` and whose
@@ -221,7 +228,9 @@ pub fn compile_safetensors_to_nxm_v2_with_card(
 pub fn check_fit_card_shape(card: &serde_json::Value) -> Result<()> {
     let ok_format = card.get("format").and_then(|v| v.as_str()) == Some("nexus-fit-card-v1");
     if !card.is_object() || !ok_format {
-        return Err(Error::Format("fit card must be a nexus-fit-card-v1 JSON object".to_string()));
+        return Err(Error::Format(
+            "fit card must be a nexus-fit-card-v1 JSON object".to_string(),
+        ));
     }
     let len = serde_json::to_vec(card)?.len();
     if len > MAX_EMBEDDED_FIT_CARD_BYTES {
@@ -258,9 +267,13 @@ pub fn read_nxm_v2_seg0_json(path: &Path) -> Result<String> {
     let off = u64::from_le_bytes(head[48..56].try_into().expect("8 bytes"));
     let len = u64::from_le_bytes(head[56..64].try_into().expect("8 bytes"));
     // SECURITY: bounded, in-file range only (CWE-125, CWE-400).
-    let end = off.checked_add(len).ok_or_else(|| Error::Format("SEG 0 range overflows".to_string()))?;
+    let end = off
+        .checked_add(len)
+        .ok_or_else(|| Error::Format("SEG 0 range overflows".to_string()))?;
     if len == 0 || len > MAX_SEG0_READ_BYTES || end > meta.len() || off < 176 {
-        return Err(Error::Format("SEG 0 range is invalid or too large".to_string()));
+        return Err(Error::Format(
+            "SEG 0 range is invalid or too large".to_string(),
+        ));
     }
     f.seek(SeekFrom::Start(off))?;
     let mut buf = vec![0u8; len as usize];
@@ -661,7 +674,10 @@ fn stream_seg2_polyglot_safetensors(
         .ok_or_else(|| Error::Format("Header length overflow".into()))?;
     let rem = total_prefix % SAFETENSORS_NX_PAGE_ALIGNMENT;
     if rem != 0 {
-        header_bytes.resize(header_bytes.len() + SAFETENSORS_NX_PAGE_ALIGNMENT - rem, b' ');
+        header_bytes.resize(
+            header_bytes.len() + SAFETENSORS_NX_PAGE_ALIGNMENT - rem,
+            b' ',
+        );
     }
 
     let dir = seg2_tmp

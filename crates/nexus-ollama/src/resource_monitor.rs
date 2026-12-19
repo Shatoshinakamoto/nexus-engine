@@ -124,19 +124,36 @@ impl ResourceGuardConfig {
     }
 
     fn ram_floor(&self) -> f64 {
-        f64::from(if self.min_free_ram_pct == 0 { 10 } else { self.min_free_ram_pct }) / 100.0
+        f64::from(if self.min_free_ram_pct == 0 {
+            10
+        } else {
+            self.min_free_ram_pct
+        }) / 100.0
     }
 
     fn cpu_ceiling(&self) -> f64 {
-        f64::from(if self.max_cpu_pct == 0 { 95 } else { self.max_cpu_pct }) / 100.0
+        f64::from(if self.max_cpu_pct == 0 {
+            95
+        } else {
+            self.max_cpu_pct
+        }) / 100.0
     }
 
     fn gpu_ceiling(&self) -> f64 {
-        f64::from(if self.max_gpu_pct == 0 { 100 } else { self.max_gpu_pct }) / 100.0
+        f64::from(if self.max_gpu_pct == 0 {
+            100
+        } else {
+            self.max_gpu_pct
+        }) / 100.0
     }
 
     fn pause(&self) -> Duration {
-        Duration::from_millis(if self.pause_ms == 0 { 2000 } else { self.pause_ms }).min(MAX_SINGLE_WAIT)
+        Duration::from_millis(if self.pause_ms == 0 {
+            2000
+        } else {
+            self.pause_ms
+        })
+        .min(MAX_SINGLE_WAIT)
     }
 }
 
@@ -204,20 +221,22 @@ impl GpuSampler {
         let (l, st) = (std::sync::Arc::clone(&latest), std::sync::Arc::clone(&stop));
         // SECURITY: one bounded helper thread per guard; it only reads driver counters (no GPU device, no
         // submissions: GPU safety rules) and ends within 250 ms of the guard being dropped (CWE-400).
-        let _ = std::thread::Builder::new().name("nexus-gpu-telemetry".into()).spawn(move || {
-            let mut seq = 0u64;
-            while !st.load(Ordering::Relaxed) {
-                let r = crate::gpu_telemetry::read();
-                seq += 1;
-                if let Ok(mut g) = l.lock() {
-                    *g = Some((seq, r));
+        let _ = std::thread::Builder::new()
+            .name("nexus-gpu-telemetry".into())
+            .spawn(move || {
+                let mut seq = 0u64;
+                while !st.load(Ordering::Relaxed) {
+                    let r = crate::gpu_telemetry::read();
+                    seq += 1;
+                    if let Ok(mut g) = l.lock() {
+                        *g = Some((seq, r));
+                    }
+                    let until = Instant::now() + GPU_EVERY;
+                    while Instant::now() < until && !st.load(Ordering::Relaxed) {
+                        std::thread::sleep(Duration::from_millis(250));
+                    }
                 }
-                let until = Instant::now() + GPU_EVERY;
-                while Instant::now() < until && !st.load(Ordering::Relaxed) {
-                    std::thread::sleep(Duration::from_millis(250));
-                }
-            }
-        });
+            });
         Self { latest, stop }
     }
 }
@@ -236,7 +255,9 @@ pub struct OsProbe {
 
 impl std::fmt::Debug for OsProbe {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("OsProbe").field("gpu", &self.gpu.is_some()).finish()
+        f.debug_struct("OsProbe")
+            .field("gpu", &self.gpu.is_some())
+            .finish()
     }
 }
 
@@ -258,7 +279,10 @@ impl ResourceProbe for OsProbe {
         let m = crate::big_model::mem_sample();
         // Clean pages of a mapped model file count as free here: Windows reports them as in use, but drops them
         // without paging when programs need RAM (same reading as the DRV-9 paging guard).
-        (crate::paging_guard::room_without_paging(m.avail_phys, m.total_phys, m.commit_used), m.total_phys)
+        (
+            crate::paging_guard::room_without_paging(m.avail_phys, m.total_phys, m.commit_used),
+            m.total_phys,
+        )
     }
 
     fn cpu_times(&mut self) -> Option<(u64, u64)> {
@@ -289,7 +313,9 @@ pub struct ResourceGuard {
 
 impl std::fmt::Debug for ResourceGuard {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ResourceGuard").field("cfg", &self.cfg).finish_non_exhaustive()
+        f.debug_struct("ResourceGuard")
+            .field("cfg", &self.cfg)
+            .finish_non_exhaustive()
     }
 }
 
@@ -381,7 +407,11 @@ impl ResourceGuard {
         let r = &mut s.report;
         r.samples += 1;
         if avail > 0 {
-            r.min_avail_ram = if r.min_avail_ram == 0 { avail } else { r.min_avail_ram.min(avail) };
+            r.min_avail_ram = if r.min_avail_ram == 0 {
+                avail
+            } else {
+                r.min_avail_ram.min(avail)
+            };
         }
         if let Some(c) = cpu_busy {
             r.max_cpu_busy = r.max_cpu_busy.max(c);
@@ -396,8 +426,11 @@ impl ResourceGuard {
             s.report.timeline.push(sample);
         }
 
-        let ram_low = sample.ram_free_frac().is_some_and(|f| f < self.cfg.ram_floor());
-        let cpu_high = self.cfg.cpu_ceiling() < 1.0 && cpu_busy.is_some_and(|c| c > self.cfg.cpu_ceiling());
+        let ram_low = sample
+            .ram_free_frac()
+            .is_some_and(|f| f < self.cfg.ram_floor());
+        let cpu_high =
+            self.cfg.cpu_ceiling() < 1.0 && cpu_busy.is_some_and(|c| c > self.cfg.cpu_ceiling());
         s.ram_low_run = if ram_low { s.ram_low_run + 1 } else { 0 };
         s.cpu_high_run = if cpu_high { s.cpu_high_run + 1 } else { 0 };
         let gib = |b: u64| b as f64 / (1u64 << 30) as f64;
@@ -418,7 +451,9 @@ impl ResourceGuard {
             );
             Self::event(s, t, "cpu-high", d);
         }
-        if self.cfg.enabled && (s.ram_low_run >= SUSTAINED_SAMPLES || s.cpu_high_run >= SUSTAINED_SAMPLES) {
+        if self.cfg.enabled
+            && (s.ram_low_run >= SUSTAINED_SAMPLES || s.cpu_high_run >= SUSTAINED_SAMPLES)
+        {
             s.pending = true;
         }
     }
@@ -450,7 +485,8 @@ impl ResourceGuard {
             // Only the fixed source names are kept (CWE-200).
             rep.gpu_source = r.source.chars().take(64).collect();
         }
-        let high = self.cfg.gpu_ceiling() < 1.0 && r.busy.is_some_and(|b| b > self.cfg.gpu_ceiling());
+        let high =
+            self.cfg.gpu_ceiling() < 1.0 && r.busy.is_some_and(|b| b > self.cfg.gpu_ceiling());
         s.gpu_high_run = if high { s.gpu_high_run + 1 } else { 0 };
         if s.gpu_high_run == SUSTAINED_SAMPLES {
             let d = format!(
@@ -479,7 +515,12 @@ impl ResourceGuard {
         let t = s.started.elapsed().as_secs_f64();
         if s.report.pauses >= MAX_PAUSES {
             if !s.report.events.iter().any(|e| e.kind == "pauses-exhausted") {
-                Self::event(&mut s, t, "pauses-exhausted", format!("{MAX_PAUSES} pauses taken; only reporting now"));
+                Self::event(
+                    &mut s,
+                    t,
+                    "pauses-exhausted",
+                    format!("{MAX_PAUSES} pauses taken; only reporting now"),
+                );
             }
             return Duration::ZERO;
         }
@@ -490,7 +531,12 @@ impl ResourceGuard {
         s.gpu_high_run = 0;
         let d = self.cfg.pause();
         let n = s.report.pauses;
-        Self::event(&mut s, t, "pause", format!("pause {} ms ({n})", d.as_millis()));
+        Self::event(
+            &mut s,
+            t,
+            "pause",
+            format!("pause {} ms ({n})", d.as_millis()),
+        );
         d
     }
 
@@ -556,7 +602,11 @@ mod cpu {
     }
     /// Cumulative `(busy, total)` 100 ns units; kernel time includes idle time.
     pub fn times() -> Option<(u64, u64)> {
-        let (mut i, mut k, mut u) = (FileTime::default(), FileTime::default(), FileTime::default());
+        let (mut i, mut k, mut u) = (
+            FileTime::default(),
+            FileTime::default(),
+            FileTime::default(),
+        );
         // SAFETY: three valid, correctly sized out-parameters; the call only writes into them.
         if unsafe { GetSystemTimes(&mut i, &mut k, &mut u) } == 0 {
             return None;
@@ -622,13 +672,35 @@ mod tests {
     #[test]
     fn bad_settings_are_refused() {
         for c in [
-            ResourceGuardConfig { min_free_ram_pct: 51, ..on() },
-            ResourceGuardConfig { max_cpu_pct: 49, ..on() },
-            ResourceGuardConfig { max_cpu_pct: 101, ..on() },
-            ResourceGuardConfig { pause_ms: 50, ..on() },
-            ResourceGuardConfig { pause_ms: 30_001, ..on() },
-            ResourceGuardConfig { gpu: true, max_gpu_pct: 49, ..on() },
-            ResourceGuardConfig { max_gpu_pct: 90, ..on() },
+            ResourceGuardConfig {
+                min_free_ram_pct: 51,
+                ..on()
+            },
+            ResourceGuardConfig {
+                max_cpu_pct: 49,
+                ..on()
+            },
+            ResourceGuardConfig {
+                max_cpu_pct: 101,
+                ..on()
+            },
+            ResourceGuardConfig {
+                pause_ms: 50,
+                ..on()
+            },
+            ResourceGuardConfig {
+                pause_ms: 30_001,
+                ..on()
+            },
+            ResourceGuardConfig {
+                gpu: true,
+                max_gpu_pct: 49,
+                ..on()
+            },
+            ResourceGuardConfig {
+                max_gpu_pct: 90,
+                ..on()
+            },
         ] {
             assert!(c.validate().is_err(), "{c:?}");
         }
@@ -676,7 +748,10 @@ mod tests {
         assert!(g.report().max_cpu_busy > 0.98);
         assert!(!g.take_pause().is_zero());
 
-        let g = guard(ResourceGuardConfig { max_cpu_pct: 100, ..on() });
+        let g = guard(ResourceGuardConfig {
+            max_cpu_pct: 100,
+            ..on()
+        });
         let (mut busy, mut total) = (0, 0);
         for t in 0..5 {
             busy += 100;
@@ -689,21 +764,36 @@ mod tests {
     #[test]
     fn sustained_gpu_load_pauses_only_with_a_ceiling_and_fresh_readings() {
         use crate::gpu_telemetry::GpuReading;
-        let busy = GpuReading { busy: Some(0.97), power_w: Some(250.0), source: "sysfs".into(), gpus: 1 };
-        let g = guard(ResourceGuardConfig { gpu: true, max_gpu_pct: 90, ..on() });
+        let busy = GpuReading {
+            busy: Some(0.97),
+            power_w: Some(250.0),
+            source: "sysfs".into(),
+            gpus: 1,
+        };
+        let g = guard(ResourceGuardConfig {
+            gpu: true,
+            max_gpu_pct: 90,
+            ..on()
+        });
         for seq in [1, 1, 1, 2] {
             feed(&g, f64::from(seq as u32), 32 * GIB, None);
             let mut s = g.state.lock().unwrap();
             g.record_gpu(&mut s, f64::from(seq as u32), seq, &busy);
         }
-        assert!(g.take_pause().is_zero(), "a repeated reading is not a new one");
+        assert!(
+            g.take_pause().is_zero(),
+            "a repeated reading is not a new one"
+        );
         {
             let mut s = g.state.lock().unwrap();
             g.record_gpu(&mut s, 5.0, 3, &busy);
         }
         assert!(!g.take_pause().is_zero());
         let r = g.report();
-        assert_eq!((r.max_gpu_busy, r.max_gpu_power_w, r.gpu_source.as_str()), (0.97, 250.0, "sysfs"));
+        assert_eq!(
+            (r.max_gpu_busy, r.max_gpu_power_w, r.gpu_source.as_str()),
+            (0.97, 250.0, "sysfs")
+        );
         assert!(r.events.iter().any(|e| e.kind == "gpu-high"));
         assert_eq!(g.current().unwrap().gpu_power_w, Some(250.0));
 

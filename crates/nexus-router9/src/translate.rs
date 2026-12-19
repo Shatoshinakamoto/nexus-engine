@@ -27,11 +27,19 @@ pub enum Ev {
     /// Reasoning / thinking text.
     Reasoning(String),
     /// A tool call starts (index is per answer, 0-based).
-    ToolStart { index: usize, id: String, name: String },
+    ToolStart {
+        index: usize,
+        id: String,
+        name: String,
+    },
     /// More JSON argument text for a started tool call.
     ToolArgs { index: usize, delta: String },
     /// The answer finished. `finish` uses OpenAI words: stop, length, tool_calls, content_filter.
-    Done { finish: String, prompt_tokens: Option<u64>, completion_tokens: Option<u64> },
+    Done {
+        finish: String,
+        prompt_tokens: Option<u64>,
+        completion_tokens: Option<u64>,
+    },
 }
 
 /// Random hex id from the OS CSPRNG.
@@ -39,7 +47,10 @@ pub fn rand_id(prefix: &str) -> String {
     let mut b = [0u8; 12];
     // SECURITY: OS CSPRNG (CWE-330); a failure is impossible in practice, fall back to the clock rather than panic.
     if getrandom::getrandom(&mut b).is_err() {
-        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        let t = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
         b[..12].copy_from_slice(&t.to_le_bytes()[..12]);
     }
     let hex: String = b.iter().map(|x| format!("{x:02x}")).collect();
@@ -52,7 +63,9 @@ fn text_of(v: &Value) -> String {
         Value::Array(a) => a
             .iter()
             .filter_map(|b| match b.get("type").and_then(Value::as_str) {
-                Some("text") | Some("input_text") | Some("output_text") => b.get("text").and_then(Value::as_str).map(str::to_string),
+                Some("text") | Some("input_text") | Some("output_text") => {
+                    b.get("text").and_then(Value::as_str).map(str::to_string)
+                }
                 None => b.as_str().map(str::to_string),
                 _ => None,
             })
@@ -81,7 +94,12 @@ pub fn anthropic_to_internal(body: &Value) -> (Value, bool) {
         }
         _ => {}
     }
-    for m in body.get("messages").and_then(Value::as_array).cloned().unwrap_or_default() {
+    for m in body
+        .get("messages")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+    {
         let role = m.get("role").and_then(Value::as_str).unwrap_or("user");
         let content = m.get("content").cloned().unwrap_or(Value::Null);
         let blocks = match content {
@@ -122,11 +140,16 @@ pub fn anthropic_to_internal(body: &Value) -> (Value, bool) {
                         }
                         msgs.push(json!({"role":"tool","tool_call_id": b.get("tool_use_id").cloned().unwrap_or(Value::Null),"content":t}));
                     }
-                    Some("text") => parts.push(json!({"type":"text","text": b.get("text").cloned().unwrap_or(json!(""))})),
+                    Some("text") => parts.push(
+                        json!({"type":"text","text": b.get("text").cloned().unwrap_or(json!(""))}),
+                    ),
                     Some("image") => {
                         let src = b.get("source").cloned().unwrap_or(Value::Null);
                         if src.get("type").and_then(Value::as_str) == Some("base64") {
-                            let mt = src.get("media_type").and_then(Value::as_str).unwrap_or("image/png");
+                            let mt = src
+                                .get("media_type")
+                                .and_then(Value::as_str)
+                                .unwrap_or("image/png");
                             let data = src.get("data").and_then(Value::as_str).unwrap_or("");
                             parts.push(json!({"type":"image_url","image_url":{"url": format!("data:{mt};base64,{data}")}}));
                         } else if let Some(u) = src.get("url").and_then(Value::as_str) {
@@ -139,7 +162,13 @@ pub fn anthropic_to_internal(body: &Value) -> (Value, bool) {
             if !parts.is_empty() {
                 let only_text = parts.iter().all(|p| p["type"] == "text");
                 let content = if only_text {
-                    Value::String(parts.iter().map(|p| p["text"].as_str().unwrap_or("")).collect::<Vec<_>>().join("\n"))
+                    Value::String(
+                        parts
+                            .iter()
+                            .map(|p| p["text"].as_str().unwrap_or(""))
+                            .collect::<Vec<_>>()
+                            .join("\n"),
+                    )
                 } else {
                     Value::Array(parts)
                 };
@@ -177,19 +206,26 @@ pub fn anthropic_to_internal(body: &Value) -> (Value, bool) {
         if let Some(tc) = body.get("tool_choice") {
             out["tool_choice"] = match tc.get("type").and_then(Value::as_str) {
                 Some("any") => json!("required"),
-                Some("tool") => json!({"type":"function","function":{"name": tc.get("name").cloned().unwrap_or(json!(""))}}),
+                Some("tool") => {
+                    json!({"type":"function","function":{"name": tc.get("name").cloned().unwrap_or(json!(""))}})
+                }
                 Some("none") => json!("none"),
                 _ => json!("auto"),
             };
         }
     }
-    let thinking = body.get("thinking").and_then(|t| t.get("type")).and_then(Value::as_str) == Some("enabled");
+    let thinking = body
+        .get("thinking")
+        .and_then(|t| t.get("type"))
+        .and_then(Value::as_str)
+        == Some("enabled");
     (out, thinking)
 }
 
 /// Whether an OpenAI-shaped request asks for reasoning.
 pub fn openai_wants_thinking(body: &Value) -> bool {
-    body.get("reasoning_effort").is_some_and(|v| v != "none") || body.get("reasoning").is_some_and(|v| !v.is_null())
+    body.get("reasoning_effort").is_some_and(|v| v != "none")
+        || body.get("reasoning").is_some_and(|v| !v.is_null())
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -197,12 +233,31 @@ pub fn openai_wants_thinking(body: &Value) -> bool {
 // ---------------------------------------------------------------------------------------------------------------
 
 /// Builds an Ollama `/api/chat` body. `num_ctx`, `keep_alive` and `think` are the router's decisions.
-pub fn internal_to_ollama(model: &str, body: &Value, num_ctx: u32, num_predict: Option<u64>, keep_alive: &str, think: Option<bool>) -> Value {
-    let msgs = body.get("messages").and_then(Value::as_array).cloned().unwrap_or_default();
+pub fn internal_to_ollama(
+    model: &str,
+    body: &Value,
+    num_ctx: u32,
+    num_predict: Option<u64>,
+    keep_alive: &str,
+    think: Option<bool>,
+) -> Value {
+    let msgs = body
+        .get("messages")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     let mut names = std::collections::HashMap::new();
     for m in &msgs {
-        for c in m.get("tool_calls").and_then(Value::as_array).into_iter().flatten() {
-            if let (Some(id), Some(n)) = (c.get("id").and_then(Value::as_str), c.pointer("/function/name").and_then(Value::as_str)) {
+        for c in m
+            .get("tool_calls")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if let (Some(id), Some(n)) = (
+                c.get("id").and_then(Value::as_str),
+                c.pointer("/function/name").and_then(Value::as_str),
+            ) {
                 names.insert(id.to_string(), n.to_string());
             }
         }
@@ -217,7 +272,10 @@ pub fn internal_to_ollama(model: &str, body: &Value, num_ctx: u32, num_predict: 
                 for p in parts {
                     match p.get("type").and_then(Value::as_str) {
                         Some("image_url") => {
-                            let u = p.pointer("/image_url/url").and_then(Value::as_str).unwrap_or("");
+                            let u = p
+                                .pointer("/image_url/url")
+                                .and_then(Value::as_str)
+                                .unwrap_or("");
                             if let Some((_, b64)) = u.split_once(";base64,") {
                                 images.push(Value::String(b64.to_string()));
                             }
@@ -234,13 +292,18 @@ pub fn internal_to_ollama(model: &str, body: &Value, num_ctx: u32, num_predict: 
             Some(v) => text_of(v),
             None => String::new(),
         };
-        let mut o = json!({"role": if role == "developer" {"system"} else {role}, "content": content});
+        let mut o =
+            json!({"role": if role == "developer" {"system"} else {role}, "content": content});
         if !images.is_empty() {
             o["images"] = Value::Array(images);
         }
         if role == "tool" {
             let id = m.get("tool_call_id").and_then(Value::as_str).unwrap_or("");
-            o["tool_name"] = json!(names.get(id).cloned().or_else(|| m.get("name").and_then(Value::as_str).map(str::to_string)).unwrap_or_else(|| "tool".into()));
+            o["tool_name"] = json!(names
+                .get(id)
+                .cloned()
+                .or_else(|| m.get("name").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_else(|| "tool".into()));
         }
         if let Some(calls) = m.get("tool_calls").and_then(Value::as_array) {
             o["tool_calls"] = Value::Array(
@@ -270,10 +333,16 @@ pub fn internal_to_ollama(model: &str, body: &Value, num_ctx: u32, num_predict: 
         }
     }
     if let Some(s) = body.get("stop") {
-        options.insert("stop".into(), if s.is_string() { json!([s]) } else { s.clone() });
+        options.insert(
+            "stop".into(),
+            if s.is_string() { json!([s]) } else { s.clone() },
+        );
     }
     let mut out = json!({"model": model, "messages": out_msgs, "stream": true, "keep_alive": crate::ollama::keep_alive_json(keep_alive), "options": options});
-    if let Some(t) = body.get("tools").filter(|t| t.as_array().is_some_and(|a| !a.is_empty())) {
+    if let Some(t) = body
+        .get("tools")
+        .filter(|t| t.as_array().is_some_and(|a| !a.is_empty()))
+    {
         out["tools"] = t.clone();
     }
     if let Some(t) = think {
@@ -286,10 +355,17 @@ pub fn internal_to_ollama(model: &str, body: &Value, num_ctx: u32, num_predict: 
 pub fn internal_to_anthropic(model: &str, body: &Value) -> Value {
     let mut system = Vec::new();
     let mut msgs: Vec<Value> = Vec::new();
-    for m in body.get("messages").and_then(Value::as_array).cloned().unwrap_or_default() {
+    for m in body
+        .get("messages")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+    {
         let role = m.get("role").and_then(Value::as_str).unwrap_or("user");
         match role {
-            "system" | "developer" => system.push(text_of(m.get("content").unwrap_or(&Value::Null))),
+            "system" | "developer" => {
+                system.push(text_of(m.get("content").unwrap_or(&Value::Null)))
+            }
             "tool" => {
                 let block = json!({"type":"tool_result","tool_use_id": m.get("tool_call_id").cloned().unwrap_or(json!("")),
                                    "content": text_of(m.get("content").unwrap_or(&Value::Null))});
@@ -300,20 +376,40 @@ pub fn internal_to_anthropic(model: &str, body: &Value) -> Value {
                 if !t.is_empty() {
                     push_block(&mut msgs, "assistant", json!({"type":"text","text":t}));
                 }
-                for c in m.get("tool_calls").and_then(Value::as_array).cloned().unwrap_or_default() {
-                    let args = c.pointer("/function/arguments").and_then(Value::as_str).and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!({}));
-                    push_block(&mut msgs, "assistant", json!({"type":"tool_use","id":c.get("id").cloned().unwrap_or(json!(rand_id("toolu_"))),
-                                                               "name":c.pointer("/function/name").cloned().unwrap_or(json!("tool")),"input":args}));
+                for c in m
+                    .get("tool_calls")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default()
+                {
+                    let args = c
+                        .pointer("/function/arguments")
+                        .and_then(Value::as_str)
+                        .and_then(|s| serde_json::from_str(s).ok())
+                        .unwrap_or(json!({}));
+                    push_block(
+                        &mut msgs,
+                        "assistant",
+                        json!({"type":"tool_use","id":c.get("id").cloned().unwrap_or(json!(rand_id("toolu_"))),
+                                                               "name":c.pointer("/function/name").cloned().unwrap_or(json!("tool")),"input":args}),
+                    );
                 }
             }
             _ => match m.get("content") {
                 Some(Value::Array(parts)) => {
                     for p in parts {
                         if p.get("type").and_then(Value::as_str) == Some("image_url") {
-                            let u = p.pointer("/image_url/url").and_then(Value::as_str).unwrap_or("");
+                            let u = p
+                                .pointer("/image_url/url")
+                                .and_then(Value::as_str)
+                                .unwrap_or("");
                             if let Some((head, b64)) = u.split_once(";base64,") {
                                 let mt = head.trim_start_matches("data:");
-                                push_block(&mut msgs, "user", json!({"type":"image","source":{"type":"base64","media_type":mt,"data":b64}}));
+                                push_block(
+                                    &mut msgs,
+                                    "user",
+                                    json!({"type":"image","source":{"type":"base64","media_type":mt,"data":b64}}),
+                                );
                             }
                         } else if let Some(s) = p.get("text").and_then(Value::as_str) {
                             push_block(&mut msgs, "user", json!({"type":"text","text":s}));
@@ -365,31 +461,78 @@ fn push_block(msgs: &mut Vec<Value>, role: &str, block: Value) {
 // ---------------------------------------------------------------------------------------------------------------
 
 /// Parses one Ollama NDJSON line. `tool_index` counts tool calls already emitted.
-pub fn ollama_line(line: &str, tool_index: &mut usize, saw_tool: &mut bool) -> Result<Vec<Ev>, String> {
-    let v: Value = serde_json::from_str(line).map_err(|_| "upstream sent a line that is not JSON".to_string())?;
+pub fn ollama_line(
+    line: &str,
+    tool_index: &mut usize,
+    saw_tool: &mut bool,
+) -> Result<Vec<Ev>, String> {
+    let v: Value = serde_json::from_str(line)
+        .map_err(|_| "upstream sent a line that is not JSON".to_string())?;
     if let Some(e) = v.get("error") {
         return Err(text_of(e));
     }
     let mut out = Vec::new();
     if let Some(m) = v.get("message") {
-        if let Some(t) = m.get("thinking").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+        if let Some(t) = m
+            .get("thinking")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
             out.push(Ev::Reasoning(t.to_string()));
         }
-        if let Some(t) = m.get("content").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+        if let Some(t) = m
+            .get("content")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
             out.push(Ev::Text(t.to_string()));
         }
-        for c in m.get("tool_calls").and_then(Value::as_array).into_iter().flatten() {
-            let name = c.pointer("/function/name").and_then(Value::as_str).unwrap_or("tool").to_string();
-            let args = c.pointer("/function/arguments").map(|a| if let Value::String(s) = a { s.clone() } else { a.to_string() }).unwrap_or_else(|| "{}".into());
-            out.push(Ev::ToolStart { index: *tool_index, id: rand_id("call_"), name });
-            out.push(Ev::ToolArgs { index: *tool_index, delta: args });
+        for c in m
+            .get("tool_calls")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let name = c
+                .pointer("/function/name")
+                .and_then(Value::as_str)
+                .unwrap_or("tool")
+                .to_string();
+            let args = c
+                .pointer("/function/arguments")
+                .map(|a| {
+                    if let Value::String(s) = a {
+                        s.clone()
+                    } else {
+                        a.to_string()
+                    }
+                })
+                .unwrap_or_else(|| "{}".into());
+            out.push(Ev::ToolStart {
+                index: *tool_index,
+                id: rand_id("call_"),
+                name,
+            });
+            out.push(Ev::ToolArgs {
+                index: *tool_index,
+                delta: args,
+            });
             *tool_index += 1;
             *saw_tool = true;
         }
     }
     if v.get("done").and_then(Value::as_bool) == Some(true) {
-        let reason = v.get("done_reason").and_then(Value::as_str).unwrap_or("stop");
-        let finish = if *saw_tool { "tool_calls" } else if reason == "length" { "length" } else { "stop" };
+        let reason = v
+            .get("done_reason")
+            .and_then(Value::as_str)
+            .unwrap_or("stop");
+        let finish = if *saw_tool {
+            "tool_calls"
+        } else if reason == "length" {
+            "length"
+        } else {
+            "stop"
+        };
         out.push(Ev::Done {
             finish: finish.into(),
             prompt_tokens: v.get("prompt_eval_count").and_then(Value::as_u64),
@@ -400,59 +543,127 @@ pub fn ollama_line(line: &str, tool_index: &mut usize, saw_tool: &mut bool) -> R
 }
 
 /// Parses one OpenAI SSE `data:` payload (without the prefix).
-pub fn openai_chunk(data: &str, ids: &mut std::collections::HashMap<usize, bool>) -> Result<Vec<Ev>, String> {
+pub fn openai_chunk(
+    data: &str,
+    ids: &mut std::collections::HashMap<usize, bool>,
+) -> Result<Vec<Ev>, String> {
     if data.trim() == "[DONE]" {
         return Ok(vec![]);
     }
-    let v: Value = serde_json::from_str(data).map_err(|_| "upstream sent an SSE frame that is not JSON".to_string())?;
+    let v: Value = serde_json::from_str(data)
+        .map_err(|_| "upstream sent an SSE frame that is not JSON".to_string())?;
     if let Some(e) = v.get("error") {
         return Err(e.get("message").map(text_of).unwrap_or_else(|| text_of(e)));
     }
     let mut out = Vec::new();
     let usage = v.get("usage");
-    if let Some(ch) = v.get("choices").and_then(Value::as_array).and_then(|a| a.first()) {
-        let d = ch.get("delta").or(ch.get("message")).cloned().unwrap_or(Value::Null);
+    if let Some(ch) = v
+        .get("choices")
+        .and_then(Value::as_array)
+        .and_then(|a| a.first())
+    {
+        let d = ch
+            .get("delta")
+            .or(ch.get("message"))
+            .cloned()
+            .unwrap_or(Value::Null);
         for k in ["reasoning_content", "reasoning"] {
             if let Some(t) = d.get(k).and_then(Value::as_str).filter(|s| !s.is_empty()) {
                 out.push(Ev::Reasoning(t.into()));
             }
         }
-        if let Some(t) = d.get("content").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+        if let Some(t) = d
+            .get("content")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
             out.push(Ev::Text(t.into()));
         }
-        for (pos, c) in d.get("tool_calls").and_then(Value::as_array).into_iter().flatten().enumerate() {
-            let idx = c.get("index").and_then(Value::as_u64).map(|i| i as usize).unwrap_or(pos);
+        for (pos, c) in d
+            .get("tool_calls")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let idx = c
+                .get("index")
+                .and_then(Value::as_u64)
+                .map(|i| i as usize)
+                .unwrap_or(pos);
             if let std::collections::hash_map::Entry::Vacant(e) = ids.entry(idx) {
                 e.insert(true);
-                let id = c.get("id").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| rand_id("call_"));
-                let name = c.pointer("/function/name").and_then(Value::as_str).unwrap_or("").to_string();
-                out.push(Ev::ToolStart { index: idx, id, name });
+                let id = c
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                    .unwrap_or_else(|| rand_id("call_"));
+                let name = c
+                    .pointer("/function/name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                out.push(Ev::ToolStart {
+                    index: idx,
+                    id,
+                    name,
+                });
             }
-            if let Some(a) = c.pointer("/function/arguments").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                out.push(Ev::ToolArgs { index: idx, delta: a.into() });
+            if let Some(a) = c
+                .pointer("/function/arguments")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
+                out.push(Ev::ToolArgs {
+                    index: idx,
+                    delta: a.into(),
+                });
             }
         }
         if let Some(f) = ch.get("finish_reason").and_then(Value::as_str) {
             out.push(Ev::Done {
                 finish: f.into(),
-                prompt_tokens: usage.and_then(|u| u.get("prompt_tokens")).and_then(Value::as_u64),
-                completion_tokens: usage.and_then(|u| u.get("completion_tokens")).and_then(Value::as_u64),
+                prompt_tokens: usage
+                    .and_then(|u| u.get("prompt_tokens"))
+                    .and_then(Value::as_u64),
+                completion_tokens: usage
+                    .and_then(|u| u.get("completion_tokens"))
+                    .and_then(Value::as_u64),
             });
         }
     } else if let Some(u) = usage {
         // Usage-only final chunk (stream_options.include_usage): reported as a zero-content Done update.
-        out.push(Ev::Done { finish: String::new(), prompt_tokens: u.get("prompt_tokens").and_then(Value::as_u64), completion_tokens: u.get("completion_tokens").and_then(Value::as_u64) });
+        out.push(Ev::Done {
+            finish: String::new(),
+            prompt_tokens: u.get("prompt_tokens").and_then(Value::as_u64),
+            completion_tokens: u.get("completion_tokens").and_then(Value::as_u64),
+        });
     }
     Ok(out)
 }
 
 /// Parses one Anthropic SSE event payload. `blocks` maps content block index -> tool index (if a tool).
-pub fn anthropic_event(data: &str, blocks: &mut std::collections::HashMap<u64, usize>, next_tool: &mut usize, usage_in: &mut Option<u64>) -> Result<Vec<Ev>, String> {
-    let v: Value = serde_json::from_str(data).map_err(|_| "upstream sent an SSE frame that is not JSON".to_string())?;
+pub fn anthropic_event(
+    data: &str,
+    blocks: &mut std::collections::HashMap<u64, usize>,
+    next_tool: &mut usize,
+    usage_in: &mut Option<u64>,
+) -> Result<Vec<Ev>, String> {
+    let v: Value = serde_json::from_str(data)
+        .map_err(|_| "upstream sent an SSE frame that is not JSON".to_string())?;
     let mut out = Vec::new();
     match v.get("type").and_then(Value::as_str) {
-        Some("error") => return Err(v.pointer("/error/message").map(text_of).unwrap_or_else(|| "upstream error".into())),
-        Some("message_start") => *usage_in = v.pointer("/message/usage/input_tokens").and_then(Value::as_u64),
+        Some("error") => {
+            return Err(v
+                .pointer("/error/message")
+                .map(text_of)
+                .unwrap_or_else(|| "upstream error".into()))
+        }
+        Some("message_start") => {
+            *usage_in = v
+                .pointer("/message/usage/input_tokens")
+                .and_then(Value::as_u64)
+        }
         Some("content_block_start") => {
             let i = v.get("index").and_then(Value::as_u64).unwrap_or(0);
             let b = v.get("content_block").cloned().unwrap_or(Value::Null);
@@ -460,32 +671,65 @@ pub fn anthropic_event(data: &str, blocks: &mut std::collections::HashMap<u64, u
                 let t = *next_tool;
                 *next_tool += 1;
                 blocks.insert(i, t);
-                out.push(Ev::ToolStart { index: t, id: b.get("id").and_then(Value::as_str).unwrap_or("toolu").into(), name: b.get("name").and_then(Value::as_str).unwrap_or("tool").into() });
+                out.push(Ev::ToolStart {
+                    index: t,
+                    id: b
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .unwrap_or("toolu")
+                        .into(),
+                    name: b
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("tool")
+                        .into(),
+                });
             }
         }
         Some("content_block_delta") => {
             let i = v.get("index").and_then(Value::as_u64).unwrap_or(0);
             let d = v.get("delta").cloned().unwrap_or(Value::Null);
             match d.get("type").and_then(Value::as_str) {
-                Some("text_delta") => out.push(Ev::Text(d.get("text").and_then(Value::as_str).unwrap_or("").into())),
-                Some("thinking_delta") => out.push(Ev::Reasoning(d.get("thinking").and_then(Value::as_str).unwrap_or("").into())),
+                Some("text_delta") => out.push(Ev::Text(
+                    d.get("text").and_then(Value::as_str).unwrap_or("").into(),
+                )),
+                Some("thinking_delta") => out.push(Ev::Reasoning(
+                    d.get("thinking")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .into(),
+                )),
                 Some("input_json_delta") => {
                     if let Some(t) = blocks.get(&i) {
-                        out.push(Ev::ToolArgs { index: *t, delta: d.get("partial_json").and_then(Value::as_str).unwrap_or("").into() });
+                        out.push(Ev::ToolArgs {
+                            index: *t,
+                            delta: d
+                                .get("partial_json")
+                                .and_then(Value::as_str)
+                                .unwrap_or("")
+                                .into(),
+                        });
                     }
                 }
                 _ => {}
             }
         }
         Some("message_delta") => {
-            let sr = v.pointer("/delta/stop_reason").and_then(Value::as_str).unwrap_or("end_turn");
+            let sr = v
+                .pointer("/delta/stop_reason")
+                .and_then(Value::as_str)
+                .unwrap_or("end_turn");
             let finish = match sr {
                 "tool_use" => "tool_calls",
                 "max_tokens" => "length",
                 "refusal" => "content_filter",
                 _ => "stop",
             };
-            out.push(Ev::Done { finish: finish.into(), prompt_tokens: *usage_in, completion_tokens: v.pointer("/usage/output_tokens").and_then(Value::as_u64) });
+            out.push(Ev::Done {
+                finish: finish.into(),
+                prompt_tokens: *usage_in,
+                completion_tokens: v.pointer("/usage/output_tokens").and_then(Value::as_u64),
+            });
         }
         _ => {}
     }
@@ -520,10 +764,17 @@ pub struct SseEncoder {
 
 impl SseEncoder {
     pub fn new(api: ClientApi, model: &str) -> Self {
-        let created = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let created = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
         SseEncoder {
             api,
-            id: rand_id(if api == ClientApi::Anthropic { "msg_" } else { "chatcmpl-" }),
+            id: rand_id(if api == ClientApi::Anthropic {
+                "msg_"
+            } else {
+                "chatcmpl-"
+            }),
             model: model.to_string(),
             created,
             started: false,
@@ -555,8 +806,11 @@ impl SseEncoder {
         }
         self.started = true;
         match self.api {
-            ClientApi::Anthropic => Self::ev("message_start", json!({"type":"message_start","message":{"id":self.id,"type":"message","role":"assistant","model":self.model,
-                "content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":0,"output_tokens":0}}})),
+            ClientApi::Anthropic => Self::ev(
+                "message_start",
+                json!({"type":"message_start","message":{"id":self.id,"type":"message","role":"assistant","model":self.model,
+                "content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":0,"output_tokens":0}}}),
+            ),
             ClientApi::Openai => self.oa(json!({"role":"assistant","content":""}), None, None),
         }
     }
@@ -564,16 +818,26 @@ impl SseEncoder {
     /// A keep-alive the client ignores: an SSE comment (OpenAI) or a `ping` event (Anthropic).
     /// SECURITY: the status text is single-line and capped so it cannot inject SSE fields (CWE-93).
     pub fn heartbeat(&self, status: &str) -> String {
-        let s: String = status.chars().filter(|c| !c.is_control()).take(200).collect();
+        let s: String = status
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(200)
+            .collect();
         match self.api {
-            ClientApi::Anthropic => format!(": nexus-router9 {s}\n\n{}", Self::ev("ping", json!({"type":"ping"}))),
+            ClientApi::Anthropic => format!(
+                ": nexus-router9 {s}\n\n{}",
+                Self::ev("ping", json!({"type":"ping"}))
+            ),
             ClientApi::Openai => format!(": nexus-router9 {s}\n\n"),
         }
     }
 
     fn close_block(&mut self) -> String {
         match self.open.take() {
-            Some((i, _)) => Self::ev("content_block_stop", json!({"type":"content_block_stop","index":i})),
+            Some((i, _)) => Self::ev(
+                "content_block_stop",
+                json!({"type":"content_block_stop","index":i}),
+            ),
             None => String::new(),
         }
     }
@@ -583,7 +847,10 @@ impl SseEncoder {
         let i = self.next_block;
         self.next_block += 1;
         self.open = Some((i, kind));
-        s.push_str(&Self::ev("content_block_start", json!({"type":"content_block_start","index":i,"content_block":block})));
+        s.push_str(&Self::ev(
+            "content_block_start",
+            json!({"type":"content_block_start","index":i,"content_block":block}),
+        ));
         s
     }
 
@@ -658,10 +925,16 @@ impl SseEncoder {
         match self.api {
             ClientApi::Anthropic => {
                 s.push_str(&self.close_block());
-                s.push_str(&Self::ev("error", json!({"type":"error","error":{"type":"overloaded_error","message":msg}})));
+                s.push_str(&Self::ev(
+                    "error",
+                    json!({"type":"error","error":{"type":"overloaded_error","message":msg}}),
+                ));
             }
             ClientApi::Openai => {
-                s.push_str(&format!("data: {}\n\n", json!({"error":{"message":msg,"type":"router_error"}})));
+                s.push_str(&format!(
+                    "data: {}\n\n",
+                    json!({"error":{"message":msg,"type":"router_error"}})
+                ));
                 s.push_str("data: [DONE]\n\n");
             }
         }
@@ -698,7 +971,11 @@ impl Collected {
                     t.2.push_str(delta);
                 }
             }
-            Ev::Done { finish, prompt_tokens, completion_tokens } => {
+            Ev::Done {
+                finish,
+                prompt_tokens,
+                completion_tokens,
+            } => {
                 if !finish.is_empty() {
                     self.finish = finish.clone();
                 }
@@ -725,7 +1002,10 @@ impl Collected {
         if !self.tools.is_empty() {
             msg["tool_calls"] = Value::Array(self.tools.iter().map(|(id, n, a)| json!({"id":id,"type":"function","function":{"name":n,"arguments": if a.is_empty() {"{}"} else {a}}})).collect());
         }
-        let created = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let created = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
         json!({"id":rand_id("chatcmpl-"),"object":"chat.completion","created":created,"model":model,
                "choices":[{"index":0,"message":msg,"finish_reason": if self.finish.is_empty() {"stop"} else {&self.finish}}],
                "usage":{"prompt_tokens":self.prompt_tokens,"completion_tokens":self.completion_tokens,"total_tokens":self.prompt_tokens+self.completion_tokens}})
@@ -738,7 +1018,11 @@ impl Collected {
         }
         for (id, n, a) in &self.tools {
             let input: Value = serde_json::from_str(a).unwrap_or(json!({}));
-            let tid = if id.starts_with("toolu_") { id.clone() } else { format!("toolu_{}", id.trim_start_matches("call_")) };
+            let tid = if id.starts_with("toolu_") {
+                id.clone()
+            } else {
+                format!("toolu_{}", id.trim_start_matches("call_"))
+            };
             content.push(json!({"type":"tool_use","id":tid,"name":n,"input":input}));
         }
         let sr = match self.finish.as_str() {
@@ -773,7 +1057,11 @@ pub fn rescue_tool_call(text: &str, offered: &[String]) -> Option<(String, Strin
     if !offered.iter().any(|o| o == name) {
         return None;
     }
-    let args = f.get("arguments").or_else(|| f.get("parameters")).cloned().unwrap_or(json!({}));
+    let args = f
+        .get("arguments")
+        .or_else(|| f.get("parameters"))
+        .cloned()
+        .unwrap_or(json!({}));
     let args = match args {
         Value::String(s) => serde_json::from_str::<Value>(&s).ok()?,
         a => a,
@@ -788,7 +1076,15 @@ pub fn rescue_tool_call(text: &str, offered: &[String]) -> Option<(String, Strin
 pub fn offered_tools(body: &Value) -> Vec<String> {
     body.get("tools")
         .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(|t| t.pointer("/function/name").and_then(Value::as_str).map(str::to_string)).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|t| {
+                    t.pointer("/function/name")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                })
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -810,16 +1106,29 @@ mod tests {
         assert!(think);
         let m = o["messages"].as_array().unwrap();
         assert_eq!(m[0]["role"], "system");
-        assert_eq!(m[2]["tool_calls"][0]["function"]["arguments"], "{\"p\":\"a\"}");
+        assert_eq!(
+            m[2]["tool_calls"][0]["function"]["arguments"],
+            "{\"p\":\"a\"}"
+        );
         assert_eq!(m[3]["role"], "tool");
-        assert_eq!(m[4]["content"][1]["image_url"]["url"], "data:image/png;base64,AAAA");
-        assert_eq!(o["tools"].as_array().unwrap().len(), 1, "server tools are dropped");
+        assert_eq!(
+            m[4]["content"][1]["image_url"]["url"],
+            "data:image/png;base64,AAAA"
+        );
+        assert_eq!(
+            o["tools"].as_array().unwrap().len(),
+            1,
+            "server tools are dropped"
+        );
         let ol = internal_to_ollama("q", &o, 16384, Some(50), "30m", Some(false));
         assert_eq!(ol["options"]["num_ctx"], 16384);
         assert_eq!(ol["keep_alive"], "30m");
         assert_eq!(ol["messages"][3]["tool_name"], "Write");
         assert_eq!(ol["messages"][4]["images"][0], "AAAA");
-        assert_eq!(ol["messages"][2]["tool_calls"][0]["function"]["arguments"]["p"], "a");
+        assert_eq!(
+            ol["messages"][2]["tool_calls"][0]["function"]["arguments"]["p"],
+            "a"
+        );
         let an = internal_to_anthropic("m", &o);
         assert_eq!(an["system"], "be brief");
         assert_eq!(an["messages"][1]["content"][1]["type"], "tool_use");
@@ -832,19 +1141,58 @@ mod tests {
         let e = ollama_line(r#"{"message":{"role":"assistant","content":"","tool_calls":[{"function":{"name":"Write","arguments":{"x":1}}}]},"done":false}"#, &mut i, &mut t).unwrap();
         assert!(matches!(&e[0], Ev::ToolStart { name, .. } if name == "Write"));
         let e = ollama_line(r#"{"message":{"content":""},"done":true,"done_reason":"stop","prompt_eval_count":10,"eval_count":3}"#, &mut i, &mut t).unwrap();
-        assert_eq!(e[0], Ev::Done { finish: "tool_calls".into(), prompt_tokens: Some(10), completion_tokens: Some(3) });
-        assert!(ollama_line(r#"{"error":"model requires more system memory"}"#, &mut i, &mut t).is_err());
+        assert_eq!(
+            e[0],
+            Ev::Done {
+                finish: "tool_calls".into(),
+                prompt_tokens: Some(10),
+                completion_tokens: Some(3)
+            }
+        );
+        assert!(ollama_line(
+            r#"{"error":"model requires more system memory"}"#,
+            &mut i,
+            &mut t
+        )
+        .is_err());
     }
 
     #[test]
     fn anthropic_encoder_emits_valid_sequence() {
         let mut e = SseEncoder::new(ClientApi::Anthropic, "m");
         let mut s = e.encode(&Ev::Text("hi".into()));
-        s += &e.encode(&Ev::ToolStart { index: 0, id: "call_ab".into(), name: "Write".into() });
-        s += &e.encode(&Ev::ToolArgs { index: 0, delta: "{}".into() });
-        s += &e.encode(&Ev::Done { finish: "tool_calls".into(), prompt_tokens: Some(1), completion_tokens: Some(2) });
-        let order: Vec<&str> = s.lines().filter_map(|l| l.strip_prefix("event: ")).collect();
-        assert_eq!(order, ["message_start", "content_block_start", "content_block_delta", "content_block_stop", "content_block_start", "content_block_delta", "content_block_stop", "message_delta", "message_stop"]);
+        s += &e.encode(&Ev::ToolStart {
+            index: 0,
+            id: "call_ab".into(),
+            name: "Write".into(),
+        });
+        s += &e.encode(&Ev::ToolArgs {
+            index: 0,
+            delta: "{}".into(),
+        });
+        s += &e.encode(&Ev::Done {
+            finish: "tool_calls".into(),
+            prompt_tokens: Some(1),
+            completion_tokens: Some(2),
+        });
+        let order: Vec<&str> = s
+            .lines()
+            .filter_map(|l| l.strip_prefix("event: "))
+            .collect();
+        assert_eq!(
+            order,
+            [
+                "message_start",
+                "content_block_start",
+                "content_block_delta",
+                "content_block_stop",
+                "content_block_start",
+                "content_block_delta",
+                "content_block_stop",
+                "message_delta",
+                "message_stop"
+            ]
+        );
         assert!(s.contains("toolu_ab") && s.contains("\"stop_reason\":\"tool_use\""));
     }
 
@@ -861,10 +1209,23 @@ mod tests {
         let offered = vec!["write_file".to_string()];
         let t = r#"{"type":"function","function":{"name":"write_file","parameters":{"path":"hello.txt","content":"hi"}}}"#;
         assert_eq!(rescue_tool_call(t, &offered).unwrap().0, "write_file");
-        assert!(rescue_tool_call("```json\n{\"name\":\"write_file\",\"arguments\":\"{\\\"a\\\":1}\"}\n```", &offered).is_some());
-        assert!(rescue_tool_call(r#"{"name":"rm_rf","arguments":{}}"#, &offered).is_none(), "not offered");
-        assert!(rescue_tool_call(r#"{"name":"write_file","arguments":[1]}"#, &offered).is_none(), "args must be an object");
-        assert!(rescue_tool_call("Sure! {\"name\":\"write_file\"}", &offered).is_none(), "prose around it");
+        assert!(rescue_tool_call(
+            "```json\n{\"name\":\"write_file\",\"arguments\":\"{\\\"a\\\":1}\"}\n```",
+            &offered
+        )
+        .is_some());
+        assert!(
+            rescue_tool_call(r#"{"name":"rm_rf","arguments":{}}"#, &offered).is_none(),
+            "not offered"
+        );
+        assert!(
+            rescue_tool_call(r#"{"name":"write_file","arguments":[1]}"#, &offered).is_none(),
+            "args must be an object"
+        );
+        assert!(
+            rescue_tool_call("Sure! {\"name\":\"write_file\"}", &offered).is_none(),
+            "prose around it"
+        );
     }
 
     #[test]

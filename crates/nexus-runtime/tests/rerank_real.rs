@@ -32,10 +32,17 @@ fn cross_encoder_reranks_natively() {
         return;
     };
     let arch = &engine.manifest().architecture;
-    let enc = arch.variant.encoder.clone().expect("encoder spec in the manifest");
+    let enc = arch
+        .variant
+        .encoder
+        .clone()
+        .expect("encoder spec in the manifest");
     assert!(engine.is_reranker(), "classification head expected");
     assert_eq!(engine.embedding_spec().unwrap().pooling, "rank");
-    eprintln!("family {} layers {} hidden {} head {:?}", enc.family, enc.layers, enc.hidden, enc.rank_head);
+    eprintln!(
+        "family {} layers {} hidden {} head {:?}",
+        enc.family, enc.layers, enc.hidden, enc.rank_head
+    );
 
     let docs = [
         "Paris is the capital and largest city of France.",
@@ -49,27 +56,48 @@ fn cross_encoder_reranks_natively() {
     ];
     for (q, want) in queries {
         let t0 = std::time::Instant::now();
-        let scores: Vec<f32> = docs.iter().map(|d| engine.rerank_pair(q, d).unwrap().0[0]).collect();
+        let scores: Vec<f32> = docs
+            .iter()
+            .map(|d| engine.rerank_pair(q, d).unwrap().0[0])
+            .collect();
         eprintln!("{q:?} ({:.2} s) -> {scores:?}", t0.elapsed().as_secs_f64());
-        let best = scores.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0;
+        let best = scores
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .unwrap()
+            .0;
         assert_eq!(best, want, "{q}: {scores:?}");
     }
-    assert!(engine.embed_text("hello").is_err(), "a reranker must not embed");
+    assert!(
+        engine.embed_text("hello").is_err(),
+        "a reranker must not embed"
+    );
 
     let Ok(path) = std::env::var("NEXUS_RERANK_REF") else {
         eprintln!("reference comparison skipped: NEXUS_RERANK_REF not set");
         return;
     };
     let r: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-    let check_ids = std::env::var("NEXUS_RERANK_IDS").map(|v| v != "0").unwrap_or(true);
-    let max_abs = std::env::var("NEXUS_RERANK_MAX_ABS").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1e-3);
+    let check_ids = std::env::var("NEXUS_RERANK_IDS")
+        .map(|v| v != "0")
+        .unwrap_or(true);
+    let max_abs = std::env::var("NEXUS_RERANK_MAX_ABS")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or(1e-3);
     let mut worst = 0.0f32;
     let mut order_ok = 0usize;
     let pairs = r["pairs"].as_array().unwrap();
     let mut got_all = Vec::new();
     for (i, p) in pairs.iter().enumerate() {
         let (q, d) = (p[0].as_str().unwrap(), p[1].as_str().unwrap());
-        let want_ids: Vec<u64> = r["ids"][i].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+        let want_ids: Vec<u64> = r["ids"][i]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_u64().unwrap())
+            .collect();
         let want = r["logits"][i][0].as_f64().unwrap() as f32;
         let (got, n, truncated) = engine.rerank_pair(q, d).unwrap();
         assert!(!truncated);
@@ -88,7 +116,12 @@ fn cross_encoder_reranks_natively() {
             assert_eq!(n, want_ids.len());
         }
         let diff = (got[0] - want).abs();
-        eprintln!("ref {i}: {n} tokens (ref {}), logit {:.6} vs {:.6}, |diff| {diff:.6}", want_ids.len(), got[0], want);
+        eprintln!(
+            "ref {i}: {n} tokens (ref {}), logit {:.6} vs {:.6}, |diff| {diff:.6}",
+            want_ids.len(),
+            got[0],
+            want
+        );
         worst = worst.max(diff);
         got_all.push((got[0], want));
     }
@@ -103,5 +136,8 @@ fn cross_encoder_reranks_natively() {
         }
     }
     eprintln!("reference: {} pairs, max |logit diff| {worst:.6} (bound {max_abs}), order agreement {order_ok}/{total}", pairs.len());
-    assert!(worst < max_abs, "max |logit diff| {worst} over bound {max_abs}");
+    assert!(
+        worst < max_abs,
+        "max |logit diff| {worst} over bound {max_abs}"
+    );
 }

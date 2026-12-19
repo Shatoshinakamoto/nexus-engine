@@ -32,7 +32,10 @@ fn xs(seed: u64) -> impl FnMut() -> u64 {
 }
 
 fn repo_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap()
 }
 
 fn tmp(name: &str) -> PathBuf {
@@ -86,20 +89,45 @@ fn rustc_error_lines(body: &str, dir: &Path, k: usize) -> BTreeSet<usize> {
     let f = dir.join(format!("gen{k}.rs"));
     std::fs::write(&f, &src).unwrap();
     let out = std::process::Command::new("rustc")
-        .args(["--edition", "2021", "--crate-type", "lib", "--emit=metadata", "-A", "warnings", "--error-format=json", "-o"])
+        .args([
+            "--edition",
+            "2021",
+            "--crate-type",
+            "lib",
+            "--emit=metadata",
+            "-A",
+            "warnings",
+            "--error-format=json",
+            "-o",
+        ])
         .arg(dir.join(format!("gen{k}.rmeta")))
         .arg(&f)
         .output()
         .expect("rustc on PATH");
     let mut lines = BTreeSet::new();
     for l in String::from_utf8_lossy(&out.stderr).lines() {
-        let Ok(v) = serde_json::from_str::<Value>(l) else { continue };
+        let Ok(v) = serde_json::from_str::<Value>(l) else {
+            continue;
+        };
         if v["level"] != "error" {
             continue;
         }
-        let Some(code) = v["code"]["code"].as_str() else { continue };
-        assert!(matches!(code, "E0599" | "E0609"), "unexpected rustc error {code}: {}", v["message"]);
-        let ln = v["spans"].as_array().unwrap().iter().find(|s| s["is_primary"] == true).unwrap()["line_start"].as_u64().unwrap() as usize;
+        let Some(code) = v["code"]["code"].as_str() else {
+            continue;
+        };
+        assert!(
+            matches!(code, "E0599" | "E0609"),
+            "unexpected rustc error {code}: {}",
+            v["message"]
+        );
+        let ln = v["spans"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["is_primary"] == true)
+            .unwrap()["line_start"]
+            .as_u64()
+            .unwrap() as usize;
         lines.insert(ln - offset);
     }
     lines
@@ -118,12 +146,19 @@ fn cap330_type_trap_matches_rustc_and_fires_on_the_line() {
     twin.index_source("src/store.rs", TWIN_SRC).unwrap();
     assert!(twin.types["NexusStore"].methods.contains("artifact_exists"));
     assert!(twin.types["NexusStore"].assoc.contains("open_in_memory"));
-    assert_eq!(twin.types["NexusStore"].returns["open_in_memory"], "NexusStore");
+    assert_eq!(
+        twin.types["NexusStore"].returns["open_in_memory"],
+        "NexusStore"
+    );
     assert!(twin.types["Ledger"].fields.contains("sealed"));
     assert!(twin.types["Mode"].assoc.contains("Exact"));
     let dir = tmp("cap330");
     let mut r = xs(330);
-    let store_methods = [("artifact_exists", "(\"a\")"), ("get_artifact", "(\"a\")"), ("put_artifact", "(\"a\", b\"x\")")];
+    let store_methods = [
+        ("artifact_exists", "(\"a\")"),
+        ("get_artifact", "(\"a\")"),
+        ("put_artifact", "(\"a\", b\"x\")"),
+    ];
     let ledger_methods = [("push", "(3)"), ("total", "()")];
     let mut trapped_total = 0;
     for k in 0..40 {
@@ -135,22 +170,38 @@ fn cap330_type_trap_matches_rustc_and_fires_on_the_line() {
             let (stmt, real) = match r() % 5 {
                 0 | 1 => {
                     let (m, a) = store_methods[(r() % 3) as usize];
-                    let n = if typo { mutate(m, &mut r) } else { m.to_string() };
+                    let n = if typo {
+                        mutate(m, &mut r)
+                    } else {
+                        m.to_string()
+                    };
                     (format!("    let _ = store.{n}{a};\n"), (n, m))
                 }
                 2 => {
                     let (m, a) = ledger_methods[(r() % 2) as usize];
-                    let n = if typo { mutate(m, &mut r) } else { m.to_string() };
+                    let n = if typo {
+                        mutate(m, &mut r)
+                    } else {
+                        m.to_string()
+                    };
                     (format!("    let _ = ledger.{n}{a};\n"), (n, m))
                 }
                 3 => {
                     let f = if r() % 2 == 0 { "path" } else { "open" };
-                    let n = if typo { mutate(f, &mut r) } else { f.to_string() };
+                    let n = if typo {
+                        mutate(f, &mut r)
+                    } else {
+                        f.to_string()
+                    };
                     (format!("    let _ = &store.{n};\n"), (n, f))
                 }
                 _ => {
                     let v = if r() % 2 == 0 { "Fast" } else { "Exact" };
-                    let n = if typo { mutate(v, &mut r) } else { v.to_string() };
+                    let n = if typo {
+                        mutate(v, &mut r)
+                    } else {
+                        v.to_string()
+                    };
                     (format!("    let _m = Mode::{n};\n"), (n, v))
                 }
             };
@@ -184,26 +235,39 @@ fn cap330_type_trap_matches_rustc_and_fires_on_the_line() {
             let end_of_line: usize = body.lines().take(*line).map(|l| l.len() + 1).sum();
             let semi = end_of_line - 2;
             assert_eq!(body.as_bytes()[semi], b';');
-            assert!(*from <= semi && semi < *to, "trap for line {line} came late");
+            assert!(
+                *from <= semi && semi < *to,
+                "trap for line {line} came late"
+            );
             if let Some(real) = expect_names.get(line) {
                 assert_eq!(sugg.first(), Some(real), "suggestion for line {line}");
             }
         }
         trapped_total += ours.len();
     }
-    assert!(trapped_total >= 20, "the corpus must contain real mistakes ({trapped_total})");
+    assert!(
+        trapped_total >= 20,
+        "the corpus must contain real mistakes ({trapped_total})"
+    );
 
     // The real project twin.
     let lib = std::fs::read_to_string(repo_root().join("crates/nexus-store/src/lib.rs")).unwrap();
     let mut real = ProjectTwin::new();
-    real.index_source("crates/nexus-store/src/lib.rs", &lib).unwrap();
+    real.index_source("crates/nexus-store/src/lib.rs", &lib)
+        .unwrap();
     let mut ck = TypeTrapChecker::new(&real);
     let gen = "let store = NexusStore::open_in_memory()?;\nlet a = store.get_artifact(\"art_1\", 0)?;\nlet ok = store.artifact_exist(\"art_1\", 0)?;\n";
     let t = ck.push(gen).unwrap();
     assert_eq!(t.len(), 1);
     assert_eq!(t[0].line, 3);
-    assert_eq!(t[0].interrupt(), "<TYPE_TRAP: method artifact_exist not found on NexusStore; did you mean artifact_exists?>");
-    assert_eq!(t[0].defined_in, vec!["crates/nexus-store/src/lib.rs".to_string()]);
+    assert_eq!(
+        t[0].interrupt(),
+        "<TYPE_TRAP: method artifact_exist not found on NexusStore; did you mean artifact_exists?>"
+    );
+    assert_eq!(
+        t[0].defined_in,
+        vec!["crates/nexus-store/src/lib.rs".to_string()]
+    );
 }
 
 // ---------------------------------------------------------------------------- CAP-335 / 336
@@ -219,7 +283,14 @@ impl Synth {
     fn new(seed: u64, dim: usize, n: usize, vocab: usize) -> Self {
         let mut r = xs(seed);
         let mut f = move || ((r() % 2001) as f32 / 1000.0 - 1.0) * 0.3;
-        Self { dim, layers: (0..n).map(|_| (0..dim * dim).map(|_| f()).collect()).collect(), unembed: (0..vocab * dim).map(|_| f() * 3.0).collect(), vocab }
+        Self {
+            dim,
+            layers: (0..n)
+                .map(|_| (0..dim * dim).map(|_| f()).collect())
+                .collect(),
+            unembed: (0..vocab * dim).map(|_| f() * 3.0).collect(),
+            vocab,
+        }
     }
 }
 
@@ -232,7 +303,9 @@ impl PonderStack for Synth {
         let w = &self.layers[l];
         let x: Vec<f32> = h.to_vec();
         for i in 1..self.dim {
-            let s: f32 = (0..self.dim).map(|j| w[i * self.dim + j] * x[j].tanh()).sum();
+            let s: f32 = (0..self.dim)
+                .map(|j| w[i * self.dim + j] * x[j].tanh())
+                .sum();
             h[i] += s / (1.0 + l as f32);
         }
     }
@@ -246,13 +319,23 @@ impl PonderStack for Synth {
     fn think(&self, h: &mut [f32]) {
         // A recurrent step that sharpens towards the current argmax direction.
         let lg = self.logits(h);
-        let (top, _) = lg.iter().enumerate().fold((0, f32::NEG_INFINITY), |a, (i, &v)| if v > a.1 { (i, v) } else { a });
+        let (top, _) =
+            lg.iter().enumerate().fold(
+                (0, f32::NEG_INFINITY),
+                |a, (i, &v)| if v > a.1 { (i, v) } else { a },
+            );
         for i in 1..self.dim {
             h[i] += 0.8 * self.unembed[top * self.dim + i];
         }
     }
     fn logits(&self, h: &[f32]) -> Vec<f32> {
-        (0..self.vocab).map(|t| (1..self.dim).map(|i| self.unembed[t * self.dim + i] * h[i]).sum()).collect()
+        (0..self.vocab)
+            .map(|t| {
+                (1..self.dim)
+                    .map(|i| self.unembed[t * self.dim + i] * h[i])
+                    .sum()
+            })
+            .collect()
     }
 }
 
@@ -269,21 +352,37 @@ fn cap335_336_early_exit_and_ponder_controller() {
     let mut saved = 0usize;
     let mut pondered = 0usize;
     for k in 0..300 {
-        let mut h: Vec<f32> = (0..12).map(|_| (r() % 2001) as f32 / 1000.0 - 1.0).collect();
-        h[0] = if k % 2 == 0 { 0.2 + (r() % 100) as f32 / 1000.0 } else { 3.0 };
+        let mut h: Vec<f32> = (0..12)
+            .map(|_| (r() % 2001) as f32 / 1000.0 - 1.0)
+            .collect();
+        h[0] = if k % 2 == 0 {
+            0.2 + (r() % 100) as f32 / 1000.0
+        } else {
+            3.0
+        };
         // Reference: full forward.
         let mut full = h.clone();
         for l in 0..16 {
             s.layer(l, &mut full);
         }
         let mut a = h.clone();
-        let no_exit = PonderConfig { tau_exit: 2.0, min_exit_layer: 4, ponder_entropy: f32::INFINITY, p_max: 0 };
+        let no_exit = PonderConfig {
+            tau_exit: 2.0,
+            min_exit_layer: 4,
+            ponder_entropy: f32::INFINITY,
+            p_max: 0,
+        };
         let t = ponder_decode_step(&s, &no_exit, &mut a).unwrap();
         assert_eq!(t.layers_run, 16);
         assert!(!t.exited_early);
         assert_eq!(t.logits, s.logits(&full));
 
-        let cfg = PonderConfig { tau_exit: 0.9, min_exit_layer: 4, ponder_entropy: f32::INFINITY, p_max: 0 };
+        let cfg = PonderConfig {
+            tau_exit: 0.9,
+            min_exit_layer: 4,
+            ponder_entropy: f32::INFINITY,
+            p_max: 0,
+        };
         let mut b = h.clone();
         let t = ponder_decode_step(&s, &cfg, &mut b).unwrap();
         // Independent: first layer l >= 4 whose confidence after layer l exceeds 0.9.
@@ -306,9 +405,17 @@ fn cap335_336_early_exit_and_ponder_controller() {
 
         let mut nan = h.clone();
         nan[0] = f32::NAN;
-        assert_eq!(ponder_decode_step(&s, &cfg, &mut nan).unwrap().layers_run, 16);
+        assert_eq!(
+            ponder_decode_step(&s, &cfg, &mut nan).unwrap().layers_run,
+            16
+        );
 
-        let pc = PonderConfig { tau_exit: 2.0, min_exit_layer: 4, ponder_entropy: 1.5, p_max: 4 };
+        let pc = PonderConfig {
+            tau_exit: 2.0,
+            min_exit_layer: 4,
+            ponder_entropy: 1.5,
+            p_max: 4,
+        };
         let mut p1 = h.clone();
         let t1 = ponder_decode_step(&s, &pc, &mut p1).unwrap();
         let mut p2 = h.clone();
@@ -325,7 +432,15 @@ fn cap335_336_early_exit_and_ponder_controller() {
     }
     assert!(saved > 300, "easy tokens skip layers ({saved})");
     assert!(pondered > 10, "some tokens are high entropy ({pondered})");
-    assert!(ponder_decode_step(&s, &PonderConfig { p_max: 65, ..Default::default() }, &mut vec![0.0; 12]).is_err());
+    assert!(ponder_decode_step(
+        &s,
+        &PonderConfig {
+            p_max: 65,
+            ..Default::default()
+        },
+        &mut vec![0.0; 12]
+    )
+    .is_err());
 }
 
 // ---------------------------------------------------------------------------- CAP-343
@@ -338,10 +453,22 @@ fn cap335_336_early_exit_and_ponder_controller() {
 /// brace inside the middle that equals the suffix head does not stop it early.
 #[test]
 fn cap343_fim_prompts_and_suffix_anchor() {
-    assert_eq!(fim_prompt(FimFamily::Qwen, "def f(", "):\n").unwrap(), "<|fim_prefix|>def f(<|fim_suffix|>):\n<|fim_middle|>");
-    assert_eq!(fim_prompt(FimFamily::StarCoder, "a", "b").unwrap(), "<fim_prefix>a<fim_suffix>b<fim_middle>");
-    assert_eq!(fim_prompt(FimFamily::CodeLlama, "a", "b").unwrap(), "<PRE> a <SUF>b <MID>");
-    assert_eq!(fim_prompt(FimFamily::DeepSeek, "a", "b").unwrap(), "<｜fim▁begin｜>a<｜fim▁hole｜>b<｜fim▁end｜>");
+    assert_eq!(
+        fim_prompt(FimFamily::Qwen, "def f(", "):\n").unwrap(),
+        "<|fim_prefix|>def f(<|fim_suffix|>):\n<|fim_middle|>"
+    );
+    assert_eq!(
+        fim_prompt(FimFamily::StarCoder, "a", "b").unwrap(),
+        "<fim_prefix>a<fim_suffix>b<fim_middle>"
+    );
+    assert_eq!(
+        fim_prompt(FimFamily::CodeLlama, "a", "b").unwrap(),
+        "<PRE> a <SUF>b <MID>"
+    );
+    assert_eq!(
+        fim_prompt(FimFamily::DeepSeek, "a", "b").unwrap(),
+        "<｜fim▁begin｜>a<｜fim▁hole｜>b<｜fim▁end｜>"
+    );
     assert!(fim_prompt(FimFamily::Qwen, "x<|fim_suffix|>", "").is_err());
     assert!(fim_prompt(FimFamily::CodeLlama, "", "y <MID>").is_err());
 
@@ -356,7 +483,11 @@ fn cap343_fim_prompts_and_suffix_anchor() {
         let middle = bodies[k % 3];
         let suffix = "    Ok(0)\n}\n\nfn next() {}\n";
         let mut a = SuffixAnchor::new(prefix, suffix, 6).unwrap();
-        let repeat = if r() % 2 == 0 { suffix.to_string() } else { suffix.replace("    ", "\t").replace("\n\n", "\n") };
+        let repeat = if r() % 2 == 0 {
+            suffix.to_string()
+        } else {
+            suffix.replace("    ", "\t").replace("\n\n", "\n")
+        };
         let stream = format!("{middle}{repeat}// junk the model keeps writing\nfn more() {{}}\n");
         let mut i = 0;
         let mut stopped = false;
@@ -395,10 +526,16 @@ fn cap352_simd_grammar_mask_matches_scalar() {
     assert_eq!(words.len() * 4, 19_008);
     let mut timing = Vec::new();
     for k in 0..200 {
-        let n = if k % 2 == 0 { v } else { 1 + (r() as usize) % 200 };
+        let n = if k % 2 == 0 {
+            v
+        } else {
+            1 + (r() as usize) % 200
+        };
         let allowed: Vec<u32> = (0..n as u32).filter(|_| r() % 3 == 0).collect();
         let m = pack_mask(n, &allowed).unwrap();
-        let mut a: Vec<f32> = (0..n).map(|_| f32::from_bits((r() as u32) & 0x7FFF_FFFF | ((r() as u32) & 0x8000_0000))).collect();
+        let mut a: Vec<f32> = (0..n)
+            .map(|_| f32::from_bits((r() as u32) & 0x7FFF_FFFF | ((r() as u32) & 0x8000_0000)))
+            .collect();
         if n > 3 {
             a[1] = f32::NAN;
             a[2] = f32::INFINITY;
@@ -413,7 +550,10 @@ fn cap352_simd_grammar_mask_matches_scalar() {
         #[cfg(target_arch = "x86_64")]
         assert_eq!(simd, std::is_x86_feature_detected!("avx2"));
         let _ = simd;
-        assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()), "mask {k} differs");
+        assert!(
+            a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()),
+            "mask {k} differs"
+        );
         let allowed_set: BTreeSet<u32> = allowed.iter().cloned().collect();
         for (t, x) in b.iter().enumerate() {
             if !allowed_set.contains(&(t as u32)) {
@@ -423,7 +563,15 @@ fn cap352_simd_grammar_mask_matches_scalar() {
     }
     // Batch.
     let rows = 8;
-    let masks: Vec<Vec<u32>> = (0..rows).map(|_| pack_mask(1000, &(0..1000u32).filter(|_| r() % 2 == 0).collect::<Vec<_>>()).unwrap()).collect();
+    let masks: Vec<Vec<u32>> = (0..rows)
+        .map(|_| {
+            pack_mask(
+                1000,
+                &(0..1000u32).filter(|_| r() % 2 == 0).collect::<Vec<_>>(),
+            )
+            .unwrap()
+        })
+        .collect();
     let base: Vec<f32> = (0..rows * 1000).map(|i| i as f32).collect();
     let mut batched = base.clone();
     apply_mask_batch(&mut batched, 1000, &masks).unwrap();
@@ -435,7 +583,10 @@ fn cap352_simd_grammar_mask_matches_scalar() {
     assert!(apply_mask(&mut vec![0.0; 64], &[0u32]).is_err());
     assert!(pack_mask(10, &[10]).is_err());
     timing.sort();
-    println!("cap352 debug-build median for 152,064 logits: {:?}", timing[timing.len() / 2]);
+    println!(
+        "cap352 debug-build median for 152,064 logits: {:?}",
+        timing[timing.len() / 2]
+    );
 }
 
 // ---------------------------------------------------------------------------- CAP-355
@@ -453,14 +604,31 @@ fn cap355_diagram_fence_gate() {
     let mut ref_out = whole.push(md).unwrap();
     ref_out.push_str(&whole.finish());
     let verdicts: Vec<&str> = whole.events.iter().map(|e| e.verdict.as_str()).collect();
-    assert_eq!(verdicts, ["fixed", "verified", "invalid", "unsupported", "verified"]);
+    assert_eq!(
+        verdicts,
+        ["fixed", "verified", "invalid", "unsupported", "verified"]
+    );
     assert!(ref_out.contains("B[\"call f(x)\"]"), "{ref_out}");
     assert!(ref_out.contains("<!-- DIAGRAM_TRAP: `->` used in an undirected graph -->"));
     assert!(ref_out.starts_with("Here is the flow:\n\n```mermaid\n"));
     assert!(ref_out.contains("sequenceDiagram\n  A->>B: hi\n```\n"));
     // The fixed Mermaid block passes the verifier unchanged.
-    let fixed_block = ref_out.split("```mermaid\n").nth(1).unwrap().split("```").next().unwrap();
-    assert_eq!(nexus_runtime::fourth_mode_traps::verify_diagram(nexus_runtime::fourth_mode_traps::DiagramKind::Mermaid, fixed_block.trim_end(), false).unwrap(), fixed_block.trim_end());
+    let fixed_block = ref_out
+        .split("```mermaid\n")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap();
+    assert_eq!(
+        nexus_runtime::fourth_mode_traps::verify_diagram(
+            nexus_runtime::fourth_mode_traps::DiagramKind::Mermaid,
+            fixed_block.trim_end(),
+            false
+        )
+        .unwrap(),
+        fixed_block.trim_end()
+    );
     let mut r = xs(355);
     for _ in 0..200 {
         let mut g = DiagramFenceGate::new();
@@ -480,7 +648,11 @@ fn cap355_diagram_fence_gate() {
     let mut g = DiagramFenceGate::new();
     let mut o = g.push("```dot\ngraph { a -> b }\n```\n").unwrap();
     o.push_str(&g.finish());
-    assert_eq!(o.matches("-->").count(), 1, "only the gate's own comment closer");
+    assert_eq!(
+        o.matches("-->").count(),
+        1,
+        "only the gate's own comment closer"
+    );
     let mut g = DiagramFenceGate::new();
     let _ = g.push("```mermaid\nflowchart TD\n  A-->B\n").unwrap();
     assert!(g.finish().contains("DIAGRAM_TRAP: unclosed mermaid block"));
@@ -498,14 +670,34 @@ fn cap355_diagram_fence_gate() {
 fn cap370_premise_check_matches_cargo_metadata() {
     let root = repo_root();
     let twin = ManifestTwin::from_workspace(&root).unwrap();
-    let out = std::process::Command::new("cargo").args(["metadata", "--format-version", "1", "--no-deps", "--offline"]).current_dir(&root).output().expect("cargo on PATH");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = std::process::Command::new("cargo")
+        .args([
+            "metadata",
+            "--format-version",
+            "1",
+            "--no-deps",
+            "--offline",
+        ])
+        .current_dir(&root)
+        .output()
+        .expect("cargo on PATH");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let meta: Value = serde_json::from_slice(&out.stdout).unwrap();
     let mut checked = 0;
-    let techs = ["mongodb", "postgres", "redis", "sqlite", "axum", "tokio", "ring", "rustls", "openssl", "candle", "kafka"];
+    let techs = [
+        "mongodb", "postgres", "redis", "sqlite", "axum", "tokio", "ring", "rustls", "openssl",
+        "candle", "kafka",
+    ];
     let impls: BTreeMap<&str, &[&str]> = BTreeMap::from([
         ("mongodb", &["mongodb", "bson"][..]),
-        ("postgres", &["postgres", "tokio-postgres", "sqlx", "diesel"][..]),
+        (
+            "postgres",
+            &["postgres", "tokio-postgres", "sqlx", "diesel"][..],
+        ),
         ("redis", &["redis", "fred"][..]),
         ("sqlite", &["rusqlite", "sqlx", "libsqlite3-sys"][..]),
         ("axum", &["axum"][..]),
@@ -513,21 +705,50 @@ fn cap370_premise_check_matches_cargo_metadata() {
         ("ring", &["ring"][..]),
         ("rustls", &["rustls"][..]),
         ("openssl", &["openssl", "openssl-sys"][..]),
-        ("candle", &["candle-core", "candle-transformers", "candle-nn"][..]),
+        (
+            "candle",
+            &["candle-core", "candle-transformers", "candle-nn"][..],
+        ),
         ("kafka", &["rdkafka", "kafka"][..]),
     ]);
     for p in meta["packages"].as_array().unwrap() {
         let name = p["name"].as_str().unwrap();
-        if !p["manifest_path"].as_str().unwrap().replace('\\', "/").contains("/crates/") || !twin.crates.contains_key(name) {
+        if !p["manifest_path"]
+            .as_str()
+            .unwrap()
+            .replace('\\', "/")
+            .contains("/crates/")
+            || !twin.crates.contains_key(name)
+        {
             continue;
         }
-        let deps: BTreeSet<String> = p["dependencies"].as_array().unwrap().iter().map(|d| d["rename"].as_str().unwrap_or(d["name"].as_str().unwrap()).to_string()).collect();
+        let deps: BTreeSet<String> = p["dependencies"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| {
+                d["rename"]
+                    .as_str()
+                    .unwrap_or(d["name"].as_str().unwrap())
+                    .to_string()
+            })
+            .collect();
         for t in techs {
             let v = check_premises(&twin, &format!("Why does {name} use {t} under the hood?"));
             assert_eq!(v.len(), 1, "{name} {t}");
             let truth = impls[t].iter().any(|d| deps.contains(*d));
             assert_eq!(v[0].holds, truth, "{name} uses {t}?");
-            assert!(v[0].manifest.ends_with(&format!("{}/Cargo.toml", p["manifest_path"].as_str().unwrap().replace('\\', "/").rsplit("/crates/").next().unwrap().trim_end_matches("/Cargo.toml"))));
+            assert!(v[0].manifest.ends_with(&format!(
+                "{}/Cargo.toml",
+                p["manifest_path"]
+                    .as_str()
+                    .unwrap()
+                    .replace('\\', "/")
+                    .rsplit("/crates/")
+                    .next()
+                    .unwrap()
+                    .trim_end_matches("/Cargo.toml")
+            )));
             checked += 1;
         }
     }
@@ -561,19 +782,62 @@ fn cap388_doc_sync_gate_with_sealed_logs() {
     let base_cl = log(&[("2026-12-02 - b", "- two"), ("2026-12-01 - a", "- one")]);
     let base_sl = log(&[("2026-12-01 — x", "- hardening")]);
     let new_cl = format!("## 2026-12-08 - c\n- three\n\n{base_cl}");
-    let new_cl = new_cl.replacen("# Log\n\n", "", 1).replacen("## 2026-12-08", "# Log\n\n## 2026-12-08", 1);
-    let new_sl = base_sl.replacen("# Log\n\n", "# Log\n\n## 2026-12-08 — y\n- new control\n\n", 1);
-    let ok = doc_sync_gate(&["crates/nexus-runtime/src/auth_guard.rs"], &base_cl, &new_cl, &base_sl, &new_sl);
+    let new_cl =
+        new_cl
+            .replacen("# Log\n\n", "", 1)
+            .replacen("## 2026-12-08", "# Log\n\n## 2026-12-08", 1);
+    let new_sl = base_sl.replacen(
+        "# Log\n\n",
+        "# Log\n\n## 2026-12-08 — y\n- new control\n\n",
+        1,
+    );
+    let ok = doc_sync_gate(
+        &["crates/nexus-runtime/src/auth_guard.rs"],
+        &base_cl,
+        &new_cl,
+        &base_sl,
+        &new_sl,
+    );
     assert!(ok.complete_allowed, "{:?}", ok.reasons);
     assert_eq!((ok.new_changelog_entries, ok.new_security_entries), (1, 1));
-    let no_cl = doc_sync_gate(&["crates/nexus-runtime/src/engine.rs"], &base_cl, &base_cl, &base_sl, &base_sl);
-    assert!(!no_cl.complete_allowed && no_cl.reasons == ["code changed without a new CHANGELOG entry"]);
-    let no_sl = doc_sync_gate(&["crates/nexus-airlock/src/lib.rs"], &base_cl, &new_cl, &base_sl, &base_sl);
+    let no_cl = doc_sync_gate(
+        &["crates/nexus-runtime/src/engine.rs"],
+        &base_cl,
+        &base_cl,
+        &base_sl,
+        &base_sl,
+    );
+    assert!(
+        !no_cl.complete_allowed && no_cl.reasons == ["code changed without a new CHANGELOG entry"]
+    );
+    let no_sl = doc_sync_gate(
+        &["crates/nexus-airlock/src/lib.rs"],
+        &base_cl,
+        &new_cl,
+        &base_sl,
+        &base_sl,
+    );
     assert!(!no_sl.complete_allowed && no_sl.reasons[0].contains("SECURITY-LOG"));
     let edited = new_cl.replace("- one", "- ONE");
-    let e = doc_sync_gate(&["crates/x/src/a.rs"], &base_cl, &edited, &base_sl, &base_sl);
-    assert!(!e.complete_allowed && e.reasons[0].contains("2026-12-01 - a"), "{:?}", e.reasons);
-    let docs_only = doc_sync_gate(&["docs/features/x.md"], &base_cl, &base_cl, &base_sl, &base_sl);
+    let e = doc_sync_gate(
+        &["crates/x/src/a.rs"],
+        &base_cl,
+        &edited,
+        &base_sl,
+        &base_sl,
+    );
+    assert!(
+        !e.complete_allowed && e.reasons[0].contains("2026-12-01 - a"),
+        "{:?}",
+        e.reasons
+    );
+    let docs_only = doc_sync_gate(
+        &["docs/features/x.md"],
+        &base_cl,
+        &base_cl,
+        &base_sl,
+        &base_sl,
+    );
     assert!(docs_only.complete_allowed);
 
     let root = repo_root();
@@ -582,9 +846,26 @@ fn cap388_doc_sync_gate_with_sealed_logs() {
     let cl2 = format!("## 2026-12-08 - FM-V gate check\n- test entry\n\n{cl}");
     // SECURITY: new entries go on TOP; the log has no title line, so the first heading is at
     // offset 0 (a search for "\n## " would skip it and insert below a sealed entry).
-    let first = if sl.starts_with("## ") { 0 } else { sl.find("\n## ").unwrap() + 1 };
-    let sl2 = format!("{}## 2026-12-08 — FM-V gate check\n- test\n\n{}", &sl[..first], &sl[first..]);
-    let v = doc_sync_gate(&["crates/nexus-runtime/src/fourth_mode_assurance.rs", "scripts/security_scan.py"], &cl, &cl2, &sl, &sl2);
+    let first = if sl.starts_with("## ") {
+        0
+    } else {
+        sl.find("\n## ").unwrap() + 1
+    };
+    let sl2 = format!(
+        "{}## 2026-12-08 — FM-V gate check\n- test\n\n{}",
+        &sl[..first],
+        &sl[first..]
+    );
+    let v = doc_sync_gate(
+        &[
+            "crates/nexus-runtime/src/fourth_mode_assurance.rs",
+            "scripts/security_scan.py",
+        ],
+        &cl,
+        &cl2,
+        &sl,
+        &sl2,
+    );
     assert!(v.complete_allowed, "{:?}", v.reasons);
     // Edit an old real entry (the 20th heading) and the gate names it.
     let idx = cl.match_indices("\n## ").nth(19).unwrap().0;
@@ -593,7 +874,11 @@ fn cap388_doc_sync_gate_with_sealed_logs() {
     let off = tampered.len() - cl.len();
     tampered.insert(off + line_end + 1, 'X');
     let v = doc_sync_gate(&["crates/a/src/b.rs"], &cl, &tampered, &sl, &sl2);
-    assert!(!v.complete_allowed && v.reasons[0].starts_with("CHANGELOG: sealed entry"), "{:?}", v.reasons);
+    assert!(
+        !v.complete_allowed && v.reasons[0].starts_with("CHANGELOG: sealed entry"),
+        "{:?}",
+        v.reasons
+    );
 }
 
 // ---------------------------------------------------------------------------- CAP-395
@@ -622,12 +907,15 @@ fn ref_merkle(bytes: &[u8]) -> String {
         }
         up(&next)
     }
-    let leaves: Vec<[u8; 32]> = bytes.chunks(4 << 20).map(|c| {
-        let mut h = Sha256::new();
-        h.update([0u8]);
-        h.update(c);
-        h.finalize().into()
-    }).collect();
+    let leaves: Vec<[u8; 32]> = bytes
+        .chunks(4 << 20)
+        .map(|c| {
+            let mut h = Sha256::new();
+            h.update([0u8]);
+            h.update(c);
+            h.finalize().into()
+        })
+        .collect();
     if leaves.is_empty() {
         return hex::encode(Sha256::digest([]));
     }
@@ -652,25 +940,52 @@ async fn cap395_identity_headers_on_every_response() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let c = nexus_tls::http_client();
-    let key: Value = c.get(format!("{base}/v1/nexus/verify/key")).send().await.unwrap().json().await.unwrap();
+    let key: Value = c
+        .get(format!("{base}/v1/nexus/verify/key"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let key = key["public_key"].as_str().unwrap().to_string();
     let reqs = vec![
         c.get(format!("{base}/health")),
         c.get(format!("{base}/v1/nexus/contracts/trap")),
         c.get(format!("{base}/no/such/route")),
-        c.post(format!("{base}/v1/nexus/contracts/trap")).json(&serde_json::json!({})),
+        c.post(format!("{base}/v1/nexus/contracts/trap"))
+            .json(&serde_json::json!({})),
     ];
     for rq in reqs {
         let r = rq.send().await.unwrap();
         let h = r.headers();
-        let get = |k: &str| h.get(k).unwrap_or_else(|| panic!("missing {k} on {}", r.status())).to_str().unwrap().to_string();
-        let (mode, slices, root, proof) = (get("x-nexus-mode"), get("x-nexus-active-slices"), get("x-nexus-model-merkle-root"), get("x-nexus-verified-proof"));
+        let get = |k: &str| {
+            h.get(k)
+                .unwrap_or_else(|| panic!("missing {k} on {}", r.status()))
+                .to_str()
+                .unwrap()
+                .to_string()
+        };
+        let (mode, slices, root, proof) = (
+            get("x-nexus-mode"),
+            get("x-nexus-active-slices"),
+            get("x-nexus-model-merkle-root"),
+            get("x-nexus-verified-proof"),
+        );
         assert_eq!(slices, "none");
         assert_eq!(root, "none");
         assert!(verify_identity_proof(&mode, &slices, &root, &proof, &key));
-        assert!(!verify_identity_proof("other", &slices, &root, &proof, &key));
+        assert!(!verify_identity_proof(
+            "other", &slices, &root, &proof, &key
+        ));
         assert!(!verify_identity_proof(&mode, "all", &root, &proof, &key));
-        assert!(!verify_identity_proof(&mode, &slices, &"0".repeat(64), &proof, &key));
+        assert!(!verify_identity_proof(
+            &mode,
+            &slices,
+            &"0".repeat(64),
+            &proof,
+            &key
+        ));
         if let Some(m) = h.get("x-nexus-runtime-mode") {
             assert_eq!(mode, m.to_str().unwrap());
         }
@@ -682,7 +997,11 @@ async fn cap395_identity_headers_on_every_response() {
         let bytes: Vec<u8> = (0..n).map(|_| r() as u8).collect();
         let p = dir.join(format!("m{k}.bin"));
         std::fs::write(&p, &bytes).unwrap();
-        assert_eq!(file_merkle_root(&p).unwrap(), ref_merkle(&bytes), "size {n}");
+        assert_eq!(
+            file_merkle_root(&p).unwrap(),
+            ref_merkle(&bytes),
+            "size {n}"
+        );
         let first = model_root_cached(&p);
         assert_eq!(first, "pending");
         let mut v = first;
@@ -697,5 +1016,8 @@ async fn cap395_identity_headers_on_every_response() {
     }
     assert_eq!(combined_root(&[]), "none");
     assert_eq!(combined_root(&[("a".into(), "pending".into())]), "pending");
-    assert_ne!(combined_root(&[("a".into(), "1".into())]), combined_root(&[("b".into(), "1".into())]));
+    assert_ne!(
+        combined_root(&[("a".into(), "1".into())]),
+        combined_root(&[("b".into(), "1".into())])
+    );
 }

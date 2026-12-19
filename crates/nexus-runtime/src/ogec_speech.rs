@@ -124,7 +124,8 @@ pub fn choose_engine(
             }
             let dir = vits.ok_or((
                 StatusCode::SERVICE_UNAVAILABLE,
-                "backend-unavailable:install vits-ljs with scripts/real/fetch_models.py".to_string(),
+                "backend-unavailable:install vits-ljs with scripts/real/fetch_models.py"
+                    .to_string(),
             ))?;
             Ok(Some((SpeechEngine::Vits, dir)))
         }
@@ -468,7 +469,10 @@ fn run_vits(
         let rep = engine.synthesize_text_streaming(
             &text,
             // Each appended text gets its own seed range from the request's seed.
-            &v::VitsSettings { seed: settings.seed.wrapping_add(sentence << 32), ..settings },
+            &v::VitsSettings {
+                seed: settings.seed.wrapping_add(sentence << 32),
+                ..settings
+            },
             &plan,
             &mut |piece, last| {
                 let room = cap.saturating_sub(all.len());
@@ -979,7 +983,12 @@ mod tests {
         if vits {
             let v = d.join("vits-ljs");
             std::fs::create_dir_all(&v).unwrap();
-            for f in ["config.json", "vocab.json", "model.safetensors", "cmudict.dict"] {
+            for f in [
+                "config.json",
+                "vocab.json",
+                "model.safetensors",
+                "cmudict.dict",
+            ] {
                 std::fs::write(v.join(f), b"x").unwrap();
             }
         }
@@ -995,27 +1004,64 @@ mod tests {
 
     #[test]
     fn engine_choice_follows_the_rules() {
-        let pick = |d: &std::path::Path, r: &SpeechRequest| {
-            choose_engine(d, r).map(|o| o.map(|(e, _)| e))
+        let pick =
+            |d: &std::path::Path, r: &SpeechRequest| choose_engine(d, r).map(|o| o.map(|(e, _)| e));
+        let refusal = |d: &std::path::Path, r: &SpeechRequest| {
+            choose_engine(d, r)
+                .err()
+                .unwrap_or((StatusCode::OK, String::new()))
         };
-        let refusal = |d: &std::path::Path, r: &SpeechRequest| choose_engine(d, r).err().unwrap_or((StatusCode::OK, String::new()));
         let both = models("both", true, true);
-        assert_eq!(pick(&both, &req(None, None, None)), Ok(Some(SpeechEngine::Vits)));
-        assert_eq!(pick(&both, &req(None, Some("A calm voice."), None)), Ok(Some(SpeechEngine::Parler)));
-        assert_eq!(pick(&both, &req(Some("parler"), None, None)), Ok(Some(SpeechEngine::Parler)));
-        assert_eq!(pick(&both, &req(None, None, Some(1.5))), Ok(Some(SpeechEngine::Vits)));
-        assert!(refusal(&both, &req(Some("parler"), None, Some(1.5))).1.starts_with("speed-unsupported"));
-        assert!(refusal(&both, &req(Some("vits"), Some("A calm voice."), None)).1.starts_with("description-unsupported"));
-        assert!(refusal(&both, &req(Some("espeak"), None, None)).1.starts_with("engine-unknown"));
+        assert_eq!(
+            pick(&both, &req(None, None, None)),
+            Ok(Some(SpeechEngine::Vits))
+        );
+        assert_eq!(
+            pick(&both, &req(None, Some("A calm voice."), None)),
+            Ok(Some(SpeechEngine::Parler))
+        );
+        assert_eq!(
+            pick(&both, &req(Some("parler"), None, None)),
+            Ok(Some(SpeechEngine::Parler))
+        );
+        assert_eq!(
+            pick(&both, &req(None, None, Some(1.5))),
+            Ok(Some(SpeechEngine::Vits))
+        );
+        assert!(refusal(&both, &req(Some("parler"), None, Some(1.5)))
+            .1
+            .starts_with("speed-unsupported"));
+        assert!(
+            refusal(&both, &req(Some("vits"), Some("A calm voice."), None))
+                .1
+                .starts_with("description-unsupported")
+        );
+        assert!(refusal(&both, &req(Some("espeak"), None, None))
+            .1
+            .starts_with("engine-unknown"));
         for bad in [0.1, 2.5, f64::NAN] {
-            assert!(refusal(&both, &req(None, None, Some(bad))).1.starts_with("speed-out-of-range"));
+            assert!(refusal(&both, &req(None, None, Some(bad)))
+                .1
+                .starts_with("speed-out-of-range"));
         }
         let only_parler = models("parler", false, true);
-        assert_eq!(pick(&only_parler, &req(None, None, None)), Ok(Some(SpeechEngine::Parler)));
-        assert_eq!(refusal(&only_parler, &req(Some("vits"), None, None)).0, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            pick(&only_parler, &req(None, None, None)),
+            Ok(Some(SpeechEngine::Parler))
+        );
+        assert_eq!(
+            refusal(&only_parler, &req(Some("vits"), None, None)).0,
+            StatusCode::SERVICE_UNAVAILABLE
+        );
         let only_vits = models("vits", true, false);
-        assert_eq!(pick(&only_vits, &req(None, None, None)), Ok(Some(SpeechEngine::Vits)));
-        assert_eq!(refusal(&only_vits, &req(None, Some("A calm voice."), None)).0, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            pick(&only_vits, &req(None, None, None)),
+            Ok(Some(SpeechEngine::Vits))
+        );
+        assert_eq!(
+            refusal(&only_vits, &req(None, Some("A calm voice."), None)).0,
+            StatusCode::SERVICE_UNAVAILABLE
+        );
         let none = models("none", false, false);
         assert_eq!(pick(&none, &req(None, None, None)), Ok(None));
         for d in [both, only_parler, only_vits, none] {

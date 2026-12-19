@@ -35,11 +35,14 @@ use candle_core::{Result, Tensor};
 use candle_nn as nn;
 use candle_nn::Module;
 use candle_transformers::models::stable_diffusion::embeddings::{TimestepEmbedding, Timesteps};
-use candle_transformers::models::stable_diffusion::unet_2d::{BlockConfig, UNet2DConditionModelConfig};
+use candle_transformers::models::stable_diffusion::unet_2d::{
+    BlockConfig, UNet2DConditionModelConfig,
+};
 // The blocks come from the vendored copy (crate::sd_blocks) so the feed-forward GELU can be the exact one (QA-05).
 use crate::sd_blocks::unet_2d_blocks::{
-    CrossAttnDownBlock2D, CrossAttnDownBlock2DConfig, CrossAttnUpBlock2D, CrossAttnUpBlock2DConfig, DownBlock2D,
-    DownBlock2DConfig, UNetMidBlock2DCrossAttn, UNetMidBlock2DCrossAttnConfig, UpBlock2D, UpBlock2DConfig,
+    CrossAttnDownBlock2D, CrossAttnDownBlock2DConfig, CrossAttnUpBlock2D, CrossAttnUpBlock2DConfig,
+    DownBlock2D, DownBlock2DConfig, UNetMidBlock2DCrossAttn, UNetMidBlock2DCrossAttnConfig,
+    UpBlock2D, UpBlock2DConfig,
 };
 // PRC-20 speed: FastConv2d = candle's conv unless the U-Net is built inside sd_blocks::fast::build_fast.
 use crate::sd_blocks::fast::{conv2d, FastConv2d as Conv2d};
@@ -114,7 +117,12 @@ impl DeepCacheUNet {
     ///
     /// # Errors
     /// Missing or mis-shaped weights.
-    pub fn new(vs: nn::VarBuilder, in_channels: usize, out_channels: usize, config: UNet2DConditionModelConfig) -> Result<Self> {
+    pub fn new(
+        vs: nn::VarBuilder,
+        in_channels: usize,
+        out_channels: usize,
+        config: UNet2DConditionModelConfig,
+    ) -> Result<Self> {
         Self::new_with_gelu(vs, in_channels, out_channels, config, false)
     }
 
@@ -140,20 +148,32 @@ impl DeepCacheUNet {
         let bl_channels = config.blocks[n_blocks - 1].out_channels;
         let bl_attention_head_dim = config.blocks[n_blocks - 1].attention_head_dim;
         let time_embed_dim = b_channels * 4;
-        let conv_cfg = nn::Conv2dConfig { padding: 1, ..Default::default() };
+        let conv_cfg = nn::Conv2dConfig {
+            padding: 1,
+            ..Default::default()
+        };
         let conv_in = conv2d(in_channels, b_channels, 3, conv_cfg, vs.pp("conv_in"))?;
         let time_proj = Timesteps::new(b_channels, config.flip_sin_to_cos, config.freq_shift);
-        let time_embedding = TimestepEmbedding::new(vs.pp("time_embedding"), b_channels, time_embed_dim)?;
+        let time_embedding =
+            TimestepEmbedding::new(vs.pp("time_embedding"), b_channels, time_embed_dim)?;
 
         let vs_db = vs.pp("down_blocks");
         let down_blocks = (0..n_blocks)
             .map(|i| {
-                let BlockConfig { out_channels, use_cross_attn, attention_head_dim } = config.blocks[i];
+                let BlockConfig {
+                    out_channels,
+                    use_cross_attn,
+                    attention_head_dim,
+                } = config.blocks[i];
                 let sliced_attention_size = match config.sliced_attention_size {
                     Some(0) => Some(attention_head_dim / 2),
                     _ => config.sliced_attention_size,
                 };
-                let in_channels = if i > 0 { config.blocks[i - 1].out_channels } else { b_channels };
+                let in_channels = if i > 0 {
+                    config.blocks[i - 1].out_channels
+                } else {
+                    b_channels
+                };
                 let db_cfg = DownBlock2DConfig {
                     num_layers: config.layers_per_block,
                     resnet_eps: config.norm_eps,
@@ -192,7 +212,8 @@ impl DeepCacheUNet {
             })
             .collect::<Result<Vec<_>>>()?;
 
-        let mid_transformer_layers_per_block = config.blocks[n_blocks - 1].use_cross_attn.unwrap_or(1);
+        let mid_transformer_layers_per_block =
+            config.blocks[n_blocks - 1].use_cross_attn.unwrap_or(1);
         let mid_cfg = UNetMidBlock2DCrossAttnConfig {
             resnet_eps: config.norm_eps,
             output_scale_factor: config.mid_block_scale_factor,
@@ -204,20 +225,37 @@ impl DeepCacheUNet {
             exact_gelu,
             ..Default::default()
         };
-        let mid_block =
-            UNetMidBlock2DCrossAttn::new(vs.pp("mid_block"), bl_channels, Some(time_embed_dim), use_flash_attn, mid_cfg)?;
+        let mid_block = UNetMidBlock2DCrossAttn::new(
+            vs.pp("mid_block"),
+            bl_channels,
+            Some(time_embed_dim),
+            use_flash_attn,
+            mid_cfg,
+        )?;
 
         let vs_ub = vs.pp("up_blocks");
         let up_blocks = (0..n_blocks)
             .map(|i| {
-                let BlockConfig { out_channels, use_cross_attn, attention_head_dim } = config.blocks[n_blocks - 1 - i];
+                let BlockConfig {
+                    out_channels,
+                    use_cross_attn,
+                    attention_head_dim,
+                } = config.blocks[n_blocks - 1 - i];
                 let sliced_attention_size = match config.sliced_attention_size {
                     Some(0) => Some(attention_head_dim / 2),
                     _ => config.sliced_attention_size,
                 };
-                let prev_out_channels = if i > 0 { config.blocks[n_blocks - i].out_channels } else { bl_channels };
+                let prev_out_channels = if i > 0 {
+                    config.blocks[n_blocks - i].out_channels
+                } else {
+                    bl_channels
+                };
                 let in_channels = {
-                    let index = if i == n_blocks - 1 { 0 } else { n_blocks - i - 2 };
+                    let index = if i == n_blocks - 1 {
+                        0
+                    } else {
+                        n_blocks - i - 2
+                    };
                     config.blocks[index].out_channels
                 };
                 let ub_cfg = UpBlock2DConfig {
@@ -259,7 +297,12 @@ impl DeepCacheUNet {
             })
             .collect::<Result<Vec<_>>>()?;
 
-        let conv_norm_out = nn::group_norm(config.norm_num_groups, b_channels, config.norm_eps, vs.pp("conv_norm_out"))?;
+        let conv_norm_out = nn::group_norm(
+            config.norm_num_groups,
+            b_channels,
+            config.norm_eps,
+            vs.pp("conv_norm_out"),
+        )?;
         let conv_out = conv2d(b_channels, out_channels, 3, conv_cfg, vs.pp("conv_out"))?;
         Ok(Self {
             conv_in,
@@ -281,16 +324,34 @@ impl DeepCacheUNet {
     ///
     /// # Errors
     /// Missing or mis-shaped `add_embedding` weights.
-    pub fn with_text_time(mut self, vs: nn::VarBuilder, time_dim: usize, text_dim: usize) -> Result<Self> {
+    pub fn with_text_time(
+        mut self,
+        vs: nn::VarBuilder,
+        time_dim: usize,
+        text_dim: usize,
+    ) -> Result<Self> {
         // SECURITY: widths are small fixed numbers from the caller's allow-listed config; refuse nonsense (CWE-20).
         if time_dim == 0 || time_dim > 4096 || text_dim == 0 || text_dim > 8192 {
             candle_core::bail!("sdxl unet: add-embedding widths out of range");
         }
         let time_embed_dim = self.config.blocks[0].out_channels * 4;
         // diffusers: `add_time_proj = Timesteps(addition_time_embed_dim, flip_sin_to_cos, freq_shift)`.
-        let time_proj = Timesteps::new(time_dim, self.config.flip_sin_to_cos, self.config.freq_shift);
-        let embedding = TimestepEmbedding::new(vs.pp("add_embedding"), text_dim + 6 * time_dim, time_embed_dim)?;
-        self.add_embedding = Some(TextTimeEmbedding { time_proj, time_dim, text_dim, embedding });
+        let time_proj = Timesteps::new(
+            time_dim,
+            self.config.flip_sin_to_cos,
+            self.config.freq_shift,
+        );
+        let embedding = TimestepEmbedding::new(
+            vs.pp("add_embedding"),
+            text_dim + 6 * time_dim,
+            time_embed_dim,
+        )?;
+        self.add_embedding = Some(TextTimeEmbedding {
+            time_proj,
+            time_dim,
+            text_dim,
+            embedding,
+        });
         Ok(self)
     }
 
@@ -300,7 +361,12 @@ impl DeepCacheUNet {
     }
 
     /// The SDXL add-embedding for `added`, `(batch, time_embed_dim)`.
-    fn added_embedding(&self, ae: &TextTimeEmbedding, added: &AddedCond<'_>, bsize: usize) -> Result<Tensor> {
+    fn added_embedding(
+        &self,
+        ae: &TextTimeEmbedding,
+        added: &AddedCond<'_>,
+        bsize: usize,
+    ) -> Result<Tensor> {
         // SECURITY: shapes are checked before any arithmetic; a wrong batch or width is refused (CWE-20).
         let (tb, tw) = added.text_embeds.dims2()?;
         let (ib, iw) = added.time_ids.dims2()?;
@@ -309,7 +375,10 @@ impl DeepCacheUNet {
         }
         // diffusers: time_embeds = add_time_proj(time_ids.flatten()).reshape(batch, -1)
         let ids = added.time_ids.flatten_all()?;
-        let time_embeds = ae.time_proj.forward(&ids)?.reshape((bsize, 6 * ae.time_dim))?;
+        let time_embeds = ae
+            .time_proj
+            .forward(&ids)?
+            .reshape((bsize, 6 * ae.time_dim))?;
         let time_embeds = time_embeds.to_dtype(added.text_embeds.dtype())?;
         // add_embeds = concat([text_embeds, time_embeds], dim=-1); aug_emb = add_embedding(add_embeds)
         let add_embeds = Tensor::cat(&[added.text_embeds, &time_embeds], 1)?;
@@ -359,7 +428,8 @@ impl DeepCacheUNet {
         let n_blocks = self.config.blocks.len();
         let num_upsamplers = n_blocks - 1;
         let default_overall_up_factor = 2usize.pow(num_upsamplers as u32);
-        let forward_upsample_size = height % default_overall_up_factor != 0 || width % default_overall_up_factor != 0;
+        let forward_upsample_size =
+            height % default_overall_up_factor != 0 || width % default_overall_up_factor != 0;
         // How many outer blocks run; `n_blocks` (all) on a full pass.
         let depth = match pass {
             UNetPass::Full => n_blocks,
@@ -367,7 +437,11 @@ impl DeepCacheUNet {
             UNetPass::Shallow(d) if (1..=MAX_DEPTH).contains(&d) && d < n_blocks => d,
             UNetPass::Shallow(_) => candle_core::bail!("deep-cache unet: depth out of range"),
         };
-        let xs = if self.config.center_input_sample { ((xs * 2.0)? - 1.0)? } else { xs.clone() };
+        let xs = if self.config.center_input_sample {
+            ((xs * 2.0)? - 1.0)?
+        } else {
+            xs.clone()
+        };
         let emb = (Tensor::ones(bsize, xs.dtype(), device)? * timestep)?;
         let emb = self.time_proj.forward(&emb)?;
         let emb = self.time_embedding.forward(&emb)?;
@@ -399,9 +473,17 @@ impl DeepCacheUNet {
             let cached = feats
                 .as_deref()
                 .and_then(|f| f.ups.get(first_up - 1))
-                .ok_or_else(|| candle_core::Error::Msg("deep-cache unet: shallow pass without a full pass".into()))?;
+                .ok_or_else(|| {
+                    candle_core::Error::Msg(
+                        "deep-cache unet: shallow pass without a full pass".into(),
+                    )
+                })?;
             // SECURITY: the stored features must come from a pass of the same batch and size (CWE-20).
-            let want_hw = down_block_res_xs.last().map(|t| t.dims4()).transpose()?.map(|d| (d.2, d.3));
+            let want_hw = down_block_res_xs
+                .last()
+                .map(|t| t.dims4())
+                .transpose()?
+                .map(|d| (d.2, d.3));
             let (cb, _, ch, cw) = cached.dims4()?;
             if cb != bsize || want_hw != Some((ch, cw)) {
                 candle_core::bail!("deep-cache unet: stored features do not match this pass");
@@ -423,13 +505,17 @@ impl DeepCacheUNet {
             if i < n_blocks - 1 && forward_upsample_size {
                 let (_, _, h, w) = down_block_res_xs
                     .last()
-                    .ok_or_else(|| candle_core::Error::Msg("deep-cache unet: residual bookkeeping".into()))?
+                    .ok_or_else(|| {
+                        candle_core::Error::Msg("deep-cache unet: residual bookkeeping".into())
+                    })?
                     .dims4()?;
                 upsample_size = Some((h, w))
             }
             xs = match up_block {
                 UpBlock::Basic(b) => b.forward(&xs, &res_xs, Some(&emb), upsample_size)?,
-                UpBlock::CrossAttn(b) => b.forward(&xs, &res_xs, Some(&emb), upsample_size, Some(text))?,
+                UpBlock::CrossAttn(b) => {
+                    b.forward(&xs, &res_xs, Some(&emb), upsample_size, Some(text))?
+                }
             };
             if store {
                 ups.push(xs.clone());
@@ -453,7 +539,11 @@ mod tests {
     use candle_transformers::models::stable_diffusion::unet_2d::UNet2DConditionModel;
 
     fn tiny_config() -> UNet2DConditionModelConfig {
-        let bc = |out_channels, use_cross_attn, attention_head_dim| BlockConfig { out_channels, use_cross_attn, attention_head_dim };
+        let bc = |out_channels, use_cross_attn, attention_head_dim| BlockConfig {
+            out_channels,
+            use_cross_attn,
+            attention_head_dim,
+        };
         UNet2DConditionModelConfig {
             blocks: vec![bc(32, Some(1), 2), bc(64, Some(1), 2), bc(64, None, 2)],
             cross_attention_dim: 16,
@@ -485,8 +575,20 @@ mod tests {
     fn forward_is_bit_identical_to_candle() {
         let (a, b) = models();
         let (x, t) = inputs();
-        let ya = a.forward(&x, 500.0, &t).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
-        let yb = b.forward(&x, 500.0, &t).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
+        let ya = a
+            .forward(&x, 500.0, &t)
+            .unwrap()
+            .flatten_all()
+            .unwrap()
+            .to_vec1::<f32>()
+            .unwrap();
+        let yb = b
+            .forward(&x, 500.0, &t)
+            .unwrap()
+            .flatten_all()
+            .unwrap()
+            .to_vec1::<f32>()
+            .unwrap();
         assert_eq!(ya, yb);
     }
 
@@ -498,10 +600,26 @@ mod tests {
         let a = DeepCacheUNet::new(vb.clone(), 4, 4, tiny_config()).unwrap();
         let b = DeepCacheUNet::new_with_gelu(vb, 4, 4, tiny_config(), true).unwrap();
         let (x, t) = inputs();
-        let ya = a.forward(&x, 500.0, &t).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
-        let yb = b.forward(&x, 500.0, &t).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
+        let ya = a
+            .forward(&x, 500.0, &t)
+            .unwrap()
+            .flatten_all()
+            .unwrap()
+            .to_vec1::<f32>()
+            .unwrap();
+        let yb = b
+            .forward(&x, 500.0, &t)
+            .unwrap()
+            .flatten_all()
+            .unwrap()
+            .to_vec1::<f32>()
+            .unwrap();
         assert_ne!(ya, yb, "the exact GELU must be in use");
-        let max = ya.iter().zip(&yb).map(|(p, q)| (p - q).abs()).fold(0f32, f32::max);
+        let max = ya
+            .iter()
+            .zip(&yb)
+            .map(|(p, q)| (p - q).abs())
+            .fold(0f32, f32::max);
         assert!(max < 0.05, "same weights, nearly the same function: {max}");
     }
 
@@ -511,21 +629,39 @@ mod tests {
         let (x, t) = inputs();
         let mut f = DeepFeatures::default();
         // No stored features yet: refused.
-        assert!(b.forward_pass(&x, 500.0, &t, UNetPass::Shallow(1), Some(&mut f)).is_err());
-        let full = b.forward_pass(&x, 500.0, &t, UNetPass::Full, Some(&mut f)).unwrap();
+        assert!(b
+            .forward_pass(&x, 500.0, &t, UNetPass::Shallow(1), Some(&mut f))
+            .is_err());
+        let full = b
+            .forward_pass(&x, 500.0, &t, UNetPass::Full, Some(&mut f))
+            .unwrap();
         let full = full.flatten_all().unwrap().to_vec1::<f32>().unwrap();
         for d in 1..=2 {
-            let s = b.forward_pass(&x, 500.0, &t, UNetPass::Shallow(d), Some(&mut f)).unwrap();
-            assert_eq!(s.flatten_all().unwrap().to_vec1::<f32>().unwrap(), full, "depth {d}");
+            let s = b
+                .forward_pass(&x, 500.0, &t, UNetPass::Shallow(d), Some(&mut f))
+                .unwrap();
+            assert_eq!(
+                s.flatten_all().unwrap().to_vec1::<f32>().unwrap(),
+                full,
+                "depth {d}"
+            );
         }
         // A new step (other timestep) changes the shallow output, so detail still tracks the step.
-        let s = b.forward_pass(&x, 300.0, &t, UNetPass::Shallow(1), Some(&mut f)).unwrap();
+        let s = b
+            .forward_pass(&x, 300.0, &t, UNetPass::Shallow(1), Some(&mut f))
+            .unwrap();
         assert_ne!(s.flatten_all().unwrap().to_vec1::<f32>().unwrap(), full);
         // Bad depth and mismatched batch are refused (CWE-20).
-        assert!(b.forward_pass(&x, 500.0, &t, UNetPass::Shallow(3), Some(&mut f)).is_err());
-        assert!(b.forward_pass(&x, 500.0, &t, UNetPass::Shallow(0), Some(&mut f)).is_err());
+        assert!(b
+            .forward_pass(&x, 500.0, &t, UNetPass::Shallow(3), Some(&mut f))
+            .is_err());
+        assert!(b
+            .forward_pass(&x, 500.0, &t, UNetPass::Shallow(0), Some(&mut f))
+            .is_err());
         let x1 = x.narrow(0, 0, 1).unwrap();
         let t1 = t.narrow(0, 0, 1).unwrap();
-        assert!(b.forward_pass(&x1, 500.0, &t1, UNetPass::Shallow(1), Some(&mut f)).is_err());
+        assert!(b
+            .forward_pass(&x1, 500.0, &t1, UNetPass::Shallow(1), Some(&mut f))
+            .is_err());
     }
 }

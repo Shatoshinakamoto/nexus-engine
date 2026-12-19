@@ -58,7 +58,10 @@ impl IdentityMode {
             "off" | "0" | "" => Ok(Self::Off),
             "digest" | "on" | "1" => Ok(Self::Digest),
             "verify" => Ok(Self::Verify),
-            other => Err(format!("identity must be off, digest or verify, not '{}'", other.chars().take(16).collect::<String>())),
+            other => Err(format!(
+                "identity must be off, digest or verify, not '{}'",
+                other.chars().take(16).collect::<String>()
+            )),
         }
     }
 }
@@ -75,11 +78,15 @@ struct CacheEntry {
 static CACHE_LOCK: Mutex<()> = Mutex::new(());
 
 fn file_label(p: &Path) -> String {
-    p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "model".into())
+    p.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "model".into())
 }
 
 fn is_sha256_hex(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn stamp(p: &Path) -> Result<(u64, u128)> {
@@ -95,8 +102,9 @@ fn stamp(p: &Path) -> Result<(u64, u128)> {
 
 /// Streams one file through SHA-256 (lowercase hex) with a fixed buffer (CWE-400).
 pub fn hash_file(path: &Path) -> Result<String> {
-    let mut f = std::fs::File::open(path)
-        .map_err(|_| RuntimeError::InvalidInput(format!("'{}' could not be read", file_label(path))))?;
+    let mut f = std::fs::File::open(path).map_err(|_| {
+        RuntimeError::InvalidInput(format!("'{}' could not be read", file_label(path)))
+    })?;
     let mut h = Sha256::new();
     let mut buf = vec![0u8; 1 << 20];
     loop {
@@ -133,7 +141,11 @@ fn read_cache(path: &Path) -> BTreeMap<String, CacheEntry> {
     std::fs::read(path)
         .ok()
         .and_then(|b| serde_json::from_slice::<BTreeMap<String, CacheEntry>>(&b).ok())
-        .map(|m| m.into_iter().filter(|(_, e)| is_sha256_hex(&e.sha256)).collect())
+        .map(|m| {
+            m.into_iter()
+                .filter(|(_, e)| is_sha256_hex(&e.sha256))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -141,7 +153,9 @@ fn write_cache(path: &Path, cache: &BTreeMap<String, CacheEntry>) {
     let Some(dir) = path.parent() else { return };
     let tmp = dir.join(format!(".direct-digests.{}.tmp", std::process::id()));
     let trimmed: BTreeMap<_, _> = cache.iter().take(MAX_CACHE_ENTRIES).collect();
-    let Ok(bytes) = serde_json::to_vec(&trimmed) else { return };
+    let Ok(bytes) = serde_json::to_vec(&trimmed) else {
+        return;
+    };
     // A cache that cannot be written only costs a re-hash later; the load itself goes on.
     if std::fs::write(&tmp, bytes).is_ok() && std::fs::rename(&tmp, path).is_err() {
         let _ = std::fs::remove_file(&tmp);
@@ -149,7 +163,11 @@ fn write_cache(path: &Path, cache: &BTreeMap<String, CacheEntry>) {
 }
 
 /// SHA-256 of one file, from the cache when its size and mtime are unchanged, else hashed and cached.
-fn cached_digest(file: &Path, cache: &mut BTreeMap<String, CacheEntry>, dirty: &mut bool) -> Result<(String, u64)> {
+fn cached_digest(
+    file: &Path,
+    cache: &mut BTreeMap<String, CacheEntry>,
+    dirty: &mut bool,
+) -> Result<(String, u64)> {
     let canon = std::fs::canonicalize(file)?;
     let key = canon.to_string_lossy().into_owned();
     let (size, mtime_ns) = stamp(&canon)?;
@@ -162,9 +180,19 @@ fn cached_digest(file: &Path, cache: &mut BTreeMap<String, CacheEntry>, dirty: &
     // SECURITY: the file must not have changed while it was read, or the digest describes neither version
     // (CWE-367); a changed file is refused for this load.
     if stamp(&canon)? != (size, mtime_ns) {
-        return Err(RuntimeError::InvalidInput(format!("'{}' changed while it was hashed", file_label(file))));
+        return Err(RuntimeError::InvalidInput(format!(
+            "'{}' changed while it was hashed",
+            file_label(file)
+        )));
     }
-    cache.insert(key, CacheEntry { size, mtime_ns, sha256: sha256.clone() });
+    cache.insert(
+        key,
+        CacheEntry {
+            size,
+            mtime_ns,
+            sha256: sha256.clone(),
+        },
+    );
     *dirty = true;
     Ok((sha256, size))
 }
@@ -175,16 +203,29 @@ pub fn read_pin(model: &Path) -> Result<Option<String>> {
     let mut name = model.as_os_str().to_owned();
     name.push(".sha256");
     let pin = PathBuf::from(name);
-    let Ok(md) = std::fs::metadata(&pin) else { return Ok(None) };
+    let Ok(md) = std::fs::metadata(&pin) else {
+        return Ok(None);
+    };
     // SECURITY: a small regular file only (CWE-400, CWE-59 for odd file types).
     if !md.is_file() || md.len() > MAX_PIN_BYTES {
-        return Err(RuntimeError::InvalidInput(format!("'{}' is not a valid sha256 pin file", file_label(&pin))));
+        return Err(RuntimeError::InvalidInput(format!(
+            "'{}' is not a valid sha256 pin file",
+            file_label(&pin)
+        )));
     }
-    let text = std::fs::read_to_string(&pin)
-        .map_err(|_| RuntimeError::InvalidInput(format!("'{}' could not be read", file_label(&pin))))?;
-    let token = text.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+    let text = std::fs::read_to_string(&pin).map_err(|_| {
+        RuntimeError::InvalidInput(format!("'{}' could not be read", file_label(&pin)))
+    })?;
+    let token = text
+        .split_whitespace()
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
     if !is_sha256_hex(&token) {
-        return Err(RuntimeError::InvalidInput(format!("'{}' holds no sha256 digest", file_label(&pin))));
+        return Err(RuntimeError::InvalidInput(format!(
+            "'{}' holds no sha256 digest",
+            file_label(&pin)
+        )));
     }
     Ok(Some(token))
 }
@@ -201,7 +242,11 @@ pub fn read_pin(model: &Path) -> Result<Option<String>> {
 ///
 /// # Security
 /// Fails closed in `Verify` mode (NIST SI-7); errors carry file names only (CWE-209).
-pub fn model_identity(models_dir: &Path, model: &Path, mode: IdentityMode) -> Result<Option<String>> {
+pub fn model_identity(
+    models_dir: &Path,
+    model: &Path,
+    mode: IdentityMode,
+) -> Result<Option<String>> {
     if mode == IdentityMode::Off {
         return Ok(None);
     }
@@ -229,12 +274,10 @@ pub fn model_identity(models_dir: &Path, model: &Path, mode: IdentityMode) -> Re
     if mode == IdentityMode::Verify {
         match read_pin(model)? {
             Some(pin) if pin == id => {}
-            Some(_) => {
-                return Err(RuntimeError::InvalidInput(format!(
-                    "'{}' does not match its pinned sha256; the file was changed or the pin is wrong",
-                    file_label(model)
-                )))
-            }
+            Some(_) => return Err(RuntimeError::InvalidInput(format!(
+                "'{}' does not match its pinned sha256; the file was changed or the pin is wrong",
+                file_label(model)
+            ))),
             None => {
                 return Err(RuntimeError::InvalidInput(format!(
                     "verify on load is on but '{}' has no '{}.sha256' pin",
@@ -294,15 +337,29 @@ mod tests {
     fn digest_is_cached_and_follows_file_changes() {
         let dir = tmp_dir("cache");
         let m = gguf_stub(dir.as_path(), "m.gguf", b"weights-1");
-        assert_eq!(model_identity(dir.as_path(), &m, IdentityMode::Off).unwrap(), None);
-        let id = model_identity(dir.as_path(), &m, IdentityMode::Digest).unwrap().unwrap();
-        assert_eq!(id, hash_file(&m).unwrap(), "a single file's id is its plain sha256");
+        assert_eq!(
+            model_identity(dir.as_path(), &m, IdentityMode::Off).unwrap(),
+            None
+        );
+        let id = model_identity(dir.as_path(), &m, IdentityMode::Digest)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            id,
+            hash_file(&m).unwrap(),
+            "a single file's id is its plain sha256"
+        );
         assert!(dir.as_path().join(CACHE_FILE).is_file());
-        assert_eq!(cached_identity(dir.as_path(), &m).as_deref(), Some(id.as_str()));
+        assert_eq!(
+            cached_identity(dir.as_path(), &m).as_deref(),
+            Some(id.as_str())
+        );
         // A changed file (new size) is re-hashed; the old cache entry is not used.
         gguf_stub(dir.as_path(), "m.gguf", b"weights-two");
         assert_eq!(cached_identity(dir.as_path(), &m), None);
-        let id2 = model_identity(dir.as_path(), &m, IdentityMode::Digest).unwrap().unwrap();
+        let id2 = model_identity(dir.as_path(), &m, IdentityMode::Digest)
+            .unwrap()
+            .unwrap();
         assert_ne!(id, id2);
         assert_eq!(id2, hash_file(&m).unwrap());
     }
@@ -311,11 +368,22 @@ mod tests {
     fn verify_needs_a_matching_pin_and_ignores_a_poisoned_cache() {
         let dir = tmp_dir("verify");
         let m = gguf_stub(dir.as_path(), "m.gguf", b"weights");
-        let err = model_identity(dir.as_path(), &m, IdentityMode::Verify).unwrap_err().to_string();
+        let err = model_identity(dir.as_path(), &m, IdentityMode::Verify)
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("no 'm.gguf.sha256' pin"), "{err}");
         let real = hash_file(&m).unwrap();
-        std::fs::write(dir.as_path().join("m.gguf.sha256"), format!("{real}  m.gguf\n")).unwrap();
-        assert_eq!(model_identity(dir.as_path(), &m, IdentityMode::Verify).unwrap().as_deref(), Some(real.as_str()));
+        std::fs::write(
+            dir.as_path().join("m.gguf.sha256"),
+            format!("{real}  m.gguf\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            model_identity(dir.as_path(), &m, IdentityMode::Verify)
+                .unwrap()
+                .as_deref(),
+            Some(real.as_str())
+        );
         // A wrong pin is refused.
         std::fs::write(dir.as_path().join("m.gguf.sha256"), "0".repeat(64)).unwrap();
         assert!(model_identity(dir.as_path(), &m, IdentityMode::Verify).is_err());
@@ -323,13 +391,24 @@ mod tests {
         let canon = std::fs::canonicalize(&m).unwrap();
         let (size, mtime_ns) = stamp(&canon).unwrap();
         let mut cache = BTreeMap::new();
-        cache.insert(canon.to_string_lossy().into_owned(), CacheEntry { size, mtime_ns, sha256: "0".repeat(64) });
+        cache.insert(
+            canon.to_string_lossy().into_owned(),
+            CacheEntry {
+                size,
+                mtime_ns,
+                sha256: "0".repeat(64),
+            },
+        );
         write_cache(&dir.as_path().join(CACHE_FILE), &cache);
         assert!(model_identity(dir.as_path(), &m, IdentityMode::Verify).is_err());
         // A pin file that is not a digest, or too large, is refused.
         std::fs::write(dir.as_path().join("m.gguf.sha256"), "not-a-digest").unwrap();
         assert!(read_pin(&m).is_err());
-        std::fs::write(dir.as_path().join("m.gguf.sha256"), "a".repeat(MAX_PIN_BYTES as usize + 1)).unwrap();
+        std::fs::write(
+            dir.as_path().join("m.gguf.sha256"),
+            "a".repeat(MAX_PIN_BYTES as usize + 1),
+        )
+        .unwrap();
         assert!(read_pin(&m).is_err());
     }
 

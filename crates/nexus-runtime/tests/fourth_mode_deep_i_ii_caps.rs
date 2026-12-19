@@ -35,7 +35,13 @@ fn power_roots() -> Vec<(std::path::PathBuf, f32)> {
         (12_000_000u64, 16_000_000u64, 50_000i64, None, 1.0f32),
         (1_000_000, 16_000_000, 50_000, None, 0.25),
         (12_000_000, 16_000_000, 81_000, None, 0.5),
-        (12_000_000, 16_000_000, 50_000, Some(("Discharging", 15u8)), 0.5),
+        (
+            12_000_000,
+            16_000_000,
+            50_000,
+            Some(("Discharging", 15u8)),
+            0.5,
+        ),
     ];
     cases
         .into_iter()
@@ -78,7 +84,11 @@ fn anchor_check(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<DeepEviden
 }
 
 /// Runs `check` on all 8 copies of (domain, topic) and returns the evidence ids in copy order.
-fn each_copy(domain: u8, topic: u8, check: impl Fn(&mut dyn DeepEngine, &[u8], &[Vec<u8>]) -> Result<DeepEvidence>) -> Vec<u32> {
+fn each_copy(
+    domain: u8,
+    topic: u8,
+    check: impl Fn(&mut dyn DeepEngine, &[u8], &[Vec<u8>]) -> Result<DeepEvidence>,
+) -> Vec<u32> {
     let mut engines = copies(domain, topic).unwrap();
     {
         let refs: Vec<&dyn DeepEngine> = engines.iter().map(|e| e.as_ref()).collect();
@@ -88,7 +98,8 @@ fn each_copy(domain: u8, topic: u8, check: impl Fn(&mut dyn DeepEngine, &[u8], &
     let ins = inputs();
     let mut ids = Vec::new();
     for e in engines.iter_mut() {
-        let ev = check(e.as_mut(), &x, &ins).unwrap_or_else(|err| panic!("{} copy {}: {err}", e.name(), e.config().copy));
+        let ev = check(e.as_mut(), &x, &ins)
+            .unwrap_or_else(|err| panic!("{} copy {}: {err}", e.name(), e.config().copy));
         assert_eq!((ev.domain, ev.topic), (domain, topic));
         ids.push(ev.cap_id);
     }
@@ -109,7 +120,9 @@ fn engines_cell_major_and_colocated_match_dense_references() {
         // Dense row-major reference regenerated in the same order the cells were filled.
         let mut r = SplitMix::new(c as u64);
         let s = 1.0 / (k.d_in as f32).sqrt();
-        let dense: Vec<f32> = (0..k.d_out).map(|_| (0..k.d_in).map(|j| r.next_f32() * s * h[j]).sum()).collect();
+        let dense: Vec<f32> = (0..k.d_out)
+            .map(|_| (0..k.d_in).map(|j| r.next_f32() * s * h[j]).sum())
+            .collect();
         assert!(rel_quality(&k.matvec(&w, &h), &dense) > 0.9999);
         let k2 = CoLocated::for_copy(c);
         let w2 = k2.init_weights(c as u64);
@@ -126,18 +139,28 @@ fn engines_trunk_is_shared_and_t2_codec_compresses_with_low_error() {
         let w = t.init_weights(1);
         let (a, _) = t.view(&w, 0);
         let (b, _) = t.view(&w, t.m - 1);
-        assert_eq!(a.as_ptr(), b.as_ptr(), "every slice views the same trunk memory");
+        assert_eq!(
+            a.as_ptr(),
+            b.as_ptr(),
+            "every slice views the same trunk memory"
+        );
         assert!(t.resident_bytes() < t.naive_bytes() || t.m == 1);
         let k = T2Codec::for_copy(c);
         let w = k.init_weights(9);
         let e = k.encode(&w);
         assert!(!e.supers.is_empty(), "super weights kept exactly");
-        assert!(T2Codec::encoded_bytes(&e) * 4 < w.len() * 4, "at least 4x smaller than f32");
+        assert!(
+            T2Codec::encoded_bytes(&e) * 4 < w.len() * 4,
+            "at least 4x smaller than f32"
+        );
         let d = T2Codec::decode(&e).unwrap();
         for (i, v) in &e.supers {
             assert_eq!(d[*i as usize], *v);
         }
-        assert!(rel_quality(&d, &w) > 0.5, "ternary reconstruction keeps most of the signal");
+        assert!(
+            rel_quality(&d, &w) > 0.5,
+            "ternary reconstruction keeps most of the signal"
+        );
     }
 }
 
@@ -151,9 +174,17 @@ fn engines_cursor_persists_in_sqlite_and_heatmap_checkpoints() {
     SweepCursor::persist(&con, "sweep-a", &saved).unwrap();
     let next = e.run(b"z").unwrap();
     let mut f = StreamEngine::new(SweepCursor::for_copy(2), 2);
-    f.load_state(&SweepCursor::resume(&con, "sweep-a").unwrap()).unwrap();
-    assert_eq!(f.run(b"z").unwrap(), next, "resumed cursor continues exactly");
-    assert!(SweepCursor::resume(&con, "x' OR '1'='1").is_err(), "bound parameter, no injection");
+    f.load_state(&SweepCursor::resume(&con, "sweep-a").unwrap())
+        .unwrap();
+    assert_eq!(
+        f.run(b"z").unwrap(),
+        next,
+        "resumed cursor continues exactly"
+    );
+    assert!(
+        SweepCursor::resume(&con, "x' OR '1'='1").is_err(),
+        "bound parameter, no injection"
+    );
     let h = HeatmapCkpt::for_copy(1);
     let mut s = h.init_state();
     let w = h.init_weights(4);
@@ -171,13 +202,31 @@ fn engines_auditor_and_quorum_flag_unsanitised_sinks_only() {
     use nexus_runtime::fourth_mode_deep_i_ii::*;
     let mut a = StreamEngine::new(RepoAuditor::for_copy(1), 1);
     let out = a.run(b"conn.execute(&format!(\"SELECT {}\", id), [])?;\nconn.execute(\"SELECT ?1\", params![id])?;\n").unwrap();
-    let toks: Vec<&str> = std::str::from_utf8(&out).unwrap().split_whitespace().collect();
+    let toks: Vec<&str> = std::str::from_utf8(&out)
+        .unwrap()
+        .split_whitespace()
+        .collect();
     let ends: Vec<&str> = toks.into_iter().filter(|t| *t != "x00").collect();
-    assert_eq!(ends, vec!["x81", "x80"], "first line: sql sink; second: sanitised");
+    assert_eq!(
+        ends,
+        vec!["x81", "x80"],
+        "first line: sql sink; second: sanitised"
+    );
     let q = QuorumJudge::for_copy(1);
     let w = q.init_weights(1);
-    assert_eq!(q.judge(&w, "conn.execute(&format!(\"SELECT {}\", id), [])?;").0, 1);
-    assert_eq!(q.judge(&w, "conn.execute(&format!(\"SELECT ?1 {}\", id), params![id])?;").0, 0);
+    assert_eq!(
+        q.judge(&w, "conn.execute(&format!(\"SELECT {}\", id), [])?;")
+            .0,
+        1
+    );
+    assert_eq!(
+        q.judge(
+            &w,
+            "conn.execute(&format!(\"SELECT ?1 {}\", id), params![id])?;"
+        )
+        .0,
+        0
+    );
     assert_eq!(q.judge(&w, "let x = 1;").0, 2);
 }
 
@@ -346,7 +395,11 @@ fn deep_d1_t0_novelty() {
 fn deep_d1_t0_bitemporal() {
     let got = each_copy(1, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![1878, 1903, 1928, 1953, 1978, 2003, 2028, 2053]);
 }
@@ -586,7 +639,11 @@ fn deep_d1_t1_novelty() {
 fn deep_d1_t1_bitemporal() {
     let got = each_copy(1, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![2078, 2103, 2128, 2153, 2178, 2203, 2228, 2253]);
 }
@@ -826,7 +883,11 @@ fn deep_d1_t2_novelty() {
 fn deep_d1_t2_bitemporal() {
     let got = each_copy(1, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![2278, 2303, 2328, 2353, 2378, 2403, 2428, 2453]);
 }
@@ -1066,7 +1127,11 @@ fn deep_d1_t3_novelty() {
 fn deep_d1_t3_bitemporal() {
     let got = each_copy(1, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![2478, 2503, 2528, 2553, 2578, 2603, 2628, 2653]);
 }
@@ -1306,7 +1371,11 @@ fn deep_d1_t4_novelty() {
 fn deep_d1_t4_bitemporal() {
     let got = each_copy(1, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![2678, 2703, 2728, 2753, 2778, 2803, 2828, 2853]);
 }
@@ -1546,7 +1615,11 @@ fn deep_d2_t0_novelty() {
 fn deep_d2_t0_bitemporal() {
     let got = each_copy(2, 0, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![2878, 2903, 2928, 2953, 2978, 3003, 3028, 3053]);
 }
@@ -1786,7 +1859,11 @@ fn deep_d2_t1_novelty() {
 fn deep_d2_t1_bitemporal() {
     let got = each_copy(2, 1, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![3078, 3103, 3128, 3153, 3178, 3203, 3228, 3253]);
 }
@@ -2026,7 +2103,11 @@ fn deep_d2_t2_novelty() {
 fn deep_d2_t2_bitemporal() {
     let got = each_copy(2, 2, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![3278, 3303, 3328, 3353, 3378, 3403, 3428, 3453]);
 }
@@ -2266,7 +2347,11 @@ fn deep_d2_t3_novelty() {
 fn deep_d2_t3_bitemporal() {
     let got = each_copy(2, 3, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![3478, 3503, 3528, 3553, 3578, 3603, 3628, 3653]);
 }
@@ -2506,7 +2591,11 @@ fn deep_d2_t4_novelty() {
 fn deep_d2_t4_bitemporal() {
     let got = each_copy(2, 4, |e, _x, inputs| {
         let _ = inputs;
-        check_bitemporal(e, &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()], X.as_bytes())
+        check_bitemporal(
+            e,
+            &[inputs[0].clone(), inputs[1].clone(), inputs[2].clone()],
+            X.as_bytes(),
+        )
     });
     assert_eq!(got, vec![3678, 3703, 3728, 3753, 3778, 3803, 3828, 3853]);
 }

@@ -75,10 +75,16 @@ impl LingerStore {
     /// Limits from `NEXUS_LINGER_SESSIONS` (1..=16, default 4; 0 turns lingering off) and `NEXUS_LINGER_TOKENS`
     /// (default 65536, clamped to 16..=1048576). Invalid values keep the defaults (CWE-20).
     pub(crate) fn from_env() -> Self {
-        let num = |k: &str| std::env::var(k).ok().and_then(|v| v.trim().parse::<usize>().ok());
+        let num = |k: &str| {
+            std::env::var(k)
+                .ok()
+                .and_then(|v| v.trim().parse::<usize>().ok())
+        };
         Self {
             entries: Vec::new(),
-            max_entries: num("NEXUS_LINGER_SESSIONS").unwrap_or(DEFAULT_LINGER_SESSIONS).min(MAX_LINGER_SESSIONS),
+            max_entries: num("NEXUS_LINGER_SESSIONS")
+                .unwrap_or(DEFAULT_LINGER_SESSIONS)
+                .min(MAX_LINGER_SESSIONS),
             max_tokens: num("NEXUS_LINGER_TOKENS")
                 .unwrap_or(DEFAULT_LINGER_TOKENS)
                 .clamp(crate::engine::KV_PAGE_TOKENS, 1_048_576),
@@ -100,8 +106,17 @@ impl LingerStore {
     ///
     /// # Security
     /// TTL bounded by [`MAX_LINGER_SECS`]; count and total tokens bounded with oldest-first eviction (CWE-400).
-    pub(crate) fn put(&mut self, tokens: Vec<u32>, kv: Vec<Option<KvLayerCache>>, ttl: Duration) -> Option<String> {
-        if self.max_entries == 0 || tokens.is_empty() || tokens.len() > self.max_tokens || ttl.is_zero() {
+    pub(crate) fn put(
+        &mut self,
+        tokens: Vec<u32>,
+        kv: Vec<Option<KvLayerCache>>,
+        ttl: Duration,
+    ) -> Option<String> {
+        if self.max_entries == 0
+            || tokens.is_empty()
+            || tokens.len() > self.max_tokens
+            || ttl.is_zero()
+        {
             return None;
         }
         // AR-07: a cache with freed sliding-window pages cannot be cut back to a shared prefix later; not kept.
@@ -114,12 +129,24 @@ impl LingerStore {
         getrandom::getrandom(&mut id).ok()?;
         let now = Instant::now();
         self.purge(now);
-        self.entries.push(LingerEntry { id, tokens, kv, expires: now + ttl, created: now });
+        self.entries.push(LingerEntry {
+            id,
+            tokens,
+            kv,
+            expires: now + ttl,
+            created: now,
+        });
         // SECURITY: bounded by count and total tokens; the oldest entries go first (CWE-400).
         while self.entries.len() > self.max_entries
             || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens
         {
-            let Some(old) = self.entries.iter().enumerate().min_by_key(|(_, e)| e.created).map(|(i, _)| i) else {
+            let Some(old) = self
+                .entries
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, e)| e.created)
+                .map(|(i, _)| i)
+            else {
                 break;
             };
             self.entries.remove(old);
@@ -134,7 +161,11 @@ impl LingerStore {
     ///
     /// # Security
     /// The id is format-checked, then compared in constant time with every entry (CWE-20, CWE-208).
-    pub(crate) fn take(&mut self, id: &str, prompt: &[u32]) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+    pub(crate) fn take(
+        &mut self,
+        id: &str,
+        prompt: &[u32],
+    ) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
         let Some(want) = parse_hex(id) else {
             self.stats.missed += 1;
             return None;
@@ -143,7 +174,10 @@ impl LingerStore {
         let mut found = None;
         for (i, e) in self.entries.iter().enumerate() {
             // SECURITY: no early exit on the first differing byte (CWE-208).
-            let diff = e.id.iter().zip(want.iter()).fold(0u8, |acc, (a, b)| acc | (a ^ b));
+            let diff =
+                e.id.iter()
+                    .zip(want.iter())
+                    .fold(0u8, |acc, (a, b)| acc | (a ^ b));
             if diff == 0 {
                 found = Some(i);
             }
@@ -154,7 +188,13 @@ impl LingerStore {
         };
         let e = self.entries.remove(i);
         let usable = prompt.len().saturating_sub(1);
-        let k = e.tokens.iter().zip(prompt).take(usable).take_while(|(a, b)| a == b).count();
+        let k = e
+            .tokens
+            .iter()
+            .zip(prompt)
+            .take(usable)
+            .take_while(|(a, b)| a == b)
+            .count();
         if k == 0 {
             self.stats.missed += 1;
             return None;
@@ -184,7 +224,11 @@ fn hex(b: &[u8; 16]) -> String {
 
 /// SECURITY: allow-listed format (32 lower-case hex digits) before any lookup (CWE-20).
 fn parse_hex(s: &str) -> Option<[u8; 16]> {
-    if s.len() != 32 || !s.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+    if s.len() != 32
+        || !s
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    {
         return None;
     }
     let mut out = [0u8; 16];
@@ -199,14 +243,23 @@ mod tests {
     use super::*;
 
     fn store(n: usize, tokens: usize) -> LingerStore {
-        LingerStore { entries: Vec::new(), max_entries: n, max_tokens: tokens, stats: LingerStats::default() }
+        LingerStore {
+            entries: Vec::new(),
+            max_entries: n,
+            max_tokens: tokens,
+            stats: LingerStats::default(),
+        }
     }
 
     #[test]
     fn ids_are_random_hex_and_resume_once() {
         let mut s = store(4, 1000);
-        let a = s.put(vec![1, 2, 3, 4], Vec::new(), Duration::from_secs(5)).unwrap();
-        let b = s.put(vec![1, 2, 3, 4], Vec::new(), Duration::from_secs(5)).unwrap();
+        let a = s
+            .put(vec![1, 2, 3, 4], Vec::new(), Duration::from_secs(5))
+            .unwrap();
+        let b = s
+            .put(vec![1, 2, 3, 4], Vec::new(), Duration::from_secs(5))
+            .unwrap();
         assert_eq!(a.len(), 32);
         assert_ne!(a, b);
         assert!(parse_hex(&a).is_some());
@@ -220,18 +273,38 @@ mod tests {
     #[test]
     fn bounds_expiry_and_bad_ids() {
         let mut s = store(2, 10);
-        let a = s.put(vec![1; 4], Vec::new(), Duration::from_secs(5)).unwrap();
-        let _b = s.put(vec![2; 4], Vec::new(), Duration::from_secs(5)).unwrap();
-        let _c = s.put(vec![3; 4], Vec::new(), Duration::from_secs(5)).unwrap();
-        assert!(s.take(&a, &[1, 1, 1, 1, 1]).is_none(), "oldest evicted past the count cap");
-        assert!(s.put(vec![0; 11], Vec::new(), Duration::from_secs(5)).is_none(), "over the token budget");
-        let d = s.put(vec![4; 4], Vec::new(), Duration::from_millis(1)).unwrap();
+        let a = s
+            .put(vec![1; 4], Vec::new(), Duration::from_secs(5))
+            .unwrap();
+        let _b = s
+            .put(vec![2; 4], Vec::new(), Duration::from_secs(5))
+            .unwrap();
+        let _c = s
+            .put(vec![3; 4], Vec::new(), Duration::from_secs(5))
+            .unwrap();
+        assert!(
+            s.take(&a, &[1, 1, 1, 1, 1]).is_none(),
+            "oldest evicted past the count cap"
+        );
+        assert!(
+            s.put(vec![0; 11], Vec::new(), Duration::from_secs(5))
+                .is_none(),
+            "over the token budget"
+        );
+        let d = s
+            .put(vec![4; 4], Vec::new(), Duration::from_millis(1))
+            .unwrap();
         std::thread::sleep(Duration::from_millis(5));
         assert!(s.take(&d, &[4, 4, 4, 4, 4]).is_none(), "expired");
         for bad in ["", "zz", &"A".repeat(32), &"0".repeat(31), &"0".repeat(33)] {
             assert!(s.take(bad, &[1, 2]).is_none());
         }
-        assert!(store(0, 10).put(vec![1], Vec::new(), Duration::from_secs(1)).is_none(), "off");
+        assert!(
+            store(0, 10)
+                .put(vec![1], Vec::new(), Duration::from_secs(1))
+                .is_none(),
+            "off"
+        );
         let st = s.stats();
         assert!(st.missed >= 6);
     }

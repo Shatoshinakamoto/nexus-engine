@@ -176,7 +176,11 @@ fn shared_prefix_tiles_are_bit_identical() {
         let mut s = base.clone();
         for step in 0..2 {
             let it = decode(st, step);
-            want.push((st, step, bits(&engine.forward_token(it.token, it.pos, &mut s).unwrap())));
+            want.push((
+                st,
+                step,
+                bits(&engine.forward_token(it.token, it.pos, &mut s).unwrap()),
+            ));
         }
     }
     // Batched: one item per sequence per step, the three states sharing the prompt pages.
@@ -191,7 +195,10 @@ fn shared_prefix_tiles_are_bit_identical() {
             got.push((st, step, bits(&l.unwrap())));
         }
     }
-    assert!(nexus_runtime::engine::shared_tile_runs() > before, "the shared-prefix tile path did not run");
+    assert!(
+        nexus_runtime::engine::shared_tile_runs() > before,
+        "the shared-prefix tile path did not run"
+    );
     got.sort_by_key(|g| (g.0, g.1));
     assert_eq!(got, want, "tiled decode differs from the token path");
 }

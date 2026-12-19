@@ -66,7 +66,15 @@ pub struct TrainOptions {
 
 impl Default for TrainOptions {
     fn default() -> Self {
-        Self { rank: DEFAULT_RANK, epochs: 20, label_keep: 0.5, lr: 3e-3, batch: 256, holdout: 0.1, seed: 5 }
+        Self {
+            rank: DEFAULT_RANK,
+            epochs: 20,
+            label_keep: 0.5,
+            lr: 3e-3,
+            batch: 256,
+            holdout: 0.1,
+            seed: 5,
+        }
     }
 }
 
@@ -87,7 +95,9 @@ impl TrainOptions {
         if ok {
             Ok(self)
         } else {
-            Err(RuntimeError::Format("trained predictor: training setting out of range".into()))
+            Err(RuntimeError::Format(
+                "trained predictor: training setting out of range".into(),
+            ))
         }
     }
 }
@@ -138,10 +148,21 @@ fn act(a: f32, gelu: bool) -> f32 {
 ///
 /// # Errors
 /// Shape mismatch or a candle failure.
-pub fn exact_magnitudes(x: &[f32], gate: &[f32], up: &[f32], hidden: usize, inter: usize, gelu: bool) -> Result<Vec<f32>> {
-    let wn = hidden.checked_mul(inter).ok_or_else(|| RuntimeError::Format("trained predictor: size".into()))?;
+pub fn exact_magnitudes(
+    x: &[f32],
+    gate: &[f32],
+    up: &[f32],
+    hidden: usize,
+    inter: usize,
+    gelu: bool,
+) -> Result<Vec<f32>> {
+    let wn = hidden
+        .checked_mul(inter)
+        .ok_or_else(|| RuntimeError::Format("trained predictor: size".into()))?;
     if hidden == 0 || !x.len().is_multiple_of(hidden) || gate.len() != wn || up.len() != wn {
-        return Err(RuntimeError::Format("trained predictor: shape mismatch".into()));
+        return Err(RuntimeError::Format(
+            "trained predictor: shape mismatch".into(),
+        ));
     }
     let n = x.len() / hidden;
     let dev = Device::Cpu;
@@ -150,14 +171,26 @@ pub fn exact_magnitudes(x: &[f32], gate: &[f32], up: &[f32], hidden: usize, inte
     let u = Tensor::from_slice(up, (inter, hidden), &dev).map_err(cerr)?;
     let gx = xt.matmul(&g.t().map_err(cerr)?).map_err(cerr)?;
     let ux = xt.matmul(&u.t().map_err(cerr)?).map_err(cerr)?;
-    let gv = gx.flatten_all().map_err(cerr)?.to_vec1::<f32>().map_err(cerr)?;
-    let uv = ux.flatten_all().map_err(cerr)?.to_vec1::<f32>().map_err(cerr)?;
+    let gv = gx
+        .flatten_all()
+        .map_err(cerr)?
+        .to_vec1::<f32>()
+        .map_err(cerr)?;
+    let uv = ux
+        .flatten_all()
+        .map_err(cerr)?
+        .to_vec1::<f32>()
+        .map_err(cerr)?;
     Ok(gv
         .iter()
         .zip(&uv)
         .map(|(&a, &b)| {
             let s = (act(a, gelu) * b).abs();
-            if s.is_finite() { s } else { 0.0 }
+            if s.is_finite() {
+                s
+            } else {
+                0.0
+            }
         })
         .collect())
 }
@@ -196,7 +229,9 @@ impl TrainedPredictor {
     /// `x` of the wrong length (CWE-125).
     pub fn scores(&self, x: &[f32]) -> Result<Vec<f32>> {
         if x.len() != self.hidden {
-            return Err(RuntimeError::Format("trained predictor: input width mismatch".into()));
+            return Err(RuntimeError::Format(
+                "trained predictor: input width mismatch".into(),
+            ));
         }
         let mut h = self.b1.clone();
         for (hv, row) in h.iter_mut().zip(self.w1.chunks_exact(self.hidden)) {
@@ -209,7 +244,11 @@ impl TrainedPredictor {
             .zip(&self.b2)
             .map(|(row, &b)| {
                 let s = b + row.iter().zip(&h).map(|(a, c)| a * c).sum::<f32>();
-                if s.is_finite() { s } else { f32::NEG_INFINITY }
+                if s.is_finite() {
+                    s
+                } else {
+                    f32::NEG_INFINITY
+                }
             })
             .collect())
     }
@@ -231,7 +270,9 @@ impl TrainedPredictor {
     ) -> Result<(Self, TrainReport)> {
         let opts = opts.checked()?;
         if hidden == 0 || inter == 0 || !x.len().is_multiple_of(hidden) {
-            return Err(RuntimeError::Format("trained predictor: shape mismatch".into()));
+            return Err(RuntimeError::Format(
+                "trained predictor: shape mismatch".into(),
+            ));
         }
         // SECURITY: cap the rows used so a long capture cannot blow up training memory (CWE-400).
         let n = (x.len() / hidden).min(MAX_TRAIN_SAMPLES);
@@ -239,14 +280,23 @@ impl TrainedPredictor {
         let n_hold = ((n as f32) * opts.holdout) as usize;
         let n_train = n - n_hold;
         if n_train < 16 {
-            return Err(RuntimeError::Format("trained predictor: too few captured rows".into()));
+            return Err(RuntimeError::Format(
+                "trained predictor: too few captured rows".into(),
+            ));
         }
         // Labels in chunks so the n x inter magnitude block never holds more than ~4096 rows at once.
         let mut labels = Vec::with_capacity(n * inter);
         let mut mags_hold = Vec::with_capacity(n_hold * inter);
         for start in (0..n).step_by(4096) {
             let end = (start + 4096).min(n);
-            let m = exact_magnitudes(&x[start * hidden..end * hidden], gate, up, hidden, inter, gelu)?;
+            let m = exact_magnitudes(
+                &x[start * hidden..end * hidden],
+                gate,
+                up,
+                hidden,
+                inter,
+                gelu,
+            )?;
             labels.extend(top_labels(&m, inter, opts.label_keep));
             if end > n_train {
                 let from = n_train.max(start) - start;
@@ -261,7 +311,11 @@ impl TrainedPredictor {
         let l2 = candle_nn::linear(opts.rank, inter, vb.pp("l2")).map_err(cerr)?;
         let mut opt = candle_nn::AdamW::new(
             varmap.all_vars(),
-            candle_nn::ParamsAdamW { lr: opts.lr, weight_decay: 1e-4, ..Default::default() },
+            candle_nn::ParamsAdamW {
+                lr: opts.lr,
+                weight_decay: 1e-4,
+                ..Default::default()
+            },
         )
         .map_err(cerr)?;
         // Standardise each input feature over the training rows: FFN inputs of real models carry a few huge outlier
@@ -280,14 +334,23 @@ impl TrainedPredictor {
                 *s2 += (v as f64 - m) * (v as f64 - m);
             }
         }
-        let sigma: Vec<f32> = var.iter().map(|v| ((v / n_train as f64).sqrt() as f32).max(1e-6)).collect();
+        let sigma: Vec<f32> = var
+            .iter()
+            .map(|v| ((v / n_train as f64).sqrt() as f32).max(1e-6))
+            .collect();
         let mu: Vec<f32> = mu.iter().map(|&m| m as f32).collect();
         let xn: Vec<f32> = x[..n_train * hidden]
             .chunks_exact(hidden)
-            .flat_map(|row| row.iter().zip(&mu).zip(&sigma).map(|((&v, &m), &s)| (v - m) / s))
+            .flat_map(|row| {
+                row.iter()
+                    .zip(&mu)
+                    .zip(&sigma)
+                    .map(|((&v, &m), &s)| (v - m) / s)
+            })
             .collect();
         let xs = Tensor::from_slice(&xn, (n_train, hidden), &dev).map_err(cerr)?;
-        let ys = Tensor::from_slice(&labels[..n_train * inter], (n_train, inter), &dev).map_err(cerr)?;
+        let ys =
+            Tensor::from_slice(&labels[..n_train * inter], (n_train, inter), &dev).map_err(cerr)?;
         let mut order: Vec<u32> = (0..n_train as u32).collect();
         let mut rng = opts.seed | 1;
         let mut loss_sum = 0.0f32;
@@ -304,23 +367,36 @@ impl TrainedPredictor {
                 let idx = Tensor::from_slice(chunk, chunk.len(), &dev).map_err(cerr)?;
                 let bx = xs.index_select(&idx, 0).map_err(cerr)?;
                 let by = ys.index_select(&idx, 0).map_err(cerr)?;
-                let logits = l2.forward(&l1.forward(&bx).map_err(cerr)?.relu().map_err(cerr)?).map_err(cerr)?;
-                let loss = candle_nn::loss::binary_cross_entropy_with_logit(&logits, &by).map_err(cerr)?;
+                let logits = l2
+                    .forward(&l1.forward(&bx).map_err(cerr)?.relu().map_err(cerr)?)
+                    .map_err(cerr)?;
+                let loss =
+                    candle_nn::loss::binary_cross_entropy_with_logit(&logits, &by).map_err(cerr)?;
                 opt.backward_step(&loss).map_err(cerr)?;
                 let l = loss.to_scalar::<f32>().map_err(cerr)?;
                 // SECURITY: a diverged fit stops here instead of installing garbage weights (CWE-754).
                 if !l.is_finite() {
-                    return Err(RuntimeError::Format("trained predictor: training diverged".into()));
+                    return Err(RuntimeError::Format(
+                        "trained predictor: training diverged".into(),
+                    ));
                 }
                 sum += l;
                 steps += 1;
             }
             loss_sum = sum / steps.max(1) as f32;
         }
-        let flat = |t: &Tensor| -> Result<Vec<f32>> { t.flatten_all().map_err(cerr)?.to_vec1::<f32>().map_err(cerr) };
+        let flat = |t: &Tensor| -> Result<Vec<f32>> {
+            t.flatten_all()
+                .map_err(cerr)?
+                .to_vec1::<f32>()
+                .map_err(cerr)
+        };
         // Fold the standardisation: W1' = W1 / sigma (per column), b1' = b1 - W1' mu.
         let mut w1 = flat(l1.weight())?;
-        let mut b1 = flat(l1.bias().ok_or_else(|| RuntimeError::Format("trained predictor: no bias".into()))?)?;
+        let mut b1 = flat(
+            l1.bias()
+                .ok_or_else(|| RuntimeError::Format("trained predictor: no bias".into()))?,
+        )?;
         for (row, b) in w1.chunks_exact_mut(hidden).zip(b1.iter_mut()) {
             let mut shift = 0.0f32;
             for ((w, &s), &m) in row.iter_mut().zip(&sigma).zip(&mu) {
@@ -336,7 +412,10 @@ impl TrainedPredictor {
             w1,
             b1,
             w2: flat(l2.weight())?,
-            b2: flat(l2.bias().ok_or_else(|| RuntimeError::Format("trained predictor: no bias".into()))?)?,
+            b2: flat(
+                l2.bias()
+                    .ok_or_else(|| RuntimeError::Format("trained predictor: no bias".into()))?,
+            )?,
         };
         // Held-out recall: how many true top neurons, and how much of the true magnitude, the predicted top keeps.
         let (mut hit, mut total, mut mass_in, mut mass_all) = (0usize, 0usize, 0.0f64, 0.0f64);
@@ -357,8 +436,16 @@ impl TrainedPredictor {
             train_rows: n_train,
             holdout_rows: n_hold,
             loss: loss_sum,
-            recall: if total > 0 { hit as f32 / total as f32 } else { 0.0 },
-            mass_recall: if mass_all > 0.0 { (mass_in / mass_all) as f32 } else { 0.0 },
+            recall: if total > 0 {
+                hit as f32 / total as f32
+            } else {
+                0.0
+            },
+            mass_recall: if mass_all > 0.0 {
+                (mass_in / mass_all) as f32
+            } else {
+                0.0
+            },
         };
         Ok((p, report))
     }
@@ -372,12 +459,30 @@ mod tests {
     fn options_are_range_checked() {
         assert!(TrainOptions::default().checked().is_ok());
         for bad in [
-            TrainOptions { rank: 0, ..Default::default() },
-            TrainOptions { rank: MAX_RANK + 1, ..Default::default() },
-            TrainOptions { epochs: 0, ..Default::default() },
-            TrainOptions { label_keep: 1.0, ..Default::default() },
-            TrainOptions { lr: f64::NAN, ..Default::default() },
-            TrainOptions { holdout: 0.5, ..Default::default() },
+            TrainOptions {
+                rank: 0,
+                ..Default::default()
+            },
+            TrainOptions {
+                rank: MAX_RANK + 1,
+                ..Default::default()
+            },
+            TrainOptions {
+                epochs: 0,
+                ..Default::default()
+            },
+            TrainOptions {
+                label_keep: 1.0,
+                ..Default::default()
+            },
+            TrainOptions {
+                lr: f64::NAN,
+                ..Default::default()
+            },
+            TrainOptions {
+                holdout: 0.5,
+                ..Default::default()
+            },
         ] {
             assert!(bad.checked().is_err(), "{bad:?}");
         }
@@ -398,7 +503,12 @@ mod tests {
         let gate: Vec<f32> = (0..hidden * inter).map(|_| rnd()).collect();
         let up: Vec<f32> = (0..hidden * inter).map(|_| rnd()).collect();
         let x: Vec<f32> = (0..hidden * n).map(|_| rnd() * 4.0).collect();
-        let opts = TrainOptions { rank: 32, epochs: 30, batch: 128, ..Default::default() };
+        let opts = TrainOptions {
+            rank: 32,
+            epochs: 30,
+            batch: 128,
+            ..Default::default()
+        };
         let (p, rep) = TrainedPredictor::train(&x, &gate, &up, hidden, inter, false, opts).unwrap();
         assert_eq!(p.scores(&x[..hidden]).unwrap().len(), inter);
         assert!(p.scores(&x[..hidden - 1]).is_err());

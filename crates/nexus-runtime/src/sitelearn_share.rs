@@ -64,7 +64,9 @@ impl ShareState {
     /// [`MAX_SHARED`]) is shared with its latest crawl; replaced or forgotten sites are withdrawn.
     /// Returns how many bundles were (re)published.
     pub fn sync(&mut self, sl: &SiteLearner, m: &SwarmManager) -> usize {
-        let Ok(sites) = sl.ledger().sites() else { return 0 };
+        let Ok(sites) = sl.ledger().sites() else {
+            return 0;
+        };
         let mut want: Vec<(i64, i64)> = sites
             .iter()
             // SECURITY: only crawls made here are shared; imported sites are not re-shared (no laundering of a
@@ -76,7 +78,12 @@ impl ShareState {
         want.truncate(MAX_SHARED);
         let keep: std::collections::HashSet<i64> = want.iter().map(|w| w.0).collect();
         // Withdraw sites no longer wanted.
-        let gone: Vec<i64> = self.published.keys().filter(|id| !keep.contains(id)).copied().collect();
+        let gone: Vec<i64> = self
+            .published
+            .keys()
+            .filter(|id| !keep.contains(id))
+            .copied()
+            .collect();
         for id in gone {
             if let Some((_, sha)) = self.published.remove(&id) {
                 m.unpublish_site_bundle(&sha);
@@ -87,10 +94,16 @@ impl ShareState {
             if self.published.get(&id).is_some_and(|(t, _)| *t == done_at) {
                 continue;
             }
-            let Ok(b) = sl.export_bundle(id) else { continue };
-            let Ok(bytes) = serde_json::to_vec(&b) else { continue };
+            let Ok(b) = sl.export_bundle(id) else {
+                continue;
+            };
+            let Ok(bytes) = serde_json::to_vec(&b) else {
+                continue;
+            };
             // SECURITY: the one wire-side secret check; a hit means the scrubber missed one: share nothing.
-            if crate::mesh_egress::guard_bytes(crate::mesh_egress::EgressPath::SiteBundle, &bytes).is_err() {
+            if crate::mesh_egress::guard_bytes(crate::mesh_egress::EgressPath::SiteBundle, &bytes)
+                .is_err()
+            {
                 eprintln!("[nexus-runtime] sitelearn share: site {id} withheld (egress_refused)");
                 continue;
             }
@@ -104,7 +117,9 @@ impl ShareState {
                     n += 1;
                 }
                 Err(_) => {
-                    eprintln!("[nexus-runtime] sitelearn share: site {id} not published (swarm refused)");
+                    eprintln!(
+                        "[nexus-runtime] sitelearn share: site {id} not published (swarm refused)"
+                    );
                 }
             }
         }
@@ -207,9 +222,13 @@ pub fn step(state: &mut ShareState, sl: &mut SiteLearner) {
                 // NIST AU-2: imports are security-relevant (content from another node).
                 eprintln!("[nexus-runtime] sitelearn share: imported site {site_id} ({pages} pages) from node {from}");
             }
-            Received::Ignored(why) => eprintln!("[nexus-runtime] sitelearn share: bundle from node {from} ignored ({why})"),
+            Received::Ignored(why) => eprintln!(
+                "[nexus-runtime] sitelearn share: bundle from node {from} ignored ({why})"
+            ),
             Received::Bad(why) => {
-                eprintln!("[nexus-runtime] sitelearn share: bad bundle from node {from} ({why}); strike");
+                eprintln!(
+                    "[nexus-runtime] sitelearn share: bad bundle from node {from} ({why}); strike"
+                );
                 crate::swarm_node::with_manager(|m| m.report_bad_blob(blob.from_node));
             }
         }

@@ -1875,9 +1875,8 @@ pub fn fuse_shard_sets(
             if let Some(g) = wg {
                 let wait = g.before_write(bytes.len() as u64);
                 if !wait.is_zero() {
-                    let slept = crate::storage_guard::sleep_unless_stopped(wait, || {
-                        opts.control.stopped()
-                    });
+                    let slept =
+                        crate::storage_guard::sleep_unless_stopped(wait, || opts.control.stopped());
                     g.paused(slept);
                 }
             }
@@ -2384,7 +2383,9 @@ mod tests {
         let done = Arc::new(AtomicU64::new(0));
         let rep = run(false, &done).unwrap();
         assert_eq!(done.load(Ordering::Relaxed), rep.planned_slices as u64);
-        let err = run(true, &Arc::new(AtomicU64::new(0))).unwrap_err().to_string();
+        let err = run(true, &Arc::new(AtomicU64::new(0)))
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("cancelled"), "{err}");
         let stopped = FuseOptions {
             method: FuseMethod::Linear { t: 0.5 },
@@ -2393,10 +2394,15 @@ mod tests {
             chunk_elements: 4096,
             limit_tensors: None,
             resume: false,
-            control: RunControl { stop: Some(Arc::new(AtomicBool::new(true))), done: None },
+            control: RunControl {
+                stop: Some(Arc::new(AtomicBool::new(true))),
+                done: None,
+            },
             write_guard: None,
         };
-        let err = fuse_shard_sets(&set, &set, &d.join("out"), &stopped).unwrap_err().to_string();
+        let err = fuse_shard_sets(&set, &set, &d.join("out"), &stopped)
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("cancelled"), "{err}");
     }
 
@@ -2511,7 +2517,10 @@ mod tests {
         let rep = fuse_shard_sets(&a, &a, &d.join("ok"), &opts(1 << 20)).unwrap();
         let w = rep.storage_write.expect("write report");
         assert!(w.free_checks >= 1, "{w:?}");
-        assert_eq!(w.bytes_written, rep.output_files.iter().map(|f| f.1).sum::<u64>());
+        assert_eq!(
+            w.bytes_written,
+            rep.output_files.iter().map(|f| f.1).sum::<u64>()
+        );
         // A floor no drive can keep: refused before any shard is written.
         let err = fuse_shard_sets(&a, &a, &d.join("full"), &opts(64 << 40))
             .unwrap_err()

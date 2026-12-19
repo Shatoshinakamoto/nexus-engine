@@ -15,7 +15,9 @@
 
 use crate::config::{Format, Provider};
 use crate::ollama::short;
-use crate::translate::{anthropic_event, internal_to_anthropic, internal_to_ollama, ollama_line, openai_chunk, Ev};
+use crate::translate::{
+    anthropic_event, internal_to_anthropic, internal_to_ollama, ollama_line, openai_chunk, Ev,
+};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -35,7 +37,11 @@ pub struct Fail {
 
 impl Fail {
     pub fn soft(reason: impl Into<String>) -> Self {
-        Fail { reason: reason.into(), fatal: false, retry_after_s: None }
+        Fail {
+            reason: reason.into(),
+            fatal: false,
+            retry_after_s: None,
+        }
     }
 }
 
@@ -56,7 +62,10 @@ pub fn cap_output_tokens(b: &mut Value, cap: Option<u64>) {
 /// ("use the default cooldown"). SECURITY: the number is parsed with a length cap and later clamped by the
 /// dispatcher (`cooldown_max_s`), so a hostile or broken upstream cannot bench a member for days (CWE-400, CWE-20).
 pub fn parse_retry_after(v: Option<&str>) -> u64 {
-    v.map(str::trim).filter(|t| !t.is_empty() && t.len() <= 10).and_then(|t| t.parse::<u64>().ok()).unwrap_or(0)
+    v.map(str::trim)
+        .filter(|t| !t.is_empty() && t.len() <= 10)
+        .and_then(|t| t.parse::<u64>().ok())
+        .unwrap_or(0)
 }
 
 /// One live upstream stream.
@@ -81,16 +90,36 @@ pub struct OllamaOpts<'a> {
 }
 
 /// Sends the request. Returns once response headers arrive (Ollama sends them after load + prefill).
-pub async fn open(http: &reqwest::Client, p: &Provider, model: &str, body: &Value, ol: Option<OllamaOpts<'_>>) -> Result<UpStream, Fail> {
+pub async fn open(
+    http: &reqwest::Client,
+    p: &Provider,
+    model: &str,
+    body: &Value,
+    ol: Option<OllamaOpts<'_>>,
+) -> Result<UpStream, Fail> {
     let base = p.base_url.trim_end_matches('/');
-    let key = p.key_env.as_deref().and_then(|k| std::env::var(k).ok()).filter(|k| !k.is_empty());
+    let key = p
+        .key_env
+        .as_deref()
+        .and_then(|k| std::env::var(k).ok())
+        .filter(|k| !k.is_empty());
     if p.key_env.is_some() && key.is_none() {
-        return Err(Fail::soft(format!("{} has no API key: set the environment variable {}", p.id, p.key_env.as_deref().unwrap_or(""))));
+        return Err(Fail::soft(format!(
+            "{} has no API key: set the environment variable {}",
+            p.id,
+            p.key_env.as_deref().unwrap_or("")
+        )));
     }
     let req = match p.format {
         Format::Ollama => {
-            let o = ol.unwrap_or(OllamaOpts { num_ctx: 8192, num_predict: None, keep_alive: "30m", think: None });
-            let b = internal_to_ollama(model, body, o.num_ctx, o.num_predict, o.keep_alive, o.think);
+            let o = ol.unwrap_or(OllamaOpts {
+                num_ctx: 8192,
+                num_predict: None,
+                keep_alive: "30m",
+                think: None,
+            });
+            let b =
+                internal_to_ollama(model, body, o.num_ctx, o.num_predict, o.keep_alive, o.think);
             let mut r = http.post(format!("{base}/api/chat")).json(&b);
             if let Some(k) = &key {
                 r = r.bearer_auth(k);
@@ -114,27 +143,41 @@ pub async fn open(http: &reqwest::Client, p: &Provider, model: &str, body: &Valu
         Format::Anthropic => {
             let mut b = internal_to_anthropic(model, body);
             cap_output_tokens(&mut b, p.max_output_tokens);
-            let mut r = http.post(format!("{base}/messages")).header("anthropic-version", "2023-06-01").json(&b);
+            let mut r = http
+                .post(format!("{base}/messages"))
+                .header("anthropic-version", "2023-06-01")
+                .json(&b);
             if let Some(k) = &key {
                 r = r.header("x-api-key", k);
             }
             r
         }
     };
-    let resp = req.send().await.map_err(|e| Fail::soft(format!("{}: {}", p.id, short(&e))))?;
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| Fail::soft(format!("{}: {}", p.id, short(&e))))?;
     let status = resp.status();
     if !status.is_success() {
         // NTI-21: remember a rate limit / overload signal before the body is read (headers are consumed with it).
-        let slow_down = matches!(status.as_u16(), 429 | 503)
-            .then(|| parse_retry_after(resp.headers().get("retry-after").and_then(|h| h.to_str().ok())));
+        let slow_down = matches!(status.as_u16(), 429 | 503).then(|| {
+            parse_retry_after(
+                resp.headers()
+                    .get("retry-after")
+                    .and_then(|h| h.to_str().ok()),
+            )
+        });
         let text = resp.text().await.unwrap_or_default();
         let msg = serde_json::from_str::<Value>(&text)
             .ok()
             .and_then(|v| {
-                v.pointer("/error/message").or(v.get("error")).or(v.get("message")).map(|m| match m {
-                    Value::String(s) => s.clone(),
-                    o => o.to_string(),
-                })
+                v.pointer("/error/message")
+                    .or(v.get("error"))
+                    .or(v.get("message"))
+                    .map(|m| match m {
+                        Value::String(s) => s.clone(),
+                        o => o.to_string(),
+                    })
             })
             .unwrap_or_else(|| "no details".into());
         let msg: String = msg.chars().filter(|c| !c.is_control()).take(240).collect();
@@ -142,7 +185,17 @@ pub async fn open(http: &reqwest::Client, p: &Provider, model: &str, body: &Valu
         f.retry_after_s = slow_down;
         return Err(f);
     }
-    Ok(UpStream { resp, fmt: p.format, buf: Vec::new(), tool_index: 0, saw_tool: false, oa_ids: HashMap::new(), an_blocks: HashMap::new(), an_usage: None, ended: false })
+    Ok(UpStream {
+        resp,
+        fmt: p.format,
+        buf: Vec::new(),
+        tool_index: 0,
+        saw_tool: false,
+        oa_ids: HashMap::new(),
+        an_blocks: HashMap::new(),
+        an_usage: None,
+        ended: false,
+    })
 }
 
 impl UpStream {
@@ -158,7 +211,12 @@ impl UpStream {
                 None => Ok(vec![]),
             },
             Format::Anthropic => match line.strip_prefix("data:") {
-                Some(d) => anthropic_event(d.trim_start(), &mut self.an_blocks, &mut self.tool_index, &mut self.an_usage),
+                Some(d) => anthropic_event(
+                    d.trim_start(),
+                    &mut self.an_blocks,
+                    &mut self.tool_index,
+                    &mut self.an_usage,
+                ),
                 None => Ok(vec![]),
             },
         }
@@ -205,7 +263,13 @@ mod nti21_tests {
     fn output_tokens_are_trimmed_not_raised() {
         let mut b = serde_json::json!({"max_tokens": 32000, "max_completion_tokens": 100});
         super::cap_output_tokens(&mut b, Some(4096));
-        assert_eq!((b["max_tokens"].as_u64(), b["max_completion_tokens"].as_u64()), (Some(4096), Some(100)));
+        assert_eq!(
+            (
+                b["max_tokens"].as_u64(),
+                b["max_completion_tokens"].as_u64()
+            ),
+            (Some(4096), Some(100))
+        );
         let mut c = serde_json::json!({"max_tokens": 32000});
         super::cap_output_tokens(&mut c, None);
         assert_eq!(c["max_tokens"], 32000);

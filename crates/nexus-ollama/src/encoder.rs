@@ -23,13 +23,22 @@
 //          specifications only.
 // =============================================================================
 
-use crate::arch::{gguf_embedding_spec, ArchVariant, ArchitectureConfig, EmbeddingSpec, LayerDescriptor, ModelArchitectureKind};
+use crate::arch::{
+    gguf_embedding_spec, ArchVariant, ArchitectureConfig, EmbeddingSpec, LayerDescriptor,
+    ModelArchitectureKind,
+};
 use crate::error::{Error, Result};
 use crate::gguf::GgufFile;
 use serde::{Deserialize, Serialize};
 
 /// Encoder families that run natively (NRT-2b; `jina-bert-v2` and `modern-bert` added for PRC-14, `nomic-bert-moe` for PRC-14b).
-pub const SUPPORTED_ENCODER_FAMILIES: &[&str] = &["bert", "nomic-bert", "nomic-bert-moe", "jina-bert-v2", "modern-bert"];
+pub const SUPPORTED_ENCODER_FAMILIES: &[&str] = &[
+    "bert",
+    "nomic-bert",
+    "nomic-bert-moe",
+    "jina-bert-v2",
+    "modern-bert",
+];
 
 /// Activations accepted for a cross-encoder classification head (llama.cpp `classifier.activation`; default tanh).
 pub const RANK_HEAD_ACTIVATIONS: &[&str] = &["tanh", "gelu", "silu", "identity"];
@@ -183,7 +192,11 @@ impl EncoderSpec {
         if self.layers == 0 || self.layers > MAX_LAYERS {
             return bad("layer count out of range");
         }
-        if self.hidden == 0 || self.hidden > MAX_HIDDEN || self.heads == 0 || self.hidden % self.heads != 0 {
+        if self.hidden == 0
+            || self.hidden > MAX_HIDDEN
+            || self.heads == 0
+            || self.hidden % self.heads != 0
+        {
             return bad("width or head count out of range");
         }
         if self.ff == 0 || self.ff > MAX_FF {
@@ -223,9 +236,16 @@ impl EncoderSpec {
                     && (1..=MAX_LAYERS).contains(&self.moe_every_n_layers)
                     && (1..=MAX_FF).contains(&self.expert_ff)
             }
-            "bert" => self.rope_theta.is_none() && self.positions > 0 && self.positions <= MAX_POSITIONS && self.expert_count == 0,
+            "bert" => {
+                self.rope_theta.is_none()
+                    && self.positions > 0
+                    && self.positions <= MAX_POSITIONS
+                    && self.expert_count == 0
+            }
             // ALiBi: no position table and no rotation.
-            "jina-bert-v2" => self.rope_theta.is_none() && self.positions == 0 && self.expert_count == 0,
+            "jina-bert-v2" => {
+                self.rope_theta.is_none() && self.positions == 0 && self.expert_count == 0
+            }
             "modern-bert" => {
                 self.rope_theta.is_some_and(finite_pos)
                     && self.rope_theta_local.is_some_and(finite_pos)
@@ -253,7 +273,10 @@ impl EncoderSpec {
 /// without biases). `modern-bert` is pre-LayerNorm without biases (all biases optional; layer 0 has no `attn_norm`).
 /// `nomic-bert-moe` uses dense SwiGLU on non-MoE layers and stacked `ffn_gate_exps`/`ffn_up_exps`/`ffn_down_exps`
 /// plus `ffn_gate_inp` on MoE layers. A cross-encoder adds the `cls.*` head of [`RankHead`].
-pub fn expected_encoder_tensors(spec: &EncoderSpec, vocab: usize) -> Vec<(String, Vec<usize>, bool)> {
+pub fn expected_encoder_tensors(
+    spec: &EncoderSpec,
+    vocab: usize,
+) -> Vec<(String, Vec<usize>, bool)> {
     let (h, f) = (spec.hidden, spec.ff);
     let fam = spec.family.as_str();
     let modern = spec.is_modern();
@@ -263,17 +286,26 @@ pub fn expected_encoder_tensors(spec: &EncoderSpec, vocab: usize) -> Vec<(String
         ("token_embd_norm.bias".to_string(), vec![h], !modern),
     ];
     if spec.token_types > 0 {
-        out.push(("token_types.weight".to_string(), vec![spec.token_types, h], true));
+        out.push((
+            "token_types.weight".to_string(),
+            vec![spec.token_types, h],
+            true,
+        ));
     }
     if fam == "bert" {
-        out.push(("position_embd.weight".to_string(), vec![spec.positions, h], true));
+        out.push((
+            "position_embd.weight".to_string(),
+            vec![spec.positions, h],
+            true,
+        ));
     }
     if modern {
         out.push(("output_norm.weight".to_string(), vec![h], true));
         out.push(("output_norm.bias".to_string(), vec![h], false));
     }
     for i in 0..spec.layers {
-        let mut t = |s: &str, shape: Vec<usize>, req: bool| out.push((format!("blk.{i}.{s}"), shape, req));
+        let mut t =
+            |s: &str, shape: Vec<usize>, req: bool| out.push((format!("blk.{i}.{s}"), shape, req));
         match fam {
             "modern-bert" => {
                 // Layer 0 reads the embedding LayerNorm output directly (Hugging Face `attn_norm = Identity`).
@@ -357,34 +389,61 @@ pub fn expected_encoder_tensors(spec: &EncoderSpec, vocab: usize) -> Vec<(String
 /// # Errors
 /// An unknown activation or pooling, or `cls.*` tensors of impossible shapes (fail closed, CWE-754).
 fn rank_head_from_gguf(gguf: &GgufFile, family: &str, hidden: usize) -> Result<Option<RankHead>> {
-    let shape_of = |name: &str| gguf.tensors.iter().find(|t| t.name == name).map(|t| t.row_major_shape.clone());
+    let shape_of = |name: &str| {
+        gguf.tensors
+            .iter()
+            .find(|t| t.name == name)
+            .map(|t| t.row_major_shape.clone())
+    };
     let Some(cls) = shape_of("cls.weight") else {
         if gguf.tensors.iter().any(|t| t.name.starts_with("cls.")) {
-            return Err(Error::Format("classification head has 'cls.*' tensors but no 'cls.weight'".into()));
+            return Err(Error::Format(
+                "classification head has 'cls.*' tensors but no 'cls.weight'".into(),
+            ));
         }
         return Ok(None);
     };
     let dense_rows = match cls.as_slice() {
         [w] if *w == hidden => 1,
         [r, w] if *w == hidden => *r,
-        _ => return Err(Error::Format("classification head 'cls.weight' does not read the model width".into())),
+        _ => {
+            return Err(Error::Format(
+                "classification head 'cls.weight' does not read the model width".into(),
+            ))
+        }
     };
     let out = shape_of("cls.output.weight");
     let labels = match out.as_deref() {
         None => dense_rows,
         Some([m, w]) if *w == dense_rows => *m,
         Some([w]) if *w == dense_rows => 1,
-        Some(_) => return Err(Error::Format("classification head 'cls.output.weight' does not chain from 'cls'".into())),
+        Some(_) => {
+            return Err(Error::Format(
+                "classification head 'cls.output.weight' does not chain from 'cls'".into(),
+            ))
+        }
     };
     let meta = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}"));
-    let act = meta("classifier.activation").and_then(|v| v.as_str().map(str::to_lowercase)).unwrap_or_else(|| "tanh".into());
+    let act = meta("classifier.activation")
+        .and_then(|v| v.as_str().map(str::to_lowercase))
+        .unwrap_or_else(|| "tanh".into());
     let pool = match meta("classifier.pooling_type").and_then(|v| v.as_usize()) {
         None | Some(2) => "cls",
         Some(1) => "mean",
-        Some(other) => return Err(Error::Unsupported(format!("classifier pooling type {other} is not supported"))),
+        Some(other) => {
+            return Err(Error::Unsupported(format!(
+                "classifier pooling type {other} is not supported"
+            )))
+        }
     };
-    let pre = gguf.get_meta("tokenizer.ggml.pre").and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
-    let kind = gguf.get_meta("tokenizer.ggml.model").and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+    let pre = gguf
+        .get_meta("tokenizer.ggml.pre")
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default();
+    let kind = gguf
+        .get_meta("tokenizer.ggml.model")
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default();
     Ok(Some(RankHead {
         pool: pool.into(),
         dense_rows,
@@ -395,7 +454,8 @@ fn rank_head_from_gguf(gguf: &GgufFile, family: &str, hidden: usize) -> Result<O
         // RoBERTa-style pair (`<s> A </s></s> B </s>`): the Jina v1 English tokenizer is a `RobertaTokenizer`.
         double_sep: family == "jina-bert-v2" && kind != "bert" || pre == "roberta-bpe",
         // BERT WordPiece pairs carry token type 1 on the second segment when the model has a type table.
-        type_b: kind == "bert" && shape_of("token_types.weight").is_some_and(|s| s.first().is_some_and(|&n| n >= 2)),
+        type_b: kind == "bert"
+            && shape_of("token_types.weight").is_some_and(|s| s.first().is_some_and(|&n| n >= 2)),
     }))
 }
 
@@ -413,21 +473,34 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
     }
     let meta = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}"));
     let need = |suffix: &str| -> Result<usize> {
-        meta(suffix)
-            .and_then(|v| v.as_usize())
-            .ok_or_else(|| Error::Format(format!("encoder '{family}' metadata '{suffix}' is missing")))
+        meta(suffix).and_then(|v| v.as_usize()).ok_or_else(|| {
+            Error::Format(format!("encoder '{family}' metadata '{suffix}' is missing"))
+        })
     };
-    let shape_of = |name: &str| gguf.tensors.iter().find(|t| t.name == name).map(|t| t.row_major_shape.clone());
+    let shape_of = |name: &str| {
+        gguf.tensors
+            .iter()
+            .find(|t| t.name == name)
+            .map(|t| t.row_major_shape.clone())
+    };
     let hidden = need("embedding_length")?;
     let token_types = match shape_of("token_types.weight") {
         Some(s) if s.len() == 2 => s[0],
-        Some(_) => return Err(Error::Format("encoder 'token_types.weight' must be 2D".into())),
+        Some(_) => {
+            return Err(Error::Format(
+                "encoder 'token_types.weight' must be 2D".into(),
+            ))
+        }
         None => 0,
     };
     let positions = if family == "bert" {
         match shape_of("position_embd.weight") {
             Some(s) if s.len() == 2 => s[0],
-            _ => return Err(Error::Format("encoder 'position_embd.weight' is missing or not 2D".into())),
+            _ => {
+                return Err(Error::Format(
+                    "encoder 'position_embd.weight' is missing or not 2D".into(),
+                ))
+            }
         }
     } else {
         0
@@ -436,22 +509,42 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
     let nomic_moe = family == "nomic-bert-moe";
     let ff = need("feed_forward_length")?;
     let expert_count = if nomic_moe { need("expert_count")? } else { 0 };
-    let expert_used_count = if nomic_moe { need("expert_used_count")? } else { 0 };
+    let expert_used_count = if nomic_moe {
+        need("expert_used_count")?
+    } else {
+        0
+    };
     let moe_every_n_layers = if nomic_moe {
         meta("moe_every_n_layers")
             .and_then(|v| v.as_usize())
-            .unwrap_or_else(|| if shape_of("blk.0.ffn_gate_inp.weight").is_some() { 1 } else { 2 })
+            .unwrap_or_else(|| {
+                if shape_of("blk.0.ffn_gate_inp.weight").is_some() {
+                    1
+                } else {
+                    2
+                }
+            })
     } else {
         0
     };
     let expert_ff = if nomic_moe {
-        meta("expert_feed_forward_length").and_then(|v| v.as_usize()).unwrap_or(ff)
+        meta("expert_feed_forward_length")
+            .and_then(|v| v.as_usize())
+            .unwrap_or(ff)
     } else {
         0
     };
     let rope_theta = match family.as_str() {
-        "nomic-bert" | "nomic-bert-moe" => Some(meta("rope.freq_base").and_then(|v| v.as_f32()).unwrap_or(1000.0)),
-        "modern-bert" => Some(meta("rope.freq_base").and_then(|v| v.as_f32()).unwrap_or(160_000.0)),
+        "nomic-bert" | "nomic-bert-moe" => Some(
+            meta("rope.freq_base")
+                .and_then(|v| v.as_f32())
+                .unwrap_or(1000.0),
+        ),
+        "modern-bert" => Some(
+            meta("rope.freq_base")
+                .and_then(|v| v.as_f32())
+                .unwrap_or(160_000.0),
+        ),
         _ => None,
     };
     let spec = EncoderSpec {
@@ -460,16 +553,36 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
         hidden,
         heads: need("attention.head_count")?,
         ff,
-        eps: meta("attention.layer_norm_epsilon").and_then(|v| v.as_f32()).unwrap_or(if modern { 1e-5 } else { 1e-12 }),
+        eps: meta("attention.layer_norm_epsilon")
+            .and_then(|v| v.as_f32())
+            .unwrap_or(if modern { 1e-5 } else { 1e-12 }),
         positions,
         rope_theta,
         token_types,
         rank_head: rank_head_from_gguf(gguf, &family, hidden)?,
-        rope_theta_local: modern.then(|| meta("rope.freq_base_swa").and_then(|v| v.as_f32()).unwrap_or(10_000.0)),
-        sliding_window: if modern { meta("attention.sliding_window").and_then(|v| v.as_usize()).unwrap_or(0) } else { 0 },
-        swa_pattern: if modern { meta("attention.sliding_window_pattern").and_then(|v| v.as_usize()).unwrap_or(3) } else { 0 },
+        rope_theta_local: modern.then(|| {
+            meta("rope.freq_base_swa")
+                .and_then(|v| v.as_f32())
+                .unwrap_or(10_000.0)
+        }),
+        sliding_window: if modern {
+            meta("attention.sliding_window")
+                .and_then(|v| v.as_usize())
+                .unwrap_or(0)
+        } else {
+            0
+        },
+        swa_pattern: if modern {
+            meta("attention.sliding_window_pattern")
+                .and_then(|v| v.as_usize())
+                .unwrap_or(3)
+        } else {
+            0
+        },
         glu_act: if modern {
-            meta("hidden_activation").and_then(|v| v.as_str().map(str::to_lowercase)).unwrap_or_else(|| "gelu".into())
+            meta("hidden_activation")
+                .and_then(|v| v.as_str().map(str::to_lowercase))
+                .unwrap_or_else(|| "gelu".into())
         } else {
             String::new()
         },
@@ -480,7 +593,11 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
     };
     let vocab = match shape_of("token_embd.weight") {
         Some(s) if s.len() == 2 && s[1] == hidden => s[0],
-        _ => return Err(Error::Format("encoder 'token_embd.weight' is missing or has the wrong width".into())),
+        _ => {
+            return Err(Error::Format(
+                "encoder 'token_embd.weight' is missing or has the wrong width".into(),
+            ))
+        }
     };
     spec.validate(vocab)?;
     // SECURITY: every tensor in the file must be one the encoder graph runs, with the exact shape; a required one
@@ -490,7 +607,8 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
         match expected.iter().find(|(n, _, _)| *n == t.name) {
             Some((_, shape, _)) if *shape == t.row_major_shape => {}
             // A one-row head weight stored 1-D (`[hidden]`), as some converters write it.
-            Some((n, shape, _)) if n == "cls.weight" && shape[0] == 1 && t.row_major_shape == [shape[1]] => {}
+            Some((n, shape, _))
+                if n == "cls.weight" && shape[0] == 1 && t.row_major_shape == [shape[1]] => {}
             Some((_, shape, _)) => {
                 return Err(Error::Format(format!(
                     "encoder tensor '{}' has shape {:?}, expected {shape:?}",
@@ -520,8 +638,12 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
 ///
 /// # Errors
 /// As [`encoder_spec_from_gguf`]; a pooling type other than mean or CLS (CWE-754).
-pub fn classify_encoder_gguf(gguf: &GgufFile) -> Result<Option<(ArchitectureConfig, Vec<LayerDescriptor>)>> {
-    let Some(spec) = encoder_spec_from_gguf(gguf)? else { return Ok(None) };
+pub fn classify_encoder_gguf(
+    gguf: &GgufFile,
+) -> Result<Option<(ArchitectureConfig, Vec<LayerDescriptor>)>> {
+    let Some(spec) = encoder_spec_from_gguf(gguf)? else {
+        return Ok(None);
+    };
     let vocab = gguf
         .tensors
         .iter()
@@ -532,7 +654,12 @@ pub fn classify_encoder_gguf(gguf: &GgufFile) -> Result<Option<(ArchitectureConf
         .get_meta(&format!("{}.context_length", spec.family))
         .and_then(|v| v.as_usize())
         .unwrap_or(512);
-    let max_ctx = if spec.positions > 0 { ctx.min(spec.positions) } else { ctx }.clamp(2, MAX_POSITIONS);
+    let max_ctx = if spec.positions > 0 {
+        ctx.min(spec.positions)
+    } else {
+        ctx
+    }
+    .clamp(2, MAX_POSITIONS);
     let mut embedding: EmbeddingSpec = if spec.rank_head.is_some() {
         // Rerankers declare no pooling type (llama.cpp picks RANK at run time with `--reranking`).
         EmbeddingSpec {
@@ -548,7 +675,10 @@ pub fn classify_encoder_gguf(gguf: &GgufFile) -> Result<Option<(ArchitectureConf
             .ok_or_else(|| Error::Format("encoder declares no pooling type".into()))?
     };
     if !matches!(embedding.pooling.as_str(), "mean" | "cls" | "rank") {
-        return Err(Error::Unsupported(format!("encoder pooling '{}' is not supported (mean, cls are)", embedding.pooling)));
+        return Err(Error::Unsupported(format!(
+            "encoder pooling '{}' is not supported (mean, cls are)",
+            embedding.pooling
+        )));
     }
     // A BERT encoder attends both ways and reads `[CLS] text [SEP]` (the tokenizer's BOS and EOS).
     embedding.causal = false;
@@ -556,7 +686,9 @@ pub fn classify_encoder_gguf(gguf: &GgufFile) -> Result<Option<(ArchitectureConf
     embedding.add_eos = true;
     embedding.max_tokens = max_ctx;
     if !embedding.dense.is_empty() {
-        return Err(Error::Unsupported("encoder projection layers ('dense.*') are not supported".into()));
+        return Err(Error::Unsupported(
+            "encoder projection layers ('dense.*') are not supported".into(),
+        ));
     }
     let config = ArchitectureConfig {
         kind: ModelArchitectureKind::DenseTransformer,
@@ -580,7 +712,11 @@ pub fn classify_encoder_gguf(gguf: &GgufFile) -> Result<Option<(ArchitectureConf
         ssm_d_conv: None,
         ssm_d_state: None,
         ssm_dt_rank: None,
-        variant: ArchVariant { encoder: Some(spec), embedding: Some(embedding), ..ArchVariant::default() },
+        variant: ArchVariant {
+            encoder: Some(spec),
+            embedding: Some(embedding),
+            ..ArchVariant::default()
+        },
     };
     Ok(Some((config, Vec::new())))
 }
@@ -625,9 +761,17 @@ mod tests {
         assert!(!s.layer_is_moe(0));
         assert!(s.layer_is_moe(1));
         let exp = expected_encoder_tensors(&s, 30522);
-        assert!(exp.iter().any(|(t, sh, r)| t == "blk.0.ffn_gate.weight" && *sh == vec![3072, 768] && *r));
-        assert!(exp.iter().any(|(t, sh, r)| t == "blk.1.ffn_gate_inp.weight" && *sh == vec![8, 768] && *r));
-        assert!(exp.iter().any(|(t, sh, r)| t == "blk.1.ffn_gate_exps.weight" && *sh == vec![8, 3072, 768] && *r));
+        assert!(exp
+            .iter()
+            .any(|(t, sh, r)| t == "blk.0.ffn_gate.weight" && *sh == vec![3072, 768] && *r));
+        assert!(exp
+            .iter()
+            .any(|(t, sh, r)| t == "blk.1.ffn_gate_inp.weight" && *sh == vec![8, 768] && *r));
+        assert!(exp
+            .iter()
+            .any(|(t, sh, r)| t == "blk.1.ffn_gate_exps.weight"
+                && *sh == vec![8, 3072, 768]
+                && *r));
         assert!(!exp.iter().any(|(t, _, _)| t == "blk.1.ffn_gate.weight"));
     }
 
@@ -655,7 +799,9 @@ mod tests {
     #[test]
     fn expected_tensors_cover_both_families() {
         let n = expected_encoder_tensors(&nomic(), 30522);
-        assert!(n.iter().any(|(t, s, r)| t == "blk.11.attn_qkv.weight" && *s == vec![2304, 768] && *r));
+        assert!(n
+            .iter()
+            .any(|(t, s, r)| t == "blk.11.attn_qkv.weight" && *s == vec![2304, 768] && *r));
         assert!(n.iter().any(|(t, _, r)| t == "blk.0.ffn_up.bias" && !*r));
         assert!(!n.iter().any(|(t, _, _)| t == "position_embd.weight"));
         let mut b = nomic();
@@ -663,7 +809,9 @@ mod tests {
         b.rope_theta = None;
         b.positions = 512;
         let e = expected_encoder_tensors(&b, 30522);
-        assert!(e.iter().any(|(t, s, r)| t == "position_embd.weight" && *s == vec![512, 768] && *r));
+        assert!(e
+            .iter()
+            .any(|(t, s, r)| t == "position_embd.weight" && *s == vec![512, 768] && *r));
         assert!(e.iter().any(|(t, _, r)| t == "blk.3.attn_k.bias" && *r));
         assert!(!e.iter().any(|(t, _, _)| t.contains("ffn_gate")));
     }

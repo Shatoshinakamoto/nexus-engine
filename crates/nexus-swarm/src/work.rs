@@ -72,7 +72,10 @@ mod tests {
         let other = [4u8; 32];
         let n_other = mint(&other, 12, default_tries(12)).unwrap();
         assert!(stamp_bits(&other, n_other) >= 12);
-        assert!((0..8u8).any(|k| stamp_bits(&[k; 32], n) < 12), "a stamp is not valid for every key");
+        assert!(
+            (0..8u8).any(|k| stamp_bits(&[k; 32], n) < 12),
+            "a stamp is not valid for every key"
+        );
     }
 
     #[test]

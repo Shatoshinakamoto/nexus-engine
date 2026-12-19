@@ -33,9 +33,7 @@ use std::sync::Arc;
 use crate::bandwidth_vs_capacity_physics::{
     measure_local_ram_bandwidth_gb_s, predict_three_tier_tok_per_sec, HardwareBandwidthProfile,
 };
-use crate::jarvis_opensky_assistant::{
-    ActionRisk, JarvisAssistantState, VoiceAndCaptionConfig,
-};
+use crate::jarvis_opensky_assistant::{ActionRisk, JarvisAssistantState, VoiceAndCaptionConfig};
 use crate::openbot_nubobot_staff::{BotModelTier, MultiBotStaffOrchestrator};
 use crate::privacy_broker_optout::{draft_broker_deletion_request, DataBrokerEntry};
 use crate::server::RuntimeAppState;
@@ -158,7 +156,10 @@ fn uacl_policy_json(pol: &UaclOptInPolicy) -> Value {
     for (sc, rules) in &pol.fine_grained {
         fg.insert(scope_snake_name(*sc), rules.iter().cloned().collect());
     }
-    let available: Vec<String> = UaclScope::ALL.iter().map(|s| scope_snake_name(*s)).collect();
+    let available: Vec<String> = UaclScope::ALL
+        .iter()
+        .map(|s| scope_snake_name(*s))
+        .collect();
     json!({
         "granted_scopes": granted,
         "fine_grained": fg,
@@ -189,7 +190,10 @@ pub async fn handle_uacl_policy_post(
     if !req.opt_in_all {
         for raw in &req.grant_scopes {
             let Some(sc) = parse_uacl_scope(raw) else {
-                return err_json(StatusCode::BAD_REQUEST, format!("unknown UACL scope: {raw}"));
+                return err_json(
+                    StatusCode::BAD_REQUEST,
+                    format!("unknown UACL scope: {raw}"),
+                );
             };
             next.grant(sc);
         }
@@ -200,14 +204,23 @@ pub async fn handle_uacl_policy_post(
         }
         for (raw_sc, rules) in &req.fine_grained {
             let Some(sc) = parse_uacl_scope(raw_sc) else {
-                return err_json(StatusCode::BAD_REQUEST, format!("unknown UACL scope: {raw_sc}"));
+                return err_json(
+                    StatusCode::BAD_REQUEST,
+                    format!("unknown UACL scope: {raw_sc}"),
+                );
             };
             for r in rules {
                 let Some((svc, metric)) = r.split_once(':') else {
-                    return err_json(StatusCode::BAD_REQUEST, "fine_grained rules must be service:metric");
+                    return err_json(
+                        StatusCode::BAD_REQUEST,
+                        "fine_grained rules must be service:metric",
+                    );
                 };
                 if svc.trim().is_empty() || metric.trim().is_empty() {
-                    return err_json(StatusCode::BAD_REQUEST, "empty service or metric in fine_grained rule");
+                    return err_json(
+                        StatusCode::BAD_REQUEST,
+                        "empty service or metric in fine_grained rule",
+                    );
                 }
                 next.grant_resource(sc, svc.trim(), metric.trim());
             }
@@ -224,7 +237,9 @@ pub async fn handle_uacl_policy_post(
 // 2. Decentralized Diagnostics (`GET /v1/nexus/diagnostics/decentralized`)
 // =============================================================================
 
-pub async fn handle_decentralized_diagnostics_get(State(state): State<Arc<RuntimeAppState>>) -> Response {
+pub async fn handle_decentralized_diagnostics_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
     let path = state_dir(&state.models_dir).join("uacl_policy.json");
     let pol: UaclOptInPolicy = load_json_or_default(&path);
 
@@ -246,7 +261,10 @@ pub async fn handle_decentralized_diagnostics_get(State(state): State<Arc<Runtim
     if has_telem {
         active_scopes.push("diagnostics_telemetry_public");
         if let Some(rules) = pol.fine_grained.get(&UaclScope::DiagnosticsTelemetryPublic) {
-            fg_out.insert("diagnostics_telemetry_public".into(), rules.iter().cloned().collect());
+            fg_out.insert(
+                "diagnostics_telemetry_public".into(),
+                rules.iter().cloned().collect(),
+            );
         }
         let mut t = serde_json::Map::new();
         let loaded_count = state.loaded_engines().len();
@@ -254,26 +272,46 @@ pub async fn handle_decentralized_diagnostics_get(State(state): State<Arc<Runtim
             t.insert("loaded_engines".into(), json!(loaded_count));
         }
         if pol.is_resource_allowed(UaclScope::DiagnosticsTelemetryPublic, SVC, "cpu_cores") {
-            t.insert("cpu_cores".into(), json!(std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)));
+            t.insert(
+                "cpu_cores".into(),
+                json!(std::thread::available_parallelism()
+                    .map(|n| n.get())
+                    .unwrap_or(1)),
+            );
         }
         canonical.insert("telemetry".into(), Value::Object(t));
     }
 
     if has_bench {
         active_scopes.push("diagnostics_benchmarks_public");
-        if let Some(rules) = pol.fine_grained.get(&UaclScope::DiagnosticsBenchmarksPublic) {
-            fg_out.insert("diagnostics_benchmarks_public".into(), rules.iter().cloned().collect());
+        if let Some(rules) = pol
+            .fine_grained
+            .get(&UaclScope::DiagnosticsBenchmarksPublic)
+        {
+            fg_out.insert(
+                "diagnostics_benchmarks_public".into(),
+                rules.iter().cloned().collect(),
+            );
         }
         let mut b = serde_json::Map::new();
-        if pol.is_resource_allowed(UaclScope::DiagnosticsBenchmarksPublic, SVC, "local_ram_gb_s") {
-            b.insert("local_ram_gb_s".into(), json!(measure_local_ram_bandwidth_gb_s()));
+        if pol.is_resource_allowed(
+            UaclScope::DiagnosticsBenchmarksPublic,
+            SVC,
+            "local_ram_gb_s",
+        ) {
+            b.insert(
+                "local_ram_gb_s".into(),
+                json!(measure_local_ram_bandwidth_gb_s()),
+            );
         }
         canonical.insert("benchmarks".into(), Value::Object(b));
     }
 
     if has_debug {
         active_scopes.push("diagnostics_debug_redacted_public");
-        let sample_logs = vec![redact_debug_line("runtime healthy; uacl deny-by-default verified")];
+        let sample_logs = vec![redact_debug_line(
+            "runtime healthy; uacl deny-by-default verified",
+        )];
         canonical.insert("debug_logs".into(), json!(sample_logs));
     }
 
@@ -357,7 +395,9 @@ pub async fn handle_jarvis_turn_post(
     };
     let auth_res = JarvisAssistantState::authorize_action(risk, req.user_confirmed);
     let reply_text = match &auth_res {
-        Ok(tag) => format!("JARVIS ({tag}): processed turn (awake={awake}, screen_changed={screen_changed})"),
+        Ok(tag) => format!(
+            "JARVIS ({tag}): processed turn (awake={awake}, screen_changed={screen_changed})"
+        ),
         Err(block_msg) => block_msg.clone(),
     };
     let spoken = jarvis.emit_spoken_reply(ts_ms + 1, &reply_text);
@@ -532,9 +572,18 @@ pub async fn handle_staff_bots_post(
                 "fast" => BotModelTier::Fast,
                 "advanced" => BotModelTier::Advanced,
                 "expert" => BotModelTier::Expert,
-                _ => return err_json(StatusCode::BAD_REQUEST, "tier must be fast, advanced, or expert"),
+                _ => {
+                    return err_json(
+                        StatusCode::BAD_REQUEST,
+                        "tier must be fast, advanced, or expert",
+                    )
+                }
             };
-            let role = if req.role.trim().is_empty() { "coder" } else { req.role.trim() };
+            let role = if req.role.trim().is_empty() {
+                "coder"
+            } else {
+                req.role.trim()
+            };
             let prov = if req.provider_flavor.trim().is_empty() {
                 "nexus-local"
             } else {
@@ -624,7 +673,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(r2.status(), StatusCode::OK);
-        let bytes2 = axum::body::to_bytes(r2.into_body(), 1024 * 1024).await.unwrap();
+        let bytes2 = axum::body::to_bytes(r2.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
         let doc2: Value = serde_json::from_slice(&bytes2).unwrap();
         assert_eq!(doc2["opt_in_diagnostics"], true);
         assert_eq!(doc2["bundle_sha256"].as_str().unwrap().len(), 64);
@@ -653,7 +704,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(r3.status(), StatusCode::OK);
-        let bytes3 = axum::body::to_bytes(r3.into_body(), 1024 * 1024).await.unwrap();
+        let bytes3 = axum::body::to_bytes(r3.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
         let doc3: Value = serde_json::from_slice(&bytes3).unwrap();
         assert_eq!(doc3["awake"], true);
         assert_eq!(doc3["send_lock_allowed"], false);

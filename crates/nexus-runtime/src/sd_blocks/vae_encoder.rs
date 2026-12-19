@@ -31,14 +31,27 @@ pub struct VaeMeanEncoder {
 
 impl VaeMeanEncoder {
     /// `vs` is the VAE root (it reads `encoder.*` and `quant_conv.*`).
-    pub fn new(vs: nn::VarBuilder, block_out_channels: &[usize], layers_per_block: usize, groups: usize, latent_channels: usize) -> Result<Self> {
+    pub fn new(
+        vs: nn::VarBuilder,
+        block_out_channels: &[usize],
+        layers_per_block: usize,
+        groups: usize,
+        latent_channels: usize,
+    ) -> Result<Self> {
         let enc = vs.pp("encoder");
-        let conv_cfg = nn::Conv2dConfig { padding: 1, ..Default::default() };
+        let conv_cfg = nn::Conv2dConfig {
+            padding: 1,
+            ..Default::default()
+        };
         let conv_in = nn::conv2d(3, block_out_channels[0], 3, conv_cfg, enc.pp("conv_in"))?;
         let mut down_blocks = vec![];
         for index in 0..block_out_channels.len() {
             let out_channels = block_out_channels[index];
-            let in_channels = if index > 0 { block_out_channels[index - 1] } else { block_out_channels[0] };
+            let in_channels = if index > 0 {
+                block_out_channels[index - 1]
+            } else {
+                block_out_channels[0]
+            };
             let is_final = index + 1 == block_out_channels.len();
             let cfg = DownEncoderBlock2DConfig {
                 num_layers: layers_per_block,
@@ -48,7 +61,12 @@ impl VaeMeanEncoder {
                 downsample_padding: 0,
                 ..Default::default()
             };
-            down_blocks.push(DownEncoderBlock2D::new(enc.pp("down_blocks").pp(index.to_string()), in_channels, out_channels, cfg)?);
+            down_blocks.push(DownEncoderBlock2D::new(
+                enc.pp("down_blocks").pp(index.to_string()),
+                in_channels,
+                out_channels,
+                cfg,
+            )?);
         }
         let last = *block_out_channels.last().unwrap_or(&512);
         let mid_cfg = UNetMidBlock2DConfig {
@@ -61,8 +79,22 @@ impl VaeMeanEncoder {
         let mid_block = UNetMidBlock2D::new(enc.pp("mid_block"), last, None, mid_cfg)?;
         let conv_norm_out = nn::group_norm(groups, last, 1e-6, enc.pp("conv_norm_out"))?;
         let conv_out = nn::conv2d(last, 2 * latent_channels, 3, conv_cfg, enc.pp("conv_out"))?;
-        let quant_conv = nn::conv2d(2 * latent_channels, 2 * latent_channels, 1, Default::default(), vs.pp("quant_conv"))?;
-        Ok(Self { conv_in, down_blocks, mid_block, conv_norm_out, conv_out, quant_conv, latent_channels })
+        let quant_conv = nn::conv2d(
+            2 * latent_channels,
+            2 * latent_channels,
+            1,
+            Default::default(),
+            vs.pp("quant_conv"),
+        )?;
+        Ok(Self {
+            conv_in,
+            down_blocks,
+            mid_block,
+            conv_norm_out,
+            conv_out,
+            quant_conv,
+            latent_channels,
+        })
     }
 
     /// Posterior mean for pictures in -1..1, shape (B, 3, H, W) -> (B, latent, H/8, W/8).
@@ -71,7 +103,10 @@ impl VaeMeanEncoder {
         for b in &self.down_blocks {
             xs = xs.apply(b)?;
         }
-        let xs = self.mid_block.forward(&xs, None)?.apply(&self.conv_norm_out)?;
+        let xs = self
+            .mid_block
+            .forward(&xs, None)?
+            .apply(&self.conv_norm_out)?;
         let xs = nn::ops::silu(&xs)?.apply(&self.conv_out)?;
         let moments = self.quant_conv.forward(&xs)?;
         moments.narrow(1, 0, self.latent_channels)

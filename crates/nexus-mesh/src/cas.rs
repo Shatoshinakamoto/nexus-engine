@@ -34,7 +34,11 @@ fn page_id(b: &[u8]) -> String {
 
 fn check_id(id: &str) -> Result<()> {
     // SECURITY: strict allow-list before building a path (CWE-22).
-    if id.len() == 64 && id.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+    if id.len() == 64
+        && id
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    {
         Ok(())
     } else {
         Err(MeshError("bad_page_id"))
@@ -51,7 +55,9 @@ impl PageStore {
     /// Opens (creates) a page folder.
     pub fn open(dir: &Path) -> Result<Self> {
         std::fs::create_dir_all(dir).map_err(|_| MeshError("io"))?;
-        Ok(Self { dir: dir.to_path_buf() })
+        Ok(Self {
+            dir: dir.to_path_buf(),
+        })
     }
 
     fn path(&self, id: &str) -> Result<PathBuf> {
@@ -160,7 +166,10 @@ pub struct Registry {
 impl Registry {
     /// Opens (creates) a registry folder.
     pub fn open(root: &Path) -> Result<Self> {
-        Ok(Self { root: root.to_path_buf(), pages: PageStore::open(&root.join("pages"))? })
+        Ok(Self {
+            root: root.to_path_buf(),
+            pages: PageStore::open(&root.join("pages"))?,
+        })
     }
 
     /// The page store.
@@ -175,7 +184,8 @@ impl Registry {
                 if b.len() > 64 * 1024 * 1024 {
                     return Err(MeshError("index_too_large"));
                 }
-                let v: Vec<RegistryEntry> = serde_json::from_slice(&b).map_err(|_| MeshError("bad_index"))?;
+                let v: Vec<RegistryEntry> =
+                    serde_json::from_slice(&b).map_err(|_| MeshError("bad_index"))?;
                 if v.len() > 10_000 {
                     return Err(MeshError("index_too_large"));
                 }
@@ -203,7 +213,10 @@ impl Registry {
         if idx.len() > 10_000 {
             return Err(MeshError("index_too_large"));
         }
-        crate::write_atomic(&self.root.join("index.json"), &serde_json::to_vec_pretty(&idx).map_err(|_| MeshError("encode"))?)?;
+        crate::write_atomic(
+            &self.root.join("index.json"),
+            &serde_json::to_vec_pretty(&idx).map_err(|_| MeshError("encode"))?,
+        )?;
         Ok(e)
     }
 
@@ -211,7 +224,11 @@ impl Registry {
     /// bytes plus (pages pulled, bytes pulled).
     pub fn fetch(&self, capsule_id: &str, local: &PageStore) -> Result<(Vec<u8>, usize, usize)> {
         check_id(capsule_id)?;
-        let e = self.index()?.into_iter().find(|e| e.capsule_id == capsule_id).ok_or(MeshError("not_in_registry"))?;
+        let e = self
+            .index()?
+            .into_iter()
+            .find(|e| e.capsule_id == capsule_id)
+            .ok_or(MeshError("not_in_registry"))?;
         let (n, b) = local.pull_from(&self.pages, &e.pages)?;
         let bytes = local.assemble(&e.pages)?;
         let c = crate::skill::Capsule::parse(&bytes)?;

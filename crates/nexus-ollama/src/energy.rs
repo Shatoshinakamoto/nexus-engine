@@ -245,13 +245,20 @@ mod tests {
         let dir_name = n.to_string();
 
         let d = root.join(&dir_name);
-        std::fs::create_dir_all(&d).expect(&format!("Failed to create test zone dir: {}", d.display()));
-        std::fs::write(d.join("name"), format!("{name}\n"))
-            .expect(&format!("Failed to write zone name file in {}", d.display()));
-        std::fs::write(d.join("energy_uj"), format!("{uj}\n"))
-            .expect(&format!("Failed to write zone energy_uj file in {}", d.display()));
-        std::fs::write(d.join("max_energy_range_uj"), format!("{max}\n"))
-            .expect(&format!("Failed to write zone max_energy_range_uj file in {}", d.display()));
+        std::fs::create_dir_all(&d)
+            .expect(&format!("Failed to create test zone dir: {}", d.display()));
+        std::fs::write(d.join("name"), format!("{name}\n")).expect(&format!(
+            "Failed to write zone name file in {}",
+            d.display()
+        ));
+        std::fs::write(d.join("energy_uj"), format!("{uj}\n")).expect(&format!(
+            "Failed to write zone energy_uj file in {}",
+            d.display()
+        ));
+        std::fs::write(d.join("max_energy_range_uj"), format!("{max}\n")).expect(&format!(
+            "Failed to write zone max_energy_range_uj file in {}",
+            d.display()
+        ));
     }
 
     fn tmp(tag: &str) -> PathBuf {
@@ -264,7 +271,11 @@ mod tests {
         // Use error handling instead of unwrap to prevent test panic on environment issues
         if let Err(e) = std::fs::create_dir_all(&d) {
             // Fallback to a simpler temp path if the full path fails
-            eprintln!("Warning: Could not create test temp dir {}: {}. Trying fallback.", d.display(), e);
+            eprintln!(
+                "Warning: Could not create test temp dir {}: {}. Trying fallback.",
+                d.display(),
+                e
+            );
             let fallback = base_temp.join(format!("nexus_energy_{tag}"));
             let _ = std::fs::remove_dir_all(&fallback);
             std::fs::create_dir_all(&fallback).expect("Could not create fallback temp dir");

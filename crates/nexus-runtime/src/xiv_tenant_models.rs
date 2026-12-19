@@ -32,7 +32,12 @@ pub const LEDGER_FILE: &str = "dataset_ledger.json";
 /// `t-<16 lowercase hex>-` (the layer's tenant prefix) -> `t-<16 hex>`; `None` for any other shape.
 pub fn tenant_folder_name(prefix: &str) -> Option<&str> {
     let b = prefix.as_bytes();
-    let ok = b.len() == 19 && prefix.starts_with("t-") && b[18] == b'-' && b[2..18].iter().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(c));
+    let ok = b.len() == 19
+        && prefix.starts_with("t-")
+        && b[18] == b'-'
+        && b[2..18]
+            .iter()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(c));
     ok.then(|| &prefix[..18])
 }
 
@@ -40,7 +45,10 @@ pub fn tenant_folder_name(prefix: &str) -> Option<&str> {
 ///
 /// # Errors
 /// A malformed scope (never produced by the layer) or a folder that cannot be created.
-pub fn models_dir_for(models_dir: &Path, scope: Option<&crate::xiv_layer::TenantScope>) -> Result<PathBuf, &'static str> {
+pub fn models_dir_for(
+    models_dir: &Path,
+    scope: Option<&crate::xiv_layer::TenantScope>,
+) -> Result<PathBuf, &'static str> {
     let Some(t) = scope else {
         return Ok(models_dir.to_path_buf());
     };
@@ -52,7 +60,10 @@ pub fn models_dir_for(models_dir: &Path, scope: Option<&crate::xiv_layer::Tenant
     {
         use std::os::unix::fs::PermissionsExt;
         // SECURITY: tenant model files are private to the service account (NIST AC-6).
-        let _ = std::fs::set_permissions(models_dir.join(TENANTS_DIR), std::fs::Permissions::from_mode(0o700));
+        let _ = std::fs::set_permissions(
+            models_dir.join(TENANTS_DIR),
+            std::fs::Permissions::from_mode(0o700),
+        );
         let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
     }
     Ok(dir)
@@ -72,13 +83,19 @@ pub fn read_ledger(dir: &Path) -> Result<crate::fourth_mode::NxDatasetLedger, &'
     match std::fs::metadata(&p) {
         Err(_) => Ok(crate::fourth_mode::NxDatasetLedger::new()),
         Ok(m) if m.len() > MAX_LEDGER_BYTES => Err("tenant ledger too large"),
-        Ok(_) => serde_json::from_slice(&std::fs::read(&p).map_err(|_| "tenant ledger unreadable")?).map_err(|_| "tenant ledger corrupt"),
+        Ok(_) => {
+            serde_json::from_slice(&std::fs::read(&p).map_err(|_| "tenant ledger unreadable")?)
+                .map_err(|_| "tenant ledger corrupt")
+        }
     }
 }
 
 /// Appends verified rows to a tenant's own ledger under one lock and writes it back atomically (temp + rename).
 /// Returns the new row ids in order.
-pub async fn append_rows(dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow>) -> crate::Result<Vec<String>> {
+pub async fn append_rows(
+    dir: &Path,
+    rows: Vec<crate::fourth_mode::NxDatasetRow>,
+) -> crate::Result<Vec<String>> {
     let bad = |m: &str| crate::RuntimeError::InvalidInput(m.to_string());
     let _g = ledger_lock().lock().await;
     let mut ledger = read_ledger(dir).map_err(bad)?;
@@ -86,9 +103,11 @@ pub async fn append_rows(dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow>
     for r in rows {
         ids.push(ledger.append_verified_row(r, true)?);
     }
-    let bytes = serde_json::to_vec_pretty(&ledger).map_err(|_| bad("cannot serialize the tenant ledger"))?;
+    let bytes = serde_json::to_vec_pretty(&ledger)
+        .map_err(|_| bad("cannot serialize the tenant ledger"))?;
     let tmp = dir.join(format!("{LEDGER_FILE}.tmp"));
     std::fs::write(&tmp, bytes).map_err(|_| bad("cannot write the tenant ledger"))?;
-    std::fs::rename(&tmp, dir.join(LEDGER_FILE)).map_err(|_| bad("cannot write the tenant ledger"))?;
+    std::fs::rename(&tmp, dir.join(LEDGER_FILE))
+        .map_err(|_| bad("cannot write the tenant ledger"))?;
     Ok(ids)
 }

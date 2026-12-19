@@ -64,7 +64,11 @@ fn verify_tuple_contract(
         is_ternary_or_mamba: (domain + sub) % 2 == 0,
     };
     let mode = auto_select_execution_mode(hw);
-    if profile == 5 && mode != AutoExecutionMode::SequentialSliceHddSafe && hw.gpu_vram_bytes == 0 && !hw.is_ternary_or_mamba {
+    if profile == 5
+        && mode != AutoExecutionMode::SequentialSliceHddSafe
+        && hw.gpu_vram_bytes == 0
+        && !hw.is_ternary_or_mamba
+    {
         return false;
     }
     if profile == 1 && mode != AutoExecutionMode::GpuResidentFull {
@@ -95,14 +99,29 @@ pub fn run_full_universal_matrix_verification() -> UniversalMatrixReceipt {
     let probs = interference_route_scores(
         2,
         &[
-            RouteSignal { candidate_idx: 0, magnitude: 1.0, phase_rad: 0.0 },
-            RouteSignal { candidate_idx: 1, magnitude: 1.0, phase_rad: std::f32::consts::PI },
-            RouteSignal { candidate_idx: 1, magnitude: 1.0, phase_rad: 0.0 },
+            RouteSignal {
+                candidate_idx: 0,
+                magnitude: 1.0,
+                phase_rad: 0.0,
+            },
+            RouteSignal {
+                candidate_idx: 1,
+                magnitude: 1.0,
+                phase_rad: std::f32::consts::PI,
+            },
+            RouteSignal {
+                candidate_idx: 1,
+                magnitude: 1.0,
+                phase_rad: 0.0,
+            },
         ],
     );
     assert!(probs[0] > 0.99);
     let sv = verify_shadow_draft(&[ShadowDraftStep {
-        token_id: 7, draft_prob: 0.5, target_prob: 0.8, uniform_u: 0.5,
+        token_id: 7,
+        draft_prob: 0.5,
+        target_prob: 0.8,
+        uniform_u: 0.5,
     }]);
     assert_eq!(sv.accepted_tokens, vec![7]);
     let mut tree = BranchForkTree::new();

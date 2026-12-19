@@ -154,10 +154,16 @@ impl TaskCtx {
 fn register(kind: &'static str) -> Result<TaskCtx, String> {
     let id = new_id()?;
     let mut reg = lock();
-    let running: Vec<&Task> = reg.tasks.values().filter(|t| t.state == TaskState::Running).collect();
+    let running: Vec<&Task> = reg
+        .tasks
+        .values()
+        .filter(|t| t.state == TaskState::Running)
+        .collect();
     // SECURITY: bounded concurrency (CWE-770): one per kind, MAX_RUNNING overall.
     if running.iter().any(|t| t.kind == kind) {
-        return Err(format!("a {kind} task is already running; wait for it or cancel it"));
+        return Err(format!(
+            "a {kind} task is already running; wait for it or cancel it"
+        ));
     }
     if running.len() >= MAX_RUNNING {
         return Err("too many tasks are running; wait for one to finish".into());
@@ -187,7 +193,9 @@ fn register(kind: &'static str) -> Result<TaskCtx, String> {
 /// Records the end of a task and drops the oldest finished ones beyond [`MAX_KEPT`].
 fn finish(id: &str, outcome: Result<Value, String>) {
     let mut reg = lock();
-    let Some(t) = reg.tasks.get_mut(id) else { return };
+    let Some(t) = reg.tasks.get_mut(id) else {
+        return;
+    };
     t.finished_ms = Some(t.started.elapsed().as_millis());
     let cancelled = t.cancel.load(Ordering::Relaxed);
     match outcome {
@@ -224,7 +232,10 @@ where
     tokio::spawn(async move {
         let res = tokio::task::spawn_blocking(move || work(ctx)).await;
         // A panic in the work ends the task as failed with a fixed text (fail closed, CWE-209).
-        finish(&id_c, res.unwrap_or_else(|_| Err("the task stopped unexpectedly".into())));
+        finish(
+            &id_c,
+            res.unwrap_or_else(|_| Err("the task stopped unexpectedly".into())),
+        );
     });
     Ok(id)
 }
@@ -241,7 +252,10 @@ where
     let id_c = id.clone();
     tokio::spawn(async move {
         let res = tokio::spawn(fut).await;
-        finish(&id_c, res.unwrap_or_else(|_| Err("the task stopped unexpectedly".into())));
+        finish(
+            &id_c,
+            res.unwrap_or_else(|_| Err("the task stopped unexpectedly".into())),
+        );
     });
     Ok(id)
 }
@@ -261,7 +275,9 @@ pub fn cancel(id: &str) -> bool {
 pub fn valid_id(id: &str) -> bool {
     id.len() == 29
         && id.starts_with("task_")
-        && id[5..].bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && id[5..]
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// One task's view. `from` is the first chunk index wanted; chunks after it are returned up to

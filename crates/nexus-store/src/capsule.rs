@@ -46,7 +46,11 @@ pub struct CapsuleReport {
 }
 
 fn take_while_from(s: &str, start: usize, ok: impl Fn(char) -> bool) -> usize {
-    s[start..].char_indices().find(|(_, c)| !ok(*c)).map(|(i, _)| start + i).unwrap_or(s.len())
+    s[start..]
+        .char_indices()
+        .find(|(_, c)| !ok(*c))
+        .map(|(i, _)| start + i)
+        .unwrap_or(s.len())
 }
 
 /// Replaces credentials in `text`; returns the new text and how many were replaced.
@@ -58,8 +62,13 @@ pub fn scrub_secrets(text: &str) -> (String, usize) {
     while i < text.len() {
         let rest = &text[i..];
         // PEM private keys.
-        if rest.starts_with("-----BEGIN ") && rest[..rest.find('\n').unwrap_or(rest.len())].contains("PRIVATE KEY-----") {
-            let end = rest.find("-----END ").and_then(|e| rest[e + 9..].find("-----").map(|x| e + 9 + x + 5)).unwrap_or(rest.len());
+        if rest.starts_with("-----BEGIN ")
+            && rest[..rest.find('\n').unwrap_or(rest.len())].contains("PRIVATE KEY-----")
+        {
+            let end = rest
+                .find("-----END ")
+                .and_then(|e| rest[e + 9..].find("-----").map(|x| e + 9 + x + 5))
+                .unwrap_or(rest.len());
             out.push_str("[REDACTED:private-key]");
             n += 1;
             i += end;
@@ -85,8 +94,12 @@ pub fn scrub_secrets(text: &str) -> (String, usize) {
             let mut hit = None;
             for (p, kind, min) in prefixes {
                 if rest.starts_with(p) {
-                    let end = take_while_from(text, i + p.len(), |c| tok(c) || (*kind == "jwt" && c == '.'));
-                    if end - i - p.len() >= *min && (*kind != "jwt" || text[i..end].matches('.').count() == 2) {
+                    let end = take_while_from(text, i + p.len(), |c| {
+                        tok(c) || (*kind == "jwt" && c == '.')
+                    });
+                    if end - i - p.len() >= *min
+                        && (*kind != "jwt" || text[i..end].matches('.').count() == 2)
+                    {
                         hit = Some((end, *kind));
                         break;
                     }
@@ -99,7 +112,9 @@ pub fn scrub_secrets(text: &str) -> (String, usize) {
                 continue;
             }
             if rest.len() > 7 && rest[..7].eq_ignore_ascii_case("bearer ") {
-                let end = take_while_from(text, i + 7, |c| c.is_ascii_alphanumeric() || "._~+/=-".contains(c));
+                let end = take_while_from(text, i + 7, |c| {
+                    c.is_ascii_alphanumeric() || "._~+/=-".contains(c)
+                });
                 if end - i - 7 >= 16 {
                     out.push_str("Bearer [REDACTED:bearer-token]");
                     n += 1;
@@ -108,7 +123,17 @@ pub fn scrub_secrets(text: &str) -> (String, usize) {
                 }
             }
             // key = value / "key": "value"
-            for key in ["password", "passwd", "secret", "api_key", "apikey", "access_token", "auth_token", "token", "private_key"] {
+            for key in [
+                "password",
+                "passwd",
+                "secret",
+                "api_key",
+                "apikey",
+                "access_token",
+                "auth_token",
+                "token",
+                "private_key",
+            ] {
                 if rest.len() >= key.len() && rest[..key.len()].eq_ignore_ascii_case(key) {
                     let mut j = i + key.len();
                     let b = text.as_bytes();
@@ -127,7 +152,15 @@ pub fn scrub_secrets(text: &str) -> (String, usize) {
                         if quoted {
                             j += 1;
                         }
-                        let end = take_while_from(text, j, |c| !(c.is_whitespace() || c == '"' || c == '\'' || c == ',' || c == '}' || c == ';' || c == '&'));
+                        let end = take_while_from(text, j, |c| {
+                            !(c.is_whitespace()
+                                || c == '"'
+                                || c == '\''
+                                || c == ','
+                                || c == '}'
+                                || c == ';'
+                                || c == '&')
+                        });
                         if end > j {
                             out.push_str(&text[i..j]);
                             out.push_str("[REDACTED:credential]");
@@ -161,7 +194,12 @@ CREATE TABLE artifacts (id TEXT PRIMARY KEY, tool_name TEXT, args_hash TEXT, raw
 /// Canonical content hash of an open capsule (manifest excluded).
 fn content_hash(c: &Connection) -> Result<String, StoreError> {
     let mut h = Sha256::new();
-    for (t, order) in [("task_nodes", "id"), ("task_edges", "source_id, target_id, relation"), ("episodic_memories", "id"), ("artifacts", "id")] {
+    for (t, order) in [
+        ("task_nodes", "id"),
+        ("task_edges", "source_id, target_id, relation"),
+        ("episodic_memories", "id"),
+        ("artifacts", "id"),
+    ] {
         h.update(t.as_bytes());
         // SECURITY: table/order are constants (CWE-89).
         let mut st = c.prepare(&format!("SELECT * FROM {t} ORDER BY {order}"))?;
@@ -175,7 +213,9 @@ fn content_hash(c: &Connection) -> Result<String, StoreError> {
                     rusqlite::types::Value::Integer(x) => format!("I{x}"),
                     rusqlite::types::Value::Real(x) => format!("R{}", x.to_bits()),
                     rusqlite::types::Value::Text(s) => format!("T{}:{s}", s.len()),
-                    rusqlite::types::Value::Blob(b) => format!("B{}:{}", b.len(), hex::encode(Sha256::digest(&b))),
+                    rusqlite::types::Value::Blob(b) => {
+                        format!("B{}:{}", b.len(), hex::encode(Sha256::digest(&b)))
+                    }
                 };
                 h.update(enc.as_bytes());
                 h.update([0x1f]);
@@ -188,7 +228,11 @@ fn content_hash(c: &Connection) -> Result<String, StoreError> {
 
 impl NexusStore {
     /// Writes `.nxproject` capsule `out` for `session_id` (the file must not exist).
-    pub fn export_capsule(&self, session_id: &str, out: &Path) -> Result<CapsuleReport, StoreError> {
+    pub fn export_capsule(
+        &self,
+        session_id: &str,
+        out: &Path,
+    ) -> Result<CapsuleReport, StoreError> {
         if session_id.trim().is_empty() || session_id.len() > 256 {
             return Err(StoreError::Validation("bad session id".into()));
         }
@@ -196,7 +240,10 @@ impl NexusStore {
             return Err(StoreError::Validation("capsule file already exists".into()));
         }
         let (nodes, edges) = self.get_session_task_graph(session_id)?;
-        let mut rep = CapsuleReport { session_id: session_id.into(), ..Default::default() };
+        let mut rep = CapsuleReport {
+            session_id: session_id.into(),
+            ..Default::default()
+        };
         let memories: Vec<EpisodicMemory> = {
             let conn = self.lock_conn();
             let mut st = conn.prepare(
@@ -218,7 +265,10 @@ impl NexusStore {
                 .collect::<Result<_, _>>()?;
             v
         };
-        let mut art_ids: BTreeSet<String> = memories.iter().filter_map(|m| m.source_artifact_id.clone()).collect();
+        let mut art_ids: BTreeSet<String> = memories
+            .iter()
+            .filter_map(|m| m.source_artifact_id.clone())
+            .collect();
         art_ids.extend(nodes.iter().filter_map(|n| n.provenance_id.clone()));
         let c = Connection::open(out)?;
         c.execute_batch(CAPSULE_SCHEMA)?;
@@ -226,17 +276,38 @@ impl NexusStore {
         for n in &nodes {
             let (summary, k) = scrub_secrets(&n.summary);
             rep.secrets_redacted += k;
-            tx.execute("INSERT INTO task_nodes VALUES (?1,?2,?3,?4,?5,?6)", params![n.id, n.session_id, n.node_type, n.status, summary, n.provenance_id])?;
+            tx.execute(
+                "INSERT INTO task_nodes VALUES (?1,?2,?3,?4,?5,?6)",
+                params![
+                    n.id,
+                    n.session_id,
+                    n.node_type,
+                    n.status,
+                    summary,
+                    n.provenance_id
+                ],
+            )?;
         }
         for e in &edges {
-            tx.execute("INSERT INTO task_edges VALUES (?1,?2,?3)", params![e.source_id, e.target_id, e.relation])?;
+            tx.execute(
+                "INSERT INTO task_edges VALUES (?1,?2,?3)",
+                params![e.source_id, e.target_id, e.relation],
+            )?;
         }
         for m in &memories {
             let (content, k) = scrub_secrets(&m.content);
             rep.secrets_redacted += k;
             tx.execute(
                 "INSERT INTO episodic_memories VALUES (?1,?2,?3,?4,?5,?6,?7)",
-                params![m.id, m.session_id, m.entry_type, content, m.source_artifact_id, m.confidence, m.created_at],
+                params![
+                    m.id,
+                    m.session_id,
+                    m.entry_type,
+                    content,
+                    m.source_artifact_id,
+                    m.confidence,
+                    m.created_at
+                ],
             )?;
         }
         for id in &art_ids {
@@ -252,7 +323,15 @@ impl NexusStore {
                 }
                 tx.execute(
                     "INSERT INTO artifacts VALUES (?1,?2,?3,?4,?5,?6,?7)",
-                    params![a.id, a.tool_name, a.args_hash, payload, a.structure_map, a.created_at, a.ttl],
+                    params![
+                        a.id,
+                        a.tool_name,
+                        a.args_hash,
+                        payload,
+                        a.structure_map,
+                        a.created_at,
+                        a.ttl
+                    ],
                 )?;
                 rep.artifacts += 1;
             }
@@ -267,7 +346,10 @@ impl NexusStore {
             ("session_id", session_id.to_string()),
             ("content_sha256", rep.content_sha256.clone()),
             ("secrets_redacted", rep.secrets_redacted.to_string()),
-            ("scrubbed_artifacts", serde_json::to_string(&rep.scrubbed_artifacts)?),
+            (
+                "scrubbed_artifacts",
+                serde_json::to_string(&rep.scrubbed_artifacts)?,
+            ),
         ];
         for (k, v) in manifest {
             c.execute("INSERT INTO manifest VALUES (?1, ?2)", params![k, v])?;
@@ -277,15 +359,21 @@ impl NexusStore {
 
     /// Verifies and imports a capsule into this store. Nothing is written if verification fails.
     pub fn import_capsule(&self, file: &Path) -> Result<CapsuleReport, StoreError> {
-        let size = std::fs::metadata(file).map_err(|_| StoreError::Validation("capsule not found".into()))?.len();
+        let size = std::fs::metadata(file)
+            .map_err(|_| StoreError::Validation("capsule not found".into()))?
+            .len();
         if size > MAX_CAPSULE_BYTES {
             return Err(StoreError::Validation("capsule too large".into()));
         }
         let c = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
         let get = |k: &str| -> Result<String, StoreError> {
-            c.query_row("SELECT value FROM manifest WHERE key = ?1", params![k], |r| r.get(0))
-                .optional()?
-                .ok_or_else(|| StoreError::Validation(format!("capsule manifest lacks {k}")))
+            c.query_row(
+                "SELECT value FROM manifest WHERE key = ?1",
+                params![k],
+                |r| r.get(0),
+            )
+            .optional()?
+            .ok_or_else(|| StoreError::Validation(format!("capsule manifest lacks {k}")))
         };
         if get("format")? != CAPSULE_FORMAT {
             return Err(StoreError::Validation("unsupported capsule format".into()));
@@ -293,32 +381,73 @@ impl NexusStore {
         let want = get("content_sha256")?;
         // SECURITY: integrity check before any write (NIST SI-7, fail closed).
         if content_hash(&c)? != want {
-            return Err(StoreError::Validation("capsule content does not match its manifest hash".into()));
+            return Err(StoreError::Validation(
+                "capsule content does not match its manifest hash".into(),
+            ));
         }
-        let mut rep = CapsuleReport { session_id: get("session_id")?, content_sha256: want, ..Default::default() };
+        let mut rep = CapsuleReport {
+            session_id: get("session_id")?,
+            content_sha256: want,
+            ..Default::default()
+        };
         rep.secrets_redacted = get("secrets_redacted")?.parse().unwrap_or(0);
         rep.scrubbed_artifacts = serde_json::from_str(&get("scrubbed_artifacts")?)?;
         let mut st = c.prepare("SELECT id, tool_name, args_hash, raw_payload, structure_map, created_at, ttl FROM artifacts")?;
         for a in st.query_map([], |r| {
             let raw: Vec<u8> = r.get(3)?;
-            Ok(Artifact { id: r.get(0)?, tool_name: r.get(1)?, args_hash: r.get(2)?, byte_size: raw.len(), raw_payload: raw, structure_map: r.get(4)?, created_at: r.get(5)?, ttl: r.get(6)? })
+            Ok(Artifact {
+                id: r.get(0)?,
+                tool_name: r.get(1)?,
+                args_hash: r.get(2)?,
+                byte_size: raw.len(),
+                raw_payload: raw,
+                structure_map: r.get(4)?,
+                created_at: r.get(5)?,
+                ttl: r.get(6)?,
+            })
         })? {
             self.insert_artifact(&a?)?;
             rep.artifacts += 1;
         }
-        let mut st = c.prepare("SELECT id, session_id, node_type, status, summary, provenance_id FROM task_nodes")?;
-        for n in st.query_map([], |r| Ok(TaskNode { id: r.get(0)?, session_id: r.get(1)?, node_type: r.get(2)?, status: r.get(3)?, summary: r.get(4)?, provenance_id: r.get(5)? }))? {
+        let mut st = c.prepare(
+            "SELECT id, session_id, node_type, status, summary, provenance_id FROM task_nodes",
+        )?;
+        for n in st.query_map([], |r| {
+            Ok(TaskNode {
+                id: r.get(0)?,
+                session_id: r.get(1)?,
+                node_type: r.get(2)?,
+                status: r.get(3)?,
+                summary: r.get(4)?,
+                provenance_id: r.get(5)?,
+            })
+        })? {
             self.upsert_task_node(&n?)?;
             rep.nodes += 1;
         }
         let mut st = c.prepare("SELECT source_id, target_id, relation FROM task_edges")?;
-        for e in st.query_map([], |r| Ok(TaskEdge { source_id: r.get(0)?, target_id: r.get(1)?, relation: r.get(2)? }))? {
+        for e in st.query_map([], |r| {
+            Ok(TaskEdge {
+                source_id: r.get(0)?,
+                target_id: r.get(1)?,
+                relation: r.get(2)?,
+            })
+        })? {
             self.insert_task_edge(&e?)?;
             rep.edges += 1;
         }
         let mut st = c.prepare("SELECT id, session_id, entry_type, content, source_artifact_id, confidence, created_at FROM episodic_memories")?;
         for m in st.query_map([], |r| {
-            Ok(EpisodicMemory { id: r.get(0)?, session_id: r.get(1)?, entry_type: r.get(2)?, content: r.get(3)?, source_artifact_id: r.get(4)?, confidence: r.get(5)?, embedding: None, created_at: r.get(6)? })
+            Ok(EpisodicMemory {
+                id: r.get(0)?,
+                session_id: r.get(1)?,
+                entry_type: r.get(2)?,
+                content: r.get(3)?,
+                source_artifact_id: r.get(4)?,
+                confidence: r.get(5)?,
+                embedding: None,
+                created_at: r.get(6)?,
+            })
         })? {
             self.insert_memory(&m?)?;
             rep.memories += 1;

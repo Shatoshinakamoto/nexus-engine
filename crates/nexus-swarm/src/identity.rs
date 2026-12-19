@@ -32,7 +32,9 @@ pub struct NodeIdentity {
 impl std::fmt::Debug for NodeIdentity {
     // SECURITY: never print key material (CWE-532).
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("NodeIdentity").field("node_id", &self.node_id()).finish()
+        f.debug_struct("NodeIdentity")
+            .field("node_id", &self.node_id())
+            .finish()
     }
 }
 
@@ -64,8 +66,12 @@ impl NodeIdentity {
         let dir = path.parent().ok_or("swarm-key-path-invalid")?;
         std::fs::create_dir_all(dir).map_err(|_| "swarm-key-folder-unavailable")?;
         restrict(dir, 0o700).map_err(|_| "swarm-key-folder-permissions")?;
-        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).map_err(|_| "swarm-key-generation-failed")?;
-        let name = path.file_name().and_then(|n| n.to_str()).ok_or("swarm-key-path-invalid")?;
+        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new())
+            .map_err(|_| "swarm-key-generation-failed")?;
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or("swarm-key-path-invalid")?;
         let tmp = dir.join(format!("{name}.tmp-{}", std::process::id()));
         std::fs::write(&tmp, pkcs8.as_ref()).map_err(|_| "swarm-key-write-failed")?;
         restrict(&tmp, 0o600).map_err(|_| "swarm-key-permissions")?;
@@ -87,7 +93,8 @@ impl NodeIdentity {
 
     /// A throw-away identity held only in memory (tests and lab tools).
     pub fn ephemeral() -> Result<Self, &'static str> {
-        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).map_err(|_| "swarm-key-generation-failed")?;
+        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new())
+            .map_err(|_| "swarm-key-generation-failed")?;
         let pair = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).map_err(|_| "swarm-key-malformed")?;
         Ok(Self { pair })
     }
@@ -117,7 +124,9 @@ impl NodeIdentity {
 /// # Security
 /// `ring`'s verifier (strict encoding checks); returns only true or false (CWE-347).
 pub fn verify(public_key: &[u8; 32], msg: &[u8], sig: &[u8; 64]) -> bool {
-    UnparsedPublicKey::new(&ED25519, public_key).verify(msg, sig).is_ok()
+    UnparsedPublicKey::new(&ED25519, public_key)
+        .verify(msg, sig)
+        .is_ok()
 }
 
 #[cfg(test)]
@@ -136,12 +145,25 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
-            assert_eq!(std::fs::metadata(path.parent().unwrap()).unwrap().permissions().mode() & 0o777, 0o700);
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+            assert_eq!(
+                std::fs::metadata(path.parent().unwrap())
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o700
+            );
         }
         // A corrupted key is an error, never replaced.
         std::fs::write(&path, b"not a key").unwrap();
-        assert_eq!(NodeIdentity::load_or_create(&path).unwrap_err(), "swarm-key-malformed");
+        assert_eq!(
+            NodeIdentity::load_or_create(&path).unwrap_err(),
+            "swarm-key-malformed"
+        );
         assert_eq!(std::fs::read(&path).unwrap(), b"not a key");
         let _ = std::fs::remove_dir_all(&dir);
     }

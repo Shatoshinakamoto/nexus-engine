@@ -23,86 +23,92 @@
 //! & Hybrid architectures.
 
 pub mod arch;
+pub mod auto_throttle;
 pub mod bench_metrics;
 pub mod big_model;
-pub mod drive_health;
-pub mod energy;
-pub mod gpu_telemetry;
-pub mod iq_dequant;
-pub mod moe_engram_converter;
-pub mod hot_cache;
-pub mod integrity_watch;
-pub mod paging_guard;
-pub mod auto_throttle;
-pub mod storage_guard;
-pub mod write_guard;
-pub mod resource_monitor;
-pub mod stall_probe;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_sbom;
 pub mod composite_v21;
+pub mod drive_health;
+pub mod energy;
+pub mod gpu_telemetry;
+pub mod hot_cache;
+pub mod integrity_watch;
+pub mod iq_dequant;
+pub mod moe_engram_converter;
+pub mod paging_guard;
+pub mod resource_monitor;
+pub mod stall_probe;
+pub mod storage_guard;
+pub mod write_guard;
 
 // D31 (UNX-CMP-12): the runtime licence manifest builder is re-exported from
 // the crate root so the runtime/API can serve it without touching module paths.
 pub use composite_v21::{
-    license_aggregate_of, runtime_license_manifest, runtime_scope_for_role, union_component_licenses,
-    ComponentLicense, ComponentSource, LicenseAggregate, RuntimeLicenseManifest,
-    RuntimeLicenseManifestUnit, MAX_RUNTIME_LICENSE_MANIFEST_UNITS,
+    license_aggregate_of, runtime_license_manifest, runtime_scope_for_role,
+    union_component_licenses, ComponentLicense, ComponentSource, LicenseAggregate,
+    RuntimeLicenseManifest, RuntimeLicenseManifestUnit, MAX_RUNTIME_LICENSE_MANIFEST_UNITS,
 };
 pub mod container;
 pub mod crypto_p256_jcs;
+pub mod dbrt;
+pub mod dbrt_moe;
 pub mod direct;
-pub mod llamafile;
 pub mod encoder;
 pub mod error;
+pub mod gemma3n_audio;
 pub mod ggml_ternary_bridge;
 pub mod gguf;
-pub mod gemma3n_audio;
 pub mod licence_pool;
+pub mod llamafile;
 pub mod lmstudio;
 pub mod nexus_format;
 pub mod nfl_formats;
-pub mod ollama;
-pub mod dbrt;
-pub mod dbrt_moe;
 pub mod nxm_dbrt_segments;
+/// Fourth mode CAP-028: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 (opt-in).
+pub mod nxm_segment_crypto;
+pub mod ollama;
 pub mod prequant;
 pub mod quant;
 pub mod safetensors;
 pub mod safetensors_nx;
-/// Fourth mode CAP-028: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 (opt-in).
-pub mod nxm_segment_crypto;
 pub mod spm;
 pub mod synth;
 pub mod universal;
 
 pub use arch::{
-    canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
-    ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, AudioSpec, SUPPORTED_AUDIO_PROJECTORS, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
-    MlaSpec, MoeRouting, GatedDeltaSpec, AltUpSpec,
+    canonicalize_tensor_name, classify_gguf, classify_safetensors, gguf_embedding_spec,
+    is_sensitive_tensor, AltUpSpec, ArchitectureConfig, AudioSpec, EmbeddingSpec, GatedDeltaSpec,
+    LayerDescriptor, LayerKind, MlaSpec, ModelArchitectureKind, MoeRouting, VisionSpec,
+    NATIVE_EMBEDDING_FAMILIES, SUPPORTED_AUDIO_PROJECTORS,
 };
-pub use encoder::{classify_encoder_gguf, encoder_spec_from_gguf, expected_encoder_tensors, EncoderSpec, RankHead, RANK_HEAD_ACTIVATIONS, SUPPORTED_ENCODER_FAMILIES};
 pub use compile_nxm_v2::{
     assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
     reject_input_output_alias, verify_nxm_v2_preimage_sha256, FidelityEntry, NxMCompileReport,
     NxmTensorSlot, DEFAULT_MAX_NXM_V2_BYTES, TEST_CONSTANTS,
 };
 pub use compiler::{
-    compile_auto, compile_auto_format, compile_gguf, compile_gguf_with_mmproj, compile_ollama_model,
-    compile_safetensors, verify_written_container, expected_gemma3_vision_tensors, expected_vision_tensors, vision_spec_from_mmproj, audio_spec_from_mmproj, expected_audio_tensors, validate_mmproj, CompileOptions, QuantPolicy,
+    audio_spec_from_mmproj, compile_auto, compile_auto_format, compile_gguf,
+    compile_gguf_with_mmproj, compile_ollama_model, compile_safetensors, expected_audio_tensors,
+    expected_gemma3_vision_tensors, expected_vision_tensors, validate_mmproj,
+    verify_written_container, vision_spec_from_mmproj, CompileOptions, QuantPolicy,
 };
 pub use container::{
     open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,
     DEFAULT_MAX_NXM_BYTES,
 };
 pub use dbrt::{
-    open_dbrt, parse_dbrt_header, write_dbrt, write_nexus, DbrtHeader, DbrtModel, DbrtWriteReport, DBRT_MAGIC,
-    DBRT_NEXUS_KIND,
+    open_dbrt, parse_dbrt_header, write_dbrt, write_nexus, DbrtHeader, DbrtModel, DbrtWriteReport,
+    DBRT_MAGIC, DBRT_NEXUS_KIND,
 };
 pub use direct::{
-    direct_source_files, open_direct, open_gguf_direct, open_nxdb_parts_direct, open_ollama_direct, open_safetensors_direct, sniff_direct_source,
-    DirectLoadOptions, DirectSourceKind,
+    direct_source_files, open_direct, open_gguf_direct, open_nxdb_parts_direct, open_ollama_direct,
+    open_safetensors_direct, sniff_direct_source, DirectLoadOptions, DirectSourceKind,
+};
+pub use encoder::{
+    classify_encoder_gguf, encoder_spec_from_gguf, expected_encoder_tensors, EncoderSpec, RankHead,
+    RANK_HEAD_ACTIVATIONS, SUPPORTED_ENCODER_FAMILIES,
 };
 pub use error::{Error, Result};
 pub use ggml_ternary_bridge::{
@@ -112,9 +118,10 @@ pub use ggml_ternary_bridge::{
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
 pub use lmstudio::{discover_lmstudio_dir, list_lmstudio_models, LmStudioKind, LmStudioModel};
 pub use nexus_format::{
-    ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusFile, NexusHeader,
-    NexusManifest, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry, NexusTokenizer,
-    PayloadVerification, DirectRegion, DirectRegionData, NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE, NEXUS_MAGIC,
+    ConversionReport, DirectRegion, DirectRegionData, HardwareProfileHint, LayerConversionMetrics,
+    NexusFile, NexusHeader, NexusManifest, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry,
+    NexusTokenizer, PayloadVerification, NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE,
+    NEXUS_MAGIC,
 };
 pub use ollama::{
     discover_models_dir, list_ollama_models, list_unavailable_ollama_models, parse_ollama_manifest,
@@ -137,11 +144,10 @@ pub use safetensors_nx::{
     ZbsSparseTernaryBlock, CONCEPT_CENTROID_DIM, NXM_V2_MAGIC, SAFETENSORS_NX_PAGE_ALIGNMENT,
 };
 pub use synth::{
+    build_synthetic_deepseek2_gguf, build_synthetic_gemma4_moe_gguf,
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
-    build_synthetic_deepseek2_gguf, build_synthetic_moe_safetensors, build_synthetic_ollama_store,
-    build_synthetic_gemma4_moe_gguf, build_synthetic_qwen35_gguf,
-    build_synthetic_packed_moe_gguf,
-    build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
+    build_synthetic_qwen35_gguf, build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
 };
 pub use universal::{
     compute_nxm_segments_root, sniff_universal_container_magic,

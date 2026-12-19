@@ -94,10 +94,15 @@ enum Feature {
 fn phi(f: Feature, x: &[f32]) -> Vec<f32> {
     let d = x.len() as f32;
     match f {
-        Feature::Elu1 => x.iter().map(|v| if *v > 0.0 { v + 1.0 } else { v.exp() }).collect(),
+        Feature::Elu1 => x
+            .iter()
+            .map(|v| if *v > 0.0 { v + 1.0 } else { v.exp() })
+            .collect(),
         Feature::Taylor1 => {
             let s = d.powf(0.25);
-            std::iter::once(1.0).chain(x.iter().map(|v| v / s)).collect()
+            std::iter::once(1.0)
+                .chain(x.iter().map(|v| v / s))
+                .collect()
         }
         Feature::Taylor2 => {
             // phi(q).phi(k) = 1 + u + u^2/2 with u = q.k/sqrt(d): the 2nd-order Taylor expansion of exp(u), always >= 1/2.
@@ -118,11 +123,18 @@ fn phi(f: Feature, x: &[f32]) -> Vec<f32> {
 }
 
 fn err(status: StatusCode, msg: &str) -> Response {
-    (status, Json(json!({"error": {"code": "invalid_request", "message": msg}}))).into_response()
+    (
+        status,
+        Json(json!({"error": {"code": "invalid_request", "message": msg}})),
+    )
+        .into_response()
 }
 
 fn valid_name(s: &str) -> bool {
-    (1..=128).contains(&s.len()) && !s.starts_with('.') && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    (1..=128).contains(&s.len())
+        && !s.starts_with('.')
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
 
 /// Resolves `name` inside `models_dir` (CWE-22 / CWE-59). `must_exist` = canonicalise and require it.
@@ -151,7 +163,16 @@ fn dot(a: &[f32], b: &[f32]) -> f32 {
 }
 
 fn cos(a: &[f32], b: &[f32]) -> f64 {
-    let (ab, aa, bb) = a.iter().zip(b).fold((0f64, 0f64, 0f64), |(ab, aa, bb), (x, y)| (ab + (*x as f64) * (*y as f64), aa + (*x as f64).powi(2), bb + (*y as f64).powi(2)));
+    let (ab, aa, bb) = a
+        .iter()
+        .zip(b)
+        .fold((0f64, 0f64, 0f64), |(ab, aa, bb), (x, y)| {
+            (
+                ab + (*x as f64) * (*y as f64),
+                aa + (*x as f64).powi(2),
+                bb + (*y as f64).powi(2),
+            )
+        });
     if aa == 0.0 || bb == 0.0 {
         return 0.0;
     }
@@ -160,7 +181,9 @@ fn cos(a: &[f32], b: &[f32]) -> f64 {
 
 /// `W x` for a row-major [rows, cols] matrix.
 fn matvec(w: &[f32], rows: usize, cols: usize, x: &[f32]) -> Vec<f32> {
-    (0..rows).map(|r| dot(&w[r * cols..(r + 1) * cols], x)).collect()
+    (0..rows)
+        .map(|r| dot(&w[r * cols..(r + 1) * cols], x))
+        .collect()
 }
 
 /// Llama RoPE (rotate-half convention) of one head vector at position `pos`.
@@ -181,7 +204,12 @@ fn rope(x: &[f32], pos: usize, theta: f32) -> Vec<f32> {
 fn solve(mut a: Vec<f64>, mut b: Vec<f64>, n: usize, m: usize) -> Option<Vec<f64>> {
     // b is n x m (m right-hand sides).
     for c in 0..n {
-        let p = (c..n).max_by(|i, j| a[i * n + c].abs().partial_cmp(&a[j * n + c].abs()).unwrap_or(std::cmp::Ordering::Equal))?;
+        let p = (c..n).max_by(|i, j| {
+            a[i * n + c]
+                .abs()
+                .partial_cmp(&a[j * n + c].abs())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })?;
         if a[p * n + c].abs() < 1e-12 {
             return None;
         }
@@ -224,7 +252,11 @@ fn ridge_fit(xs: &[Vec<f32>], ys: &[Vec<f32>], d: usize, lambda: f64) -> Option<
     let mut a = vec![0f64; n * n];
     let mut b = vec![0f64; n * d];
     for (x, y) in xs.iter().zip(ys) {
-        let xa: Vec<f64> = x.iter().map(|v| *v as f64).chain(std::iter::once(1.0)).collect();
+        let xa: Vec<f64> = x
+            .iter()
+            .map(|v| *v as f64)
+            .chain(std::iter::once(1.0))
+            .collect();
         for i in 0..n {
             for j in 0..n {
                 a[i * n + j] += xa[i] * xa[j];
@@ -244,14 +276,32 @@ fn ridge_fit(xs: &[Vec<f32>], ys: &[Vec<f32>], d: usize, lambda: f64) -> Option<
 }
 
 fn apply_map(w: &[f32], d: usize, x: &[f32]) -> Vec<f32> {
-    (0..d).map(|k| (0..d).map(|i| x[i] * w[i * d + k]).sum::<f32>() + w[d * d + k]).collect()
+    (0..d)
+        .map(|k| (0..d).map(|i| x[i] * w[i * d + k]).sum::<f32>() + w[d * d + k])
+        .collect()
 }
 
 /// Causal linear-attention outputs of one head with decay `g` over one sequence. RoPE is applied to q and k BEFORE the
 /// feature map, so the kernel still sees relative positions while the recurrent state stays O(1).
-fn student(f: Feature, qs: &[Vec<f32>], ks: &[Vec<f32>], vs: &[Vec<f32>], g: f32, theta: f32, temp: f32) -> Vec<Vec<f32>> {
-    let qs: Vec<Vec<f32>> = qs.iter().enumerate().map(|(p, q)| rope(q, p, theta).into_iter().map(|x| x * temp).collect()).collect();
-    let ks: Vec<Vec<f32>> = ks.iter().enumerate().map(|(p, k)| rope(k, p, theta)).collect();
+fn student(
+    f: Feature,
+    qs: &[Vec<f32>],
+    ks: &[Vec<f32>],
+    vs: &[Vec<f32>],
+    g: f32,
+    theta: f32,
+    temp: f32,
+) -> Vec<Vec<f32>> {
+    let qs: Vec<Vec<f32>> = qs
+        .iter()
+        .enumerate()
+        .map(|(p, q)| rope(q, p, theta).into_iter().map(|x| x * temp).collect())
+        .collect();
+    let ks: Vec<Vec<f32>> = ks
+        .iter()
+        .enumerate()
+        .map(|(p, k)| rope(k, p, theta))
+        .collect();
     let dv = vs[0].len();
     let fdim = phi(f, &ks[0]).len();
     let mut s = vec![0f32; fdim * dv];
@@ -268,7 +318,11 @@ fn student(f: Feature, qs: &[Vec<f32>], ks: &[Vec<f32>], vs: &[Vec<f32>], g: f32
         }
         let pq = phi(f, &qs[t]);
         let den = dot(&z, &pq).max(1e-20);
-        out.push((0..dv).map(|j| (0..fdim).map(|i| s[i * dv + j] * pq[i]).sum::<f32>() / den).collect());
+        out.push(
+            (0..dv)
+                .map(|j| (0..fdim).map(|i| s[i * dv + j] * pq[i]).sum::<f32>() / den)
+                .collect(),
+        );
     }
     out
 }
@@ -277,7 +331,11 @@ fn student(f: Feature, qs: &[Vec<f32>], ks: &[Vec<f32>], vs: &[Vec<f32>], g: f32
 fn teacher(qs: &[Vec<f32>], ks: &[Vec<f32>], vs: &[Vec<f32>], theta: f32) -> Vec<Vec<f32>> {
     let d = qs[0].len();
     let scale = 1.0 / (d as f32).sqrt();
-    let kr: Vec<Vec<f32>> = ks.iter().enumerate().map(|(p, k)| rope(k, p, theta)).collect();
+    let kr: Vec<Vec<f32>> = ks
+        .iter()
+        .enumerate()
+        .map(|(p, k)| rope(k, p, theta))
+        .collect();
     (0..qs.len())
         .map(|t| {
             let q = rope(&qs[t], t, theta);
@@ -285,7 +343,9 @@ fn teacher(qs: &[Vec<f32>], ks: &[Vec<f32>], vs: &[Vec<f32>], theta: f32) -> Vec
             let mx = sc.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
             let e: Vec<f32> = sc.iter().map(|v| (v - mx).exp()).collect();
             let z: f32 = e.iter().sum();
-            (0..vs[0].len()).map(|j| (0..=t).map(|s| e[s] * vs[s][j]).sum::<f32>() / z).collect()
+            (0..vs[0].len())
+                .map(|j| (0..=t).map(|s| e[s] * vs[s][j]).sum::<f32>() / z)
+                .collect()
         })
         .collect()
 }
@@ -312,8 +372,14 @@ fn cfg_of(v: &Value) -> Option<Cfg> {
         kv_heads,
         head_dim,
         layers: u("num_hidden_layers")?,
-        eps: v.get("rms_norm_eps").and_then(Value::as_f64).unwrap_or(1e-6) as f32,
-        theta: v.get("rope_theta").and_then(Value::as_f64).unwrap_or(10000.0) as f32,
+        eps: v
+            .get("rms_norm_eps")
+            .and_then(Value::as_f64)
+            .unwrap_or(1e-6) as f32,
+        theta: v
+            .get("rope_theta")
+            .and_then(Value::as_f64)
+            .unwrap_or(10000.0) as f32,
     })
 }
 
@@ -330,47 +396,119 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
     let n_seq = req.calib_seqs.unwrap_or(8);
     let len = req.seq_len.unwrap_or(32);
     let lambda = req.ridge.unwrap_or(0.01);
-    if !(3..=16).contains(&n_seq) || !(8..=128).contains(&len) || !(lambda > 0.0 && lambda <= 10.0) {
+    if !(3..=16).contains(&n_seq) || !(8..=128).contains(&len) || !(lambda > 0.0 && lambda <= 10.0)
+    {
         return Err(e400("calib_seqs 3..=16, seq_len 8..=128, 0 < ridge <= 10"));
     }
     if !req.out.ends_with(".safetensors") {
         return Err(e400("out must end with .safetensors"));
     }
-    let src = inside(models_dir, &req.source, true).ok_or((StatusCode::NOT_FOUND, "source model folder not found in the models folder".to_string()))?;
-    let out = inside(models_dir, &req.out, false).ok_or_else(|| (StatusCode::CONFLICT, "out is not a valid new file name in the models folder (it may already exist)".to_string()))?;
-    let _g = gate().try_lock().map_err(|_| (StatusCode::TOO_MANY_REQUESTS, "a linearisation is already running".to_string()))?;
-    let m = nexus_ollama::SafetensorsModel::open(&src).map_err(|_| (StatusCode::UNPROCESSABLE_ENTITY, "source is not a safetensors model".to_string()))?;
-    let cfg = m.config_json.as_ref().and_then(cfg_of).ok_or_else(|| (StatusCode::UNPROCESSABLE_ENTITY, "config.json lacks hidden_size / num_attention_heads / num_hidden_layers".to_string()))?;
+    let src = inside(models_dir, &req.source, true).ok_or((
+        StatusCode::NOT_FOUND,
+        "source model folder not found in the models folder".to_string(),
+    ))?;
+    let out = inside(models_dir, &req.out, false).ok_or_else(|| {
+        (
+            StatusCode::CONFLICT,
+            "out is not a valid new file name in the models folder (it may already exist)"
+                .to_string(),
+        )
+    })?;
+    let _g = gate().try_lock().map_err(|_| {
+        (
+            StatusCode::TOO_MANY_REQUESTS,
+            "a linearisation is already running".to_string(),
+        )
+    })?;
+    let m = nexus_ollama::SafetensorsModel::open(&src).map_err(|_| {
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "source is not a safetensors model".to_string(),
+        )
+    })?;
+    let cfg = m.config_json.as_ref().and_then(cfg_of).ok_or_else(|| {
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "config.json lacks hidden_size / num_attention_heads / num_hidden_layers".to_string(),
+        )
+    })?;
     let (d, h, kvh, dh) = (cfg.hidden, cfg.heads, cfg.kv_heads, cfg.head_dim);
-    if d == 0 || d > 8192 || h == 0 || kvh == 0 || h % kvh != 0 || dh == 0 || dh > 256 || dh % 2 != 0 || cfg.layers == 0 {
-        return Err((StatusCode::UNPROCESSABLE_ENTITY, "unsupported shape (hidden <= 8192, head_dim even <= 256, heads divisible by kv heads)".into()));
+    if d == 0
+        || d > 8192
+        || h == 0
+        || kvh == 0
+        || h % kvh != 0
+        || dh == 0
+        || dh > 256
+        || dh % 2 != 0
+        || cfg.layers == 0
+    {
+        return Err((
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "unsupported shape (hidden <= 8192, head_dim even <= 256, heads divisible by kv heads)"
+                .into(),
+        ));
     }
     if feature == Feature::Taylor2 && dh > 64 {
-        return Err(e400("taylor2 needs head_dim <= 64 (its state grows with head_dim^2); use taylor1 or elu1"));
+        return Err(e400(
+            "taylor2 needs head_dim <= 64 (its state grows with head_dim^2); use taylor1 or elu1",
+        ));
     }
     let layers: Vec<usize> = match &req.layers {
-        Some(l) if l.is_empty() || l.len() > 64 || l.iter().any(|i| *i >= cfg.layers) => return Err(e400("layers: 1..=64 indices below num_hidden_layers")),
+        Some(l) if l.is_empty() || l.len() > 64 || l.iter().any(|i| *i >= cfg.layers) => {
+            return Err(e400("layers: 1..=64 indices below num_hidden_layers"))
+        }
         Some(l) => {
             let mut v = l.clone();
             v.sort_unstable();
             v.dedup();
             v
         }
-        None if cfg.layers > 64 => return Err(e400("more than 64 layers: name the layers to linearise")),
+        None if cfg.layers > 64 => {
+            return Err(e400("more than 64 layers: name the layers to linearise"))
+        }
         None => (0..cfg.layers).collect(),
     };
     let tensor = |name: &str, shape: &[usize]| -> Result<Vec<f32>, (StatusCode, String)> {
-        let info = m.tensors.iter().find(|t| t.name == name).ok_or_else(|| (StatusCode::UNPROCESSABLE_ENTITY, format!("missing tensor {name}")))?;
+        let info = m.tensors.iter().find(|t| t.name == name).ok_or_else(|| {
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("missing tensor {name}"),
+            )
+        })?;
         if info.shape != shape {
-            return Err((StatusCode::UNPROCESSABLE_ENTITY, format!("tensor {name} has shape {:?}, expected {shape:?}", info.shape)));
+            return Err((
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!(
+                    "tensor {name} has shape {:?}, expected {shape:?}",
+                    info.shape
+                ),
+            ));
         }
-        m.read_tensor_f32(name).map_err(|_| (StatusCode::UNPROCESSABLE_ENTITY, format!("cannot read {name}")))
+        m.read_tensor_f32(name).map_err(|_| {
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("cannot read {name}"),
+            )
+        })
     };
-    let emb_info = m.tensors.iter().find(|t| t.name == "model.embed_tokens.weight").ok_or_else(|| (StatusCode::UNPROCESSABLE_ENTITY, "missing model.embed_tokens.weight".to_string()))?;
+    let emb_info = m
+        .tensors
+        .iter()
+        .find(|t| t.name == "model.embed_tokens.weight")
+        .ok_or_else(|| {
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "missing model.embed_tokens.weight".to_string(),
+            )
+        })?;
     let vocab = emb_info.shape.first().copied().unwrap_or(0);
     let emb = tensor("model.embed_tokens.weight", &[vocab, d])?;
     if vocab < 2 {
-        return Err((StatusCode::UNPROCESSABLE_ENTITY, "vocabulary too small".into()));
+        return Err((
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "vocabulary too small".into(),
+        ));
     }
     // Deterministic calibration tokens (xorshift64*), never token 0 when the vocabulary allows.
     let mut st = req.seed.unwrap_or(0) ^ 0x9E37_79B9_7F4A_7C15;
@@ -380,7 +518,13 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
         st ^= st >> 27;
         st.wrapping_mul(0x2545_F491_4F6C_DD1D)
     };
-    let seqs: Vec<Vec<usize>> = (0..n_seq).map(|_| (0..len).map(|_| 1 + (next() as usize) % (vocab - 1)).collect()).collect();
+    let seqs: Vec<Vec<usize>> = (0..n_seq)
+        .map(|_| {
+            (0..len)
+                .map(|_| 1 + (next() as usize) % (vocab - 1))
+                .collect()
+        })
+        .collect();
     let n_hold = (n_seq / 4).max(1);
     let n_train = n_seq - n_hold;
 
@@ -422,32 +566,71 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
             let g = hi / (h / kvh);
             let per_seq: Vec<(Vec<Vec<f32>>, Vec<Vec<f32>>, Vec<Vec<f32>>)> = proj
                 .iter()
-                .map(|(qs, ks, vs)| (qs.iter().map(|q| head(q, hi)).collect(), ks.iter().map(|k| head(k, g)).collect(), vs.iter().map(|v| head(v, g)).collect()))
+                .map(|(qs, ks, vs)| {
+                    (
+                        qs.iter().map(|q| head(q, hi)).collect(),
+                        ks.iter().map(|k| head(k, g)).collect(),
+                        vs.iter().map(|v| head(v, g)).collect(),
+                    )
+                })
                 .collect();
-            let teach: Vec<Vec<Vec<f32>>> = per_seq.iter().map(|(q, k, v)| teacher(q, k, v, cfg.theta)).collect();
+            let teach: Vec<Vec<Vec<f32>>> = per_seq
+                .iter()
+                .map(|(q, k, v)| teacher(q, k, v, cfg.theta))
+                .collect();
             // Model selection: (decay, ridge) candidates plus the identity map are fitted on all training sequences but
             // the last and scored on that last one (validation); the winner is refitted on every training sequence.
             // Fidelity is then measured on the HELD-OUT sequences only, which took no part in fitting or selection.
-            let identity: Vec<f32> = (0..(dh + 1) * dh).map(|i| if i < dh * dh && i / dh == i % dh { 1.0 } else { 0.0 }).collect();
+            let identity: Vec<f32> = (0..(dh + 1) * dh)
+                .map(|i| {
+                    if i < dh * dh && i / dh == i % dh {
+                        1.0
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
             // Selection score: negative mean per-token cosine to the teacher (the fidelity metric that is reported).
             let sq = |w: &[f32], xs: &[Vec<f32>], ys: &[Vec<f32>]| -> f64 {
-                -xs.iter().zip(ys).map(|(x, y)| cos(&apply_map(w, dh, x), y)).sum::<f64>() / xs.len().max(1) as f64
+                -xs.iter()
+                    .zip(ys)
+                    .map(|(x, y)| cos(&apply_map(w, dh, x), y))
+                    .sum::<f64>()
+                    / xs.len().max(1) as f64
             };
             // K-fold cross-validation over the training sequences (k = min(4, n_train)); the baseline (temperature 1,
             // decay 1, identity map) wins unless a candidate beats it by more than CV_MARGIN, so noise cannot pick a worse block.
             let k = n_train.min(4);
-            let folds: Vec<Vec<usize>> = (0..k).map(|f| (0..n_train).filter(|i| i % k == f).collect()).collect();
+            let folds: Vec<Vec<usize>> = (0..k)
+                .map(|f| (0..n_train).filter(|i| i % k == f).collect())
+                .collect();
             let mut best: Option<(f64, f32, f32, Option<f64>)> = None;
             let mut baseline = f64::INFINITY;
             for &tp in &TEMPS {
                 for &gm in &DECAYS {
-                    let stud: Vec<Vec<Vec<f32>>> = per_seq[..n_train].iter().map(|(q, k, v)| student(feature, q, k, v, gm, cfg.theta, tp)).collect();
-                    let mut scores: Vec<(Option<f64>, f64)> = vec![(None, 0.0), (Some(lambda), 0.0), (Some(lambda * 10.0), 0.0), (Some(lambda * 100.0), 0.0)];
+                    let stud: Vec<Vec<Vec<f32>>> = per_seq[..n_train]
+                        .iter()
+                        .map(|(q, k, v)| student(feature, q, k, v, gm, cfg.theta, tp))
+                        .collect();
+                    let mut scores: Vec<(Option<f64>, f64)> = vec![
+                        (None, 0.0),
+                        (Some(lambda), 0.0),
+                        (Some(lambda * 10.0), 0.0),
+                        (Some(lambda * 100.0), 0.0),
+                    ];
                     for fold in &folds {
-                        let fx: Vec<Vec<f32>> = (0..n_train).filter(|i| !fold.contains(i)).flat_map(|i| stud[i].clone()).collect();
-                        let fy: Vec<Vec<f32>> = (0..n_train).filter(|i| !fold.contains(i)).flat_map(|i| teach[i].clone()).collect();
-                        let vx: Vec<Vec<f32>> = fold.iter().flat_map(|i| stud[*i].clone()).collect();
-                        let vy: Vec<Vec<f32>> = fold.iter().flat_map(|i| teach[*i].clone()).collect();
+                        let fx: Vec<Vec<f32>> = (0..n_train)
+                            .filter(|i| !fold.contains(i))
+                            .flat_map(|i| stud[i].clone())
+                            .collect();
+                        let fy: Vec<Vec<f32>> = (0..n_train)
+                            .filter(|i| !fold.contains(i))
+                            .flat_map(|i| teach[i].clone())
+                            .collect();
+                        let vx: Vec<Vec<f32>> =
+                            fold.iter().flat_map(|i| stud[*i].clone()).collect();
+                        let vy: Vec<Vec<f32>> =
+                            fold.iter().flat_map(|i| teach[*i].clone()).collect();
                         for (lam, acc) in scores.iter_mut() {
                             let w = match lam {
                                 None => Some(identity.clone()),
@@ -471,21 +654,47 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
                     best = Some((baseline, 1.0, 1.0, None));
                 }
             }
-            let (_, gm, tp, lam) = best.ok_or_else(|| (StatusCode::UNPROCESSABLE_ENTITY, "no candidate fitted".to_string()))?;
+            let (_, gm, tp, lam) = best.ok_or_else(|| {
+                (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "no candidate fitted".to_string(),
+                )
+            })?;
             let w = match lam {
                 None => identity.clone(),
                 Some(l) => {
-                    let stud: Vec<Vec<f32>> = per_seq[..n_train].iter().flat_map(|(q, k, v)| student(feature, q, k, v, gm, cfg.theta, tp)).collect();
+                    let stud: Vec<Vec<f32>> = per_seq[..n_train]
+                        .iter()
+                        .flat_map(|(q, k, v)| student(feature, q, k, v, gm, cfg.theta, tp))
+                        .collect();
                     let ys: Vec<Vec<f32>> = teach[..n_train].iter().flatten().cloned().collect();
-                    ridge_fit(&stud, &ys, dh, l).ok_or_else(|| (StatusCode::UNPROCESSABLE_ENTITY, "ridge refit failed".to_string()))?
+                    ridge_fit(&stud, &ys, dh, l).ok_or_else(|| {
+                        (
+                            StatusCode::UNPROCESSABLE_ENTITY,
+                            "ridge refit failed".to_string(),
+                        )
+                    })?
                 }
             };
-            let raw: Vec<Vec<Vec<f32>>> = per_seq[n_train..].iter().map(|(q, k, v)| student(feature, q, k, v, 1.0, cfg.theta, 1.0)).collect();
-            let dist: Vec<Vec<Vec<f32>>> = per_seq[n_train..].iter().map(|(q, k, v)| student(feature, q, k, v, gm, cfg.theta, tp).iter().map(|y| apply_map(&w, dh, y)).collect()).collect();
+            let raw: Vec<Vec<Vec<f32>>> = per_seq[n_train..]
+                .iter()
+                .map(|(q, k, v)| student(feature, q, k, v, 1.0, cfg.theta, 1.0))
+                .collect();
+            let dist: Vec<Vec<Vec<f32>>> = per_seq[n_train..]
+                .iter()
+                .map(|(q, k, v)| {
+                    student(feature, q, k, v, gm, cfg.theta, tp)
+                        .iter()
+                        .map(|y| apply_map(&w, dh, y))
+                        .collect()
+                })
+                .collect();
             let t_hold: Vec<&Vec<f32>> = teach[n_train..].iter().flatten().collect();
             let r_hold: Vec<&Vec<f32>> = raw.iter().flatten().collect();
             let d_hold: Vec<&Vec<f32>> = dist.iter().flatten().collect();
-            let mean = |a: &[&Vec<f32>]| a.iter().zip(&t_hold).map(|(x, t)| cos(x, t)).sum::<f64>() / t_hold.len() as f64;
+            let mean = |a: &[&Vec<f32>]| {
+                a.iter().zip(&t_hold).map(|(x, t)| cos(x, t)).sum::<f64>() / t_hold.len() as f64
+            };
             let (c_raw, c_dist) = (mean(&r_hold), mean(&d_hold));
             for (ti, ((t, r), dd)) in t_hold.iter().zip(&r_hold).zip(&d_hold).enumerate() {
                 cat_t[ti][hi * dh..(hi + 1) * dh].copy_from_slice(t);
@@ -497,9 +706,15 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
             maps[hi * (dh + 1) * dh..(hi + 1) * (dh + 1) * dh].copy_from_slice(&w);
             head_reports.push(json!({"head": hi, "decay": gm, "query_temperature": tp, "ridge": lam, "heldout_cosine_raw": c_raw, "heldout_cosine_distilled": c_dist}));
         }
-        let o = |c: &Vec<Vec<f32>>| c.iter().map(|x| matvec(&wo, d, h * dh, x)).collect::<Vec<_>>();
+        let o = |c: &Vec<Vec<f32>>| {
+            c.iter()
+                .map(|x| matvec(&wo, d, h * dh, x))
+                .collect::<Vec<_>>()
+        };
         let (ot, or, od) = (o(&cat_t), o(&cat_r), o(&cat_d));
-        let mean_o = |a: &Vec<Vec<f32>>| a.iter().zip(&ot).map(|(x, t)| cos(x, t)).sum::<f64>() / ot.len() as f64;
+        let mean_o = |a: &Vec<Vec<f32>>| {
+            a.iter().zip(&ot).map(|(x, t)| cos(x, t)).sum::<f64>() / ot.len() as f64
+        };
         layer_reports.push(json!({"layer": li, "heads": head_reports, "heldout_layer_cosine_raw": mean_o(&or), "heldout_layer_cosine_distilled": mean_o(&od)}));
         tensors.insert(p("ssm.decay"), (vec![h], decays));
         tensors.insert(p("ssm.query_temperature"), (vec![h], temps));
@@ -513,10 +728,28 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
         ("layers".to_string(), layers.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(",")),
     ]
     .into();
-    crate::fourth_mode_assimilation::export_safetensors(&out, &tensors, &meta).map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "cannot write the output".to_string()))?;
+    crate::fourth_mode_assimilation::export_safetensors(&out, &tensors, &meta).map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "cannot write the output".to_string(),
+        )
+    })?;
     // Plain SHA-256 of the file as written, so any client can check it with standard tools (NIST SI-7).
-    let sha = std::fs::read(&out).map(|b| hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&b))).map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "cannot read the output back".to_string()))?;
-    let mean_of = |k: &str| layer_reports.iter().map(|l| l[k].as_f64().unwrap_or(0.0)).sum::<f64>() / layer_reports.len() as f64;
+    let sha = std::fs::read(&out)
+        .map(|b| hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&b)))
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "cannot read the output back".to_string(),
+            )
+        })?;
+    let mean_of = |k: &str| {
+        layer_reports
+            .iter()
+            .map(|l| l[k].as_f64().unwrap_or(0.0))
+            .sum::<f64>()
+            / layer_reports.len() as f64
+    };
     // Memory: dense KV cache grows 2*KV*dh floats per token per layer; the SSM state is fixed.
     let kv_per_token = (2 * kvh * dh * 4) as u64;
     let state_bytes = (h * (fdim * dh + fdim) * 4) as u64;
@@ -536,7 +769,10 @@ pub fn linearize(models_dir: &Path, req: &LinearizeRequest) -> Result<Value, (St
 }
 
 /// `POST /v1/nexus/convert/linearize-ssm`.
-pub async fn handle_linearize_ssm(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<LinearizeRequest>) -> Response {
+pub async fn handle_linearize_ssm(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<LinearizeRequest>,
+) -> Response {
     let dir = state.models_dir.clone();
     match tokio::task::spawn_blocking(move || linearize(&dir, &req)).await {
         Ok(Ok(v)) => Json(v).into_response(),
@@ -561,10 +797,18 @@ mod tests {
     #[test]
     fn solve_and_ridge_recover_a_linear_map() {
         // y = 2x0 - x1 + 0.5 (exact), tiny ridge: recovered within 1e-2.
-        let xs: Vec<Vec<f32>> = (0..40).map(|i| vec![(i as f32 * 0.37).sin(), (i as f32 * 0.11).cos()]).collect();
-        let ys: Vec<Vec<f32>> = xs.iter().map(|x| vec![2.0 * x[0] - x[1] + 0.5, x[1]]).collect();
+        let xs: Vec<Vec<f32>> = (0..40)
+            .map(|i| vec![(i as f32 * 0.37).sin(), (i as f32 * 0.11).cos()])
+            .collect();
+        let ys: Vec<Vec<f32>> = xs
+            .iter()
+            .map(|x| vec![2.0 * x[0] - x[1] + 0.5, x[1]])
+            .collect();
         let w = ridge_fit(&xs, &ys, 2, 1e-6).unwrap();
         let y = apply_map(&w, 2, &[0.2, -0.4]);
-        assert!((y[0] - (0.4 + 0.4 + 0.5)).abs() < 1e-2 && (y[1] + 0.4).abs() < 1e-2, "{y:?}");
+        assert!(
+            (y[0] - (0.4 + 0.4 + 0.5)).abs() < 1e-2 && (y[1] + 0.4).abs() < 1e-2,
+            "{y:?}"
+        );
     }
 }

@@ -35,14 +35,19 @@ fn hash_file(path: &Path) -> Result<Shard, String> {
     let mut buf = vec![0u8; 1 << 20];
     let mut bytes = 0u64;
     loop {
-        let n = f.read(&mut buf).map_err(|_| "swarm-manifest-read-failed".to_string())?;
+        let n = f
+            .read(&mut buf)
+            .map_err(|_| "swarm-manifest-read-failed".to_string())?;
         if n == 0 {
             break;
         }
         h.update(&buf[..n]);
         bytes += n as u64;
     }
-    Ok(Shard { bytes, sha256: h.finalize().into() })
+    Ok(Shard {
+        bytes,
+        sha256: h.finalize().into(),
+    })
 }
 
 /// The model identity used when the caller has none: the file's SHA-256 for one file (equal to an Ollama blob
@@ -67,10 +72,19 @@ pub fn default_base(shards: &[Shard]) -> [u8; 32] {
 ///
 /// # Errors
 /// A reason string (no file contents, CWE-209): unreadable files, a refused slice plan, or a manifest rule (see `nexus_swarm::manifest::build`).
-pub fn gguf_manifest(path: &Path, max_slice_bytes: u64, base: Option<[u8; 32]>) -> Result<Manifest, String> {
+pub fn gguf_manifest(
+    path: &Path,
+    max_slice_bytes: u64,
+    base: Option<[u8; 32]>,
+) -> Result<Manifest, String> {
     let set = ShardSet::open(path).map_err(|e| format!("swarm-manifest-gguf: {e}"))?;
-    let plan = plan_slices(&set, max_slice_bytes).map_err(|e| format!("swarm-manifest-plan: {e}"))?;
-    let shards: Vec<Shard> = set.paths.iter().map(|p| hash_file(p)).collect::<Result<_, _>>()?;
+    let plan =
+        plan_slices(&set, max_slice_bytes).map_err(|e| format!("swarm-manifest-plan: {e}"))?;
+    let shards: Vec<Shard> = set
+        .paths
+        .iter()
+        .map(|p| hash_file(p))
+        .collect::<Result<_, _>>()?;
     let base = base.unwrap_or_else(|| default_base(&shards));
     let tensors: Vec<(String, Vec<Range>)> = plan
         .slices
@@ -79,7 +93,11 @@ pub fn gguf_manifest(path: &Path, max_slice_bytes: u64, base: Option<[u8; 32]>) 
             let ranges = s
                 .parts
                 .iter()
-                .map(|p| Range { shard: p.shard as u32, offset: p.abs_offset, len: p.byte_len })
+                .map(|p| Range {
+                    shard: p.shard as u32,
+                    offset: p.abs_offset,
+                    len: p.byte_len,
+                })
                 .collect();
             (s.group.replace('#', "-"), ranges)
         })
@@ -90,11 +108,17 @@ pub fn gguf_manifest(path: &Path, max_slice_bytes: u64, base: Option<[u8; 32]>) 
         .map(File::open)
         .collect::<std::io::Result<_>>()
         .map_err(|_| "swarm-manifest-open-failed".to_string())?;
-    manifest::build(SourceFormat::Gguf, base, shards, tensors, |shard, offset, buf| {
-        let f = &mut files[shard as usize];
-        f.seek(SeekFrom::Start(offset))?;
-        f.read_exact(buf)
-    })
+    manifest::build(
+        SourceFormat::Gguf,
+        base,
+        shards,
+        tensors,
+        |shard, offset, buf| {
+            let f = &mut files[shard as usize];
+            f.seek(SeekFrom::Start(offset))?;
+            f.read_exact(buf)
+        },
+    )
     .map_err(|e| e.to_string())
 }
 
@@ -105,7 +129,8 @@ mod tests {
     use nexus_ollama::synth::build_synthetic_packed_moe_gguf;
 
     fn tmp(tag: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("nexus-swarm-manifest-{tag}-{}", std::process::id()));
+        let d =
+            std::env::temp_dir().join(format!("nexus-swarm-manifest-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -124,7 +149,10 @@ mod tests {
         assert_eq!(ma.base_sha256, ma.shards[0].sha256);
         assert!(ma.slices.iter().any(|s| s.group.contains("experts[")));
         assert!(ma.slices.iter().any(|s| s.group.starts_with("meta.")));
-        assert_eq!(ma.slices.iter().map(|s| s.bytes).sum::<u64>(), std::fs::metadata(&a).unwrap().len());
+        assert_eq!(
+            ma.slices.iter().map(|s| s.bytes).sum::<u64>(),
+            std::fs::metadata(&a).unwrap().len()
+        );
         // Round trip through the wire form.
         assert_eq!(nexus_swarm::manifest::decode(&ma.encode()).unwrap(), ma);
         // Flip one byte in the last tensor's data: different swarm.

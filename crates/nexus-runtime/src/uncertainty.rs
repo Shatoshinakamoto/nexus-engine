@@ -101,7 +101,11 @@ pub fn decompose(slices: &[Estimate]) -> Result<Uncertainty> {
     let mean = slices.iter().map(|e| e.mean).sum::<f64>() / k;
     let aleatoric = slices.iter().map(|e| e.var).sum::<f64>() / k;
     let epistemic = (slices.iter().map(|e| (e.mean - mean).powi(2)).sum::<f64>() / k).max(0.0);
-    Ok(Uncertainty { mean, aleatoric, epistemic })
+    Ok(Uncertainty {
+        mean,
+        aleatoric,
+        epistemic,
+    })
 }
 
 fn entropy(p: &[f64]) -> f64 {
@@ -147,7 +151,12 @@ pub fn decompose_categorical(dists: &[Vec<f32>]) -> Result<CategoricalUncertaint
     let total = entropy(&mean);
     // Jensen: total >= aleatoric; clamp rounding.
     let epistemic = (total - aleatoric).max(0.0);
-    Ok(CategoricalUncertainty { mean_distribution: mean, total, aleatoric, epistemic })
+    Ok(CategoricalUncertainty {
+        mean_distribution: mean,
+        total,
+        aleatoric,
+        epistemic,
+    })
 }
 
 /// Divergence between branch/peer state vectors: mean over dimensions of the population
@@ -174,10 +183,20 @@ pub fn vector_divergence(states: &[Vec<f32>], noise_var: Option<&[f64]>) -> Resu
     for j in 0..d {
         let m = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
         grand += m;
-        epi += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+        epi += states
+            .iter()
+            .map(|s| (s[j] as f64 - m).powi(2))
+            .sum::<f64>()
+            / k;
     }
-    let ale = noise_var.map(|nv| nv.iter().sum::<f64>() / k).unwrap_or(0.0);
-    Ok(Uncertainty { mean: grand / d as f64, aleatoric: ale, epistemic: (epi / d as f64).max(0.0) })
+    let ale = noise_var
+        .map(|nv| nv.iter().sum::<f64>() / k)
+        .unwrap_or(0.0);
+    Ok(Uncertainty {
+        mean: grand / d as f64,
+        aleatoric: ale,
+        epistemic: (epi / d as f64).max(0.0),
+    })
 }
 
 /// Carries `input` through an affine hop y = gain * x + hop_noise (independent terms).
@@ -194,11 +213,16 @@ pub fn propagate_affine(input: Uncertainty, gain: f64, hop: Uncertainty) -> Resu
 }
 
 /// Carries uncertainty through a pipeline of (gain, hop) stages in order.
-pub fn propagate_pipeline(input: Uncertainty, stages: &[(f64, Uncertainty)]) -> Result<Uncertainty> {
+pub fn propagate_pipeline(
+    input: Uncertainty,
+    stages: &[(f64, Uncertainty)],
+) -> Result<Uncertainty> {
     if stages.len() > MAX_SLICES {
         return Err(bad("too many stages"));
     }
-    stages.iter().try_fold(input, |u, (g, h)| propagate_affine(u, *g, *h))
+    stages
+        .iter()
+        .try_fold(input, |u, (g, h)| propagate_affine(u, *g, *h))
 }
 
 /// Empirical coverage: fraction of `outcomes` inside mean +/- z * sqrt(total) of the paired bound.
@@ -223,7 +247,13 @@ mod tests {
 
     #[test]
     fn agreeing_slices_have_zero_epistemic() {
-        let u = decompose(&[Estimate { mean: 2.0, var: 0.5 }; 3]).unwrap();
+        let u = decompose(
+            &[Estimate {
+                mean: 2.0,
+                var: 0.5,
+            }; 3],
+        )
+        .unwrap();
         assert_eq!((u.mean, u.aleatoric, u.epistemic), (2.0, 0.5, 0.0));
         let c = decompose_categorical(&[vec![0.25, 0.75], vec![0.25, 0.75]]).unwrap();
         assert!(c.epistemic.abs() < 1e-12);
@@ -232,7 +262,11 @@ mod tests {
     #[test]
     fn refuses_bad_input() {
         assert!(decompose(&[]).is_err());
-        assert!(decompose(&[Estimate { mean: f64::NAN, var: 0.0 }]).is_err());
+        assert!(decompose(&[Estimate {
+            mean: f64::NAN,
+            var: 0.0
+        }])
+        .is_err());
         assert!(decompose_categorical(&[vec![0.5, 0.6]]).is_err());
         assert!(vector_divergence(&[vec![1.0], vec![1.0, 2.0]], None).is_err());
     }

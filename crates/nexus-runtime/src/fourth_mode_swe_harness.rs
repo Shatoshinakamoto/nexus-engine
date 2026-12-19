@@ -59,7 +59,13 @@ impl Rng64 {
     pub fn range_i64(&mut self, lo: i64, hi: i64) -> i64 {
         let r = self.next_u64();
         if r % 8 == 0 {
-            return [lo, hi, 0i64.clamp(lo, hi), lo.saturating_add(1).min(hi), hi.saturating_sub(1).max(lo)][(r >> 8) as usize % 5];
+            return [
+                lo,
+                hi,
+                0i64.clamp(lo, hi),
+                lo.saturating_add(1).min(hi),
+                hi.saturating_sub(1).max(lo),
+            ][(r >> 8) as usize % 5];
         }
         let span = (hi as i128 - lo as i128 + 1) as u128;
         (lo as i128 + (r as u128 % span) as i128) as i64
@@ -111,12 +117,28 @@ fn strategy_for(ty: &str) -> Result<Strategy> {
     Ok(match t.as_str() {
         "u8" => Strategy::Int { lo: 0, hi: 255 },
         "u16" => Strategy::Int { lo: 0, hi: 65_535 },
-        "u32" => Strategy::Int { lo: 0, hi: u32::MAX as i64 },
-        "i32" => Strategy::Int { lo: i32::MIN as i64, hi: i32::MAX as i64 },
-        "i64" | "isize" => Strategy::Int { lo: i64::MIN, hi: i64::MAX },
-        "u64" | "usize" => Strategy::Int { lo: 0, hi: i64::MAX },
+        "u32" => Strategy::Int {
+            lo: 0,
+            hi: u32::MAX as i64,
+        },
+        "i32" => Strategy::Int {
+            lo: i32::MIN as i64,
+            hi: i32::MAX as i64,
+        },
+        "i64" | "isize" => Strategy::Int {
+            lo: i64::MIN,
+            hi: i64::MAX,
+        },
+        "u64" | "usize" => Strategy::Int {
+            lo: 0,
+            hi: i64::MAX,
+        },
         "bool" => Strategy::Bool,
-        "Vec<i64>" | "&[i64]" | "Vec<i32>" | "&[i32]" => Strategy::VecInt { max_len: 64, lo: i32::MIN as i64, hi: i32::MAX as i64 },
+        "Vec<i64>" | "&[i64]" | "Vec<i32>" | "&[i32]" => Strategy::VecInt {
+            max_len: 64,
+            lo: i32::MIN as i64,
+            hi: i32::MAX as i64,
+        },
         "Vec<u8>" | "&[u8]" => Strategy::Bytes { max_len: 256 },
         "String" | "&str" => Strategy::Text { max_len: 64 },
         _ => return Err(bad(format!("harness: no strategy for type `{ty}`"))),
@@ -131,10 +153,23 @@ pub fn synthesize_harness(signature: &str, siblings: &[&str]) -> Result<Synthesi
     if signature.len() > 1024 {
         return Err(bad("harness: signature too long"));
     }
-    let s = signature.trim().trim_start_matches("pub ").trim_start_matches("fn ");
-    let name: String = s.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
-    let args = s.split_once('(').and_then(|(_, r)| r.rsplit_once(')')).map(|(a, _)| a).ok_or_else(|| bad("harness: no argument list"))?;
-    let ret = s.rsplit_once("->").map(|(_, r)| r.trim().to_string()).unwrap_or_default();
+    let s = signature
+        .trim()
+        .trim_start_matches("pub ")
+        .trim_start_matches("fn ");
+    let name: String = s
+        .chars()
+        .take_while(|c| c.is_alphanumeric() || *c == '_')
+        .collect();
+    let args = s
+        .split_once('(')
+        .and_then(|(_, r)| r.rsplit_once(')'))
+        .map(|(a, _)| a)
+        .ok_or_else(|| bad("harness: no argument list"))?;
+    let ret = s
+        .rsplit_once("->")
+        .map(|(_, r)| r.trim().to_string())
+        .unwrap_or_default();
     let mut params = Vec::new();
     let mut depth = 0;
     let mut cur = String::new();
@@ -157,7 +192,14 @@ pub fn synthesize_harness(signature: &str, siblings: &[&str]) -> Result<Synthesi
         return Err(bad("harness: no parameters to generate"));
     }
     let mut properties = vec![Property::NoPanic];
-    let pairs = [("encode", "decode"), ("compress", "decompress"), ("serialize", "deserialize"), ("to_", "from_"), ("pack", "unpack"), ("encrypt", "decrypt")];
+    let pairs = [
+        ("encode", "decode"),
+        ("compress", "decompress"),
+        ("serialize", "deserialize"),
+        ("to_", "from_"),
+        ("pack", "unpack"),
+        ("encrypt", "decrypt"),
+    ];
     for (a, b) in pairs {
         if let Some(stem) = name.strip_prefix(a) {
             let inv = format!("{b}{stem}");
@@ -169,25 +211,64 @@ pub fn synthesize_harness(signature: &str, siblings: &[&str]) -> Result<Synthesi
     let p0 = &params[0].1;
     let ret_matches_input = params.len() == 1 && strategy_for(&ret).ok().as_ref() == Some(p0);
     let n = name.as_str();
-    if ret_matches_input && ["sort", "normalize", "dedup", "canonical", "trim", "sanitize", "clamp", "abs"].iter().any(|k| n.contains(k)) {
+    if ret_matches_input
+        && [
+            "sort",
+            "normalize",
+            "dedup",
+            "canonical",
+            "trim",
+            "sanitize",
+            "clamp",
+            "abs",
+        ]
+        .iter()
+        .any(|k| n.contains(k))
+    {
         properties.push(Property::Idempotent);
     }
-    if ret_matches_input && matches!(p0, Strategy::VecInt { .. } | Strategy::Bytes { .. }) && ["sort", "reverse", "shuffle", "rotate", "permute", "map"].iter().any(|k| n.contains(k)) {
+    if ret_matches_input
+        && matches!(p0, Strategy::VecInt { .. } | Strategy::Bytes { .. })
+        && ["sort", "reverse", "shuffle", "rotate", "permute", "map"]
+            .iter()
+            .any(|k| n.contains(k))
+    {
         properties.push(Property::LengthPreserving);
     }
-    if params.len() == 2 && params[0].1 == params[1].1 && ["add", "max", "min", "gcd", "merge", "union", "intersect", "mul", "eq"].iter().any(|k| n.contains(k)) {
+    if params.len() == 2
+        && params[0].1 == params[1].1
+        && [
+            "add",
+            "max",
+            "min",
+            "gcd",
+            "merge",
+            "union",
+            "intersect",
+            "mul",
+            "eq",
+        ]
+        .iter()
+        .any(|k| n.contains(k))
+    {
         properties.push(Property::Commutative);
     }
     let rs_strat = |s: &Strategy| match s {
         Strategy::Int { lo, hi } => format!("{lo}i64..={hi}i64"),
-        Strategy::VecInt { max_len, lo, hi } => format!("proptest::collection::vec({lo}i64..={hi}i64, 0..={max_len})"),
-        Strategy::Bytes { max_len } => format!("proptest::collection::vec(any::<u8>(), 0..={max_len})"),
+        Strategy::VecInt { max_len, lo, hi } => {
+            format!("proptest::collection::vec({lo}i64..={hi}i64, 0..={max_len})")
+        }
+        Strategy::Bytes { max_len } => {
+            format!("proptest::collection::vec(any::<u8>(), 0..={max_len})")
+        }
         Strategy::Text { max_len } => format!("\".{{0,{max_len}}}\""),
         Strategy::Bool => "any::<bool>()".into(),
     };
     let ts_strat = |s: &Strategy| match s {
         Strategy::Int { .. } => "fc.bigInt()".to_string(),
-        Strategy::VecInt { max_len, .. } => format!("fc.array(fc.integer(), {{ maxLength: {max_len} }})"),
+        Strategy::VecInt { max_len, .. } => {
+            format!("fc.array(fc.integer(), {{ maxLength: {max_len} }})")
+        }
         Strategy::Bytes { max_len } => format!("fc.uint8Array({{ maxLength: {max_len} }})"),
         Strategy::Text { max_len } => format!("fc.string({{ maxLength: {max_len} }})"),
         Strategy::Bool => "fc.boolean()".into(),
@@ -200,38 +281,96 @@ pub fn synthesize_harness(signature: &str, siblings: &[&str]) -> Result<Synthesi
         Strategy::Bool => "st.booleans()".into(),
     };
     let names: Vec<&str> = params.iter().map(|(n, _)| n.as_str()).collect();
-    let call = format!("{name}({})", names.iter().map(|n| format!("{n}.clone()")).collect::<Vec<_>>().join(", "));
+    let call = format!(
+        "{name}({})",
+        names
+            .iter()
+            .map(|n| format!("{n}.clone()"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     let mut rs = format!("proptest! {{\n    #![proptest_config(ProptestConfig::with_cases(10_000))]\n    #[test]\n    fn prop_{name}({}) {{\n        let out = {call};\n", params.iter().map(|(n, s)| format!("{n} in {}", rs_strat(s))).collect::<Vec<_>>().join(", "));
-    let mut ts = format!("fc.assert(fc.property({}, ({}) => {{\n  const out = {name}({});\n", params.iter().map(|(_, s)| ts_strat(s)).collect::<Vec<_>>().join(", "), names.join(", "), names.join(", "));
-    let mut py = format!("@settings(max_examples=10_000)\n@given({})\ndef test_{name}({}):\n    out = {name}({})\n", params.iter().map(|(n, s)| format!("{n}={}", py_strat(s))).collect::<Vec<_>>().join(", "), names.join(", "), names.join(", "));
+    let mut ts = format!(
+        "fc.assert(fc.property({}, ({}) => {{\n  const out = {name}({});\n",
+        params
+            .iter()
+            .map(|(_, s)| ts_strat(s))
+            .collect::<Vec<_>>()
+            .join(", "),
+        names.join(", "),
+        names.join(", ")
+    );
+    let mut py = format!(
+        "@settings(max_examples=10_000)\n@given({})\ndef test_{name}({}):\n    out = {name}({})\n",
+        params
+            .iter()
+            .map(|(n, s)| format!("{n}={}", py_strat(s)))
+            .collect::<Vec<_>>()
+            .join(", "),
+        names.join(", "),
+        names.join(", ")
+    );
     for p in &properties {
         match p {
             Property::Idempotent => {
-                rs.push_str(&format!("        prop_assert_eq!({name}(out.clone()), out);\n"));
+                rs.push_str(&format!(
+                    "        prop_assert_eq!({name}(out.clone()), out);\n"
+                ));
                 ts.push_str(&format!("  expect({name}(out)).toEqual(out);\n"));
                 py.push_str(&format!("    assert {name}(out) == out\n"));
             }
             Property::RoundTrip { inverse } => {
-                rs.push_str(&format!("        prop_assert_eq!({inverse}(out.clone()), {});\n", names[0]));
-                ts.push_str(&format!("  expect({inverse}(out)).toEqual({});\n", names[0]));
+                rs.push_str(&format!(
+                    "        prop_assert_eq!({inverse}(out.clone()), {});\n",
+                    names[0]
+                ));
+                ts.push_str(&format!(
+                    "  expect({inverse}(out)).toEqual({});\n",
+                    names[0]
+                ));
                 py.push_str(&format!("    assert {inverse}(out) == {}\n", names[0]));
             }
             Property::LengthPreserving => {
-                rs.push_str(&format!("        prop_assert_eq!(out.len(), {}.len());\n", names[0]));
-                ts.push_str(&format!("  expect(out.length).toBe({}.length);\n", names[0]));
+                rs.push_str(&format!(
+                    "        prop_assert_eq!(out.len(), {}.len());\n",
+                    names[0]
+                ));
+                ts.push_str(&format!(
+                    "  expect(out.length).toBe({}.length);\n",
+                    names[0]
+                ));
                 py.push_str(&format!("    assert len(out) == len({})\n", names[0]));
             }
             Property::Commutative => {
-                rs.push_str(&format!("        prop_assert_eq!({name}({b}.clone(), {a}.clone()), out);\n", a = names[0], b = names[1]));
-                ts.push_str(&format!("  expect({name}({b}, {a})).toEqual(out);\n", a = names[0], b = names[1]));
-                py.push_str(&format!("    assert {name}({b}, {a}) == out\n", a = names[0], b = names[1]));
+                rs.push_str(&format!(
+                    "        prop_assert_eq!({name}({b}.clone(), {a}.clone()), out);\n",
+                    a = names[0],
+                    b = names[1]
+                ));
+                ts.push_str(&format!(
+                    "  expect({name}({b}, {a})).toEqual(out);\n",
+                    a = names[0],
+                    b = names[1]
+                ));
+                py.push_str(&format!(
+                    "    assert {name}({b}, {a}) == out\n",
+                    a = names[0],
+                    b = names[1]
+                ));
             }
             Property::NoPanic => {}
         }
     }
     rs.push_str("    }\n}\n");
     ts.push_str("}), { numRuns: 10000 });\n");
-    Ok(SynthesizedHarness { function: name, params, properties, proptest_rs: rs, fast_check_ts: ts, hypothesis_py: py })
+    Ok(SynthesizedHarness {
+        function: name,
+        params,
+        properties,
+        proptest_rs: rs,
+        fast_check_ts: ts,
+        hypothesis_py: py,
+    })
 }
 
 /// Result of an in-process property run.
@@ -246,12 +385,21 @@ pub struct PropertyRun {
 /// Runs a property over `cases` generated `Vec<i64>` inputs (lengths 0..=max_len, values in
 /// [lo, hi], edge-biased). On failure, shrinks the input: delta-debugging removal of
 /// elements, then halving of each value toward zero, while the property still fails.
-pub fn check_vec_property(seed: u64, cases: usize, max_len: usize, lo: i64, hi: i64, prop: impl Fn(&[i64]) -> bool) -> Result<PropertyRun> {
+pub fn check_vec_property(
+    seed: u64,
+    cases: usize,
+    max_len: usize,
+    lo: i64,
+    hi: i64,
+    prop: impl Fn(&[i64]) -> bool,
+) -> Result<PropertyRun> {
     if cases > 1_000_000 || max_len > 100_000 {
         return Err(bad("property: case or length cap exceeded"));
     }
     let mut rng = Rng64::new(seed);
-    let safe = |v: &[i64]| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| prop(v))).unwrap_or(false);
+    let safe = |v: &[i64]| {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| prop(v))).unwrap_or(false)
+    };
     for case in 0..cases {
         let len = (rng.next_u64() % (max_len as u64 + 1)) as usize;
         let v: Vec<i64> = (0..len).map(|_| rng.range_i64(lo, hi)).collect();
@@ -313,10 +461,18 @@ pub fn check_vec_property(seed: u64, cases: usize, max_len: usize, lo: i64, hi: 
                     }
                 }
             }
-            return Ok(PropertyRun { cases: case + 1, counterexample: Some(format!("{cur:?}")), shrink_steps: steps });
+            return Ok(PropertyRun {
+                cases: case + 1,
+                counterexample: Some(format!("{cur:?}")),
+                shrink_steps: steps,
+            });
         }
     }
-    Ok(PropertyRun { cases, counterexample: None, shrink_steps: 0 })
+    Ok(PropertyRun {
+        cases,
+        counterexample: None,
+        shrink_steps: 0,
+    })
 }
 
 // =============================================================================
@@ -335,12 +491,23 @@ pub struct DifferentialReport {
 /// Runs `reference` and `candidate` on the same generated f32 vectors (lengths from
 /// `lengths`, values in [-1, 1] plus edge values) and requires |ref - cand| <= eps *
 /// max(1, |ref|). `eps = 0` demands bit-exact equality.
-pub fn differential_f32(seed: u64, lengths: &[usize], cases_per_len: usize, eps: f64, reference: impl Fn(&[f32]) -> f64, candidate: impl Fn(&[f32]) -> f64) -> Result<DifferentialReport> {
+pub fn differential_f32(
+    seed: u64,
+    lengths: &[usize],
+    cases_per_len: usize,
+    eps: f64,
+    reference: impl Fn(&[f32]) -> f64,
+    candidate: impl Fn(&[f32]) -> f64,
+) -> Result<DifferentialReport> {
     if lengths.iter().any(|l| *l > 1 << 20) || cases_per_len > 100_000 {
         return Err(bad("differential: caps exceeded"));
     }
     let mut rng = Rng64::new(seed);
-    let mut rep = DifferentialReport { cases: 0, max_abs_err: 0.0, first_mismatch: None };
+    let mut rep = DifferentialReport {
+        cases: 0,
+        max_abs_err: 0.0,
+        first_mismatch: None,
+    };
     for &len in lengths {
         for _ in 0..cases_per_len {
             let v: Vec<f32> = (0..len)
@@ -358,7 +525,11 @@ pub fn differential_f32(seed: u64, lengths: &[usize], cases_per_len: usize, eps:
             let (a, b) = (reference(&v), candidate(&v));
             let err = (a - b).abs();
             rep.max_abs_err = rep.max_abs_err.max(err);
-            let ok = if eps == 0.0 { a.to_bits() == b.to_bits() } else { err <= eps * a.abs().max(1.0) };
+            let ok = if eps == 0.0 {
+                a.to_bits() == b.to_bits()
+            } else {
+                err <= eps * a.abs().max(1.0)
+            };
             if !ok && rep.first_mismatch.is_none() {
                 rep.first_mismatch = Some((rep.cases, len, a, b));
             }
@@ -373,15 +544,28 @@ pub fn differential_f32(seed: u64, lengths: &[usize], cases_per_len: usize, eps:
 // =============================================================================
 
 fn run(cmd: &str, args: &[&str], dir: &Path) -> Result<String> {
-    let out = Command::new(cmd).args(args).current_dir(dir).env("GIT_TERMINAL_PROMPT", "0").output()?;
+    let out = Command::new(cmd)
+        .args(args)
+        .current_dir(dir)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output()?;
     if !out.status.success() {
-        return Err(bad(format!("{cmd} {} failed: {}", args.first().unwrap_or(&""), String::from_utf8_lossy(&out.stderr).chars().take(400).collect::<String>())));
+        return Err(bad(format!(
+            "{cmd} {} failed: {}",
+            args.first().unwrap_or(&""),
+            String::from_utf8_lossy(&out.stderr)
+                .chars()
+                .take(400)
+                .collect::<String>()
+        )));
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 fn is_commit_id(s: &str) -> bool {
-    (s.len() == 40 || s.len() == 64) && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    (s.len() == 40 || s.len() == 64)
+        && s.bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
 // =============================================================================
@@ -404,13 +588,35 @@ pub struct BisectResult {
 ///
 /// # Errors
 /// Invalid commit ids, `good` not an ancestor of `bad`, `bad` not bad, git failures.
-pub fn bisect_first_bad(repo: &Path, good: &str, bad_rev: &str, scratch: &Path, mut is_bad: impl FnMut(&Path) -> bool) -> Result<BisectResult> {
+pub fn bisect_first_bad(
+    repo: &Path,
+    good: &str,
+    bad_rev: &str,
+    scratch: &Path,
+    mut is_bad: impl FnMut(&Path) -> bool,
+) -> Result<BisectResult> {
     if !is_commit_id(good) || !is_commit_id(bad_rev) {
-        return Err(bad("bisect: good and bad must be full lowercase commit ids"));
+        return Err(bad(
+            "bisect: good and bad must be full lowercase commit ids",
+        ));
     }
-    run("git", &["merge-base", "--is-ancestor", good, bad_rev], repo).map_err(|_| bad("bisect: good is not an ancestor of bad"))?;
-    let list = run("git", &["rev-list", "--first-parent", "--reverse", &format!("{good}..{bad_rev}")], repo)?;
-    let commits: Vec<String> = list.lines().map(str::to_string).filter(|c| is_commit_id(c)).collect();
+    run("git", &["merge-base", "--is-ancestor", good, bad_rev], repo)
+        .map_err(|_| bad("bisect: good is not an ancestor of bad"))?;
+    let list = run(
+        "git",
+        &[
+            "rev-list",
+            "--first-parent",
+            "--reverse",
+            &format!("{good}..{bad_rev}"),
+        ],
+        repo,
+    )?;
+    let commits: Vec<String> = list
+        .lines()
+        .map(str::to_string)
+        .filter(|c| is_commit_id(c))
+        .collect();
     if commits.is_empty() || commits.len() > 1_000_000 {
         return Err(bad("bisect: empty or huge range"));
     }
@@ -419,7 +625,11 @@ pub fn bisect_first_bad(repo: &Path, good: &str, bad_rev: &str, scratch: &Path, 
     let mut probe = |c: &str| -> Result<bool> {
         let wt = scratch.join(format!("wt-{}", &c[..12]));
         let wt_s = wt.to_string_lossy().to_string();
-        run("git", &["worktree", "add", "--detach", "--force", &wt_s, c], repo)?;
+        run(
+            "git",
+            &["worktree", "add", "--detach", "--force", &wt_s, c],
+            repo,
+        )?;
         calls += 1;
         let r = is_bad(&wt);
         let _ = run("git", &["worktree", "remove", "--force", &wt_s], repo);
@@ -441,7 +651,9 @@ pub fn bisect_first_bad(repo: &Path, good: &str, bad_rev: &str, scratch: &Path, 
     let _ = run("git", &["worktree", "prune"], repo);
     let first = commits[lo].clone();
     Ok(BisectResult {
-        subject: run("git", &["log", "-1", "--format=%s", &first], repo)?.trim().to_string(),
+        subject: run("git", &["log", "-1", "--format=%s", &first], repo)?
+            .trim()
+            .to_string(),
         diff: run("git", &["show", "--format=", "--unified=0", &first], repo)?,
         first_bad: first,
         predicate_calls: calls,
@@ -462,7 +674,11 @@ pub struct TxnOutcome {
 }
 
 fn safe_rel(p: &str) -> bool {
-    !p.is_empty() && !p.starts_with('/') && !p.contains('\\') && !p.split('/').any(|s| s.is_empty() || s == "." || s == "..") && p.len() <= 512
+    !p.is_empty()
+        && !p.starts_with('/')
+        && !p.contains('\\')
+        && !p.split('/').any(|s| s.is_empty() || s == "." || s == "..")
+        && p.len() <= 512
 }
 
 fn copy_tree(src: &Path, dst: &Path, skip: &BTreeSet<&str>, count: &mut usize) -> Result<()> {
@@ -498,13 +714,21 @@ fn copy_tree(src: &Path, dst: &Path, skip: &BTreeSet<&str>, count: &mut usize) -
 ///    backup, restoring every backup if any publish fails.
 ///
 /// If the check fails, the repository is not modified at all.
-pub fn atomic_refactor(repo: &Path, staging: &Path, edits: &BTreeMap<String, String>, check: (&str, &[&str]), extra_env: &[(&str, &str)]) -> Result<TxnOutcome> {
+pub fn atomic_refactor(
+    repo: &Path,
+    staging: &Path,
+    edits: &BTreeMap<String, String>,
+    check: (&str, &[&str]),
+    extra_env: &[(&str, &str)],
+) -> Result<TxnOutcome> {
     if edits.is_empty() || edits.len() > 10_000 {
         return Err(bad("refactor: 1..10,000 edits"));
     }
     for p in edits.keys() {
         if !safe_rel(p) {
-            return Err(bad("refactor: edit path must be repository-relative without .."));
+            return Err(bad(
+                "refactor: edit path must be repository-relative without ..",
+            ));
         }
     }
     if staging.exists() {
@@ -525,10 +749,25 @@ pub fn atomic_refactor(repo: &Path, staging: &Path, edits: &BTreeMap<String, Str
         cmd.env(k, v);
     }
     let out = cmd.output()?;
-    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
-    let check_output: String = text.chars().rev().take(4000).collect::<Vec<_>>().into_iter().rev().collect();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let check_output: String = text
+        .chars()
+        .rev()
+        .take(4000)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
     if !out.status.success() {
-        return Ok(TxnOutcome { committed: false, files: Vec::new(), check_output });
+        return Ok(TxnOutcome {
+            committed: false,
+            files: Vec::new(),
+            check_output,
+        });
     }
     // Publish with backups.
     let mut done: Vec<(PathBuf, Option<Vec<u8>>)> = Vec::new();
@@ -562,7 +801,11 @@ pub fn atomic_refactor(repo: &Path, staging: &Path, edits: &BTreeMap<String, Str
             return Err(e);
         }
     }
-    Ok(TxnOutcome { committed: true, files: edits.keys().cloned().collect(), check_output })
+    Ok(TxnOutcome {
+        committed: true,
+        files: edits.keys().cloned().collect(),
+        check_output,
+    })
 }
 
 // =============================================================================
@@ -592,7 +835,12 @@ pub fn parse_cargo_lock(text: &str) -> Result<Vec<LockedPkg>> {
             if let Some(p) = cur.take() {
                 out.push(p);
             }
-            cur = Some(LockedPkg { name: String::new(), version: String::new(), deps: Vec::new(), license: None });
+            cur = Some(LockedPkg {
+                name: String::new(),
+                version: String::new(),
+                deps: Vec::new(),
+                license: None,
+            });
             in_deps = false;
             continue;
         }
@@ -603,10 +851,15 @@ pub fn parse_cargo_lock(text: &str) -> Result<Vec<LockedPkg>> {
             p.version = v.trim_matches('"').to_string();
         } else if t.starts_with("dependencies = [") {
             in_deps = !t.ends_with(']');
-            for d in t.trim_start_matches("dependencies = [").trim_end_matches(']').split(',') {
+            for d in t
+                .trim_start_matches("dependencies = [")
+                .trim_end_matches(']')
+                .split(',')
+            {
                 let d = d.trim().trim_matches('"');
                 if !d.is_empty() {
-                    p.deps.push(d.split_whitespace().next().unwrap_or(d).to_string());
+                    p.deps
+                        .push(d.split_whitespace().next().unwrap_or(d).to_string());
                 }
             }
         } else if in_deps {
@@ -614,7 +867,8 @@ pub fn parse_cargo_lock(text: &str) -> Result<Vec<LockedPkg>> {
                 in_deps = false;
             } else {
                 let d = t.trim_end_matches(',').trim_matches('"');
-                p.deps.push(d.split_whitespace().next().unwrap_or(d).to_string());
+                p.deps
+                    .push(d.split_whitespace().next().unwrap_or(d).to_string());
             }
         }
         if out.len() > 100_000 {
@@ -633,17 +887,42 @@ pub fn parse_package_lock(text: &str) -> Result<Vec<LockedPkg>> {
         return Err(bad("lock: too large"));
     }
     let v: serde_json::Value = serde_json::from_str(text).map_err(|_| bad("lock: not JSON"))?;
-    let pk = v.get("packages").and_then(|p| p.as_object()).ok_or_else(|| bad("lock: lockfileVersion 2/3 `packages` required"))?;
+    let pk = v
+        .get("packages")
+        .and_then(|p| p.as_object())
+        .ok_or_else(|| bad("lock: lockfileVersion 2/3 `packages` required"))?;
     let mut out = Vec::new();
     for (path, meta) in pk {
-        let name = if path.is_empty() { meta.get("name").and_then(|n| n.as_str()).unwrap_or("(root)").to_string() } else { path.rsplit("node_modules/").next().unwrap_or(path).to_string() };
+        let name = if path.is_empty() {
+            meta.get("name")
+                .and_then(|n| n.as_str())
+                .unwrap_or("(root)")
+                .to_string()
+        } else {
+            path.rsplit("node_modules/")
+                .next()
+                .unwrap_or(path)
+                .to_string()
+        };
         let mut deps: Vec<String> = Vec::new();
         for k in ["dependencies", "optionalDependencies"] {
             if let Some(d) = meta.get(k).and_then(|d| d.as_object()) {
                 deps.extend(d.keys().cloned());
             }
         }
-        out.push(LockedPkg { name, version: meta.get("version").and_then(|x| x.as_str()).unwrap_or("0.0.0").to_string(), deps, license: meta.get("license").and_then(|x| x.as_str()).map(str::to_string) });
+        out.push(LockedPkg {
+            name,
+            version: meta
+                .get("version")
+                .and_then(|x| x.as_str())
+                .unwrap_or("0.0.0")
+                .to_string(),
+            deps,
+            license: meta
+                .get("license")
+                .and_then(|x| x.as_str())
+                .map(str::to_string),
+        });
     }
     Ok(out)
 }
@@ -659,23 +938,41 @@ pub struct Advisory {
 fn semver_tuple(v: &str) -> (u64, u64, u64) {
     let core = v.split(['-', '+']).next().unwrap_or(v);
     let mut it = core.split('.').map(|x| x.parse::<u64>().unwrap_or(0));
-    (it.next().unwrap_or(0), it.next().unwrap_or(0), it.next().unwrap_or(0))
+    (
+        it.next().unwrap_or(0),
+        it.next().unwrap_or(0),
+        it.next().unwrap_or(0),
+    )
 }
 
 /// True if `version` falls in every comparator of `range` (comma = AND).
 pub fn version_in_range(version: &str, range: &str) -> bool {
     let v = semver_tuple(version);
-    range.split(',').map(str::trim).filter(|c| !c.is_empty()).all(|c| {
-        let (op, rhs) = if let Some(r) = c.strip_prefix(">=") { (">=", r) } else if let Some(r) = c.strip_prefix("<=") { ("<=", r) } else if let Some(r) = c.strip_prefix('>') { (">", r) } else if let Some(r) = c.strip_prefix('<') { ("<", r) } else { ("=", c.trim_start_matches('=')) };
-        let r = semver_tuple(rhs.trim());
-        match op {
-            ">=" => v >= r,
-            "<=" => v <= r,
-            ">" => v > r,
-            "<" => v < r,
-            _ => v == r,
-        }
-    })
+    range
+        .split(',')
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .all(|c| {
+            let (op, rhs) = if let Some(r) = c.strip_prefix(">=") {
+                (">=", r)
+            } else if let Some(r) = c.strip_prefix("<=") {
+                ("<=", r)
+            } else if let Some(r) = c.strip_prefix('>') {
+                (">", r)
+            } else if let Some(r) = c.strip_prefix('<') {
+                ("<", r)
+            } else {
+                ("=", c.trim_start_matches('='))
+            };
+            let r = semver_tuple(rhs.trim());
+            match op {
+                ">=" => v >= r,
+                "<=" => v <= r,
+                ">" => v > r,
+                "<" => v < r,
+                _ => v == r,
+            }
+        })
 }
 
 /// The audit verdict for a lockfile change.
@@ -692,8 +989,19 @@ pub struct SupplyChainVerdict {
 /// Audits `after` against `before`: every package added or upgraded must have no matching
 /// advisory and an allow-listed licence (when known; `licences` supplies Cargo licences),
 /// and the transitive depth from `root` must stay <= `max_depth`.
-pub fn audit_lock_change(before: &[LockedPkg], after: &[LockedPkg], root: &str, advisories: &[Advisory], licences: &BTreeMap<String, String>, allowed: &BTreeSet<String>, max_depth: usize) -> SupplyChainVerdict {
-    let old: BTreeSet<(String, String)> = before.iter().map(|p| (p.name.clone(), p.version.clone())).collect();
+pub fn audit_lock_change(
+    before: &[LockedPkg],
+    after: &[LockedPkg],
+    root: &str,
+    advisories: &[Advisory],
+    licences: &BTreeMap<String, String>,
+    allowed: &BTreeSet<String>,
+    max_depth: usize,
+) -> SupplyChainVerdict {
+    let old: BTreeSet<(String, String)> = before
+        .iter()
+        .map(|p| (p.name.clone(), p.version.clone()))
+        .collect();
     let by_name: BTreeMap<&str, &LockedPkg> = after.iter().map(|p| (p.name.as_str(), p)).collect();
     // BFS depth from root.
     let mut depth: BTreeMap<String, usize> = BTreeMap::new();
@@ -709,7 +1017,14 @@ pub fn audit_lock_change(before: &[LockedPkg], after: &[LockedPkg], root: &str, 
             }
         }
     }
-    let mut v = SupplyChainVerdict { permitted: true, added: Vec::new(), max_depth: depth.values().max().copied().unwrap_or(0), vulnerable: Vec::new(), licence_violations: Vec::new(), too_deep: Vec::new() };
+    let mut v = SupplyChainVerdict {
+        permitted: true,
+        added: Vec::new(),
+        max_depth: depth.values().max().copied().unwrap_or(0),
+        vulnerable: Vec::new(),
+        licence_violations: Vec::new(),
+        too_deep: Vec::new(),
+    };
     for p in after {
         if p.name == root || old.contains(&(p.name.clone(), p.version.clone())) {
             continue;
@@ -717,20 +1032,26 @@ pub fn audit_lock_change(before: &[LockedPkg], after: &[LockedPkg], root: &str, 
         v.added.push(format!("{}@{}", p.name, p.version));
         for a in advisories.iter().filter(|a| a.package == p.name) {
             if version_in_range(&p.version, &a.vulnerable) {
-                v.vulnerable.push((format!("{}@{}", p.name, p.version), a.id.clone()));
+                v.vulnerable
+                    .push((format!("{}@{}", p.name, p.version), a.id.clone()));
             }
         }
         let lic = p.license.clone().or_else(|| licences.get(&p.name).cloned());
         match lic {
-            Some(l) if l.split(" OR ").any(|x| allowed.contains(x.trim_matches(['(', ')']))) => {}
+            Some(l)
+                if l.split(" OR ")
+                    .any(|x| allowed.contains(x.trim_matches(['(', ')']))) => {}
             Some(l) => v.licence_violations.push((p.name.clone(), l)),
-            None => v.licence_violations.push((p.name.clone(), "unknown".into())),
+            None => v
+                .licence_violations
+                .push((p.name.clone(), "unknown".into())),
         }
         if depth.get(&p.name).copied().unwrap_or(0) > max_depth {
             v.too_deep.push(p.name.clone());
         }
     }
-    v.permitted = v.vulnerable.is_empty() && v.licence_violations.is_empty() && v.too_deep.is_empty();
+    v.permitted =
+        v.vulnerable.is_empty() && v.licence_violations.is_empty() && v.too_deep.is_empty();
     v
 }
 
@@ -774,12 +1095,24 @@ pub struct ParityReport {
 
 /// Runs every case through both call paths and reports where one accepts and the other
 /// refuses (or the response shape differs: top-level key sets).
-pub fn verify_mock_live_parity(mock: &dyn Fn(&serde_json::Value) -> Result<serde_json::Value>, live: &dyn Fn(&serde_json::Value) -> Result<serde_json::Value>, cases: &[serde_json::Value]) -> ParityReport {
+pub fn verify_mock_live_parity(
+    mock: &dyn Fn(&serde_json::Value) -> Result<serde_json::Value>,
+    live: &dyn Fn(&serde_json::Value) -> Result<serde_json::Value>,
+    cases: &[serde_json::Value],
+) -> ParityReport {
     let shape = |r: &Result<serde_json::Value>| match r {
         Err(_) => "refused".to_string(),
-        Ok(v) => format!("ok{:?}", v.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>()).unwrap_or_default()),
+        Ok(v) => format!(
+            "ok{:?}",
+            v.as_object()
+                .map(|o| o.keys().cloned().collect::<Vec<_>>())
+                .unwrap_or_default()
+        ),
     };
-    let mut rep = ParityReport { cases: cases.len(), divergent: Vec::new() };
+    let mut rep = ParityReport {
+        cases: cases.len(),
+        divergent: Vec::new(),
+    };
     for (i, c) in cases.iter().enumerate() {
         let (m, l) = (shape(&mock(c)), shape(&live(c)));
         if m != l {
@@ -805,7 +1138,10 @@ impl FaultInjector {
     pub fn step(&mut self, label: &str) -> Result<()> {
         self.steps += 1;
         if self.fail_at == Some(self.steps) {
-            return Err(bad(format!("injected fault at step {} ({label})", self.steps)));
+            return Err(bad(format!(
+                "injected fault at step {} ({label})",
+                self.steps
+            )));
         }
         Ok(())
     }
@@ -821,7 +1157,11 @@ pub struct FaultSweep {
 
 /// Runs `op` once to count its fallible steps, then once per step with that step failing;
 /// after every failing run, `invariant` must hold on the state (rollback safety).
-pub fn fault_injection_sweep<S: Clone>(initial: &S, op: impl Fn(&mut S, &mut FaultInjector) -> Result<()>, invariant: impl Fn(&S) -> bool) -> Result<FaultSweep> {
+pub fn fault_injection_sweep<S: Clone>(
+    initial: &S,
+    op: impl Fn(&mut S, &mut FaultInjector) -> Result<()>,
+    invariant: impl Fn(&S) -> bool,
+) -> Result<FaultSweep> {
     let mut probe = initial.clone();
     let mut inj = FaultInjector::default();
     op(&mut probe, &mut inj)?;
@@ -832,12 +1172,18 @@ pub fn fault_injection_sweep<S: Clone>(initial: &S, op: impl Fn(&mut S, &mut Fau
     let mut unsafe_steps = Vec::new();
     for k in 1..=n {
         let mut s = initial.clone();
-        let mut inj = FaultInjector { fail_at: Some(k), steps: 0 };
+        let mut inj = FaultInjector {
+            fail_at: Some(k),
+            steps: 0,
+        };
         if op(&mut s, &mut inj).is_err() && !invariant(&s) {
             unsafe_steps.push(k);
         }
     }
-    Ok(FaultSweep { fallible_steps: n, unsafe_steps })
+    Ok(FaultSweep {
+        fallible_steps: n,
+        unsafe_steps,
+    })
 }
 
 /// Generator half: lists functions returning `Result` whose `?` / `Err(` sites no test in
@@ -851,7 +1197,10 @@ pub fn untested_error_paths(src: &str, tests: &str) -> Vec<(String, usize)> {
             if let Some(c) = cur.take() {
                 out.push(c);
             }
-            let name: String = t[t.find("fn ").unwrap_or(0) + 3..].chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            let name: String = t[t.find("fn ").unwrap_or(0) + 3..]
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
             cur = Some((name, 0));
         } else if t.starts_with("fn ") || t.starts_with("pub fn ") {
             if let Some(c) = cur.take() {
@@ -865,7 +1214,9 @@ pub fn untested_error_paths(src: &str, tests: &str) -> Vec<(String, usize)> {
     if let Some(c) = cur.take() {
         out.push(c);
     }
-    out.into_iter().filter(|(n, c)| *c > 0 && !tests.contains(n.as_str())).collect()
+    out.into_iter()
+        .filter(|(n, c)| *c > 0 && !tests.contains(n.as_str()))
+        .collect()
 }
 
 // =============================================================================
@@ -885,25 +1236,44 @@ impl ResourceSnapshot {
     /// Reads `/proc/self/fd`, `/proc/self/status` and the children of every thread.
     #[cfg(target_os = "linux")]
     pub fn take() -> Result<Self> {
-        let open_fds = std::fs::read_dir("/proc/self/fd")?.count().saturating_sub(1);
+        let open_fds = std::fs::read_dir("/proc/self/fd")?
+            .count()
+            .saturating_sub(1);
         let status = std::fs::read_to_string("/proc/self/status")?;
-        let rss_kib = status.lines().find_map(|l| l.strip_prefix("VmRSS:")).and_then(|v| v.split_whitespace().next()).and_then(|v| v.parse().ok()).unwrap_or(0);
+        let rss_kib = status
+            .lines()
+            .find_map(|l| l.strip_prefix("VmRSS:"))
+            .and_then(|v| v.split_whitespace().next())
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
         let mut children = 0;
         let mut zombies = 0;
         for t in std::fs::read_dir("/proc/self/task")? {
             let p = t?.path().join("children");
-            for pid in std::fs::read_to_string(p).unwrap_or_default().split_whitespace() {
+            for pid in std::fs::read_to_string(p)
+                .unwrap_or_default()
+                .split_whitespace()
+            {
                 children += 1;
                 if !pid.bytes().all(|b| b.is_ascii_digit()) {
                     continue;
                 }
                 let st = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
-                if st.rsplit_once(')').map(|(_, r)| r.trim_start().starts_with('Z')).unwrap_or(false) {
+                if st
+                    .rsplit_once(')')
+                    .map(|(_, r)| r.trim_start().starts_with('Z'))
+                    .unwrap_or(false)
+                {
                     zombies += 1;
                 }
             }
         }
-        Ok(Self { open_fds, rss_kib, children, zombies })
+        Ok(Self {
+            open_fds,
+            rss_kib,
+            children,
+            zombies,
+        })
     }
     #[cfg(not(target_os = "linux"))]
     pub fn take() -> Result<Self> {
@@ -924,7 +1294,12 @@ pub struct LeakReport {
 
 /// Runs `f` `runs` times (after one warm-up), snapshotting after each, and flags fd growth
 /// > `fd_tolerance`, RSS slope > `rss_slope_limit_kib` per run, or any zombie child.
-pub fn audit_resource_leaks(runs: usize, fd_tolerance: i64, rss_slope_limit_kib: f64, mut f: impl FnMut()) -> Result<LeakReport> {
+pub fn audit_resource_leaks(
+    runs: usize,
+    fd_tolerance: i64,
+    rss_slope_limit_kib: f64,
+    mut f: impl FnMut(),
+) -> Result<LeakReport> {
     if !(3..=10_000).contains(&runs) {
         return Err(bad("leak audit: 3..10,000 runs"));
     }
@@ -947,7 +1322,13 @@ pub fn audit_resource_leaks(runs: usize, fd_tolerance: i64, rss_slope_limit_kib:
     }
     let slope = if sxx > 0.0 { sxy / sxx } else { 0.0 };
     let fd_growth = last.open_fds as i64 - base.open_fds as i64;
-    Ok(LeakReport { runs, fd_growth, rss_slope_kib: slope, zombies: last.zombies, leaking: fd_growth > fd_tolerance || slope > rss_slope_limit_kib || last.zombies > 0 })
+    Ok(LeakReport {
+        runs,
+        fd_growth,
+        rss_slope_kib: slope,
+        zombies: last.zombies,
+        leaking: fd_growth > fd_tolerance || slope > rss_slope_limit_kib || last.zombies > 0,
+    })
 }
 
 // =============================================================================
@@ -973,14 +1354,21 @@ pub struct ReadinessCertificate {
 }
 
 fn cert_digest(commit: &str, tree: &str, gates: &[GateResult]) -> Result<Vec<u8>> {
-    let body = serde_json::to_vec(&serde_json::json!({"v": "NEXUS-READINESS-V1", "commit": commit, "tree": tree, "gates": gates}))?;
+    let body = serde_json::to_vec(
+        &serde_json::json!({"v": "NEXUS-READINESS-V1", "commit": commit, "tree": tree, "gates": gates}),
+    )?;
     Ok(body)
 }
 
 /// Runs every gate (name, closure returning pass + output). If any gate fails, no seal is
 /// produced (fail closed). Otherwise signs commit + tree digest + gate results with the
 /// ECDSA P-256 key (`pkcs8`).
-pub fn readiness_seal(commit: &str, tree_sha256: &str, gates: Vec<(&str, Box<dyn FnOnce() -> (bool, String)>)>, pkcs8: &[u8]) -> Result<ReadinessCertificate> {
+pub fn readiness_seal(
+    commit: &str,
+    tree_sha256: &str,
+    gates: Vec<(&str, Box<dyn FnOnce() -> (bool, String)>)>,
+    pkcs8: &[u8],
+) -> Result<ReadinessCertificate> {
     use ring::signature::{EcdsaKeyPair, KeyPair, ECDSA_P256_SHA256_ASN1_SIGNING};
     if !is_commit_id(commit) || tree_sha256.len() != 64 {
         return Err(bad("seal: commit id and tree digest required"));
@@ -988,16 +1376,32 @@ pub fn readiness_seal(commit: &str, tree_sha256: &str, gates: Vec<(&str, Box<dyn
     let mut results = Vec::new();
     for (name, g) in gates {
         let (passed, output) = g();
-        results.push(GateResult { name: name.into(), passed, output_sha256: hex::encode(Sha256::digest(output.as_bytes())) });
+        results.push(GateResult {
+            name: name.into(),
+            passed,
+            output_sha256: hex::encode(Sha256::digest(output.as_bytes())),
+        });
     }
     if let Some(r) = results.iter().find(|r| !r.passed) {
-        return Err(bad(format!("seal: gate `{}` is red; no certificate", r.name)));
+        return Err(bad(format!(
+            "seal: gate `{}` is red; no certificate",
+            r.name
+        )));
     }
     let rng = ring::rand::SystemRandom::new();
-    let kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8, &rng).map_err(|_| RuntimeError::Security("seal: bad P-256 key".into()))?;
+    let kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8, &rng)
+        .map_err(|_| RuntimeError::Security("seal: bad P-256 key".into()))?;
     let msg = cert_digest(commit, tree_sha256, &results)?;
-    let sig = kp.sign(&rng, &msg).map_err(|_| RuntimeError::Security("seal: signing failed".into()))?;
-    Ok(ReadinessCertificate { commit: commit.into(), tree_sha256: tree_sha256.into(), gates: results, public_key_hex: hex::encode(kp.public_key().as_ref()), signature_hex: hex::encode(sig.as_ref()) })
+    let sig = kp
+        .sign(&rng, &msg)
+        .map_err(|_| RuntimeError::Security("seal: signing failed".into()))?;
+    Ok(ReadinessCertificate {
+        commit: commit.into(),
+        tree_sha256: tree_sha256.into(),
+        gates: results,
+        public_key_hex: hex::encode(kp.public_key().as_ref()),
+        signature_hex: hex::encode(sig.as_ref()),
+    })
 }
 
 impl ReadinessCertificate {
@@ -1005,23 +1409,35 @@ impl ReadinessCertificate {
     pub fn verify(&self, trusted_key_hex: &str) -> Result<()> {
         use ring::signature::{UnparsedPublicKey, ECDSA_P256_SHA256_ASN1};
         if self.public_key_hex != trusted_key_hex || self.gates.iter().any(|g| !g.passed) {
-            return Err(RuntimeError::Security("seal: untrusted signer or red gate".into()));
+            return Err(RuntimeError::Security(
+                "seal: untrusted signer or red gate".into(),
+            ));
         }
         let msg = cert_digest(&self.commit, &self.tree_sha256, &self.gates)?;
         let pk = hex::decode(&self.public_key_hex).map_err(|_| bad("hex"))?;
         let sig = hex::decode(&self.signature_hex).map_err(|_| bad("hex"))?;
-        UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, pk).verify(&msg, &sig).map_err(|_| RuntimeError::Security("seal: bad signature".into()))
+        UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, pk)
+            .verify(&msg, &sig)
+            .map_err(|_| RuntimeError::Security("seal: bad signature".into()))
     }
     /// Git commit-message trailer carrying the certificate (base64 JSON).
     pub fn trailer(&self) -> Result<String> {
         use base64::Engine;
-        Ok(format!("Readiness-Seal: {}", base64::engine::general_purpose::STANDARD.encode(serde_json::to_vec(self)?)))
+        Ok(format!(
+            "Readiness-Seal: {}",
+            base64::engine::general_purpose::STANDARD.encode(serde_json::to_vec(self)?)
+        ))
     }
     /// Parses a trailer produced by [`Self::trailer`] (8 KiB cap).
     pub fn from_trailer(line: &str) -> Result<Self> {
         use base64::Engine;
-        let b = line.strip_prefix("Readiness-Seal: ").filter(|b| b.len() <= 8192).ok_or_else(|| bad("seal: not a trailer"))?;
-        let bytes = base64::engine::general_purpose::STANDARD.decode(b).map_err(|_| bad("seal: bad base64"))?;
+        let b = line
+            .strip_prefix("Readiness-Seal: ")
+            .filter(|b| b.len() <= 8192)
+            .ok_or_else(|| bad("seal: not a trailer"))?;
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(b)
+            .map_err(|_| bad("seal: bad base64"))?;
         Ok(serde_json::from_slice(&bytes)?)
     }
 }
@@ -1044,11 +1460,28 @@ pub fn porting_plan(calls: &BTreeMap<String, Vec<String>>) -> Result<Vec<PortUni
         return Err(bad("port plan: too many functions"));
     }
     let names: Vec<&String> = calls.keys().collect();
-    let idx: BTreeMap<&str, usize> = names.iter().enumerate().map(|(i, n)| (n.as_str(), i)).collect();
-    let adj: Vec<Vec<usize>> = names.iter().map(|n| calls[*n].iter().filter_map(|c| idx.get(c.as_str()).copied()).collect()).collect();
+    let idx: BTreeMap<&str, usize> = names
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.as_str(), i))
+        .collect();
+    let adj: Vec<Vec<usize>> = names
+        .iter()
+        .map(|n| {
+            calls[*n]
+                .iter()
+                .filter_map(|c| idx.get(c.as_str()).copied())
+                .collect()
+        })
+        .collect();
     // Iterative Tarjan.
     let n = names.len();
-    let (mut index, mut low, mut on, mut comp) = (vec![usize::MAX; n], vec![0; n], vec![false; n], vec![usize::MAX; n]);
+    let (mut index, mut low, mut on, mut comp) = (
+        vec![usize::MAX; n],
+        vec![0; n],
+        vec![false; n],
+        vec![usize::MAX; n],
+    );
     let mut stack = Vec::new();
     let mut next = 0;
     let mut sccs: Vec<Vec<usize>> = Vec::new();
@@ -1096,15 +1529,33 @@ pub fn porting_plan(calls: &BTreeMap<String, Vec<String>>) -> Result<Vec<PortUni
         .iter()
         .enumerate()
         .map(|(ci, c)| PortUnit {
-            functions: { let mut f: Vec<String> = c.iter().map(|v| names[*v].clone()).collect(); f.sort(); f },
-            depends_on: c.iter().flat_map(|v| adj[*v].iter().map(|w| comp[*w])).filter(|d| *d != ci).collect(),
+            functions: {
+                let mut f: Vec<String> = c.iter().map(|v| names[*v].clone()).collect();
+                f.sort();
+                f
+            },
+            depends_on: c
+                .iter()
+                .flat_map(|v| adj[*v].iter().map(|w| comp[*w]))
+                .filter(|d| *d != ci)
+                .collect(),
         })
         .collect())
 }
 
 /// Records golden vectors from the legacy implementation and verifies a port against them.
 /// Returns the indices of inputs where the port disagrees.
-pub fn verify_port_against_golden<I, O: PartialEq>(inputs: &[I], legacy: impl Fn(&I) -> O, port: impl Fn(&I) -> O) -> Vec<usize> {
+pub fn verify_port_against_golden<I, O: PartialEq>(
+    inputs: &[I],
+    legacy: impl Fn(&I) -> O,
+    port: impl Fn(&I) -> O,
+) -> Vec<usize> {
     let golden: Vec<O> = inputs.iter().map(&legacy).collect();
-    inputs.iter().zip(golden).enumerate().filter(|(_, (i, g))| port(i) != *g).map(|(k, _)| k).collect()
+    inputs
+        .iter()
+        .zip(golden)
+        .enumerate()
+        .filter(|(_, (i, g))| port(i) != *g)
+        .map(|(k, _)| k)
+        .collect()
 }

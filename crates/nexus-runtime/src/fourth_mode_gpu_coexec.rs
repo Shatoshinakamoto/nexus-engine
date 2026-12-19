@@ -117,20 +117,28 @@ static CTX: OnceLock<Mutex<Option<Ctx>>> = OnceLock::new();
 
 /// True when the owner's consent variable is set (`NEXUS_GPU_CELLS=1`).
 pub fn consent_given() -> bool {
-    std::env::var("NEXUS_GPU_CELLS").map(|v| v == "1").unwrap_or(false)
+    std::env::var("NEXUS_GPU_CELLS")
+        .map(|v| v == "1")
+        .unwrap_or(false)
 }
 
 /// Opens the device on a hardware adapter. Caller holds the gpu_safety lock.
 fn open_ctx() -> Result<Ctx> {
     // SECURITY (GS-1): enumeration goes through gpu_safety (Vulkan/DX12/Metal only). Listing creates no device.
     let adapters = gpu_safety::enumerate_adapters().map_err(bad)?;
-    let hw: Vec<&wgpu::Adapter> = adapters.iter().filter(|a| gpu_safety::is_hardware(&a.get_info())).collect();
+    let hw: Vec<&wgpu::Adapter> = adapters
+        .iter()
+        .filter(|a| gpu_safety::is_hardware(&a.get_info()))
+        .collect();
     let pick = std::env::var("NEXUS_GPU_ADAPTER").ok();
     let adapter = match pick.as_deref() {
         None | Some("") => hw.first().copied(),
         Some(s) => match s.parse::<usize>() {
             Ok(i) => hw.get(i).copied(),
-            Err(_) => hw.iter().copied().find(|a| a.get_info().name.to_lowercase().contains(&s.to_lowercase())),
+            Err(_) => hw
+                .iter()
+                .copied()
+                .find(|a| a.get_info().name.to_lowercase().contains(&s.to_lowercase())),
         },
     }
     .ok_or_else(|| bad("no hardware GPU adapter (software rasterizers are never used, GS-6)"))?;
@@ -157,7 +165,12 @@ fn open_ctx() -> Result<Ctx> {
         compilation_options: Default::default(),
         cache: None,
     });
-    Ok(Ctx { device, queue, pipeline, adapter: format!("{} ({:?})", info.name, info.backend) })
+    Ok(Ctx {
+        device,
+        queue,
+        pipeline,
+        adapter: format!("{} ({:?})", info.name, info.backend),
+    })
 }
 
 /// What one host-visible GPU digest job produced.
@@ -196,7 +209,12 @@ pub fn gpu_digest(bytes: &[u8]) -> Result<GpuDigest> {
     let started = Instant::now();
     let res = run_job(guard.as_ref().ok_or_else(|| bad("no GPU context"))?, &words);
     match res {
-        Ok((lanes, adapter)) => Ok(GpuDigest { lanes, adapter, bytes: bytes.len(), micros: started.elapsed().as_micros() }),
+        Ok((lanes, adapter)) => Ok(GpuDigest {
+            lanes,
+            adapter,
+            bytes: bytes.len(),
+            micros: started.elapsed().as_micros(),
+        }),
         Err(e) => {
             // SECURITY (GS-4): a failed or timed-out job drops the device, which releases the GPU.
             *guard = None;
@@ -216,7 +234,10 @@ fn run_job(c: &Ctx, words: &[u32]) -> Result<(Vec<u32>, String)> {
         mapped_at_creation: true,
     });
     {
-        let mut view = upload.slice(..).get_mapped_range_mut().map_err(|e| bad(format!("upload map failed: {e}")))?;
+        let mut view = upload
+            .slice(..)
+            .get_mapped_range_mut()
+            .map_err(|e| bad(format!("upload map failed: {e}")))?;
         view.copy_from_slice(bytemuck::cast_slice(words));
     }
     upload.unmap();
@@ -245,23 +266,43 @@ fn run_job(c: &Ctx, words: &[u32]) -> Result<(Vec<u32>, String)> {
         usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
-    c.queue.write_buffer(&params, 0, bytemuck::cast_slice(&[words.len() as u32, LANES as u32]));
+    c.queue.write_buffer(
+        &params,
+        0,
+        bytemuck::cast_slice(&[words.len() as u32, LANES as u32]),
+    );
     let group = c.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("coexec-bindings"),
         layout: &c.pipeline.get_bind_group_layout(0),
         entries: &[
-            wgpu::BindGroupEntry { binding: 0, resource: params.as_entire_binding() },
-            wgpu::BindGroupEntry { binding: 1, resource: data.as_entire_binding() },
-            wgpu::BindGroupEntry { binding: 2, resource: lanes.as_entire_binding() },
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: params.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: data.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: lanes.as_entire_binding(),
+            },
         ],
     });
     if CANCEL.load(Ordering::SeqCst) {
         return Err(sec("GPU co-execution cancelled"));
     }
-    let mut enc = c.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("coexec-encoder") });
+    let mut enc = c
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("coexec-encoder"),
+        });
     enc.copy_buffer_to_buffer(&upload, 0, &data, 0, data_bytes);
     {
-        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("coexec-pass"), timestamp_writes: None });
+        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor {
+            label: Some("coexec-pass"),
+            timestamp_writes: None,
+        });
         pass.set_pipeline(&c.pipeline);
         pass.set_bind_group(0, &group, &[]);
         pass.dispatch_workgroups((LANES / 64) as u32, 1, 1);
@@ -276,8 +317,12 @@ fn run_job(c: &Ctx, words: &[u32]) -> Result<(Vec<u32>, String)> {
     // SECURITY (GS-4): bounded poll instead of Maintain::Wait.
     gpu_safety::wait_for_map(&c.device, &rx, gpu_safety::SUBMISSION_TIMEOUT).map_err(bad)?;
     let out = {
-        let view = slice.get_mapped_range().map_err(|e| bad(format!("readback map failed: {e}")))?;
-        bytemuck::try_cast_slice::<u8, u32>(&view).map(|v| v.to_vec()).map_err(|e| bad(format!("readback alignment: {e}")))?
+        let view = slice
+            .get_mapped_range()
+            .map_err(|e| bad(format!("readback map failed: {e}")))?;
+        bytemuck::try_cast_slice::<u8, u32>(&view)
+            .map(|v| v.to_vec())
+            .map_err(|e| bad(format!("readback alignment: {e}")))?
     };
     readback.unmap();
     Ok((out, c.adapter.clone()))
@@ -310,14 +355,21 @@ impl GpuIngestor {
         let gpu = gpu?;
         let cpu = cpu.map_err(|_| bad("CPU digest thread panicked"))?;
         if gpu.lanes != cpu {
-            return Err(sec("GPU co-execution: GPU digest differs from the CPU digest (fail closed)"));
+            return Err(sec(
+                "GPU co-execution: GPU digest differs from the CPU digest (fail closed)",
+            ));
         }
         let mut h = Sha256::new();
         for l in &gpu.lanes {
             h.update(l.to_le_bytes());
         }
         let hex: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        Ok(IngestReceipt { bytes: gpu.bytes, adapter: gpu.adapter, micros: gpu.micros, lanes_sha256: hex })
+        Ok(IngestReceipt {
+            bytes: gpu.bytes,
+            adapter: gpu.adapter,
+            micros: gpu.micros,
+            lanes_sha256: hex,
+        })
     }
 }
 
@@ -330,7 +382,9 @@ pub fn check_gpu_coexec(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvid
     let mut parts = Vec::new();
     for (name, b) in [("input", input), ("output", &out[..]), ("state", &s0[..])] {
         if b.is_empty() || b.len() > MAX_BYTES {
-            return Err(bad(format!("gpu co-execution: {name} must be 1..=4 MiB bytes")));
+            return Err(bad(format!(
+                "gpu co-execution: {name} must be 1..=4 MiB bytes"
+            )));
         }
         let r = GpuIngestor::ingest(b)?;
         parts.push(format!("{name} {} B", r.bytes));
@@ -341,7 +395,9 @@ pub fn check_gpu_coexec(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvid
     let a = gpu_digest(&out)?;
     let b = gpu_digest(&flipped)?;
     if a.lanes == b.lanes {
-        return Err(sec("GPU co-execution: a flipped byte did not change the GPU digest"));
+        return Err(sec(
+            "GPU co-execution: a flipped byte did not change the GPU digest",
+        ));
     }
     // The engine is deterministic: running it again must give GPU-equal output.
     let again = e.run(input)?;
@@ -349,7 +405,16 @@ pub fn check_gpu_coexec(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvid
     if gpu_digest(&again)?.lanes != a.lanes {
         return Err(bad("gpu co-execution: second run's GPU digest differs"));
     }
-    evidence(e, DeepColumn::GpuCoExec, format!("{} verified GPU==CPU on {} ({} us)", parts.join(", "), a.adapter, a.micros))
+    evidence(
+        e,
+        DeepColumn::GpuCoExec,
+        format!(
+            "{} verified GPU==CPU on {} ({} us)",
+            parts.join(", "),
+            a.adapter,
+            a.micros
+        ),
+    )
 }
 
 #[cfg(test)]

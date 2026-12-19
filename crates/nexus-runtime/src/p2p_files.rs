@@ -99,7 +99,10 @@ pub struct Entry {
 }
 
 fn clean_name(s: &str) -> String {
-    s.chars().filter(|c| !c.is_control()).take(MAX_NAME).collect()
+    s.chars()
+        .filter(|c| !c.is_control())
+        .take(MAX_NAME)
+        .collect()
 }
 
 /// Lists `dir` one level deep, sorted by name, at most [`MAX_ENTRIES`]; returns the entries and whether it was cut.
@@ -133,14 +136,20 @@ pub fn list_dir(dir: &Path) -> std::io::Result<(Vec<Entry>, bool)> {
             #[cfg(unix)]
             let owner_only = {
                 use std::os::unix::fs::PermissionsExt;
-                m.as_ref().map(|m| m.permissions().mode() & 0o077 == 0).unwrap_or(false)
+                m.as_ref()
+                    .map(|m| m.permissions().mode() & 0o077 == 0)
+                    .unwrap_or(false)
             };
             #[cfg(not(unix))]
             let owner_only = false;
             Entry {
                 name,
                 kind,
-                bytes: if kind == "file" { m.as_ref().map(|m| m.len()).unwrap_or(0) } else { 0 },
+                bytes: if kind == "file" {
+                    m.as_ref().map(|m| m.len()).unwrap_or(0)
+                } else {
+                    0
+                },
                 modified_unix: m
                     .as_ref()
                     .and_then(|m| m.modified().ok())
@@ -155,9 +164,16 @@ pub fn list_dir(dir: &Path) -> std::io::Result<(Vec<Entry>, bool)> {
 }
 
 /// `GET /v1/nexus/p2p/control/files?area=...`: names, kinds, sizes and dates of one runtime-chosen folder.
-pub async fn handle_list(State(state): State<Arc<RuntimeAppState>>, RawQuery(raw): RawQuery) -> Response {
+pub async fn handle_list(
+    State(state): State<Arc<RuntimeAppState>>,
+    RawQuery(raw): RawQuery,
+) -> Response {
     if !crate::p2p_control::enabled() {
-        return refuse(StatusCode::NOT_FOUND, "p2p_control_off", "P2P control is off; start the runtime with --enable-p2p-control");
+        return refuse(
+            StatusCode::NOT_FOUND,
+            "p2p_control_off",
+            "P2P control is off; start the runtime with --enable-p2p-control",
+        );
     }
     let area = match parse_area(raw.as_deref()) {
         Ok(a) => a,
@@ -178,7 +194,9 @@ pub async fn handle_list(State(state): State<Arc<RuntimeAppState>>, RawQuery(raw
         },
     };
     // SECURITY: a link planted in place of the folder is refused, not followed (CWE-59).
-    let is_real_dir = std::fs::symlink_metadata(&dir).map(|m| m.is_dir()).unwrap_or(false);
+    let is_real_dir = std::fs::symlink_metadata(&dir)
+        .map(|m| m.is_dir())
+        .unwrap_or(false);
     if !is_real_dir {
         // A folder that is not there yet is an empty listing, not an error: the node may not be set up.
         return Json(json!({ "area": area.name(), "folder": area.name(), "exists": false, "count": 0, "truncated": false, "entries": [] })).into_response();
@@ -201,7 +219,18 @@ mod tests {
         assert_eq!(parse_area(Some("area=node")), Ok(Area::Node));
         assert_eq!(parse_area(Some("area=handout")), Ok(Area::Handout));
         assert_eq!(parse_area(Some("area=gateway")), Ok(Area::Gateway));
-        for bad in [None, Some(""), Some("area="), Some("area=Node"), Some("area=node&area=gateway"), Some("area=node&path=/etc"), Some("path=/etc"), Some("area=..%2f"), Some("area=node%00"), Some("area=../..")] {
+        for bad in [
+            None,
+            Some(""),
+            Some("area="),
+            Some("area=Node"),
+            Some("area=node&area=gateway"),
+            Some("area=node&path=/etc"),
+            Some("path=/etc"),
+            Some("area=..%2f"),
+            Some("area=node%00"),
+            Some("area=../.."),
+        ] {
             assert!(parse_area(bad).is_err(), "{bad:?}");
         }
     }

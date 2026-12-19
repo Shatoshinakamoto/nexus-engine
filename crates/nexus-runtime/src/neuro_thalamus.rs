@@ -69,8 +69,14 @@ pub enum PacketKind {
 
 impl PacketKind {
     /// Every kind, in a fixed order (indexes the routing table).
-    pub const ALL: [PacketKind; 6] =
-        [PacketKind::Text, PacketKind::Image, PacketKind::Audio, PacketKind::Video, PacketKind::Tool, PacketKind::Control];
+    pub const ALL: [PacketKind; 6] = [
+        PacketKind::Text,
+        PacketKind::Image,
+        PacketKind::Audio,
+        PacketKind::Video,
+        PacketKind::Tool,
+        PacketKind::Control,
+    ];
 
     fn index(self) -> usize {
         self as usize
@@ -156,7 +162,12 @@ pub struct ThalamusConfig {
 
 impl Default for ThalamusConfig {
     fn default() -> Self {
-        Self { max_sessions: 64, queue_per_receptor: 256, max_in_flight_per_session: 128, max_packet_bytes: 32 << 20 }
+        Self {
+            max_sessions: 64,
+            queue_per_receptor: 256,
+            max_in_flight_per_session: 128,
+            max_packet_bytes: 32 << 20,
+        }
     }
 }
 
@@ -349,13 +360,22 @@ impl ThalamusMux {
         F: FnMut(Envelope, &Delivery) + Send + 'static,
     {
         // SECURITY: the name becomes a thread name; allow-list it (CWE-20).
-        if name.is_empty() || name.len() > 24 || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        if name.is_empty()
+            || name.len() > 24
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
             return Err("thalamus: receptor name must be 1-24 letters, digits, - or _".into());
         }
         if kinds.is_empty() {
             return Err("thalamus: a receptor needs at least one packet kind".into());
         }
-        let mut receptors = self.inner.receptors.write().map_err(|_| "thalamus: lock poisoned".to_string())?;
+        let mut receptors = self
+            .inner
+            .receptors
+            .write()
+            .map_err(|_| "thalamus: lock poisoned".to_string())?;
         if receptors.len() >= THALAMUS_MAX_RECEPTORS {
             return Err("thalamus: too many receptors".into());
         }
@@ -366,20 +386,34 @@ impl ThalamusMux {
             .spawn(move || worker(rx, handler, inner))
             .map_err(|_| "thalamus: cannot start receptor thread".to_string())?;
         let id = receptors.len();
-        receptors.push(Route { name: name.to_string(), tx });
-        let mut routes = self.inner.routes.write().map_err(|_| "thalamus: lock poisoned".to_string())?;
+        receptors.push(Route {
+            name: name.to_string(),
+            tx,
+        });
+        let mut routes = self
+            .inner
+            .routes
+            .write()
+            .map_err(|_| "thalamus: lock poisoned".to_string())?;
         for k in kinds {
             if !routes[k.index()].contains(&id) {
                 routes[k.index()].push(id);
             }
         }
-        self.workers.lock().map_err(|_| "thalamus: lock poisoned".to_string())?.push(handle);
+        self.workers
+            .lock()
+            .map_err(|_| "thalamus: lock poisoned".to_string())?
+            .push(handle);
         Ok(())
     }
 
     /// Names of the attached receptors, in attach order.
     pub fn receptor_names(&self) -> Vec<String> {
-        self.inner.receptors.read().map(|r| r.iter().map(|x| x.name.clone()).collect()).unwrap_or_default()
+        self.inner
+            .receptors
+            .read()
+            .map(|r| r.iter().map(|x| x.name.clone()).collect())
+            .unwrap_or_default()
     }
 
     /// Opens session `id`.
@@ -387,7 +421,11 @@ impl ThalamusMux {
     /// # Errors
     /// The id is already open, or `max_sessions` are open.
     pub fn open(&self, id: u64) -> Result<(), String> {
-        let mut s = self.inner.sessions.lock().map_err(|_| "thalamus: lock poisoned".to_string())?;
+        let mut s = self
+            .inner
+            .sessions
+            .lock()
+            .map_err(|_| "thalamus: lock poisoned".to_string())?;
         if s.contains_key(&id) {
             return Err("thalamus: session already open".into());
         }
@@ -395,19 +433,24 @@ impl ThalamusMux {
         if s.len() >= self.inner.cfg.max_sessions {
             return Err("thalamus: too many sessions".into());
         }
-        s.insert(id, SessionSlot {
-            next_seq: 0,
-            in_flight: Arc::new(AtomicUsize::new(0)),
-            interrupt: Arc::new(AtomicBool::new(false)),
-            open: Arc::new(AtomicBool::new(true)),
-        });
+        s.insert(
+            id,
+            SessionSlot {
+                next_seq: 0,
+                in_flight: Arc::new(AtomicUsize::new(0)),
+                interrupt: Arc::new(AtomicBool::new(false)),
+                open: Arc::new(AtomicBool::new(true)),
+            },
+        );
         Ok(())
     }
 
     /// Closes session `id`: later sends are refused, queued packets are dropped unrun, and its interrupt flag is
     /// raised so a running handler can stop. Returns whether it was open.
     pub fn close(&self, id: u64) -> bool {
-        let Ok(mut s) = self.inner.sessions.lock() else { return false };
+        let Ok(mut s) = self.inner.sessions.lock() else {
+            return false;
+        };
         match s.remove(&id) {
             Some(slot) => {
                 slot.open.store(false, Ordering::Release);
@@ -448,8 +491,12 @@ impl ThalamusMux {
             return refuse(SendError::NoReceptor(kind));
         }
         let (seq, interrupt, open, in_flight) = {
-            let Ok(mut s) = self.inner.sessions.lock() else { return refuse(SendError::Closed) };
-            let Some(slot) = s.get_mut(&session) else { return refuse(SendError::UnknownSession) };
+            let Ok(mut s) = self.inner.sessions.lock() else {
+                return refuse(SendError::Closed);
+            };
+            let Some(slot) = s.get_mut(&session) else {
+                return refuse(SendError::UnknownSession);
+            };
             if packet_is_interrupt(&packet) {
                 slot.interrupt.store(true, Ordering::Release);
                 c.interrupts.fetch_add(1, Ordering::Relaxed);
@@ -465,7 +512,12 @@ impl ThalamusMux {
             slot.in_flight.fetch_add(want, Ordering::AcqRel);
             let seq = slot.next_seq;
             slot.next_seq += 1;
-            (seq, Arc::clone(&slot.interrupt), Arc::clone(&slot.open), Arc::clone(&slot.in_flight))
+            (
+                seq,
+                Arc::clone(&slot.interrupt),
+                Arc::clone(&slot.open),
+                Arc::clone(&slot.in_flight),
+            )
         };
         let Ok(receptors) = self.inner.receptors.read() else {
             in_flight.fetch_sub(targets.len(), Ordering::AcqRel);
@@ -477,10 +529,19 @@ impl ThalamusMux {
         // Payloads are `Arc`-shared or small, so a clone per extra receptor copies no picture or audio.
         let mut packet = Some(packet);
         for (i, &r) in targets.iter().enumerate() {
-            let p = if i + 1 == targets.len() { packet.take() } else { packet.clone() };
+            let p = if i + 1 == targets.len() {
+                packet.take()
+            } else {
+                packet.clone()
+            };
             let Some(p) = p else { break };
             let job = Job {
-                env: Envelope { session, seq, sent_at, packet: p },
+                env: Envelope {
+                    session,
+                    seq,
+                    sent_at,
+                    packet: p,
+                },
                 interrupt: Arc::clone(&interrupt),
                 open: Arc::clone(&open),
                 in_flight: Arc::clone(&in_flight),
@@ -507,11 +568,16 @@ impl ThalamusMux {
 
     /// Raises session `session`'s interrupt flag without queueing anything. Returns whether the session is open.
     pub fn interrupt(&self, session: u64) -> bool {
-        let Ok(s) = self.inner.sessions.lock() else { return false };
+        let Ok(s) = self.inner.sessions.lock() else {
+            return false;
+        };
         match s.get(&session) {
             Some(slot) => {
                 slot.interrupt.store(true, Ordering::Release);
-                self.inner.counters.interrupts.fetch_add(1, Ordering::Relaxed);
+                self.inner
+                    .counters
+                    .interrupts
+                    .fetch_add(1, Ordering::Relaxed);
                 true
             }
             None => false,
@@ -520,7 +586,12 @@ impl ThalamusMux {
 
     /// The interrupt flag of an open session (see [`Delivery::interrupt_flag`]).
     pub fn interrupt_flag(&self, session: u64) -> Option<Arc<AtomicBool>> {
-        self.inner.sessions.lock().ok()?.get(&session).map(|s| Arc::clone(&s.interrupt))
+        self.inner
+            .sessions
+            .lock()
+            .ok()?
+            .get(&session)
+            .map(|s| Arc::clone(&s.interrupt))
     }
 
     /// Packets of `session` queued or running now.
@@ -583,10 +654,16 @@ where
     while let Ok(job) = rx.recv() {
         let _slot = Slot(Arc::clone(&job.in_flight));
         if !job.open.load(Ordering::Acquire) {
-            inner.counters.dropped_closed.fetch_add(1, Ordering::Relaxed);
+            inner
+                .counters
+                .dropped_closed
+                .fetch_add(1, Ordering::Relaxed);
             continue;
         }
-        let delivery = Delivery { interrupt: job.interrupt, open: job.open };
+        let delivery = Delivery {
+            interrupt: job.interrupt,
+            open: job.open,
+        };
         // SECURITY: a handler panic is contained to this packet (CWE-248); the worker keeps serving.
         let ok = catch_unwind(AssertUnwindSafe(|| handler(job.env, &delivery))).is_ok();
         if ok {
@@ -604,22 +681,41 @@ mod tests {
     use std::time::Duration;
 
     fn mux() -> ThalamusMux {
-        ThalamusMux::new(ThalamusConfig { max_sessions: 4, queue_per_receptor: 8, max_in_flight_per_session: 6, max_packet_bytes: 1024 })
-            .unwrap()
+        ThalamusMux::new(ThalamusConfig {
+            max_sessions: 4,
+            queue_per_receptor: 8,
+            max_in_flight_per_session: 6,
+            max_packet_bytes: 1024,
+        })
+        .unwrap()
     }
 
     #[test]
     fn config_limits_are_checked() {
         for cfg in [
-            ThalamusConfig { max_sessions: 0, ..ThalamusConfig::default() },
-            ThalamusConfig { queue_per_receptor: THALAMUS_MAX_QUEUE + 1, ..ThalamusConfig::default() },
-            ThalamusConfig { max_in_flight_per_session: 0, ..ThalamusConfig::default() },
-            ThalamusConfig { max_packet_bytes: THALAMUS_MAX_PACKET_BYTES + 1, ..ThalamusConfig::default() },
+            ThalamusConfig {
+                max_sessions: 0,
+                ..ThalamusConfig::default()
+            },
+            ThalamusConfig {
+                queue_per_receptor: THALAMUS_MAX_QUEUE + 1,
+                ..ThalamusConfig::default()
+            },
+            ThalamusConfig {
+                max_in_flight_per_session: 0,
+                ..ThalamusConfig::default()
+            },
+            ThalamusConfig {
+                max_packet_bytes: THALAMUS_MAX_PACKET_BYTES + 1,
+                ..ThalamusConfig::default()
+            },
         ] {
             assert!(ThalamusMux::new(cfg).is_err());
         }
         let m = mux();
-        assert!(m.attach("bad name!", &[PacketKind::Text], |_, _| {}).is_err());
+        assert!(m
+            .attach("bad name!", &[PacketKind::Text], |_, _| {})
+            .is_err());
         assert!(m.attach("x", &[], |_, _| {}).is_err());
     }
 
@@ -628,18 +724,45 @@ mod tests {
         let m = mux();
         let (ttx, trx) = channel();
         let (atx, arx) = channel();
-        m.attach("text", &[PacketKind::Text, PacketKind::Control], move |e, _| ttx.send((e.session, e.seq, e.packet.kind())).unwrap()).unwrap();
-        m.attach("audio", &[PacketKind::Audio], move |e, _| atx.send((e.session, e.seq)).unwrap()).unwrap();
+        m.attach(
+            "text",
+            &[PacketKind::Text, PacketKind::Control],
+            move |e, _| ttx.send((e.session, e.seq, e.packet.kind())).unwrap(),
+        )
+        .unwrap();
+        m.attach("audio", &[PacketKind::Audio], move |e, _| {
+            atx.send((e.session, e.seq)).unwrap()
+        })
+        .unwrap();
         m.open(7).unwrap();
         m.send(7, Packet::Text("a".into())).unwrap();
         m.send(7, Packet::Audio(Arc::new(vec![0.0; 16]))).unwrap();
         m.send(7, Packet::Text("b".into())).unwrap();
         m.send(7, Packet::Control(Control::EndOfInput)).unwrap();
-        let t: Vec<_> = (0..3).map(|_| trx.recv_timeout(Duration::from_secs(5)).unwrap()).collect();
-        assert_eq!(t, vec![(7, 0, PacketKind::Text), (7, 2, PacketKind::Text), (7, 3, PacketKind::Control)]);
+        let t: Vec<_> = (0..3)
+            .map(|_| trx.recv_timeout(Duration::from_secs(5)).unwrap())
+            .collect();
+        assert_eq!(
+            t,
+            vec![
+                (7, 0, PacketKind::Text),
+                (7, 2, PacketKind::Text),
+                (7, 3, PacketKind::Control)
+            ]
+        );
         assert_eq!(arx.recv_timeout(Duration::from_secs(5)).unwrap(), (7, 1));
         assert!(arx.try_recv().is_err(), "audio receptor must not see text");
-        assert_eq!(m.send(7, Packet::Image(Arc::new(Rgb { width: 1, height: 1, pixels: vec![0; 3] }))), Err(SendError::NoReceptor(PacketKind::Image)));
+        assert_eq!(
+            m.send(
+                7,
+                Packet::Image(Arc::new(Rgb {
+                    width: 1,
+                    height: 1,
+                    pixels: vec![0; 3]
+                }))
+            ),
+            Err(SendError::NoReceptor(PacketKind::Image))
+        );
     }
 
     #[test]
@@ -652,13 +775,19 @@ mod tests {
             let _ = gate.lock().unwrap().recv();
         })
         .unwrap();
-        assert_eq!(m.send(1, Packet::Text("x".into())), Err(SendError::UnknownSession));
+        assert_eq!(
+            m.send(1, Packet::Text("x".into())),
+            Err(SendError::UnknownSession)
+        );
         for id in 0..4 {
             m.open(id).unwrap();
         }
         assert!(m.open(4).is_err(), "max_sessions");
         assert!(m.open(0).is_err(), "duplicate");
-        assert_eq!(m.send(0, Packet::Text("x".repeat(2000))), Err(SendError::TooLarge));
+        assert_eq!(
+            m.send(0, Packet::Text("x".repeat(2000))),
+            Err(SendError::TooLarge)
+        );
         let mut ok = 0;
         while m.send(0, Packet::Text("x".into())).is_ok() {
             ok += 1;
@@ -672,13 +801,19 @@ mod tests {
             more += 1;
             assert!(more <= 6);
         }
-        assert!(more >= 1 && 6 + more <= 9, "queue depth bounds the total: {more}");
+        assert!(
+            more >= 1 && 6 + more <= 9,
+            "queue depth bounds the total: {more}"
+        );
         for _ in 0..(6 + more) {
             gate_tx.send(()).unwrap();
         }
         let t0 = Instant::now();
         while m.in_flight(0) + m.in_flight(1) > 0 {
-            assert!(t0.elapsed() < Duration::from_secs(5), "slots must be released");
+            assert!(
+                t0.elapsed() < Duration::from_secs(5),
+                "slots must be released"
+            );
             std::thread::yield_now();
         }
         assert!(m.stats().busy >= 2);
@@ -717,8 +852,14 @@ mod tests {
             assert!(t0.elapsed() < Duration::from_secs(5));
             std::thread::yield_now();
         }
-        assert!(started_rx.try_recv().is_err(), "closed session's packet must not run");
-        assert_eq!(m.send(3, Packet::Text("c".into())), Err(SendError::UnknownSession));
+        assert!(
+            started_rx.try_recv().is_err(),
+            "closed session's packet must not run"
+        );
+        assert_eq!(
+            m.send(3, Packet::Text("c".into())),
+            Err(SendError::UnknownSession)
+        );
     }
 
     #[test]
@@ -735,8 +876,22 @@ mod tests {
         })
         .unwrap();
         m.open(1).unwrap();
-        m.send(1, Packet::Tool { call_id: "c".into(), output: "boom".into() }).unwrap();
-        m.send(1, Packet::Tool { call_id: "c".into(), output: "ok".into() }).unwrap();
+        m.send(
+            1,
+            Packet::Tool {
+                call_id: "c".into(),
+                output: "boom".into(),
+            },
+        )
+        .unwrap();
+        m.send(
+            1,
+            Packet::Tool {
+                call_id: "c".into(),
+                output: "ok".into(),
+            },
+        )
+        .unwrap();
         assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), 1);
         assert_eq!(m.stats().panics, 1);
         // The handler reports before it returns; the slot is freed just after, on the worker thread. Wait for it
@@ -755,7 +910,8 @@ mod tests {
     fn idle_receptor_threads_use_no_cpu() {
         let m = mux();
         for i in 0..6 {
-            m.attach(&format!("idle{i}"), &[PacketKind::ALL[i]], |_, _| {}).unwrap();
+            m.attach(&format!("idle{i}"), &[PacketKind::ALL[i]], |_, _| {})
+                .unwrap();
         }
         for id in 0..4 {
             m.open(id).unwrap();
@@ -767,7 +923,12 @@ mod tests {
         assert_eq!(before.0, after.0);
         assert!(before.0 >= 6, "found {} receptor threads", before.0);
         // Clock ticks are 10 ms; an idle second must not add any.
-        assert_eq!(after.1 - before.1, 0, "idle receptors used {} ticks", after.1 - before.1);
+        assert_eq!(
+            after.1 - before.1,
+            0,
+            "idle receptors used {} ticks",
+            after.1 - before.1
+        );
     }
 
     /// (number of `nexus-thal-idle*` threads, their summed utime+stime in clock ticks).
@@ -784,7 +945,8 @@ mod tests {
             // Fields after the ")" that closes the name: state is field 3, utime 14, stime 15.
             let rest = stat.rsplit_once(')').map(|x| x.1).unwrap_or("");
             let f: Vec<&str> = rest.split_whitespace().collect();
-            ticks += f.get(11).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0) + f.get(12).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            ticks += f.get(11).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0)
+                + f.get(12).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
             n += 1;
         }
         (n, ticks)

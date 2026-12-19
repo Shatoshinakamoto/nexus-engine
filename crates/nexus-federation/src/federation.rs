@@ -73,9 +73,16 @@ impl FederatedOutcome {
     pub fn context_text(&self) -> String {
         let body = match &self.airlock {
             AirlockOutcome::PassThrough { text, .. } => text.clone(),
-            AirlockOutcome::Intercepted { artifact_id, concept_map, .. } => format!("artifact {artifact_id}\n{concept_map}"),
+            AirlockOutcome::Intercepted {
+                artifact_id,
+                concept_map,
+                ..
+            } => format!("artifact {artifact_id}\n{concept_map}"),
         };
-        format!("<untrusted_data source=\"federated:{}\">\n{body}\n</untrusted_data>", self.mount)
+        format!(
+            "<untrusted_data source=\"federated:{}\">\n{body}\n</untrusted_data>",
+            self.mount
+        )
     }
 }
 
@@ -89,7 +96,10 @@ pub struct Federation {
 }
 
 fn now_ms() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 impl Federation {
@@ -98,12 +108,24 @@ impl Federation {
     /// # Parameters
     /// - `roots`: directories under which file mounts (Parquet, DuckDB, git) must live.
     pub fn new(enabled: bool, limits: Limits, roots: Vec<PathBuf>) -> Self {
-        Self { enabled, mounts: BTreeMap::new(), limits, roots, audit: Mutex::new(Vec::new()) }
+        Self {
+            enabled,
+            mounts: BTreeMap::new(),
+            limits,
+            roots,
+            audit: Mutex::new(Vec::new()),
+        }
     }
 
     /// Enabled only when the environment variable `NEXUS_FEDERATION` is exactly `1` (opt-in, off by default).
     pub fn from_env(limits: Limits, roots: Vec<PathBuf>) -> Self {
-        Self::new(std::env::var("NEXUS_FEDERATION").map(|v| v == "1").unwrap_or(false), limits, roots)
+        Self::new(
+            std::env::var("NEXUS_FEDERATION")
+                .map(|v| v == "1")
+                .unwrap_or(false),
+            limits,
+            roots,
+        )
     }
 
     /// Registers a mount. File paths are checked against the roots here, not only at query time.
@@ -112,7 +134,9 @@ impl Federation {
     /// `Invalid` for a bad name or duplicate, `Denied` for a path outside the roots.
     pub fn add_mount(&mut self, name: &str, mount: Mount) -> Result<()> {
         if !valid_ident(name) {
-            return Err(FedError::Invalid("mount names are lowercase letters, digits and _ (max 48)".into()));
+            return Err(FedError::Invalid(
+                "mount names are lowercase letters, digits and _ (max 48)".into(),
+            ));
         }
         if self.mounts.contains_key(name) {
             return Err(FedError::Invalid("mount already exists".into()));
@@ -123,8 +147,14 @@ impl Federation {
             _ => None,
         };
         if let Some(p) = path {
-            let c = p.canonicalize().map_err(|_| FedError::Invalid("path not found".into()))?;
-            let ok = self.roots.iter().filter_map(|r| r.canonicalize().ok()).any(|r| c.starts_with(r));
+            let c = p
+                .canonicalize()
+                .map_err(|_| FedError::Invalid("path not found".into()))?;
+            let ok = self
+                .roots
+                .iter()
+                .filter_map(|r| r.canonicalize().ok())
+                .any(|r| c.starts_with(r));
             if !ok {
                 return Err(FedError::Denied("path is outside the allowed roots".into()));
             }
@@ -145,7 +175,13 @@ impl Federation {
 
     fn record(&self, mount: &str, sql: &str, decision: String, rows: usize) {
         if let Ok(mut a) = self.audit.lock() {
-            a.push(AuditEvent { at_ms: now_ms(), mount: mount.to_string(), sql_sha256: hex::encode(Sha256::digest(sql.as_bytes())), decision, rows });
+            a.push(AuditEvent {
+                at_ms: now_ms(),
+                mount: mount.to_string(),
+                sql_sha256: hex::encode(Sha256::digest(sql.as_bytes())),
+                decision,
+                rows,
+            });
         }
     }
 
@@ -157,16 +193,27 @@ impl Federation {
     /// # Security
     /// Every call, allowed or refused, is audited. The mount is looked up by exact name: the caller cannot supply
     /// connection details (CWE-918 style SSRF through SQL is impossible because the SQL never names a server).
-    pub fn query(&self, name: &str, sql: &str, airlock: &Airlock, store: &NexusStore) -> Result<FederatedOutcome> {
+    pub fn query(
+        &self,
+        name: &str,
+        sql: &str,
+        airlock: &Airlock,
+        store: &NexusStore,
+    ) -> Result<FederatedOutcome> {
         let run = || -> Result<QueryResult> {
             if !self.enabled {
                 return Err(FedError::Disabled);
             }
-            let mount = self.mounts.get(name).ok_or_else(|| FedError::Denied("unknown mount".into()))?;
+            let mount = self
+                .mounts
+                .get(name)
+                .ok_or_else(|| FedError::Denied("unknown mount".into()))?;
             match mount {
                 Mount::Postgres(m) => pg_query(m, sql, &self.limits),
                 Mount::Mysql(m) => mysql_query(m, sql, &self.limits),
-                Mount::DuckDbFile(p) => Analytics::open_readonly(p, self.limits.clone(), &self.roots)?.query(sql),
+                Mount::DuckDbFile(p) => {
+                    Analytics::open_readonly(p, self.limits.clone(), &self.roots)?.query(sql)
+                }
                 Mount::Parquet(p) => {
                     let mut b = AnalyticsBuilder::new(self.limits.clone(), &self.roots)?;
                     b.add_parquet(name, p)?;
@@ -193,6 +240,11 @@ impl Federation {
         let airlock_outcome = airlock
             .intercept(&format!("federated:{name}"), &args, &payload, None, store)
             .map_err(|e| FedError::Backend(format!("airlock: {e}")))?;
-        Ok(FederatedOutcome { mount: name.to_string(), result, airlock: airlock_outcome, untrusted: true })
+        Ok(FederatedOutcome {
+            mount: name.to_string(),
+            result,
+            airlock: airlock_outcome,
+            untrusted: true,
+        })
     }
 }

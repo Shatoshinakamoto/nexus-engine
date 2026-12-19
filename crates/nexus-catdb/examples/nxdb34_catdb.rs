@@ -40,7 +40,9 @@ fn read_jsonl(path: &str, limit: usize) -> Vec<Value> {
     let mut line = String::new();
     loop {
         line.clear();
-        let n = r.read_line(&mut line).unwrap_or_else(|_| fail("read error"));
+        let n = r
+            .read_line(&mut line)
+            .unwrap_or_else(|_| fail("read error"));
         if n == 0 || out.len() >= limit.min(MAX_LINES) {
             break;
         }
@@ -71,7 +73,12 @@ fn flag<T: std::str::FromStr>(args: &[String], name: &str, default: T) -> T {
 }
 
 fn category(row: &Value) -> String {
-    let part = |k: &str| row[k].as_str().unwrap_or_else(|| fail("row without l1/l2/l3")).to_lowercase();
+    let part = |k: &str| {
+        row[k]
+            .as_str()
+            .unwrap_or_else(|| fail("row without l1/l2/l3"))
+            .to_lowercase()
+    };
     format!("{}/{}/{}", part("l1"), part("l2"), part("l3"))
 }
 
@@ -104,7 +111,9 @@ fn build(args: &[String]) {
     let mut lat = Vec::with_capacity(rows.len());
     for (i, row) in rows.iter().enumerate() {
         let id = row["id"].as_i64().unwrap_or_else(|| fail("row without id"));
-        let text = row["text"].as_str().unwrap_or_else(|| fail("row without text"));
+        let text = row["text"]
+            .as_str()
+            .unwrap_or_else(|| fail("row without text"));
         let t = Instant::now();
         cat.teach(&category(row), text, &format!("dbpedia:{id}"))
             .unwrap_or_else(|e| fail(e.0));
@@ -126,16 +135,28 @@ fn build(args: &[String]) {
 fn query(args: &[String]) {
     let cat = CatDb::open(&args[2]).unwrap_or_else(|e| fail(e.0));
     let qs = read_jsonl(&args[3], flag(args, "--limit", MAX_LINES));
-    let (k, max_chars, beam) = (flag(args, "--k", 4usize), flag(args, "--max-chars", 4000usize), flag(args, "--beam", 2usize));
+    let (k, max_chars, beam) = (
+        flag(args, "--k", 4usize),
+        flag(args, "--max-chars", 4000usize),
+        flag(args, "--beam", 2usize),
+    );
     for q in &qs {
-        let text = q["query"].as_str().unwrap_or_else(|| fail("query without text"));
+        let text = q["query"]
+            .as_str()
+            .unwrap_or_else(|| fail("query without text"));
         let t = Instant::now();
-        let r = cat.context(text, k, max_chars, beam).unwrap_or_else(|e| fail(e.0));
+        let r = cat
+            .context(text, k, max_chars, beam)
+            .unwrap_or_else(|e| fail(e.0));
         let ms = t.elapsed().as_secs_f64() * 1e3;
         let docs: Vec<i64> = r
             .passages
             .iter()
-            .filter_map(|p| p.source.strip_prefix("dbpedia:").and_then(|d| d.parse().ok()))
+            .filter_map(|p| {
+                p.source
+                    .strip_prefix("dbpedia:")
+                    .and_then(|d| d.parse().ok())
+            })
             .collect();
         let cats: Vec<&str> = r.passages.iter().map(|p| p.category.as_str()).collect();
         let top = r.routing.paths.first();
@@ -155,22 +176,37 @@ fn edit(args: &[String]) {
     let step = (rows.len() / n).max(1);
     // Probe: the first chosen document's own opening words, so the edited passage is in its context.
     let pick: Vec<&Value> = rows.iter().step_by(step).take(n).collect();
-    let probe: String = pick[0]["text"].as_str().unwrap_or("").chars().take(120).collect();
-    let before = cat.context(&probe, 8, 8000, 2).unwrap_or_else(|e| fail(e.0));
+    let probe: String = pick[0]["text"]
+        .as_str()
+        .unwrap_or("")
+        .chars()
+        .take(120)
+        .collect();
+    let before = cat
+        .context(&probe, 8, 8000, 2)
+        .unwrap_or_else(|e| fail(e.0));
     let (mut fl, mut tl) = (Vec::new(), Vec::new());
     for row in &pick {
         let src = format!("dbpedia:{}", row["id"].as_i64().unwrap_or(-1));
         // The passage id: teaching the same text again returns the existing id without changing anything.
-        let text = row["text"].as_str().unwrap_or_else(|| fail("row without text"));
-        let id = cat.teach(&category(row), text, &src).unwrap_or_else(|e| fail(e.0)).passage_id;
+        let text = row["text"]
+            .as_str()
+            .unwrap_or_else(|| fail("row without text"));
+        let id = cat
+            .teach(&category(row), text, &src)
+            .unwrap_or_else(|e| fail(e.0))
+            .passage_id;
         let t = Instant::now();
         cat.forget(id).unwrap_or_else(|e| fail(e.0));
         fl.push(t.elapsed().as_secs_f64() * 1e3);
         let t = Instant::now();
-        cat.teach(&category(row), text, &src).unwrap_or_else(|e| fail(e.0));
+        cat.teach(&category(row), text, &src)
+            .unwrap_or_else(|e| fail(e.0));
         tl.push(t.elapsed().as_secs_f64() * 1e3);
     }
-    let after = cat.context(&probe, 8, 8000, 2).unwrap_or_else(|e| fail(e.0));
+    let after = cat
+        .context(&probe, 8, 8000, 2)
+        .unwrap_or_else(|e| fail(e.0));
     // Passage ids change on re-teach, so compare what a reader sees: routing, categories, sources, text.
     let view = |r: &nexus_catdb::db::ContextResult| -> Value {
         json!({"routing": r.routing.paths.iter().map(|p| (&p.category, p.log_prob)).collect::<Vec<_>>(),

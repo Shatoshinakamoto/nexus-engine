@@ -16,7 +16,10 @@ use std::time::Instant;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let n: usize = args.first().map_or(Ok(4), |s| s.parse())?.clamp(2, 16);
-    let calls: usize = args.get(1).map_or(Ok(200_000), |s| s.parse())?.clamp(1000, 1_000_000);
+    let calls: usize = args
+        .get(1)
+        .map_or(Ok(200_000), |s| s.parse())?
+        .clamp(1000, 1_000_000);
     let sink = AtomicU64::new(0);
     // Warm the pool.
     for _ in 0..1000 {
@@ -37,8 +40,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let t = Instant::now();
     for _ in 0..calls {
         let items: Vec<u64> = (0..n as u64).collect();
-        let slots: Vec<Mutex<Option<u64>>> = items.into_iter().map(|t| Mutex::new(Some(t))).collect();
-        let results: Vec<Mutex<Option<Result<(), String>>>> = (0..n).map(|_| Mutex::new(None)).collect();
+        let slots: Vec<Mutex<Option<u64>>> =
+            items.into_iter().map(|t| Mutex::new(Some(t))).collect();
+        let results: Vec<Mutex<Option<Result<(), String>>>> =
+            (0..n).map(|_| Mutex::new(None)).collect();
         black_box((&slots, &results));
     }
     let alloc_ns = t.elapsed().as_nanos() as f64 / calls as f64;

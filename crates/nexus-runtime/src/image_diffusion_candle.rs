@@ -135,7 +135,10 @@ pub(crate) fn build_tokenizer(dir: &Path) -> Result<(Tokenizer, u32, u32, u32), 
 
 /// [`build_tokenizer`] for the tokenizer in `dir/<sub>` (PRC-20: SDXL has `tokenizer` and `tokenizer_2`). `sub` is a
 /// fixed name from the caller, never request data (CWE-22).
-pub(crate) fn build_tokenizer_in(dir: &Path, sub: &str) -> Result<(Tokenizer, u32, u32, u32), String> {
+pub(crate) fn build_tokenizer_in(
+    dir: &Path,
+    sub: &str,
+) -> Result<(Tokenizer, u32, u32, u32), String> {
     let dir = dir.join(sub);
     let vocab_bytes = read_capped(&dir.join("vocab.json"), 5_000_000)?;
     let merges_text = String::from_utf8(read_capped(&dir.join("merges.txt"), 5_000_000)?)
@@ -334,9 +337,9 @@ impl SdTurbo {
                 // SECURITY: the path comes from the models folder layout, not
                 // from a request (CWE-22); the loader caps the size and reads
                 // safetensors only (CWE-400, CWE-502).
-                let _ = tiny.set(crate::ogec_decode::TinyDecoder::load(
-                    &find_tiny_decoder(dir)?,
-                )?);
+                let _ = tiny.set(crate::ogec_decode::TinyDecoder::load(&find_tiny_decoder(
+                    dir,
+                )?)?);
                 None
             }
         };
@@ -447,7 +450,17 @@ impl SdTurbo {
         seed: u64,
         hook: &mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>,
     ) -> Result<Vec<u8>, String> {
-        self.generate_from(prompt, width, height, steps, seed, None, Some(hook), None, false)
+        self.generate_from(
+            prompt,
+            width,
+            height,
+            steps,
+            seed,
+            None,
+            Some(hook),
+            None,
+            false,
+        )
     }
 
     #[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass

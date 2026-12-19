@@ -66,7 +66,10 @@ pub trait RecordTopic: Copy + std::fmt::Debug + Send + Sync + 'static {
 
 /// Reads a numeric config parameter.
 pub fn param(cfg: &DeepConfig, k: &str) -> Result<f64> {
-    cfg.params.get(k).copied().ok_or_else(|| bad(format!("deep: config param `{k}` missing")))
+    cfg.params
+        .get(k)
+        .copied()
+        .ok_or_else(|| bad(format!("deep: config param `{k}` missing")))
 }
 
 /// One deep engine copy for topic `T`.
@@ -113,7 +116,9 @@ impl<T: RecordTopic> RecordEngine<T> {
         }
         let gain = cfg.params.get("gain").copied().unwrap_or(0.5) as f32;
         let mut s = cfg.seed ^ 0x9E37_79B9_7F4A_7C15;
-        let w: Vec<f32> = (0..D * D).map(|_| ((xorshift(&mut s) >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * gain).collect();
+        let w: Vec<f32> = (0..D * D)
+            .map(|_| ((xorshift(&mut s) >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * gain)
+            .collect();
         let emb = (0..256u16)
             .map(|b| {
                 let d = Sha256::digest([cfg.seed.to_le_bytes().as_slice(), &[b as u8]].concat());
@@ -124,7 +129,17 @@ impl<T: RecordTopic> RecordEngine<T> {
                 e
             })
             .collect();
-        Ok(Self { topic, name: format!("{} #{copy}", topic.slug()), cfg, emb, w_ref: w.clone(), w, h: vec![0.0; D], records: 0, pending: Vec::new() })
+        Ok(Self {
+            topic,
+            name: format!("{} #{copy}", topic.slug()),
+            cfg,
+            emb,
+            w_ref: w.clone(),
+            w,
+            h: vec![0.0; D],
+            records: 0,
+            pending: Vec::new(),
+        })
     }
     pub fn topic_kind(&self) -> T {
         self.topic
@@ -148,7 +163,10 @@ impl<T: RecordTopic> RecordEngine<T> {
                 return None;
             }
             // SECURITY: the length is exactly 8 hex digits followed by ':' and is capped (CWE-400).
-            let len = std::str::from_utf8(&self.pending[5..13]).ok().filter(|s| s.bytes().all(|c| c.is_ascii_hexdigit())).and_then(|s| usize::from_str_radix(s, 16).ok());
+            let len = std::str::from_utf8(&self.pending[5..13])
+                .ok()
+                .filter(|s| s.bytes().all(|c| c.is_ascii_hexdigit()))
+                .and_then(|s| usize::from_str_radix(s, 16).ok());
             match len {
                 Some(l) if l <= MAX_RECORD && self.pending[13] == b':' => {
                     if self.pending.len() < HEADER + l {
@@ -171,13 +189,20 @@ impl<T: RecordTopic> RecordEngine<T> {
         let seq = self.records;
         self.records += 1;
         let res = (|| -> Result<(String, Value)> {
-            let v: Value = serde_json::from_slice(payload).map_err(|_| bad("record is not JSON"))?;
-            let op = v.get("op").and_then(Value::as_str).ok_or_else(|| bad("record has no op"))?.to_string();
+            let v: Value =
+                serde_json::from_slice(payload).map_err(|_| bad("record is not JSON"))?;
+            let op = v
+                .get("op")
+                .and_then(Value::as_str)
+                .ok_or_else(|| bad("record has no op"))?
+                .to_string();
             // SECURITY: only this topic's ops run (allow-list, CWE-20 / CWE-94).
             if !self.topic.ops().contains(&op.as_str()) {
                 return Err(bad(format!("op `{op}` is not served by this engine")));
             }
-            let out = self.topic.run_op(&op, v.get("in").ok_or_else(|| bad("record has no input"))?)?;
+            let out = self
+                .topic
+                .run_op(&op, v.get("in").ok_or_else(|| bad("record has no input"))?)?;
             Ok((op, canonical_floats(out)))
         })();
         let line = match res {
@@ -234,11 +259,15 @@ impl<T: RecordTopic> DeepEngine for RecordEngine<T> {
         if s.len() < fixed || &s[..4] != STATE_MAGIC || s[4] != 1 || s[5] != D as u8 {
             return Err(sec("deep state: bad header"));
         }
-        let plen = u32::from_le_bytes([s[fixed - 4], s[fixed - 3], s[fixed - 2], s[fixed - 1]]) as usize;
+        let plen =
+            u32::from_le_bytes([s[fixed - 4], s[fixed - 3], s[fixed - 2], s[fixed - 1]]) as usize;
         if plen > HEADER + MAX_RECORD || s.len() != fixed + plen {
             return Err(sec("deep state: bad length"));
         }
-        let f: Vec<f32> = s[14..fixed - 4].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        let f: Vec<f32> = s[14..fixed - 4]
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
         if f.iter().any(|x| !x.is_finite() || x.abs() > 1e6) {
             return Err(sec("deep state: non-finite or out-of-range float"));
         }
@@ -250,7 +279,10 @@ impl<T: RecordTopic> DeepEngine for RecordEngine<T> {
     }
     fn quality(&mut self, probe: &[u8]) -> Result<f64> {
         let (mut agree, mut total) = (0usize, 0usize);
-        for sample in [probe, b"calibration: the quick brown fox 0123456789".as_slice()] {
+        for sample in [
+            probe,
+            b"calibration: the quick brown fox 0123456789".as_slice(),
+        ] {
             let (mut h, mut hr) = (vec![0f32; D], vec![0f32; D]);
             for &b in sample.iter().take(1 << 16) {
                 let a = step(&self.w, &self.emb, &mut h, b);
@@ -270,7 +302,12 @@ impl<T: RecordTopic> DeepEngine for RecordEngine<T> {
 }
 
 /// The framed stream of records `k0..k0+n` for an engine copy.
-pub fn record_stream<T: RecordTopic>(topic: T, cfg: &DeepConfig, k0: u64, n: u64) -> Result<Vec<u8>> {
+pub fn record_stream<T: RecordTopic>(
+    topic: T,
+    cfg: &DeepConfig,
+    k0: u64,
+    n: u64,
+) -> Result<Vec<u8>> {
     let mut v = Vec::new();
     for k in k0..k0 + n {
         v.extend(frame_record(&topic.record(cfg, k)?)?);

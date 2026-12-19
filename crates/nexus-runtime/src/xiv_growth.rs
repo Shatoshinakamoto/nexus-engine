@@ -74,11 +74,18 @@ const MAX_PACK_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_TEXT: usize = 16 * 1024;
 
 fn refuse(status: StatusCode, msg: &str) -> Response {
-    (status, Json(json!({"error": {"message": msg, "type": "invalid_request_error"}}))).into_response()
+    (
+        status,
+        Json(json!({"error": {"message": msg, "type": "invalid_request_error"}})),
+    )
+        .into_response()
 }
 
 fn valid_name(s: &str) -> bool {
-    (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b)) && !s.starts_with('.')
+    (1..=64).contains(&s.len())
+        && s.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
+        && !s.starts_with('.')
 }
 
 fn cos(a: &[f32], b: &[f32]) -> f32 {
@@ -96,7 +103,15 @@ fn cos(a: &[f32], b: &[f32]) -> f32 {
 }
 
 fn matvec(w: &[f32], x: &[f32]) -> Vec<f32> {
-    (0..D).map(|r| w[r * D..(r + 1) * D].iter().zip(x).map(|(a, b)| a * b).sum()).collect()
+    (0..D)
+        .map(|r| {
+            w[r * D..(r + 1) * D]
+                .iter()
+                .zip(x)
+                .map(|(a, b)| a * b)
+                .sum()
+        })
+        .collect()
 }
 
 fn sha_hex(parts: &[&[u8]]) -> String {
@@ -161,7 +176,10 @@ impl MountedPack {
     }
     fn value(&self, i: usize) -> Vec<f32> {
         let o = 20 + self.n * 8 + i * self.d * 4;
-        self.map[o..o + self.d * 4].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
+        self.map[o..o + self.d * 4]
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect()
     }
 }
 
@@ -253,7 +271,12 @@ const EPI_MAX_ROWS: usize = 256;
 /// Profile row 1860: BALD split over the answer votes of the `k` most activated cells for input `x`. Each cell's vote is a
 /// distribution over the plane's answers, proportional to max(0, cos(W_cell x, answer features)) (uniform when no answer
 /// is positively aligned). Returns (probability of the top answer under the mean vote, aleatoric, epistemic) in nats.
-fn cells_bald(cells: &BTreeMap<String, PlaneCell>, answers: &[Answer], x: &[f32], k: usize) -> Option<(f64, f64, f64, usize)> {
+fn cells_bald(
+    cells: &BTreeMap<String, PlaneCell>,
+    answers: &[Answer],
+    x: &[f32],
+    k: usize,
+) -> Option<(f64, f64, f64, usize)> {
     if answers.is_empty() || cells.is_empty() {
         return None;
     }
@@ -271,7 +294,10 @@ fn cells_bald(cells: &BTreeMap<String, PlaneCell>, answers: &[Answer], x: &[f32]
         .iter()
         .map(|(_, c)| {
             let y = matvec(&c.weights, x);
-            let raw: Vec<f64> = answers.iter().map(|a| (cos(&y, &a.feat) as f64).max(0.0)).collect();
+            let raw: Vec<f64> = answers
+                .iter()
+                .map(|a| (cos(&y, &a.feat) as f64).max(0.0))
+                .collect();
             let sum: f64 = raw.iter().sum();
             if sum > 0.0 && sum.is_finite() {
                 raw.iter().map(|v| (v / sum) as f32).collect()
@@ -291,7 +317,12 @@ fn plane_epistemic(p: &Plane, k: usize) -> Option<crate::xiv_layer::HopUncertain
     let mut n = 0usize;
     let (mut m, mut a, mut e) = (0.0, 0.0, 0.0);
     let mut votes = 0usize;
-    for (_, x, _) in p.cells.values().flat_map(|c| c.rows.iter()).take(EPI_MAX_ROWS) {
+    for (_, x, _) in p
+        .cells
+        .values()
+        .flat_map(|c| c.rows.iter())
+        .take(EPI_MAX_ROWS)
+    {
         if let Some((tm, ta, te, kk)) = cells_bald(&p.cells, &p.answers, x, k) {
             m += tm;
             a += ta;
@@ -300,10 +331,20 @@ fn plane_epistemic(p: &Plane, k: usize) -> Option<crate::xiv_layer::HopUncertain
             n += 1;
         }
     }
-    (n > 0).then(|| crate::xiv_layer::HopUncertainty { mean: m / n as f64, aleatoric: a / n as f64, epistemic: e / n as f64, slices: votes, model: "cell-bald" })
+    (n > 0).then(|| crate::xiv_layer::HopUncertainty {
+        mean: m / n as f64,
+        aleatoric: a / n as f64,
+        epistemic: e / n as f64,
+        slices: votes,
+        model: "cell-bald",
+    })
 }
 
-fn plane_answer(cells: &BTreeMap<String, PlaneCell>, answers: &[Answer], prompt: &str) -> (String, Vec<(String, f32, f32)>, Vec<f32>) {
+fn plane_answer(
+    cells: &BTreeMap<String, PlaneCell>,
+    answers: &[Answer],
+    prompt: &str,
+) -> (String, Vec<(String, f32, f32)>, Vec<f32>) {
     let x = trigram_features(prompt, D);
     let mut acts: Vec<(String, f32, f32)> = cells
         .values()
@@ -321,7 +362,11 @@ fn plane_answer(cells: &BTreeMap<String, PlaneCell>, answers: &[Answer], prompt:
     // XIV quality 14: the routed cell is the one whose weights produce this answer.
     crate::xiv_engine::touch_cell(&top.id);
     let y = matvec(&top.weights, &x);
-    let best = answers.iter().max_by(|a, b| cos(&y, &a.feat).partial_cmp(&cos(&y, &b.feat)).unwrap_or(std::cmp::Ordering::Equal));
+    let best = answers.iter().max_by(|a, b| {
+        cos(&y, &a.feat)
+            .partial_cmp(&cos(&y, &b.feat))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     (best.map(|a| a.text.clone()).unwrap_or_default(), acts, x)
 }
 
@@ -362,7 +407,11 @@ fn kmeans2(xs: &[Vec<f32>]) -> Vec<usize> {
     let mut best = (0, 1, -1.0f32);
     for i in 0..xs.len() {
         for j in i + 1..xs.len() {
-            let d: f32 = xs[i].iter().zip(&xs[j]).map(|(a, b)| (a - b) * (a - b)).sum();
+            let d: f32 = xs[i]
+                .iter()
+                .zip(&xs[j])
+                .map(|(a, b)| (a - b) * (a - b))
+                .sum();
             if d > best.2 {
                 best = (i, j, d);
             }
@@ -377,9 +426,16 @@ fn kmeans2(xs: &[Vec<f32>]) -> Vec<usize> {
             asg[i] = usize::from(d1 < d0);
         }
         for (k, ck) in c.iter_mut().enumerate() {
-            let members: Vec<&Vec<f32>> = xs.iter().zip(&asg).filter(|(_, a)| **a == k).map(|(x, _)| x).collect();
+            let members: Vec<&Vec<f32>> = xs
+                .iter()
+                .zip(&asg)
+                .filter(|(_, a)| **a == k)
+                .map(|(x, _)| x)
+                .collect();
             if !members.is_empty() {
-                *ck = (0..D).map(|d| members.iter().map(|m| m[d]).sum::<f32>() / members.len() as f32).collect();
+                *ck = (0..D)
+                    .map(|d| members.iter().map(|m| m[d]).sum::<f32>() / members.len() as f32)
+                    .collect();
             }
         }
     }
@@ -387,7 +443,9 @@ fn kmeans2(xs: &[Vec<f32>]) -> Vec<usize> {
 }
 
 fn centroid(xs: &[&Vec<f32>]) -> Vec<f32> {
-    (0..D).map(|d| xs.iter().map(|x| x[d]).sum::<f32>() / xs.len().max(1) as f32).collect()
+    (0..D)
+        .map(|d| xs.iter().map(|x| x[d]).sum::<f32>() / xs.len().max(1) as f32)
+        .collect()
 }
 
 /// One training example for the plane: problem text -> verified answer, with its provenance.
@@ -415,23 +473,53 @@ pub struct TrainKnobs {
 
 /// Trains cells on `items` (expert mitosis when the parent underfits), gates the candidate plane with the
 /// sealed canary suite (defaults to the items themselves) and hot-swaps the cells in when it passes.
-pub fn train_items(models_dir: &Path, items: &[TrainItem], k: &TrainKnobs) -> crate::Result<serde_json::Value> {
+pub fn train_items(
+    models_dir: &Path,
+    items: &[TrainItem],
+    k: &TrainKnobs,
+) -> crate::Result<serde_json::Value> {
     let bad = |m: &str| crate::RuntimeError::InvalidInput(format!("growth plane: {m}"));
     let t0 = Instant::now();
-    if !(1..=2000).contains(&k.epochs) || !(k.lr.is_finite() && k.lr > 0.0 && k.lr <= 10.0) || !k.mitosis_loss.is_finite() || k.layer > 255 {
+    if !(1..=2000).contains(&k.epochs)
+        || !(k.lr.is_finite() && k.lr > 0.0 && k.lr <= 10.0)
+        || !k.mitosis_loss.is_finite()
+        || k.layer > 255
+    {
         return Err(bad("epochs 1..=2000, lr in (0, 10], layer <= 255"));
     }
     if items.len() < 2 || items.len() > MAX_ROWS {
         return Err(bad("needs 2..=4096 verified items"));
     }
-    if items.iter().any(|i| i.input.len() > MAX_TEXT || i.answer.len() > MAX_TEXT) || k.canary.len() > 4096 || k.canary.iter().any(|(p, e)| p.len() > MAX_TEXT || e.len() > MAX_TEXT) {
+    if items
+        .iter()
+        .any(|i| i.input.len() > MAX_TEXT || i.answer.len() > MAX_TEXT)
+        || k.canary.len() > 4096
+        || k.canary
+            .iter()
+            .any(|(p, e)| p.len() > MAX_TEXT || e.len() > MAX_TEXT)
+    {
         return Err(bad("text too long or too many canaries"));
     }
-    let data: Vec<(String, Vec<f32>, Vec<f32>)> = items.iter().map(|i| (i.row_id.clone(), trigram_features(&i.input, D), trigram_features(&i.answer, D))).collect();
+    let data: Vec<(String, Vec<f32>, Vec<f32>)> = items
+        .iter()
+        .map(|i| {
+            (
+                i.row_id.clone(),
+                trigram_features(&i.input, D),
+                trigram_features(&i.answer, D),
+            )
+        })
+        .collect();
 
     // SECURITY: fixed RAM budget; the trainer fails closed when a cell would exceed it (CWE-400).
-    let mut trainer = BoundedCellTrainer { budget_bytes: TRAIN_BUDGET_BYTES, peak_bytes: 0 };
-    let pairs: Vec<(Vec<f32>, Vec<f32>)> = data.iter().map(|(_, x, y)| (x.clone(), y.clone())).collect();
+    let mut trainer = BoundedCellTrainer {
+        budget_bytes: TRAIN_BUDGET_BYTES,
+        peak_bytes: 0,
+    };
+    let pairs: Vec<(Vec<f32>, Vec<f32>)> = data
+        .iter()
+        .map(|(_, x, y)| (x.clone(), y.clone()))
+        .collect();
     let mut parent = vec![0f32; D * D];
     let parent_loss = trainer.train_cell(&mut parent, D, D, &pairs, k.epochs, k.lr)?;
 
@@ -457,10 +545,16 @@ pub fn train_items(models_dir: &Path, items: &[TrainItem], k: &TrainKnobs) -> cr
     }
 
     // Candidate plane = mounted cells + the new ones; answers = known answers + these items.
-    let (mut cand_cells, mut answers, next) = with_plane(models_dir, |p| (p.cells.clone(), p.answers.clone(), p.next_cell));
+    let (mut cand_cells, mut answers, next) = with_plane(models_dir, |p| {
+        (p.cells.clone(), p.answers.clone(), p.next_cell)
+    });
     for it in items {
         if !answers.iter().any(|a| a.text == it.answer) {
-            answers.push(Answer { text: it.answer.clone(), feat: trigram_features(&it.answer, D), lineage: it.lineage.clone() });
+            answers.push(Answer {
+                text: it.answer.clone(),
+                feat: trigram_features(&it.answer, D),
+                lineage: it.lineage.clone(),
+            });
         }
     }
     let mut new_ids = Vec::new();
@@ -475,27 +569,47 @@ pub fn train_items(models_dir: &Path, items: &[TrainItem], k: &TrainKnobs) -> cr
             centroid: centroid(&members),
             rows: idx.iter().map(|&i| data[i].clone()).collect(),
             lineage: idx.iter().map(|&i| items[i].lineage.clone()).collect(),
-            source_docs: idx.iter().flat_map(|&i| [items[i].row_id.clone(), items[i].source_doc.clone()]).filter(|d| !d.is_empty()).collect(),
-            peers: idx.iter().map(|&i| items[i].peer.clone()).filter(|p| !p.is_empty()).collect(),
+            source_docs: idx
+                .iter()
+                .flat_map(|&i| [items[i].row_id.clone(), items[i].source_doc.clone()])
+                .filter(|d| !d.is_empty())
+                .collect(),
+            peers: idx
+                .iter()
+                .map(|&i| items[i].peer.clone())
+                .filter(|p| !p.is_empty())
+                .collect(),
         };
         cand_cells.insert(id.clone(), cell);
         new_ids.push(id);
         child_losses.push(*l);
     }
     if cand_cells.len() > MAX_CELLS {
-        return Err(bad("plane is full (256 cells): unlearn or apoptose cells first"));
+        return Err(bad(
+            "plane is full (256 cells): unlearn or apoptose cells first",
+        ));
     }
 
     // CAP-133 canary gate on the CANDIDATE plane (sealed hash checked inside `gate`).
-    let canary: Vec<(String, String)> = if k.canary.is_empty() { items.iter().map(|i| (i.input.clone(), i.answer.clone())).collect() } else { k.canary.clone() };
+    let canary: Vec<(String, String)> = if k.canary.is_empty() {
+        items
+            .iter()
+            .map(|i| (i.input.clone(), i.answer.clone()))
+            .collect()
+    } else {
+        k.canary.clone()
+    };
     let suite = CanarySuite::seal(canary, k.baseline_pass_rate)?;
-    let (passed, pass_rate) = suite.gate(k.tolerance, |p| plane_answer(&cand_cells, &answers, p).0)?;
+    let (passed, pass_rate) =
+        suite.gate(k.tolerance, |p| plane_answer(&cand_cells, &answers, p).0)?;
 
     let mut overlay_records = 0usize;
     if passed {
         // Hot swap: one short lock; requests keep being served by the old plane until the swap.
         let ov = with_plane(models_dir, |p| -> crate::Result<NxDeltaOverlay> {
-            let ov = p.overlay.get_or_insert_with(|| NxDeltaOverlay::new(sha_hex(&[b"nexus-growth-plane-v1"])));
+            let ov = p
+                .overlay
+                .get_or_insert_with(|| NxDeltaOverlay::new(sha_hex(&[b"nexus-growth-plane-v1"])));
             for id in &new_ids {
                 let c = &cand_cells[id];
                 let bytes: Vec<u8> = c.weights.iter().flat_map(|w| w.to_le_bytes()).collect();
@@ -528,29 +642,45 @@ pub fn train_items(models_dir: &Path, items: &[TrainItem], k: &TrainKnobs) -> cr
 
 /// Runs one consolidation pass over verified ledger rows. Synchronous and CPU-bound: call it from a
 /// blocking thread.
-pub fn consolidate(models_dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow>, req: &ConsolidateRequest) -> crate::Result<serde_json::Value> {
+pub fn consolidate(
+    models_dir: &Path,
+    rows: Vec<crate::fourth_mode::NxDatasetRow>,
+    req: &ConsolidateRequest,
+) -> crate::Result<serde_json::Value> {
     if req.inputs.values().any(|t| t.len() > MAX_TEXT) {
-        return Err(crate::RuntimeError::InvalidInput("consolidate: input text above 16 KiB".into()));
+        return Err(crate::RuntimeError::InvalidInput(
+            "consolidate: input text above 16 KiB".into(),
+        ));
     }
-    let items: Vec<TrainItem> = rows
-        .into_iter()
-        .filter(|r| req.domain.as_ref().map_or(true, |d| r.domain_tags.iter().any(|t| t == d)))
-        .take(MAX_ROWS)
-        .map(|r| TrainItem {
-            input: req.inputs.get(&r.row_id).cloned().unwrap_or_else(|| format!("{} {}", r.domain_tags.join(" "), r.problem_ast_hash)),
-            answer: r.verified_solution_dpo_positive.clone(),
-            lineage: r.merkle_lineage_hash.clone(),
-            source_doc: r.problem_ast_hash.clone(),
-            peer: r.origin_peer_pubkey.clone(),
-            row_id: r.row_id,
-        })
-        .collect();
+    let items: Vec<TrainItem> =
+        rows.into_iter()
+            .filter(|r| {
+                req.domain
+                    .as_ref()
+                    .map_or(true, |d| r.domain_tags.iter().any(|t| t == d))
+            })
+            .take(MAX_ROWS)
+            .map(|r| TrainItem {
+                input: req.inputs.get(&r.row_id).cloned().unwrap_or_else(|| {
+                    format!("{} {}", r.domain_tags.join(" "), r.problem_ast_hash)
+                }),
+                answer: r.verified_solution_dpo_positive.clone(),
+                lineage: r.merkle_lineage_hash.clone(),
+                source_doc: r.problem_ast_hash.clone(),
+                peer: r.origin_peer_pubkey.clone(),
+                row_id: r.row_id,
+            })
+            .collect();
     let knobs = TrainKnobs {
         layer: req.layer,
         epochs: req.epochs.unwrap_or(400),
         lr: req.lr.unwrap_or(0.5),
         mitosis_loss: req.mitosis_loss.unwrap_or(0.02),
-        canary: req.canary.iter().map(|c| (c.prompt.clone(), c.expect.clone())).collect(),
+        canary: req
+            .canary
+            .iter()
+            .map(|c| (c.prompt.clone(), c.expect.clone()))
+            .collect(),
         baseline_pass_rate: req.baseline_pass_rate.unwrap_or(0.9),
         tolerance: req.tolerance.unwrap_or(0.0),
     };
@@ -558,27 +688,54 @@ pub fn consolidate(models_dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow
 }
 
 /// `POST /v1/nexus/growth/consolidate`.
-pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>, Json(req): Json<ConsolidateRequest>) -> Response {
+pub async fn handle_consolidate(
+    State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
+    Json(req): Json<ConsolidateRequest>,
+) -> Response {
     if let Some(s) = req.every_secs {
         if !(1..=86_400).contains(&s) {
             return refuse(StatusCode::BAD_REQUEST, "every_secs 1..=86400");
         }
         let full = with_plane(&state.models_dir, |p| p.schedules.len() >= MAX_SCHEDULES);
         if full {
-            return refuse(StatusCode::TOO_MANY_REQUESTS, "at most 4 consolidation schedules");
+            return refuse(
+                StatusCode::TOO_MANY_REQUESTS,
+                "at most 4 consolidation schedules",
+            );
         }
     }
-    let rows: Vec<_> = state.dataset_ledger.read().await.rows.values().cloned().collect();
+    let rows: Vec<_> = state
+        .dataset_ledger
+        .read()
+        .await
+        .rows
+        .values()
+        .cloned()
+        .collect();
     let dir = state.models_dir.clone();
     let r2 = req.clone();
     let out = match crate::xiv_engine::spawn_blocking(move || consolidate(&dir, rows, &r2)).await {
         Ok(Ok(v)) => v,
         Ok(Err(e)) => return crate::server::api_error_response(e),
-        Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "consolidation task failed"),
+        Err(_) => {
+            return refuse(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "consolidation task failed",
+            )
+        }
     };
     let mut body = out;
     if let Some(secs) = req.every_secs {
-        let id = format!("sched_{}", &sha_hex(&[state.models_dir.to_string_lossy().as_bytes(), &Instant::now().elapsed().as_nanos().to_le_bytes(), &std::process::id().to_le_bytes(), format!("{:?}", std::time::SystemTime::now()).as_bytes()])[..16]);
+        let id = format!(
+            "sched_{}",
+            &sha_hex(&[
+                state.models_dir.to_string_lossy().as_bytes(),
+                &Instant::now().elapsed().as_nanos().to_le_bytes(),
+                &std::process::id().to_le_bytes(),
+                format!("{:?}", std::time::SystemTime::now()).as_bytes()
+            ])[..16]
+        );
         let st = state.clone();
         let sid = id.clone();
         let mut sreq = req.clone();
@@ -588,12 +745,22 @@ pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, ep: O
             tick.tick().await; // the first tick fires at once: this call already ran the pass
             loop {
                 tick.tick().await;
-                let rows: Vec<_> = st.dataset_ledger.read().await.rows.values().cloned().collect();
+                let rows: Vec<_> = st
+                    .dataset_ledger
+                    .read()
+                    .await
+                    .rows
+                    .values()
+                    .cloned()
+                    .collect();
                 let dir = st.models_dir.clone();
                 let r = sreq.clone();
-                let res = crate::xiv_engine::spawn_blocking(move || consolidate(&dir, rows, &r)).await;
+                let res =
+                    crate::xiv_engine::spawn_blocking(move || consolidate(&dir, rows, &r)).await;
                 let summary = match res {
-                    Ok(Ok(v)) => json!({"ok": true, "cells_added": v["cells_added"], "canary": v["canary"]}),
+                    Ok(Ok(v)) => {
+                        json!({"ok": true, "cells_added": v["cells_added"], "canary": v["canary"]})
+                    }
                     Ok(Err(e)) => json!({"ok": false, "error": e.to_string()}),
                     Err(_) => json!({"ok": false, "error": "task failed"}),
                 };
@@ -611,7 +778,16 @@ pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, ep: O
             }
         });
         with_plane(&state.models_dir, |p| {
-            p.schedules.insert(id.clone(), ScheduleInfo { id: id.clone(), every_secs: secs, runs: 0, last: None, handle: Some(Arc::new(handle)) });
+            p.schedules.insert(
+                id.clone(),
+                ScheduleInfo {
+                    id: id.clone(),
+                    every_secs: secs,
+                    runs: 0,
+                    last: None,
+                    handle: Some(Arc::new(handle)),
+                },
+            );
         });
         body["schedule_id"] = json!(id);
     }
@@ -620,7 +796,10 @@ pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, ep: O
 }
 
 /// Profile row 1860: records the plane's cell-vote uncertainty (top 5 cells per row) when the layer asked for it.
-fn record_plane_hop(state: &RuntimeAppState, ep: Option<&axum::Extension<crate::xiv_layer::EpistemicSlot>>) {
+fn record_plane_hop(
+    state: &RuntimeAppState,
+    ep: Option<&axum::Extension<crate::xiv_layer::EpistemicSlot>>,
+) {
     if let Some(axum::Extension(slot)) = ep {
         if let Some(h) = with_plane(&state.models_dir, |p| plane_epistemic(p, 5)) {
             slot.record(h);
@@ -630,7 +809,9 @@ fn record_plane_hop(state: &RuntimeAppState, ep: Option<&axum::Extension<crate::
 
 /// `GET /v1/nexus/growth/schedules`.
 pub async fn handle_schedules(State(state): State<Arc<RuntimeAppState>>) -> Response {
-    let list: Vec<ScheduleInfo> = with_plane(&state.models_dir, |p| p.schedules.values().cloned().collect());
+    let list: Vec<ScheduleInfo> = with_plane(&state.models_dir, |p| {
+        p.schedules.values().cloned().collect()
+    });
     Json(json!({"schedules": list})).into_response()
 }
 
@@ -640,7 +821,10 @@ pub struct CancelSchedule {
 }
 
 /// `POST /v1/nexus/growth/schedules/cancel`.
-pub async fn handle_schedule_cancel(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<CancelSchedule>) -> Response {
+pub async fn handle_schedule_cancel(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CancelSchedule>,
+) -> Response {
     let removed = with_plane(&state.models_dir, |p| p.schedules.remove(&req.id));
     match removed {
         Some(s) => {
@@ -668,14 +852,32 @@ pub struct UnlearnRequest {
 }
 
 /// `POST /v1/nexus/growth/unlearn`: lineage revocation over cells, engrams and dataset rows.
-pub async fn handle_unlearn(State(state): State<Arc<RuntimeAppState>>, ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>, Json(req): Json<UnlearnRequest>) -> Response {
+pub async fn handle_unlearn(
+    State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
+    Json(req): Json<UnlearnRequest>,
+) -> Response {
     let t0 = Instant::now();
     let n = req.merkle_lineage_hashes.len() + req.source_doc_ids.len() + req.peer_pubkeys.len();
-    if n > 4096 || req.merkle_lineage_hashes.iter().chain(&req.source_doc_ids).chain(&req.peer_pubkeys).chain(req.lineage_or_peer.iter()).any(|s| s.is_empty() || s.len() > 256) {
-        return refuse(StatusCode::BAD_REQUEST, "1..=4096 non-empty ids of <= 256 bytes");
+    if n > 4096
+        || req
+            .merkle_lineage_hashes
+            .iter()
+            .chain(&req.source_doc_ids)
+            .chain(&req.peer_pubkeys)
+            .chain(req.lineage_or_peer.iter())
+            .any(|s| s.is_empty() || s.len() > 256)
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "1..=4096 non-empty ids of <= 256 bytes",
+        );
     }
     if n == 0 && req.lineage_or_peer.is_none() {
-        return refuse(StatusCode::BAD_REQUEST, "give merkle_lineage_hashes, source_doc_ids or peer_pubkeys");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "give merkle_lineage_hashes, source_doc_ids or peer_pubkeys",
+        );
     }
     let mut hashes: BTreeSet<String> = req.merkle_lineage_hashes.iter().cloned().collect();
     let mut peers: BTreeSet<String> = req.peer_pubkeys.iter().cloned().collect();
@@ -688,50 +890,72 @@ pub async fn handle_unlearn(State(state): State<Arc<RuntimeAppState>>, ep: Optio
     // 1. Dataset rows (same lock order as the other ledger routes: ledger first, then the plane).
     let mut ledger = state.dataset_ledger.write().await;
     let before = ledger.rows.len();
-    ledger.rows.retain(|id, r| !(hashes.contains(&r.merkle_lineage_hash) || peers.contains(&r.origin_peer_pubkey) || docs.contains(id) || docs.contains(&r.problem_ast_hash)));
+    ledger.rows.retain(|id, r| {
+        !(hashes.contains(&r.merkle_lineage_hash)
+            || peers.contains(&r.origin_peer_pubkey)
+            || docs.contains(id)
+            || docs.contains(&r.problem_ast_hash))
+    });
     let removed_rows = before - ledger.rows.len();
     let merkle_root = ledger.compute_merkle_root();
     drop(ledger);
 
     // 2. Micro-cells + 3. engram keys, under one plane lock.
     let dir = state.models_dir.clone();
-    let res = with_plane(&dir, |p| -> crate::Result<(Vec<String>, usize, Option<NxDeltaOverlay>)> {
-        let hit: Vec<String> = p
-            .cells
-            .values()
-            .filter(|c| c.lineage.iter().any(|l| hashes.contains(l)) || c.source_docs.iter().any(|d| docs.contains(d)) || c.peers.iter().any(|k| peers.contains(k)))
-            .map(|c| c.id.clone())
-            .collect();
-        for id in &hit {
-            crate::xiv_engine::touch_cell(id);
-            p.cells.remove(id);
-            // Revocation record: the cell's tensor is zeroed in the hash-chained overlay.
-            if let Some(ov) = p.overlay.as_mut() {
-                ov.append(id, 0, &vec![0u8; D * D * 4])?;
-            }
-        }
-        p.answers.retain(|a| !hashes.contains(&a.lineage));
-        let mut tomb = 0usize;
-        let names: Vec<String> = p.packs.keys().cloned().collect();
-        for name in names {
-            let Some(pack) = p.packs.get_mut(&name) else { continue };
-            let keys: Vec<u64> = pack
-                .meta
-                .keys
-                .iter()
-                .filter(|(_, f)| docs.contains(&f.doc_id) || hashes.contains(&f.lineage))
-                .filter_map(|(k, _)| u64::from_str_radix(k, 16).ok())
+    let res = with_plane(
+        &dir,
+        |p| -> crate::Result<(Vec<String>, usize, Option<NxDeltaOverlay>)> {
+            let hit: Vec<String> = p
+                .cells
+                .values()
+                .filter(|c| {
+                    c.lineage.iter().any(|l| hashes.contains(l))
+                        || c.source_docs.iter().any(|d| docs.contains(d))
+                        || c.peers.iter().any(|k| peers.contains(k))
+                })
+                .map(|c| c.id.clone())
                 .collect();
-            for k in keys {
-                crate::xiv_engine::touch_engram(&format!("{name}#{k:016x}"));
-                if pack.tombstones.insert(k) {
-                    tomb += 1;
+            for id in &hit {
+                crate::xiv_engine::touch_cell(id);
+                p.cells.remove(id);
+                // Revocation record: the cell's tensor is zeroed in the hash-chained overlay.
+                if let Some(ov) = p.overlay.as_mut() {
+                    ov.append(id, 0, &vec![0u8; D * D * 4])?;
                 }
-                p.pack_tombstones.entry(name.clone()).or_default().insert(k);
             }
-        }
-        Ok((hit, tomb, if p.overlay.is_some() { p.overlay.clone() } else { None }))
-    });
+            p.answers.retain(|a| !hashes.contains(&a.lineage));
+            let mut tomb = 0usize;
+            let names: Vec<String> = p.packs.keys().cloned().collect();
+            for name in names {
+                let Some(pack) = p.packs.get_mut(&name) else {
+                    continue;
+                };
+                let keys: Vec<u64> = pack
+                    .meta
+                    .keys
+                    .iter()
+                    .filter(|(_, f)| docs.contains(&f.doc_id) || hashes.contains(&f.lineage))
+                    .filter_map(|(k, _)| u64::from_str_radix(k, 16).ok())
+                    .collect();
+                for k in keys {
+                    crate::xiv_engine::touch_engram(&format!("{name}#{k:016x}"));
+                    if pack.tombstones.insert(k) {
+                        tomb += 1;
+                    }
+                    p.pack_tombstones.entry(name.clone()).or_default().insert(k);
+                }
+            }
+            Ok((
+                hit,
+                tomb,
+                if p.overlay.is_some() {
+                    p.overlay.clone()
+                } else {
+                    None
+                },
+            ))
+        },
+    );
     let (unmounted, tombstoned, ov) = match res {
         Ok(x) => x,
         Err(e) => return crate::server::api_error_response(e),
@@ -789,7 +1013,11 @@ fn ngram_keys(text: &str) -> Vec<u64> {
     out
 }
 
-fn engram_hits(p: &Plane, text: &str, only: Option<&str>) -> Vec<(String, u64, Vec<f32>, FactMeta)> {
+fn engram_hits(
+    p: &Plane,
+    text: &str,
+    only: Option<&str>,
+) -> Vec<(String, u64, Vec<f32>, FactMeta)> {
     let keys = ngram_keys(text);
     let mut hits = Vec::new();
     for (name, pack) in &p.packs {
@@ -797,7 +1025,11 @@ fn engram_hits(p: &Plane, text: &str, only: Option<&str>) -> Vec<(String, u64, V
             continue;
         }
         for &k in &keys {
-            if pack.tombstones.contains(&k) || hits.iter().any(|h: &(String, u64, Vec<f32>, FactMeta)| h.0 == *name && h.1 == k) {
+            if pack.tombstones.contains(&k)
+                || hits
+                    .iter()
+                    .any(|h: &(String, u64, Vec<f32>, FactMeta)| h.0 == *name && h.1 == k)
+            {
                 continue;
             }
             if let Some(i) = pack.find(k) {
@@ -811,7 +1043,10 @@ fn engram_hits(p: &Plane, text: &str, only: Option<&str>) -> Vec<(String, u64, V
 }
 
 /// `POST /v1/nexus/growth/respond`: answer through the plane and record the stack trace.
-pub async fn handle_respond(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<RespondRequest>) -> Response {
+pub async fn handle_respond(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RespondRequest>,
+) -> Response {
     if req.prompt.is_empty() || req.prompt.len() > MAX_TEXT {
         return refuse(StatusCode::BAD_REQUEST, "prompt 1..=16384 bytes");
     }
@@ -826,22 +1061,45 @@ pub async fn handle_respond(State(state): State<Arc<RuntimeAppState>>, Json(req)
         // product of the per-example loss gradients, which for a linear cell factorises into
         // (r_j . r_t) * (x_j . x_t), with r = W x - y and y_t = features of the chosen answer.
         let y_t = trigram_features(&answer, D);
-        let r_t: Vec<f32> = matvec(&top.weights, &x).iter().zip(&y_t).map(|(a, b)| a - b).collect();
+        let r_t: Vec<f32> = matvec(&top.weights, &x)
+            .iter()
+            .zip(&y_t)
+            .map(|(a, b)| a - b)
+            .collect();
         let mut infl: Vec<(String, f32)> = top
             .rows
             .iter()
             .map(|(id, xj, yj)| {
-                let r_j: Vec<f32> = matvec(&top.weights, xj).iter().zip(yj).map(|(a, b)| a - b).collect();
+                let r_j: Vec<f32> = matvec(&top.weights, xj)
+                    .iter()
+                    .zip(yj)
+                    .map(|(a, b)| a - b)
+                    .collect();
                 let rr: f32 = r_j.iter().zip(&r_t).map(|(a, b)| a * b).sum();
                 let xx: f32 = xj.iter().zip(&x).map(|(a, b)| a * b).sum();
                 (id.clone(), rr * xx)
             })
             .collect();
-        infl.sort_by(|a, b| b.1.abs().partial_cmp(&a.1.abs()).unwrap_or(std::cmp::Ordering::Equal));
+        infl.sort_by(|a, b| {
+            b.1.abs()
+                .partial_cmp(&a.1.abs())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         p.trace_seq += 1;
-        let response_id = format!("resp_{}", &sha_hex(&[req.prompt.as_bytes(), &p.trace_seq.to_le_bytes()])[..24]);
+        let response_id = format!(
+            "resp_{}",
+            &sha_hex(&[req.prompt.as_bytes(), &p.trace_seq.to_le_bytes()])[..24]
+        );
         let cites = engram_hits(p, &req.prompt, None);
-        let uncertainty = cells_bald(&p.cells, &p.answers, &x, k).map(|(m, a, e, kk)| crate::xiv_layer::HopUncertainty { mean: m, aleatoric: a, epistemic: e, slices: kk, model: "cell-bald" });
+        let uncertainty = cells_bald(&p.cells, &p.answers, &x, k).map(|(m, a, e, kk)| {
+            crate::xiv_layer::HopUncertainty {
+                mean: m,
+                aleatoric: a,
+                epistemic: e,
+                slices: kk,
+                model: "cell-bald",
+            }
+        });
         for (pk, key, _, _) in &cites {
             crate::xiv_engine::touch_engram(&format!("{pk}#{key:016x}"));
         }
@@ -861,16 +1119,28 @@ pub async fn handle_respond(State(state): State<Arc<RuntimeAppState>>, Json(req)
     });
     match trace {
         Some(t) => Json(json!({"response_id": t.response_id, "answer": t.answer})).into_response(),
-        None => refuse(StatusCode::CONFLICT, "no micro-cells are mounted: consolidate first"),
+        None => refuse(
+            StatusCode::CONFLICT,
+            "no micro-cells are mounted: consolidate first",
+        ),
     }
 }
 
 /// `GET /v1/nexus/growth/stacktrace/{response_id}`.
-pub async fn handle_stacktrace(State(state): State<Arc<RuntimeAppState>>, ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>, AxPath(id): AxPath<String>) -> Response {
-    if !(id.starts_with("resp_") && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')) {
+pub async fn handle_stacktrace(
+    State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
+    AxPath(id): AxPath<String>,
+) -> Response {
+    if !(id.starts_with("resp_")
+        && id.len() <= 64
+        && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+    {
         return refuse(StatusCode::BAD_REQUEST, "bad response id");
     }
-    match with_plane(&state.models_dir, |p| p.traces.iter().find(|t| t.response_id == id).cloned()) {
+    match with_plane(&state.models_dir, |p| {
+        p.traces.iter().find(|t| t.response_id == id).cloned()
+    }) {
         Some(t) => {
             // Profile row 1860: the cell-vote uncertainty of the traced answer.
             if let (Some(axum::Extension(slot)), Some(u)) = (ep.as_ref(), t.uncertainty) {
@@ -883,7 +1153,10 @@ pub async fn handle_stacktrace(State(state): State<Arc<RuntimeAppState>>, ep: Op
             }
             Json(json!(t)).into_response()
         }
-        None => refuse(StatusCode::NOT_FOUND, "no such response (traces keep the last 1024)"),
+        None => refuse(
+            StatusCode::NOT_FOUND,
+            "no such response (traces keep the last 1024)",
+        ),
     }
 }
 
@@ -912,12 +1185,28 @@ pub struct BuildPack {
 }
 
 /// `POST /v1/nexus/engrams/build`: compiles facts into `<name>.nxengram` (SEG 4) + `.meta.json`.
-pub async fn handle_engram_build(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<BuildPack>) -> Response {
+pub async fn handle_engram_build(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<BuildPack>,
+) -> Response {
     let d = req.d.unwrap_or(64);
-    if !valid_name(&req.name) || !(1..=1024).contains(&d) || req.facts.is_empty() || req.facts.len() > 1 << 20 {
-        return refuse(StatusCode::BAD_REQUEST, "name [a-z0-9._-]{1,64}, d 1..=1024, 1..=1048576 facts");
+    if !valid_name(&req.name)
+        || !(1..=1024).contains(&d)
+        || req.facts.is_empty()
+        || req.facts.len() > 1 << 20
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "name [a-z0-9._-]{1,64}, d 1..=1024, 1..=1048576 facts",
+        );
     }
-    if req.facts.iter().any(|f| f.key.is_empty() || f.key.len() > 1024 || f.value.len() > MAX_TEXT || f.doc_id.len() > 256 || f.lineage.len() > 256) {
+    if req.facts.iter().any(|f| {
+        f.key.is_empty()
+            || f.key.len() > 1024
+            || f.value.len() > MAX_TEXT
+            || f.doc_id.len() > 256
+            || f.lineage.len() > 256
+    }) {
         return refuse(StatusCode::BAD_REQUEST, "fact field too long");
     }
     let mut entries: BTreeMap<u64, (Vec<f32>, FactMeta)> = BTreeMap::new();
@@ -927,22 +1216,46 @@ pub async fn handle_engram_build(State(state): State<Arc<RuntimeAppState>>, Json
             return refuse(StatusCode::BAD_REQUEST, "fact keys are 1..=3 words");
         }
         let k = crate::fourth_mode_iii_v_closure::engram_key(&toks);
-        entries.insert(k, (trigram_features(&f.value, d), FactMeta { key_text: f.key.clone(), value_text: f.value.clone(), doc_id: f.doc_id.clone(), lineage: f.lineage.clone() }));
+        entries.insert(
+            k,
+            (
+                trigram_features(&f.value, d),
+                FactMeta {
+                    key_text: f.key.clone(),
+                    value_text: f.value.clone(),
+                    doc_id: f.doc_id.clone(),
+                    lineage: f.lineage.clone(),
+                },
+            ),
+        );
     }
     let idx = crate::fourth_mode_iii_v_closure::EngramIndex {
         d,
         keys: entries.keys().copied().collect(),
-        values: entries.values().flat_map(|(v, _)| v.iter().copied()).collect(),
+        values: entries
+            .values()
+            .flat_map(|(v, _)| v.iter().copied())
+            .collect(),
     };
     let seg4 = idx.to_seg4();
-    let meta = PackMeta { seg4_sha256: hex::encode(Sha256::digest(&seg4)), d, keys: entries.iter().map(|(k, (_, m))| (format!("{k:016x}"), m.clone())).collect() };
+    let meta = PackMeta {
+        seg4_sha256: hex::encode(Sha256::digest(&seg4)),
+        d,
+        keys: entries
+            .iter()
+            .map(|(k, (_, m))| (format!("{k:016x}"), m.clone()))
+            .collect(),
+    };
     let dir = engram_dir(&state.models_dir);
     let write = || -> std::io::Result<()> {
         std::fs::create_dir_all(&dir)?;
         let tmp = dir.join(format!("{}.nxengram.tmp", req.name));
         std::fs::write(&tmp, &seg4)?;
         std::fs::rename(&tmp, dir.join(format!("{}.nxengram", req.name)))?;
-        std::fs::write(dir.join(format!("{}.nxengram.meta.json", req.name)), serde_json::to_vec(&meta).unwrap_or_default())
+        std::fs::write(
+            dir.join(format!("{}.nxengram.meta.json", req.name)),
+            serde_json::to_vec(&meta).unwrap_or_default(),
+        )
     };
     if write().is_err() {
         return refuse(StatusCode::INTERNAL_SERVER_ERROR, "pack write failed");
@@ -959,9 +1272,16 @@ pub struct PackName {
 fn map_pack(models_dir: &Path, name: &str) -> Result<MountedPack, String> {
     let dir = engram_dir(models_dir);
     let path = dir.join(format!("{name}.nxengram"));
-    let meta: PackMeta = serde_json::from_slice(&std::fs::read(dir.join(format!("{name}.nxengram.meta.json"))).map_err(|_| "no such pack".to_string())?).map_err(|_| "bad pack meta".to_string())?;
+    let meta: PackMeta = serde_json::from_slice(
+        &std::fs::read(dir.join(format!("{name}.nxengram.meta.json")))
+            .map_err(|_| "no such pack".to_string())?,
+    )
+    .map_err(|_| "bad pack meta".to_string())?;
     let file = std::fs::File::open(&path).map_err(|_| "no such pack".to_string())?;
-    let len = file.metadata().map_err(|_| "pack stat failed".to_string())?.len();
+    let len = file
+        .metadata()
+        .map_err(|_| "pack stat failed".to_string())?
+        .len();
     if len > MAX_PACK_BYTES || len < 20 {
         return Err("pack size out of range".into());
     }
@@ -979,7 +1299,13 @@ fn map_pack(models_dir: &Path, name: &str) -> Result<MountedPack, String> {
     if d == 0 || d > 1024 || d != meta.d || n > 1 << 26 || map.len() != 20 + n * 8 + n * d * 4 {
         return Err("bad SEG 4 length".into());
     }
-    let pack = MountedPack { map, d, n, meta, tombstones: BTreeSet::new() };
+    let pack = MountedPack {
+        map,
+        d,
+        n,
+        meta,
+        tombstones: BTreeSet::new(),
+    };
     if (1..n).any(|i| pack.key(i - 1) >= pack.key(i)) {
         return Err("SEG 4 keys must be sorted and unique".into());
     }
@@ -987,7 +1313,10 @@ fn map_pack(models_dir: &Path, name: &str) -> Result<MountedPack, String> {
 }
 
 /// `POST /v1/nexus/engrams/mount`.
-pub async fn handle_engram_mount(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<PackName>) -> Response {
+pub async fn handle_engram_mount(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<PackName>,
+) -> Response {
     if !valid_name(&req.name) {
         return refuse(StatusCode::BAD_REQUEST, "bad pack name");
     }
@@ -1001,7 +1330,11 @@ pub async fn handle_engram_mount(State(state): State<Arc<RuntimeAppState>>, Json
         if !p.packs.contains_key(&req.name) && p.packs.len() >= MAX_PACKS {
             return Err(());
         }
-        pack.tombstones = p.pack_tombstones.get(&req.name).cloned().unwrap_or_default();
+        pack.tombstones = p
+            .pack_tombstones
+            .get(&req.name)
+            .cloned()
+            .unwrap_or_default();
         let keys = pack.n;
         crate::xiv_engine::touch_engram(&req.name);
         p.packs.insert(req.name.clone(), pack);
@@ -1014,10 +1347,16 @@ pub async fn handle_engram_mount(State(state): State<Arc<RuntimeAppState>>, Json
 }
 
 /// `POST /v1/nexus/engrams/unmount`.
-pub async fn handle_engram_unmount(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<PackName>) -> Response {
+pub async fn handle_engram_unmount(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<PackName>,
+) -> Response {
     let t0 = Instant::now();
     match with_plane(&state.models_dir, |p| p.packs.remove(&req.name)) {
-        Some(_) => Json(json!({"unmounted": req.name, "unmount_ms": t0.elapsed().as_secs_f64() * 1e3})).into_response(),
+        Some(_) => {
+            Json(json!({"unmounted": req.name, "unmount_ms": t0.elapsed().as_secs_f64() * 1e3}))
+                .into_response()
+        }
         None => refuse(StatusCode::NOT_FOUND, "pack is not mounted"),
     }
 }
@@ -1033,28 +1372,56 @@ pub struct EngramQuery {
 }
 
 /// `POST /v1/nexus/engrams/query`: n-gram lookup + cross-attention gate.
-pub async fn handle_engram_query(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<EngramQuery>) -> Response {
-    if req.text.is_empty() || req.text.len() > MAX_TEXT || req.hidden.as_ref().is_some_and(|h| h.len() > 1024 || h.iter().any(|v| !v.is_finite())) || req.gate_bias.is_some_and(|b| !b.is_finite()) {
-        return refuse(StatusCode::BAD_REQUEST, "text 1..=16384 bytes, hidden <= 1024 finite values");
+pub async fn handle_engram_query(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<EngramQuery>,
+) -> Response {
+    if req.text.is_empty()
+        || req.text.len() > MAX_TEXT
+        || req
+            .hidden
+            .as_ref()
+            .is_some_and(|h| h.len() > 1024 || h.iter().any(|v| !v.is_finite()))
+        || req.gate_bias.is_some_and(|b| !b.is_finite())
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "text 1..=16384 bytes, hidden <= 1024 finite values",
+        );
     }
-    let hits = with_plane(&state.models_dir, |p| engram_hits(p, &req.text, req.pack.as_deref()));
+    let hits = with_plane(&state.models_dir, |p| {
+        engram_hits(p, &req.text, req.pack.as_deref())
+    });
     for (pk, k, _, _) in &hits {
         crate::xiv_engine::touch_engram(&format!("{pk}#{k:016x}"));
     }
     let mut fused = serde_json::Value::Null;
     let mut gate = serde_json::Value::Null;
     if let Some(h) = &req.hidden {
-        let vals: Vec<&Vec<f32>> = hits.iter().filter(|x| x.2.len() == h.len()).map(|x| &x.2).collect();
+        let vals: Vec<&Vec<f32>> = hits
+            .iter()
+            .filter(|x| x.2.len() == h.len())
+            .map(|x| &x.2)
+            .collect();
         if !vals.is_empty() {
             // Scaled dot-product attention of the hidden state over the hit values, then a sigmoid gate
             // on the mean attention logit: out = h + g * sum_i a_i v_i.
             let scale = (h.len() as f32).sqrt();
-            let logits: Vec<f32> = vals.iter().map(|v| v.iter().zip(h).map(|(a, b)| a * b).sum::<f32>() / scale).collect();
+            let logits: Vec<f32> = vals
+                .iter()
+                .map(|v| v.iter().zip(h).map(|(a, b)| a * b).sum::<f32>() / scale)
+                .collect();
             let m = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
             let ex: Vec<f32> = logits.iter().map(|l| (l - m).exp()).collect();
             let z: f32 = ex.iter().sum();
-            let g = 1.0 / (1.0 + (-(logits.iter().sum::<f32>() / logits.len() as f32 + req.gate_bias.unwrap_or(0.0))).exp());
-            let out: Vec<f32> = (0..h.len()).map(|d| h[d] + g * vals.iter().zip(&ex).map(|(v, e)| v[d] * e / z).sum::<f32>()).collect();
+            let g = 1.0
+                / (1.0
+                    + (-(logits.iter().sum::<f32>() / logits.len() as f32
+                        + req.gate_bias.unwrap_or(0.0)))
+                    .exp());
+            let out: Vec<f32> = (0..h.len())
+                .map(|d| h[d] + g * vals.iter().zip(&ex).map(|(v, e)| v[d] * e / z).sum::<f32>())
+                .collect();
             fused = json!(out);
             gate = json!(g);
         }
@@ -1121,7 +1488,8 @@ impl WasmVerifier {
         cfg.consume_fuel(true);
         let engine = wasmi::Engine::new(&cfg);
         // SECURITY: wasmi validates the module (CWE-20); no imports = no host access (NIST CM-7).
-        let module = wasmi::Module::new(&engine, wasm).map_err(|_| bad("module failed validation"))?;
+        let module =
+            wasmi::Module::new(&engine, wasm).map_err(|_| bad("module failed validation"))?;
         if module.imports().next().is_some() {
             return Err(bad("verifiers may not import anything"));
         }
@@ -1134,16 +1502,28 @@ impl WasmVerifier {
         if output.len() > 1 << 20 {
             return Err(bad("output above 1 MiB"));
         }
-        let limits = wasmi::StoreLimitsBuilder::new().memory_size(4 << 20).instances(1).tables(1).table_elements(1024).build();
+        let limits = wasmi::StoreLimitsBuilder::new()
+            .memory_size(4 << 20)
+            .instances(1)
+            .tables(1)
+            .table_elements(1024)
+            .build();
         let mut store = wasmi::Store::new(&self.engine, VLimits(limits));
         store.limiter(|h| &mut h.0);
         store.set_fuel(VERIFIER_FUEL).map_err(|_| bad("fuel"))?;
         let linker: wasmi::Linker<VLimits> = wasmi::Linker::new(&self.engine);
-        let inst = linker.instantiate_and_start(&mut store, &self.module).map_err(|_| bad("instantiation failed"))?;
-        let mem = inst.get_memory(&store, "memory").ok_or_else(|| bad("missing export memory"))?;
+        let inst = linker
+            .instantiate_and_start(&mut store, &self.module)
+            .map_err(|_| bad("instantiation failed"))?;
+        let mem = inst
+            .get_memory(&store, "memory")
+            .ok_or_else(|| bad("missing export memory"))?;
         // SECURITY: bounds-checked write; a memory smaller than the output is a rejection (CWE-787).
-        mem.write(&mut store, 0, output).map_err(|_| bad("output does not fit the verifier memory"))?;
-        let f = inst.get_typed_func::<i32, i32>(&store, "verify").map_err(|_| bad("missing export verify(i32)->i32"))?;
+        mem.write(&mut store, 0, output)
+            .map_err(|_| bad("output does not fit the verifier memory"))?;
+        let f = inst
+            .get_typed_func::<i32, i32>(&store, "verify")
+            .map_err(|_| bad("missing export verify(i32)->i32"))?;
         let r = f.call(&mut store, output.len() as i32).map_err(|e| {
             if matches!(e.as_trap_code(), Some(wasmi::TrapCode::OutOfFuel)) {
                 bad("verifier ran out of fuel")
@@ -1156,31 +1536,65 @@ impl WasmVerifier {
 }
 
 /// `POST /v1/nexus/harvest/teacher`.
-pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>, Json(req): Json<HarvestRequest>) -> Response {
+pub async fn handle_harvest(
+    State(state): State<Arc<RuntimeAppState>>,
+    scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>,
+    Json(req): Json<HarvestRequest>,
+) -> Response {
     // Profile row 1837: with a tenant scope the teacher, the harvested ledger rows and the student cells all stay in the
     // tenant's own folder (own ledger file, own growth plane, engine loaded directly: no shared cache entry).
     let tenant_dir = match &scope {
-        Some(axum::Extension(t)) => match crate::xiv_tenant_models::models_dir_for(&state.models_dir, Some(t)) {
-            Ok(d) => Some(d),
-            Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
-        },
+        Some(axum::Extension(t)) => {
+            match crate::xiv_tenant_models::models_dir_for(&state.models_dir, Some(t)) {
+                Ok(d) => Some(d),
+                Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
+            }
+        }
         None => None,
     };
-    let mdir = tenant_dir.clone().unwrap_or_else(|| state.models_dir.clone());
+    let mdir = tenant_dir
+        .clone()
+        .unwrap_or_else(|| state.models_dir.clone());
     let max_tokens = req.max_tokens.unwrap_or(16);
-    if req.probes.is_empty() || req.probes.len() > 64 || !(1..=128).contains(&max_tokens) || req.layer > 255 {
-        return refuse(StatusCode::BAD_REQUEST, "1..=64 probes, max_tokens 1..=128, layer <= 255");
+    if req.probes.is_empty()
+        || req.probes.len() > 64
+        || !(1..=128).contains(&max_tokens)
+        || req.layer > 255
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "1..=64 probes, max_tokens 1..=128, layer <= 255",
+        );
     }
-    if req.probes.iter().any(|p| p.prompt.is_empty() || p.prompt.len() > 4096 || p.must_contain.len() + p.must_not_contain.len() > 32 || p.must_contain.iter().chain(&p.must_not_contain).any(|s| s.len() > 256)) {
-        return refuse(StatusCode::BAD_REQUEST, "prompts 1..=4096 bytes, <= 32 checks of <= 256 bytes");
+    if req.probes.iter().any(|p| {
+        p.prompt.is_empty()
+            || p.prompt.len() > 4096
+            || p.must_contain.len() + p.must_not_contain.len() > 32
+            || p.must_contain
+                .iter()
+                .chain(&p.must_not_contain)
+                .any(|s| s.len() > 256)
+    }) {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "prompts 1..=4096 bytes, <= 32 checks of <= 256 bytes",
+        );
     }
     if req.domain.as_ref().is_some_and(|d| !valid_name(d)) {
         return refuse(StatusCode::BAD_REQUEST, "bad domain");
     }
     let verifier = match &req.verifier_wasm_hex {
-        Some(h) => match hex::decode(h).map_err(|_| ()).and_then(|b| WasmVerifier::compile(&b).map_err(|_| ())) {
+        Some(h) => match hex::decode(h)
+            .map_err(|_| ())
+            .and_then(|b| WasmVerifier::compile(&b).map_err(|_| ()))
+        {
             Ok(v) => Some(v),
-            Err(()) => return refuse(StatusCode::BAD_REQUEST, "verifier module is not valid import-free WebAssembly"),
+            Err(()) => {
+                return refuse(
+                    StatusCode::BAD_REQUEST,
+                    "verifier module is not valid import-free WebAssembly",
+                )
+            }
         },
         None => None,
     };
@@ -1195,13 +1609,24 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, scope: Op
             Err(e) => return crate::server::api_error_response(e),
         },
         // SECURITY: a tenant's teacher is loaded from its own folder and never enters the shared engine cache (CWE-639, NIST SC-4).
-        Some(_) => match crate::xiv_engine::spawn_blocking(move || crate::NexusEngine::load_universal(&teacher_path, None)).await {
+        Some(_) => match crate::xiv_engine::spawn_blocking(move || {
+            crate::NexusEngine::load_universal(&teacher_path, None)
+        })
+        .await
+        {
             Ok(Ok(e)) => std::sync::Arc::new(e),
             Ok(Err(e)) => return crate::server::api_error_response(e),
             Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "teacher load failed"),
         },
     };
-    let params = crate::GenParams { max_tokens, temperature: 0.0, top_k: 0, top_p: 1.0, seed: req.seed.unwrap_or(0), ..crate::GenParams::default() };
+    let params = crate::GenParams {
+        max_tokens,
+        temperature: 0.0,
+        top_k: 0,
+        top_p: 1.0,
+        seed: req.seed.unwrap_or(0),
+        ..crate::GenParams::default()
+    };
     let probes = req.probes.clone();
     // Teacher runs on a blocking thread: every probe twice (determinism check), then the verifiers.
     let ran = crate::xiv_engine::spawn_blocking(move || -> crate::Result<Vec<serde_json::Value>> {
@@ -1239,27 +1664,51 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, scope: Op
     };
     // Accepted traces -> verified `.nxdataset` rows (CAP-125: only verifier-passed rows) -> student cells.
     let domain = req.domain.clone().unwrap_or_else(|| "harvest".into());
-    let lineage = format!("harvest-{}", &sha_hex(&[req.teacher_model.as_bytes(), &serde_json::to_vec(&results).unwrap_or_default()])[..16]);
+    let lineage = format!(
+        "harvest-{}",
+        &sha_hex(&[
+            req.teacher_model.as_bytes(),
+            &serde_json::to_vec(&results).unwrap_or_default()
+        ])[..16]
+    );
     let mut items = Vec::new();
     let mut rows = Vec::new();
     for r in results.iter().filter(|r| r["verified"] == true) {
         let prompt = r["prompt"].as_str().unwrap_or_default().to_string();
         let answer = r["teacher_output"].as_str().unwrap_or_default().to_string();
-        rows.push((prompt.clone(), answer.clone(), crate::fourth_mode::NxDatasetRow {
-            row_id: String::new(),
-            domain_tags: vec![domain.clone(), "teacher-harvest".into()],
-            problem_ast_hash: sha_hex(&[prompt.as_bytes()]),
-            failed_attempt_dpo_negative: None,
-            verified_solution_dpo_positive: answer.clone(),
-            verifier_proof_hash: sha_hex(&[b"harvest-verifier", req.verifier_wasm_hex.as_deref().unwrap_or("checks").as_bytes(), answer.as_bytes()]),
-            origin_trust: crate::fourth_mode::OriginTrustClass::VerifiedSandboxTest,
-            surprise_score: 0.0,
-            spdx_license: "NOASSERTION".into(),
-            merkle_lineage_hash: lineage.clone(),
-            origin_peer_pubkey: format!("teacher:{}", req.teacher_model),
-        }));
+        rows.push((
+            prompt.clone(),
+            answer.clone(),
+            crate::fourth_mode::NxDatasetRow {
+                row_id: String::new(),
+                domain_tags: vec![domain.clone(), "teacher-harvest".into()],
+                problem_ast_hash: sha_hex(&[prompt.as_bytes()]),
+                failed_attempt_dpo_negative: None,
+                verified_solution_dpo_positive: answer.clone(),
+                verifier_proof_hash: sha_hex(&[
+                    b"harvest-verifier",
+                    req.verifier_wasm_hex
+                        .as_deref()
+                        .unwrap_or("checks")
+                        .as_bytes(),
+                    answer.as_bytes(),
+                ]),
+                origin_trust: crate::fourth_mode::OriginTrustClass::VerifiedSandboxTest,
+                surprise_score: 0.0,
+                spdx_license: "NOASSERTION".into(),
+                merkle_lineage_hash: lineage.clone(),
+                origin_peer_pubkey: format!("teacher:{}", req.teacher_model),
+            },
+        ));
     }
-    let item = |id: String, prompt: String, answer: String| TrainItem { row_id: id, input: prompt, answer, lineage: lineage.clone(), source_doc: req.teacher_model.clone(), peer: format!("teacher:{}", req.teacher_model) };
+    let item = |id: String, prompt: String, answer: String| TrainItem {
+        row_id: id,
+        input: prompt,
+        answer,
+        lineage: lineage.clone(),
+        source_doc: req.teacher_model.clone(),
+        peer: format!("teacher:{}", req.teacher_model),
+    };
     match &tenant_dir {
         None => {
             let mut ledger = state.dataset_ledger.write().await;
@@ -1275,19 +1724,41 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, scope: Op
             }
         }
         Some(dir) => {
-            let texts: Vec<(String, String)> = rows.iter().map(|(p, a, _)| (p.clone(), a.clone())).collect();
-            match crate::xiv_tenant_models::append_rows(dir, rows.into_iter().map(|(_, _, r)| r).collect()).await {
-                Ok(ids) => items.extend(ids.into_iter().zip(texts).map(|(id, (p, a))| item(id, p, a))),
+            let texts: Vec<(String, String)> = rows
+                .iter()
+                .map(|(p, a, _)| (p.clone(), a.clone()))
+                .collect();
+            match crate::xiv_tenant_models::append_rows(
+                dir,
+                rows.into_iter().map(|(_, _, r)| r).collect(),
+            )
+            .await
+            {
+                Ok(ids) => items.extend(
+                    ids.into_iter()
+                        .zip(texts)
+                        .map(|(id, (p, a))| item(id, p, a)),
+                ),
                 Err(e) => return crate::server::api_error_response(e),
             }
         }
     }
     let mut student = serde_json::Value::Null;
     if items.len() >= 2 {
-        let knobs = TrainKnobs { layer: req.layer, epochs: req.epochs.unwrap_or(400), lr: 0.5, mitosis_loss: 0.02, canary: Vec::new(), baseline_pass_rate: 1.0, tolerance: 0.0 };
+        let knobs = TrainKnobs {
+            layer: req.layer,
+            epochs: req.epochs.unwrap_or(400),
+            lr: 0.5,
+            mitosis_loss: 0.02,
+            canary: Vec::new(),
+            baseline_pass_rate: 1.0,
+            tolerance: 0.0,
+        };
         let dir = mdir.clone();
         let it = items.clone();
-        student = match crate::xiv_engine::spawn_blocking(move || train_items(&dir, &it, &knobs)).await {
+        student = match crate::xiv_engine::spawn_blocking(move || train_items(&dir, &it, &knobs))
+            .await
+        {
             Ok(Ok(v)) => v,
             Ok(Err(e)) => return crate::server::api_error_response(e),
             Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "student training failed"),
@@ -1314,7 +1785,10 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, scope: Op
 // routes (CWE-306). Every request is bounded (<= 256 cells, <= 4096 canary items; CWE-400).
 
 fn cell_id_ok(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
 }
 
 /// Body of `POST /v1/nexus/growth/mitosis`.
@@ -1332,9 +1806,15 @@ pub struct MitosisRequest {
 /// `POST /v1/nexus/growth/mitosis`: splits one cell into two children that start from the parent's weights and
 /// specialise on the two k-means clusters of the parent's rows. The split is kept only when the children fit the
 /// rows better than the parent re-trained on all of them (fail closed otherwise); the parent's overlay slot is zeroed.
-pub async fn handle_mitosis(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<MitosisRequest>) -> Response {
+pub async fn handle_mitosis(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MitosisRequest>,
+) -> Response {
     if !cell_id_ok(&req.cell_id) {
-        return refuse(StatusCode::BAD_REQUEST, "cell_id must be 1..=64 chars of [A-Za-z0-9._-]");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "cell_id must be 1..=64 chars of [A-Za-z0-9._-]",
+        );
     }
     let (epochs, lr) = (req.epochs.unwrap_or(400), req.lr.unwrap_or(0.5));
     if !(1..=2000).contains(&epochs) || !(lr.is_finite() && lr > 0.0 && lr <= 10.0) {
@@ -1429,44 +1909,72 @@ pub struct ApoptosisRequest {
 /// `POST /v1/nexus/growth/apoptosis`: garbage-collects dormant micro-cells (utility = how often a cell was the top
 /// activation in the retained traces). Collected cells are zeroed in the hash-chained overlay. Refuses to act on
 /// too little evidence and never empties the plane.
-pub async fn handle_apoptosis(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<ApoptosisRequest>) -> Response {
+pub async fn handle_apoptosis(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ApoptosisRequest>,
+) -> Response {
     let (max_hits, min_traces) = (req.max_hits.unwrap_or(0), req.min_traces.unwrap_or(8));
     if max_hits > 1_000_000 || min_traces > MAX_TRACES {
-        return refuse(StatusCode::BAD_REQUEST, "max_hits or min_traces out of range");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "max_hits or min_traces out of range",
+        );
     }
     let dir = state.models_dir.clone();
-    let res = with_plane(&dir, |p| -> Result<serde_json::Value, (StatusCode, String)> {
-        if p.traces.len() < min_traces {
-            return Err((StatusCode::CONFLICT, format!("only {} traces retained, need {min_traces}", p.traces.len())));
-        }
-        let mut hits: BTreeMap<String, usize> = p.cells.keys().map(|k| (k.clone(), 0)).collect();
-        for t in &p.traces {
-            if let Some(id) = t.activated_cells.first().and_then(|a| a["cell_id"].as_str()) {
-                if let Some(h) = hits.get_mut(id) {
-                    *h += 1;
+    let res = with_plane(
+        &dir,
+        |p| -> Result<serde_json::Value, (StatusCode, String)> {
+            if p.traces.len() < min_traces {
+                return Err((
+                    StatusCode::CONFLICT,
+                    format!("only {} traces retained, need {min_traces}", p.traces.len()),
+                ));
+            }
+            let mut hits: BTreeMap<String, usize> =
+                p.cells.keys().map(|k| (k.clone(), 0)).collect();
+            for t in &p.traces {
+                if let Some(id) = t
+                    .activated_cells
+                    .first()
+                    .and_then(|a| a["cell_id"].as_str())
+                {
+                    if let Some(h) = hits.get_mut(id) {
+                        *h += 1;
+                    }
                 }
             }
-        }
-        let dormant: Vec<String> = hits.iter().filter(|(_, h)| **h <= max_hits).map(|(k, _)| k.clone()).collect();
-        if dormant.len() >= p.cells.len() {
-            return Err((StatusCode::CONFLICT, "every cell is dormant: refusing to empty the plane".into()));
-        }
-        for id in &dormant {
-            crate::xiv_engine::touch_cell(id);
-        }
-        if !req.dry_run {
+            let dormant: Vec<String> = hits
+                .iter()
+                .filter(|(_, h)| **h <= max_hits)
+                .map(|(k, _)| k.clone())
+                .collect();
+            if dormant.len() >= p.cells.len() {
+                return Err((
+                    StatusCode::CONFLICT,
+                    "every cell is dormant: refusing to empty the plane".into(),
+                ));
+            }
             for id in &dormant {
-                p.cells.remove(id);
-                if let Some(ov) = p.overlay.as_mut() {
-                    ov.append(id, 0, &vec![0u8; D * D * 4]).map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+                crate::xiv_engine::touch_cell(id);
+            }
+            if !req.dry_run {
+                for id in &dormant {
+                    p.cells.remove(id);
+                    if let Some(ov) = p.overlay.as_mut() {
+                        ov.append(id, 0, &vec![0u8; D * D * 4])
+                            .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+                    }
+                }
+                if let Some(o) = p.overlay.clone() {
+                    save_overlay(&dir, &o)
+                        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
                 }
             }
-            if let Some(o) = p.overlay.clone() {
-                save_overlay(&dir, &o).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-            }
-        }
-        Ok(json!({"collected": dormant, "dry_run": req.dry_run, "cells_left": p.cells.len() + if req.dry_run { 0 } else { 0 }, "hits": hits}))
-    });
+            Ok(
+                json!({"collected": dormant, "dry_run": req.dry_run, "cells_left": p.cells.len() + if req.dry_run { 0 } else { 0 }, "hits": hits}),
+            )
+        },
+    );
     match res {
         Ok(v) => Json(v).into_response(),
         Err((s, m)) => refuse(s, &m),
@@ -1485,58 +1993,83 @@ pub struct BisectRequest {
 
 /// `POST /v1/nexus/growth/bisect`: binary search over the overlay's generations (each record is one) for the first
 /// generation at which the canary suite stops passing. Generation g = the plane as the first g overlay records left it.
-pub async fn handle_bisect(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<BisectRequest>) -> Response {
-    if req.canary.is_empty() || req.canary.len() > 4096 || req.canary.iter().any(|c| c.prompt.len() > MAX_TEXT || c.expect.len() > MAX_TEXT) {
-        return refuse(StatusCode::BAD_REQUEST, "canary needs 1..=4096 items of <= 16 KiB");
+pub async fn handle_bisect(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<BisectRequest>,
+) -> Response {
+    if req.canary.is_empty()
+        || req.canary.len() > 4096
+        || req
+            .canary
+            .iter()
+            .any(|c| c.prompt.len() > MAX_TEXT || c.expect.len() > MAX_TEXT)
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "canary needs 1..=4096 items of <= 16 KiB",
+        );
     }
     let need = req.min_pass_rate.unwrap_or(1.0);
     if !(0.0..=1.0).contains(&need) {
         return refuse(StatusCode::BAD_REQUEST, "min_pass_rate 0..=1");
     }
-    let out = with_plane(&state.models_dir, |p| -> Result<serde_json::Value, (StatusCode, String)> {
-        let Some(ov) = p.overlay.as_ref() else {
-            return Err((StatusCode::CONFLICT, "no overlay generations yet".into()));
-        };
-        let n = ov.records.len();
-        let rate_at = |g: usize| -> f32 {
-            // Rebuild the plane at generation g: latest non-zero record per cell id within the first g records.
-            let mut cells: BTreeMap<String, PlaneCell> = BTreeMap::new();
-            for r in &ov.records[..g] {
-                if r.bytes.iter().all(|b| *b == 0) {
-                    cells.remove(&r.tensor);
-                } else if let Some(base) = p.cells.get(&r.tensor) {
-                    let mut c = base.clone();
-                    c.weights = r.bytes.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
-                    cells.insert(r.tensor.clone(), c);
+    let out = with_plane(
+        &state.models_dir,
+        |p| -> Result<serde_json::Value, (StatusCode, String)> {
+            let Some(ov) = p.overlay.as_ref() else {
+                return Err((StatusCode::CONFLICT, "no overlay generations yet".into()));
+            };
+            let n = ov.records.len();
+            let rate_at = |g: usize| -> f32 {
+                // Rebuild the plane at generation g: latest non-zero record per cell id within the first g records.
+                let mut cells: BTreeMap<String, PlaneCell> = BTreeMap::new();
+                for r in &ov.records[..g] {
+                    if r.bytes.iter().all(|b| *b == 0) {
+                        cells.remove(&r.tensor);
+                    } else if let Some(base) = p.cells.get(&r.tensor) {
+                        let mut c = base.clone();
+                        c.weights = r
+                            .bytes
+                            .chunks_exact(4)
+                            .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+                            .collect();
+                        cells.insert(r.tensor.clone(), c);
+                    }
+                }
+                if cells.is_empty() {
+                    return 0.0;
+                }
+                let ok = req
+                    .canary
+                    .iter()
+                    .filter(|c| plane_answer(&cells, &p.answers, &c.prompt).0 == c.expect)
+                    .count();
+                ok as f32 / req.canary.len() as f32
+            };
+            let good = |g: usize| rate_at(g) >= need;
+            if n == 0 {
+                return Err((StatusCode::CONFLICT, "no overlay generations yet".into()));
+            }
+            if good(n) {
+                return Ok(json!({"regression": false, "generations": n, "pass_rate": rate_at(n)}));
+            }
+            // Invariant: generation `hi` is bad. Generation 0 (empty plane) counts as the good baseline.
+            let (mut lo, mut hi, mut probes) = (0usize, n, 0usize);
+            while hi - lo > 1 {
+                let mid = (lo + hi) / 2;
+                probes += 1;
+                if good(mid) {
+                    lo = mid;
+                } else {
+                    hi = mid;
                 }
             }
-            if cells.is_empty() {
-                return 0.0;
-            }
-            let ok = req.canary.iter().filter(|c| plane_answer(&cells, &p.answers, &c.prompt).0 == c.expect).count();
-            ok as f32 / req.canary.len() as f32
-        };
-        let good = |g: usize| rate_at(g) >= need;
-        if n == 0 {
-            return Err((StatusCode::CONFLICT, "no overlay generations yet".into()));
-        }
-        if good(n) {
-            return Ok(json!({"regression": false, "generations": n, "pass_rate": rate_at(n)}));
-        }
-        // Invariant: generation `hi` is bad. Generation 0 (empty plane) counts as the good baseline.
-        let (mut lo, mut hi, mut probes) = (0usize, n, 0usize);
-        while hi - lo > 1 {
-            let mid = (lo + hi) / 2;
-            probes += 1;
-            if good(mid) {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        let r = &ov.records[hi - 1];
-        Ok(json!({"regression": true, "first_bad_generation": hi, "record_hash": r.hash, "tensor": r.tensor, "generations": n, "probes": probes}))
-    });
+            let r = &ov.records[hi - 1];
+            Ok(
+                json!({"regression": true, "first_bad_generation": hi, "record_hash": r.hash, "tensor": r.tensor, "generations": n, "probes": probes}),
+            )
+        },
+    );
     match out {
         Ok(v) => Json(v).into_response(),
         Err((s, m)) => refuse(s, &m),
@@ -1551,13 +2084,29 @@ pub async fn handle_certificate(State(state): State<Arc<RuntimeAppState>>) -> Re
     let key = KEY.get_or_init(|| {
         let rng = ring::rand::SystemRandom::new();
         // SECURITY: per-process key from the OS CSPRNG (NIST SP 800-57); never written to disk.
-        Ed25519KeyPair::from_pkcs8(Ed25519KeyPair::generate_pkcs8(&rng).expect("system RNG").as_ref()).expect("fresh key parses")
+        Ed25519KeyPair::from_pkcs8(
+            Ed25519KeyPair::generate_pkcs8(&rng)
+                .expect("system RNG")
+                .as_ref(),
+        )
+        .expect("fresh key parses")
     });
     let (head, len, cells) = with_plane(&state.models_dir, |p| {
-        let head = p.overlay.as_ref().and_then(|o| o.records.last().map(|r| r.hash.clone())).unwrap_or_else(|| "genesis".into());
-        (head, p.overlay.as_ref().map_or(0, |o| o.records.len()), p.cells.keys().cloned().collect::<Vec<_>>())
+        let head = p
+            .overlay
+            .as_ref()
+            .and_then(|o| o.records.last().map(|r| r.hash.clone()))
+            .unwrap_or_else(|| "genesis".into());
+        (
+            head,
+            p.overlay.as_ref().map_or(0, |o| o.records.len()),
+            p.cells.keys().cloned().collect::<Vec<_>>(),
+        )
     });
-    let statement = format!("nexus-growth-certificate-v1\nhead={head}\nrecords={len}\ncells={}", cells.join(","));
+    let statement = format!(
+        "nexus-growth-certificate-v1\nhead={head}\nrecords={len}\ncells={}",
+        cells.join(",")
+    );
     let sig = key.sign(statement.as_bytes());
     Json(json!({"statement": statement, "chain_head": head, "records": len, "cells": cells, "signature": hex::encode(sig.as_ref()), "public_key": hex::encode(key.public_key().as_ref())})).into_response()
 }

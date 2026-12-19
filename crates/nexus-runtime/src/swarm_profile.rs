@@ -65,7 +65,9 @@ pub fn accept_profile(
     base_sha256: &[u8; 32],
     trusted_keys: &BTreeSet<String>,
 ) -> Result<NxnProfile, Refusal> {
-    verify_received(blob, base_sha256, trusted_keys, |n| manager.report_bad_blob(n))
+    verify_received(blob, base_sha256, trusted_keys, |n| {
+        manager.report_bad_blob(n)
+    })
 }
 
 /// Offer a profile that passed [`verify_received`] / [`accept_profile`] to stages of `swarm` (`SWM-17`), so a peer

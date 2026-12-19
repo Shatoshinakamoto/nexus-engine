@@ -108,7 +108,11 @@ pub struct TreeOutcome {
 }
 
 /// Verifies `tree` in one pass and accepts the longest matching path.
-pub fn verify_tree(prefix: &[u32], tree: &DraftTree, verifier: &mut dyn TreeVerifier) -> Result<TreeOutcome> {
+pub fn verify_tree(
+    prefix: &[u32],
+    tree: &DraftTree,
+    verifier: &mut dyn TreeVerifier,
+) -> Result<TreeOutcome> {
     let mask = tree_attention_mask(tree)?;
     let pred = verifier.verify_tree(prefix, tree, &mask);
     // SECURITY: a wrong-length answer is refused, nothing accepted (fail closed).
@@ -124,7 +128,8 @@ pub fn verify_tree(prefix: &[u32], tree: &DraftTree, verifier: &mut dyn TreeVeri
             Some(c) => pred[c + 1],
         };
         // Children of `cur` in node order; the first whose token is the verifier's choice wins.
-        let next = (0..tree.tokens.len()).find(|&i| tree.parent[i] == cur && tree.tokens[i] == want);
+        let next =
+            (0..tree.tokens.len()).find(|&i| tree.parent[i] == cur && tree.tokens[i] == want);
         match next {
             Some(i) => {
                 path.push(i);
@@ -137,6 +142,17 @@ pub fn verify_tree(prefix: &[u32], tree: &DraftTree, verifier: &mut dyn TreeVeri
             }
         }
     }
-    crate::telemetry_bus::publish("tree_spec.verify", "draft", crate::telemetry_bus::TelemetryKind::Epistemic, path.len() as f64, Some(tree.tokens.len() as f64), true);
-    Ok(TreeOutcome { tokens, path, verifier_calls: 1 })
+    crate::telemetry_bus::publish(
+        "tree_spec.verify",
+        "draft",
+        crate::telemetry_bus::TelemetryKind::Epistemic,
+        path.len() as f64,
+        Some(tree.tokens.len() as f64),
+        true,
+    );
+    Ok(TreeOutcome {
+        tokens,
+        path,
+        verifier_calls: 1,
+    })
 }

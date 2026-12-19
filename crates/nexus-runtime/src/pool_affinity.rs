@@ -84,7 +84,9 @@ fn probe() -> Vec<Slot> {
     use std::path::Path;
     // SAFETY: `set` is a zeroed cpu_set_t owned here; sched_getaffinity(0) fills it for this thread.
     let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
-    let ok = unsafe { libc::sched_getaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mut set) } == 0;
+    let ok =
+        unsafe { libc::sched_getaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mut set) }
+            == 0;
     let read = |p: &Path| -> Option<u32> {
         let s = std::fs::read_to_string(p).ok()?;
         // SECURITY: small integers only (CWE-20 / CWE-190).
@@ -100,7 +102,10 @@ fn probe() -> Vec<Slot> {
         let base = Path::new("/sys/devices/system/cpu")
             .join(format!("cpu{cpu}"))
             .join("topology");
-        let (Some(pkg), Some(core)) = (read(&base.join("physical_package_id")), read(&base.join("core_id"))) else {
+        let (Some(pkg), Some(core)) = (
+            read(&base.join("physical_package_id")),
+            read(&base.join("core_id")),
+        ) else {
             continue;
         };
         rows.push((cpu as u32, pkg, core));
@@ -127,11 +132,14 @@ fn pin_current(slot: Slot) -> bool {
 #[cfg(windows)]
 fn probe() -> Vec<Slot> {
     use windows_sys::Win32::System::SystemInformation::{
-        GetLogicalProcessorInformationEx, RelationProcessorCore, SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX,
+        GetLogicalProcessorInformationEx, RelationProcessorCore,
+        SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX,
     };
     let mut len: u32 = 0;
     // SAFETY: size query with a null buffer.
-    unsafe { GetLogicalProcessorInformationEx(RelationProcessorCore, std::ptr::null_mut(), &mut len) };
+    unsafe {
+        GetLogicalProcessorInformationEx(RelationProcessorCore, std::ptr::null_mut(), &mut len)
+    };
     // SECURITY: bounded buffer (CWE-400).
     if len == 0 || len > 16 << 20 {
         return Vec::new();
@@ -149,21 +157,31 @@ fn probe() -> Vec<Slot> {
         return Vec::new();
     }
     // SAFETY: byte view of the buffer the OS filled.
-    let bytes: &[u8] = unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const u8, buf.len() * 8) };
+    let bytes: &[u8] =
+        unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const u8, buf.len() * 8) };
     let end = (len as usize).min(bytes.len());
     let full = std::mem::size_of::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>();
     let mut out = Vec::new();
     let mut off = 0usize;
     while off + 8 <= end && out.len() < MAX_CPUS {
         // SECURITY: size-checked record copy into an aligned local (CWE-125), as in cpu_topology.rs.
-        let size = u32::from_le_bytes([bytes[off + 4], bytes[off + 5], bytes[off + 6], bytes[off + 7]]) as usize;
+        let size = u32::from_le_bytes([
+            bytes[off + 4],
+            bytes[off + 5],
+            bytes[off + 6],
+            bytes[off + 7],
+        ]) as usize;
         if size < 8 || off + size > end {
             break;
         }
         let mut rec: SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX = unsafe { std::mem::zeroed() };
         // SAFETY: copies min(size, size_of rec) bytes from inside `bytes`.
         unsafe {
-            std::ptr::copy_nonoverlapping(bytes.as_ptr().add(off), &mut rec as *mut _ as *mut u8, size.min(full))
+            std::ptr::copy_nonoverlapping(
+                bytes.as_ptr().add(off),
+                &mut rec as *mut _ as *mut u8,
+                size.min(full),
+            )
         };
         if rec.Relationship == RelationProcessorCore {
             // SAFETY: the record is a processor relationship.

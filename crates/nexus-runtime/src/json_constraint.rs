@@ -85,7 +85,9 @@ pub fn parse_response_format(v: &serde_json::Value) -> Result<ResponseFormat, St
                 .ok_or("response-format-unsupported:json_schema.schema is required")?;
             Ok(ResponseFormat::JsonSchema(schema.clone()))
         }
-        _ => Err("response-format-unsupported:type must be text, json_object or json_schema".into()),
+        _ => {
+            Err("response-format-unsupported:type must be text, json_object or json_schema".into())
+        }
     }
 }
 
@@ -102,11 +104,20 @@ enum Node {
         additional: Option<usize>,
     },
     /// An array of `items` with a length range.
-    Array { items: usize, min: usize, max: usize },
+    Array {
+        items: usize,
+        min: usize,
+        max: usize,
+    },
     /// A string, optionally one of `choices` (raw bytes, no escapes).
-    Str { choices: Option<Vec<Vec<u8>>>, max_len: usize },
+    Str {
+        choices: Option<Vec<Vec<u8>>>,
+        max_len: usize,
+    },
     /// A number (`integer` = no fraction or exponent).
-    Num { integer: bool },
+    Num {
+        integer: bool,
+    },
     Bool,
     Null,
     /// One of several nodes that differ in kind (chosen by the first byte).
@@ -146,7 +157,14 @@ pub struct Schema {
     root: usize,
 }
 
-const ANNOTATIONS: [&str; 6] = ["description", "title", "$schema", "default", "examples", "$comment"];
+const ANNOTATIONS: [&str; 6] = [
+    "description",
+    "title",
+    "$schema",
+    "default",
+    "examples",
+    "$comment",
+];
 
 struct Compiler<'a> {
     nodes: Vec<Node>,
@@ -158,7 +176,9 @@ impl<'a> Compiler<'a> {
     fn push(&mut self, n: Node) -> Result<usize, String> {
         // SECURITY: bounded arena (CWE-400).
         if self.nodes.len() >= MAX_NODES {
-            return Err(format!("response-format-unsupported:schema has more than {MAX_NODES} nodes"));
+            return Err(format!(
+                "response-format-unsupported:schema has more than {MAX_NODES} nodes"
+            ));
         }
         self.nodes.push(n);
         Ok(self.nodes.len() - 1)
@@ -166,7 +186,9 @@ impl<'a> Compiler<'a> {
 
     fn compile(&mut self, v: &'a serde_json::Value, depth: usize) -> Result<usize, String> {
         if depth > MAX_SCHEMA_DEPTH {
-            return Err(format!("response-format-unsupported:schema nesting deeper than {MAX_SCHEMA_DEPTH}"));
+            return Err(format!(
+                "response-format-unsupported:schema nesting deeper than {MAX_SCHEMA_DEPTH}"
+            ));
         }
         if let Some(b) = v.as_bool() {
             // `true` = anything; `false` = nothing can match, which a generator cannot honour.
@@ -181,8 +203,21 @@ impl<'a> Compiler<'a> {
             .ok_or("response-format-unsupported:every schema must be an object or a boolean")?;
         // SECURITY: refuse every keyword we do not enforce, by name (CWE-20).
         const KNOWN: [&str; 15] = [
-            "type", "properties", "required", "additionalProperties", "items", "enum", "const",
-            "minItems", "maxItems", "maxLength", "anyOf", "$ref", "$defs", "definitions", "nullable",
+            "type",
+            "properties",
+            "required",
+            "additionalProperties",
+            "items",
+            "enum",
+            "const",
+            "minItems",
+            "maxItems",
+            "maxLength",
+            "anyOf",
+            "$ref",
+            "$defs",
+            "definitions",
+            "nullable",
         ];
         for k in o.keys() {
             if !KNOWN.contains(&k.as_str()) && !ANNOTATIONS.contains(&k.as_str()) {
@@ -196,7 +231,9 @@ impl<'a> Compiler<'a> {
             return self.reference(r.as_str().unwrap_or(""), depth);
         }
         if let Some(any) = o.get("anyOf") {
-            let list = any.as_array().ok_or("response-format-unsupported:anyOf must be a list")?;
+            let list = any
+                .as_array()
+                .ok_or("response-format-unsupported:anyOf must be a list")?;
             let mut members = Vec::new();
             for s in list {
                 members.push(self.compile(s, depth + 1)?);
@@ -207,7 +244,9 @@ impl<'a> Compiler<'a> {
             return self.enum_node(std::slice::from_ref(c));
         }
         if let Some(e) = o.get("enum") {
-            let list = e.as_array().ok_or("response-format-unsupported:enum must be a list")?;
+            let list = e
+                .as_array()
+                .ok_or("response-format-unsupported:enum must be a list")?;
             return self.enum_node(list);
         }
         let types: Vec<&str> = match o.get("type") {
@@ -234,9 +273,15 @@ impl<'a> Compiler<'a> {
                         None => self.push(Node::Any)?,
                     };
                     let min = o.get("minItems").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
-                    let max = o.get("maxItems").and_then(|x| x.as_u64()).map(|x| x as usize).unwrap_or(usize::MAX);
+                    let max = o
+                        .get("maxItems")
+                        .and_then(|x| x.as_u64())
+                        .map(|x| x as usize)
+                        .unwrap_or(usize::MAX);
                     if min > max {
-                        return Err("response-format-unsupported:minItems is larger than maxItems".into());
+                        return Err(
+                            "response-format-unsupported:minItems is larger than maxItems".into(),
+                        );
                     }
                     self.push(Node::Array { items, min, max })?
                 }
@@ -246,7 +291,10 @@ impl<'a> Compiler<'a> {
                         .and_then(|x| x.as_u64())
                         .map(|x| (x as usize).min(MAX_STRING_BYTES))
                         .unwrap_or(MAX_STRING_BYTES);
-                    self.push(Node::Str { choices: None, max_len })?
+                    self.push(Node::Str {
+                        choices: None,
+                        max_len,
+                    })?
                 }
                 "number" => self.push(Node::Num { integer: false })?,
                 "integer" => self.push(Node::Num { integer: true })?,
@@ -262,12 +310,20 @@ impl<'a> Compiler<'a> {
         self.union(members)
     }
 
-    fn object(&mut self, o: &'a serde_json::Map<String, serde_json::Value>, depth: usize) -> Result<usize, String> {
+    fn object(
+        &mut self,
+        o: &'a serde_json::Map<String, serde_json::Value>,
+        depth: usize,
+    ) -> Result<usize, String> {
         let mut props = Vec::new();
         if let Some(p) = o.get("properties") {
-            let p = p.as_object().ok_or("response-format-unsupported:properties must be an object")?;
+            let p = p
+                .as_object()
+                .ok_or("response-format-unsupported:properties must be an object")?;
             if p.len() > MAX_PROPERTIES {
-                return Err(format!("response-format-unsupported:more than {MAX_PROPERTIES} properties"));
+                return Err(format!(
+                    "response-format-unsupported:more than {MAX_PROPERTIES} properties"
+                ));
             }
             for (name, s) in p {
                 check_name(name)?;
@@ -277,13 +333,21 @@ impl<'a> Compiler<'a> {
         }
         let mut required = 0u64;
         if let Some(r) = o.get("required") {
-            let r = r.as_array().ok_or("response-format-unsupported:required must be a list")?;
+            let r = r
+                .as_array()
+                .ok_or("response-format-unsupported:required must be a list")?;
             for name in r {
-                let name = name.as_str().ok_or("response-format-unsupported:required names must be strings")?;
+                let name = name
+                    .as_str()
+                    .ok_or("response-format-unsupported:required names must be strings")?;
                 let i = props
                     .iter()
                     .position(|(p, _)| p == name.as_bytes())
-                    .ok_or_else(|| format!("response-format-unsupported:required property {name} is not declared"))?;
+                    .ok_or_else(|| {
+                        format!(
+                            "response-format-unsupported:required property {name} is not declared"
+                        )
+                    })?;
                 required |= 1u64 << i;
             }
         }
@@ -299,12 +363,18 @@ impl<'a> Compiler<'a> {
             Some(serde_json::Value::Bool(false)) => None,
             Some(s) => Some(self.compile(s, depth + 1)?),
         };
-        self.push(Node::Object { props, required, additional })
+        self.push(Node::Object {
+            props,
+            required,
+            additional,
+        })
     }
 
     fn enum_node(&mut self, list: &[serde_json::Value]) -> Result<usize, String> {
         if list.is_empty() || list.len() > MAX_ENUM {
-            return Err(format!("response-format-unsupported:enum needs 1 to {MAX_ENUM} values"));
+            return Err(format!(
+                "response-format-unsupported:enum needs 1 to {MAX_ENUM} values"
+            ));
         }
         let mut strings = Vec::new();
         let mut members = Vec::new();
@@ -316,12 +386,17 @@ impl<'a> Compiler<'a> {
                 }
                 serde_json::Value::Null => members.push(self.push(Node::Null)?),
                 _ => {
-                    return Err("response-format-unsupported:enum values must be strings or null".into());
+                    return Err(
+                        "response-format-unsupported:enum values must be strings or null".into(),
+                    );
                 }
             }
         }
         if !strings.is_empty() {
-            members.push(self.push(Node::Str { choices: Some(strings), max_len: MAX_NAME_BYTES })?);
+            members.push(self.push(Node::Str {
+                choices: Some(strings),
+                max_len: MAX_NAME_BYTES,
+            })?);
         }
         self.union(members)
     }
@@ -335,7 +410,10 @@ impl<'a> Compiler<'a> {
         for &m in &members {
             for k in self.kinds(m) {
                 if kinds.contains(&k) {
-                    return Err("response-format-unsupported:anyOf/type members must differ in JSON kind".into());
+                    return Err(
+                        "response-format-unsupported:anyOf/type members must differ in JSON kind"
+                            .into(),
+                    );
                 }
                 kinds.push(k);
             }
@@ -345,7 +423,14 @@ impl<'a> Compiler<'a> {
 
     fn kinds(&self, n: usize) -> Vec<Kind> {
         match &self.nodes[n] {
-            Node::Any => vec![Kind::Object, Kind::Array, Kind::Str, Kind::Num, Kind::Bool, Kind::Null],
+            Node::Any => vec![
+                Kind::Object,
+                Kind::Array,
+                Kind::Str,
+                Kind::Num,
+                Kind::Bool,
+                Kind::Null,
+            ],
             Node::Pending(k) => k.clone(),
             Node::Object { .. } => vec![Kind::Object],
             Node::Array { .. } => vec![Kind::Array],
@@ -361,7 +446,9 @@ impl<'a> Compiler<'a> {
         let name = r
             .strip_prefix("#/$defs/")
             .or_else(|| r.strip_prefix("#/definitions/"))
-            .ok_or_else(|| format!("response-format-unsupported:$ref {r} (only #/$defs/<name> is supported)"))?;
+            .ok_or_else(|| {
+                format!("response-format-unsupported:$ref {r} (only #/$defs/<name> is supported)")
+            })?;
         if let Some(&id) = self.refs.get(name) {
             return Ok(id);
         }
@@ -380,7 +467,14 @@ impl<'a> Compiler<'a> {
 
 /// The kinds a schema declares without compiling it (for recursive references).
 fn declared_kinds(v: &serde_json::Value) -> Vec<Kind> {
-    let all = vec![Kind::Object, Kind::Array, Kind::Str, Kind::Num, Kind::Bool, Kind::Null];
+    let all = vec![
+        Kind::Object,
+        Kind::Array,
+        Kind::Str,
+        Kind::Num,
+        Kind::Bool,
+        Kind::Null,
+    ];
     let one = |t: &str| match t {
         "object" => Some(Kind::Object),
         "array" => Some(Kind::Array),
@@ -394,7 +488,11 @@ fn declared_kinds(v: &serde_json::Value) -> Vec<Kind> {
         Some(serde_json::Value::String(t)) => one(t).map(|k| vec![k]).unwrap_or(all),
         Some(serde_json::Value::Array(a)) => {
             let k: Vec<Kind> = a.iter().filter_map(|x| x.as_str().and_then(one)).collect();
-            if k.is_empty() { all } else { k }
+            if k.is_empty() {
+                all
+            } else {
+                k
+            }
         }
         _ if v.get("properties").is_some() => vec![Kind::Object],
         _ => all,
@@ -422,22 +520,42 @@ impl Schema {
         match f {
             ResponseFormat::Text => Ok(None),
             ResponseFormat::JsonObject => {
-                let mut c = Compiler { nodes: Vec::new(), defs: None, refs: BTreeMap::new() };
+                let mut c = Compiler {
+                    nodes: Vec::new(),
+                    defs: None,
+                    refs: BTreeMap::new(),
+                };
                 let any = c.push(Node::Any)?;
-                let root = c.push(Node::Object { props: Vec::new(), required: 0, additional: Some(any) })?;
-                Ok(Some(Schema { nodes: c.nodes, root }))
+                let root = c.push(Node::Object {
+                    props: Vec::new(),
+                    required: 0,
+                    additional: Some(any),
+                })?;
+                Ok(Some(Schema {
+                    nodes: c.nodes,
+                    root,
+                }))
             }
             ResponseFormat::JsonSchema(v) => {
                 let defs = v
                     .get("$defs")
                     .or_else(|| v.get("definitions"))
                     .and_then(|d| d.as_object());
-                let mut c = Compiler { nodes: Vec::new(), defs, refs: BTreeMap::new() };
+                let mut c = Compiler {
+                    nodes: Vec::new(),
+                    defs,
+                    refs: BTreeMap::new(),
+                };
                 let root = c.compile(v, 0)?;
                 if !matches!(c.nodes[root], Node::Object { .. }) {
-                    return Err("response-format-unsupported:the root schema must be an object".into());
+                    return Err(
+                        "response-format-unsupported:the root schema must be an object".into(),
+                    );
                 }
-                Ok(Some(Schema { nodes: c.nodes, root }))
+                Ok(Some(Schema {
+                    nodes: c.nodes,
+                    root,
+                }))
             }
         }
     }
@@ -534,7 +652,12 @@ impl JsonMachine {
     /// A machine expecting the schema's root value.
     pub fn new(schema: Arc<Schema>) -> Self {
         let root = schema.root;
-        Self { schema, stack: vec![Frame::Value(root)], ws_run: 0, complete: false }
+        Self {
+            schema,
+            stack: vec![Frame::Value(root)],
+            ws_run: 0,
+            complete: false,
+        }
     }
 
     /// Whether one whole value has been written.
@@ -580,20 +703,38 @@ impl JsonMachine {
         let n = self.resolve(node, kind)?;
         let any = matches!(self.schema.nodes[n], Node::Any);
         Some(match kind {
-            Kind::Object => Frame::Obj { node: n, phase: ObjPhase::Open, seen: 0, extra: Vec::new(), pending: n },
+            Kind::Object => Frame::Obj {
+                node: n,
+                phase: ObjPhase::Open,
+                seen: 0,
+                extra: Vec::new(),
+                pending: n,
+            },
             Kind::Array => {
                 let (items, min, max) = match &self.schema.nodes[n] {
                     Node::Array { items, min, max } => (*items, *min, *max),
                     _ => (n, 0, usize::MAX), // Any: items are Any too
                 };
-                Frame::Arr { items, min, max, phase: ArrPhase::Open, count: 0 }
+                Frame::Arr {
+                    items,
+                    min,
+                    max,
+                    phase: ArrPhase::Open,
+                    count: 0,
+                }
             }
             Kind::Str => {
                 let (choices, max_len) = match &self.schema.nodes[n] {
                     Node::Str { choices, max_len } => (choices.as_ref().map(|_| n), *max_len),
                     _ => (None, MAX_STRING_BYTES),
                 };
-                Frame::Str { choices, buf: Vec::new(), esc: Esc::No, len: 0, max_len }
+                Frame::Str {
+                    choices,
+                    buf: Vec::new(),
+                    esc: Esc::No,
+                    len: 0,
+                    max_len,
+                }
             }
             Kind::Num => {
                 let integer = !any && matches!(self.schema.nodes[n], Node::Num { integer: true });
@@ -604,16 +745,30 @@ impl JsonMachine {
                 } else {
                     NumSt::Int
                 };
-                Frame::Num { integer, st, len: 1 }
+                Frame::Num {
+                    integer,
+                    st,
+                    len: 1,
+                }
             }
-            Kind::Bool => Frame::Lit { word: if b == b't' { b"true" } else { b"false" }, pos: 1 },
-            Kind::Null => Frame::Lit { word: b"null", pos: 1 },
+            Kind::Bool => Frame::Lit {
+                word: if b == b't' { b"true" } else { b"false" },
+                pos: 1,
+            },
+            Kind::Null => Frame::Lit {
+                word: b"null",
+                pos: 1,
+            },
         })
     }
 
     fn obj_parts(&self, node: usize) -> (&[(Vec<u8>, usize)], u64, Option<usize>) {
         match &self.schema.nodes[node] {
-            Node::Object { props, required, additional } => (props.as_slice(), *required, *additional),
+            Node::Object {
+                props,
+                required,
+                additional,
+            } => (props.as_slice(), *required, *additional),
             // Any object: no declared keys, every key allowed with Any values.
             _ => (&[], 0, Some(node)),
         }
@@ -644,14 +799,18 @@ impl JsonMachine {
         }
         loop {
             let depth = self.stack.len();
-            let Some(top) = self.stack.last_mut() else { return false };
+            let Some(top) = self.stack.last_mut() else {
+                return false;
+            };
             match top {
                 Frame::Value(n) => {
                     if is_ws(b) {
                         return self.ws();
                     }
                     let n = *n;
-                    let Some(f) = self.start_value(n, b) else { return false };
+                    let Some(f) = self.start_value(n, b) else {
+                        return false;
+                    };
                     // SECURITY: bounded nesting of the generated value (CWE-674).
                     if depth > MAX_STACK {
                         return false;
@@ -677,7 +836,9 @@ impl JsonMachine {
                         (NumSt::Minus, b'1'..=b'9') => Some(NumSt::Int),
                         (NumSt::Int, b'0'..=b'9') => Some(NumSt::Int),
                         (NumSt::Zero | NumSt::Int, b'.') if !*integer => Some(NumSt::Dot),
-                        (NumSt::Zero | NumSt::Int | NumSt::Frac, b'e' | b'E') if !*integer => Some(NumSt::E),
+                        (NumSt::Zero | NumSt::Int | NumSt::Frac, b'e' | b'E') if !*integer => {
+                            Some(NumSt::E)
+                        }
                         (NumSt::Dot | NumSt::Frac, b'0'..=b'9') => Some(NumSt::Frac),
                         (NumSt::E, b'+' | b'-') => Some(NumSt::ESign),
                         (NumSt::E | NumSt::ESign | NumSt::Exp, b'0'..=b'9') => Some(NumSt::Exp),
@@ -699,7 +860,13 @@ impl JsonMachine {
                     }
                     continue;
                 }
-                Frame::Str { choices, buf, esc, len, max_len } => {
+                Frame::Str {
+                    choices,
+                    buf,
+                    esc,
+                    len,
+                    max_len,
+                } => {
                     match *esc {
                         Esc::Backslash => {
                             *esc = match b {
@@ -722,7 +889,9 @@ impl JsonMachine {
                     if b == b'"' {
                         if let Some(n) = *choices {
                             let ok = match &self.schema.nodes[n] {
-                                Node::Str { choices: Some(c), .. } => c.iter().any(|x| x == buf),
+                                Node::Str {
+                                    choices: Some(c), ..
+                                } => c.iter().any(|x| x == buf),
                                 _ => false,
                             };
                             if !ok {
@@ -742,7 +911,9 @@ impl JsonMachine {
                         }
                         buf.push(b);
                         let ok = match &self.schema.nodes[n] {
-                            Node::Str { choices: Some(c), .. } => c.iter().any(|x| x.starts_with(buf)),
+                            Node::Str {
+                                choices: Some(c), ..
+                            } => c.iter().any(|x| x.starts_with(buf)),
                             _ => false,
                         };
                         return ok;
@@ -765,7 +936,9 @@ impl JsonMachine {
                     // The object frame is right below the key.
                     let n = self.stack.len();
                     let (node, seen, extra) = match &self.stack[n - 2] {
-                        Frame::Obj { node, seen, extra, .. } => (*node, *seen, extra.clone()),
+                        Frame::Obj {
+                            node, seen, extra, ..
+                        } => (*node, *seen, extra.clone()),
                         _ => return false,
                     };
                     let (props, _, additional) = self.obj_parts(node);
@@ -773,7 +946,10 @@ impl JsonMachine {
                     if !key_done {
                         // A valid prefix of an unseen declared key, or any key when extra keys are allowed.
                         return additional.is_some()
-                            || props.iter().enumerate().any(|(i, (p, _))| unseen(i) && p.starts_with(&key));
+                            || props
+                                .iter()
+                                .enumerate()
+                                .any(|(i, (p, _))| unseen(i) && p.starts_with(&key));
                     }
                     let hit = props.iter().position(|(p, _)| *p == key);
                     let (bit, value_node) = match hit {
@@ -785,7 +961,14 @@ impl JsonMachine {
                         },
                     };
                     self.stack.pop();
-                    if let Some(Frame::Obj { seen, extra, phase, pending, .. }) = self.stack.last_mut() {
+                    if let Some(Frame::Obj {
+                        seen,
+                        extra,
+                        phase,
+                        pending,
+                        ..
+                    }) = self.stack.last_mut()
+                    {
                         *seen |= bit;
                         if bit == 0 {
                             extra.push(key);
@@ -795,7 +978,13 @@ impl JsonMachine {
                     }
                     return true;
                 }
-                Frame::Obj { node, phase, seen, pending, .. } => {
+                Frame::Obj {
+                    node,
+                    phase,
+                    seen,
+                    pending,
+                    ..
+                } => {
                     let (node, seen_v, pending_v) = (*node, *seen, *pending);
                     match *phase {
                         ObjPhase::AwaitValue => return false,
@@ -846,7 +1035,13 @@ impl JsonMachine {
                         }
                     }
                 }
-                Frame::Arr { items, min, max, phase, count } => {
+                Frame::Arr {
+                    items,
+                    min,
+                    max,
+                    phase,
+                    count,
+                } => {
                     if is_ws(b) {
                         return self.ws();
                     }
@@ -933,7 +1128,9 @@ impl JsonGuide {
         let k = first.min(n);
         if k > 0 && k < n {
             order.select_nth_unstable_by(k - 1, |&a, &b| {
-                logits[b as usize].partial_cmp(&logits[a as usize]).unwrap_or(std::cmp::Ordering::Equal)
+                logits[b as usize]
+                    .partial_cmp(&logits[a as usize])
+                    .unwrap_or(std::cmp::Ordering::Equal)
             });
         }
         let mut keep = vec![false; logits.len()];
@@ -1000,19 +1197,28 @@ mod tests {
     use serde_json::json;
 
     fn machine(v: serde_json::Value) -> JsonMachine {
-        let s = Schema::from_format(&ResponseFormat::JsonSchema(v)).unwrap().unwrap();
+        let s = Schema::from_format(&ResponseFormat::JsonSchema(v))
+            .unwrap()
+            .unwrap();
         JsonMachine::new(Arc::new(s))
     }
 
     fn whole(m: &JsonMachine, s: &str) -> bool {
-        m.accepts(s.as_bytes()).map(|x| x.is_complete()).unwrap_or(false)
+        m.accepts(s.as_bytes())
+            .map(|x| x.is_complete())
+            .unwrap_or(false)
     }
 
     #[test]
     fn json_object_accepts_objects_only() {
-        let s = Schema::from_format(&ResponseFormat::JsonObject).unwrap().unwrap();
+        let s = Schema::from_format(&ResponseFormat::JsonObject)
+            .unwrap()
+            .unwrap();
         let m = JsonMachine::new(Arc::new(s));
-        assert!(whole(&m, r#"{"a": [1, -2.5e3, true, null, {"b": "x\"é"}]}"#));
+        assert!(whole(
+            &m,
+            r#"{"a": [1, -2.5e3, true, null, {"b": "x\"é"}]}"#
+        ));
         assert!(whole(&m, "{}"));
         assert!(m.accepts(b"[1]").is_none());
         assert!(m.accepts(b"\"x\"").is_none());
@@ -1039,8 +1245,14 @@ mod tests {
             "additionalProperties": false
         }));
         assert!(whole(&m, r#"{"name": "Ann", "age": 41}"#));
-        assert!(whole(&m, r#"{"age":3,"name":"Bo","mood":"sad","tags":["a","b"]}"#));
-        assert!(m.accepts(br#"{"name": "Ann"}"#).is_none(), "age is required");
+        assert!(whole(
+            &m,
+            r#"{"age":3,"name":"Bo","mood":"sad","tags":["a","b"]}"#
+        ));
+        assert!(
+            m.accepts(br#"{"name": "Ann"}"#).is_none(),
+            "age is required"
+        );
         assert!(m.accepts(br#"{"nam"#).is_some());
         assert!(m.accepts(br#"{"nick"#).is_none(), "undeclared key");
         assert!(m.accepts(br#"{"age": 4.5"#).is_none(), "integer");
@@ -1059,7 +1271,10 @@ mod tests {
             "required": ["node"],
             "$defs": {"N": {"type": "object", "properties": {"v": {"type": "number"}, "next": {"anyOf": [{"$ref": "#/$defs/N"}, {"type": "null"}]}}, "required": ["v"], "additionalProperties": false}}
         }));
-        assert!(whole(&m, r#"{"node": {"v": 1, "next": {"v": 2, "next": null}}, "note": null}"#));
+        assert!(whole(
+            &m,
+            r#"{"node": {"v": 1, "next": {"v": 2, "next": null}}, "note": null}"#
+        ));
         assert!(m.accepts(br#"{"node": {"x"#).is_none());
         for bad in [
             json!({"type": "object", "properties": {"a": {"type": "string", "pattern": "x+"}}}),
@@ -1073,25 +1288,35 @@ mod tests {
 
     #[test]
     fn caps_hold() {
-        let s = Schema::from_format(&ResponseFormat::JsonObject).unwrap().unwrap();
+        let s = Schema::from_format(&ResponseFormat::JsonObject)
+            .unwrap()
+            .unwrap();
         let m = JsonMachine::new(Arc::new(s));
         let deep = "{\"a\":".repeat(40);
         assert!(m.accepts(deep.as_bytes()).is_none(), "nesting cap");
         let ws = format!("{{{}", " ".repeat(MAX_WS_RUN + 1));
         assert!(m.accepts(ws.as_bytes()).is_none(), "whitespace cap");
-        assert!(m.accepts(b"{\"a\": \"x\ny\"}").is_none(), "raw control byte in a string");
+        assert!(
+            m.accepts(b"{\"a\": \"x\ny\"}").is_none(),
+            "raw control byte in a string"
+        );
     }
 
     #[test]
     fn guide_masks_to_allowed_tokens() {
-        let s = Schema::from_format(&ResponseFormat::JsonObject).unwrap().unwrap();
+        let s = Schema::from_format(&ResponseFormat::JsonObject)
+            .unwrap()
+            .unwrap();
         let vocab: Vec<Option<Box<[u8]>>> = vec![
             Some(b"Hello".to_vec().into_boxed_slice()),
             Some(b"{\"".to_vec().into_boxed_slice()),
             None,
             Some(b"{}".to_vec().into_boxed_slice()),
         ];
-        let g = JsonGuide { machine: JsonMachine::new(Arc::new(s)), vocab: Arc::new(vocab) };
+        let g = JsonGuide {
+            machine: JsonMachine::new(Arc::new(s)),
+            vocab: Arc::new(vocab),
+        };
         let mut logits = vec![9.0, 1.0, 8.0, 0.5];
         assert!(g.mask(&mut logits, 2));
         assert!(logits[0] < -1e29 && logits[2] < -1e29);
@@ -1101,10 +1326,18 @@ mod tests {
 
     #[test]
     fn parse_shapes() {
-        assert_eq!(parse_response_format(&json!({"type": "text"})).unwrap(), ResponseFormat::Text);
-        assert_eq!(parse_response_format(&json!({"type": "json_object"})).unwrap(), ResponseFormat::JsonObject);
+        assert_eq!(
+            parse_response_format(&json!({"type": "text"})).unwrap(),
+            ResponseFormat::Text
+        );
+        assert_eq!(
+            parse_response_format(&json!({"type": "json_object"})).unwrap(),
+            ResponseFormat::JsonObject
+        );
         assert!(matches!(
-            parse_response_format(&json!({"type": "json_schema", "json_schema": {"name": "x", "schema": {"type": "object"}}})),
+            parse_response_format(
+                &json!({"type": "json_schema", "json_schema": {"name": "x", "schema": {"type": "object"}}})
+            ),
             Ok(ResponseFormat::JsonSchema(_))
         ));
         assert!(parse_response_format(&json!({"type": "xml"})).is_err());

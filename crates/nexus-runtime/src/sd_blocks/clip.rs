@@ -78,7 +78,10 @@ impl Config {
     /// as transformers runs it. candle's `v2_1` uses the tanh approximation, which moved SD 2.1 pictures up to
     /// 120/255 per pixel away from the diffusers reference (QA-05).
     pub fn v2_1_exact() -> Self {
-        Self { activation: Activation::GeluErf, ..Self::v2_1() }
+        Self {
+            activation: Activation::GeluErf,
+            ..Self::v2_1()
+        }
     }
 
     /// NEXUS change (PRC-20, 2026-12-12): a text encoder described by the model's own `config.json` (the SDXL loader

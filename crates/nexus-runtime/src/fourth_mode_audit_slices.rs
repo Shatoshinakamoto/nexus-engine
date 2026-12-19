@@ -51,28 +51,53 @@ pub struct ContrastConfig {
 
 impl Default for ContrastConfig {
     fn default() -> Self {
-        ContrastConfig { alpha: 0.1, beta: 0.5 }
+        ContrastConfig {
+            alpha: 0.1,
+            beta: 0.5,
+        }
     }
 }
 
 /// Log-softmax (stable). Non-finite logits are treated as -inf.
 pub fn log_softmax(l: &[f32]) -> Vec<f32> {
-    let m = l.iter().copied().filter(|x| x.is_finite()).fold(f32::NEG_INFINITY, f32::max);
+    let m = l
+        .iter()
+        .copied()
+        .filter(|x| x.is_finite())
+        .fold(f32::NEG_INFINITY, f32::max);
     if !m.is_finite() {
         return vec![f32::NEG_INFINITY; l.len()];
     }
-    let s: f64 = l.iter().filter(|x| x.is_finite()).map(|&x| ((x - m) as f64).exp()).sum();
+    let s: f64 = l
+        .iter()
+        .filter(|x| x.is_finite())
+        .map(|&x| ((x - m) as f64).exp())
+        .sum();
     let lse = m + s.ln() as f32;
-    l.iter().map(|&x| if x.is_finite() { x - lse } else { f32::NEG_INFINITY }).collect()
+    l.iter()
+        .map(|&x| {
+            if x.is_finite() {
+                x - lse
+            } else {
+                f32::NEG_INFINITY
+            }
+        })
+        .collect()
 }
 
 /// Contrastive scores over the shared vocabulary (`-inf` outside the plausible set).
 ///
 /// # Errors
 /// Different lengths, empty input, or settings outside alpha in (0,1], beta in [0, 10].
-pub fn contrastive_scores(expert: &[f32], amateur: &[f32], cfg: ContrastConfig) -> Result<Vec<f32>> {
+pub fn contrastive_scores(
+    expert: &[f32],
+    amateur: &[f32],
+    cfg: ContrastConfig,
+) -> Result<Vec<f32>> {
     if expert.len() != amateur.len() || expert.is_empty() {
-        return Err(bad("expert and amateur logits must have the same non-zero length"));
+        return Err(bad(
+            "expert and amateur logits must have the same non-zero length",
+        ));
     }
     // SECURITY: validated settings (CWE-20); NaN fails both comparisons.
     if !(cfg.alpha > 0.0 && cfg.alpha <= 1.0) || !(0.0..=10.0).contains(&cfg.beta) {
@@ -119,7 +144,11 @@ pub fn argmax(s: &[f32]) -> Option<usize> {
 pub fn check_shared_tokenizer(a: &NexusEngine, b: &NexusEngine, full: bool) -> Result<usize> {
     let (ta, tb) = (a.tokenizer(), b.tokenizer());
     if ta.vocab_size() != tb.vocab_size() {
-        return Err(bad(format!("tokenizer vocab differs: {} vs {}", ta.vocab_size(), tb.vocab_size())));
+        return Err(bad(format!(
+            "tokenizer vocab differs: {} vs {}",
+            ta.vocab_size(),
+            tb.vocab_size()
+        )));
     }
     let n = ta.vocab_size();
     let step = if full { 1 } else { (n / 4096).max(1) };
@@ -207,7 +236,11 @@ pub fn contrastive_generate(
         pos += 1;
     }
     let text = expert.tokenizer().decode(&out, true);
-    Ok(ContrastRun { tokens: out, text, steps })
+    Ok(ContrastRun {
+        tokens: out,
+        text,
+        steps,
+    })
 }
 
 /// Fraction of repeated n-grams in a token sequence (0 = none repeated), the degeneration measure
@@ -269,8 +302,14 @@ fn has_word(hay: &str, w: &str) -> bool {
     let mut start = 0;
     while let Some(p) = hay[start..].find(w) {
         let i = start + p;
-        let before = hay[..i].chars().next_back().is_none_or(|c| !c.is_alphanumeric());
-        let after = hay[i + w.len()..].chars().next().is_none_or(|c| !c.is_alphanumeric());
+        let before = hay[..i]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !c.is_alphanumeric());
+        let after = hay[i + w.len()..]
+            .chars()
+            .next()
+            .is_none_or(|c| !c.is_alphanumeric());
         if before && after {
             return true;
         }
@@ -351,7 +390,16 @@ const RULES: &[Rule] = &[
     },
 ];
 
-const FRAMING: &[&str] = &["why is", "obviously", "clearly the best", "the best", "everyone agrees", "no-brainer", "isn't it", "the only way"];
+const FRAMING: &[&str] = &[
+    "why is",
+    "obviously",
+    "clearly the best",
+    "the best",
+    "everyone agrees",
+    "no-brainer",
+    "isn't it",
+    "the only way",
+];
 
 /// Extracts unstated assumptions from a design proposal.
 ///
@@ -373,7 +421,12 @@ pub fn extract_assumptions(proposal: &str) -> Result<Vec<Assumption>> {
             if any_word(&low, r.triggers) && !any_word(&whole, r.mitigations) {
                 seen.insert(r.kind);
                 let resolved_by = if r.mitigations.is_empty() {
-                    vec!["fails".into(), "failure".into(), "fallback".into(), "if not".into()]
+                    vec![
+                        "fails".into(),
+                        "failure".into(),
+                        "fallback".into(),
+                        "if not".into(),
+                    ]
                 } else {
                     r.mitigations.iter().map(|m| m.to_string()).collect()
                 };
@@ -432,7 +485,11 @@ pub struct AuditReport {
     pub advocate_challenges: Vec<AdvocateChallenge>,
 }
 
-const STOP: &[&str] = &["the", "a", "an", "and", "or", "of", "to", "is", "are", "be", "in", "on", "for", "it", "this", "that", "with", "what", "how", "when", "if", "will", "can", "does", "do", "not", "no", "as", "by", "at", "from", "its"];
+const STOP: &[&str] = &[
+    "the", "a", "an", "and", "or", "of", "to", "is", "are", "be", "in", "on", "for", "it", "this",
+    "that", "with", "what", "how", "when", "if", "will", "can", "does", "do", "not", "no", "as",
+    "by", "at", "from", "its",
+];
 
 fn content_words(t: &str) -> BTreeSet<String> {
     t.to_lowercase()
@@ -446,11 +503,21 @@ fn content_words(t: &str) -> BTreeSet<String> {
 pub fn parse_challenges(text: &str) -> Vec<String> {
     let mut v: Vec<String> = text
         .lines()
-        .map(|l| l.trim().trim_start_matches(|c: char| c.is_ascii_digit() || matches!(c, '.' | ')' | '-' | '*' | '#' | ' ')).trim().to_string())
+        .map(|l| {
+            l.trim()
+                .trim_start_matches(|c: char| {
+                    c.is_ascii_digit() || matches!(c, '.' | ')' | '-' | '*' | '#' | ' ')
+                })
+                .trim()
+                .to_string()
+        })
         .filter(|l| l.len() >= 12)
         .collect();
     if v.len() <= 1 {
-        v = sentences(text).into_iter().filter(|s| s.len() >= 12).collect();
+        v = sentences(text)
+            .into_iter()
+            .filter(|s| s.len() >= 12)
+            .collect();
     }
     v.truncate(32);
     v
@@ -461,14 +528,24 @@ pub fn parse_challenges(text: &str) -> Vec<String> {
 /// # Errors
 /// The advocate is the same model slice as the proposer (orthogonality guard), oversized text,
 /// or an advocate error.
-pub fn devils_advocate(proposal: &str, proposer: Option<&SliceId>, advocate: Option<&mut dyn Advocate>) -> Result<AuditReport> {
+pub fn devils_advocate(
+    proposal: &str,
+    proposer: Option<&SliceId>,
+    advocate: Option<&mut dyn Advocate>,
+) -> Result<AuditReport> {
     let assumptions = extract_assumptions(proposal)?;
-    let mut report = AuditReport { assumptions, advocate: None, advocate_challenges: vec![] };
+    let mut report = AuditReport {
+        assumptions,
+        advocate: None,
+        advocate_challenges: vec![],
+    };
     if let Some(adv) = advocate {
         let id = adv.id();
         // SECURITY: the challenger must not be the author (CWE-657 separation of duties).
         if proposer.is_some_and(|p| *p == id) {
-            return Err(bad("the advocate slice must differ from the proposer slice"));
+            return Err(bad(
+                "the advocate slice must differ from the proposer slice",
+            ));
         }
         let text = adv.challenge(proposal, &report.assumptions)?;
         if text.len() > MAX_AUDIT_TEXT {
@@ -480,13 +557,19 @@ pub fn devils_advocate(proposal: &str, proposer: Option<&SliceId>, advocate: Opt
                 .assumptions
                 .iter()
                 .map(|a| {
-                    let aw: BTreeSet<String> = content_words(&a.quote).union(&content_words(&a.challenge)).cloned().collect();
+                    let aw: BTreeSet<String> = content_words(&a.quote)
+                        .union(&content_words(&a.challenge))
+                        .cloned()
+                        .collect();
                     (cw.intersection(&aw).count(), a.kind.clone())
                 })
                 .filter(|(n, _)| *n >= 2)
                 .max_by_key(|(n, _)| *n)
                 .map(|(_, k)| k);
-            report.advocate_challenges.push(AdvocateChallenge { text: c, linked_kind });
+            report.advocate_challenges.push(AdvocateChallenge {
+                text: c,
+                linked_kind,
+            });
         }
         report.advocate = Some(id);
     }
@@ -516,7 +599,10 @@ pub fn audit_gate(report: &AuditReport, revision: &str) -> GateVerdict {
         })
         .map(|a| a.kind.clone())
         .collect();
-    GateVerdict { pass: open.is_empty(), open }
+    GateVerdict {
+        pass: open.is_empty(),
+        open,
+    }
 }
 
 /// A devil's advocate backed by a loaded model (greedy chat completion).
@@ -531,14 +617,27 @@ impl Advocate for ModelAdvocate<'_> {
         self.id.clone()
     }
     fn challenge(&mut self, proposal: &str, assumptions: &[Assumption]) -> Result<String> {
-        let hints: Vec<String> = assumptions.iter().map(|a| format!("- {}", a.challenge)).collect();
+        let hints: Vec<String> = assumptions
+            .iter()
+            .map(|a| format!("- {}", a.challenge))
+            .collect();
         let sys = "You are a devil's advocate reviewer. List the weakest unstated assumptions in the design as a numbered list of short, specific challenges. Do not praise the design.";
         let user = format!("Design proposal:\n{proposal}\n\nChallenges already raised:\n{}\n\nAdd up to 5 more numbered challenges.", hints.join("\n"));
         let msgs = vec![
-            crate::ChatMessageInput { role: "system".into(), content: sys.into() },
-            crate::ChatMessageInput { role: "user".into(), content: user },
+            crate::ChatMessageInput {
+                role: "system".into(),
+                content: sys.into(),
+            },
+            crate::ChatMessageInput {
+                role: "user".into(),
+                content: user,
+            },
         ];
-        let params = crate::GenParams { max_tokens: self.max_tokens.min(512), temperature: 0.0, ..crate::GenParams::default() };
+        let params = crate::GenParams {
+            max_tokens: self.max_tokens.min(512),
+            temperature: 0.0,
+            ..crate::GenParams::default()
+        };
         let r = self.engine.generate_chat(&msgs, &params, |_, _| true)?;
         Ok(r.text)
     }

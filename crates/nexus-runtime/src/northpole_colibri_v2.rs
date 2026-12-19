@@ -84,7 +84,12 @@ mod tests {
     #[test]
     fn adaptive_tier_quant_speculative_overlap_and_shared_bot_pool() {
         // 1B hot @ Q4 (0.5 GB) + 4B warm @ 2-bit (1.0 GB) vs uniform Q8 (5.0 GB) -> >3x traffic cut
-        let (hb, wb, cb) = adaptive_tier_traffic_bytes(1_000_000_000, 4_000_000_000, 100_000_000, TierQuantBits::HotQ4);
+        let (hb, wb, cb) = adaptive_tier_traffic_bytes(
+            1_000_000_000,
+            4_000_000_000,
+            100_000_000,
+            TierQuantBits::HotQ4,
+        );
         assert!(hb + wb + cb < 1_600_000_000);
 
         // Speculative prefetch at 80% hit rate dramatically beats no-prefetch sequential stall

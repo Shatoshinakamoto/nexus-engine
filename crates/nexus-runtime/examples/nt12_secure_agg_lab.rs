@@ -70,7 +70,12 @@ fn mask_words(key: &[u8; 32], len: usize) -> Vec<u32> {
     let k = LessSafeKey::new(UnboundKey::new(&CHACHA20_POLY1305, key).expect("32-byte key"));
     let mut buf = vec![0u8; len * 4];
     // The tag is not needed: only the keystream (ciphertext of zeros) is used as the mask.
-    let _tag = k.seal_in_place_separate_tag(Nonce::assume_unique_for_key([0u8; 12]), Aad::empty(), &mut buf)
+    let _tag = k
+        .seal_in_place_separate_tag(
+            Nonce::assume_unique_for_key([0u8; 12]),
+            Aad::empty(),
+            &mut buf,
+        )
         .expect("chacha20 keystream");
     buf.chunks_exact(4)
         .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
@@ -130,9 +135,13 @@ fn mask_client(i: usize, values: &[u32], keys: &[Vec<[u8; 32]>]) -> Vec<u32> {
         }
         let m = mask_words(key, out.len());
         if i < j {
-            out.iter_mut().zip(&m).for_each(|(o, w)| *o = o.wrapping_add(*w));
+            out.iter_mut()
+                .zip(&m)
+                .for_each(|(o, w)| *o = o.wrapping_add(*w));
         } else {
-            out.iter_mut().zip(&m).for_each(|(o, w)| *o = o.wrapping_sub(*w));
+            out.iter_mut()
+                .zip(&m)
+                .for_each(|(o, w)| *o = o.wrapping_sub(*w));
         }
     }
     out
@@ -163,18 +172,25 @@ fn exactness(n: usize, len: usize) -> serde_json::Value {
         .collect();
     let keys = pair_keys(n, 1);
     let t = Instant::now();
-    let masked: Vec<Vec<u32>> = (0..n).map(|i| mask_client(i, &encode(&updates[i], scale), &keys)).collect();
+    let masked: Vec<Vec<u32>> = (0..n)
+        .map(|i| mask_client(i, &encode(&updates[i], scale), &keys))
+        .collect();
     let mask_ms_per_client = t.elapsed().as_secs_f64() * 1000.0 / n as f64;
     let t = Instant::now();
     let mut sum = vec![0u32; len];
     for m in &masked {
-        sum.iter_mut().zip(m).for_each(|(s, v)| *s = s.wrapping_add(*v));
+        sum.iter_mut()
+            .zip(m)
+            .for_each(|(s, v)| *s = s.wrapping_add(*v));
     }
     let server_ms = t.elapsed().as_secs_f64() * 1000.0;
     // Plain fixed-point sum without masks, and the f64 truth.
     let mut plain = vec![0u32; len];
     for u in &updates {
-        plain.iter_mut().zip(encode(u, scale)).for_each(|(s, v)| *s = s.wrapping_add(v));
+        plain
+            .iter_mut()
+            .zip(encode(u, scale))
+            .for_each(|(s, v)| *s = s.wrapping_add(v));
     }
     let bit_exact = sum == plain;
     let mut max_err = 0f64;
@@ -184,7 +200,8 @@ fn exactness(n: usize, len: usize) -> serde_json::Value {
         max_err = max_err.max((got - truth).abs());
     }
     // A single masked vector should look uniform: its mean word should sit near 2^31.
-    let mean_word = masked[0].iter().map(|w| *w as f64).sum::<f64>() / len as f64 / (1u64 << 31) as f64;
+    let mean_word =
+        masked[0].iter().map(|w| *w as f64).sum::<f64>() / len as f64 / (1u64 << 31) as f64;
     serde_json::json!({
         "clients": n, "params": len, "scale_log2": scale.log2(),
         "unmasked_sum_bit_exact": bit_exact, "max_abs_error_vs_f64_sum": max_err,
@@ -207,7 +224,9 @@ fn cost_at(n: usize, len: usize) -> serde_json::Value {
     let mask_ms = t.elapsed().as_secs_f64() * 1000.0;
     let mut acc = vec![0u32; len];
     let t = Instant::now();
-    acc.iter_mut().zip(&masked).for_each(|(s, v)| *s = s.wrapping_add(*v));
+    acc.iter_mut()
+        .zip(&masked)
+        .for_each(|(s, v)| *s = s.wrapping_add(*v));
     let add_ms = t.elapsed().as_secs_f64() * 1000.0;
     serde_json::json!({
         "clients": n, "params": len, "encode_ms": encode_ms, "client_mask_ms": mask_ms,
@@ -225,11 +244,21 @@ fn candidate(i: usize, out: usize, inp: usize, data: Vec<f32>) -> Candidate {
         "model.layers.0.mlp.down_proj.weight".to_string(),
         TargetDelta::Dense(DenseDelta { out, inp, data }),
     );
-    Candidate { update_id: format!("u{i}"), peer: format!("{:064x}", i + 1), issued_at: 1_800_000_000, deltas }
+    Candidate {
+        update_id: format!("u{i}"),
+        peer: format!("{:064x}", i + 1),
+        issued_at: 1_800_000_000,
+        deltas,
+    }
 }
 
 fn rel_err(a: &[f32], b: &[f64]) -> f64 {
-    let num: f64 = a.iter().zip(b).map(|(x, y)| (*x as f64 - y).powi(2)).sum::<f64>().sqrt();
+    let num: f64 = a
+        .iter()
+        .zip(b)
+        .map(|(x, y)| (*x as f64 - y).powi(2))
+        .sum::<f64>()
+        .sqrt();
     let den: f64 = b.iter().map(|y| y * y).sum::<f64>().sqrt();
     num / den
 }
@@ -242,14 +271,21 @@ fn robustness(n: usize, bad: usize, attack: &str) -> serde_json::Value {
     let dir: Vec<f64> = (0..len).map(|_| d.normal() * 0.01).collect();
     let mut ups: Vec<Vec<f32>> = Vec::new();
     for _ in 0..(n - bad) {
-        ups.push(dir.iter().map(|v| (v + d.normal() * 0.005) as f32).collect());
+        ups.push(
+            dir.iter()
+                .map(|v| (v + d.normal() * 0.005) as f32)
+                .collect(),
+        );
     }
     for _ in 0..bad {
         ups.push(match attack {
             // Large scaled sign flip: the classic model-replacement push.
             "scaled_flip" => dir.iter().map(|v| (-20.0 * v) as f32).collect(),
             // Same-norm sign flip: survives median-norm clipping.
-            _ => dir.iter().map(|v| (-v + d.normal() * 0.005) as f32).collect(),
+            _ => dir
+                .iter()
+                .map(|v| (-v + d.normal() * 0.005) as f32)
+                .collect(),
         });
     }
     let honest: Vec<f64> = (0..len)
@@ -259,15 +295,28 @@ fn robustness(n: usize, bad: usize, attack: &str) -> serde_json::Value {
         .map(|k| (ups.iter().map(|u| u[k] as f64).sum::<f64>() / n as f64) as f32)
         .collect();
     let mut rows = serde_json::Map::new();
-    rows.insert("plain_mean_secure_agg_view".into(), rel_err(&plain, &honest).into());
+    rows.insert(
+        "plain_mean_secure_agg_view".into(),
+        rel_err(&plain, &honest).into(),
+    );
     for (name, method) in [
-        ("trimmed_mean_20pct", Method::TrimmedMean { trim_milli: 200 }),
+        (
+            "trimmed_mean_20pct",
+            Method::TrimmedMean { trim_milli: 200 },
+        ),
         ("multi_krum", Method::MultiKrum { f: bad }),
         ("median", Method::Median),
     ] {
-        let cands: Vec<Candidate> =
-            ups.iter().enumerate().map(|(i, u)| candidate(i, out, inp, u.clone())).collect();
-        let p = Params { method, out_rank: 8, ..Params::default() };
+        let cands: Vec<Candidate> = ups
+            .iter()
+            .enumerate()
+            .map(|(i, u)| candidate(i, out, inp, u.clone()))
+            .collect();
+        let p = Params {
+            method,
+            out_rank: 8,
+            ..Params::default()
+        };
         let r = aggregate(cands, &p).expect("aggregate");
         let comb = r.combined.values().next().expect("one target").to_dense();
         rows.insert(name.into(), rel_err(&comb.data, &honest).into());
@@ -278,8 +327,16 @@ fn robustness(n: usize, bad: usize, attack: &str) -> serde_json::Value {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     // SECURITY: clamp operator-supplied sizes (CWE-400).
-    let n: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(10).clamp(3, MAX_CLIENTS);
-    let big: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(63_175_168).clamp(1, MAX_PARAMS);
+    let n: usize = args
+        .get(1)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(10)
+        .clamp(3, MAX_CLIENTS);
+    let big: usize = args
+        .get(2)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(63_175_168)
+        .clamp(1, MAX_PARAMS);
     let report = serde_json::json!({
         "lab": "nt12_secure_agg_lab",
         "not_built": ["dropout recovery (Shamir shares, second round)", "authenticated key adverts", "per-client range proofs"],

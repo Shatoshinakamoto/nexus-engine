@@ -22,19 +22,34 @@ const HD: usize = 64;
 fn pages(seed: usize, seq: usize) -> Vec<Vec<f32>> {
     let stride = N_KV * HD;
     (0..seq.div_ceil(PAGE))
-        .map(|p| (0..PAGE * stride).map(|i| (((seed * 131 + p * 17 + i * 7) % 29) as f32 - 14.0) * 0.03).collect())
+        .map(|p| {
+            (0..PAGE * stride)
+                .map(|i| (((seed * 131 + p * 17 + i * 7) % 29) as f32 - 14.0) * 0.03)
+                .collect()
+        })
         .collect()
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let seq: usize = std::env::args().nth(1).map_or(Ok(1400), |s| s.parse())?.clamp(64, 8192);
-    let q: Vec<f32> = (0..N_Q * HD).map(|i| ((i % 13) as f32 - 6.0) * 0.05).collect();
+    let seq: usize = std::env::args()
+        .nth(1)
+        .map_or(Ok(1400), |s| s.parse())?
+        .clamp(64, 8192);
+    let q: Vec<f32> = (0..N_Q * HD)
+        .map(|i| ((i % 13) as f32 - 6.0) * 0.05)
+        .collect();
     let mut out = vec![0.0f32; N_Q * HD];
     // Per layer: one shared K/V page set; per (layer, request): a distinct set.
-    let shared: Vec<(Vec<Vec<f32>>, Vec<Vec<f32>>)> = (0..LAYERS).map(|l| (pages(l, seq), pages(l + 1000, seq))).collect();
-    let distinct: Vec<(Vec<Vec<f32>>, Vec<Vec<f32>>)> =
-        (0..LAYERS * BATCH).map(|l| (pages(l + 2000, seq), pages(l + 9000, seq))).collect();
-    let run = |sets: &dyn Fn(usize, usize) -> usize, store: &[(Vec<Vec<f32>>, Vec<Vec<f32>>)], out: &mut [f32]| -> Result<f64, Box<dyn std::error::Error>> {
+    let shared: Vec<(Vec<Vec<f32>>, Vec<Vec<f32>>)> = (0..LAYERS)
+        .map(|l| (pages(l, seq), pages(l + 1000, seq)))
+        .collect();
+    let distinct: Vec<(Vec<Vec<f32>>, Vec<Vec<f32>>)> = (0..LAYERS * BATCH)
+        .map(|l| (pages(l + 2000, seq), pages(l + 9000, seq)))
+        .collect();
+    let run = |sets: &dyn Fn(usize, usize) -> usize,
+               store: &[(Vec<Vec<f32>>, Vec<Vec<f32>>)],
+               out: &mut [f32]|
+     -> Result<f64, Box<dyn std::error::Error>> {
         let reps = 5;
         let t = Instant::now();
         for _ in 0..reps {
@@ -43,7 +58,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let (k, v) = &store[sets(l, b)];
                     let kp: Vec<&[f32]> = k.iter().map(|x| x.as_slice()).collect();
                     let vp: Vec<&[f32]> = v.iter().map(|x| x.as_slice()).collect();
-                    gqa_attention_step_paged_ext(&q, &kp, &vp, PAGE, seq, N_Q, N_KV, HD, AttentionOptions::default(), out)?;
+                    gqa_attention_step_paged_ext(
+                        &q,
+                        &kp,
+                        &vp,
+                        PAGE,
+                        seq,
+                        N_Q,
+                        N_KV,
+                        HD,
+                        AttentionOptions::default(),
+                        out,
+                    )?;
                 }
             }
         }

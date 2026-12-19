@@ -97,7 +97,9 @@ impl SafetensorsModel {
         let tokenizer_model = if tokenizer_json.is_none() {
             let spm = base_dir.join("tokenizer.model");
             match fs::metadata(&spm) {
-                Ok(m) if m.is_file() && m.len() <= crate::spm::MAX_SPM_BYTES => Some(fs::read(&spm)?),
+                Ok(m) if m.is_file() && m.len() <= crate::spm::MAX_SPM_BYTES => {
+                    Some(fs::read(&spm)?)
+                }
                 _ => None,
             }
         } else {
@@ -279,7 +281,10 @@ impl SafetensorsModel {
             for (i, t) in model.tensors.iter().enumerate() {
                 // SECURITY: a logical name must not shadow a real tensor of the same name (CWE-694).
                 if index.insert(t.name.clone(), i).is_some() {
-                    return fmt_err(format!("pre-quantised tensor '{}' collides with another tensor", t.name));
+                    return fmt_err(format!(
+                        "pre-quantised tensor '{}' collides with another tensor",
+                        t.name
+                    ));
                 }
             }
             model.tensor_index = index;
@@ -290,7 +295,10 @@ impl SafetensorsModel {
 
     /// NFL-4: the pre-quantised format of the checkpoint (`gptq`, `awq`, `mlx`, `fp8`), if any.
     pub fn prequant_method(&self) -> Option<&'static str> {
-        self.dequant.values().next().map(crate::prequant::DequantPlan::method)
+        self.dequant
+            .values()
+            .next()
+            .map(crate::prequant::DequantPlan::method)
     }
 
     /// Looks up a tensor descriptor by exact name.
@@ -310,7 +318,10 @@ impl SafetensorsModel {
     pub fn tensor_bytes(&self, info: &SafetensorsTensorInfo) -> Result<&[u8]> {
         // SECURITY: a logical (decoded) tensor has no bytes in a shard; refuse rather than return a wrong slice.
         if info.dtype == crate::prequant::DEQUANT_DTYPE {
-            return fmt_err(format!("tensor '{}' is decoded from a pre-quantised group and has no raw bytes", info.name));
+            return fmt_err(format!(
+                "tensor '{}' is decoded from a pre-quantised group and has no raw bytes",
+                info.name
+            ));
         }
         let shard = self
             .shards
@@ -407,7 +418,11 @@ impl SafetensorsModel {
         let Some(tok_json) = self.tokenizer_json.as_ref() else {
             // No tokenizer.json: a SentencePiece tokenizer.model is the other public layout.
             return self.tokenizer_model.as_deref().and_then(|b| {
-                crate::spm::tokenizer_from_spm(b, self.config_json.as_ref(), self.tokenizer_config_json.as_ref())
+                crate::spm::tokenizer_from_spm(
+                    b,
+                    self.config_json.as_ref(),
+                    self.tokenizer_config_json.as_ref(),
+                )
             });
         };
         let model = tok_json.get("model")?;

@@ -20,7 +20,10 @@ const MAX_ATTEMPTS: usize = 40;
 
 /// Cleans text for the status log: one line, printable, at most 300 characters (CWE-117).
 pub fn clean(s: &str) -> String {
-    s.chars().map(|c| if c.is_control() { ' ' } else { c }).take(300).collect()
+    s.chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(300)
+        .collect()
 }
 
 #[derive(Clone, Debug)]
@@ -59,7 +62,10 @@ pub struct Status {
 
 impl Status {
     pub fn begin(&mut self, id: &str, api: &'static str, requested: &str) {
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
         if self.active.len() > 512 {
             self.active.remove(0);
         }
@@ -101,7 +107,11 @@ impl Status {
         let mut fb = false;
         if let Some(r) = self.get(id) {
             if r.attempts.len() < MAX_ATTEMPTS {
-                r.attempts.push(Attempt { model: clean(model), outcome: clean(outcome), ms });
+                r.attempts.push(Attempt {
+                    model: clean(model),
+                    outcome: clean(outcome),
+                    ms,
+                });
             }
             // "ok", "ok (lead turn)", "ok (helper)" are successes; anything else moved on to another model.
             fb = !outcome.starts_with("ok");

@@ -182,14 +182,27 @@ struct Conv {
 }
 
 impl Conv {
-    fn load(vb: &VarBuilder, o: usize, i: usize, k: usize, dil: usize, bias: bool) -> candle_core::Result<Self> {
+    fn load(
+        vb: &VarBuilder,
+        o: usize,
+        i: usize,
+        k: usize,
+        dil: usize,
+        bias: bool,
+    ) -> candle_core::Result<Self> {
         let w = vb.get((o, i, k), "weight")?;
         let b = if bias { Some(vb.get(o, "bias")?) } else { None };
         Self::new(w, b, dil)
     }
     /// Weight-normalised convolution: w = g * v / ||v|| per output channel
     /// (PyTorch `weight_norm` with dim 0), folded once at load time.
-    fn load_wn(vb: &VarBuilder, o: usize, i: usize, k: usize, dil: usize) -> candle_core::Result<Self> {
+    fn load_wn(
+        vb: &VarBuilder,
+        o: usize,
+        i: usize,
+        k: usize,
+        dil: usize,
+    ) -> candle_core::Result<Self> {
         let g = vb.get((o, 1, 1), "weight_g")?;
         let v = vb.get((o, i, k), "weight_v")?;
         let norm = v.sqr()?.sum_keepdim(2)?.sum_keepdim(1)?.sqrt()?;
@@ -206,12 +219,20 @@ impl Conv {
         } else {
             vec![w.squeeze(2)?.contiguous()?]
         };
-        Ok(Self { w, taps, b, pad: (k * dil - dil) / 2, dil })
+        Ok(Self {
+            w,
+            taps,
+            b,
+            pad: (k * dil - dil) / 2,
+            dil,
+        })
     }
     fn forward(&self, x: &Tensor) -> candle_core::Result<Tensor> {
         let (_, _, t) = x.dims3()?;
         let y = if self.taps.len() == 1 {
-            self.taps[0].matmul(&x.squeeze(0)?.contiguous()?)?.unsqueeze(0)?
+            self.taps[0]
+                .matmul(&x.squeeze(0)?.contiguous()?)?
+                .unsqueeze(0)?
         } else if t < 64 {
             // Short inputs (the text side): candle's own path is fine.
             x.conv1d(&self.w, self.pad, 1, self.dil, 1)?
@@ -225,7 +246,8 @@ impl Conv {
                     None => y,
                 });
             }
-            acc.ok_or_else(|| candle_core::Error::Msg("empty kernel".into()))?.unsqueeze(0)?
+            acc.ok_or_else(|| candle_core::Error::Msg("empty kernel".into()))?
+                .unsqueeze(0)?
         };
         match &self.b {
             Some(b) => y.broadcast_add(&b.reshape((1, (), 1))?),
@@ -246,7 +268,10 @@ struct DepthwiseConv {
 
 impl DepthwiseConv {
     fn load(vb: &VarBuilder, c: usize, k: usize, dil: usize) -> candle_core::Result<Self> {
-        let w = vb.get((c, 1, k), "weight")?.flatten_all()?.to_vec1::<f32>()?;
+        let w = vb
+            .get((c, 1, k), "weight")?
+            .flatten_all()?
+            .to_vec1::<f32>()?;
         let b = vb.get(c, "bias")?.to_vec1::<f32>()?;
         Ok(Self { w, b, k, dil })
     }
@@ -276,7 +301,9 @@ impl DepthwiseConv {
 
 /// LayerNorm over the channel axis of (1, C, T).
 fn channel_norm(ln: &LayerNorm, x: &Tensor) -> candle_core::Result<Tensor> {
-    ln.forward(&x.transpose(1, 2)?)?.transpose(1, 2)?.contiguous()
+    ln.forward(&x.transpose(1, 2)?)?
+        .transpose(1, 2)?
+        .contiguous()
 }
 
 /// Reverse the channel order of (1, C, T).
@@ -305,7 +332,10 @@ impl EncoderLayer {
     fn load(vb: VarBuilder) -> candle_core::Result<Self> {
         let a = vb.pp("attention");
         let hd = HIDDEN / HEADS;
-        let rel_k = a.get((1, 2 * WINDOW + 1, hd), "emb_rel_k")?.flatten_all()?.to_vec1::<f32>()?;
+        let rel_k = a
+            .get((1, 2 * WINDOW + 1, hd), "emb_rel_k")?
+            .flatten_all()?
+            .to_vec1::<f32>()?;
         let rel_v = a.get((1, 2 * WINDOW + 1, hd), "emb_rel_v")?.squeeze(0)?;
         let ff = vb.pp("feed_forward");
         Ok(Self {
@@ -354,7 +384,7 @@ impl EncoderLayer {
         }
         let p = candle_nn::ops::softmax_last_dim(&Tensor::from_vec(s, (HEADS, t, t), x.device())?)?;
         let mut out = p.matmul(&v)?; // (H, T, hd)
-        // Relative values: out_i += sum_{|j-i|<=W} p_ij * rel_v[j-i+W].
+                                     // Relative values: out_i += sum_{|j-i|<=W} p_ij * rel_v[j-i+W].
         let pv = p.flatten_all()?.to_vec1::<f32>()?;
         let mut band = vec![0f32; HEADS * t * span];
         for h in 0..HEADS {
@@ -369,7 +399,9 @@ impl EncoderLayer {
         let band = Tensor::from_vec(band, (HEADS * t, span), x.device())?;
         let rel = band.matmul(&self.rel_v)?.reshape((HEADS, t, hd))?;
         out = (out + rel)?;
-        let attn = self.o.forward(&out.transpose(0, 1)?.reshape((t, HIDDEN))?)?;
+        let attn = self
+            .o
+            .forward(&out.transpose(0, 1)?.reshape((t, HIDDEN))?)?;
         let x = self.ln1.forward(&(x + attn)?)?;
         // Feed-forward: two kernel-3 convolutions over time with ReLU.
         let xc = x.transpose(0, 1)?.unsqueeze(0)?.contiguous()?;
@@ -412,10 +444,27 @@ struct Dds {
 
 impl Dds {
     fn load(vb: VarBuilder) -> candle_core::Result<Self> {
-        let mut s = Self { dil: vec![], pw: vec![], n1: vec![], n2: vec![] };
+        let mut s = Self {
+            dil: vec![],
+            pw: vec![],
+            n1: vec![],
+            n2: vec![],
+        };
         for i in 0..DDS_LAYERS {
-            s.dil.push(DepthwiseConv::load(&vb.pp(format!("convs_dilated.{i}")), HIDDEN, 3, 3usize.pow(i as u32))?);
-            s.pw.push(Conv::load(&vb.pp(format!("convs_pointwise.{i}")), HIDDEN, HIDDEN, 1, 1, true)?);
+            s.dil.push(DepthwiseConv::load(
+                &vb.pp(format!("convs_dilated.{i}")),
+                HIDDEN,
+                3,
+                3usize.pow(i as u32),
+            )?);
+            s.pw.push(Conv::load(
+                &vb.pp(format!("convs_pointwise.{i}")),
+                HIDDEN,
+                HIDDEN,
+                1,
+                1,
+                true,
+            )?);
             s.n1.push(layer_norm(HIDDEN, 1e-5, vb.pp(format!("norms_1.{i}")))?);
             s.n2.push(layer_norm(HIDDEN, 1e-5, vb.pp(format!("norms_2.{i}")))?);
         }
@@ -455,7 +504,9 @@ impl ConvFlow {
     fn reverse(&self, z: &Tensor, g: &Tensor) -> candle_core::Result<Tensor> {
         let first = z.narrow(1, 0, 1)?;
         let second = z.narrow(1, 1, 1)?.flatten_all()?.to_vec1::<f32>()?;
-        let h = self.proj.forward(&self.dds.forward(&self.pre.forward(&first)?, Some(g))?)?;
+        let h = self
+            .proj
+            .forward(&self.dds.forward(&self.pre.forward(&first)?, Some(g))?)?;
         let t = second.len();
         let p = h.squeeze(0)?.to_vec2::<f32>()?; // (29, T)
         let sq = (HIDDEN as f32).sqrt();
@@ -596,7 +647,9 @@ impl DurationPredictor {
     /// normal samples already scaled.
     fn reverse(&self, hidden: &Tensor, noise: Vec<f32>) -> candle_core::Result<Vec<f32>> {
         let t = hidden.dim(2)?;
-        let g = self.proj.forward(&self.dds.forward(&self.pre.forward(hidden)?, None)?)?;
+        let g = self
+            .proj
+            .forward(&self.dds.forward(&self.pre.forward(hidden)?, None)?)?;
         let mut z = Tensor::from_vec(noise, (1, 2, t), hidden.device())?;
         // Reference order: reversed flows with the first conv flow dropped
         // ("useless" in reverse), then the affine flow; flip before each.
@@ -617,11 +670,30 @@ struct WaveNet {
 
 impl WaveNet {
     fn load(vb: VarBuilder) -> candle_core::Result<Self> {
-        let mut s = Self { inl: vec![], rs: vec![] };
+        let mut s = Self {
+            inl: vec![],
+            rs: vec![],
+        };
         for i in 0..WAVENET_LAYERS {
-            s.inl.push(Conv::load_wn(&vb.pp(format!("in_layers.{i}")), 2 * HIDDEN, HIDDEN, 5, 1)?);
-            let o = if i + 1 < WAVENET_LAYERS { 2 * HIDDEN } else { HIDDEN };
-            s.rs.push(Conv::load_wn(&vb.pp(format!("res_skip_layers.{i}")), o, HIDDEN, 1, 1)?);
+            s.inl.push(Conv::load_wn(
+                &vb.pp(format!("in_layers.{i}")),
+                2 * HIDDEN,
+                HIDDEN,
+                5,
+                1,
+            )?);
+            let o = if i + 1 < WAVENET_LAYERS {
+                2 * HIDDEN
+            } else {
+                HIDDEN
+            };
+            s.rs.push(Conv::load_wn(
+                &vb.pp(format!("res_skip_layers.{i}")),
+                o,
+                HIDDEN,
+                1,
+                1,
+            )?);
         }
         Ok(s)
     }
@@ -630,7 +702,8 @@ impl WaveNet {
         let mut out: Option<Tensor> = None;
         for i in 0..WAVENET_LAYERS {
             let h = self.inl[i].forward(&x)?;
-            let acts = (h.narrow(1, 0, HIDDEN)?.tanh()? * candle_nn::ops::sigmoid(&h.narrow(1, HIDDEN, HIDDEN)?)?)?;
+            let acts = (h.narrow(1, 0, HIDDEN)?.tanh()?
+                * candle_nn::ops::sigmoid(&h.narrow(1, HIDDEN, HIDDEN)?)?)?;
             let r = self.rs[i].forward(&acts)?;
             let skip = if i + 1 < WAVENET_LAYERS {
                 x = (x + r.narrow(1, 0, HIDDEN)?)?;
@@ -658,7 +731,9 @@ impl Coupling {
         let half = HIDDEN / 2;
         let first = x.narrow(1, 0, half)?;
         let second = x.narrow(1, half, half)?;
-        let mean = self.post.forward(&self.wn.forward(&self.pre.forward(&first)?)?)?;
+        let mean = self
+            .post
+            .forward(&self.wn.forward(&self.pre.forward(&first)?)?)?;
         Tensor::cat(&[&first, &(second - mean)?], 1)
     }
 }
@@ -759,11 +834,33 @@ struct RawConv {
 }
 
 impl RawConv {
-    fn load(vb: &VarBuilder, o: usize, i: usize, k: usize, dil: usize, bias: bool) -> candle_core::Result<Self> {
+    fn load(
+        vb: &VarBuilder,
+        o: usize,
+        i: usize,
+        k: usize,
+        dil: usize,
+        bias: bool,
+    ) -> candle_core::Result<Self> {
         let w = vb.get((o, i, k), "weight")?;
-        let taps = w.permute((2, 0, 1))?.contiguous()?.flatten_all()?.to_vec1::<f32>()?;
-        let bias = if bias { vb.get(o, "bias")?.to_vec1::<f32>()? } else { vec![0.0; o] };
-        Ok(Self { taps, bias, cout: o, cin: i, k, dil })
+        let taps = w
+            .permute((2, 0, 1))?
+            .contiguous()?
+            .flatten_all()?
+            .to_vec1::<f32>()?;
+        let bias = if bias {
+            vb.get(o, "bias")?.to_vec1::<f32>()?
+        } else {
+            vec![0.0; o]
+        };
+        Ok(Self {
+            taps,
+            bias,
+            cout: o,
+            cin: i,
+            k,
+            dil,
+        })
     }
     /// Output (cout, t); `residual` (cout, t) is added when given.
     fn run(&self, x: &[f32], t: usize, residual: Option<&[f32]>) -> Vec<f32> {
@@ -828,7 +925,11 @@ impl RawConvT {
         }
         for kk in 0..self.k {
             // Input column i lands on output column i*s + kk - p.
-            let i0 = if kk >= p { 0 } else { (p - kk).div_ceil(self.s) };
+            let i0 = if kk >= p {
+                0
+            } else {
+                (p - kk).div_ceil(self.s)
+            };
             let lim = tout + p - kk; // need i*s < lim
             let i1 = lim.div_ceil(self.s).min(t);
             if i1 <= i0 {
@@ -890,27 +991,64 @@ impl Decoder {
             let u = vb.pp(format!("upsampler.{i}"));
             // (cin, cout, k) -> [k][cout][cin]
             let w = u.get((ch, ch / 2, k), "weight")?;
-            let taps = w.permute((2, 1, 0))?.contiguous()?.flatten_all()?.to_vec1::<f32>()?;
-            ups.push(RawConvT { taps, bias: u.get(ch / 2, "bias")?.to_vec1()?, cout: ch / 2, cin: ch, k, s });
+            let taps = w
+                .permute((2, 1, 0))?
+                .contiguous()?
+                .flatten_all()?
+                .to_vec1::<f32>()?;
+            ups.push(RawConvT {
+                taps,
+                bias: u.get(ch / 2, "bias")?.to_vec1()?,
+                cout: ch / 2,
+                cin: ch,
+                k,
+                s,
+            });
             ch /= 2;
             for (j, &k) in RES_KERNELS.iter().enumerate() {
                 let r = vb.pp(format!("resblocks.{}", i * RES_KERNELS.len() + j));
-                let mut b = ResBlock { c1: vec![], c2: vec![] };
+                let mut b = ResBlock {
+                    c1: vec![],
+                    c2: vec![],
+                };
                 for (n, &d) in RES_DILATIONS.iter().enumerate() {
-                    b.c1.push(RawConv::load(&r.pp(format!("convs1.{n}")), ch, ch, k, d, true)?);
-                    b.c2.push(RawConv::load(&r.pp(format!("convs2.{n}")), ch, ch, k, 1, true)?);
+                    b.c1.push(RawConv::load(
+                        &r.pp(format!("convs1.{n}")),
+                        ch,
+                        ch,
+                        k,
+                        d,
+                        true,
+                    )?);
+                    b.c2.push(RawConv::load(
+                        &r.pp(format!("convs2.{n}")),
+                        ch,
+                        ch,
+                        k,
+                        1,
+                        true,
+                    )?);
                 }
                 res.push(b);
             }
         }
         let post = RawConv::load(&vb.pp("conv_post"), 1, ch, 7, 1, false)?;
-        Ok(Self { pre, ups, res, post })
+        Ok(Self {
+            pre,
+            ups,
+            res,
+            post,
+        })
     }
     /// (1, H, F) frames -> F * 256 samples.
     fn forward(&self, spec: &Tensor) -> candle_core::Result<Vec<f32>> {
         use rayon::prelude::*;
         let mut t = spec.dim(2)?;
-        let x0 = spec.squeeze(0)?.contiguous()?.flatten_all()?.to_vec1::<f32>()?;
+        let x0 = spec
+            .squeeze(0)?
+            .contiguous()?
+            .flatten_all()?
+            .to_vec1::<f32>()?;
         let mut x = self.pre.run(&x0, t, None);
         let nk = RES_KERNELS.len();
         for (i, up) in self.ups.iter().enumerate() {
@@ -920,7 +1058,9 @@ impl Decoder {
             let mut acc = self.res[i * nk].forward(&x, t);
             for j in 1..nk {
                 let r = self.res[i * nk + j].forward(&x, t);
-                acc.par_iter_mut().zip(r.par_iter()).for_each(|(a, b)| *a += b);
+                acc.par_iter_mut()
+                    .zip(r.par_iter())
+                    .for_each(|(a, b)| *a += b);
             }
             let inv = 1.0 / nk as f32;
             acc.par_iter_mut().for_each(|a| *a *= inv);
@@ -952,7 +1092,12 @@ pub struct VitsSettings {
 
 impl Default for VitsSettings {
     fn default() -> Self {
-        Self { noise: DEFAULT_NOISE, noise_duration: DEFAULT_NOISE_DURATION, rate: 1.0, seed: 0 }
+        Self {
+            noise: DEFAULT_NOISE,
+            noise_duration: DEFAULT_NOISE_DURATION,
+            rate: 1.0,
+            seed: 0,
+        }
     }
 }
 
@@ -992,16 +1137,27 @@ pub const EXACT_CONTEXT: usize = 13;
 
 impl VitsPlan {
     /// Whole clip in one decoder call.
-    pub const WHOLE: VitsPlan = VitsPlan { chunk_frames: 4000, max_chunk_frames: 4000, context_frames: 0 };
+    pub const WHOLE: VitsPlan = VitsPlan {
+        chunk_frames: 4000,
+        max_chunk_frames: 4000,
+        context_frames: 0,
+    };
     /// Plan served over HTTP: about 0.28 s first chunk, doubling to about 3 s.
-    pub const STREAM: VitsPlan = VitsPlan { chunk_frames: 24, max_chunk_frames: 256, context_frames: EXACT_CONTEXT };
+    pub const STREAM: VitsPlan = VitsPlan {
+        chunk_frames: 24,
+        max_chunk_frames: 256,
+        context_frames: EXACT_CONTEXT,
+    };
 
     pub fn validate(&self) -> Result<(), String> {
         if !(1..=4000).contains(&self.chunk_frames)
             || !(self.chunk_frames..=4000).contains(&self.max_chunk_frames)
             || self.context_frames > 64
         {
-            return Err("plan-out-of-range:chunk 1..=4000 <= max chunk <= 4000, context 0..=64 frames".into());
+            return Err(
+                "plan-out-of-range:chunk 1..=4000 <= max chunk <= 4000, context 0..=64 frames"
+                    .into(),
+            );
         }
         Ok(())
     }
@@ -1059,9 +1215,11 @@ pub struct VitsTts {
 impl VitsTts {
     /// Load from `dir` (see `is_vits_folder`). CPU, f32.
     pub fn load(dir: &Path) -> Result<Self, String> {
-        let cfg: serde_json::Value =
-            serde_json::from_slice(&read_capped(&dir.join("config.json"), MAX_SMALL_FILE_BYTES)?)
-                .map_err(|_| "config.json is not JSON".to_string())?;
+        let cfg: serde_json::Value = serde_json::from_slice(&read_capped(
+            &dir.join("config.json"),
+            MAX_SMALL_FILE_BYTES,
+        )?)
+        .map_err(|_| "config.json is not JSON".to_string())?;
         check_config(&cfg)?;
         let vocab_json: HashMap<String, u32> =
             serde_json::from_slice(&read_capped(&dir.join("vocab.json"), MAX_SMALL_FILE_BYTES)?)
@@ -1090,7 +1248,9 @@ impl VitsTts {
             layers.push(EncoderLayer::load(te.pp(format!("encoder.layers.{i}"))).map_err(e2s)?);
         }
         let text = TextEncoder {
-            embed: te.get((vocab_size, HIDDEN), "embed_tokens.weight").map_err(e2s)?,
+            embed: te
+                .get((vocab_size, HIDDEN), "embed_tokens.weight")
+                .map_err(e2s)?,
             layers,
             project: Conv::load(&te.pp("project"), 2 * HIDDEN, HIDDEN, 1, 1, true).map_err(e2s)?,
         };
@@ -1101,7 +1261,8 @@ impl VitsTts {
             flow.push(Coupling {
                 pre: Conv::load(&f.pp("conv_pre"), HIDDEN, HIDDEN / 2, 1, 1, true).map_err(e2s)?,
                 wn: WaveNet::load(f.pp("wavenet")).map_err(e2s)?,
-                post: Conv::load(&f.pp("conv_post"), HIDDEN / 2, HIDDEN, 1, 1, true).map_err(e2s)?,
+                post: Conv::load(&f.pp("conv_post"), HIDDEN / 2, HIDDEN, 1, 1, true)
+                    .map_err(e2s)?,
             });
         }
         let dec = Decoder::load(vb.pp("decoder")).map_err(e2s)?;
@@ -1112,7 +1273,18 @@ impl VitsTts {
         } else {
             None
         };
-        Ok(Self { device, vocab, vocab_size, text, dur, flow, dec, g2p, cancel: None, model_sha256 })
+        Ok(Self {
+            device,
+            vocab,
+            vocab_size,
+            text,
+            dur,
+            flow,
+            dec,
+            g2p,
+            cancel: None,
+            model_sha256,
+        })
     }
 
     /// Shared cancel flag (OGEC-5 barge-in), checked before every decoder window.
@@ -1121,7 +1293,9 @@ impl VitsTts {
     }
 
     fn cancelled(&self) -> bool {
-        self.cancel.as_ref().is_some_and(|f| f.load(Ordering::Relaxed))
+        self.cancel
+            .as_ref()
+            .is_some_and(|f| f.load(Ordering::Relaxed))
     }
 
     /// Phoneme string (IPA, punctuation, spaces) -> token ids with a blank
@@ -1178,7 +1352,9 @@ impl VitsTts {
                 continue; // nothing speakable in this piece
             }
             if ids.len() > MAX_TOKENS {
-                return Err(format!("input-too-long:a sentence may hold at most {MAX_TOKENS} symbols"));
+                return Err(format!(
+                    "input-too-long:a sentence may hold at most {MAX_TOKENS} symbols"
+                ));
             }
             pieces.push(ids);
         }
@@ -1188,7 +1364,10 @@ impl VitsTts {
         let count = pieces.len();
         for (n, ids) in pieces.iter().enumerate() {
             // A different seed per sentence, still repeatable.
-            let ss = VitsSettings { seed: s.seed.wrapping_add(n as u64), ..*s };
+            let ss = VitsSettings {
+                seed: s.seed.wrapping_add(n as u64),
+                ..*s
+            };
             let mut f = self.prepare(ids, &ss)?;
             report.tokens += f.tokens;
             let mut last = n + 1 == count;
@@ -1237,7 +1416,11 @@ impl VitsTts {
         let mut truncated = false;
         'tok: for (i, &ld) in logdur.iter().enumerate() {
             let d = ((ld as f64).exp() / s.rate).ceil();
-            let d = if d.is_finite() { d.clamp(0.0, MAX_FRAMES_PER_TOKEN as f64) as usize } else { 0 };
+            let d = if d.is_finite() {
+                d.clamp(0.0, MAX_FRAMES_PER_TOKEN as f64) as usize
+            } else {
+                0
+            };
             for _ in 0..d {
                 if frame_token.len() >= MAX_FRAMES {
                     truncated = true;
@@ -1254,17 +1437,30 @@ impl VitsTts {
         let m = means.index_select(&idx, 2).map_err(e2s)?;
         let lv = logv.index_select(&idx, 2).map_err(e2s)?;
         // Prior sample: mean + N(0,1) * exp(logv) * noise (reference formula).
-        let eps = Tensor::from_vec(noise.normals(HIDDEN * frames, s.noise), (1, HIDDEN, frames), dev)
-            .map_err(e2s)?;
+        let eps = Tensor::from_vec(
+            noise.normals(HIDDEN * frames, s.noise),
+            (1, HIDDEN, frames),
+            dev,
+        )
+        .map_err(e2s)?;
         let mut z = (m + (eps * lv.exp().map_err(e2s)?).map_err(e2s)?).map_err(e2s)?;
         for f in self.flow.iter().rev() {
             z = f.reverse(&flip_channels(&z).map_err(e2s)?).map_err(e2s)?;
         }
-        Ok(VitsFrames { spec: z, frames, truncated, tokens: t })
+        Ok(VitsFrames {
+            spec: z,
+            frames,
+            truncated,
+            tokens: t,
+        })
     }
 
     /// Whole clip for token ids.
-    pub fn synthesize_ids(&self, ids: &[u32], s: &VitsSettings) -> Result<(Vec<f32>, VitsReport), String> {
+    pub fn synthesize_ids(
+        &self,
+        ids: &[u32],
+        s: &VitsSettings,
+    ) -> Result<(Vec<f32>, VitsReport), String> {
         let t0 = std::time::Instant::now();
         let f = self.prepare(ids, s)?;
         let wave = self.dec.forward(&f.spec).map_err(e2s)?;
@@ -1359,9 +1555,17 @@ fn push_piece(out: &mut Vec<String>, cur: &mut String) {
     }
     let mut rest = piece.as_str();
     while rest.chars().count() > 400 {
-        let cut: usize = rest.char_indices().nth(400).map(|(i, _)| i).unwrap_or(rest.len());
+        let cut: usize = rest
+            .char_indices()
+            .nth(400)
+            .map(|(i, _)| i)
+            .unwrap_or(rest.len());
         let head = &rest[..cut];
-        let at = head.rfind(',').or_else(|| head.rfind(' ')).map(|i| i + 1).unwrap_or(cut);
+        let at = head
+            .rfind(',')
+            .or_else(|| head.rfind(' '))
+            .map(|i| i + 1)
+            .unwrap_or(cut);
         out.push(rest[..at].trim().to_string());
         rest = rest[at..].trim_start();
     }
@@ -1395,8 +1599,12 @@ fn check_config(c: &serde_json::Value) -> Result<(), String> {
             return Err(format!("config.json: unsupported {k}"));
         }
     }
-    if c["num_speakers"].as_u64() != Some(1) || c["use_stochastic_duration_prediction"].as_bool() != Some(true) {
-        return Err("config.json: only the single-speaker stochastic-duration model is supported".into());
+    if c["num_speakers"].as_u64() != Some(1)
+        || c["use_stochastic_duration_prediction"].as_bool() != Some(true)
+    {
+        return Err(
+            "config.json: only the single-speaker stochastic-duration model is supported".into(),
+        );
     }
     let vs = c["vocab_size"].as_u64().unwrap_or(0);
     if !(2..=4096).contains(&vs) {
@@ -1462,18 +1670,49 @@ mod tests {
     fn settings_and_plans_are_range_checked() {
         assert!(VitsSettings::default().validate().is_ok());
         for bad in [f64::NAN, -0.1, 1.6] {
-            assert!(VitsSettings { noise: bad, ..Default::default() }.validate().is_err());
+            assert!(VitsSettings {
+                noise: bad,
+                ..Default::default()
+            }
+            .validate()
+            .is_err());
         }
-        assert!(VitsSettings { rate: 3.0, ..Default::default() }.validate().is_err());
-        assert!(VitsPlan { chunk_frames: 0, max_chunk_frames: 8, context_frames: 8 }.validate().is_err());
-        assert!(VitsPlan { chunk_frames: 40, max_chunk_frames: 40, context_frames: 65 }.validate().is_err());
-        assert!(VitsPlan { chunk_frames: 40, max_chunk_frames: 20, context_frames: 13 }.validate().is_err());
+        assert!(VitsSettings {
+            rate: 3.0,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
+        assert!(VitsPlan {
+            chunk_frames: 0,
+            max_chunk_frames: 8,
+            context_frames: 8
+        }
+        .validate()
+        .is_err());
+        assert!(VitsPlan {
+            chunk_frames: 40,
+            max_chunk_frames: 40,
+            context_frames: 65
+        }
+        .validate()
+        .is_err());
+        assert!(VitsPlan {
+            chunk_frames: 40,
+            max_chunk_frames: 20,
+            context_frames: 13
+        }
+        .validate()
+        .is_err());
         assert!(VitsPlan::STREAM.validate().is_ok() && VitsPlan::WHOLE.validate().is_ok());
     }
 
     #[test]
     fn sentences_split_and_stay_bounded() {
-        assert_eq!(split_sentences("Hi there. How are you?\nFine"), vec!["Hi there.", "How are you?", "Fine"]);
+        assert_eq!(
+            split_sentences("Hi there. How are you?\nFine"),
+            vec!["Hi there.", "How are you?", "Fine"]
+        );
         assert!(split_sentences(" ... \n ").is_empty());
         let long = "word ".repeat(300);
         let parts = split_sentences(&long);

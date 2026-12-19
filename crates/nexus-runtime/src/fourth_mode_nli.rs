@@ -133,7 +133,9 @@ fn read_safetensors(path: &Path) -> Result<BTreeMap<String, (Vec<usize>, Vec<f32
     let meta = std::fs::symlink_metadata(path).map_err(|e| bad(format!("checkpoint: {e}")))?;
     // SECURITY: no symlinks, bounded size (CWE-59, CWE-400).
     if !meta.is_file() || meta.len() > MAX_CHECKPOINT_BYTES {
-        return Err(bad("checkpoint must be a regular file under the size limit"));
+        return Err(bad(
+            "checkpoint must be a regular file under the size limit",
+        ));
     }
     let bytes = std::fs::read(path).map_err(|e| bad(format!("checkpoint: {e}")))?;
     if bytes.len() < 8 {
@@ -143,7 +145,8 @@ fn read_safetensors(path: &Path) -> Result<BTreeMap<String, (Vec<usize>, Vec<f32
     if n > 16 << 20 || 8 + n > bytes.len() {
         return Err(bad("safetensors header length out of range"));
     }
-    let header: serde_json::Value = serde_json::from_slice(&bytes[8..8 + n]).map_err(|_| bad("bad safetensors header"))?;
+    let header: serde_json::Value =
+        serde_json::from_slice(&bytes[8..8 + n]).map_err(|_| bad("bad safetensors header"))?;
     let data = &bytes[8 + n..];
     let mut out = BTreeMap::new();
     for (name, v) in header.as_object().ok_or_else(|| bad("bad header"))? {
@@ -151,10 +154,21 @@ fn read_safetensors(path: &Path) -> Result<BTreeMap<String, (Vec<usize>, Vec<f32
             continue;
         }
         let dtype = v["dtype"].as_str().unwrap_or("");
-        let shape: Vec<usize> = v["shape"].as_array().ok_or_else(|| bad("shape"))?.iter().map(|x| x.as_u64().unwrap_or(0) as usize).collect();
+        let shape: Vec<usize> = v["shape"]
+            .as_array()
+            .ok_or_else(|| bad("shape"))?
+            .iter()
+            .map(|x| x.as_u64().unwrap_or(0) as usize)
+            .collect();
         let off = v["data_offsets"].as_array().ok_or_else(|| bad("offsets"))?;
-        let (a, b) = (off[0].as_u64().unwrap_or(u64::MAX) as usize, off[1].as_u64().unwrap_or(0) as usize);
-        let count: usize = shape.iter().try_fold(1usize, |acc, &d| acc.checked_mul(d)).ok_or_else(|| bad("shape overflow"))?;
+        let (a, b) = (
+            off[0].as_u64().unwrap_or(u64::MAX) as usize,
+            off[1].as_u64().unwrap_or(0) as usize,
+        );
+        let count: usize = shape
+            .iter()
+            .try_fold(1usize, |acc, &d| acc.checked_mul(d))
+            .ok_or_else(|| bad("shape overflow"))?;
         let width = match dtype {
             "F32" => 4,
             "F16" | "BF16" => 2,
@@ -166,9 +180,18 @@ fn read_safetensors(path: &Path) -> Result<BTreeMap<String, (Vec<usize>, Vec<f32
         }
         let raw = &data[a..b];
         let vals: Vec<f32> = match dtype {
-            "F32" => raw.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect(),
-            "F16" => raw.chunks_exact(2).map(|c| half::f16::from_le_bytes([c[0], c[1]]).to_f32()).collect(),
-            _ => raw.chunks_exact(2).map(|c| half::bf16::from_le_bytes([c[0], c[1]]).to_f32()).collect(),
+            "F32" => raw
+                .chunks_exact(4)
+                .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                .collect(),
+            "F16" => raw
+                .chunks_exact(2)
+                .map(|c| half::f16::from_le_bytes([c[0], c[1]]).to_f32())
+                .collect(),
+            _ => raw
+                .chunks_exact(2)
+                .map(|c| half::bf16::from_le_bytes([c[0], c[1]]).to_f32())
+                .collect(),
         };
         out.insert(name.clone(), (shape, vals));
     }
@@ -181,44 +204,90 @@ impl NliModel {
     /// # Errors
     /// Missing files, unsupported architecture, out-of-range dimensions, or missing tensors.
     pub fn load(dir: &Path) -> Result<Self> {
-        let cfg: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("config.json")).map_err(|e| bad(format!("config: {e}")))?)
-            .map_err(|_| bad("bad config.json"))?;
+        let cfg: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(dir.join("config.json")).map_err(|e| bad(format!("config: {e}")))?,
+        )
+        .map_err(|_| bad("bad config.json"))?;
         let mt = cfg["model_type"].as_str().unwrap_or("");
         let prefix = match mt {
             "roberta" => "roberta",
             "bert" => "bert",
-            _ => return Err(bad(format!("unsupported model_type {mt:?} (roberta or bert)"))),
+            _ => {
+                return Err(bad(format!(
+                    "unsupported model_type {mt:?} (roberta or bert)"
+                )))
+            }
         };
         let get = |k: &str| cfg[k].as_u64().unwrap_or(0) as usize;
-        let (hidden, heads, layers_n, max_pos) = (get("hidden_size"), get("num_attention_heads"), get("num_hidden_layers"), get("max_position_embeddings"));
+        let (hidden, heads, layers_n, max_pos) = (
+            get("hidden_size"),
+            get("num_attention_heads"),
+            get("num_hidden_layers"),
+            get("max_position_embeddings"),
+        );
         // SECURITY: bounded dimensions (CWE-400).
-        if hidden == 0 || hidden > 4096 || heads == 0 || hidden % heads != 0 || layers_n == 0 || layers_n > 48 || max_pos == 0 || max_pos > 8192 {
+        if hidden == 0
+            || hidden > 4096
+            || heads == 0
+            || hidden % heads != 0
+            || layers_n == 0
+            || layers_n > 48
+            || max_pos == 0
+            || max_pos > 8192
+        {
             return Err(bad("config dimensions out of range"));
         }
         let eps = cfg["layer_norm_eps"].as_f64().unwrap_or(1e-12) as f32;
         let mut labels = vec![String::new(); 0];
         if let Some(m) = cfg["id2label"].as_object() {
-            let mut v: Vec<(usize, String)> = m.iter().filter_map(|(k, v)| Some((k.parse().ok()?, v.as_str()?.to_lowercase()))).collect();
+            let mut v: Vec<(usize, String)> = m
+                .iter()
+                .filter_map(|(k, v)| Some((k.parse().ok()?, v.as_str()?.to_lowercase())))
+                .collect();
             v.sort();
             labels = v.into_iter().map(|x| x.1).collect();
         }
-        let entail_idx = labels.iter().position(|l| l.starts_with("entail")).ok_or_else(|| bad("config has no entailment label"))?;
-        let tok = tokenizers::Tokenizer::from_file(dir.join("tokenizer.json")).map_err(|_| bad("bad tokenizer.json"))?;
+        let entail_idx = labels
+            .iter()
+            .position(|l| l.starts_with("entail"))
+            .ok_or_else(|| bad("config has no entailment label"))?;
+        let tok = tokenizers::Tokenizer::from_file(dir.join("tokenizer.json"))
+            .map_err(|_| bad("bad tokenizer.json"))?;
         let mut t = read_safetensors(&dir.join("model.safetensors"))?;
         let mut take = |name: &str, shape: &[usize]| -> Result<Vec<f32>> {
-            let (s, v) = t.remove(name).ok_or_else(|| bad(format!("missing tensor {name}")))?;
+            let (s, v) = t
+                .remove(name)
+                .ok_or_else(|| bad(format!("missing tensor {name}")))?;
             if s != shape {
-                return Err(bad(format!("tensor {name} has shape {s:?}, expected {shape:?}")));
+                return Err(bad(format!(
+                    "tensor {name} has shape {s:?}, expected {shape:?}"
+                )));
             }
             Ok(v)
         };
         let vocab = tok.get_vocab_size(true);
         let p = prefix;
-        let word = take(&format!("{p}.embeddings.word_embeddings.weight"), &[cfg["vocab_size"].as_u64().unwrap_or(vocab as u64) as usize, hidden])?;
-        let pos = take(&format!("{p}.embeddings.position_embeddings.weight"), &[max_pos, hidden])?;
+        let word = take(
+            &format!("{p}.embeddings.word_embeddings.weight"),
+            &[
+                cfg["vocab_size"].as_u64().unwrap_or(vocab as u64) as usize,
+                hidden,
+            ],
+        )?;
+        let pos = take(
+            &format!("{p}.embeddings.position_embeddings.weight"),
+            &[max_pos, hidden],
+        )?;
         let tt_n = get("type_vocab_size").max(1);
-        let ttype = take(&format!("{p}.embeddings.token_type_embeddings.weight"), &[tt_n, hidden])?;
-        let ln_emb = Norm { g: take(&format!("{p}.embeddings.LayerNorm.weight"), &[hidden])?, b: take(&format!("{p}.embeddings.LayerNorm.bias"), &[hidden])?, eps };
+        let ttype = take(
+            &format!("{p}.embeddings.token_type_embeddings.weight"),
+            &[tt_n, hidden],
+        )?;
+        let ln_emb = Norm {
+            g: take(&format!("{p}.embeddings.LayerNorm.weight"), &[hidden])?,
+            b: take(&format!("{p}.embeddings.LayerNorm.bias"), &[hidden])?,
+            eps,
+        };
         let inter = get("intermediate_size");
         if inter == 0 || inter > 16384 {
             return Err(bad("intermediate_size out of range"));
@@ -227,7 +296,12 @@ impl NliModel {
         for i in 0..layers_n {
             let l = format!("{p}.encoder.layer.{i}");
             let mut mk = |n: &str, out: usize, inp: usize| -> Result<Linear> {
-                Ok(Linear { w: take(&format!("{l}.{n}.weight"), &[out, inp])?, b: take(&format!("{l}.{n}.bias"), &[out])?, out, inp })
+                Ok(Linear {
+                    w: take(&format!("{l}.{n}.weight"), &[out, inp])?,
+                    b: take(&format!("{l}.{n}.bias"), &[out])?,
+                    out,
+                    inp,
+                })
             };
             let q = mk("attention.self.query", hidden, hidden)?;
             let k = mk("attention.self.key", hidden, hidden)?;
@@ -235,24 +309,65 @@ impl NliModel {
             let o = mk("attention.output.dense", hidden, hidden)?;
             let up = mk("intermediate.dense", inter, hidden)?;
             let down = mk("output.dense", hidden, inter)?;
-            let ln1 = Norm { g: take(&format!("{l}.attention.output.LayerNorm.weight"), &[hidden])?, b: take(&format!("{l}.attention.output.LayerNorm.bias"), &[hidden])?, eps };
-            let ln2 = Norm { g: take(&format!("{l}.output.LayerNorm.weight"), &[hidden])?, b: take(&format!("{l}.output.LayerNorm.bias"), &[hidden])?, eps };
-            layers.push(Layer { q, k, v, o, ln1, up, down, ln2 });
+            let ln1 = Norm {
+                g: take(&format!("{l}.attention.output.LayerNorm.weight"), &[hidden])?,
+                b: take(&format!("{l}.attention.output.LayerNorm.bias"), &[hidden])?,
+                eps,
+            };
+            let ln2 = Norm {
+                g: take(&format!("{l}.output.LayerNorm.weight"), &[hidden])?,
+                b: take(&format!("{l}.output.LayerNorm.bias"), &[hidden])?,
+                eps,
+            };
+            layers.push(Layer {
+                q,
+                k,
+                v,
+                o,
+                ln1,
+                up,
+                down,
+                ln2,
+            });
         }
         let n_labels = labels.len();
         let (head_dense, head_out) = if prefix == "roberta" {
             (
-                Some(Linear { w: take("classifier.dense.weight", &[hidden, hidden])?, b: take("classifier.dense.bias", &[hidden])?, out: hidden, inp: hidden }),
-                Linear { w: take("classifier.out_proj.weight", &[n_labels, hidden])?, b: take("classifier.out_proj.bias", &[n_labels])?, out: n_labels, inp: hidden },
+                Some(Linear {
+                    w: take("classifier.dense.weight", &[hidden, hidden])?,
+                    b: take("classifier.dense.bias", &[hidden])?,
+                    out: hidden,
+                    inp: hidden,
+                }),
+                Linear {
+                    w: take("classifier.out_proj.weight", &[n_labels, hidden])?,
+                    b: take("classifier.out_proj.bias", &[n_labels])?,
+                    out: n_labels,
+                    inp: hidden,
+                },
             )
         } else {
             (
-                Some(Linear { w: take("bert.pooler.dense.weight", &[hidden, hidden])?, b: take("bert.pooler.dense.bias", &[hidden])?, out: hidden, inp: hidden }),
-                Linear { w: take("classifier.weight", &[n_labels, hidden])?, b: take("classifier.bias", &[n_labels])?, out: n_labels, inp: hidden },
+                Some(Linear {
+                    w: take("bert.pooler.dense.weight", &[hidden, hidden])?,
+                    b: take("bert.pooler.dense.bias", &[hidden])?,
+                    out: hidden,
+                    inp: hidden,
+                }),
+                Linear {
+                    w: take("classifier.weight", &[n_labels, hidden])?,
+                    b: take("classifier.bias", &[n_labels])?,
+                    out: n_labels,
+                    inp: hidden,
+                },
             )
         };
         // RoBERTa positions start after the padding index (padding_idx + 1).
-        let pos_offset = if prefix == "roberta" { cfg["pad_token_id"].as_u64().unwrap_or(1) as usize + 1 } else { 0 };
+        let pos_offset = if prefix == "roberta" {
+            cfg["pad_token_id"].as_u64().unwrap_or(1) as usize + 1
+        } else {
+            0
+        };
         Ok(NliModel {
             tok,
             word,
@@ -277,7 +392,14 @@ impl NliModel {
     /// Replaces every encoder projection with its ternary (1.58-bit) version.
     pub fn ternarize(&mut self) {
         for l in &mut self.layers {
-            for lin in [&mut l.q, &mut l.k, &mut l.v, &mut l.o, &mut l.up, &mut l.down] {
+            for lin in [
+                &mut l.q,
+                &mut l.k,
+                &mut l.v,
+                &mut l.o,
+                &mut l.up,
+                &mut l.down,
+            ] {
                 lin.ternarize();
             }
         }
@@ -288,7 +410,10 @@ impl NliModel {
     /// # Errors
     /// Tokenizer failure.
     pub fn pair_ids(&self, premise: &str, hypothesis: &str) -> Result<Vec<u32>> {
-        let enc = self.tok.encode((premise, hypothesis), true).map_err(|_| bad("tokenizer failed"))?;
+        let enc = self
+            .tok
+            .encode((premise, hypothesis), true)
+            .map_err(|_| bad("tokenizer failed"))?;
         let mut ids = enc.get_ids().to_vec();
         let limit = self.max_pos - self.pos_offset;
         if ids.len() > limit {
@@ -332,7 +457,12 @@ impl NliModel {
                 let off = head * hd;
                 for i in 0..n {
                     let mut sc: Vec<f32> = (0..n)
-                        .map(|j| (0..hd).map(|d| q[i * h + off + d] * k[j * h + off + d]).sum::<f32>() * scale)
+                        .map(|j| {
+                            (0..hd)
+                                .map(|d| q[i * h + off + d] * k[j * h + off + d])
+                                .sum::<f32>()
+                                * scale
+                        })
                         .collect();
                     let m = sc.iter().copied().fold(f32::NEG_INFINITY, f32::max);
                     let mut s = 0f32;
@@ -401,12 +531,17 @@ fn erf(x: f32) -> f32 {
     let x = x as f64;
     let z = x.abs();
     let t = 1.0 / (1.0 + 0.5 * z);
-    let r = t * (-z * z - 1.265_512_23
-        + t * (1.000_023_68
-            + t * (0.374_091_96
-                + t * (0.096_784_18
-                    + t * (-0.186_288_06 + t * (0.278_868_07 + t * (-1.135_203_98 + t * (1.488_515_87 + t * (-0.822_152_23 + t * 0.170_872_77)))))))))
-        .exp();
+    let r = t
+        * (-z * z - 1.265_512_23
+            + t * (1.000_023_68
+                + t * (0.374_091_96
+                    + t * (0.096_784_18
+                        + t * (-0.186_288_06
+                            + t * (0.278_868_07
+                                + t * (-1.135_203_98
+                                    + t * (1.488_515_87
+                                        + t * (-0.822_152_23 + t * 0.170_872_77)))))))))
+            .exp();
     (if x >= 0.0 { 1.0 - r } else { r - 1.0 }) as f32
 }
 
@@ -434,20 +569,33 @@ pub struct CitationVerdict {
 fn read_slice(root: &Path, rel: &str, a: usize, b: usize) -> Result<String> {
     let p = Path::new(rel);
     // SECURITY: relative, no `..`, no root/prefix components (CWE-22).
-    if p.is_absolute() || p.components().any(|c| !matches!(c, Component::Normal(_) | Component::CurDir)) {
-        return Err(bad(format!("cited path {rel:?} must be relative and inside the project")));
+    if p.is_absolute()
+        || p.components()
+            .any(|c| !matches!(c, Component::Normal(_) | Component::CurDir))
+    {
+        return Err(bad(format!(
+            "cited path {rel:?} must be relative and inside the project"
+        )));
     }
     let full = root.join(p);
-    let meta = std::fs::symlink_metadata(&full).map_err(|_| bad(format!("cited file {rel:?} not found")))?;
+    let meta = std::fs::symlink_metadata(&full)
+        .map_err(|_| bad(format!("cited file {rel:?} not found")))?;
     // SECURITY: no symlinks, regular file, bounded (CWE-59, CWE-400).
     if !meta.is_file() || meta.len() > MAX_CITED_FILE {
-        return Err(bad(format!("cited file {rel:?} is not a regular file under the limit")));
+        return Err(bad(format!(
+            "cited file {rel:?} is not a regular file under the limit"
+        )));
     }
     let text = std::fs::read_to_string(&full).map_err(|_| bad("cited file is not UTF-8"))?;
     if a == 0 || b < a || b - a > 200 {
         return Err(bad("bad line range"));
     }
-    Ok(text.lines().skip(a - 1).take(b - a + 1).collect::<Vec<_>>().join("\n"))
+    Ok(text
+        .lines()
+        .skip(a - 1)
+        .take(b - a + 1)
+        .collect::<Vec<_>>()
+        .join("\n"))
 }
 
 /// Finds every sentence in `answer` that cites `[text](path#La-Lb)` (or `#La`) and pairs the
@@ -497,10 +645,20 @@ pub fn cited_claims(answer: &str, root: &Path) -> Result<Vec<CitedClaim>> {
             rest = &after[j + 2 + k + 1..];
         }
         plain.push_str(rest);
-        let claim = plain.split_whitespace().collect::<Vec<_>>().join(" ").replace(" .", ".").replace(" ,", ",");
+        let claim = plain
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .replace(" .", ".")
+            .replace(" ,", ",");
         for (path, a, b) in cites {
             let source = read_slice(root, &path, a, b)?;
-            out.push(CitedClaim { claim: claim.clone(), path, lines: (a, b), source });
+            out.push(CitedClaim {
+                claim: claim.clone(),
+                path,
+                lines: (a, b),
+                source,
+            });
         }
     }
     Ok(out)
@@ -520,7 +678,10 @@ fn split_sentences(t: &str) -> Vec<String> {
             ']' | ')' => depth = (depth - 1).max(0),
             _ => {}
         }
-        let end = c == '\n' || (depth == 0 && matches!(c, '.' | '!' | '?') && chars.get(i + 1).is_none_or(|n| n.is_whitespace()));
+        let end = c == '\n'
+            || (depth == 0
+                && matches!(c, '.' | '!' | '?')
+                && chars.get(i + 1).is_none_or(|n| n.is_whitespace()));
         if end {
             if !cur.trim().is_empty() {
                 out.push(std::mem::take(&mut cur));

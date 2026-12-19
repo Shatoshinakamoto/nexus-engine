@@ -54,7 +54,11 @@ pub struct LatentLimits {
 
 impl Default for LatentLimits {
     fn default() -> Self {
-        Self { max_dim: 4096, max_id_len: 128, max_provenance: 32 }
+        Self {
+            max_dim: 4096,
+            max_id_len: 128,
+            max_provenance: 32,
+        }
     }
 }
 
@@ -81,7 +85,8 @@ pub struct LatentPacket {
 pub fn valid_id(s: &str, max: usize) -> bool {
     !s.is_empty()
         && s.len() <= max
-        && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'/' | b'-'))
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'/' | b'-'))
 }
 
 /// The runtime's `NXLP\x00\x01` bytes for an anchor and sigma (byte-identical to
@@ -137,7 +142,10 @@ fn check(p: &LatentPacket, l: &LatentLimits) -> Result<()> {
     if p.anchor.is_empty() || p.anchor.len() > l.max_dim as usize {
         return err(ErrorCode::PayloadTooLarge, "anchor dimension");
     }
-    if p.anchor.iter().any(|v| !v.is_finite()) || !p.sigma_epistemic.is_finite() || p.sigma_epistemic < 0.0 {
+    if p.anchor.iter().any(|v| !v.is_finite())
+        || !p.sigma_epistemic.is_finite()
+        || p.sigma_epistemic < 0.0
+    {
         return err(ErrorCode::InvalidArgument, "non-finite value");
     }
     if p.provenance.len() > l.max_provenance as usize {
@@ -189,7 +197,9 @@ pub fn decode_body(b: &[u8], l: &LatentLimits) -> Result<LatentPacket> {
         return err(ErrorCode::Truncated, "latent body");
     }
     let (anchor, sigma) = decode_nxlp(&nxlp, l)?;
-    let text = |v: Vec<u8>| String::from_utf8(v).map_err(|_| crate::P2pgError::new(ErrorCode::InvalidArgument, "id"));
+    let text = |v: Vec<u8>| {
+        String::from_utf8(v).map_err(|_| crate::P2pgError::new(ErrorCode::InvalidArgument, "id"))
+    };
     let p = LatentPacket {
         sender_slice_id: text(slice)?,
         anchor,
@@ -215,7 +225,13 @@ fn transcript(session: u64, seq: u64, body: &[u8]) -> Vec<u8> {
 ///
 /// # Errors
 /// As [`encode_body`].
-pub fn seal_latent(id: &Identity, session: u64, seq: u64, p: &LatentPacket, l: &LatentLimits) -> Result<Vec<u8>> {
+pub fn seal_latent(
+    id: &Identity,
+    session: u64,
+    seq: u64,
+    p: &LatentPacket,
+    l: &LatentLimits,
+) -> Result<Vec<u8>> {
     let mut body = encode_body(p, l)?;
     let sig = id.sign(&transcript(session, seq, &body));
     body.extend_from_slice(&sig);
@@ -226,7 +242,14 @@ pub fn seal_latent(id: &Identity, session: u64, seq: u64, p: &LatentPacket, l: &
 ///
 /// # Errors
 /// `Truncated`, `BadSignature` (also for an unknown signer), then the body checks.
-pub fn open_latent(v: &Verifier, signer: &str, session: u64, seq: u64, payload: &[u8], l: &LatentLimits) -> Result<LatentPacket> {
+pub fn open_latent(
+    v: &Verifier,
+    signer: &str,
+    session: u64,
+    seq: u64,
+    payload: &[u8],
+    l: &LatentLimits,
+) -> Result<LatentPacket> {
     if payload.len() < SIG_LEN {
         return err(ErrorCode::Truncated, "latent message");
     }
@@ -309,7 +332,12 @@ pub fn decode_frame_header(h: &[u8; HEADER_SIZE], max_payload: usize) -> Result<
     if payload_len as usize > max_payload {
         return err(ErrorCode::PayloadTooLarge, "latent frame exceeds cap");
     }
-    Ok(LatentHeader { session_id: u64_at(8), sequence: u64_at(16), payload_len, crc32: u32_at(28) })
+    Ok(LatentHeader {
+        session_id: u64_at(8),
+        sequence: u64_at(16),
+        payload_len,
+        crc32: u32_at(28),
+    })
 }
 
 /// Checks a payload against its header (length and CRC).
@@ -323,7 +351,11 @@ pub fn finish_frame(h: LatentHeader, payload: Vec<u8>) -> Result<LatentFrame> {
     if crc32(&payload) != h.crc32 {
         return err(ErrorCode::ChecksumMismatch, "");
     }
-    Ok(LatentFrame { session_id: h.session_id, sequence: h.sequence, payload })
+    Ok(LatentFrame {
+        session_id: h.session_id,
+        sequence: h.sequence,
+        payload,
+    })
 }
 
 /// Decodes the first latent frame in `b`; returns it and the bytes consumed.
@@ -341,7 +373,10 @@ pub fn decode_frame(b: &[u8], max_payload: usize) -> Result<(LatentFrame, usize)
     if b.len() - HEADER_SIZE < n {
         return err(ErrorCode::Truncated, "payload");
     }
-    Ok((finish_frame(header, b[HEADER_SIZE..HEADER_SIZE + n].to_vec())?, HEADER_SIZE + n))
+    Ok((
+        finish_frame(header, b[HEADER_SIZE..HEADER_SIZE + n].to_vec())?,
+        HEADER_SIZE + n,
+    ))
 }
 
 #[cfg(test)]
@@ -374,7 +409,10 @@ mod tests {
         let (f, n) = decode_frame(&bytes, latent_max_payload(&l)).unwrap();
         assert_eq!(n, bytes.len());
         assert_eq!((f.session_id, f.sequence), (5, 0));
-        assert_eq!(open_latent(&v, "node-a", 5, 0, &f.payload, &l).unwrap(), packet());
+        assert_eq!(
+            open_latent(&v, "node-a", 5, 0, &f.payload, &l).unwrap(),
+            packet()
+        );
     }
 
     #[test]
@@ -382,9 +420,17 @@ mod tests {
         let l = LatentLimits::default();
         let bytes = encode_frame(1, 0, b"x", 16).unwrap();
         // The generic (C++-compatible) decoder treats 0x4E01 as unknown: a stage peer closes the channel.
-        assert_eq!(frame::decode(&bytes, 16).unwrap_err().code, ErrorCode::UnknownMessageType);
+        assert_eq!(
+            frame::decode(&bytes, 16).unwrap_err().code,
+            ErrorCode::UnknownMessageType
+        );
         let stage = frame::encode(frame::MsgType::Activation, 1, 0, b"x", 16).unwrap();
-        assert_eq!(decode_frame(&stage, latent_max_payload(&l)).unwrap_err().code, ErrorCode::UnknownMessageType);
+        assert_eq!(
+            decode_frame(&stage, latent_max_payload(&l))
+                .unwrap_err()
+                .code,
+            ErrorCode::UnknownMessageType
+        );
     }
 
     #[test]
@@ -392,13 +438,30 @@ mod tests {
         let l = LatentLimits::default();
         let (id, v) = keys();
         let p = seal_latent(&id, 5, 3, &packet(), &l).unwrap();
-        assert_eq!(open_latent(&v, "node-b", 5, 3, &p, &l).unwrap_err().code, ErrorCode::BadSignature);
-        assert_eq!(open_latent(&v, "node-a", 6, 3, &p, &l).unwrap_err().code, ErrorCode::BadSignature);
-        assert_eq!(open_latent(&v, "node-a", 5, 4, &p, &l).unwrap_err().code, ErrorCode::BadSignature);
+        assert_eq!(
+            open_latent(&v, "node-b", 5, 3, &p, &l).unwrap_err().code,
+            ErrorCode::BadSignature
+        );
+        assert_eq!(
+            open_latent(&v, "node-a", 6, 3, &p, &l).unwrap_err().code,
+            ErrorCode::BadSignature
+        );
+        assert_eq!(
+            open_latent(&v, "node-a", 5, 4, &p, &l).unwrap_err().code,
+            ErrorCode::BadSignature
+        );
         let mut t = p.clone();
         t[20] ^= 1;
-        assert_eq!(open_latent(&v, "node-a", 5, 3, &t, &l).unwrap_err().code, ErrorCode::BadSignature);
-        assert_eq!(open_latent(&v, "node-a", 5, 3, &p[..10], &l).unwrap_err().code, ErrorCode::Truncated);
+        assert_eq!(
+            open_latent(&v, "node-a", 5, 3, &t, &l).unwrap_err().code,
+            ErrorCode::BadSignature
+        );
+        assert_eq!(
+            open_latent(&v, "node-a", 5, 3, &p[..10], &l)
+                .unwrap_err()
+                .code,
+            ErrorCode::Truncated
+        );
     }
 
     #[test]
@@ -437,19 +500,36 @@ mod tests {
         // NXLP: huge dimension, short data, NaN, bad magic.
         let mut nx = encode_nxlp(&[1.0, 2.0], 0.1);
         nx[6..10].copy_from_slice(&u32::MAX.to_le_bytes());
-        assert_eq!(decode_nxlp(&nx, &l).unwrap_err().code, ErrorCode::PayloadTooLarge);
+        assert_eq!(
+            decode_nxlp(&nx, &l).unwrap_err().code,
+            ErrorCode::PayloadTooLarge
+        );
         let nx = encode_nxlp(&[1.0, 2.0], 0.1);
-        assert_eq!(decode_nxlp(&nx[..nx.len() - 1], &l).unwrap_err().code, ErrorCode::Truncated);
-        assert_eq!(decode_nxlp(&encode_nxlp(&[f32::NAN], 0.1), &l).unwrap_err().code, ErrorCode::InvalidArgument);
+        assert_eq!(
+            decode_nxlp(&nx[..nx.len() - 1], &l).unwrap_err().code,
+            ErrorCode::Truncated
+        );
+        assert_eq!(
+            decode_nxlp(&encode_nxlp(&[f32::NAN], 0.1), &l)
+                .unwrap_err()
+                .code,
+            ErrorCode::InvalidArgument
+        );
         let mut m = encode_nxlp(&[1.0], 0.1);
         m[0] = b'X';
         assert_eq!(decode_nxlp(&m, &l).unwrap_err().code, ErrorCode::BadMagic);
         // Frame cap is checked from the header alone.
         let big = encode_frame(1, 0, &[0u8; 100], 1000).unwrap();
-        assert_eq!(decode_frame(&big, 50).unwrap_err().code, ErrorCode::PayloadTooLarge);
+        assert_eq!(
+            decode_frame(&big, 50).unwrap_err().code,
+            ErrorCode::PayloadTooLarge
+        );
         let mut crc = big.clone();
         crc[40] ^= 1;
-        assert_eq!(decode_frame(&crc, 1000).unwrap_err().code, ErrorCode::ChecksumMismatch);
+        assert_eq!(
+            decode_frame(&crc, 1000).unwrap_err().code,
+            ErrorCode::ChecksumMismatch
+        );
     }
 
     #[test]
@@ -462,6 +542,9 @@ mod tests {
             sigma_epistemic: 0.0,
             provenance: vec!["p".repeat(128); 32],
         };
-        assert_eq!(seal_latent(&id, 1, 0, &p, &l).unwrap().len(), latent_max_payload(&l));
+        assert_eq!(
+            seal_latent(&id, 1, 0, &p, &l).unwrap().len(),
+            latent_max_payload(&l)
+        );
     }
 }

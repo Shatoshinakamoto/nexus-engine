@@ -93,7 +93,10 @@ pub enum WsDeepTopic {
 
 /// Deep topics whose records need a GPU (opt-in, owner's PC). Kept out of [`WS_DEEP_TOPICS`] so cloud
 /// loops never touch a GPU.
-pub const WS_DEEP_GPU_TOPICS: [WsDeepTopic; 2] = [WsDeepTopic::XiiPtyGpuIngestor, WsDeepTopic::XiiPtyDmabufIngestor];
+pub const WS_DEEP_GPU_TOPICS: [WsDeepTopic; 2] = [
+    WsDeepTopic::XiiPtyGpuIngestor,
+    WsDeepTopic::XiiPtyDmabufIngestor,
+];
 
 /// All nine, in id order.
 pub const WS_DEEP_TOPICS: [WsDeepTopic; 9] = [
@@ -168,8 +171,16 @@ impl WsDeepTopic {
         p.insert("variant".to_string(), 3.0 * c);
         let extra: &[(&str, f64)] = match self {
             Self::XiiAirlockInspector => &[("w", 40.0 + 12.0 * c), ("h", 24.0 + 6.0 * c)],
-            Self::XiiRoiSlicer => &[("w", 256.0 + 16.0 * c), ("h", 160.0), ("thumb", 48.0 + 8.0 * c)],
-            Self::XiiGapDelta => &[("threshold", 0.3 + 0.05 * c), ("dw", 112.0 + 16.0 * c), ("dh", 96.0)],
+            Self::XiiRoiSlicer => &[
+                ("w", 256.0 + 16.0 * c),
+                ("h", 160.0),
+                ("thumb", 48.0 + 8.0 * c),
+            ],
+            Self::XiiGapDelta => &[
+                ("threshold", 0.3 + 0.05 * c),
+                ("dw", 112.0 + 16.0 * c),
+                ("dh", 96.0),
+            ],
             Self::XiiA11yGrounder => &[("iou", 0.3 + 0.05 * c)],
             Self::XiiiFuzzSynth => &[],
             Self::XiiiDifferential => &[("cases", 2.0 + (copy % 3) as f64)],
@@ -177,18 +188,27 @@ impl WsDeepTopic {
             Self::XiiiAllocAtomic => &[],
             Self::XiiiCommentResweep => &[("slices", 2.0 + c)],
             // Frame width (multiple of the 16-px patch) and embedding width differ per copy.
-            Self::XiiPtyGpuIngestor | Self::XiiPtyDmabufIngestor => &[("gw", 32.0 + 16.0 * c), ("gdim", 8.0 + 4.0 * c)],
+            Self::XiiPtyGpuIngestor | Self::XiiPtyDmabufIngestor => {
+                &[("gw", 32.0 + 16.0 * c), ("gdim", 8.0 + 4.0 * c)]
+            }
         };
         for (k, v) in extra {
             p.insert((*k).to_string(), *v);
         }
         let (d, t) = self.domain_topic();
-        Ok(DeepConfig { copy, seed: (d as u64) << 32 | (t as u64) << 16 | copy as u64, params: p })
+        Ok(DeepConfig {
+            copy,
+            seed: (d as u64) << 32 | (t as u64) << 16 | copy as u64,
+            params: p,
+        })
     }
 }
 
 fn param(cfg: &DeepConfig, k: &str) -> Result<f64> {
-    cfg.params.get(k).copied().ok_or_else(|| bad(format!("deep: config param `{k}` missing")))
+    cfg.params
+        .get(k)
+        .copied()
+        .ok_or_else(|| bad(format!("deep: config param `{k}` missing")))
 }
 
 /// The k-th record (`{"op", "in"}`) an engine with `cfg` is fed in the tests and examples:
@@ -252,7 +272,12 @@ pub fn deep_record(topic: WsDeepTopic, cfg: &DeepConfig, k: u64) -> Result<Value
             // A "git diff": one file fixed, one deleted, one added.
             after.insert("src/m1.rs".into(), json!("fn b1(p: &std::path::Path) -> std::io::Result<std::fs::File> {\n    std::fs::OpenOptions::new().write(true).create_new(true).open(p)\n}\n"));
             after.remove("src/m2.rs");
-            after.insert(format!("src/new_{seed}.rs"), json!("fn grow(n: usize, k: usize) -> Vec<u8> {\n    Vec::with_capacity(n * k)\n}\n"));
+            after.insert(
+                format!("src/new_{seed}.rs"),
+                json!(
+                    "fn grow(n: usize, k: usize) -> Vec<u8> {\n    Vec::with_capacity(n * k)\n}\n"
+                ),
+            );
             json!({"before": before, "after": Value::Object(after), "slices": param(cfg, "slices")? as u64})
         }
         _ => return Err(bad("deep: unknown op")),
@@ -277,7 +302,10 @@ pub fn frame_record(record: &Value) -> Result<Vec<u8>> {
 
 /// Parses the stream output back into its record lines (the JSON objects).
 pub fn output_records(out: &[u8]) -> Vec<Value> {
-    out.split(|b| *b == b'\n').filter(|l| l.first() == Some(&b'{')).filter_map(|l| serde_json::from_slice(l).ok()).collect()
+    out.split(|b| *b == b'\n')
+        .filter(|l| l.first() == Some(&b'{'))
+        .filter_map(|l| serde_json::from_slice(l).ok())
+        .collect()
 }
 
 // -----------------------------------------------------------------------------
@@ -343,10 +371,26 @@ pub fn run_op(op: &str, input: &Value) -> Result<Value> {
             if sumsq_avx2(&[]).is_none() {
                 return Err(bad("differential: AVX2 not available on this CPU"));
             }
-            let g = |k: &str| input.get(k).cloned().ok_or_else(|| bad(format!("differential: `{k}` missing")));
+            let g = |k: &str| {
+                input
+                    .get(k)
+                    .cloned()
+                    .ok_or_else(|| bad(format!("differential: `{k}` missing")))
+            };
             let lens: Vec<usize> = serde_json::from_value(g("lens")?)?;
-            let (seed, cases, eps): (u64, usize, f64) = (serde_json::from_value(g("seed")?)?, serde_json::from_value(g("cases")?)?, serde_json::from_value(g("eps")?)?);
-            let r = crate::fourth_mode_swe_harness::differential_f32(seed, &lens, cases, eps, sumsq_ref, |v| sumsq_avx2(v).unwrap_or(f64::NAN))?;
+            let (seed, cases, eps): (u64, usize, f64) = (
+                serde_json::from_value(g("seed")?)?,
+                serde_json::from_value(g("cases")?)?,
+                serde_json::from_value(g("eps")?)?,
+            );
+            let r = crate::fourth_mode_swe_harness::differential_f32(
+                seed,
+                &lens,
+                cases,
+                eps,
+                sumsq_ref,
+                |v| sumsq_avx2(v).unwrap_or(f64::NAN),
+            )?;
             return Ok(serde_json::to_value(r)?);
         }
         "diff" => ProfileTopic::XiiiDifferential,
@@ -360,7 +404,12 @@ pub fn run_op(op: &str, input: &Value) -> Result<Value> {
 /// (content hash differs, added or deleted) are re-audited; the rest keep their results.
 fn resweep(input: &Value) -> Result<Value> {
     use crate::fourth_mode_swe_advisors::PostureSweep;
-    let g = |k: &str| input.get(k).cloned().ok_or_else(|| bad(format!("resweep: `{k}` missing")));
+    let g = |k: &str| {
+        input
+            .get(k)
+            .cloned()
+            .ok_or_else(|| bad(format!("resweep: `{k}` missing")))
+    };
     let before: SourceMap = serde_json::from_value(g("before")?)?;
     let after: SourceMap = serde_json::from_value(g("after")?)?;
     let slices: usize = serde_json::from_value(g("slices")?)?;
@@ -372,7 +421,11 @@ fn resweep(input: &Value) -> Result<Value> {
         sw.step(&before, 1)?;
     }
     let root_before = hex::encode(sw.root()?);
-    let mut changed: Vec<String> = after.iter().filter(|(p, t)| before.get(*p) != Some(*t)).map(|(p, _)| p.clone()).collect();
+    let mut changed: Vec<String> = after
+        .iter()
+        .filter(|(p, t)| before.get(*p) != Some(*t))
+        .map(|(p, _)| p.clone())
+        .collect();
     changed.extend(before.keys().filter(|p| !after.contains_key(*p)).cloned());
     changed.sort();
     let reaudited = sw.resweep(&after, &changed)?;
@@ -382,8 +435,10 @@ fn resweep(input: &Value) -> Result<Value> {
         fresh.step(&after, 1)?;
     }
     let root_after = hex::encode(sw.root()?);
-    Ok(json!({"changed": changed, "reaudited": reaudited, "files": after.len(), "root_before": root_before, "root_after": root_after,
-              "matches_full_sweep": root_after == hex::encode(fresh.root()?)}))
+    Ok(
+        json!({"changed": changed, "reaudited": reaudited, "files": after.len(), "root_before": root_before, "root_after": root_after,
+              "matches_full_sweep": root_after == hex::encode(fresh.root()?)}),
+    )
 }
 
 // -----------------------------------------------------------------------------
@@ -430,7 +485,9 @@ impl WsDeepEngine {
         let cfg = topic.config(copy)?;
         let gain = param(&cfg, "gain")? as f32;
         let mut s = cfg.seed ^ 0x9E37_79B9_7F4A_7C15;
-        let w: Vec<f32> = (0..D * D).map(|_| ((xorshift(&mut s) >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * gain).collect();
+        let w: Vec<f32> = (0..D * D)
+            .map(|_| ((xorshift(&mut s) >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * gain)
+            .collect();
         let emb = (0..256u16)
             .map(|b| {
                 let d = Sha256::digest([cfg.seed.to_le_bytes().as_slice(), &[b as u8]].concat());
@@ -441,7 +498,17 @@ impl WsDeepEngine {
                 e
             })
             .collect();
-        Ok(Self { topic, name: format!("{} #{copy}", topic.slug()), cfg, emb, w_ref: w.clone(), w, h: vec![0.0; D], records: 0, pending: Vec::new() })
+        Ok(Self {
+            topic,
+            name: format!("{} #{copy}", topic.slug()),
+            cfg,
+            emb,
+            w_ref: w.clone(),
+            w,
+            h: vec![0.0; D],
+            records: 0,
+            pending: Vec::new(),
+        })
     }
     pub fn topic_kind(&self) -> WsDeepTopic {
         self.topic
@@ -463,7 +530,10 @@ impl WsDeepEngine {
                 return None;
             }
             // SECURITY: the length is exactly 8 hex digits followed by ':' and is capped.
-            let len = std::str::from_utf8(&self.pending[5..13]).ok().filter(|s| s.bytes().all(|c| c.is_ascii_hexdigit())).and_then(|s| usize::from_str_radix(s, 16).ok());
+            let len = std::str::from_utf8(&self.pending[5..13])
+                .ok()
+                .filter(|s| s.bytes().all(|c| c.is_ascii_hexdigit()))
+                .and_then(|s| usize::from_str_radix(s, 16).ok());
             match len {
                 Some(l) if l <= MAX_RECORD && self.pending[13] == b':' => {
                     if self.pending.len() < HEADER + l {
@@ -487,8 +557,13 @@ impl WsDeepEngine {
         let seq = self.records;
         self.records += 1;
         let res = (|| -> Result<(String, Value)> {
-            let v: Value = serde_json::from_slice(payload).map_err(|_| bad("record is not JSON"))?;
-            let op = v.get("op").and_then(Value::as_str).ok_or_else(|| bad("record has no op"))?.to_string();
+            let v: Value =
+                serde_json::from_slice(payload).map_err(|_| bad("record is not JSON"))?;
+            let op = v
+                .get("op")
+                .and_then(Value::as_str)
+                .ok_or_else(|| bad("record has no op"))?
+                .to_string();
             // SECURITY: only this topic's ops (allow-list, CWE-20).
             if !self.topic.ops().contains(&op.as_str()) {
                 return Err(bad(format!("op `{op}` is not served by this engine")));
@@ -550,11 +625,15 @@ impl DeepEngine for WsDeepEngine {
         if s.len() < fixed || &s[..4] != STATE_MAGIC || s[4] != 1 || s[5] != D as u8 {
             return Err(sec("deep state: bad header"));
         }
-        let plen = u32::from_le_bytes([s[fixed - 4], s[fixed - 3], s[fixed - 2], s[fixed - 1]]) as usize;
+        let plen =
+            u32::from_le_bytes([s[fixed - 4], s[fixed - 3], s[fixed - 2], s[fixed - 1]]) as usize;
         if plen > HEADER + MAX_RECORD || s.len() != fixed + plen {
             return Err(sec("deep state: bad length"));
         }
-        let f: Vec<f32> = s[14..fixed - 4].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        let f: Vec<f32> = s[14..fixed - 4]
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
         if f.iter().any(|x| !x.is_finite() || x.abs() > 1e6) {
             return Err(sec("deep state: non-finite or out-of-range float"));
         }
@@ -566,7 +645,10 @@ impl DeepEngine for WsDeepEngine {
     }
     fn quality(&mut self, probe: &[u8]) -> Result<f64> {
         let (mut agree, mut total) = (0usize, 0usize);
-        for sample in [probe, b"calibration: the quick brown fox 0123456789".as_slice()] {
+        for sample in [
+            probe,
+            b"calibration: the quick brown fox 0123456789".as_slice(),
+        ] {
             let (mut h, mut hr) = (vec![0f32; D], vec![0f32; D]);
             for &b in sample.iter().take(1 << 16) {
                 let a = step(&self.w, &self.emb, &mut h, b);
@@ -601,7 +683,16 @@ pub fn deep_stream(topic: WsDeepTopic, cfg: &DeepConfig, k0: u64, n: u64) -> Res
 fn ev(e: &dyn DeepEngine, col: DeepColumn, detail: String) -> Result<DeepEvidence> {
     let c = e.config();
     c.validate()?;
-    Ok(DeepEvidence { cap_id: deep_cap_id(e.domain(), e.topic(), c.copy, col)?, column: col, domain: e.domain(), topic: e.topic(), copy: c.copy, engine: e.name().to_string(), config_sha256: c.sha256(), detail })
+    Ok(DeepEvidence {
+        cap_id: deep_cap_id(e.domain(), e.topic(), c.copy, col)?,
+        column: col,
+        domain: e.domain(),
+        topic: e.topic(),
+        copy: c.copy,
+        engine: e.name().to_string(),
+        config_sha256: c.sha256(),
+        detail,
+    })
 }
 
 fn run_from(e: &mut dyn DeepEngine, s0: &[u8], input: &[u8]) -> Result<Vec<u8>> {
@@ -615,32 +706,67 @@ fn run_from(e: &mut dyn DeepEngine, s0: &[u8], input: &[u8]) -> Result<Vec<u8>> 
 /// Column 12: an engine output over 250 tokens is intercepted by the real Airlock, archived
 /// losslessly in SQLite (content read back byte-exact) and replaced by a short concept map; a
 /// small output passes through unchanged.
-pub fn check_airlock_interception(e: &mut dyn DeepEngine, small: &[u8], big: &[u8]) -> Result<DeepEvidence> {
+pub fn check_airlock_interception(
+    e: &mut dyn DeepEngine,
+    small: &[u8],
+    big: &[u8],
+) -> Result<DeepEvidence> {
     use nexus_airlock::{estimate_tokens, Airlock, AirlockOutcome};
     let s0 = e.save_state();
     let (os, ob) = (run_from(e, &s0, small)?, run_from(e, &s0, big)?);
     e.load_state(&s0)?;
-    let store = nexus_store::NexusStore::open_in_memory().map_err(|x| bad(format!("airlock store: {x}")))?;
+    let store = nexus_store::NexusStore::open_in_memory()
+        .map_err(|x| bad(format!("airlock store: {x}")))?;
     let air = Airlock::new();
     let tool = crate::telemetry_bus::id_of(e.name());
     let small_tokens = estimate_tokens(&String::from_utf8_lossy(&os));
-    match air.intercept(&tool, "{}", &os, None, &store).map_err(|x| bad(format!("airlock: {x}")))? {
-        AirlockOutcome::PassThrough { text, token_count } if text.as_bytes() == os.as_slice() && token_count <= 250 => {}
-        _ => return Err(bad(format!("airlock: small output ({small_tokens} tokens) was not passed through unchanged"))),
+    match air
+        .intercept(&tool, "{}", &os, None, &store)
+        .map_err(|x| bad(format!("airlock: {x}")))?
+    {
+        AirlockOutcome::PassThrough { text, token_count }
+            if text.as_bytes() == os.as_slice() && token_count <= 250 => {}
+        _ => {
+            return Err(bad(format!(
+                "airlock: small output ({small_tokens} tokens) was not passed through unchanged"
+            )))
+        }
     }
-    let (id, orig, comp) = match air.intercept(&tool, "{}", &ob, None, &store).map_err(|x| bad(format!("airlock: {x}")))? {
-        AirlockOutcome::Intercepted { artifact_id, concept_map, original_tokens, compressed_tokens, byte_size, .. } => {
-            if original_tokens <= 250 || compressed_tokens >= original_tokens || concept_map.is_empty() || byte_size != ob.len() {
+    let (id, orig, comp) = match air
+        .intercept(&tool, "{}", &ob, None, &store)
+        .map_err(|x| bad(format!("airlock: {x}")))?
+    {
+        AirlockOutcome::Intercepted {
+            artifact_id,
+            concept_map,
+            original_tokens,
+            compressed_tokens,
+            byte_size,
+            ..
+        } => {
+            if original_tokens <= 250
+                || compressed_tokens >= original_tokens
+                || concept_map.is_empty()
+                || byte_size != ob.len()
+            {
                 return Err(bad("airlock: interception did not compress"));
             }
             (artifact_id, original_tokens, compressed_tokens)
         }
         _ => return Err(bad("airlock: large output was not intercepted")),
     };
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
-    let art = store.get_artifact(&id, now).map_err(|x| bad(format!("airlock store: {x}")))?.ok_or_else(|| bad("airlock: artifact missing"))?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let art = store
+        .get_artifact(&id, now)
+        .map_err(|x| bad(format!("airlock store: {x}")))?
+        .ok_or_else(|| bad("airlock: artifact missing"))?;
     if art.raw_payload != ob {
-        return Err(sec("airlock: archived payload differs from the engine output"));
+        return Err(sec(
+            "airlock: archived payload differs from the engine output",
+        ));
     }
     ev(e, DeepColumn::AirlockInterception, format!("{small_tokens}-token output passed through; {orig}-token output intercepted to a {comp}-token concept map, archive {} byte-exact", &id[..12.min(id.len())]))
 }
@@ -651,21 +777,43 @@ pub fn check_airlock_interception(e: &mut dyn DeepEngine, small: &[u8], big: &[u
 pub fn check_anchor_alignment(e: &mut dyn DeepEngine, a: &[u8], b: &[u8]) -> Result<DeepEvidence> {
     use crate::fourth_mode_world_vision::{anchor_from_tokens, concept_tokens};
     let s0 = e.save_state();
-    let (oa, oa2, ob) = (run_from(e, &s0, a)?, run_from(e, &s0, a)?, run_from(e, &s0, b)?);
+    let (oa, oa2, ob) = (
+        run_from(e, &s0, a)?,
+        run_from(e, &s0, a)?,
+        run_from(e, &s0, b)?,
+    );
     e.load_state(&s0)?;
     let toks = |o: &[u8]| concept_tokens(&String::from_utf8_lossy(o));
     let (ta, tb) = (toks(&oa), toks(&ob));
-    let (va, va2, vb) = (anchor_from_tokens(&ta), anchor_from_tokens(&toks(&oa2)), anchor_from_tokens(&tb));
+    let (va, va2, vb) = (
+        anchor_from_tokens(&ta),
+        anchor_from_tokens(&toks(&oa2)),
+        anchor_from_tokens(&tb),
+    );
     // Same concepts in another order and multiplicity (reversed, every concept twice).
     let mut other: Vec<String> = ta.iter().rev().cloned().collect();
     other.extend(ta.iter().cloned());
     let vo = anchor_from_tokens(&other);
-    let dot = |x: &[f32], y: &[f32]| x.iter().zip(y).map(|(p, q)| (*p as f64) * (*q as f64)).sum::<f64>();
+    let dot = |x: &[f32], y: &[f32]| {
+        x.iter()
+            .zip(y)
+            .map(|(p, q)| (*p as f64) * (*q as f64))
+            .sum::<f64>()
+    };
     let norm = dot(&va, &va).sqrt();
     let (same, surface, diff) = (dot(&va, &va2), dot(&va, &vo), dot(&va, &vb));
-    let sets_differ = ta.iter().collect::<std::collections::BTreeSet<_>>() != tb.iter().collect::<std::collections::BTreeSet<_>>();
-    if va.len() != 512 || (norm - 1.0).abs() > 1e-4 || (same - 1.0).abs() > 1e-5 || (surface - 1.0).abs() > 1e-4 || !sets_differ || diff > 1.0 - 1e-4 {
-        return Err(bad(format!("anchor: norm {norm:.5}, same {same:.5}, surface {surface:.5}, other {diff:.5}")));
+    let sets_differ = ta.iter().collect::<std::collections::BTreeSet<_>>()
+        != tb.iter().collect::<std::collections::BTreeSet<_>>();
+    if va.len() != 512
+        || (norm - 1.0).abs() > 1e-4
+        || (same - 1.0).abs() > 1e-5
+        || (surface - 1.0).abs() > 1e-4
+        || !sets_differ
+        || diff > 1.0 - 1e-4
+    {
+        return Err(bad(format!(
+            "anchor: norm {norm:.5}, same {same:.5}, surface {surface:.5}, other {diff:.5}"
+        )));
     }
     ev(e, DeepColumn::AnchorAlignment, format!("512-D anchors: identical run cos {same:.4}, reordered concepts cos {surface:.4}, other output cos {diff:.4}"))
 }
@@ -674,7 +822,11 @@ pub fn check_anchor_alignment(e: &mut dyn DeepEngine, a: &[u8], b: &[u8]) -> Res
 /// `/v1/nexus/telemetry/stream` serves). The subscriber receives an ordered stream that ends
 /// with `done`, delivered events of one job are at least one 60-FPS frame apart, every update is
 /// accounted for (delivered + coalesced), and outputs equal plain runs.
-pub fn check_telemetry_stream(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], topic: &str) -> Result<DeepEvidence> {
+pub fn check_telemetry_stream(
+    e: &mut dyn DeepEngine,
+    inputs: &[Vec<u8>],
+    topic: &str,
+) -> Result<DeepEvidence> {
     use crate::telemetry_bus::{id_of, publish, subscribe, TelemetryKind};
     if inputs.is_empty() || !crate::telemetry_bus::valid_name(topic) {
         return Err(bad("telemetry: need inputs and a valid topic"));
@@ -685,13 +837,25 @@ pub fn check_telemetry_stream(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], topic:
         plain.push(e.run(x)?);
     }
     e.load_state(&s0)?;
-    let id = id_of(&format!("{}-{}-{}", e.name(), e.config().copy, std::process::id()));
+    let id = id_of(&format!(
+        "{}-{}-{}",
+        e.name(),
+        e.config().copy,
+        std::process::id()
+    ));
     let mut rx = subscribe();
     let n = inputs.len();
     let mut streamed = Vec::new();
     for (k, x) in inputs.iter().enumerate() {
         streamed.push(e.run(x)?);
-        publish(topic, &id, TelemetryKind::Progress, (k + 1) as f64, Some(n as f64), k + 1 == n);
+        publish(
+            topic,
+            &id,
+            TelemetryKind::Progress,
+            (k + 1) as f64,
+            Some(n as f64),
+            k + 1 == n,
+        );
     }
     e.load_state(&s0)?;
     let mut got = Vec::new();
@@ -701,10 +865,22 @@ pub fn check_telemetry_stream(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], topic:
         }
     }
     let accounted: u64 = got.iter().map(|x| 1 + x.coalesced).sum();
-    let ordered = got.windows(2).all(|w| w[0].seq < w[1].seq && w[0].value <= w[1].value);
-    let paced = got.windows(2).all(|w| w[1].done || w[1].at_unix_ms >= w[0].at_unix_ms + 16);
-    let last_ok = got.last().is_some_and(|l| l.done && l.value == n as f64 && l.total == Some(n as f64));
-    if streamed != plain || got.is_empty() || !ordered || !paced || !last_ok || accounted != n as u64 {
+    let ordered = got
+        .windows(2)
+        .all(|w| w[0].seq < w[1].seq && w[0].value <= w[1].value);
+    let paced = got
+        .windows(2)
+        .all(|w| w[1].done || w[1].at_unix_ms >= w[0].at_unix_ms + 16);
+    let last_ok = got
+        .last()
+        .is_some_and(|l| l.done && l.value == n as f64 && l.total == Some(n as f64));
+    if streamed != plain
+        || got.is_empty()
+        || !ordered
+        || !paced
+        || !last_ok
+        || accounted != n as u64
+    {
         return Err(bad(format!("telemetry: {} events, accounted {accounted}/{n}, ordered {ordered}, paced {paced}, last {last_ok}", got.len())));
     }
     ev(e, DeepColumn::Telemetry, format!("{} of {n} updates delivered on `{topic}` (rest coalesced at 60 FPS); ordered, done-terminated, outputs unchanged", got.len()))
@@ -716,7 +892,11 @@ pub fn check_telemetry_stream(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], topic:
 /// after it, so the read overlaps compute; the bytes equal the saved state and the engine loaded
 /// from the prefetched slot gives the same output. A kernel that refuses io_uring / IoRing fails the
 /// check (the arena's reader-thread fallback does not count).
-pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Path) -> Result<DeepEvidence> {
+pub fn check_prefetch(
+    e: &mut dyn DeepEngine,
+    input: &[u8],
+    dir: &std::path::Path,
+) -> Result<DeepEvidence> {
     use nexus_fm_sys::arena::{Backend, RingArena};
     const CELL: usize = 4096;
     let sys = |x: nexus_fm_sys::SysError| bad(format!("prefetch: {x}"));
@@ -729,11 +909,17 @@ pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Pat
     let mut padded = s0.clone();
     padded.resize(cells * CELL, 0);
     std::fs::write(&path, &padded)?;
-    let want_backend = if cfg!(windows) { Backend::IoRing } else { Backend::IoUring };
+    let want_backend = if cfg!(windows) {
+        Backend::IoRing
+    } else {
+        Backend::IoUring
+    };
     let mut arena = RingArena::new(&path, CELL, cells, want_backend).map_err(sys)?;
     if arena.backend() != want_backend {
         let _ = std::fs::remove_file(&path);
-        return Err(bad(format!("prefetch: kernel refused {want_backend:?}; reader-thread fallback does not count")));
+        return Err(bad(format!(
+            "prefetch: kernel refused {want_backend:?}; reader-thread fallback does not count"
+        )));
     }
     let offsets: Vec<u64> = (0..cells as u64).map(|i| i * CELL as u64).collect();
     arena.begin_load(0, &offsets).map_err(sys)?;
@@ -745,12 +931,16 @@ pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Pat
     drop(arena);
     let _ = std::fs::remove_file(&path);
     if got0 != s0 || got1 != s0 {
-        return Err(sec("prefetch: prefetched cells differ from the saved state"));
+        return Err(sec(
+            "prefetch: prefetched cells differ from the saved state",
+        ));
     }
     let again = run_from(e, &got0, input)?;
     e.load_state(&s0)?;
     if again != want {
-        return Err(bad("prefetch: engine loaded from the prefetched slot behaves differently"));
+        return Err(bad(
+            "prefetch: engine loaded from the prefetched slot behaves differently",
+        ));
     }
     ev(e, DeepColumn::Prefetch, format!("{cells} state cells x 2 slots queued on {want_backend:?} before compute, reaped after; bytes and output equal"))
 }

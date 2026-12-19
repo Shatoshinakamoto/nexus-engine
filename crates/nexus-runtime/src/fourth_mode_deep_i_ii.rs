@@ -98,11 +98,21 @@ pub fn rel_quality(got: &[f32], want: &[f32]) -> f64 {
     if got.len() != want.len() {
         return 0.0;
     }
-    let num: f64 = got.iter().zip(want).map(|(a, b)| ((a - b) as f64).powi(2)).sum::<f64>().sqrt();
+    let num: f64 = got
+        .iter()
+        .zip(want)
+        .map(|(a, b)| ((a - b) as f64).powi(2))
+        .sum::<f64>()
+        .sqrt();
     if num == 0.0 {
         return 1.0;
     }
-    let den: f64 = want.iter().map(|b| (*b as f64).powi(2)).sum::<f64>().sqrt().max(1e-9);
+    let den: f64 = want
+        .iter()
+        .map(|b| (*b as f64).powi(2))
+        .sum::<f64>()
+        .sqrt()
+        .max(1e-9);
     (1.0 - num / den).clamp(0.0, 1.0)
 }
 
@@ -146,11 +156,23 @@ pub struct StreamEngine<K: Kernel> {
 
 impl<K: Kernel> StreamEngine<K> {
     pub fn new(kernel: K, copy: u8) -> Self {
-        let seed = 0xDEE9_0000_0000 + ((kernel.domain() as u64) << 16) + ((kernel.topic() as u64) << 8) + copy as u64;
-        let config = DeepConfig { copy, seed, params: kernel.params() };
+        let seed = 0xDEE9_0000_0000
+            + ((kernel.domain() as u64) << 16)
+            + ((kernel.topic() as u64) << 8)
+            + copy as u64;
+        let config = DeepConfig {
+            copy,
+            seed,
+            params: kernel.params(),
+        };
         let weights = kernel.init_weights(seed);
         let state = kernel.init_state();
-        Self { kernel, config, weights, state }
+        Self {
+            kernel,
+            config,
+            weights,
+            state,
+        }
     }
     /// Reference weights, regenerated from the seed (independent of the stored copy).
     pub fn reference_weights(&self) -> Vec<f32> {
@@ -194,7 +216,12 @@ impl<K: Kernel> DeepEngine for StreamEngine<K> {
     fn save_state(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(16 + 4 * (self.weights.len() + self.state.len()));
         out.extend_from_slice(STATE_MAGIC);
-        out.extend_from_slice(&[self.kernel.domain(), self.kernel.topic(), self.config.copy, 0]);
+        out.extend_from_slice(&[
+            self.kernel.domain(),
+            self.kernel.topic(),
+            self.config.copy,
+            0,
+        ]);
         out.extend_from_slice(&(self.weights.len() as u32).to_le_bytes());
         out.extend_from_slice(&(self.state.len() as u32).to_le_bytes());
         for x in self.weights.iter().chain(&self.state) {
@@ -204,7 +231,12 @@ impl<K: Kernel> DeepEngine for StreamEngine<K> {
     }
     fn load_state(&mut self, b: &[u8]) -> Result<()> {
         // SECURITY: validate the whole blob before touching the engine (CWE-20, CWE-502).
-        if b.len() < 16 || &b[..4] != STATE_MAGIC || b[4] != self.kernel.domain() || b[5] != self.kernel.topic() || b[6] != self.config.copy {
+        if b.len() < 16
+            || &b[..4] != STATE_MAGIC
+            || b[4] != self.kernel.domain()
+            || b[5] != self.kernel.topic()
+            || b[6] != self.config.copy
+        {
             return Err(bad("state blob is not for this engine"));
         }
         let nw = u32::from_le_bytes([b[8], b[9], b[10], b[11]]) as usize;
@@ -212,7 +244,10 @@ impl<K: Kernel> DeepEngine for StreamEngine<K> {
         if nw != self.weights.len() || ns != self.state.len() || b.len() != 16 + 4 * (nw + ns) {
             return Err(bad("state shape does not match this engine"));
         }
-        let v: Vec<f32> = b[16..].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        let v: Vec<f32> = b[16..]
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
         if v.iter().any(|x| !x.is_finite()) {
             return Err(bad("non-finite value in state"));
         }
@@ -225,7 +260,9 @@ impl<K: Kernel> DeepEngine for StreamEngine<K> {
             return Err(bad("probe too large"));
         }
         let got = self.kernel.eval(&self.weights, &self.state, probe);
-        let want = self.kernel.eval(&self.reference_weights(), &self.kernel.init_state(), probe);
+        let want = self
+            .kernel
+            .eval(&self.reference_weights(), &self.kernel.init_state(), probe);
         Ok(rel_quality(&got, &want))
     }
     fn weights_mut(&mut self) -> Option<&mut Vec<f32>> {
@@ -252,7 +289,10 @@ pub struct CellTile {
 impl CellTile {
     pub fn for_copy(copy: u8) -> Self {
         let d_in = [64usize, 96, 128, 160, 192, 256, 320, 512][(copy as usize - 1) % 8];
-        Self { d_in, d_out: 32 + 8 * copy as usize }
+        Self {
+            d_in,
+            d_out: 32 + 8 * copy as usize,
+        }
     }
     pub fn rows_per_cell(&self) -> usize {
         (CELL_F32 / self.d_in).max(1)
@@ -271,7 +311,9 @@ impl CellTile {
     }
     /// Full cell-major matvec.
     pub fn matvec(&self, w: &[f32], h: &[f32]) -> Vec<f32> {
-        (0..self.d_out).map(|r| self.row(w, r).iter().zip(h).map(|(a, b)| a * b).sum()).collect()
+        (0..self.d_out)
+            .map(|r| self.row(w, r).iter().zip(h).map(|(a, b)| a * b).sum())
+            .collect()
     }
 }
 
@@ -286,7 +328,11 @@ impl Kernel for CellTile {
         "Cell-Major 4KB FFN Micro-Cell Tile Engine"
     }
     fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("d_in".into(), self.d_in as f64), ("d_out".into(), self.d_out as f64), ("cell_bytes".into(), CELL_BYTES as f64)])
+        BTreeMap::from([
+            ("d_in".into(), self.d_in as f64),
+            ("d_out".into(), self.d_out as f64),
+            ("cell_bytes".into(), CELL_BYTES as f64),
+        ])
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
@@ -305,7 +351,13 @@ impl Kernel for CellTile {
     }
     fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
         ema(s, b);
-        quantize(self.row(w, b as usize % self.d_out).iter().zip(s.iter()).map(|(a, x)| a * x).sum())
+        quantize(
+            self.row(w, b as usize % self.d_out)
+                .iter()
+                .zip(s.iter())
+                .map(|(a, x)| a * x)
+                .sum(),
+        )
     }
     fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
         let mut h = s0.to_vec();
@@ -331,7 +383,10 @@ pub struct CoLocated {
 impl CoLocated {
     pub fn for_copy(copy: u8) -> Self {
         let d_model = [16usize, 24, 32, 40, 48, 56, 64, 96][(copy as usize - 1) % 8];
-        Self { d_model, d_ff: d_model * 2 + 4 * copy as usize }
+        Self {
+            d_model,
+            d_ff: d_model * 2 + 4 * copy as usize,
+        }
     }
     pub fn forward(&self, w: &[f32], h: &[f32]) -> Vec<f32> {
         let d = self.d_model;
@@ -356,8 +411,12 @@ impl CoLocated {
                 wd[j * self.d_ff + i] = w[i * 2 * d + d + j];
             }
         }
-        let a: Vec<f32> = (0..self.d_ff).map(|i| silu((0..d).map(|j| wu[i * d + j] * h[j]).sum())).collect();
-        (0..d).map(|j| (0..self.d_ff).map(|i| wd[j * self.d_ff + i] * a[i]).sum()).collect()
+        let a: Vec<f32> = (0..self.d_ff)
+            .map(|i| silu((0..d).map(|j| wu[i * d + j] * h[j]).sum()))
+            .collect();
+        (0..d)
+            .map(|j| (0..self.d_ff).map(|i| wd[j * self.d_ff + i] * a[i]).sum())
+            .collect()
     }
 }
 
@@ -372,12 +431,17 @@ impl Kernel for CoLocated {
         "Dual-Transposed Down-Proj Row Co-Locator"
     }
     fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("d_model".into(), self.d_model as f64), ("d_ff".into(), self.d_ff as f64)])
+        BTreeMap::from([
+            ("d_model".into(), self.d_model as f64),
+            ("d_ff".into(), self.d_ff as f64),
+        ])
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
         let s = 1.0 / (self.d_model as f32).sqrt();
-        (0..self.d_ff * 2 * self.d_model).map(|_| r.next_f32() * s).collect()
+        (0..self.d_ff * 2 * self.d_model)
+            .map(|_| r.next_f32() * s)
+            .collect()
     }
     fn state_dim(&self) -> usize {
         self.d_model
@@ -418,7 +482,11 @@ impl HorizonRing {
     pub fn for_copy(copy: u8) -> Self {
         let c = copy as usize;
         // The ring is smaller than the lookahead window, so eviction choices matter.
-        Self { horizon: 5 + c, slots: 3 + c / 3, n_cells: 8 + 3 * c }
+        Self {
+            horizon: 5 + c,
+            slots: 3 + c / 3,
+            n_cells: 8 + 3 * c,
+        }
     }
     fn victim(&self, w: &[f32], resident: &[f32], queue: &[i64], protect: &[i64]) -> Option<usize> {
         let mut best: Option<(usize, f32)> = None;
@@ -430,7 +498,11 @@ impl HorizonRing {
             if protect.contains(&c) {
                 continue;
             }
-            let dist = queue.iter().position(|&q| q == c).map(|p| p + 1).unwrap_or(self.horizon + 1) as f32;
+            let dist = queue
+                .iter()
+                .position(|&q| q == c)
+                .map(|p| p + 1)
+                .unwrap_or(self.horizon + 1) as f32;
             let score = w[c as usize % self.n_cells] * dist;
             if best.is_none_or(|(_, s)| score > s) {
                 best = Some((i, score));
@@ -451,11 +523,17 @@ impl Kernel for HorizonRing {
         "Horizon-K Lookahead NVMe DMA Ring Scheduler"
     }
     fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("horizon".into(), self.horizon as f64), ("slots".into(), self.slots as f64), ("n_cells".into(), self.n_cells as f64)])
+        BTreeMap::from([
+            ("horizon".into(), self.horizon as f64),
+            ("slots".into(), self.slots as f64),
+            ("n_cells".into(), self.n_cells as f64),
+        ])
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
-        (0..self.n_cells).map(|_| 1.0 + 0.05 * r.next_f32()).collect()
+        (0..self.n_cells)
+            .map(|_| 1.0 + 0.05 * r.next_f32())
+            .collect()
     }
     fn state_dim(&self) -> usize {
         self.slots + self.horizon + 3
@@ -503,7 +581,13 @@ impl Kernel for HorizonRing {
     fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
         let mut s = s0.to_vec();
         // Hit (1) / miss (0) / filling (2) flags: what the scheduling policy controls.
-        probe.iter().map(|&b| match self.step(w, &mut s, b) { 2 => 2.0, o => (o & 1) as f32 }).collect()
+        probe
+            .iter()
+            .map(|&b| match self.step(w, &mut s, b) {
+                2 => 2.0,
+                o => (o & 1) as f32,
+            })
+            .collect()
     }
 }
 
@@ -526,7 +610,12 @@ pub struct TrunkArena {
 impl TrunkArena {
     pub fn for_copy(copy: u8) -> Self {
         let c = copy as usize;
-        Self { m: 1 + c, trunk_len: 128 * c, own: 8 + 4 * c, dim: 32 }
+        Self {
+            m: 1 + c,
+            trunk_len: 128 * c,
+            own: 8 + 4 * c,
+            dim: 32,
+        }
     }
     /// Slice view: (shared trunk, own cells), both borrowed from the one weights allocation.
     pub fn view<'a>(&self, w: &'a [f32], s: usize) -> (&'a [f32], &'a [f32]) {
@@ -535,8 +624,18 @@ impl TrunkArena {
     }
     pub fn score(&self, w: &[f32], s: usize, h: &[f32]) -> f32 {
         let (t, o) = self.view(w, s);
-        let a: f32 = t.iter().enumerate().map(|(j, x)| x * h[j % self.dim]).sum::<f32>() / self.trunk_len.max(1) as f32;
-        let b: f32 = o.iter().enumerate().map(|(j, x)| x * h[j % self.dim]).sum::<f32>() / self.own.max(1) as f32;
+        let a: f32 = t
+            .iter()
+            .enumerate()
+            .map(|(j, x)| x * h[j % self.dim])
+            .sum::<f32>()
+            / self.trunk_len.max(1) as f32;
+        let b: f32 = o
+            .iter()
+            .enumerate()
+            .map(|(j, x)| x * h[j % self.dim])
+            .sum::<f32>()
+            / self.own.max(1) as f32;
         a + b
     }
     pub fn resident_bytes(&self) -> usize {
@@ -558,11 +657,17 @@ impl Kernel for TrunkArena {
         "Shared-Trunk Zero-Duplication M x #B Arena"
     }
     fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("m".into(), self.m as f64), ("trunk_len".into(), self.trunk_len as f64), ("own".into(), self.own as f64)])
+        BTreeMap::from([
+            ("m".into(), self.m as f64),
+            ("trunk_len".into(), self.trunk_len as f64),
+            ("own".into(), self.own as f64),
+        ])
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
-        (0..self.trunk_len + self.m * self.own).map(|_| r.next_f32()).collect()
+        (0..self.trunk_len + self.m * self.own)
+            .map(|_| r.next_f32())
+            .collect()
     }
     fn state_dim(&self) -> usize {
         self.dim
@@ -607,18 +712,35 @@ pub struct T2Codec {
 impl T2Codec {
     pub fn for_copy(copy: u8) -> Self {
         let group = [16usize, 24, 32, 48, 64, 96, 128, 160][(copy as usize - 1) % 8];
-        Self { n: group * 12, group, super_k: 2.0 + 0.25 * copy as f32 }
+        Self {
+            n: group * 12,
+            group,
+            super_k: 2.0 + 0.25 * copy as f32,
+        }
     }
     pub fn encode(&self, w: &[f32]) -> T2Encoded {
         let n = w.len();
         let rms = (w.iter().map(|x| x * x).sum::<f32>() / n.max(1) as f32).sqrt();
         let is_super = |x: f32| rms > 0.0 && x.abs() > self.super_k * rms;
-        let supers: Vec<(u32, f32)> = w.iter().enumerate().filter(|(_, x)| is_super(**x)).map(|(i, x)| (i as u32, *x)).collect();
+        let supers: Vec<(u32, f32)> = w
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| is_super(**x))
+            .map(|(i, x)| (i as u32, *x))
+            .collect();
         let mut scales = Vec::new();
         let mut trits = vec![0u8; n.div_ceil(4)];
         for (g, chunk) in w.chunks(self.group).enumerate() {
-            let normal: Vec<f32> = chunk.iter().filter(|x| !is_super(**x)).map(|x| x.abs()).collect();
-            let scale = if normal.is_empty() { 0.0 } else { normal.iter().sum::<f32>() / normal.len() as f32 };
+            let normal: Vec<f32> = chunk
+                .iter()
+                .filter(|x| !is_super(**x))
+                .map(|x| x.abs())
+                .collect();
+            let scale = if normal.is_empty() {
+                0.0
+            } else {
+                normal.iter().sum::<f32>() / normal.len() as f32
+            };
             scales.push(scale);
             for (j, x) in chunk.iter().enumerate() {
                 if is_super(*x) {
@@ -635,10 +757,19 @@ impl T2Codec {
                 trits[i / 4] |= t << ((i % 4) * 2);
             }
         }
-        T2Encoded { n, group: self.group, scales, trits, supers }
+        T2Encoded {
+            n,
+            group: self.group,
+            scales,
+            trits,
+            supers,
+        }
     }
     pub fn decode(e: &T2Encoded) -> Result<Vec<f32>> {
-        if e.group == 0 || e.scales.len() != e.n.div_ceil(e.group) || e.trits.len() != e.n.div_ceil(4) {
+        if e.group == 0
+            || e.scales.len() != e.n.div_ceil(e.group)
+            || e.trits.len() != e.n.div_ceil(4)
+        {
             return Err(bad("malformed T2 block"));
         }
         let mut out: Vec<f32> = (0..e.n)
@@ -649,7 +780,8 @@ impl T2Codec {
             })
             .collect();
         for &(i, v) in &e.supers {
-            *out.get_mut(i as usize).ok_or_else(|| bad("super weight index out of range"))? = v;
+            *out.get_mut(i as usize)
+                .ok_or_else(|| bad("super weight index out of range"))? = v;
         }
         Ok(out)
     }
@@ -673,12 +805,24 @@ impl Kernel for T2Codec {
         "T2_GROUPED Ternary & Super-Weight Hybrid Codec"
     }
     fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("n".into(), self.n as f64), ("group".into(), self.group as f64), ("super_k".into(), self.super_k as f64)])
+        BTreeMap::from([
+            ("n".into(), self.n as f64),
+            ("group".into(), self.group as f64),
+            ("super_k".into(), self.super_k as f64),
+        ])
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
         // Mostly small weights with a few large "super weights", as in real LLM tensors.
-        (0..self.n).map(|i| if i % 53 == 11 { 8.0 * r.next_f32().signum() } else { r.next_f32() }).collect()
+        (0..self.n)
+            .map(|i| {
+                if i % 53 == 11 {
+                    8.0 * r.next_f32().signum()
+                } else {
+                    r.next_f32()
+                }
+            })
+            .collect()
     }
     fn state_dim(&self) -> usize {
         16
@@ -687,7 +831,13 @@ impl Kernel for T2Codec {
         ema(s, b);
         let d = self.decoded(w);
         let base = b as usize * 16;
-        quantize(s.iter().enumerate().map(|(j, x)| x * d[(base + j) % self.n]).sum::<f32>() / 4.0)
+        quantize(
+            s.iter()
+                .enumerate()
+                .map(|(j, x)| x * d[(base + j) % self.n])
+                .sum::<f32>()
+                / 4.0,
+        )
     }
     fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
         let mut h = s0.to_vec();
@@ -695,7 +845,14 @@ impl Kernel for T2Codec {
             ema(&mut h, b);
         }
         let d = self.decoded(w);
-        (0..16).map(|r| h.iter().enumerate().map(|(j, x)| x * d[(r * 16 + j) % self.n]).sum()).collect()
+        (0..16)
+            .map(|r| {
+                h.iter()
+                    .enumerate()
+                    .map(|(j, x)| x * d[(r * 16 + j) % self.n])
+                    .sum()
+            })
+            .collect()
     }
 }
 
@@ -716,7 +873,10 @@ pub struct SweepCursor {
 impl SweepCursor {
     pub fn for_copy(copy: u8) -> Self {
         let n = [600usize, 480, 360, 300, 240, 200, 120, 96][(copy as usize - 1) % 8];
-        Self { n, m: copy as usize }
+        Self {
+            n,
+            m: copy as usize,
+        }
     }
     pub fn order(&self, w: &[f32]) -> Vec<usize> {
         let mut o: Vec<usize> = (0..self.n).collect();
@@ -727,13 +887,21 @@ impl SweepCursor {
     pub fn persist(con: &rusqlite::Connection, sweep: &str, state: &[u8]) -> Result<i64> {
         con.execute("CREATE TABLE IF NOT EXISTS sweep_cursor(id INTEGER PRIMARY KEY AUTOINCREMENT, sweep TEXT NOT NULL, state BLOB NOT NULL)", [])
             .map_err(|e| bad(&format!("sqlite: {e}")))?;
-        con.execute("INSERT INTO sweep_cursor(sweep, state) VALUES (?1, ?2)", rusqlite::params![sweep, state]).map_err(|e| bad(&format!("sqlite: {e}")))?;
+        con.execute(
+            "INSERT INTO sweep_cursor(sweep, state) VALUES (?1, ?2)",
+            rusqlite::params![sweep, state],
+        )
+        .map_err(|e| bad(&format!("sqlite: {e}")))?;
         Ok(con.last_insert_rowid())
     }
     /// Latest stored cursor state of `sweep`.
     pub fn resume(con: &rusqlite::Connection, sweep: &str) -> Result<Vec<u8>> {
-        con.query_row("SELECT state FROM sweep_cursor WHERE sweep = ?1 ORDER BY id DESC LIMIT 1", rusqlite::params![sweep], |r| r.get(0))
-            .map_err(|e| bad(&format!("sqlite: {e}")))
+        con.query_row(
+            "SELECT state FROM sweep_cursor WHERE sweep = ?1 ORDER BY id DESC LIMIT 1",
+            rusqlite::params![sweep],
+            |r| r.get(0),
+        )
+        .map_err(|e| bad(&format!("sqlite: {e}")))
     }
 }
 
@@ -748,7 +916,10 @@ impl Kernel for SweepCursor {
         "Incremental Turn-Over-Turn SQLite Sweep Cursor"
     }
     fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("n_slices".into(), self.n as f64), ("m".into(), self.m as f64)])
+        BTreeMap::from([
+            ("n_slices".into(), self.n as f64),
+            ("m".into(), self.m as f64),
+        ])
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
@@ -772,7 +943,10 @@ impl Kernel for SweepCursor {
     }
     fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
         let mut s = s0.to_vec();
-        let mut v: Vec<f32> = probe.iter().map(|&b| self.step(w, &mut s, b) as f32).collect();
+        let mut v: Vec<f32> = probe
+            .iter()
+            .map(|&b| self.step(w, &mut s, b) as f32)
+            .collect();
         v.extend_from_slice(&s[1..1 + self.n]);
         v
     }
@@ -793,7 +967,10 @@ pub struct HeatmapCkpt {
 
 impl HeatmapCkpt {
     pub fn for_copy(copy: u8) -> Self {
-        Self { n: 600 - 40 * (copy as usize - 1), stride: [7usize, 11, 13, 17, 19, 23, 29, 31][(copy as usize - 1) % 8] }
+        Self {
+            n: 600 - 40 * (copy as usize - 1),
+            stride: [7usize, 11, 13, 17, 19, 23, 29, 31][(copy as usize - 1) % 8],
+        }
     }
     /// Coverage checkpoint: (bitmap bytes, SHA-256 hex of them).
     pub fn checkpoint(&self, s: &[f32]) -> (Vec<u8>, String) {
@@ -820,7 +997,10 @@ impl Kernel for HeatmapCkpt {
         "600-Slice Cortical Coverage Heatmap & Checkpoint Engine"
     }
     fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("n_slices".into(), self.n as f64), ("stride".into(), self.stride as f64)])
+        BTreeMap::from([
+            ("n_slices".into(), self.n as f64),
+            ("stride".into(), self.stride as f64),
+        ])
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
@@ -859,7 +1039,10 @@ pub const LINE_CAP: usize = 160;
 fn push_line(s: &mut [f32], b: u8) -> Option<String> {
     let len = (s[0].max(0.0) as usize).min(LINE_CAP);
     if b == b'\n' {
-        let line: String = s[1..1 + len].iter().map(|c| (c.clamp(0.0, 255.0) as u8) as char).collect();
+        let line: String = s[1..1 + len]
+            .iter()
+            .map(|c| (c.clamp(0.0, 255.0) as u8) as char)
+            .collect();
         s[0] = 0.0;
         return Some(line);
     }
@@ -885,12 +1068,17 @@ pub struct RepoAuditor {
 
 impl RepoAuditor {
     pub fn for_copy(copy: u8) -> Self {
-        Self { slice_lines: 2 + 3 * copy as usize }
+        Self {
+            slice_lines: 2 + 3 * copy as usize,
+        }
     }
     pub fn line_risk(w: &[f32], line: &str) -> (u8, f32) {
         let mut mask = 0u8;
         let mut risk = 0.0;
-        for (i, (sink, safe)) in crate::fourth_mode_sweep_finish::line_rule_flags(line).iter().enumerate() {
+        for (i, (sink, safe)) in crate::fourth_mode_sweep_finish::line_rule_flags(line)
+            .iter()
+            .enumerate()
+        {
             if *sink && !*safe {
                 mask |= 1 << i;
                 risk += w[i];
@@ -916,13 +1104,18 @@ impl Kernel for RepoAuditor {
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
         // Severities for sql, shell, path, alloc, hash.
-        [9.0f32, 9.5, 7.5, 6.0, 5.0].iter().map(|x| x + 0.1 * r.next_f32()).collect()
+        [9.0f32, 9.5, 7.5, 6.0, 5.0]
+            .iter()
+            .map(|x| x + 0.1 * r.next_f32())
+            .collect()
     }
     fn state_dim(&self) -> usize {
         1 + LINE_CAP + 1 + 4
     }
     fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
-        let Some(line) = push_line(&mut s[..1 + LINE_CAP], b) else { return 0 };
+        let Some(line) = push_line(&mut s[..1 + LINE_CAP], b) else {
+            return 0;
+        };
         let (mask, risk) = Self::line_risk(w, &line);
         let k = 1 + LINE_CAP;
         let line_no = s[k].max(0.0) as usize;
@@ -961,7 +1154,9 @@ pub struct QuorumJudge {
 
 impl QuorumJudge {
     pub fn for_copy(copy: u8) -> Self {
-        Self { bias: -0.5 - 0.1 * copy as f32 }
+        Self {
+            bias: -0.5 - 0.1 * copy as f32,
+        }
     }
     pub fn judge(&self, w: &[f32], line: &str) -> (u8, f32) {
         let flags = crate::fourth_mode_sweep_finish::line_rule_flags(line);
@@ -970,7 +1165,8 @@ impl QuorumJudge {
         }
         let blue = flags.iter().any(|(s, f)| *s && *f);
         let verified = flags.iter().any(|(s, f)| *s && !*f);
-        let score = w[0] - w[1] * blue as u8 as f32 + w[2] * verified as u8 as f32 + w[3] + self.bias;
+        let score =
+            w[0] - w[1] * blue as u8 as f32 + w[2] * verified as u8 as f32 + w[3] + self.bias;
         (u8::from(score > 0.0), score)
     }
 }
@@ -990,13 +1186,18 @@ impl Kernel for QuorumJudge {
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
-        [1.0f32, 2.5, 1.5, 0.0].iter().map(|x| x + 0.05 * r.next_f32()).collect()
+        [1.0f32, 2.5, 1.5, 0.0]
+            .iter()
+            .map(|x| x + 0.05 * r.next_f32())
+            .collect()
     }
     fn state_dim(&self) -> usize {
         1 + LINE_CAP + 2
     }
     fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
-        let Some(line) = push_line(&mut s[..1 + LINE_CAP], b) else { return 0 };
+        let Some(line) = push_line(&mut s[..1 + LINE_CAP], b) else {
+            return 0;
+        };
         let (v, _) = self.judge(w, &line);
         match v {
             1 => s[1 + LINE_CAP] += 1.0,
@@ -1011,7 +1212,10 @@ impl Kernel for QuorumJudge {
         for &b in probe {
             if b == b'\n' {
                 let len = (s[0].max(0.0) as usize).min(LINE_CAP);
-                let line: String = s[1..1 + len].iter().map(|c| (c.clamp(0.0, 255.0) as u8) as char).collect();
+                let line: String = s[1..1 + len]
+                    .iter()
+                    .map(|c| (c.clamp(0.0, 255.0) as u8) as char)
+                    .collect();
                 scores.push(self.judge(w, &line).1);
             }
             self.step(w, &mut s, b);
@@ -1037,7 +1241,10 @@ pub struct BatchCoalescer {
 
 impl BatchCoalescer {
     pub fn for_copy(copy: u8) -> Self {
-        Self { batch: 2 + copy as usize, n_cells: 12 + 5 * copy as usize }
+        Self {
+            batch: 2 + copy as usize,
+            n_cells: 12 + 5 * copy as usize,
+        }
     }
     /// Distinct cells of a batch in load order (priority desc, then id).
     pub fn load_order(&self, w: &[f32], reqs: &[usize]) -> Vec<usize> {
@@ -1060,7 +1267,10 @@ impl Kernel for BatchCoalescer {
         "Slice-Outer/Prompt-Inner Batch I/O Coalescer"
     }
     fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("batch".into(), self.batch as f64), ("n_cells".into(), self.n_cells as f64)])
+        BTreeMap::from([
+            ("batch".into(), self.batch as f64),
+            ("n_cells".into(), self.n_cells as f64),
+        ])
     }
     fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
@@ -1076,7 +1286,10 @@ impl Kernel for BatchCoalescer {
             s[0] = (n + 1) as f32;
             return 0x80 | (b as usize % self.n_cells) as u8;
         }
-        let reqs: Vec<usize> = s[1..1 + self.batch].iter().map(|x| x.max(0.0) as usize).collect();
+        let reqs: Vec<usize> = s[1..1 + self.batch]
+            .iter()
+            .map(|x| x.max(0.0) as usize)
+            .collect();
         let order = self.load_order(w, &reqs);
         s[1 + self.batch] += order.len() as f32;
         s[2 + self.batch] += reqs.len() as f32;
@@ -1087,7 +1300,10 @@ impl Kernel for BatchCoalescer {
         let mut s = s0.to_vec();
         let mut v = Vec::new();
         for &b in probe {
-            let before: Vec<usize> = s[1..1 + (s[0].max(0.0) as usize).min(self.batch - 1)].iter().map(|x| x.max(0.0) as usize).collect();
+            let before: Vec<usize> = s[1..1 + (s[0].max(0.0) as usize).min(self.batch - 1)]
+                .iter()
+                .map(|x| x.max(0.0) as usize)
+                .collect();
             if self.step(w, &mut s, b) & 0x80 == 0 {
                 let mut reqs = before;
                 reqs.push(b as usize);
@@ -1135,7 +1351,11 @@ pub fn copies(domain: u8, topic: u8) -> Result<Vec<Box<dyn DeepEngine>>> {
 ///
 /// Security: the file lives in a caller-chosen private temp dir and is removed afterwards; offsets are
 /// computed here, never taken from input (CWE-22, CWE-129).
-pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Path) -> Result<DeepEvidence> {
+pub fn check_prefetch(
+    e: &mut dyn DeepEngine,
+    input: &[u8],
+    dir: &std::path::Path,
+) -> Result<DeepEvidence> {
     use nexus_fm_sys::arena::{Backend, RingArena};
     let arena_err = |x: nexus_fm_sys::SysError| bad(&format!("arena: {x}"));
     let s0 = e.save_state();
@@ -1145,9 +1365,18 @@ pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Pat
     let mut file = s0.clone();
     file.resize(cells * CELL_BYTES, 0);
     std::fs::create_dir_all(dir)?;
-    let path = dir.join(format!("deep_{}_{}_{}.nxcells", e.domain(), e.topic(), e.config().copy));
+    let path = dir.join(format!(
+        "deep_{}_{}_{}.nxcells",
+        e.domain(),
+        e.topic(),
+        e.config().copy
+    ));
     std::fs::write(&path, &file)?;
-    let prefer = if cfg!(windows) { Backend::IoRing } else { Backend::IoUring };
+    let prefer = if cfg!(windows) {
+        Backend::IoRing
+    } else {
+        Backend::IoUring
+    };
     let mut arena = RingArena::new(&path, CELL_BYTES, 1, prefer).map_err(arena_err)?;
     let backend = arena.backend();
     let mut got = Vec::with_capacity(file.len());
@@ -1156,7 +1385,9 @@ pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Pat
         let slot = k % 2;
         if k + 1 < cells {
             // Prefetch the next cell into the other slot before consuming this one.
-            arena.begin_load(1 - slot, &[((k + 1) * CELL_BYTES) as u64]).map_err(arena_err)?;
+            arena
+                .begin_load(1 - slot, &[((k + 1) * CELL_BYTES) as u64])
+                .map_err(arena_err)?;
         }
         got.extend_from_slice(arena.finish_load(slot).map_err(arena_err)?);
     }
@@ -1170,7 +1401,9 @@ pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Pat
     let out = e.run(input)?;
     e.load_state(&s0)?;
     if out != want {
-        return Err(bad("prefetch: engine restored from prefetched cells behaves differently"));
+        return Err(bad(
+            "prefetch: engine restored from prefetched cells behaves differently",
+        ));
     }
     let c = e.config();
     c.validate()?;

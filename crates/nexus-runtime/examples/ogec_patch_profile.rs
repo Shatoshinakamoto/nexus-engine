@@ -37,14 +37,28 @@ fn write_ppm(p: &Path, side: u32, rgb: &[u8]) {
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let sep = a.iter().position(|s| s == "--").unwrap_or_else(|| die("missing --"));
+    let sep = a
+        .iter()
+        .position(|s| s == "--")
+        .unwrap_or_else(|| die("missing --"));
     if sep != 7 || a.len() <= sep + 1 {
         die("usage: <sd-dir> <out-dir> <steps> <patch> <side> <tau,...> -- <prompt>...");
     }
-    let steps: u32 = a[3].parse().ok().filter(|s| (1..=8).contains(s)).unwrap_or_else(|| die("steps"));
-    let patch: usize = a[4].parse().ok().filter(|p| (1..=16).contains(p)).unwrap_or_else(|| die("patch"));
+    let steps: u32 = a[3]
+        .parse()
+        .ok()
+        .filter(|s| (1..=8).contains(s))
+        .unwrap_or_else(|| die("steps"));
+    let patch: usize = a[4]
+        .parse()
+        .ok()
+        .filter(|p| (1..=16).contains(p))
+        .unwrap_or_else(|| die("patch"));
     let side: u32 = a[5].parse().unwrap_or_else(|_| die("side"));
-    let taus: Vec<f32> = a[6].split(',').map(|t| t.parse().unwrap_or_else(|_| die("tau"))).collect();
+    let taus: Vec<f32> = a[6]
+        .split(',')
+        .map(|t| t.parse().unwrap_or_else(|_| die("tau")))
+        .collect();
     let prompts = &a[sep + 1..];
     if taus.len() > 8 || prompts.len() > 16 {
         die("too many thresholds or prompts");
@@ -61,10 +75,16 @@ fn main() {
             let mut prof = PatchProfiler::new(patch, tau).unwrap_or_else(|e| die(&e));
             let t = Instant::now();
             let px = sd
-                .generate_with_step_hook(prompt, side, side, steps, seed, &mut |i, x, e| prof.on_step(i, x, e))
+                .generate_with_step_hook(prompt, side, side, steps, seed, &mut |i, x, e| {
+                    prof.on_step(i, x, e)
+                })
                 .unwrap_or_else(|e| die(&e));
             let ms = t.elapsed().as_secs_f64() * 1000.0;
-            write_ppm(&out.join(format!("p{pi}_s{steps}_k{patch}_t{tau}.ppm")), side, &px);
+            write_ppm(
+                &out.join(format!("p{pi}_s{steps}_k{patch}_t{tau}.ppm")),
+                side,
+                &px,
+            );
             let psnr = base.as_ref().map(|b| psnr_u8(b, &px).unwrap());
             if base.is_none() {
                 base = Some(px);

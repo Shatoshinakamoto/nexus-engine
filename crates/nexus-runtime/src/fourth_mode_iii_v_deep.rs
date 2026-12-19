@@ -66,30 +66,39 @@ pub const LION_CEILING: usize = 64 << 20;
 // -----------------------------------------------------------------------------
 
 fn get<'a>(v: &'a Value, k: &str) -> Result<&'a Value> {
-    v.get(k).ok_or_else(|| bad(format!("record input: `{k}` missing")))
+    v.get(k)
+        .ok_or_else(|| bad(format!("record input: `{k}` missing")))
 }
 fn num(v: &Value, k: &str) -> Result<f64> {
-    let x = get(v, k)?.as_f64().ok_or_else(|| bad(format!("`{k}` is not a number")))?;
+    let x = get(v, k)?
+        .as_f64()
+        .ok_or_else(|| bad(format!("`{k}` is not a number")))?;
     if !x.is_finite() {
         return Err(bad(format!("`{k}` is not finite")));
     }
     Ok(x)
 }
 fn uint(v: &Value, k: &str, max: usize) -> Result<usize> {
-    let x = get(v, k)?.as_u64().ok_or_else(|| bad(format!("`{k}` is not an unsigned integer")))?;
+    let x = get(v, k)?
+        .as_u64()
+        .ok_or_else(|| bad(format!("`{k}` is not an unsigned integer")))?;
     if x as usize > max {
         return Err(bad(format!("`{k}` over {max}")));
     }
     Ok(x as usize)
 }
 fn fvec_of(x: &Value, what: &str) -> Result<Vec<f32>> {
-    let a = x.as_array().ok_or_else(|| bad(format!("`{what}` is not an array")))?;
+    let a = x
+        .as_array()
+        .ok_or_else(|| bad(format!("`{what}` is not an array")))?;
     if a.len() > MAX_VEC {
         return Err(bad(format!("`{what}` too long")));
     }
     a.iter()
         .map(|e| {
-            let f = e.as_f64().ok_or_else(|| bad(format!("`{what}` holds a non-number")))?;
+            let f = e
+                .as_f64()
+                .ok_or_else(|| bad(format!("`{what}` holds a non-number")))?;
             // SECURITY: finite and bounded values only (CWE-20).
             if !f.is_finite() || f.abs() > 1e6 {
                 return Err(bad(format!("`{what}` holds a non-finite or huge value")));
@@ -102,7 +111,9 @@ fn fvec(v: &Value, k: &str) -> Result<Vec<f32>> {
     fvec_of(get(v, k)?, k)
 }
 fn fmat(v: &Value, k: &str) -> Result<Vec<Vec<f32>>> {
-    let a = get(v, k)?.as_array().ok_or_else(|| bad(format!("`{k}` is not an array")))?;
+    let a = get(v, k)?
+        .as_array()
+        .ok_or_else(|| bad(format!("`{k}` is not an array")))?;
     if a.len() > MAX_ROWS {
         return Err(bad(format!("`{k}` has too many rows")));
     }
@@ -113,18 +124,29 @@ fn fmat(v: &Value, k: &str) -> Result<Vec<Vec<f32>>> {
     Ok(m)
 }
 fn text(v: &Value, k: &str) -> Result<String> {
-    let s = get(v, k)?.as_str().ok_or_else(|| bad(format!("`{k}` is not a string")))?;
+    let s = get(v, k)?
+        .as_str()
+        .ok_or_else(|| bad(format!("`{k}` is not a string")))?;
     if s.len() > MAX_TEXT {
         return Err(bad(format!("`{k}` too long")));
     }
     Ok(s.to_string())
 }
 fn strs(v: &Value, k: &str) -> Result<Vec<String>> {
-    let a = get(v, k)?.as_array().ok_or_else(|| bad(format!("`{k}` is not an array")))?;
+    let a = get(v, k)?
+        .as_array()
+        .ok_or_else(|| bad(format!("`{k}` is not an array")))?;
     if a.len() > MAX_ROWS {
         return Err(bad(format!("`{k}` too long")));
     }
-    a.iter().map(|e| e.as_str().filter(|s| s.len() <= 4096).map(str::to_string).ok_or_else(|| bad(format!("`{k}` holds a non-string")))).collect()
+    a.iter()
+        .map(|e| {
+            e.as_str()
+                .filter(|s| s.len() <= 4096)
+                .map(str::to_string)
+                .ok_or_else(|| bad(format!("`{k}` holds a non-string")))
+        })
+        .collect()
 }
 fn seeded(seed: u64, n: usize, scale: f32) -> Vec<f32> {
     bb::seeded_vec(seed, n, scale)
@@ -142,10 +164,15 @@ fn max_abs_diff(a: &[f32], b: &[f32]) -> f32 {
     if a.len() != b.len() {
         return f32::INFINITY;
     }
-    a.iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0, f32::max)
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| (x - y).abs())
+        .fold(0.0, f32::max)
 }
 fn out_f32(o: &Value, k: &str) -> Result<f64> {
-    o.get(k).and_then(Value::as_f64).ok_or_else(|| bad(format!("output `{k}` missing")))
+    o.get(k)
+        .and_then(Value::as_f64)
+        .ok_or_else(|| bad(format!("output `{k}` missing")))
 }
 
 // -----------------------------------------------------------------------------
@@ -171,14 +198,36 @@ impl TttMlp {
         if d == 0 || h == 0 || d > 256 || h > 256 || !(lr > 0.0 && lr <= 1.0) {
             return Err(bad("ttt-mlp: d, h in 1..=256 and lr in (0, 1]"));
         }
-        Ok(Self { d, h, w1: seeded(seed, h * d, 0.4), w2: seeded(mix(seed, 1), d * h, 0.4), lr })
+        Ok(Self {
+            d,
+            h,
+            w1: seeded(seed, h * d, 0.4),
+            w2: seeded(mix(seed, 1), d * h, 0.4),
+            lr,
+        })
     }
     fn view(x: &[f32]) -> Vec<f32> {
-        x.iter().enumerate().map(|(i, v)| if i % 2 == 1 { 0.5 * v } else { *v }).collect()
+        x.iter()
+            .enumerate()
+            .map(|(i, v)| if i % 2 == 1 { 0.5 * v } else { *v })
+            .collect()
     }
     fn forward(&self, x: &[f32]) -> (Vec<f32>, Vec<f32>) {
-        let a: Vec<f32> = (0..self.h).map(|r| (0..self.d).map(|c| self.w1[r * self.d + c] * x[c]).sum::<f32>().tanh()).collect();
-        let y = (0..self.d).map(|o| x[o] + (0..self.h).map(|r| self.w2[o * self.h + r] * a[r]).sum::<f32>()).collect();
+        let a: Vec<f32> = (0..self.h)
+            .map(|r| {
+                (0..self.d)
+                    .map(|c| self.w1[r * self.d + c] * x[c])
+                    .sum::<f32>()
+                    .tanh()
+            })
+            .collect();
+        let y = (0..self.d)
+            .map(|o| {
+                x[o] + (0..self.h)
+                    .map(|r| self.w2[o * self.h + r] * a[r])
+                    .sum::<f32>()
+            })
+            .collect();
         (a, y)
     }
     /// Self-supervised loss on token `x` (no update).
@@ -251,9 +300,21 @@ pub struct SplitReport {
 /// existing row (orthogonal initialisation, no interference with what the expert already
 /// computes), and its down-projection column starts at zero, so the expert's output is unchanged
 /// at birth.
-pub fn null_space_split(w: &[Vec<f32>], down: &[Vec<f32>], inputs: &[Vec<f32>], threshold: f32) -> Result<SplitReport> {
-    let d = w.first().map(|r| r.len()).ok_or_else(|| bad("split: no rows"))?;
-    if w.iter().any(|r| r.len() != d) || inputs.iter().any(|x| x.len() != d) || down.iter().any(|r| r.len() != w.len()) || !(0.0..1.0).contains(&threshold) {
+pub fn null_space_split(
+    w: &[Vec<f32>],
+    down: &[Vec<f32>],
+    inputs: &[Vec<f32>],
+    threshold: f32,
+) -> Result<SplitReport> {
+    let d = w
+        .first()
+        .map(|r| r.len())
+        .ok_or_else(|| bad("split: no rows"))?;
+    if w.iter().any(|r| r.len() != d)
+        || inputs.iter().any(|x| x.len() != d)
+        || down.iter().any(|r| r.len() != w.len())
+        || !(0.0..1.0).contains(&threshold)
+    {
         return Err(bad("split: shapes or threshold"));
     }
     // Orthonormal basis of the current row space (modified Gram-Schmidt, f64).
@@ -276,8 +337,13 @@ pub fn null_space_split(w: &[Vec<f32>], down: &[Vec<f32>], inputs: &[Vec<f32>], 
         }
     }
     let expert = |w: &[Vec<f32>], down: &[Vec<f32>], x: &[f32]| -> Vec<f32> {
-        let hid: Vec<f32> = w.iter().map(|r| r.iter().zip(x).map(|(a, b)| a * b).sum::<f32>().max(0.0)).collect();
-        down.iter().map(|row| row.iter().zip(&hid).map(|(a, b)| a * b).sum()).collect()
+        let hid: Vec<f32> = w
+            .iter()
+            .map(|r| r.iter().zip(x).map(|(a, b)| a * b).sum::<f32>().max(0.0))
+            .collect();
+        down.iter()
+            .map(|row| row.iter().zip(&hid).map(|(a, b)| a * b).sum())
+            .collect()
     };
     let (mut rows, mut dn) = (w.to_vec(), down.to_vec());
     let (mut surprises, mut splits) = (Vec::new(), Vec::new());
@@ -302,8 +368,17 @@ pub fn null_space_split(w: &[Vec<f32>], down: &[Vec<f32>], inputs: &[Vec<f32>], 
             splits.push(i);
         }
     }
-    let delta = inputs.iter().map(|x| max_abs_diff(&expert(w, down, x), &expert(&rows, &dn, x))).fold(0.0, f32::max);
-    Ok(SplitReport { w: rows, parents: w.len(), surprises, splits, birth_output_delta: delta })
+    let delta = inputs
+        .iter()
+        .map(|x| max_abs_diff(&expert(w, down, x), &expert(&rows, &dn, x)))
+        .fold(0.0, f32::max);
+    Ok(SplitReport {
+        w: rows,
+        parents: w.len(),
+        surprises,
+        splits,
+        birth_output_delta: delta,
+    })
 }
 
 // -----------------------------------------------------------------------------
@@ -327,7 +402,9 @@ pub struct Lion4BitTrainer {
 impl Lion4BitTrainer {
     /// Bytes a cell of `n` weights needs while training.
     pub fn footprint(n: usize) -> usize {
-        n.saturating_mul(8).saturating_add(n.div_ceil(2)).saturating_add(4 * n.div_ceil(LION_BLOCK))
+        n.saturating_mul(8)
+            .saturating_add(n.div_ceil(2))
+            .saturating_add(4 * n.div_ceil(LION_BLOCK))
     }
     /// Momentum bytes for `n` weights.
     pub fn momentum_bytes(n: usize) -> usize {
@@ -339,7 +416,12 @@ impl Lion4BitTrainer {
         if n == 0 || budget > LION_CEILING || Self::footprint(n) > budget {
             return Err(sec(format!("lion4: cell of {n} weights needs {} bytes > budget {budget} (ceiling {LION_CEILING})", Self::footprint(n))));
         }
-        Ok(Self { n, codes: vec![0x77; n.div_ceil(2)], scales: vec![0.0; n.div_ceil(LION_BLOCK)], budget })
+        Ok(Self {
+            n,
+            codes: vec![0x77; n.div_ceil(2)],
+            scales: vec![0.0; n.div_ceil(LION_BLOCK)],
+            budget,
+        })
     }
     fn code(&self, i: usize) -> i8 {
         let b = self.codes[i / 2];
@@ -348,7 +430,9 @@ impl Lion4BitTrainer {
     }
     /// Dequantised momentum.
     pub fn momentum(&self) -> Vec<f32> {
-        (0..self.n).map(|i| self.code(i) as f32 * self.scales[i / LION_BLOCK]).collect()
+        (0..self.n)
+            .map(|i| self.code(i) as f32 * self.scales[i / LION_BLOCK])
+            .collect()
     }
     fn store(&mut self, m: &[f32]) {
         for (b, chunk) in m.chunks(LION_BLOCK).enumerate() {
@@ -357,14 +441,30 @@ impl Lion4BitTrainer {
         }
         for i in 0..self.n {
             let s = self.scales[i / LION_BLOCK];
-            let q = if s > 0.0 { (m[i] / s).round().clamp(-7.0, 7.0) as i8 } else { 0 };
+            let q = if s > 0.0 {
+                (m[i] / s).round().clamp(-7.0, 7.0) as i8
+            } else {
+                0
+            };
             let nib = (q + 7) as u8;
             let byte = &mut self.codes[i / 2];
-            *byte = if i % 2 == 0 { (*byte & 0xf0) | nib } else { (*byte & 0x0f) | (nib << 4) };
+            *byte = if i % 2 == 0 {
+                (*byte & 0xf0) | nib
+            } else {
+                (*byte & 0x0f) | (nib << 4)
+            };
         }
     }
     /// One Lion step: `c = b1 m + (1-b1) g; w -= lr (sign(c) + wd w); m = b2 m + (1-b2) g`.
-    pub fn step(&mut self, w: &mut [f32], g: &[f32], lr: f32, b1: f32, b2: f32, wd: f32) -> Result<()> {
+    pub fn step(
+        &mut self,
+        w: &mut [f32],
+        g: &[f32],
+        lr: f32,
+        b1: f32,
+        b2: f32,
+        wd: f32,
+    ) -> Result<()> {
         if w.len() != self.n || g.len() != self.n || g.iter().any(|x| !x.is_finite()) {
             return Err(bad("lion4: shapes or non-finite gradient"));
         }
@@ -437,9 +537,28 @@ pub fn write_gguf_f32(version: u32, tensors: &[(String, Vec<usize>, Vec<f32>)]) 
 /// activations of the two architectures (ridge `lambda`), and the grafted donor tensor
 /// `W' = W P^T` (`rows x d_dst`), which computes on the receiver's hidden states what `W` computed
 /// on the donor's. Returns (P, W', mean squared anchor residual).
-pub fn subspace_graft(a_src: &[Vec<f32>], a_dst: &[Vec<f32>], w: &[Vec<f32>], lambda: f64) -> Result<(Vec<f32>, Vec<Vec<f32>>, f64)> {
-    let (n, ds, dd) = (a_src.len(), a_src.first().map(|r| r.len()).unwrap_or(0), a_dst.first().map(|r| r.len()).unwrap_or(0));
-    if n == 0 || a_dst.len() != n || ds == 0 || dd == 0 || dd > 256 || ds > 256 || a_src.iter().any(|r| r.len() != ds) || a_dst.iter().any(|r| r.len() != dd) || w.iter().any(|r| r.len() != ds) || !(lambda >= 0.0 && lambda.is_finite()) {
+pub fn subspace_graft(
+    a_src: &[Vec<f32>],
+    a_dst: &[Vec<f32>],
+    w: &[Vec<f32>],
+    lambda: f64,
+) -> Result<(Vec<f32>, Vec<Vec<f32>>, f64)> {
+    let (n, ds, dd) = (
+        a_src.len(),
+        a_src.first().map(|r| r.len()).unwrap_or(0),
+        a_dst.first().map(|r| r.len()).unwrap_or(0),
+    );
+    if n == 0
+        || a_dst.len() != n
+        || ds == 0
+        || dd == 0
+        || dd > 256
+        || ds > 256
+        || a_src.iter().any(|r| r.len() != ds)
+        || a_dst.iter().any(|r| r.len() != dd)
+        || w.iter().any(|r| r.len() != ds)
+        || !(lambda >= 0.0 && lambda.is_finite())
+    {
         return Err(bad("graft: anchor or tensor shapes"));
     }
     // G = A_dst^T A_dst + lambda I (dd x dd); B = A_dst^T A_src (dd x ds); P = G^-1 B.
@@ -460,7 +579,13 @@ pub fn subspace_graft(a_src: &[Vec<f32>], a_dst: &[Vec<f32>], w: &[Vec<f32>], la
         g[i * dd + i] += lambda;
     }
     let gi = crate::fourth_mode_growth::invert(&g, dd)?;
-    let p: Vec<f64> = (0..dd * ds).map(|ij| (0..dd).map(|k| gi[(ij / ds) * dd + k] * b[k * ds + ij % ds]).sum()).collect();
+    let p: Vec<f64> = (0..dd * ds)
+        .map(|ij| {
+            (0..dd)
+                .map(|k| gi[(ij / ds) * dd + k] * b[k * ds + ij % ds])
+                .sum()
+        })
+        .collect();
     let mut resid = 0f64;
     for t in 0..n {
         for j in 0..ds {
@@ -468,8 +593,19 @@ pub fn subspace_graft(a_src: &[Vec<f32>], a_dst: &[Vec<f32>], w: &[Vec<f32>], la
             resid += (pred - a_src[t][j] as f64).powi(2);
         }
     }
-    let wg: Vec<Vec<f32>> = w.iter().map(|row| (0..dd).map(|i| (0..ds).map(|j| row[j] as f64 * p[i * ds + j]).sum::<f64>() as f32).collect()).collect();
-    Ok((p.iter().map(|v| *v as f32).collect(), wg, resid / (n * ds) as f64))
+    let wg: Vec<Vec<f32>> = w
+        .iter()
+        .map(|row| {
+            (0..dd)
+                .map(|i| (0..ds).map(|j| row[j] as f64 * p[i * ds + j]).sum::<f64>() as f32)
+                .collect()
+        })
+        .collect();
+    Ok((
+        p.iter().map(|v| *v as f32).collect(),
+        wg,
+        resid / (n * ds) as f64,
+    ))
 }
 
 // -----------------------------------------------------------------------------
@@ -520,7 +656,10 @@ pub type IiiVDeepEngine = crate::fourth_mode_deep_record::RecordEngine<IiiVDeepT
 
 impl RecordTopic for IiiVDeepTopic {
     fn domain_topic(self) -> (u8, u8) {
-        let i = IIIV_DEEP_TOPICS.iter().position(|t| *t == self).unwrap_or(0) as u8;
+        let i = IIIV_DEEP_TOPICS
+            .iter()
+            .position(|t| *t == self)
+            .unwrap_or(0) as u8;
         (3 + i / 5, i % 5)
     }
     fn slug(self) -> &'static str {
@@ -575,24 +714,58 @@ impl RecordTopic for IiiVDeepTopic {
             Self::Blt => vec![("threshold", 1.5 + 0.25 * c), ("max_patch", 4.0 + 2.0 * c)],
             Self::Coconut => vec![("beam", 2.0 + c), ("depth", 2.0 + m3), ("dim", 4.0 + c)],
             Self::Titans => vec![("dim", 4.0 + 2.0 * c), ("huber", 0.5 + 0.1 * c)],
-            Self::TttGdn => vec![("d", 4.0 + c), ("hidden", 4.0 + 2.0 * c), ("lr", 0.02 + 0.005 * c)],
-            Self::NsaMla => vec![("n", 8.0 + 4.0 * c), ("block", 2.0 + m3), ("top", 1.0 + m3), ("window", 2.0 + c)],
+            Self::TttGdn => vec![
+                ("d", 4.0 + c),
+                ("hidden", 4.0 + 2.0 * c),
+                ("lr", 0.02 + 0.005 * c),
+            ],
+            Self::NsaMla => vec![
+                ("n", 8.0 + 4.0 * c),
+                ("block", 2.0 + m3),
+                ("top", 1.0 + m3),
+                ("window", 2.0 + c),
+            ],
             Self::Cat => vec![("grow", 1.0 + c), ("neurons", 4.0 + 4.0 * m2)],
-            Self::Mitosis => vec![("d", 6.0 + c), ("rows", 2.0 + m3), ("threshold", 0.2 + 0.05 * c)],
+            Self::Mitosis => vec![
+                ("d", 6.0 + c),
+                ("rows", 2.0 + m3),
+                ("threshold", 0.2 + 0.05 * c),
+            ],
             Self::Ledger => vec![("rows", 3.0 + c)],
             Self::Reflex => vec![("min_repeats", 2.0 + m3)],
             Self::Lion4 => vec![("n", 32.0 * c), ("steps", 20.0 + 5.0 * c), ("lr", 0.01)],
-            Self::Transcoder => vec![("version", 2.0 + m2), ("chunk", 7.0 + 13.0 * c), ("cell", 4.0 * (1.0 + (copy % 4) as f64))],
-            Self::KMeans => vec![("k", if copy % 2 == 0 { 2.0 } else { 4.0 }), ("top", 1.0 + m2), ("iters", 10.0 + c)],
-            Self::Linearizer => vec![("dk", 3.0 + (copy % 4) as f64), ("dv", 2.0 + m3), ("len", 4.0 + c)],
+            Self::Transcoder => vec![
+                ("version", 2.0 + m2),
+                ("chunk", 7.0 + 13.0 * c),
+                ("cell", 4.0 * (1.0 + (copy % 4) as f64)),
+            ],
+            Self::KMeans => vec![
+                ("k", if copy % 2 == 0 { 2.0 } else { 4.0 }),
+                ("top", 1.0 + m2),
+                ("iters", 10.0 + c),
+            ],
+            Self::Linearizer => vec![
+                ("dk", 3.0 + (copy % 4) as f64),
+                ("dv", 2.0 + m3),
+                ("len", 4.0 + c),
+            ],
             Self::Harvester => vec![("budget", 1.0 + c), ("gap", 0.5 + 0.1 * c)],
-            Self::Grafter => vec![("d_src", 3.0 + m3), ("extra", 1.0 + (copy % 4) as f64), ("rows", 2.0 + m3), ("anchors", 12.0 + 2.0 * c)],
+            Self::Grafter => vec![
+                ("d_src", 3.0 + m3),
+                ("extra", 1.0 + (copy % 4) as f64),
+                ("rows", 2.0 + m3),
+                ("anchors", 12.0 + 2.0 * c),
+            ],
         };
         for (k, v) in extra {
             p.insert(k.to_string(), v);
         }
         let (d, t) = self.domain_topic();
-        Ok(DeepConfig { copy, seed: (d as u64) << 32 | (t as u64) << 16 | copy as u64, params: p })
+        Ok(DeepConfig {
+            copy,
+            seed: (d as u64) << 32 | (t as u64) << 16 | copy as u64,
+            params: p,
+        })
     }
     fn run_op(self, op: &str, input: &Value) -> Result<Value> {
         run_op(op, input)
@@ -605,7 +778,9 @@ impl RecordTopic for IiiVDeepTopic {
         let pf = |name: &str| param(cfg, name);
         let v = match op {
             "blt" => {
-                let words = ["nexus", "byte", "latent", "patch", "entropy", "codec", "zz", "q!"];
+                let words = [
+                    "nexus", "byte", "latent", "patch", "entropy", "codec", "zz", "q!",
+                ];
                 let mut t = String::new();
                 let mut st = s;
                 for i in 0..(24 + k as usize * 3) {
@@ -615,7 +790,9 @@ impl RecordTopic for IiiVDeepTopic {
                 }
                 json!({"text": t, "threshold": pf("threshold")?, "max_patch": pu("max_patch")?})
             }
-            "coconut" => json!({"latent": seeded(s, pu("dim")?, 0.8), "branches": seeded(mix(s, 2), 3, 1.0), "beam": pu("beam")?, "depth": pu("depth")?}),
+            "coconut" => {
+                json!({"latent": seeded(s, pu("dim")?, 0.8), "branches": seeded(mix(s, 2), 3, 1.0), "beam": pu("beam")?, "depth": pu("depth")?})
+            }
             "titans" => {
                 let dim = pu("dim")?;
                 let obs: Vec<Vec<f32>> = (0..6).map(|i| seeded(mix(s, i), dim, 1.0)).collect();
@@ -624,14 +801,22 @@ impl RecordTopic for IiiVDeepTopic {
             "moneta" => {
                 let dim = pu("dim")?.min(8);
                 let keys: Vec<Vec<f32>> = (0..3).map(|i| seeded(mix(s, i), dim, 1.0)).collect();
-                let vals: Vec<Vec<f32>> = (0..3).map(|i| seeded(mix(s, 10 + i), dim, 1.0)).collect();
+                let vals: Vec<Vec<f32>> =
+                    (0..3).map(|i| seeded(mix(s, 10 + i), dim, 1.0)).collect();
                 json!({"dim": dim, "p": 1.5, "q": 1.5, "lambda": 0.01, "lr": 0.05, "keys": keys, "values": vals, "epochs": 20})
             }
             "ttt_mlp" => {
                 let d = pu("d")?;
                 let base = seeded(s, d, 1.0);
                 // A sequence with shared structure (base + small noise), so inner training helps.
-                let xs: Vec<Vec<f32>> = (0..8).map(|i| base.iter().zip(seeded(mix(s, 30 + i), d, 0.1)).map(|(a, b)| a + b).collect()).collect();
+                let xs: Vec<Vec<f32>> = (0..8)
+                    .map(|i| {
+                        base.iter()
+                            .zip(seeded(mix(s, 30 + i), d, 0.1))
+                            .map(|(a, b)| a + b)
+                            .collect()
+                    })
+                    .collect();
                 json!({"d": d, "hidden": pu("hidden")?, "lr": pf("lr")?, "seed": s % 1_000_000, "xs": xs})
             }
             "gdn2" => {
@@ -646,27 +831,39 @@ impl RecordTopic for IiiVDeepTopic {
             }
             "nsa" => {
                 let n = pu("n")?;
-                let keys: Vec<Vec<f32>> = (0..n).map(|i| seeded(mix(s, i as u64), 4, 1.0)).collect();
-                let vals: Vec<Vec<f32>> = (0..n).map(|i| seeded(mix(s, 1000 + i as u64), 3, 1.0)).collect();
+                let keys: Vec<Vec<f32>> =
+                    (0..n).map(|i| seeded(mix(s, i as u64), 4, 1.0)).collect();
+                let vals: Vec<Vec<f32>> = (0..n)
+                    .map(|i| seeded(mix(s, 1000 + i as u64), 3, 1.0))
+                    .collect();
                 json!({"q": seeded(mix(s, 7), 4, 1.0), "keys": keys, "values": vals, "block": pu("block")?, "top": pu("top")?, "window": pu("window")?, "gates": [0.2, 0.5, 0.3]})
             }
             "mla" => {
                 let hs: Vec<Vec<f32>> = (0..6).map(|i| seeded(mix(s, i), 8, 1.0)).collect();
                 json!({"d_model": 8, "heads": 2, "dh": 4, "dc": 3, "dr": 2, "seed": s % 1_000_000, "hs": hs, "q_c": seeded(mix(s, 50), 4, 1.0), "q_r": seeded(mix(s, 51), 2, 1.0), "head": (k % 2)})
             }
-            "diff" => json!({"a1": bb::softmax(&seeded(s, 8, 2.0)), "a2": bb::softmax(&seeded(mix(s, 1), 8, 2.0)), "lambda": 0.4 + 0.05 * cfg.copy as f64}),
-            "cat" => json!({"d_model": 32, "d_ff": 16, "neurons": pu("neurons")?, "seed": s % 1_000_000, "grow": pu("grow")?, "lineage": format!("lin{}", cfg.copy)}),
+            "diff" => {
+                json!({"a1": bb::softmax(&seeded(s, 8, 2.0)), "a2": bb::softmax(&seeded(mix(s, 1), 8, 2.0)), "lambda": 0.4 + 0.05 * cfg.copy as f64})
+            }
+            "cat" => {
+                json!({"d_model": 32, "d_ff": 16, "neurons": pu("neurons")?, "seed": s % 1_000_000, "grow": pu("grow")?, "lineage": format!("lin{}", cfg.copy)})
+            }
             "mitosis" => {
                 let d = pu("d")?;
                 let rows = pu("rows")?;
-                let w: Vec<Vec<f32>> = (0..rows).map(|i| seeded(mix(s, i as u64), d, 1.0)).collect();
-                let down: Vec<Vec<f32>> = (0..3).map(|i| seeded(mix(s, 100 + i), rows, 1.0)).collect();
+                let w: Vec<Vec<f32>> = (0..rows)
+                    .map(|i| seeded(mix(s, i as u64), d, 1.0))
+                    .collect();
+                let down: Vec<Vec<f32>> =
+                    (0..3).map(|i| seeded(mix(s, 100 + i), rows, 1.0)).collect();
                 // Inputs: mostly inside the row space (low surprise) plus some novel directions.
                 let inputs: Vec<Vec<f32>> = (0..6)
                     .map(|i| {
                         if i % 2 == 0 {
                             let a = seeded(mix(s, 200 + i), rows, 1.0);
-                            (0..d).map(|c| (0..rows).map(|r| a[r] * w[r][c]).sum()).collect()
+                            (0..d)
+                                .map(|c| (0..rows).map(|r| a[r] * w[r][c]).sum())
+                                .collect()
                         } else {
                             seeded(mix(s, 300 + i), d, 1.0)
                         }
@@ -690,7 +887,10 @@ impl RecordTopic for IiiVDeepTopic {
                 let mr = pu("min_repeats")?;
                 let mut obs = Vec::new();
                 // Signatures carry the record number, so every record is a distinct trajectory set.
-                let sigs: Vec<String> = ["sum", "sort", "fmt", "parse"].iter().map(|x| format!("{x}{k}")).collect();
+                let sigs: Vec<String> = ["sum", "sort", "fmt", "parse"]
+                    .iter()
+                    .map(|x| format!("{x}{k}"))
+                    .collect();
                 for (i, sig) in sigs.iter().enumerate() {
                     for r in 0..(i + 1) {
                         obs.push(json!([sig, format!("out-{sig}-{}", s % 97), r % 4 != 3]));
@@ -701,20 +901,44 @@ impl RecordTopic for IiiVDeepTopic {
                 q.push(format!("unknown{k}"));
                 json!({"min_repeats": mr, "observations": obs, "queries": q})
             }
-            "lion4" => json!({"n": pu("n")?, "steps": pu("steps")?, "lr": pf("lr")?, "beta1": 0.9, "beta2": 0.99, "wd": 0.0, "seed": s % 1_000_000, "budget": LION_CEILING}),
+            "lion4" => {
+                json!({"n": pu("n")?, "steps": pu("steps")?, "lr": pf("lr")?, "beta1": 0.9, "beta2": 0.99, "wd": 0.0, "seed": s % 1_000_000, "budget": LION_CEILING})
+            }
             "ollama_gguf" => {
                 let tensors: Vec<Value> = (0..2).map(|i| json!({"name": format!("blk.{i}.ffn.weight"), "rows": 3 + i, "cols": 8, "seed": mix(s, i) % 1_000_000})).collect();
                 json!({"version": pu("version")?, "tensors": tensors, "chunk": pu("chunk")?, "cell": pu("cell")?, "tamper": k % 4 == 3})
             }
-            "kmeans" => json!({"k": pu("k")?, "top": pu("top")?, "iters": pu("iters")?, "seed": s % 1_000_000, "x": seeded(mix(s, 9), 4 * pu("k")?, 1.0)}),
+            "kmeans" => {
+                json!({"k": pu("k")?, "top": pu("top")?, "iters": pu("iters")?, "seed": s % 1_000_000, "x": seeded(mix(s, 9), 4 * pu("k")?, 1.0)})
+            }
             "linearize" => {
                 let (dk, dv, len) = (pu("dk")?, pu("dv")?, pu("len")?);
-                let m = |o: u64, w: usize| -> Vec<Vec<f32>> { (0..len).map(|i| seeded(mix(s, o + i as u64), w, 0.2)).collect() };
+                let m = |o: u64, w: usize| -> Vec<Vec<f32>> {
+                    (0..len)
+                        .map(|i| seeded(mix(s, o + i as u64), w, 0.2))
+                        .collect()
+                };
                 json!({"dk": dk, "dv": dv, "qs": m(0, dk), "ks": m(100, dk), "vs": m(200, dv)})
             }
             "harvest" => {
-                let logits: Vec<Vec<f32>> = (0..6).map(|i| if i % 3 == 0 { vec![8.0, 0.0, 0.0, 0.0] } else { seeded(mix(s, i), 4, 0.3) }).collect();
-                let answers: Vec<String> = (0..6).map(|i| if i % 4 == 2 { format!("maybe{i}") } else { format!("{}", 40 + i) }).collect();
+                let logits: Vec<Vec<f32>> = (0..6)
+                    .map(|i| {
+                        if i % 3 == 0 {
+                            vec![8.0, 0.0, 0.0, 0.0]
+                        } else {
+                            seeded(mix(s, i), 4, 0.3)
+                        }
+                    })
+                    .collect();
+                let answers: Vec<String> = (0..6)
+                    .map(|i| {
+                        if i % 4 == 2 {
+                            format!("maybe{i}")
+                        } else {
+                            format!("{}", 40 + i)
+                        }
+                    })
+                    .collect();
                 json!({"logits": logits, "gap": pf("gap")?, "budget": pu("budget")?, "answers": answers})
             }
             "consensus" => {
@@ -750,8 +974,10 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             let thr = num(v, "threshold")? as f32;
             let mp = uint(v, "max_patch", 64)?;
             let p = dm::segment_blt_entropy_patches(t.as_bytes(), thr, mp);
-            Ok(json!({"patches": p.iter().map(|x| json!({"len": x.bytes.len(), "entropy": x.boundary_entropy})).collect::<Vec<_>>(),
-                      "bytes": t.len(), "sha256": hex::encode(Sha256::digest(p.iter().flat_map(|x| x.bytes.clone()).collect::<Vec<u8>>()))}))
+            Ok(
+                json!({"patches": p.iter().map(|x| json!({"len": x.bytes.len(), "entropy": x.boundary_entropy})).collect::<Vec<_>>(),
+                      "bytes": t.len(), "sha256": hex::encode(Sha256::digest(p.iter().flat_map(|x| x.bytes.clone()).collect::<Vec<u8>>()))}),
+            )
         }
         "coconut" => {
             let lat = fvec(v, "latent")?;
@@ -760,18 +986,27 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             if lat.is_empty() || br.is_empty() || br.len() > 16 {
                 return Err(bad("coconut: latent and 1..=16 branches"));
             }
-            let mut f = vec![dm::CoconutLatentNode { node_id: 0, latent_vector: lat, value_score: 0.0, visits: 0 }];
+            let mut f = vec![dm::CoconutLatentNode {
+                node_id: 0,
+                latent_vector: lat,
+                value_score: 0.0,
+                visits: 0,
+            }];
             for _ in 0..depth {
                 f = dm::step_coconut_latent_bfs(&f, &br, beam);
             }
-            Ok(json!({"frontier": f.iter().map(|n| json!({"score": n.value_score, "visits": n.visits, "latent": n.latent_vector})).collect::<Vec<_>>()}))
+            Ok(
+                json!({"frontier": f.iter().map(|n| json!({"score": n.value_score, "visits": n.visits, "latent": n.latent_vector})).collect::<Vec<_>>()}),
+            )
         }
         "titans" => {
             let dim = uint(v, "dim", 4096)?;
             let obs = fmat(v, "obs")?;
             let mut m = crate::fourth_mode::TitansMirasMemory::new(dim, num(v, "huber")? as f32);
             let s: Vec<f32> = obs.iter().map(|o| m.observe_and_memorize(o)).collect();
-            Ok(json!({"surprises": s, "slots": m.memory_slots, "slot_sum": m.memory_slots.iter().sum::<f32>()}))
+            Ok(
+                json!({"surprises": s, "slots": m.memory_slots, "slot_sum": m.memory_slots.iter().sum::<f32>()}),
+            )
         }
         "moneta" => {
             let dim = uint(v, "dim", 64)?;
@@ -779,19 +1014,41 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             if keys.is_empty() || keys.len() != vals.len() {
                 return Err(bad("moneta: keys/values"));
             }
-            let mut m = bb::MonetaMemory::new(dim, num(v, "p")? as f32, num(v, "q")? as f32, num(v, "lambda")? as f32, num(v, "lr")? as f32)?;
-            let mean_loss = |m: &bb::MonetaMemory| -> Result<f32> { Ok(keys.iter().zip(&vals).map(|(k, x)| m.loss(k, x)).collect::<Result<Vec<f32>>>()?.iter().sum::<f32>() / keys.len() as f32) };
+            let mut m = bb::MonetaMemory::new(
+                dim,
+                num(v, "p")? as f32,
+                num(v, "q")? as f32,
+                num(v, "lambda")? as f32,
+                num(v, "lr")? as f32,
+            )?;
+            let mean_loss = |m: &bb::MonetaMemory| -> Result<f32> {
+                Ok(keys
+                    .iter()
+                    .zip(&vals)
+                    .map(|(k, x)| m.loss(k, x))
+                    .collect::<Result<Vec<f32>>>()?
+                    .iter()
+                    .sum::<f32>()
+                    / keys.len() as f32)
+            };
             let before = mean_loss(&m)?;
             for _ in 0..uint(v, "epochs", 1000)? {
                 for (k, x) in keys.iter().zip(&vals) {
                     m.memorize(k, x)?;
                 }
             }
-            Ok(json!({"loss_before": before, "loss_after": mean_loss(&m)?, "read0": m.read(&keys[0])?}))
+            Ok(
+                json!({"loss_before": before, "loss_after": mean_loss(&m)?, "read0": m.read(&keys[0])?}),
+            )
         }
         "ttt_mlp" => {
             let xs = fmat(v, "xs")?;
-            let mut t = TttMlp::seeded(uint(v, "d", 256)?, uint(v, "hidden", 256)?, num(v, "lr")? as f32, uint(v, "seed", usize::MAX)? as u64)?;
+            let mut t = TttMlp::seeded(
+                uint(v, "d", 256)?,
+                uint(v, "hidden", 256)?,
+                num(v, "lr")? as f32,
+                uint(v, "seed", usize::MAX)? as u64,
+            )?;
             let mut pass1 = Vec::new();
             let mut outs = Vec::new();
             for x in &xs {
@@ -801,12 +1058,17 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             }
             let pass2: Vec<f32> = xs.iter().map(|x| t.loss(x)).collect();
             let mean = |a: &[f32]| a.iter().sum::<f32>() / a.len().max(1) as f32;
-            Ok(json!({"pass1": pass1, "pass2": pass2, "mean1": mean(&pass1), "mean2": mean(&pass2), "last_out": outs.last()}))
+            Ok(
+                json!({"pass1": pass1, "pass2": pass2, "mean1": mean(&pass1), "mean2": mean(&pass2), "last_out": outs.last()}),
+            )
         }
         "gdn2" => {
             let dim = uint(v, "dim", 256)?;
             let (keys, vals) = (fmat(v, "keys")?, fmat(v, "values")?);
-            if keys.is_empty() || keys.len() != vals.len() || keys.iter().chain(&vals).any(|r| r.len() != dim) {
+            if keys.is_empty()
+                || keys.len() != vals.len()
+                || keys.iter().chain(&vals).any(|r| r.len() != dim)
+            {
                 return Err(bad("gdn2: shapes"));
             }
             let mut st = dm::GatedDeltaNet2State::new(dim);
@@ -814,7 +1076,9 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
                 st.step(k, x, num(v, "beta")? as f32, num(v, "gamma")? as f32);
             }
             let kl = keys.last().ok_or_else(|| bad("gdn2: no keys"))?;
-            let read: Vec<f32> = (0..dim).map(|r| (0..dim).map(|c| st.state_matrix[r * dim + c] * kl[c]).sum()).collect();
+            let read: Vec<f32> = (0..dim)
+                .map(|r| (0..dim).map(|c| st.state_matrix[r * dim + c] * kl[c]).sum())
+                .collect();
             let err = max_abs_diff(&read, vals.last().ok_or_else(|| bad("gdn2: no values"))?);
             Ok(json!({"read_last": read, "recall_err": err, "state_norm": l2(&st.state_matrix)}))
         }
@@ -823,15 +1087,43 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             if gates.len() != 3 {
                 return Err(bad("nsa: three gates"));
             }
-            let cfg = bb::NsaConfig { block: uint(v, "block", 4096)?, top_blocks: uint(v, "top", 4096)?, window: uint(v, "window", 4096)?, gates: [gates[0], gates[1], gates[2]] };
-            let o = bb::native_sparse_attention(&fvec(v, "q")?, &fmat(v, "keys")?, &fmat(v, "values")?, &cfg)?;
+            let cfg = bb::NsaConfig {
+                block: uint(v, "block", 4096)?,
+                top_blocks: uint(v, "top", 4096)?,
+                window: uint(v, "window", 4096)?,
+                gates: [gates[0], gates[1], gates[2]],
+            };
+            let o = bb::native_sparse_attention(
+                &fvec(v, "q")?,
+                &fmat(v, "keys")?,
+                &fmat(v, "values")?,
+                &cfg,
+            )?;
             Ok(serde_json::to_value(o)?)
         }
         "mla" => {
-            let l = bb::MlaLayer::seeded(uint(v, "d_model", 256)?, uint(v, "heads", 16)?, uint(v, "dh", 64)?, uint(v, "dc", 64)?, uint(v, "dr", 64)?, uint(v, "seed", usize::MAX)? as u64)?;
-            let cache: Vec<bb::MlaCacheEntry> = fmat(v, "hs")?.iter().enumerate().map(|(p, h)| l.cache(h, p)).collect::<Result<_>>()?;
-            let out = l.attend_absorbed(uint(v, "head", 16)?, &fvec(v, "q_c")?, &fvec(v, "q_r")?, &cache)?;
-            Ok(json!({"out": out, "cache_ratio": l.cache_ratio(), "cached_floats_per_token": l.dc + l.dr}))
+            let l = bb::MlaLayer::seeded(
+                uint(v, "d_model", 256)?,
+                uint(v, "heads", 16)?,
+                uint(v, "dh", 64)?,
+                uint(v, "dc", 64)?,
+                uint(v, "dr", 64)?,
+                uint(v, "seed", usize::MAX)? as u64,
+            )?;
+            let cache: Vec<bb::MlaCacheEntry> = fmat(v, "hs")?
+                .iter()
+                .enumerate()
+                .map(|(p, h)| l.cache(h, p))
+                .collect::<Result<_>>()?;
+            let out = l.attend_absorbed(
+                uint(v, "head", 16)?,
+                &fvec(v, "q_c")?,
+                &fvec(v, "q_r")?,
+                &cache,
+            )?;
+            Ok(
+                json!({"out": out, "cache_ratio": l.cache_ratio(), "cached_floats_per_token": l.dc + l.dr}),
+            )
         }
         "diff" => {
             let (a1, a2) = (fvec(v, "a1")?, fvec(v, "a2")?);
@@ -842,33 +1134,78 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
         }
         "cat" => {
             use nexus_ollama::safetensors_nx::{compile_ffn_to_cell_major, CellAllocationTable};
-            let (dm_, dff, nn, grow) = (uint(v, "d_model", 1024)?, uint(v, "d_ff", 1024)?, uint(v, "neurons", 1024)?, uint(v, "grow", 64)?);
+            let (dm_, dff, nn, grow) = (
+                uint(v, "d_model", 1024)?,
+                uint(v, "d_ff", 1024)?,
+                uint(v, "neurons", 1024)?,
+                uint(v, "grow", 64)?,
+            );
             let seed = uint(v, "seed", usize::MAX)? as u64;
             let lin = text(v, "lineage")?;
-            let q = |s: u64, n: usize| seeded(s, n, 1.0).iter().map(|x| (x * 1.5).round().clamp(-1.0, 1.0)).collect::<Vec<f32>>();
-            let cells = compile_ffn_to_cell_major(0, dm_, dff, nn, &q(seed, dff * dm_), &q(mix(seed, 1), dff * dm_), &q(mix(seed, 2), dm_ * dff), &lin, "MIT").map_err(|e| bad(format!("cat: {e}")))?;
+            let q = |s: u64, n: usize| {
+                seeded(s, n, 1.0)
+                    .iter()
+                    .map(|x| (x * 1.5).round().clamp(-1.0, 1.0))
+                    .collect::<Vec<f32>>()
+            };
+            let cells = compile_ffn_to_cell_major(
+                0,
+                dm_,
+                dff,
+                nn,
+                &q(seed, dff * dm_),
+                &q(mix(seed, 1), dff * dm_),
+                &q(mix(seed, 2), dm_ * dff),
+                &lin,
+                "MIT",
+            )
+            .map_err(|e| bad(format!("cat: {e}")))?;
             let mut t = CellAllocationTable::new(cells);
-            let base: Vec<String> = t.cells.iter().map(|c| hex::encode(c.merkle_leaf_sha256)).collect();
+            let base: Vec<String> = t
+                .cells
+                .iter()
+                .map(|c| hex::encode(c.merkle_leaf_sha256))
+                .collect();
             for i in 0..grow {
-                let parent = t.cells.last().map(|c| c.cell_id).ok_or_else(|| bad("cat: empty"))?;
-                t.trigger_expert_mitosis(parent, 2.0 + i as f32, &lin).map_err(|e| bad(format!("cat: {e}")))?;
+                let parent = t
+                    .cells
+                    .last()
+                    .map(|c| c.cell_id)
+                    .ok_or_else(|| bad("cat: empty"))?;
+                t.trigger_expert_mitosis(parent, 2.0 + i as f32, &lin)
+                    .map_err(|e| bad(format!("cat: {e}")))?;
             }
-            Ok(json!({"generation": t.generation, "base": base, "digests": t.cells.iter().map(|c| hex::encode(c.merkle_leaf_sha256)).collect::<Vec<_>>(),
+            Ok(
+                json!({"generation": t.generation, "base": base, "digests": t.cells.iter().map(|c| hex::encode(c.merkle_leaf_sha256)).collect::<Vec<_>>(),
                       "leaf_ok": t.cells.iter().all(|c| c.merkle_leaf_sha256 == c.compute_leaf_digest()),
-                      "ids": t.cells.iter().map(|c| c.cell_id).collect::<Vec<_>>(), "root": hex::encode(nexus_ollama::safetensors_nx::compute_cells_merkle_root(&t.cells)), "events": t.growth_events.len()}))
+                      "ids": t.cells.iter().map(|c| c.cell_id).collect::<Vec<_>>(), "root": hex::encode(nexus_ollama::safetensors_nx::compute_cells_merkle_root(&t.cells)), "events": t.growth_events.len()}),
+            )
         }
-        "mitosis" => Ok(serde_json::to_value(null_space_split(&fmat(v, "w")?, &fmat(v, "down")?, &fmat(v, "inputs")?, num(v, "threshold")? as f32)?)?),
+        "mitosis" => Ok(serde_json::to_value(null_space_split(
+            &fmat(v, "w")?,
+            &fmat(v, "down")?,
+            &fmat(v, "inputs")?,
+            num(v, "threshold")? as f32,
+        )?)?),
         "ledger" => {
             use crate::fourth_mode_growth::{ContentLedger, LedgerRow};
-            let rows = get(v, "rows")?.as_array().ok_or_else(|| bad("ledger: rows"))?;
+            let rows = get(v, "rows")?
+                .as_array()
+                .ok_or_else(|| bad("ledger: rows"))?;
             if rows.len() > MAX_ROWS {
                 return Err(bad("ledger: too many rows"));
             }
             let mut l = ContentLedger::default();
             let (mut appended, mut refused) = (Vec::new(), Vec::new());
             for (i, r) in rows.iter().enumerate() {
-                let (a, b, c) = (get(r, "a")?.as_i64(), get(r, "b")?.as_i64(), get(r, "claimed")?.as_i64());
-                let (Some(a), Some(b), Some(c)) = (a, b, c) else { return Err(bad("ledger: a, b, claimed must be integers")) };
+                let (a, b, c) = (
+                    get(r, "a")?.as_i64(),
+                    get(r, "b")?.as_i64(),
+                    get(r, "claimed")?.as_i64(),
+                );
+                let (Some(a), Some(b), Some(c)) = (a, b, c) else {
+                    return Err(bad("ledger: a, b, claimed must be integers"));
+                };
                 // The verifier: the claimed sum must check (checked add, CWE-190). Only a
                 // verified row gets a proof hash; the ledger refuses rows without one.
                 if a.checked_add(b) != Some(c) {
@@ -878,19 +1215,39 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
                 let proof = hex::encode(Sha256::digest(format!("{a}+{b}={c}")));
                 let tags = strs(r, "tags")?;
                 let tr: Vec<&str> = tags.iter().map(String::as_str).collect();
-                appended.push(l.append(LedgerRow::new(&text(r, "input")?, &["add"], &proof, num(r, "reward")? as f32, &tr))?);
+                appended.push(l.append(LedgerRow::new(
+                    &text(r, "input")?,
+                    &["add"],
+                    &proof,
+                    num(r, "reward")? as f32,
+                    &tr,
+                ))?);
             }
-            Ok(json!({"appended": appended, "refused": refused, "head": l.head(), "chain_ok": l.verify_chain().is_ok()}))
+            Ok(
+                json!({"appended": appended, "refused": refused, "head": l.head(), "chain_ok": l.verify_chain().is_ok()}),
+            )
         }
         "reflex" => {
-            let mut rc = crate::fourth_mode_growth::ReflexCompiler::new(uint(v, "min_repeats", 1000)? as u32);
-            let obs = get(v, "observations")?.as_array().ok_or_else(|| bad("reflex: observations"))?;
+            let mut rc = crate::fourth_mode_growth::ReflexCompiler::new(uint(
+                v,
+                "min_repeats",
+                1000,
+            )? as u32);
+            let obs = get(v, "observations")?
+                .as_array()
+                .ok_or_else(|| bad("reflex: observations"))?;
             if obs.len() > MAX_ROWS {
                 return Err(bad("reflex: too many observations"));
             }
             for o in obs {
-                let (s, out, ok) = (o.get(0).and_then(Value::as_str), o.get(1).and_then(Value::as_str), o.get(2).and_then(Value::as_bool));
-                let (Some(s), Some(out), Some(ok)) = (s, out, ok) else { return Err(bad("reflex: observation is [sig, out, verified]")) };
+                let (s, out, ok) = (
+                    o.get(0).and_then(Value::as_str),
+                    o.get(1).and_then(Value::as_str),
+                    o.get(2).and_then(Value::as_bool),
+                );
+                let (Some(s), Some(out), Some(ok)) = (s, out, ok) else {
+                    return Err(bad("reflex: observation is [sig, out, verified]"));
+                };
                 rc.observe(s, out, ok);
             }
             let answers: Vec<Value> = strs(v, "queries")?
@@ -908,14 +1265,31 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             let mut tr = Lion4BitTrainer::new(n, budget)?;
             let target = seeded(uint(v, "seed", usize::MAX)? as u64, n, 1.0);
             let mut w = vec![0f32; n];
-            let loss = |w: &[f32]| w.iter().zip(&target).map(|(a, b)| (a - b) * (a - b)).sum::<f32>() / n as f32;
+            let loss = |w: &[f32]| {
+                w.iter()
+                    .zip(&target)
+                    .map(|(a, b)| (a - b) * (a - b))
+                    .sum::<f32>()
+                    / n as f32
+            };
             let first = loss(&w);
-            let (lr, b1, b2, wd) = (num(v, "lr")? as f32, num(v, "beta1")? as f32, num(v, "beta2")? as f32, num(v, "wd")? as f32);
+            let (lr, b1, b2, wd) = (
+                num(v, "lr")? as f32,
+                num(v, "beta1")? as f32,
+                num(v, "beta2")? as f32,
+                num(v, "wd")? as f32,
+            );
             for _ in 0..uint(v, "steps", 100_000)? {
-                let g: Vec<f32> = w.iter().zip(&target).map(|(a, b)| 2.0 * (a - b) / n as f32).collect();
+                let g: Vec<f32> = w
+                    .iter()
+                    .zip(&target)
+                    .map(|(a, b)| 2.0 * (a - b) / n as f32)
+                    .collect();
                 tr.step(&mut w, &g, lr, b1, b2, wd)?;
             }
-            Ok(json!({"loss_first": first, "loss_last": loss(&w), "footprint": Lion4BitTrainer::footprint(n), "momentum_bytes": tr.codes.len() + 4 * tr.scales.len(), "budget": budget}))
+            Ok(
+                json!({"loss_first": first, "loss_last": loss(&w), "footprint": Lion4BitTrainer::footprint(n), "momentum_bytes": tr.codes.len() + 4 * tr.scales.len(), "budget": budget}),
+            )
         }
         "ollama_gguf" => ollama_gguf(v),
         "kmeans" => {
@@ -924,14 +1298,21 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
                 return Err(bad("kmeans: k >= 1"));
             }
             let ffn = planted_ffn(k, uint(v, "seed", usize::MAX)? as u64);
-            let dec = crate::fourth_mode_iii_v_closure::balanced_kmeans_decompose(&ffn, k, uint(v, "iters", 1000)?, uint(v, "seed", usize::MAX)? as u64)?;
+            let dec = crate::fourth_mode_iii_v_closure::balanced_kmeans_decompose(
+                &ffn,
+                k,
+                uint(v, "iters", 1000)?,
+                uint(v, "seed", usize::MAX)? as u64,
+            )?;
             dec.validate()?;
             let x = fvec(v, "x")?;
             if x.len() != ffn.d {
                 return Err(bad("kmeans: x width"));
             }
             let dense = ffn.forward(&x);
-            let rel = |y: &[f32]| (max_abs_diff(y, &dense) / dense.iter().fold(1e-6f32, |a, b| a.max(b.abs()))) as f64;
+            let rel = |y: &[f32]| {
+                (max_abs_diff(y, &dense) / dense.iter().fold(1e-6f32, |a, b| a.max(b.abs()))) as f64
+            };
             // Purity: share of neurons whose cluster's majority planted group is their own.
             let mut pure = 0usize;
             for c in &dec.clusters {
@@ -941,8 +1322,10 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
                 }
                 pure += cnt.iter().max().copied().unwrap_or(0);
             }
-            Ok(json!({"sizes": dec.clusters.iter().map(Vec::len).collect::<Vec<_>>(), "rel_err_all": rel(&dec.forward(&ffn, &x, k)),
-                      "rel_err_top": rel(&dec.forward(&ffn, &x, uint(v, "top", 16)?)), "purity": pure as f64 / ffn.d_ff as f64, "cell_bytes": dec.cell_bytes}))
+            Ok(
+                json!({"sizes": dec.clusters.iter().map(Vec::len).collect::<Vec<_>>(), "rel_err_all": rel(&dec.forward(&ffn, &x, k)),
+                      "rel_err_top": rel(&dec.forward(&ffn, &x, uint(v, "top", 16)?)), "purity": pure as f64 / ffn.d_ff as f64, "cell_bytes": dec.cell_bytes}),
+            )
         }
         "linearize" => {
             let (dk, dv) = (uint(v, "dk", 256)?, uint(v, "dv", 256)?);
@@ -955,7 +1338,14 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             let mut err = 0f32;
             for t in 0..qs.len() {
                 let o = st.step(&qs[t], &ks[t], &vs[t])?;
-                err = err.max(max_abs_diff(&o, &crate::fourth_mode_assimilation::linearized_attention_parallel(&qs[t], &ks[..=t], &vs[..=t])));
+                err = err.max(max_abs_diff(
+                    &o,
+                    &crate::fourth_mode_assimilation::linearized_attention_parallel(
+                        &qs[t],
+                        &ks[..=t],
+                        &vs[..=t],
+                    ),
+                ));
                 outs.push(o);
             }
             Ok(json!({"outs": outs, "max_err": err, "state_floats": st.s.len() + st.z.len()}))
@@ -972,7 +1362,13 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             let mut outcomes = Vec::new();
             let mut archived = Vec::new();
             for (l, a) in logits.iter().zip(&answers) {
-                let o = harvest_on_gap(l, gap, &mut budget, || a.clone(), |x| x.parse::<i64>().is_ok());
+                let o = harvest_on_gap(
+                    l,
+                    gap,
+                    &mut budget,
+                    || a.clone(),
+                    |x| x.parse::<i64>().is_ok(),
+                );
                 outcomes.push(match &o {
                     HarvestOutcome::StudentConfident => "confident",
                     HarvestOutcome::Harvested(_) => "harvested",
@@ -986,19 +1382,30 @@ pub fn run_op(op: &str, v: &Value) -> Result<Value> {
             Ok(json!({"outcomes": outcomes, "budget_left": budget, "archived": archived}))
         }
         "consensus" => {
-            let a = get(v, "answers")?.as_array().ok_or_else(|| bad("consensus: answers"))?;
+            let a = get(v, "answers")?
+                .as_array()
+                .ok_or_else(|| bad("consensus: answers"))?;
             if a.len() > MAX_ROWS {
                 return Err(bad("consensus: too many answers"));
             }
             let pairs: Vec<(String, String)> = a
                 .iter()
-                .map(|p| match (p.get(0).and_then(Value::as_str), p.get(1).and_then(Value::as_str)) {
-                    (Some(t), Some(x)) => Ok((t.to_string(), x.to_string())),
-                    _ => Err(bad("consensus: [teacher, answer]")),
+                .map(|p| {
+                    match (
+                        p.get(0).and_then(Value::as_str),
+                        p.get(1).and_then(Value::as_str),
+                    ) {
+                        (Some(t), Some(x)) => Ok((t.to_string(), x.to_string())),
+                        _ => Err(bad("consensus: [teacher, answer]")),
+                    }
                 })
                 .collect::<Result<_>>()?;
-            let r = crate::fourth_mode_assimilation::teacher_consensus(&pairs, |x| x.parse::<i64>().is_ok());
-            Ok(json!({"winner": r.as_ref().map(|x| x.0.clone()), "agreeing": r.map(|x| x.1).unwrap_or_default()}))
+            let r = crate::fourth_mode_assimilation::teacher_consensus(&pairs, |x| {
+                x.parse::<i64>().is_ok()
+            });
+            Ok(
+                json!({"winner": r.as_ref().map(|x| x.0.clone()), "agreeing": r.map(|x| x.1).unwrap_or_default()}),
+            )
         }
         "graft" => graft(v),
         _ => Err(bad("deep: unknown op")),
@@ -1015,14 +1422,26 @@ pub fn planted_ffn(k: usize, seed: u64) -> crate::fourth_mode_iii_v_closure::Swi
     for n in 0..dff {
         let g = (n * 7) % k;
         for j in 0..d {
-            wg[n * d + j] = if j / 4 == g { 1.0 + 0.2 * noise[n * d + j] } else { 0.05 * noise[n * d + j] };
+            wg[n * d + j] = if j / 4 == g {
+                1.0 + 0.2 * noise[n * d + j]
+            } else {
+                0.05 * noise[n * d + j]
+            };
         }
     }
-    crate::fourth_mode_iii_v_closure::SwigluFfn { d, d_ff: dff, wg, wu: seeded(mix(seed, 1), dff * d, 1.0), wd: seeded(mix(seed, 2), d * dff, 1.0) }
+    crate::fourth_mode_iii_v_closure::SwigluFfn {
+        d,
+        d_ff: dff,
+        wg,
+        wu: seeded(mix(seed, 1), dff * d, 1.0),
+        wd: seeded(mix(seed, 2), d * dff, 1.0),
+    }
 }
 
 fn gguf_tensors(v: &Value) -> Result<Vec<(String, Vec<usize>, Vec<f32>)>> {
-    let ts = get(v, "tensors")?.as_array().ok_or_else(|| bad("gguf: tensors"))?;
+    let ts = get(v, "tensors")?
+        .as_array()
+        .ok_or_else(|| bad("gguf: tensors"))?;
     if ts.is_empty() || ts.len() > 16 {
         return Err(bad("gguf: 1..=16 tensors"));
     }
@@ -1030,11 +1449,20 @@ fn gguf_tensors(v: &Value) -> Result<Vec<(String, Vec<usize>, Vec<f32>)>> {
         .map(|t| {
             let name = text(t, "name")?;
             // SECURITY: tensor names are a fixed safe alphabet (they end up in an index file; CWE-20).
-            if name.is_empty() || name.len() > 64 || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_') {
+            if name.is_empty()
+                || name.len() > 64
+                || !name
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_')
+            {
                 return Err(bad("gguf: tensor name"));
             }
             let (r, c) = (uint(t, "rows", 256)?, uint(t, "cols", 256)?);
-            Ok((name, vec![r, c], seeded(uint(t, "seed", usize::MAX)? as u64, r * c, 1.0)))
+            Ok((
+                name,
+                vec![r, c],
+                seeded(uint(t, "seed", usize::MAX)? as u64, r * c, 1.0),
+            ))
         })
         .collect()
 }
@@ -1048,13 +1476,19 @@ fn ollama_gguf(v: &Value) -> Result<Value> {
     let version = uint(v, "version", 3)? as u32;
     let tensors = gguf_tensors(v)?;
     let (chunk, cell) = (uint(v, "chunk", 1 << 20)?.max(1), uint(v, "cell", 4096)?);
-    let tamper = get(v, "tamper")?.as_bool().ok_or_else(|| bad("tamper must be a bool"))?;
+    let tamper = get(v, "tamper")?
+        .as_bool()
+        .ok_or_else(|| bad("tamper must be a bool"))?;
     let gguf = write_gguf_f32(version, &tensors)?;
     let digest = hex::encode(Sha256::digest(&gguf));
     let dir = crate::fourth_mode_assimilation::scratch("deep-ollama")?;
     let res = (|| -> Result<Value> {
         let blob = dir.join("blobs").join(format!("sha256-{digest}"));
-        let mdir = dir.join("manifests").join("registry.ollama.ai").join("library").join("nexus-deep");
+        let mdir = dir
+            .join("manifests")
+            .join("registry.ollama.ai")
+            .join("library")
+            .join("nexus-deep");
         std::fs::create_dir_all(blob.parent().ok_or_else(|| bad("blob path"))?)?;
         std::fs::create_dir_all(&mdir)?;
         let mut stored = gguf.clone();
@@ -1076,7 +1510,9 @@ fn ollama_gguf(v: &Value) -> Result<Value> {
             tc.feed(c)?;
         }
         let (out, rep) = tc.finish()?;
-        Ok(json!({"verified": true, "digest": digest, "version": version, "report": rep, "ternary_sha256": hex::encode(Sha256::digest(&out))}))
+        Ok(
+            json!({"verified": true, "digest": digest, "version": version, "report": rep, "ternary_sha256": hex::encode(Sha256::digest(&out))}),
+        )
     })();
     let _ = std::fs::remove_dir_all(&dir);
     res
@@ -1087,25 +1523,69 @@ fn ollama_gguf(v: &Value) -> Result<Value> {
 /// a receiver checkpoint with `graft_chimera`, and measures transfer on fresh probes.
 fn graft(v: &Value) -> Result<Value> {
     use crate::fourth_mode_assimilation::{graft_chimera, Checkpoint};
-    let (ds, dd, rows, n) = (uint(v, "d_src", 64)?, uint(v, "d_dst", 64)?, uint(v, "rows", 64)?, uint(v, "anchors", 256)?);
+    let (ds, dd, rows, n) = (
+        uint(v, "d_src", 64)?,
+        uint(v, "d_dst", 64)?,
+        uint(v, "rows", 64)?,
+        uint(v, "anchors", 256)?,
+    );
     let seed = uint(v, "seed", usize::MAX)? as u64;
     if ds == 0 || dd < ds || rows == 0 || n < dd {
         return Err(bad("graft: need d_dst >= d_src and at least d_dst anchors"));
     }
     let m = seeded(mix(seed, 1), ds * dd, 1.0); // hidden map, row vector a_dst = a_src M
-    let to_dst = |x: &[f32]| -> Vec<f32> { (0..dd).map(|j| (0..ds).map(|i| x[i] * m[i * dd + j]).sum()).collect() };
-    let a_src: Vec<Vec<f32>> = (0..n).map(|t| seeded(mix(seed, 100 + t as u64), ds, 1.0)).collect();
+    let to_dst = |x: &[f32]| -> Vec<f32> {
+        (0..dd)
+            .map(|j| (0..ds).map(|i| x[i] * m[i * dd + j]).sum())
+            .collect()
+    };
+    let a_src: Vec<Vec<f32>> = (0..n)
+        .map(|t| seeded(mix(seed, 100 + t as u64), ds, 1.0))
+        .collect();
     let a_dst: Vec<Vec<f32>> = a_src.iter().map(|x| to_dst(x)).collect();
-    let w: Vec<Vec<f32>> = (0..rows).map(|r| seeded(mix(seed, 500 + r as u64), ds, 1.0)).collect();
+    let w: Vec<Vec<f32>> = (0..rows)
+        .map(|r| seeded(mix(seed, 500 + r as u64), ds, 1.0))
+        .collect();
     let (_, wg, resid) = subspace_graft(&a_src, &a_dst, &w, 1e-9)?;
     let flat = |m: &[Vec<f32>]| m.iter().flatten().copied().collect::<Vec<f32>>();
-    let donor = Checkpoint { id: "donor".into(), hidden: ds, tensors: [("proj".to_string(), (vec![rows, ds], flat(&w)))].into_iter().collect() };
-    let receiver = Checkpoint { id: "receiver".into(), hidden: dd, tensors: [("proj".to_string(), (vec![rows, dd], vec![0.0; rows * dd])), ("norm".to_string(), (vec![dd], vec![1.0; dd]))].into_iter().collect() };
+    let donor = Checkpoint {
+        id: "donor".into(),
+        hidden: ds,
+        tensors: [("proj".to_string(), (vec![rows, ds], flat(&w)))]
+            .into_iter()
+            .collect(),
+    };
+    let receiver = Checkpoint {
+        id: "receiver".into(),
+        hidden: dd,
+        tensors: [
+            ("proj".to_string(), (vec![rows, dd], vec![0.0; rows * dd])),
+            ("norm".to_string(), (vec![dd], vec![1.0; dd])),
+        ]
+        .into_iter()
+        .collect(),
+    };
     // Without the bridge the graft is refused (hidden sizes differ).
-    let naive_refused = ds != dd && graft_chimera(&[receiver.clone(), donor], &[("proj", "donor", "proj")]).is_err();
-    let bridged = Checkpoint { id: "donor-bridged".into(), hidden: dd, tensors: [("proj".to_string(), (vec![rows, dd], flat(&wg)))].into_iter().collect() };
-    let ch = graft_chimera(&[receiver, bridged], &[("proj", "donor-bridged", "proj"), ("norm", "receiver", "norm")])?;
-    let (gp, gw) = ch.tensors.get("proj").ok_or_else(|| bad("graft: proj missing"))?;
+    let naive_refused = ds != dd
+        && graft_chimera(&[receiver.clone(), donor], &[("proj", "donor", "proj")]).is_err();
+    let bridged = Checkpoint {
+        id: "donor-bridged".into(),
+        hidden: dd,
+        tensors: [("proj".to_string(), (vec![rows, dd], flat(&wg)))]
+            .into_iter()
+            .collect(),
+    };
+    let ch = graft_chimera(
+        &[receiver, bridged],
+        &[
+            ("proj", "donor-bridged", "proj"),
+            ("norm", "receiver", "norm"),
+        ],
+    )?;
+    let (gp, gw) = ch
+        .tensors
+        .get("proj")
+        .ok_or_else(|| bad("graft: proj missing"))?;
     let mut err = 0f32;
     let mut scale = 1e-6f32;
     for t in 0..8u64 {
@@ -1119,7 +1599,9 @@ fn graft(v: &Value) -> Result<Value> {
         }
     }
     let ser = serde_json::to_vec(&ch.tensors)?;
-    Ok(json!({"anchor_mse": resid, "transfer_rel_err": err / scale, "shape": gp, "provenance": ch.provenance, "naive_refused": naive_refused, "chimera_sha256": hex::encode(Sha256::digest(ser))}))
+    Ok(
+        json!({"anchor_mse": resid, "transfer_rel_err": err / scale, "shape": gp, "provenance": ch.provenance, "naive_refused": naive_refused, "chimera_sha256": hex::encode(Sha256::digest(ser))}),
+    )
 }
 
 // -----------------------------------------------------------------------------
@@ -1137,8 +1619,12 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
         "blt" => {
             // Independent re-implementation of the surprise-bounded patching rule.
             let t = text(v, "text")?;
-            let (thr, cap) = (num(v, "threshold")? as f32, uint(v, "max_patch", 64)?.clamp(1, 64));
-            let (mut counts, mut total, mut cur, mut lens) = ([0u32; 256], 0u32, 0usize, Vec::new());
+            let (thr, cap) = (
+                num(v, "threshold")? as f32,
+                uint(v, "max_patch", 64)?.clamp(1, 64),
+            );
+            let (mut counts, mut total, mut cur, mut lens) =
+                ([0u32; 256], 0u32, 0usize, Vec::new());
             for &b in t.as_bytes() {
                 counts[b as usize] += 1;
                 total += 1;
@@ -1152,22 +1638,39 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
             if cur > 0 {
                 lens.push(cur);
             }
-            let got: Vec<u64> = o["patches"].as_array().map(|a| a.iter().filter_map(|p| p["len"].as_u64()).collect()).unwrap_or_default();
-            if got != lens.iter().map(|x| *x as u64).collect::<Vec<_>>() || o["sha256"] != hex::encode(Sha256::digest(t.as_bytes())) {
+            let got: Vec<u64> = o["patches"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|p| p["len"].as_u64()).collect())
+                .unwrap_or_default();
+            if got != lens.iter().map(|x| *x as u64).collect::<Vec<_>>()
+                || o["sha256"] != hex::encode(Sha256::digest(t.as_bytes()))
+            {
                 return fail("patches do not re-derive or do not cover the input".into());
             }
         }
         "coconut" => {
-            let f = o["frontier"].as_array().ok_or_else(|| bad("coconut: frontier"))?;
+            let f = o["frontier"]
+                .as_array()
+                .ok_or_else(|| bad("coconut: frontier"))?;
             let sc: Vec<f64> = f.iter().filter_map(|n| n["score"].as_f64()).collect();
-            let lat_ok = f.iter().all(|n| n["latent"].as_array().is_some_and(|a| a.iter().all(|x| x.as_f64().is_some_and(|x| x.abs() < 1.0))));
-            if f.is_empty() || f.len() > uint(v, "beam", 64)?.max(1) || sc.windows(2).any(|w| w[0] < w[1]) || !lat_ok {
+            let lat_ok = f.iter().all(|n| {
+                n["latent"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().all(|x| x.as_f64().is_some_and(|x| x.abs() < 1.0)))
+            });
+            if f.is_empty()
+                || f.len() > uint(v, "beam", 64)?.max(1)
+                || sc.windows(2).any(|w| w[0] < w[1])
+                || !lat_ok
+            {
                 return fail("frontier exceeds the beam, is unsorted or leaves (-1, 1)".into());
             }
         }
         "titans" => {
             let s = out_f32(o, "slot_sum")?;
-            let nonneg = o["slots"].as_array().is_some_and(|a| a.iter().all(|x| x.as_f64().is_some_and(|x| x >= 0.0)));
+            let nonneg = o["slots"]
+                .as_array()
+                .is_some_and(|a| a.iter().all(|x| x.as_f64().is_some_and(|x| x >= 0.0)));
             if (s - 1.0).abs() > 1e-4 || !nonneg {
                 return fail(format!("memory left the MEMORA simplex (sum {s})"));
             }
@@ -1182,8 +1685,16 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
                 return fail("inner-loop training did not lower the reconstruction loss".into());
             }
             // Finite-difference check of the analytic gradient on the record's own layer.
-            let t = TttMlp::seeded(uint(v, "d", 256)?, uint(v, "hidden", 256)?, num(v, "lr")? as f32, uint(v, "seed", usize::MAX)? as u64)?;
-            let x = fmat(v, "xs")?.into_iter().next().ok_or_else(|| bad("ttt: no tokens"))?;
+            let t = TttMlp::seeded(
+                uint(v, "d", 256)?,
+                uint(v, "hidden", 256)?,
+                num(v, "lr")? as f32,
+                uint(v, "seed", usize::MAX)? as u64,
+            )?;
+            let x = fmat(v, "xs")?
+                .into_iter()
+                .next()
+                .ok_or_else(|| bad("ttt: no tokens"))?;
             let (g1, g2) = t.grad(&x);
             for (which, idx) in [(1, 0usize), (1, g1.len() / 2), (2, 0), (2, g2.len() - 1)] {
                 let (mut a, mut b) = (t.clone(), t.clone());
@@ -1198,12 +1709,15 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
                 let num_g = (a.loss(&x) - b.loss(&x)) / (2.0 * h);
                 let an = if which == 1 { g1[idx] } else { g2[idx] };
                 if (num_g - an).abs() > 2e-2 * an.abs().max(1.0) {
-                    return fail(format!("gradient check failed: numeric {num_g} vs analytic {an}"));
+                    return fail(format!(
+                        "gradient check failed: numeric {num_g} vs analytic {an}"
+                    ));
                 }
             }
         }
         "gdn2" => {
-            if num(v, "beta")? == 1.0 && num(v, "gamma")? == 1.0 && out_f32(o, "recall_err")? > 1e-4 {
+            if num(v, "beta")? == 1.0 && num(v, "gamma")? == 1.0 && out_f32(o, "recall_err")? > 1e-4
+            {
                 return fail("delta rule with unit gates did not recall the last value".into());
             }
         }
@@ -1213,26 +1727,60 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
             let (q, keys, vals) = (fvec(v, "q")?, fmat(v, "keys")?, fmat(v, "values")?);
             let n = keys.len();
             let full = bb::full_attention(&q, &keys, &vals)?;
-            let cover = bb::NsaConfig { block: uint(v, "block", 4096)?, top_blocks: n, window: n, gates: [0.0, 1.0, 0.0] };
-            if max_abs_diff(&bb::native_sparse_attention(&q, &keys, &vals, &cover)?.out, &full) > 1e-5 {
+            let cover = bb::NsaConfig {
+                block: uint(v, "block", 4096)?,
+                top_blocks: n,
+                window: n,
+                gates: [0.0, 1.0, 0.0],
+            };
+            if max_abs_diff(
+                &bb::native_sparse_attention(&q, &keys, &vals, &cover)?.out,
+                &full,
+            ) > 1e-5
+            {
                 return fail("full-coverage NSA differs from full attention".into());
             }
             let block = uint(v, "block", 4096)?;
             let nb = n.div_ceil(block);
-            let sel = o["selected_blocks"].as_array().map(|a| a.len()).unwrap_or(0);
+            let sel = o["selected_blocks"]
+                .as_array()
+                .map(|a| a.len())
+                .unwrap_or(0);
             if sel != uint(v, "top", 4096)?.max(1).min(nb) {
                 return fail("wrong number of selected blocks".into());
             }
         }
         "mla" => {
             // Expanded (non-absorbed) reference: decompress per-head K and V from the latent.
-            let l = bb::MlaLayer::seeded(uint(v, "d_model", 256)?, uint(v, "heads", 16)?, uint(v, "dh", 64)?, uint(v, "dc", 64)?, uint(v, "dr", 64)?, uint(v, "seed", usize::MAX)? as u64)?;
+            let l = bb::MlaLayer::seeded(
+                uint(v, "d_model", 256)?,
+                uint(v, "heads", 16)?,
+                uint(v, "dh", 64)?,
+                uint(v, "dc", 64)?,
+                uint(v, "dr", 64)?,
+                uint(v, "seed", usize::MAX)? as u64,
+            )?;
             let hd = uint(v, "head", 16)?;
             let (qc, qr) = (fvec(v, "q_c")?, fvec(v, "q_r")?);
-            let up = |w: &[f32], c: &[f32]| -> Vec<f32> { (0..l.dh).map(|r| (0..l.dc).map(|j| w[hd * l.dh * l.dc + r * l.dc + j] * c[j]).sum()).collect() };
-            let cache: Vec<bb::MlaCacheEntry> = fmat(v, "hs")?.iter().enumerate().map(|(p, h)| l.cache(h, p)).collect::<Result<_>>()?;
+            let up = |w: &[f32], c: &[f32]| -> Vec<f32> {
+                (0..l.dh)
+                    .map(|r| {
+                        (0..l.dc)
+                            .map(|j| w[hd * l.dh * l.dc + r * l.dc + j] * c[j])
+                            .sum()
+                    })
+                    .collect()
+            };
+            let cache: Vec<bb::MlaCacheEntry> = fmat(v, "hs")?
+                .iter()
+                .enumerate()
+                .map(|(p, h)| l.cache(h, p))
+                .collect::<Result<_>>()?;
             let scale = 1.0 / ((l.dh + l.dr) as f32).sqrt();
-            let scores: Vec<f32> = cache.iter().map(|e| (bb::dot(&qc, &up(&l.w_uk, &e.c)) + bb::dot(&qr, &e.k_rope)) * scale).collect();
+            let scores: Vec<f32> = cache
+                .iter()
+                .map(|e| (bb::dot(&qc, &up(&l.w_uk, &e.c)) + bb::dot(&qr, &e.k_rope)) * scale)
+                .collect();
             let p = bb::softmax(&scores);
             let mut want = vec![0f32; l.dh];
             for (pi, e) in p.iter().zip(&cache) {
@@ -1240,8 +1788,12 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
                     *a += pi * x;
                 }
             }
-            if max_abs_diff(&fvec_of(&o["out"], "out")?, &want) > 1e-4 || out_f32(o, "cache_ratio")? <= 1.0 {
-                return fail("absorbed MLA differs from the expanded form or caches no less".into());
+            if max_abs_diff(&fvec_of(&o["out"], "out")?, &want) > 1e-4
+                || out_f32(o, "cache_ratio")? <= 1.0
+            {
+                return fail(
+                    "absorbed MLA differs from the expanded form or caches no less".into(),
+                );
             }
         }
         "diff" => {
@@ -1255,31 +1807,76 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
             let base = o["base"].as_array().ok_or_else(|| bad("cat: base"))?;
             let dg = o["digests"].as_array().ok_or_else(|| bad("cat: digests"))?;
             let grow = uint(v, "grow", 64)?;
-            let ids: Vec<u64> = o["ids"].as_array().map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
+            let ids: Vec<u64> = o["ids"]
+                .as_array()
+                .map(|a| a.iter().filter_map(Value::as_u64).collect())
+                .unwrap_or_default();
             let unique = ids.iter().collect::<std::collections::BTreeSet<_>>().len() == ids.len();
-            if dg.len() != base.len() + grow || dg[..base.len()] != base[..] || o["generation"].as_u64() != Some(grow as u64) || o["leaf_ok"] != true || !unique {
-                return fail("growth was not append-only (base cells changed, ids reused or digests broken)".into());
+            if dg.len() != base.len() + grow
+                || dg[..base.len()] != base[..]
+                || o["generation"].as_u64() != Some(grow as u64)
+                || o["leaf_ok"] != true
+                || !unique
+            {
+                return fail(
+                    "growth was not append-only (base cells changed, ids reused or digests broken)"
+                        .into(),
+                );
             }
         }
         "mitosis" => {
             let r: SplitReport = serde_json::from_value(o.clone())?;
             let thr = num(v, "threshold")? as f32;
             for (ci, row) in r.w.iter().enumerate().skip(r.parents) {
-                if (l2(row) - 1.0).abs() > 1e-4 || r.w[..ci].iter().any(|p| bb::dot(p, row).abs() > 1e-4) {
-                    return fail(format!("child row {ci} is not a unit vector in the null space of earlier rows"));
+                if (l2(row) - 1.0).abs() > 1e-4
+                    || r.w[..ci].iter().any(|p| bb::dot(p, row).abs() > 1e-4)
+                {
+                    return fail(format!(
+                        "child row {ci} is not a unit vector in the null space of earlier rows"
+                    ));
                 }
             }
-            let expected: Vec<usize> = r.surprises.iter().enumerate().filter(|(_, s)| **s > thr).map(|(i, _)| i).collect();
-            if r.splits.iter().any(|i| !expected.contains(i)) || r.birth_output_delta > 1e-5 || r.w.len() != r.parents + r.splits.len() {
-                return fail("splits not surprise-driven or the expert's output changed at birth".into());
+            let expected: Vec<usize> = r
+                .surprises
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| **s > thr)
+                .map(|(i, _)| i)
+                .collect();
+            if r.splits.iter().any(|i| !expected.contains(i))
+                || r.birth_output_delta > 1e-5
+                || r.w.len() != r.parents + r.splits.len()
+            {
+                return fail(
+                    "splits not surprise-driven or the expert's output changed at birth".into(),
+                );
             }
         }
         "ledger" => {
-            let rows = get(v, "rows")?.as_array().ok_or_else(|| bad("ledger: rows"))?;
-            let wrong: Vec<u64> = rows.iter().enumerate().filter(|(_, r)| r["a"].as_i64().zip(r["b"].as_i64()).map(|(a, b)| a + b) != r["claimed"].as_i64()).map(|(i, _)| i as u64).collect();
-            let refused: Vec<u64> = o["refused"].as_array().map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
-            if refused != wrong || o["chain_ok"] != true || o["appended"].as_array().map(|a| a.len()) != Some(rows.len() - wrong.len()) {
-                return fail("verifier gate let a wrong row in, refused a right one, or broke the chain".into());
+            let rows = get(v, "rows")?
+                .as_array()
+                .ok_or_else(|| bad("ledger: rows"))?;
+            let wrong: Vec<u64> = rows
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| {
+                    r["a"].as_i64().zip(r["b"].as_i64()).map(|(a, b)| a + b)
+                        != r["claimed"].as_i64()
+                })
+                .map(|(i, _)| i as u64)
+                .collect();
+            let refused: Vec<u64> = o["refused"]
+                .as_array()
+                .map(|a| a.iter().filter_map(Value::as_u64).collect())
+                .unwrap_or_default();
+            if refused != wrong
+                || o["chain_ok"] != true
+                || o["appended"].as_array().map(|a| a.len()) != Some(rows.len() - wrong.len())
+            {
+                return fail(
+                    "verifier gate let a wrong row in, refused a right one, or broke the chain"
+                        .into(),
+                );
             }
         }
         "reflex" => {
@@ -1312,7 +1909,9 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
                 || o["momentum_bytes"].as_u64() != Some(Lion4BitTrainer::momentum_bytes(n) as u64)
                 || out_f32(o, "footprint")? > LION_CEILING as f64
             {
-                return fail("4-bit Lion did not train, or momentum/footprint are not as specified".into());
+                return fail(
+                    "4-bit Lion did not train, or momentum/footprint are not as specified".into(),
+                );
             }
             // A cell that would need more than 64 MiB is refused before allocation.
             if Lion4BitTrainer::new(8 << 20, LION_CEILING).is_ok() {
@@ -1331,26 +1930,48 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
                 let rep = &o["report"];
                 let cell = uint(v, "cell", 4096)?;
                 let shapes_ok = rep["tensors"].as_array().is_some_and(|a| {
-                    a.len() == ts.len() && a.iter().zip(&ts).all(|(t, (name, sh, d))| t["name"] == name.as_str() && t["shape"] == json!(sh) && t["cells"].as_u64() == Some(d.len().div_ceil(cell) as u64))
+                    a.len() == ts.len()
+                        && a.iter().zip(&ts).all(|(t, (name, sh, d))| {
+                            t["name"] == name.as_str()
+                                && t["shape"] == json!(sh)
+                                && t["cells"].as_u64() == Some(d.len().div_ceil(cell) as u64)
+                        })
                 });
                 let max_t = ts.iter().map(|t| 4 * t.2.len()).max().unwrap_or(0);
                 let chunk = uint(v, "chunk", 1 << 20)?;
-                if o["verified"] != true || rep["bytes_in"].as_u64() != Some(gg.len() as u64) || rep["input_sha256"] != hex::encode(Sha256::digest(&gg)) || !shapes_ok || rep["peak_buffered_bytes"].as_u64().unwrap_or(u64::MAX) as usize > gg.len().min(1024 + max_t + chunk + 64) {
+                if o["verified"] != true
+                    || rep["bytes_in"].as_u64() != Some(gg.len() as u64)
+                    || rep["input_sha256"] != hex::encode(Sha256::digest(&gg))
+                    || !shapes_ok
+                    || rep["peak_buffered_bytes"].as_u64().unwrap_or(u64::MAX) as usize
+                        > gg.len().min(1024 + max_t + chunk + 64)
+                {
                     return fail("transcode report does not match the blob".into());
                 }
             }
         }
         "kmeans" => {
             let k = uint(v, "k", 16)?;
-            let sizes: Vec<u64> = o["sizes"].as_array().map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
-            if sizes.len() != k || sizes.iter().any(|s| *s as usize != 8) || out_f32(o, "rel_err_all")? > 1e-4 || out_f32(o, "purity")? < 0.75 {
+            let sizes: Vec<u64> = o["sizes"]
+                .as_array()
+                .map(|a| a.iter().filter_map(Value::as_u64).collect())
+                .unwrap_or_default();
+            if sizes.len() != k
+                || sizes.iter().any(|s| *s as usize != 8)
+                || out_f32(o, "rel_err_all")? > 1e-4
+                || out_f32(o, "purity")? < 0.75
+            {
                 return fail("clusters unbalanced, routed-all forward differs from dense, or planted experts not found".into());
             }
         }
         "linearize" => {
             let (dk, dv) = (uint(v, "dk", 256)?, uint(v, "dv", 256)?);
-            if out_f32(o, "max_err")? > 1e-4 || o["state_floats"].as_u64() != Some(((dk + 1) * dv + dk + 1) as u64) {
-                return fail("recurrent form differs from the parallel form or its state grows".into());
+            if out_f32(o, "max_err")? > 1e-4
+                || o["state_floats"].as_u64() != Some(((dk + 1) * dv + dk + 1) as u64)
+            {
+                return fail(
+                    "recurrent form differs from the parallel form or its state grows".into(),
+                );
             }
         }
         "harvest" => {
@@ -1359,7 +1980,11 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
             let mut want = Vec::new();
             for (l, a) in fmat(v, "logits")?.iter().zip(&answers) {
                 let p = bb::softmax(l);
-                let h: f32 = -p.iter().filter(|x| **x > 0.0).map(|x| x * x.ln()).sum::<f32>();
+                let h: f32 = -p
+                    .iter()
+                    .filter(|x| **x > 0.0)
+                    .map(|x| x * x.ln())
+                    .sum::<f32>();
                 want.push(if h <= gap {
                     "confident"
                 } else if budget == 0 {
@@ -1394,12 +2019,20 @@ pub fn verify_op(op: &str, v: &Value, o: &Value) -> Result<()> {
                 _ => None,
             };
             if o["winner"] != json!(win) {
-                return fail("consensus winner is not the untied plurality of verified answers".into());
+                return fail(
+                    "consensus winner is not the untied plurality of verified answers".into(),
+                );
             }
         }
         "graft" => {
-            if out_f32(o, "transfer_rel_err")? > 1e-3 || o["provenance"]["proj"] != "donor-bridged:proj" || o["naive_refused"] != (uint(v, "d_src", 64)? != uint(v, "d_dst", 64)?) {
-                return fail("bridged graft does not transfer the donor's function or provenance is wrong".into());
+            if out_f32(o, "transfer_rel_err")? > 1e-3
+                || o["provenance"]["proj"] != "donor-bridged:proj"
+                || o["naive_refused"] != (uint(v, "d_src", 64)? != uint(v, "d_dst", 64)?)
+            {
+                return fail(
+                    "bridged graft does not transfer the donor's function or provenance is wrong"
+                        .into(),
+                );
             }
         }
         _ => return fail("unknown op".into()),

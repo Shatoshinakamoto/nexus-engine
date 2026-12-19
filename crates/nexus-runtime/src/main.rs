@@ -724,7 +724,10 @@ struct GuardItem {
 /// NXDB-9c: classifies conversations and prints one JSON line each (`{"id", "verdict"}` or `{"id", "error"}`). A
 /// conversation the guard refuses (too long, wrong shape) gets an error line instead of stopping the run; the error
 /// text is fixed, never the turn text (CWE-532). The first item is run once untimed to page the weights in.
-fn run_guard(engine: &NexusEngine, items: Vec<(String, Vec<nexus_runtime::guard_model::Turn>)>) -> nexus_runtime::Result<()> {
+fn run_guard(
+    engine: &NexusEngine,
+    items: Vec<(String, Vec<nexus_runtime::guard_model::Turn>)>,
+) -> nexus_runtime::Result<()> {
     use nexus_runtime::guard_model as gm;
     let mut out = io::stdout().lock();
     // One session for the whole file: each template head is prefilled once and reused (state copied per item).
@@ -759,7 +762,11 @@ struct DecideItem {
 /// bytes of `[A-Za-z0-9._:-]` (CWE-400, CWE-117). Question text is not echoed to the output.
 fn run_decide(
     engine: &NexusEngine,
-    items: Vec<(String, nexus_runtime::decision::DecisionRequest, Option<usize>)>,
+    items: Vec<(
+        String,
+        nexus_runtime::decision::DecisionRequest,
+        Option<usize>,
+    )>,
     compare_generate: Option<usize>,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::decision as dc;
@@ -777,7 +784,8 @@ fn run_decide(
         if let Some(n) = compare_generate {
             // Generation first, so neither path benefits from work the other did.
             let (choice, tokens, ms) = dc::generate_for_comparison(engine, &req, n)?;
-            gen = serde_json::json!({ "choice": choice, "generated_tokens": tokens, "total_ms": ms });
+            gen =
+                serde_json::json!({ "choice": choice, "generated_tokens": tokens, "total_ms": ms });
         }
         let r = dc::decide(engine, &req)?;
         let line = serde_json::json!({ "id": id, "answer": answer, "result": r, "generate": gen });
@@ -872,9 +880,7 @@ enum PassiveAction {
         reset: bool,
     },
     /// Turn passive training off for a model (keeps its entry and generations).
-    Disable {
-        id: String,
-    },
+    Disable { id: String },
     /// Train one candidate now (skips the idle and power checks, never the
     /// growth limits, budget or generation limit).
     RunOnce {
@@ -893,7 +899,11 @@ enum PassiveAction {
 /// SECURITY: policy edits are validated (and the files they name checked)
 /// before saving; `run-once` resolves the growth limits first so a broken
 /// limits file stops it (fail closed); see `passive_train.rs`.
-fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveAction) -> Result<(), String> {
+fn run_passive(
+    policy: Option<PathBuf>,
+    state: Option<PathBuf>,
+    action: PassiveAction,
+) -> Result<(), String> {
     use nexus_runtime::passive_train as pt;
     let path = policy
         .or_else(pt::default_policy_path)
@@ -919,14 +929,61 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
                 "policy": pol, "models": models,
             })
         }
-        PassiveAction::Enable { id, base, dataset, rank, alpha, epochs, lr, batch, auto_tune, dp_noise, dp_clip, dp_delta, dp_max_epsilon, max_steps_per_run } => {
+        PassiveAction::Enable {
+            id,
+            base,
+            dataset,
+            rank,
+            alpha,
+            epochs,
+            lr,
+            batch,
+            auto_tune,
+            dp_noise,
+            dp_clip,
+            dp_delta,
+            dp_max_epsilon,
+            max_steps_per_run,
+        } => {
             // SECURITY: check the files now too, so a typo is caught at enable time (CWE-22, CWE-59).
-            nexus_runtime::native_io::validate_input_file(&base, "safetensors", 2 * 1024 * 1024 * 1024)?;
-            nexus_runtime::native_io::validate_input_file(&dataset, "jsonl", nexus_runtime::train_native::MAX_DATASET_BYTES)?;
-            let entry = pt::PassiveModel { id: id.clone(), enabled: true, kind: "mlp_lora".into(), base, dataset, rank, alpha, epochs, lr, batch, auto_tune, dp: dp_noise.map(|n| pt::PassiveDp { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta, max_epsilon: dp_max_epsilon }), max_steps_per_run };
+            nexus_runtime::native_io::validate_input_file(
+                &base,
+                "safetensors",
+                2 * 1024 * 1024 * 1024,
+            )?;
+            nexus_runtime::native_io::validate_input_file(
+                &dataset,
+                "jsonl",
+                nexus_runtime::train_native::MAX_DATASET_BYTES,
+            )?;
+            let entry = pt::PassiveModel {
+                id: id.clone(),
+                enabled: true,
+                kind: "mlp_lora".into(),
+                base,
+                dataset,
+                rank,
+                alpha,
+                epochs,
+                lr,
+                batch,
+                auto_tune,
+                dp: dp_noise.map(|n| pt::PassiveDp {
+                    noise_multiplier: n,
+                    clip_norm: dp_clip,
+                    delta: dp_delta,
+                    max_epsilon: dp_max_epsilon,
+                }),
+                max_steps_per_run,
+            };
             // SECURITY: range-check the DP settings before saving (CWE-20).
             if let Some(d) = &entry.dp {
-                nexus_runtime::dp::DpParams { noise_multiplier: d.noise_multiplier, clip_norm: d.clip_norm, delta: d.delta }.validate()?;
+                nexus_runtime::dp::DpParams {
+                    noise_multiplier: d.noise_multiplier,
+                    clip_norm: d.clip_norm,
+                    delta: d.delta,
+                }
+                .validate()?;
             }
             match pol.models.iter_mut().find(|m| m.id == id) {
                 Some(m) => *m = entry,
@@ -942,7 +999,11 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
                 serde_json::json!({"model": id, "reset": removed})
             } else {
                 // SECURITY: same path checks as a run before hashing the base (CWE-22, CWE-59).
-                let base = nexus_runtime::native_io::validate_input_file(&m.base, "safetensors", 2 * 1024 * 1024 * 1024)?;
+                let base = nexus_runtime::native_io::validate_input_file(
+                    &m.base,
+                    "safetensors",
+                    2 * 1024 * 1024 * 1024,
+                )?;
                 let sha = nexus_runtime::native_io::sha256_file(&base)?;
                 let prof = pt::load_profile(&state_root, &id, &sha)?;
                 let cap = pol.local_max_rel_norm_milli as f64 / 1000.0;
@@ -958,16 +1019,36 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
             }
         }
         PassiveAction::Disable { id } => {
-            let m = pol.models.iter_mut().find(|m| m.id == id).ok_or("this model is not listed")?;
+            let m = pol
+                .models
+                .iter_mut()
+                .find(|m| m.id == id)
+                .ok_or("this model is not listed")?;
             m.enabled = false;
             pt::save_policy(&path, &pol)?;
             serde_json::json!({"saved": true, "model": id, "enabled": false})
         }
-        PassiveAction::RunOnce { id, growth_limits, key } => {
-            let (limits, _) = nexus_runtime::growth_limits::resolve(growth_limits.as_deref(), &Default::default())?;
-            let key_path = key.or_else(nexus_runtime::nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
+        PassiveAction::RunOnce {
+            id,
+            growth_limits,
+            key,
+        } => {
+            let (limits, _) = nexus_runtime::growth_limits::resolve(
+                growth_limits.as_deref(),
+                &Default::default(),
+            )?;
+            let key_path = key
+                .or_else(nexus_runtime::nxu::default_key_path)
+                .ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
             let signing = nexus_runtime::nxu::load_update_key(&key_path)?;
-            let rep = pt::run_once(&pol, &limits, &state_root, &signing, &id, nexus_runtime::nxu::unix_now())?;
+            let rep = pt::run_once(
+                &pol,
+                &limits,
+                &state_root,
+                &signing,
+                &id,
+                nexus_runtime::nxu::unix_now(),
+            )?;
             serde_json::json!({"report": rep, "growth_limits": limits.summary()})
         }
     };
@@ -1048,7 +1129,9 @@ async fn run_diag_collect(
         ..Default::default()
     };
     // A throw-away identity: collections are not linkable to this computer's swarm id.
-    let id = std::sync::Arc::new(nexus_swarm::identity::NodeIdentity::ephemeral().map_err(|e| e.to_string())?);
+    let id = std::sync::Arc::new(
+        nexus_swarm::identity::NodeIdentity::ephemeral().map_err(|e| e.to_string())?,
+    );
     let mut cfg = nexus_swarm::manager::ManagerConfig::new(s, id, out.join("swarm-state"));
     if let Some(p) = lan_port {
         cfg.lan = Some((nexus_swarm::discovery::LAN_GROUP_V4, p));
@@ -1141,10 +1224,14 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
             sa::kill_now(Some(&path))?;
             serde_json::json!({"saved": true, "enabled": false, "state": "killed"})
         }
-        SwarmAction::Set { key, value } if key == "advert_work_bits" || key == "min_peer_work_bits" => {
+        SwarmAction::Set { key, value }
+            if key == "advert_work_bits" || key == "min_peer_work_bits" =>
+        {
             // NT-10 proof-of-work settings: plain numbers, range-checked by SwarmSettings::validate (0..=28).
             let mut s = ss::load(&path)?;
-            let bits: u8 = value.parse().map_err(|_| "value must be a whole number 0..=28".to_string())?;
+            let bits: u8 = value
+                .parse()
+                .map_err(|_| "value must be a whole number 0..=28".to_string())?;
             if key == "advert_work_bits" {
                 s.advert_work_bits = bits;
             } else {
@@ -1364,9 +1451,14 @@ enum NxnAction {
 /// records as `model_sha256`). Regular files only (CWE-59).
 fn sd_turbo_component_digest(dir: &std::path::Path) -> Result<[u8; 32], String> {
     let unet = dir.join("unet").join("diffusion_pytorch_model.safetensors");
-    let meta = std::fs::symlink_metadata(&unet).map_err(|_| "no unet/diffusion_pytorch_model.safetensors in the folder".to_string())?;
+    let meta = std::fs::symlink_metadata(&unet)
+        .map_err(|_| "no unet/diffusion_pytorch_model.safetensors in the folder".to_string())?;
     // A symlinked folder entry is allowed (models are often linked), but the file itself must resolve to a regular file.
-    if !(meta.file_type().is_file() || std::fs::metadata(&unet).map(|m| m.is_file()).unwrap_or(false)) {
+    if !(meta.file_type().is_file()
+        || std::fs::metadata(&unet)
+            .map(|m| m.is_file())
+            .unwrap_or(false))
+    {
         return Err("the U-Net is not a regular file".into());
     }
     let hexd = nexus_runtime::native_io::sha256_file(&unet).map_err(|e| e.to_string())?;
@@ -1405,7 +1497,8 @@ fn run_elastic(action: ElasticAction) -> Result<bool, String> {
     match action {
         ElasticAction::Sidecar { model, out } => {
             let out = out.unwrap_or_else(|| default(&model));
-            let engine = nexus_runtime::NexusEngine::load(&model, None).map_err(|e| format!("cannot load the model: {e}"))?;
+            let engine = nexus_runtime::NexusEngine::load(&model, None)
+                .map_err(|e| format!("cannot load the model: {e}"))?;
             let mut last = std::time::Instant::now();
             let report = sc::build(engine.file(), &out, |done, total| {
                 if last.elapsed().as_secs() >= 10 || done == total {
@@ -1413,12 +1506,16 @@ fn run_elastic(action: ElasticAction) -> Result<bool, String> {
                     last = std::time::Instant::now();
                 }
             })?;
-            println!("{}", serde_json::to_string(&report).map_err(|e| e.to_string())?);
+            println!(
+                "{}",
+                serde_json::to_string(&report).map_err(|e| e.to_string())?
+            );
             Ok(true)
         }
         ElasticAction::Verify { model, file } => {
             let file = file.unwrap_or_else(|| default(&model));
-            let engine = nexus_runtime::NexusEngine::load(&model, None).map_err(|e| format!("cannot load the model: {e}"))?;
+            let engine = nexus_runtime::NexusEngine::load(&model, None)
+                .map_err(|e| format!("cannot load the model: {e}"))?;
             let s = match sc::Q2aSidecar::open(&file, engine.file()) {
                 Ok(s) => s,
                 Err(e) => {
@@ -1427,8 +1524,11 @@ fn run_elastic(action: ElasticAction) -> Result<bool, String> {
                 }
             };
             let bad = s.verify();
-            println!("{}", serde_json::json!({"ok": bad.is_empty(), "experts": s.len(), "damaged": bad.len(),
-                "first_damaged": bad.iter().take(16).collect::<Vec<_>>()}));
+            println!(
+                "{}",
+                serde_json::json!({"ok": bad.is_empty(), "experts": s.len(), "damaged": bad.len(),
+                "first_damaged": bad.iter().take(16).collect::<Vec<_>>()})
+            );
             Ok(bad.is_empty())
         }
     }
@@ -1459,25 +1559,38 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
     use nexus_runtime::nxn;
     let sidecar = |model: &std::path::Path| PathBuf::from(format!("{}.nxn", model.display()));
     let key_path = |key: Option<PathBuf>| -> Result<PathBuf, String> {
-        key.or_else(nexus_runtime::nxu::default_key_path).ok_or_else(|| "no signing key path".to_string())
+        key.or_else(nexus_runtime::nxu::default_key_path)
+            .ok_or_else(|| "no signing key path".to_string())
     };
-    let trusted_set = |trust: Vec<String>, key: Option<PathBuf>| -> Result<std::collections::BTreeSet<String>, String> {
+    let trusted_set = |trust: Vec<String>,
+                       key: Option<PathBuf>|
+     -> Result<std::collections::BTreeSet<String>, String> {
         let mut trusted = std::collections::BTreeSet::new();
         for t in trust {
             // SECURITY: key ids are exactly 16 lowercase hex characters (CWE-20).
-            if t.len() != 16 || !t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+            if t.len() != 16
+                || !t
+                    .bytes()
+                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+            {
                 return Err("--trust takes a 16-character lowercase hex key id".into());
             }
             trusted.insert(t);
         }
         let kp = key_path(key)?;
         if kp.is_file() {
-            trusted.insert(nexus_runtime::media_signing::SigningKey::load_or_create_at(&kp)?.key_id());
+            trusted
+                .insert(nexus_runtime::media_signing::SigningKey::load_or_create_at(&kp)?.key_id());
         }
         Ok(trusted)
     };
     match action {
-        NxnAction::Efferent { component_dir, preset, out, key } => {
+        NxnAction::Efferent {
+            component_dir,
+            preset,
+            out,
+            key,
+        } => {
             // SECURITY: allow-list of presets; only measured values are ever written (CWE-20).
             let record = match preset.as_str() {
                 "sd-turbo" => nexus_runtime::ogec_profile::EfferentProfile::sd_turbo_measured(),
@@ -1488,24 +1601,43 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
                 return Err("the output already exists; choose a new name".into());
             }
             let digest = sd_turbo_component_digest(&component_dir)?;
-            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path(key)?)?;
-            let bytes = nxn::build_efferent(digest, &record, &signing).map_err(|r| r.code().to_string())?;
+            let signing =
+                nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path(key)?)?;
+            let bytes =
+                nxn::build_efferent(digest, &record, &signing).map_err(|r| r.code().to_string())?;
             nexus_runtime::nxu::write_update_file(&out, &bytes)?;
-            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
-                "ok": true, "written": out.display().to_string(), "key_id": signing.key_id(),
-                "component_sha256": hex::encode(digest), "profile": record,
-            })).unwrap_or_default());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "ok": true, "written": out.display().to_string(), "key_id": signing.key_id(),
+                    "component_sha256": hex::encode(digest), "profile": record,
+                }))
+                .unwrap_or_default()
+            );
             Ok(true)
         }
-        NxnAction::InspectEfferent { component_dir, file, trust, key } => {
+        NxnAction::InspectEfferent {
+            component_dir,
+            file,
+            trust,
+            key,
+        } => {
             let trusted = trusted_set(trust, key)?;
             let file = file.unwrap_or_else(|| component_dir.join("efferent.nxn"));
             let bytes = nexus_runtime::nxu::read_update_file(&file, nxn::MAX_FILE_BYTES as u64)
-                .map_err(|_| "the .nxn file is missing, not a regular file, or too large".to_string())?;
+                .map_err(|_| {
+                    "the .nxn file is missing, not a regular file, or too large".to_string()
+                })?;
             let digest = sd_turbo_component_digest(&component_dir)?;
             match nxn::parse_efferent(&bytes, &digest, &trusted) {
                 Ok(e) => {
-                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "efferent": e})).unwrap_or_default());
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(
+                            &serde_json::json!({"ok": true, "efferent": e})
+                        )
+                        .unwrap_or_default()
+                    );
                     Ok(true)
                 }
                 Err(r) => {
@@ -1514,26 +1646,55 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
                 }
             }
         }
-        NxnAction::Profile { model, out, eps, percentile, max_rise_percent, calibration_text, eval_text, key } => {
+        NxnAction::Profile {
+            model,
+            out,
+            eps,
+            percentile,
+            max_rise_percent,
+            calibration_text,
+            eval_text,
+            key,
+        } => {
             // SECURITY: range-check every number before use (CWE-20, NNS-SR-2).
-            if !(0.001..=0.5).contains(&eps) || !(0.5..=1.0).contains(&percentile) || !(0.0..=100.0).contains(&max_rise_percent) {
-                return Err("--eps must be 0.001..=0.5, --percentile 0.5..=1, --max-rise-percent 0..=100".into());
+            if !(0.001..=0.5).contains(&eps)
+                || !(0.5..=1.0).contains(&percentile)
+                || !(0.0..=100.0).contains(&max_rise_percent)
+            {
+                return Err(
+                    "--eps must be 0.001..=0.5, --percentile 0.5..=1, --max-rise-percent 0..=100"
+                        .into(),
+                );
             }
             let out = out.unwrap_or_else(|| sidecar(&model));
             if out.exists() {
                 return Err("the output already exists; choose a new name".into());
             }
             let engine = NexusEngine::load(&model, None).map_err(|e| e.to_string())?;
-            let base = engine
-                .base_payload_sha256()
-                .ok_or("the model records no payload digest; recompile it with nexus-ollama compile")?;
-            let cal = match calibration_text { Some(p) => read_small_text(&p)?, None => NXN_CALIBRATION.into() };
-            let ev = match eval_text { Some(p) => read_small_text(&p)?, None => NXN_EVAL.into() };
+            let base = engine.base_payload_sha256().ok_or(
+                "the model records no payload digest; recompile it with nexus-ollama compile",
+            )?;
+            let cal = match calibration_text {
+                Some(p) => read_small_text(&p)?,
+                None => NXN_CALIBRATION.into(),
+            };
+            let ev = match eval_text {
+                Some(p) => read_small_text(&p)?,
+                None => NXN_EVAL.into(),
+            };
             let cal_ids = engine.prompt_token_ids(&cal).map_err(|e| e.to_string())?;
             let eval_ids = engine.prompt_token_ids(&ev).map_err(|e| e.to_string())?;
-            let report = nxn::profile_model(&engine, &cal_ids, &eval_ids, eps, percentile, max_rise_percent / 100.0)
-                .map_err(|e| e.to_string())?;
-            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path(key)?)?;
+            let report = nxn::profile_model(
+                &engine,
+                &cal_ids,
+                &eval_ids,
+                eps,
+                percentile,
+                max_rise_percent / 100.0,
+            )
+            .map_err(|e| e.to_string())?;
+            let signing =
+                nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path(key)?)?;
             let bytes = nxn::build(
                 base,
                 &report.gate,
@@ -1544,13 +1705,21 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
             )
             .map_err(|r| r.code().to_string())?;
             nexus_runtime::nxu::write_update_file(&out, &bytes)?;
-            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
-                "ok": true, "written": out.display().to_string(), "key_id": signing.key_id(),
-                "suggested_gate": report.suggestion.gate_setting(), "report": report,
-            })).unwrap_or_default());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "ok": true, "written": out.display().to_string(), "key_id": signing.key_id(),
+                    "suggested_gate": report.suggestion.gate_setting(), "report": report,
+                }))
+                .unwrap_or_default()
+            );
             Ok(true)
         }
-        NxnAction::Perplexity { model, text, max_tokens } => {
+        NxnAction::Perplexity {
+            model,
+            text,
+            max_tokens,
+        } => {
             // SECURITY: bounded token count and a size-capped regular text file (CWE-20, CWE-400).
             if !(2..=4096).contains(&max_tokens) {
                 return Err("--max-tokens must be 2..=4096".into());
@@ -1565,18 +1734,34 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
             let ppl = nxn::perplexity(&engine, &ids).map_err(|e| e.to_string())?;
             let ms = t.elapsed().as_secs_f64() * 1000.0 / ids.len() as f64;
             // Only the file name is printed, never the full path (CWE-200).
-            let name = model.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
-                "model": name, "tokens": ids.len(), "perplexity": ppl, "ms_per_token": ms,
-            })).map_err(|e| e.to_string())?);
+            let name = model
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "model": name, "tokens": ids.len(), "perplexity": ppl, "ms_per_token": ms,
+                }))
+                .map_err(|e| e.to_string())?
+            );
             Ok(true)
         }
-        NxnAction::Inspect { model, file, trust, key } => {
+        NxnAction::Inspect {
+            model,
+            file,
+            trust,
+            key,
+        } => {
             let file = file.unwrap_or_else(|| sidecar(&model));
             let mut trusted = std::collections::BTreeSet::new();
             for t in trust {
                 // SECURITY: key ids are exactly 16 lowercase hex characters (CWE-20).
-                if t.len() != 16 || !t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+                if t.len() != 16
+                    || !t
+                        .bytes()
+                        .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+                {
                     return Err("--trust takes a 16-character lowercase hex key id".into());
                 }
                 trusted.insert(t);
@@ -1584,20 +1769,31 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
             // This installation's own key is trusted only if its file already exists (never created here).
             let kp = key_path(key)?;
             if kp.is_file() {
-                trusted.insert(nexus_runtime::media_signing::SigningKey::load_or_create_at(&kp)?.key_id());
+                trusted.insert(
+                    nexus_runtime::media_signing::SigningKey::load_or_create_at(&kp)?.key_id(),
+                );
             }
             let bytes = nexus_runtime::nxu::read_update_file(&file, nxn::MAX_FILE_BYTES as u64)
-                .map_err(|_| "the .nxn file is missing, not a regular file, or too large".to_string())?;
+                .map_err(|_| {
+                    "the .nxn file is missing, not a regular file, or too large".to_string()
+                })?;
             let engine = NexusEngine::load(&model, None).map_err(|e| e.to_string())?;
             match engine.load_nxn(&bytes, &trusted) {
                 Ok(p) => {
-                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({
-                        "ok": true, "suggested_gate": p.suggestion.gate_setting(), "profile": p,
-                    })).unwrap_or_default());
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "ok": true, "suggested_gate": p.suggestion.gate_setting(), "profile": p,
+                        }))
+                        .unwrap_or_default()
+                    );
                     Ok(true)
                 }
                 Err(e) => {
-                    println!("{}", serde_json::json!({"ok": false, "refused": e.to_string()}));
+                    println!(
+                        "{}",
+                        serde_json::json!({"ok": false, "refused": e.to_string()})
+                    );
                     Ok(false)
                 }
             }
@@ -1866,7 +2062,21 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
         }
     };
     match action {
-        UpdateAction::Sign { adapter, base, out, arch, alpha, rows, steps, dp_epsilon, clip_norm, parent, lifetime_days, key, classical } => {
+        UpdateAction::Sign {
+            adapter,
+            base,
+            out,
+            arch,
+            alpha,
+            rows,
+            steps,
+            dp_epsilon,
+            clip_norm,
+            parent,
+            lifetime_days,
+            key,
+            classical,
+        } => {
             // SECURITY: range-check every number before converting to the
             // manifest's integer fields (CWE-20, CWE-681).
             let milli = |v: f64, max: f64, what: &str| -> Result<u64, String> {
@@ -1883,10 +2093,13 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             if !(1..=30).contains(&lifetime_days) {
                 return Err("--lifetime-days must be between 1 and 30".into());
             }
-            let st = nxu::SafetensorsBase::open(&base, None, Some(arch.clone())).map_err(|e| e.to_string())?;
+            let st = nxu::SafetensorsBase::open(&base, None, Some(arch.clone()))
+                .map_err(|e| e.to_string())?;
             use nxu::BaseView;
             let tensors = nxu::read_adapter(&adapter)?;
-            let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
+            let key_path = key
+                .or_else(nxu::default_key_path)
+                .ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
             // NTI-91: hybrid (v2) by default; `--classical` keeps the Ed25519-only v1 format for old peers.
             let signing = if classical {
                 nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?
@@ -1894,13 +2107,19 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 nexus_runtime::nxu::load_update_key(&key_path)?
             };
             let req = nxu::SignRequest {
-                base: nxu::BaseRef { sha256: st.sha256().to_string(), arch, params: st.params().unwrap_or(0) },
+                base: nxu::BaseRef {
+                    sha256: st.sha256().to_string(),
+                    arch,
+                    params: st.params().unwrap_or(0),
+                },
                 alpha_milli,
                 parent,
                 stats: nxu::Stats {
                     rows,
                     steps,
-                    dp_epsilon_milli: dp_epsilon.map(|e| milli(e, 1.0e6, "--dp-epsilon")).transpose()?,
+                    dp_epsilon_milli: dp_epsilon
+                        .map(|e| milli(e, 1.0e6, "--dp-epsilon"))
+                        .transpose()?,
                     clip_norm_milli: milli(clip_norm, 1.0e6, "--clip-norm")?,
                 },
                 issued_at: nxu::unix_now(),
@@ -1908,12 +2127,20 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             };
             let bytes = nxu::build_update(&signing, &tensors, &req)?;
             // The signer checks its own output against the base before writing.
-            let verified = nxu::verify(&bytes, &st, &nxu::VerifyPolicy::at(nxu::unix_now())).map_err(|e| e.to_string())?;
+            let verified = nxu::verify(&bytes, &st, &nxu::VerifyPolicy::at(nxu::unix_now()))
+                .map_err(|e| e.to_string())?;
             nxu::write_update_file(&out, &bytes)?;
             println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "written": out.display().to_string(), "update": verified})).unwrap_or_default());
             Ok(())
         }
-        UpdateAction::Verify { file, base, arch, max_rel_norm, max_mib, require_pq } => {
+        UpdateAction::Verify {
+            file,
+            base,
+            arch,
+            max_rel_norm,
+            max_mib,
+            require_pq,
+        } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
             policy.require_pq = require_pq;
             policy.max_update_bytes = cap(max_mib)?;
@@ -1926,10 +2153,13 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             let res = nxu::read_update_file(&file, policy.max_update_bytes).and_then(|bytes| {
                 // A `.nexus` base (NT-14: the 671B DeepSeek-V3 adapter was trained on one) is read through the same
                 // bounds-checked loader the runtime uses; anything else must be a single-file `.safetensors`.
-                let is_nexus = base.extension().is_some_and(|e| e.eq_ignore_ascii_case("nexus"));
+                let is_nexus = base
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("nexus"));
                 if is_nexus {
                     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
-                    let nf = nexus_ollama::NexusFile::open(&base).map_err(|_| nxu::Refusal::BaseUnreadable)?;
+                    let nf = nexus_ollama::NexusFile::open(&base)
+                        .map_err(|_| nxu::Refusal::BaseUnreadable)?;
                     let sha = file_sha256(&base).map_err(|_| nxu::Refusal::BaseUnreadable)?;
                     let nb = NexusBase::new(&nf, sha);
                     // SECURITY: `--arch` must agree with the family the trusted base records; a mismatch is
@@ -1945,7 +2175,11 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             });
             match res {
                 Ok(v) => {
-                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "update": v})).unwrap_or_default());
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({"ok": true, "update": v}))
+                            .unwrap_or_default()
+                    );
                     Ok(())
                 }
                 Err(r) => {
@@ -1986,25 +2220,54 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 max_update_bytes: cap(max_mib)?,
             };
             settings.validate()?;
-            let st = nxu::SafetensorsBase::open(&base, None, Some(arch.clone())).map_err(|e| e.to_string())?;
+            let st = nxu::SafetensorsBase::open(&base, None, Some(arch.clone()))
+                .map_err(|e| e.to_string())?;
             // SECURITY: only `*.nxu` regular files directly in the folder, sorted, capped (CWE-22, CWE-59, CWE-400).
             let files = aj::inbox_files(&inbox, max_files)?;
-            let labels: Vec<String> =
-                files.iter().map(|f| f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).collect();
-            let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
+            let labels: Vec<String> = files
+                .iter()
+                .map(|f| {
+                    f.file_name()
+                        .map(|n| n.to_string_lossy().to_string())
+                        .unwrap_or_default()
+                })
+                .collect();
+            let key_path = key
+                .or_else(nxu::default_key_path)
+                .ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
             let signing = nexus_runtime::nxu::load_update_key(&key_path)?;
-            let combined = aj::combine_updates(&st, &arch, &files, &labels, reference.as_deref(), &settings, &signing)?;
+            let combined = aj::combine_updates(
+                &st,
+                &arch,
+                &files,
+                &labels,
+                reference.as_deref(),
+                &settings,
+                &signing,
+            )?;
             nxu::write_update_file(&out, &combined.bytes)?;
             let mut report = combined.report;
             report["ok"] = serde_json::json!(true);
             report["written"] = serde_json::json!(out.display().to_string());
-            println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).unwrap_or_default()
+            );
             Ok(())
         }
-        UpdateAction::Pack { file, out, stride, against, max_mib } => {
+        UpdateAction::Pack {
+            file,
+            out,
+            stride,
+            against,
+            max_mib,
+        } => {
             use nexus_runtime::nxu_wire as wire;
             let max = cap(max_mib)?;
-            let policy = nxu::VerifyPolicy { max_update_bytes: max, ..nxu::VerifyPolicy::at(nxu::unix_now()) };
+            let policy = nxu::VerifyPolicy {
+                max_update_bytes: max,
+                ..nxu::VerifyPolicy::at(nxu::unix_now())
+            };
             // SECURITY: only a well-formed, correctly signed update is packed, so a
             // node never relays junk under its name (NIST SI-7).
             let bytes = nxu::read_update_file(&file, max).map_err(|e| e.to_string())?;
@@ -2015,7 +2278,11 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 Some(p) => Some(nxu::read_update_file(p, max).map_err(|e| e.to_string())?),
                 None => None,
             };
-            let codec = if prev.is_some() { wire::Codec::DeltaShuffle { stride } } else { wire::Codec::Shuffle { stride } };
+            let codec = if prev.is_some() {
+                wire::Codec::DeltaShuffle { stride }
+            } else {
+                wire::Codec::Shuffle { stride }
+            };
             let packed = wire::pack(&bytes, codec, prev.as_deref())?;
             nxu::write_update_file(&out, &packed)?;
             println!(
@@ -2034,12 +2301,21 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             );
             Ok(())
         }
-        UpdateAction::Unpack { file, out, against, max_mib } => {
+        UpdateAction::Unpack {
+            file,
+            out,
+            against,
+            max_mib,
+        } => {
             use nexus_runtime::nxu_wire as wire;
             let max = cap(max_mib)?;
-            let policy = nxu::VerifyPolicy { max_update_bytes: max, ..nxu::VerifyPolicy::at(nxu::unix_now()) };
+            let policy = nxu::VerifyPolicy {
+                max_update_bytes: max,
+                ..nxu::VerifyPolicy::at(nxu::unix_now())
+            };
             let res = (|| -> Result<(Vec<u8>, nxu::ParsedUpdate), String> {
-                let z = nxu::read_update_file(&file, max).map_err(|_| wire::WireRefusal::Malformed.to_string())?;
+                let z = nxu::read_update_file(&file, max)
+                    .map_err(|_| wire::WireRefusal::Malformed.to_string())?;
                 let prev = match &against {
                     Some(p) => Some(nxu::read_update_file(p, max).map_err(|e| e.to_string())?),
                     None => None,
@@ -2050,7 +2326,8 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 let bytes = wire::unpack(&z, max, |_| prev.clone()).map_err(|r| r.to_string())?;
                 // SECURITY: the decoded bytes are still untrusted: structure and
                 // signature are checked before anything is written (NIST SI-7).
-                let parsed = nxu::parse_and_authenticate(&bytes, &policy).map_err(|e| e.to_string())?;
+                let parsed =
+                    nxu::parse_and_authenticate(&bytes, &policy).map_err(|e| e.to_string())?;
                 Ok((bytes, parsed))
             })();
             match res {
@@ -2075,9 +2352,31 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 }
             }
         }
-        UpdateAction::Replay { file, model, data, lr, batch, seed, roles, sweep, max_resident_mb, max_mib, receipt } => {
-            update_replay(&file, &model, &data, lr, batch, seed, roles, sweep, max_resident_mb, cap(max_mib)?, receipt.as_deref())
-        }
+        UpdateAction::Replay {
+            file,
+            model,
+            data,
+            lr,
+            batch,
+            seed,
+            roles,
+            sweep,
+            max_resident_mb,
+            max_mib,
+            receipt,
+        } => update_replay(
+            &file,
+            &model,
+            &data,
+            lr,
+            batch,
+            seed,
+            roles,
+            sweep,
+            max_resident_mb,
+            cap(max_mib)?,
+            receipt.as_deref(),
+        ),
         UpdateAction::Inspect { file, max_mib } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
             policy.max_update_bytes = cap(max_mib)?;
@@ -2088,7 +2387,12 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                     let tensors: serde_json::Map<String, serde_json::Value> = p
                         .tensors
                         .iter()
-                        .map(|(n, t)| (n.clone(), serde_json::json!({"dtype": t.dtype.name(), "shape": t.shape})))
+                        .map(|(n, t)| {
+                            (
+                                n.clone(),
+                                serde_json::json!({"dtype": t.dtype.name(), "shape": t.shape}),
+                            )
+                        })
                         .collect();
                     println!(
                         "{}",
@@ -2130,7 +2434,9 @@ fn run_network_training(
     action: NetworkTrainingAction,
 ) -> Result<(), String> {
     use nexus_runtime::network_training as nt;
-    let path = policy.or_else(nt::default_policy_path).ok_or("no policy location: pass --policy or set NEXUS_NETWORK_TRAINING")?;
+    let path = policy
+        .or_else(nt::default_policy_path)
+        .ok_or("no policy location: pass --policy or set NEXUS_NETWORK_TRAINING")?;
     let mut p = nt::load_policy(&path)?;
     let out = match action {
         NetworkTrainingAction::Status => {
@@ -2240,8 +2546,9 @@ fn install_adapter(
     use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
     use nexus_runtime::nxu;
     let policy = nxu::VerifyPolicy::at(nxu::unix_now());
-    let bytes = nxu::read_update_file(adapter, policy.max_update_bytes)
-        .map_err(|r| nexus_runtime::RuntimeError::Security(format!("adapter update refused: {}", r.code())))?;
+    let bytes = nxu::read_update_file(adapter, policy.max_update_bytes).map_err(|r| {
+        nexus_runtime::RuntimeError::Security(format!("adapter update refused: {}", r.code()))
+    })?;
     let base = NexusBase::new(engine.file(), file_sha256(model_path)?);
     let overlay = LoraOverlay::from_nxu(&bytes, &base, &policy)?;
     eprintln!(
@@ -2298,9 +2605,12 @@ fn update_replay(
     if m.stats.dp_epsilon_milli.is_some() {
         return Err("this update was trained with differential privacy; its noise cannot be replayed (by design)".into());
     }
-    let sha = nexus_runtime::lora_overlay::file_sha256(model).map_err(|_| "the model could not be read".to_string())?;
+    let sha = nexus_runtime::lora_overlay::file_sha256(model)
+        .map_err(|_| "the model could not be read".to_string())?;
     if sha != m.base.sha256 {
-        return Err("the model is not the base this update was trained on (SHA-256 differs)".into());
+        return Err(
+            "the model is not the base this update was trained on (SHA-256 differs)".into(),
+        );
     }
     let (mut lr, mut batch, mut seed, mut roles) = (lr, batch, seed, roles);
     let mut receipt_dtype = None;
@@ -2314,18 +2624,23 @@ fn update_replay(
             .read_to_string(&mut text)
             .map_err(|_| "the receipt is not UTF-8 text".to_string())?;
         let rs = nexus_runtime::replay_receipt::parse_and_check(&text, m)?;
-        let data_sha = nexus_runtime::lora_overlay::file_sha256(data).map_err(|_| "the data could not be read".to_string())?;
+        let data_sha = nexus_runtime::lora_overlay::file_sha256(data)
+            .map_err(|_| "the data could not be read".to_string())?;
         if data_sha != rs.data_sha256 {
             return Err("the data is not the data the receipt names (SHA-256 differs)".into());
         }
-        let media_sha = nexus_runtime::lora_train::dataset_media_sha256(data).map_err(|e| e.to_string())?;
+        let media_sha =
+            nexus_runtime::lora_train::dataset_media_sha256(data).map_err(|e| e.to_string())?;
         if media_sha != rs.media_sha256 {
-            return Err("the pictures or audio are not the ones the receipt names (SHA-256 differs)".into());
+            return Err(
+                "the pictures or audio are not the ones the receipt names (SHA-256 differs)".into(),
+            );
         }
         (lr, batch, seed, roles) = (rs.lr, rs.batch, rs.seed, rs.roles);
         receipt_dtype = Some(rs.export_dtype);
     }
-    let dtypes: std::collections::BTreeSet<&str> = claimed.tensors.values().map(|t| t.dtype.name()).collect();
+    let dtypes: std::collections::BTreeSet<&str> =
+        claimed.tensors.values().map(|t| t.dtype.name()).collect();
     let export = match dtypes.iter().next() {
         Some(d) if dtypes.len() == 1 => d.to_ascii_lowercase(),
         _ => return Err("the update mixes number formats; it was not made by train-lora".into()),
@@ -2333,7 +2648,8 @@ fn update_replay(
     if receipt_dtype.is_some_and(|d| d != export) {
         return Err("the receipt's number format differs from the update's tensors".into());
     }
-    let steps = usize::try_from(m.stats.steps).map_err(|_| "step count out of range".to_string())?;
+    let steps =
+        usize::try_from(m.stats.steps).map_err(|_| "step count out of range".to_string())?;
     let mut cfg = nexus_runtime::lora_train::LoraConfig {
         rank: usize::try_from(m.rank).map_err(|_| "rank out of range".to_string())?,
         alpha: m.alpha_milli as f32 / 1000.0,
@@ -2345,20 +2661,40 @@ fn update_replay(
         cfg.roles = roles;
     }
     // SECURITY: a fresh folder under the system temp dir, created owner-only by the key loader (0700), removed after.
-    let dir = std::env::temp_dir().join(format!("nexus-replay-{}-{}", std::process::id(), nxu::unix_now()));
+    let dir = std::env::temp_dir().join(format!(
+        "nexus-replay-{}-{}",
+        std::process::id(),
+        nxu::unix_now()
+    ));
     let key = dir.join("throwaway-key.pk8");
     let out = dir.join("replay.nxu");
     let res = train_lora_command(
-        model, data, None, &out, cfg, steps, batch, Some(key), 1, sweep, max_resident_mb, &export, None, None, None,
+        model,
+        data,
+        None,
+        &out,
+        cfg,
+        steps,
+        batch,
+        Some(key),
+        1,
+        sweep,
+        max_resident_mb,
+        &export,
+        None,
+        None,
+        None,
     )
     .map_err(|e| e.to_string())
     .and_then(|_| {
         let rb = nxu::read_update_file(&out, max_bytes).map_err(|r| r.to_string())?;
-        nxu::parse_and_authenticate(&rb, &nxu::VerifyPolicy::at(nxu::unix_now())).map_err(|r| r.to_string())
+        nxu::parse_and_authenticate(&rb, &nxu::VerifyPolicy::at(nxu::unix_now()))
+            .map_err(|r| r.to_string())
     });
     let _ = std::fs::remove_dir_all(&dir);
     let replayed = res?;
-    let same = replayed.manifest.body_sha256 == m.body_sha256 && replayed.manifest.targets == m.targets;
+    let same =
+        replayed.manifest.body_sha256 == m.body_sha256 && replayed.manifest.targets == m.targets;
     println!(
         "{}",
         serde_json::json!({"replay": {
@@ -2395,40 +2731,53 @@ fn train_lora_command(
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
     use nexus_runtime::lora_train::{
-        anon_rss_bytes, load_jsonl_examples, peak_rss_bytes, resident_bytes_estimate, swept_bytes_estimate, LoraTrainer, TrainMode,
-        MAX_TRAIN_STEPS,
+        anon_rss_bytes, load_jsonl_examples, peak_rss_bytes, resident_bytes_estimate,
+        swept_bytes_estimate, LoraTrainer, TrainMode, MAX_TRAIN_STEPS,
     };
     use nexus_runtime::nxu;
     use nexus_runtime::RuntimeError;
     // SECURITY: every count is range-checked before work starts (CWE-400, CWE-20).
     if steps == 0 || steps > MAX_TRAIN_STEPS {
-        return Err(RuntimeError::InvalidInput(format!("steps must be 1..={MAX_TRAIN_STEPS}")));
+        return Err(RuntimeError::InvalidInput(format!(
+            "steps must be 1..={MAX_TRAIN_STEPS}"
+        )));
     }
     if batch == 0 || batch > 64 {
         return Err(RuntimeError::InvalidInput("batch must be 1..=64".into()));
     }
     if !(1..=720).contains(&lifetime_hours) {
-        return Err(RuntimeError::InvalidInput("lifetime must be 1..=720 hours".into()));
+        return Err(RuntimeError::InvalidInput(
+            "lifetime must be 1..=720 hours".into(),
+        ));
     }
     // SECURITY: DP ranges are allow-listed before any weight is read (CWE-20).
     if let Some((d, _, _)) = &dp {
-        d.validate().map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+        d.validate()
+            .map_err(|e| RuntimeError::InvalidInput(e.into()))?;
         if auto.is_some() {
-            return Err(RuntimeError::InvalidInput("--dp-noise cannot be combined with --lr auto".into()));
+            return Err(RuntimeError::InvalidInput(
+                "--dp-noise cannot be combined with --lr auto".into(),
+            ));
         }
     }
     // SECURITY: never overwrite an existing file (write_update_file also refuses, CWE-59).
     if std::fs::symlink_metadata(out).is_ok() {
-        return Err(RuntimeError::InvalidInput("the output file already exists".into()));
+        return Err(RuntimeError::InvalidInput(
+            "the output file already exists".into(),
+        ));
     }
     if let Some(r) = receipt {
         // A DP run's noise comes from the OS CSPRNG and cannot be re-created, so a receipt would promise a replay
         // that can never match (NT-16).
         if dp.is_some() {
-            return Err(RuntimeError::InvalidInput("--receipt cannot be combined with --dp-noise (DP runs cannot be replayed)".into()));
+            return Err(RuntimeError::InvalidInput(
+                "--receipt cannot be combined with --dp-noise (DP runs cannot be replayed)".into(),
+            ));
         }
         if std::fs::symlink_metadata(r).is_ok() || r == out {
-            return Err(RuntimeError::InvalidInput("the receipt file already exists".into()));
+            return Err(RuntimeError::InvalidInput(
+                "the receipt file already exists".into(),
+            ));
         }
     }
     let mut cfg = cfg;
@@ -2442,11 +2791,17 @@ fn train_lora_command(
         Some(a) => {
             let path = match &a.profile {
                 Some(p) => p.clone(),
-                None => nexus_runtime::lora_tune::default_profile_path(&base_sha).ok_or_else(|| {
-                    RuntimeError::InvalidInput("no configuration folder for the tuning profile: pass --tune-profile".into())
-                })?,
+                None => {
+                    nexus_runtime::lora_tune::default_profile_path(&base_sha).ok_or_else(|| {
+                        RuntimeError::InvalidInput(
+                            "no configuration folder for the tuning profile: pass --tune-profile"
+                                .into(),
+                        )
+                    })?
+                }
             };
-            let params_b = NexusBase::new(engine.file(), base_sha.clone()).param_count() as f64 / 1e9;
+            let params_b =
+                NexusBase::new(engine.file(), base_sha.clone()).param_count() as f64 / 1e9;
             let prof = nexus_runtime::lora_tune::load_profile(&path, &base_sha, params_b)?;
             let choice = prof.next(Some(steps as u64), norm_cap);
             cfg.lr = choice.lr;
@@ -2487,7 +2842,11 @@ fn train_lora_command(
     // Without a budget, pick slice-swept mode when the resident estimate exceeds 3/4 of the memory available now.
     let auto_swept = budget.is_none()
         && nexus_runtime::lora_train::auto_resident_budget_bytes().is_some_and(|b| resident > b);
-    let mode = if sweep || auto_swept || budget.is_some_and(|b| resident > b) { TrainMode::Swept } else { TrainMode::Resident };
+    let mode = if sweep || auto_swept || budget.is_some_and(|b| resident > b) {
+        TrainMode::Swept
+    } else {
+        TrainMode::Resident
+    };
     if mode == TrainMode::Swept && budget.is_some_and(|b| swept > b) {
         return Err(RuntimeError::Security(format!(
             "one layer plus the LM head needs about {} MiB, above --max-resident-mb",
@@ -2525,8 +2884,11 @@ fn train_lora_command(
     };
     let eval_before = mean_eval(&tr)?;
     // The tuner's score: held-out loss when given, else the mean loss of the first (up to) 8 training examples.
-    let score_set: &[nexus_runtime::lora_train::TrainExample] =
-        if held.is_empty() { &train[..train.len().min(8)] } else { &held };
+    let score_set: &[nexus_runtime::lora_train::TrainExample] = if held.is_empty() {
+        &train[..train.len().min(8)]
+    } else {
+        &held
+    };
     let score = |tr: &LoraTrainer<'_>| -> nexus_runtime::Result<f64> {
         Ok(tr.eval_losses(score_set)?.iter().sum::<f64>() / score_set.len().max(1) as f64)
     };
@@ -2574,13 +2936,22 @@ fn train_lora_command(
             // SECURITY: one privacy budget per data file (by content hash) across runs; refused before training.
             let dir = match dir {
                 Some(p) => p,
-                None => nexus_runtime::dp_ledger::default_dir()
-                    .ok_or_else(|| RuntimeError::InvalidInput("no folder for the privacy ledger; pass --dp-ledger".into()))?,
+                None => nexus_runtime::dp_ledger::default_dir().ok_or_else(|| {
+                    RuntimeError::InvalidInput(
+                        "no folder for the privacy ledger; pass --dp-ledger".into(),
+                    )
+                })?,
             };
             let sha = file_sha256(data)?;
-            let l = nexus_runtime::dp_ledger::load(&dir, &sha).map_err(RuntimeError::InvalidInput)?;
-            let run = nexus_runtime::dp::DpRun { q: d.q, sigma: p.noise_multiplier, steps: steps as u64 };
-            let plan = nexus_runtime::dp_ledger::check(&l, run, p.delta, max_eps).map_err(RuntimeError::InvalidInput)?;
+            let l =
+                nexus_runtime::dp_ledger::load(&dir, &sha).map_err(RuntimeError::InvalidInput)?;
+            let run = nexus_runtime::dp::DpRun {
+                q: d.q,
+                sigma: p.noise_multiplier,
+                steps: steps as u64,
+            };
+            let plan = nexus_runtime::dp_ledger::check(&l, run, p.delta, max_eps)
+                .map_err(RuntimeError::InvalidInput)?;
             eprintln!(
                 "[nexus-runtime] train-lora: privacy budget {:.2}; earlier runs on this data spent {:.2}, after this run {:.2}",
                 plan.max_epsilon, plan.spent, plan.total
@@ -2597,13 +2968,19 @@ fn train_lora_command(
             match d.step(&mut tr, &train)? {
                 Some(loss) => {
                     losses.push(loss);
-                    eprintln!("[nexus-runtime] step {} dp loss {loss:.4} ({:.1} s)", step + 1, t0.elapsed().as_secs_f64());
+                    eprintln!(
+                        "[nexus-runtime] step {} dp loss {loss:.4} ({:.1} s)",
+                        step + 1,
+                        t0.elapsed().as_secs_f64()
+                    );
                 }
                 None => eprintln!("[nexus-runtime] step {} dp (empty sample)", step + 1),
             }
             continue;
         }
-        let b: Vec<_> = (0..batch).map(|i| train[(step * batch + i) % train.len()].clone()).collect();
+        let b: Vec<_> = (0..batch)
+            .map(|i| train[(step * batch + i) % train.len()].clone())
+            .collect();
         let loss = match tr.step(&b) {
             Ok(l) => l,
             Err(e) => {
@@ -2615,7 +2992,11 @@ fn train_lora_command(
             }
         };
         losses.push(loss);
-        eprintln!("[nexus-runtime] step {} loss {loss:.4} ({:.1} s)", step + 1, t0.elapsed().as_secs_f64());
+        eprintln!(
+            "[nexus-runtime] step {} loss {loss:.4} ({:.1} s)",
+            step + 1,
+            t0.elapsed().as_secs_f64()
+        );
     }
     let eval_after = mean_eval(&tr)?;
     let score_after = match (&tuning, eval_after) {
@@ -2648,7 +3029,12 @@ fn train_lora_command(
         },
         alpha_milli: (tr.config().alpha as f64 * 1000.0).round() as u64,
         parent: None,
-        stats: nxu::Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli, clip_norm_milli },
+        stats: nxu::Stats {
+            rows: tr.rows(),
+            steps: tr.steps(),
+            dp_epsilon_milli,
+            clip_norm_milli,
+        },
         issued_at: nxu::unix_now(),
         lifetime_s: lifetime_hours * 3600,
     };
@@ -2666,8 +3052,12 @@ fn train_lora_command(
     }
     // The update must pass this node's own verifier before it is written (fail closed).
     let policy = nxu::VerifyPolicy::at(nxu::unix_now());
-    let verified = nxu::verify(&bytes, &base, &policy)
-        .map_err(|r| RuntimeError::Security(format!("trained update refused by the verifier: {}", r.code())))?;
+    let verified = nxu::verify(&bytes, &base, &policy).map_err(|r| {
+        RuntimeError::Security(format!(
+            "trained update refused by the verifier: {}",
+            r.code()
+        ))
+    })?;
     nxu::write_update_file(out, &bytes).map_err(RuntimeError::InvalidInput)?;
     if let Some(r) = receipt {
         let settings = nexus_runtime::replay_receipt::ReplaySettings {
@@ -2689,11 +3079,20 @@ fn train_lora_command(
             .create_new(true)
             .open(r)
             .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| f.sync_all()))
-            .map_err(|_| RuntimeError::InvalidInput("the receipt file could not be written".into()))?;
+            .map_err(|_| {
+                RuntimeError::InvalidInput("the receipt file could not be written".into())
+            })?;
     }
     if let Some((dir, mut l, run, _)) = ledger.clone() {
-        nexus_runtime::dp_ledger::record(&dir, &mut l, nexus_runtime::dp::DpRun { steps: tr.steps(), ..run })
-            .map_err(RuntimeError::InvalidInput)?;
+        nexus_runtime::dp_ledger::record(
+            &dir,
+            &mut l,
+            nexus_runtime::dp::DpRun {
+                steps: tr.steps(),
+                ..run
+            },
+        )
+        .map_err(RuntimeError::InvalidInput)?;
     }
     let max_rel = verified.rel_norms.values().fold(0f64, |m, v| m.max(*v));
     println!(
@@ -2768,11 +3167,16 @@ fn main() -> ExitCode {
     let worker = std::thread::Builder::new()
         .name("nexus-cli".into())
         .stack_size(CLI_STACK_BYTES)
-        .spawn(|| match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
-            Ok(rt) => rt.block_on(Box::pin(async_main())),
-            Err(err) => {
-                eprintln!("error: the async runtime could not start: {err}");
-                ExitCode::FAILURE
+        .spawn(|| {
+            match tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(rt) => rt.block_on(Box::pin(async_main())),
+                Err(err) => {
+                    eprintln!("error: the async runtime could not start: {err}");
+                    ExitCode::FAILURE
+                }
             }
         });
     match worker {
@@ -2826,11 +3230,16 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             for path in &images {
                 let meta = std::fs::metadata(path)?;
                 if meta.len() > 32 * 1024 * 1024 {
-                    return Err(nexus_runtime::RuntimeError::InvalidInput("image file is larger than 32 MiB".into()));
+                    return Err(nexus_runtime::RuntimeError::InvalidInput(
+                        "image file is larger than 32 MiB".into(),
+                    ));
                 }
                 let bytes = std::fs::read(path)?;
-                let img = nexus_runtime::image_codec::decode_image_rgb(&bytes)
-                    .map_err(|e| nexus_runtime::RuntimeError::InvalidInput(format!("image could not be decoded: {e}")))?;
+                let img = nexus_runtime::image_codec::decode_image_rgb(&bytes).map_err(|e| {
+                    nexus_runtime::RuntimeError::InvalidInput(format!(
+                        "image could not be decoded: {e}"
+                    ))
+                })?;
                 pictures.push((0usize, img));
             }
             // NRT-8: each clip is size-capped before it is read and decoded by the bounded WAV decoder (CWE-400); a
@@ -2838,10 +3247,17 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let mut clips = Vec::with_capacity(audios.len());
             for path in &audios {
                 if std::fs::metadata(path)?.len() > 64 * 1024 * 1024 {
-                    return Err(nexus_runtime::RuntimeError::InvalidInput("audio file is larger than 64 MiB".into()));
+                    return Err(nexus_runtime::RuntimeError::InvalidInput(
+                        "audio file is larger than 64 MiB".into(),
+                    ));
                 }
-                let pcm = nexus_runtime::speech_asr_candle::decode_wav_to_mono_16k(&std::fs::read(path)?)
-                    .map_err(|e| nexus_runtime::RuntimeError::InvalidInput(format!("audio could not be decoded: {e}")))?;
+                let pcm =
+                    nexus_runtime::speech_asr_candle::decode_wav_to_mono_16k(&std::fs::read(path)?)
+                        .map_err(|e| {
+                            nexus_runtime::RuntimeError::InvalidInput(format!(
+                                "audio could not be decoded: {e}"
+                            ))
+                        })?;
                 clips.push((0usize, pcm.samples));
             }
             let chat = chat || !pictures.is_empty() || !clips.is_empty();
@@ -2877,7 +3293,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             let result = if json {
                 if chat {
-                    engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true)?
+                    engine
+                        .generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true)?
                 } else {
                     engine.generate(&prompt, &params, |_, _| true)?
                 }
@@ -2889,7 +3306,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     true
                 };
                 let res = if chat {
-                    engine.generate_chat_media(&messages, &pictures, &clips, &params, &mut write_piece)?
+                    engine.generate_chat_media(
+                        &messages,
+                        &pictures,
+                        &clips,
+                        &params,
+                        &mut write_piece,
+                    )?
                 } else {
                     engine.generate(&prompt, &params, &mut write_piece)?
                 };
@@ -2983,10 +3406,16 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 lr.parse::<f64>()
                     .ok()
                     .filter(|v| v.is_finite())
-                    .ok_or_else(|| nexus_runtime::RuntimeError::InvalidInput("--lr must be a number or 'auto'".into()))?
+                    .ok_or_else(|| {
+                        nexus_runtime::RuntimeError::InvalidInput(
+                            "--lr must be a number or 'auto'".into(),
+                        )
+                    })?
             };
             if tune_profile.is_some() && !auto {
-                return Err(nexus_runtime::RuntimeError::InvalidInput("--tune-profile needs --lr auto".into()));
+                return Err(nexus_runtime::RuntimeError::InvalidInput(
+                    "--tune-profile needs --lr auto".into(),
+                ));
             }
             let mut cfg = nexus_runtime::lora_train::LoraConfig {
                 rank: rank.unwrap_or(8),
@@ -3002,10 +3431,14 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             // defaults (free-space floor and slowdown pause on); the CLI has no Safeguards page, so the
             // registry's default switches apply (never values from the data files: CWE-20).
             let write_guard = nexus_ollama::write_guard::WriteGuard::new(
-                nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new().drive_write_config(),
+                nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new()
+                    .drive_write_config(),
             )
-            .map_err(|_| nexus_runtime::RuntimeError::InvalidInput("drive safeguard settings refused".into()))?;
-            let _write_scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(write_guard));
+            .map_err(|_| {
+                nexus_runtime::RuntimeError::InvalidInput("drive safeguard settings refused".into())
+            })?;
+            let _write_scope =
+                nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(write_guard));
             // Synchronous and CPU-bound, like `run`: nothing else runs on this process meanwhile.
             train_lora_command(
                 &model,
@@ -3020,9 +3453,21 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 sweep,
                 max_resident_mb,
                 &export_dtype,
-                auto.then_some(AutoTune { profile: tune_profile, rank_given: rank.is_some(), alpha_given: alpha.is_some() }),
+                auto.then_some(AutoTune {
+                    profile: tune_profile,
+                    rank_given: rank.is_some(),
+                    alpha_given: alpha.is_some(),
+                }),
                 dp_noise.map(|n| {
-                    (nexus_runtime::dp::DpParams { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta }, dp_max_epsilon, dp_ledger)
+                    (
+                        nexus_runtime::dp::DpParams {
+                            noise_multiplier: n,
+                            clip_norm: dp_clip,
+                            delta: dp_delta,
+                        },
+                        dp_max_epsilon,
+                        dp_ledger,
+                    )
                 }),
                 receipt.as_deref(),
             )
@@ -3115,20 +3560,30 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let fail = |m: String| nexus_runtime::RuntimeError::Format(m);
             // SECURITY: resolve the growth limits FIRST so a broken policy
             // stops the grow before anything is read or written (fail closed).
-            let cli = growth_overrides(max_params_b, max_storage_gib, min_free_gib).map_err(fail)?;
-            let (limits, _) = nexus_runtime::growth_limits::resolve(growth_limits.as_deref(), &cli).map_err(fail)?;
+            let cli =
+                growth_overrides(max_params_b, max_storage_gib, min_free_gib).map_err(fail)?;
+            let (limits, _) = nexus_runtime::growth_limits::resolve(growth_limits.as_deref(), &cli)
+                .map_err(fail)?;
             eprintln!("growth limits: {}", limits.summary());
             // SECURITY: the plan is a small local JSON file; cap its size (CWE-400).
-            let meta = std::fs::metadata(&plan).map_err(|_| fail("the plan file could not be read".into()))?;
+            let meta = std::fs::metadata(&plan)
+                .map_err(|_| fail("the plan file could not be read".into()))?;
             if meta.len() > 4 * 1024 * 1024 {
                 return Err(fail("the plan file is larger than 4 MiB".into()));
             }
-            let text = std::fs::read_to_string(&plan).map_err(|_| fail("the plan file could not be read".into()))?;
-            let mut plan: nexus_runtime::grow_native::GrowPlan =
-                serde_json::from_str(&text).map_err(|e| fail(format!("the plan is not valid: {e}")))?;
-            let needs_store = into.is_some() || plan.model_paths().iter().any(|p| p.starts_with(nexus_runtime::grow_nxm::NXM_PREFIX));
+            let text = std::fs::read_to_string(&plan)
+                .map_err(|_| fail("the plan file could not be read".into()))?;
+            let mut plan: nexus_runtime::grow_native::GrowPlan = serde_json::from_str(&text)
+                .map_err(|e| fail(format!("the plan is not valid: {e}")))?;
+            let needs_store = into.is_some()
+                || plan
+                    .model_paths()
+                    .iter()
+                    .any(|p| p.starts_with(nexus_runtime::grow_nxm::NXM_PREFIX));
             let store = match (&store, needs_store) {
-                (Some(d), _) => Some(nexus_runtime::grow_nxm::store_with_roots(d, &roots).map_err(fail)?),
+                (Some(d), _) => {
+                    Some(nexus_runtime::grow_nxm::store_with_roots(d, &roots).map_err(fail)?)
+                }
                 (None, true) => return Err(fail("nxm: sources and --into need --store".into())),
                 (None, false) => None,
             };
@@ -3136,7 +3591,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             // `nxm:` sources are read from their component licence records.
             let (grown_licence, source_licences) = nexus_runtime::grow_nxm::grown_licence(&plan);
             if let Some(st) = &store {
-                let n = nexus_runtime::grow_nxm::resolve_plan_sources(&mut plan, st).map_err(fail)?;
+                let n =
+                    nexus_runtime::grow_nxm::resolve_plan_sources(&mut plan, st).map_err(fail)?;
                 if n > 0 {
                     eprintln!("resolved and verified {n} .nxm component source(s)");
                 }
@@ -3147,7 +3603,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 None => 0,
             };
             let started = std::time::Instant::now();
-            let gate = nexus_runtime::grow_native::GrowGate { limits: &limits, existing_bytes };
+            let gate = nexus_runtime::grow_native::GrowGate {
+                limits: &limits,
+                existing_bytes,
+            };
             let report = nexus_runtime::grow_native::run_grow_capped(
                 &plan,
                 &out,
@@ -3165,7 +3624,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             });
             if let (Some(c), Some(st)) = (&into, &store) {
                 let generation = nexus_runtime::grow_nxm::add_grown_to_nxm_licensed(
-                    c, st, &roots, &out, &component_id, replace.as_deref(), &report,
+                    c,
+                    st,
+                    &roots,
+                    &out,
+                    &component_id,
+                    replace.as_deref(),
+                    &report,
                     Some(grown_licence.clone()),
                 )
                 .map_err(fail)?;
@@ -3178,13 +3643,19 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         Commands::LicenceDetect { path, project } => {
             let vocab = nexus_detect::record::Vocabulary::builtin();
             let limits = nexus_detect::acquire::Limits::default();
-            let is_nxm = path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("nxm"));
+            let is_nxm = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("nxm"));
             let det = if project {
                 nexus_detect::licence_detect::detect_project_licence(vocab, &path, &limits)
             } else if is_nxm {
                 // The composite's component records are authoritative (D31).
-                let opened = nexus_ollama::composite_v21::open_composite(&path)
-                    .map_err(|_| nexus_runtime::RuntimeError::Format("the .nxm composite could not be opened".into()))?;
+                let opened = nexus_ollama::composite_v21::open_composite(&path).map_err(|_| {
+                    nexus_runtime::RuntimeError::Format(
+                        "the .nxm composite could not be opened".into(),
+                    )
+                })?;
                 let manifest = nexus_ollama::runtime_license_manifest(&opened.directory.identity);
                 let evidence = manifest
                     .units
@@ -3198,7 +3669,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     .collect::<Vec<_>>();
                 let mut d = nexus_detect::licence_detect::resolve_evidence(vocab, evidence);
                 if manifest.units.len() > 1 {
-                    d.notes.push("composite: see licence-pool for per-component decisions".into());
+                    d.notes
+                        .push("composite: see licence-pool for per-component decisions".into());
                 }
                 d
             } else {
@@ -3207,10 +3679,20 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             println!("{}", serde_json::to_string_pretty(&det).unwrap_or_default());
             Ok(())
         }
-        Commands::LicencePool { container, accept, allow_unknown, uses } => {
-            let opened = nexus_ollama::composite_v21::open_composite(&container)
-                .map_err(|_| nexus_runtime::RuntimeError::Format("the .nxm composite could not be opened".into()))?;
-            let policy = nexus_ollama::licence_pool::LicencePoolPolicy { accepted: accept, allow_unknown, uses };
+        Commands::LicencePool {
+            container,
+            accept,
+            allow_unknown,
+            uses,
+        } => {
+            let opened = nexus_ollama::composite_v21::open_composite(&container).map_err(|_| {
+                nexus_runtime::RuntimeError::Format("the .nxm composite could not be opened".into())
+            })?;
+            let policy = nexus_ollama::licence_pool::LicencePoolPolicy {
+                accepted: accept,
+                allow_unknown,
+                uses,
+            };
             let sel = nexus_ollama::licence_pool::select_licence_pool(
                 nexus_detect::record::Vocabulary::builtin(),
                 &opened.directory.identity,
@@ -3222,24 +3704,41 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             Ok(())
         }
-        Commands::GrowthLimits { file, set_max_params_b, set_max_storage_gib, set_min_free_gib, reset } => {
+        Commands::GrowthLimits {
+            file,
+            set_max_params_b,
+            set_max_storage_gib,
+            set_min_free_gib,
+            reset,
+        } => {
             let fail = |m: String| nexus_runtime::RuntimeError::Format(m);
             let path = file
                 .or_else(nexus_runtime::growth_limits::default_policy_path)
-                .ok_or_else(|| fail("no growth limits file location: pass --file or set NEXUS_GROWTH_LIMITS".into()))?;
-            let changing = reset || set_max_params_b.is_some() || set_max_storage_gib.is_some() || set_min_free_gib.is_some();
+                .ok_or_else(|| {
+                    fail(
+                        "no growth limits file location: pass --file or set NEXUS_GROWTH_LIMITS"
+                            .into(),
+                    )
+                })?;
+            let changing = reset
+                || set_max_params_b.is_some()
+                || set_max_storage_gib.is_some()
+                || set_min_free_gib.is_some();
             let mut stored = if reset {
                 nexus_runtime::growth_limits::GrowthLimits::default()
             } else {
                 nexus_runtime::growth_limits::load_policy(&path).map_err(fail)?
             };
             if changing {
-                let o = growth_overrides(set_max_params_b, set_max_storage_gib, set_min_free_gib).map_err(fail)?;
+                let o = growth_overrides(set_max_params_b, set_max_storage_gib, set_min_free_gib)
+                    .map_err(fail)?;
                 stored = stored.with(&o).map_err(|e| fail(e.into()))?;
                 nexus_runtime::growth_limits::save_policy(&path, &stored).map_err(fail)?;
             }
             // Effective = file + environment overrides (what `grow` would use).
-            let (effective, _) = nexus_runtime::growth_limits::resolve(Some(&path), &Default::default()).map_err(fail)?;
+            let (effective, _) =
+                nexus_runtime::growth_limits::resolve(Some(&path), &Default::default())
+                    .map_err(fail)?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(&serde_json::json!({
@@ -3254,35 +3753,71 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             Ok(())
         }
         Commands::Sweep {
-            model, question, file, folder, extras, slices_json, slice_chars, mode, order, schedule, slices_per_cycle,
-            cycles, max_cycles, max_new_tokens, confirm, no_notes, max_prompt_tokens, state, state_out, settings,
+            model,
+            question,
+            file,
+            folder,
+            extras,
+            slices_json,
+            slice_chars,
+            mode,
+            order,
+            schedule,
+            slices_per_cycle,
+            cycles,
+            max_cycles,
+            max_new_tokens,
+            confirm,
+            no_notes,
+            max_prompt_tokens,
+            state,
+            state_out,
+            settings,
             no_settings,
         } => {
             use nexus_runtime::{retrieval_settings as rs, sweep_exec as sx};
             let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
             // Small, regular files only (CWE-59, CWE-400).
-            let read_small = |p: &std::path::Path, max: u64| -> Result<String, nexus_runtime::RuntimeError> {
-                let m = std::fs::symlink_metadata(p).map_err(|_| fail(format!("cannot read '{}'", p.display())))?;
-                if !m.file_type().is_file() || m.len() > max {
-                    return Err(fail(format!("'{}' must be a regular file of at most {max} bytes", p.display())));
-                }
-                std::fs::read_to_string(p).map_err(|_| fail(format!("'{}' is not UTF-8 text", p.display())))
-            };
+            let read_small =
+                |p: &std::path::Path, max: u64| -> Result<String, nexus_runtime::RuntimeError> {
+                    let m = std::fs::symlink_metadata(p)
+                        .map_err(|_| fail(format!("cannot read '{}'", p.display())))?;
+                    if !m.file_type().is_file() || m.len() > max {
+                        return Err(fail(format!(
+                            "'{}' must be a regular file of at most {max} bytes",
+                            p.display()
+                        )));
+                    }
+                    std::fs::read_to_string(p)
+                        .map_err(|_| fail(format!("'{}' is not UTF-8 text", p.display())))
+                };
             let mut folder_report = None;
             let slices: Vec<sx::SweepSlice> = match (file, slices_json) {
                 (None, None) if folder.is_some() => {
                     let dir = folder.clone().unwrap_or_default();
-                    let o = nexus_runtime::sweep_sources::FolderSliceOptions { max_chars: slice_chars, any_extension: false };
+                    let o = nexus_runtime::sweep_sources::FolderSliceOptions {
+                        max_chars: slice_chars,
+                        any_extension: false,
+                    };
                     let (s, r) = nexus_runtime::sweep_sources::slices_from_folder(&dir, &o)?;
                     folder_report = Some(r);
                     s
                 }
                 (Some(f), None) => {
-                    let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "file".into());
-                    sx::chunk_text(&name, &read_small(&f, sx::MAX_TOTAL_BYTES as u64)?, slice_chars)?
+                    let name = f
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| "file".into());
+                    sx::chunk_text(
+                        &name,
+                        &read_small(&f, sx::MAX_TOTAL_BYTES as u64)?,
+                        slice_chars,
+                    )?
                 }
-                (None, Some(j)) => serde_json::from_str(&read_small(&j, sx::MAX_TOTAL_BYTES as u64 * 2)?)
-                    .map_err(|e| fail(format!("slices JSON is not valid: {e}")))?,
+                (None, Some(j)) => {
+                    serde_json::from_str(&read_small(&j, sx::MAX_TOTAL_BYTES as u64 * 2)?)
+                        .map_err(|e| fail(format!("slices JSON is not valid: {e}")))?
+                }
                 _ => return Err(fail("give --file, --folder or --slices-json".into())),
             };
             // Enum values are typed with dashes on the command line (until-answered) and snake_case in JSON.
@@ -3293,8 +3828,11 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 }
             }
             for (k, v) in [
-                ("slices_per_cycle", slices_per_cycle), ("cycles", cycles), ("max_cycles", max_cycles),
-                ("max_new_tokens", max_new_tokens), ("max_prompt_tokens", max_prompt_tokens),
+                ("slices_per_cycle", slices_per_cycle),
+                ("cycles", cycles),
+                ("max_cycles", max_cycles),
+                ("max_new_tokens", max_new_tokens),
+                ("max_prompt_tokens", max_prompt_tokens),
             ] {
                 if let Some(v) = v {
                     req.insert(k.into(), v.into());
@@ -3306,8 +3844,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             if no_notes {
                 req.insert("carry_notes".into(), false.into());
             }
-            let request: rs::RetrievalProfile = serde_json::from_value(serde_json::Value::Object(req))
-                .map_err(|e| fail(format!("bad option: {e}")))?;
+            let request: rs::RetrievalProfile =
+                serde_json::from_value(serde_json::Value::Object(req))
+                    .map_err(|e| fail(format!("bad option: {e}")))?;
             let runtime = if no_settings {
                 rs::RuntimeRetrievalSettings::default()
             } else {
@@ -3317,11 +3856,15 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 }
             };
             let resume: Option<sx::SweepState> = match state {
-                Some(p) => Some(serde_json::from_str(&read_small(&p, 4 * 1024 * 1024)?).map_err(|e| fail(format!("state is not valid: {e}")))?),
+                Some(p) => Some(
+                    serde_json::from_str(&read_small(&p, 4 * 1024 * 1024)?)
+                        .map_err(|e| fail(format!("state is not valid: {e}")))?,
+                ),
                 None => None,
             };
             let ex: nexus_runtime::sweep_plus::SweepExtras = match &extras {
-                Some(p) => serde_json::from_str(&read_small(p, 64 * 1024)?).map_err(|e| fail(format!("extras JSON is not valid: {e}")))?,
+                Some(p) => serde_json::from_str(&read_small(p, 64 * 1024)?)
+                    .map_err(|e| fail(format!("extras JSON is not valid: {e}")))?,
                 None => Default::default(),
             };
             ex.validate()?;
@@ -3330,14 +3873,23 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let block = nexus_runtime::sweep_plus::composite_retrieval_block(&model)
                 .map_err(fail)?
                 .or_else(|| engine.manifest().retrieval.clone());
-            let (request, router) = nexus_runtime::sweep_plus::extras_profile(&ex, &question, &slices, &request);
+            let (request, router) =
+                nexus_runtime::sweep_plus::extras_profile(&ex, &question, &slices, &request);
             let resolved = rs::resolve(&request, &runtime, block.as_ref()).map_err(fail)?;
             if let Some(par) = &ex.parallel {
                 if resume.is_some() {
                     return Err(fail("a parallel sweep cannot resume a saved state".into()));
                 }
-                let models: Vec<_> = (0..par.shards).map(|_| sx::EngineCycleModel::new(&engine)).collect();
-                let mm = nexus_runtime::sweep_plus::map_merge(models, &question, &slices, &resolved.options, &ex)?;
+                let models: Vec<_> = (0..par.shards)
+                    .map(|_| sx::EngineCycleModel::new(&engine))
+                    .collect();
+                let mm = nexus_runtime::sweep_plus::map_merge(
+                    models,
+                    &question,
+                    &slices,
+                    &resolved.options,
+                    &ex,
+                )?;
                 println!(
                     "{}",
                     serde_json::to_string_pretty(&serde_json::json!({ "map_merge": mm, "resolved": resolved, "router": router, "folder": folder_report }))
@@ -3346,26 +3898,57 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 return Ok(());
             }
             let embedder = match &ex.embedding_model {
-                Some(p) => Some(nexus_runtime::NexusEngine::load(std::path::Path::new(p), None)?),
+                Some(p) => Some(nexus_runtime::NexusEngine::load(
+                    std::path::Path::new(p),
+                    None,
+                )?),
                 None => None,
             };
             let mut embed_fn = |t: &str| -> nexus_runtime::Result<Vec<f32>> {
-                embedder.as_ref().ok_or_else(|| fail("no embedding model".into()))?.embed_text(t).map(|(v, _, _)| v)
+                embedder
+                    .as_ref()
+                    .ok_or_else(|| fail("no embedding model".into()))?
+                    .embed_text(t)
+                    .map(|(v, _, _)| v)
             };
             let embed: Option<&mut dyn FnMut(&str) -> nexus_runtime::Result<Vec<f32>>> =
-                if embedder.is_some() { Some(&mut embed_fn) } else { None };
+                if embedder.is_some() {
+                    Some(&mut embed_fn)
+                } else {
+                    None
+                };
             let mut m = sx::EngineCycleModel::new(&engine);
             let mut cache = nexus_runtime::sweep_plus::SummaryCache::default();
             let (report, extras_report) = nexus_runtime::sweep_plus::run_extended(
-                &mut m, &question, &slices, &resolved.options, &ex, resume, embed, &mut cache, &mut |_| true,
+                &mut m,
+                &question,
+                &slices,
+                &resolved.options,
+                &ex,
+                resume,
+                embed,
+                &mut cache,
+                &mut |_| true,
             )?;
             if let Some(out) = state_out {
                 // SECURITY: never overwrite an existing file (CWE-73).
-                let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&out)
-                    .map_err(|_| fail(format!("cannot create '{}' (it must not exist)", out.display())))?;
+                let mut f = std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&out)
+                    .map_err(|_| {
+                        fail(format!(
+                            "cannot create '{}' (it must not exist)",
+                            out.display()
+                        ))
+                    })?;
                 use std::io::Write;
-                f.write_all(serde_json::to_string_pretty(&report.state).unwrap_or_default().as_bytes())
-                    .map_err(|_| fail("cannot write the state file".into()))?;
+                f.write_all(
+                    serde_json::to_string_pretty(&report.state)
+                        .unwrap_or_default()
+                        .as_bytes(),
+                )
+                .map_err(|_| fail("cannot write the state file".into()))?;
             }
             println!(
                 "{}",
@@ -3376,7 +3959,12 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             );
             Ok(())
         }
-        Commands::RetrievalDefaults { model, set, clear, out } => {
+        Commands::RetrievalDefaults {
+            model,
+            set,
+            clear,
+            out,
+        } => {
             use nexus_runtime::retrieval_settings as rs;
             let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
             if set.is_none() && !clear {
@@ -3387,12 +3975,20 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let out = out.ok_or_else(|| fail("--set / --clear need --out (a new file)".into()))?;
             let block = match set {
                 Some(p) => {
-                    let m = std::fs::symlink_metadata(&p).map_err(|_| fail("cannot read the profile file".into()))?;
-                    if !m.file_type().is_file() || m.len() > nexus_ollama::nexus_format::MAX_RETRIEVAL_DEFAULTS_BYTES as u64 {
-                        return Err(fail("the profile file must be a regular file of at most 16 KiB".into()));
+                    let m = std::fs::symlink_metadata(&p)
+                        .map_err(|_| fail("cannot read the profile file".into()))?;
+                    if !m.file_type().is_file()
+                        || m.len() > nexus_ollama::nexus_format::MAX_RETRIEVAL_DEFAULTS_BYTES as u64
+                    {
+                        return Err(fail(
+                            "the profile file must be a regular file of at most 16 KiB".into(),
+                        ));
                     }
-                    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&p).map_err(|_| fail("profile is not UTF-8".into()))?)
-                        .map_err(|e| fail(format!("profile is not JSON: {e}")))?;
+                    let v: serde_json::Value = serde_json::from_str(
+                        &std::fs::read_to_string(&p)
+                            .map_err(|_| fail("profile is not UTF-8".into()))?,
+                    )
+                    .map_err(|e| fail(format!("profile is not JSON: {e}")))?;
                     // SECURITY: only a profile the runtime would accept is written into a model (CWE-20).
                     rs::RetrievalProfile::from_model_block(&v).map_err(fail)?;
                     Some(v)
@@ -3411,18 +4007,27 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         Commands::RetrievalSettings { file, set, reset } => {
             use nexus_runtime::retrieval_settings as rs;
             let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
-            let path = file.or_else(rs::default_settings_path)
-                .ok_or_else(|| fail("no settings location: pass --file or set NEXUS_RETRIEVAL_SETTINGS_FILE".into()))?;
+            let path = file.or_else(rs::default_settings_path).ok_or_else(|| {
+                fail(
+                    "no settings location: pass --file or set NEXUS_RETRIEVAL_SETTINGS_FILE".into(),
+                )
+            })?;
             let saved = reset || set.is_some();
             let s = if reset {
                 rs::RuntimeRetrievalSettings::default()
             } else if let Some(p) = set {
-                let m = std::fs::symlink_metadata(&p).map_err(|_| fail("cannot read the settings JSON".into()))?;
+                let m = std::fs::symlink_metadata(&p)
+                    .map_err(|_| fail("cannot read the settings JSON".into()))?;
                 if !m.file_type().is_file() || m.len() > rs::MAX_SETTINGS_FILE_BYTES {
-                    return Err(fail("the settings JSON must be a regular file of at most 64 KiB".into()));
+                    return Err(fail(
+                        "the settings JSON must be a regular file of at most 64 KiB".into(),
+                    ));
                 }
-                serde_json::from_str(&std::fs::read_to_string(&p).map_err(|_| fail("settings JSON is not UTF-8".into()))?)
-                    .map_err(|e| fail(format!("settings JSON is not valid: {e}")))?
+                serde_json::from_str(
+                    &std::fs::read_to_string(&p)
+                        .map_err(|_| fail("settings JSON is not UTF-8".into()))?,
+                )
+                .map_err(|e| fail(format!("settings JSON is not valid: {e}")))?
             } else {
                 rs::load_settings(&path).map_err(fail)?
             };
@@ -3432,37 +4037,81 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "file": path.display().to_string(), "saved": saved, "settings": s })).unwrap_or_default());
             Ok(())
         }
-        Commands::Passive { policy, state, action } => {
-            run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format)
-        }
+        Commands::Passive {
+            policy,
+            state,
+            action,
+        } => run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format),
         // SECURITY: the stage command owns its own exit codes (documented in docs/commands/stage.md).
-        Commands::Stage { args } => std::process::exit(nexus_runtime::p2pg_stage::main_stage(&args)),
+        Commands::Stage { args } => {
+            std::process::exit(nexus_runtime::p2pg_stage::main_stage(&args))
+        }
         Commands::Swarm { settings, action } => {
             run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
         }
-        Commands::DiagCollect { out, seconds, max_files, max_bytes, max_per_node, settings, lan_port } => {
-            let caps = nexus_runtime::diagnostics_public::CollectCaps { max_files, max_bytes, max_per_node, seconds };
-            run_diag_collect(out, caps, settings, lan_port).await.map_err(nexus_runtime::RuntimeError::Format)
+        Commands::DiagCollect {
+            out,
+            seconds,
+            max_files,
+            max_bytes,
+            max_per_node,
+            settings,
+            lan_port,
+        } => {
+            let caps = nexus_runtime::diagnostics_public::CollectCaps {
+                max_files,
+                max_bytes,
+                max_per_node,
+                seconds,
+            };
+            run_diag_collect(out, caps, settings, lan_port)
+                .await
+                .map_err(nexus_runtime::RuntimeError::Format)
         }
-        Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
-        Commands::NetworkTraining { policy, models_dir, action } => {
-            run_network_training(policy, &models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
+        Commands::Update { action } => {
+            run_update(action).map_err(nexus_runtime::RuntimeError::Format)
         }
+        Commands::NetworkTraining {
+            policy,
+            models_dir,
+            action,
+        } => run_network_training(policy, &models_dir, action)
+            .map_err(nexus_runtime::RuntimeError::Format),
         Commands::Generations { models_dir, action } => {
             run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Elastic { action } => match run_elastic(action) {
             Ok(true) => Ok(()),
-            Ok(false) => Err(nexus_runtime::RuntimeError::Security("the elastic sidecar was refused or is damaged".into())),
+            Ok(false) => Err(nexus_runtime::RuntimeError::Security(
+                "the elastic sidecar was refused or is damaged".into(),
+            )),
             Err(e) => Err(nexus_runtime::RuntimeError::Format(e)),
         },
-        Commands::Telemetry { action: TelemetryAction::Tail { url, source, topics, interval_ms, polls, stats } } => {
+        Commands::Telemetry {
+            action:
+                TelemetryAction::Tail {
+                    url,
+                    source,
+                    topics,
+                    interval_ms,
+                    polls,
+                    stats,
+                },
+        } => {
             use nexus_runtime::telemetry_tail::TailSource;
             let source = TailSource::parse(&source).map_err(nexus_runtime::RuntimeError::Format)?;
             let url = url.unwrap_or_else(|| source.default_url().to_string());
-            let opts = nexus_runtime::telemetry_tail::TailOptions { url, topics, interval_ms, polls, stats };
+            let opts = nexus_runtime::telemetry_tail::TailOptions {
+                url,
+                topics,
+                interval_ms,
+                polls,
+                stats,
+            };
             // SECURITY: the token comes from the environment only and is never printed (CWE-214, CWE-532).
-            let token = std::env::var("NEXUS_MANAGEMENT_TOKEN").ok().filter(|t| !t.is_empty());
+            let token = std::env::var("NEXUS_MANAGEMENT_TOKEN")
+                .ok()
+                .filter(|t| !t.is_empty());
             let mut out = std::io::stdout();
             nexus_runtime::telemetry_tail::tail_from(source, &opts, token.as_deref(), &mut out)
                 .await
@@ -3471,10 +4120,17 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         }
         Commands::Nxn { action } => match run_nxn(action) {
             Ok(true) => Ok(()),
-            Ok(false) => Err(nexus_runtime::RuntimeError::Security("the .nxn profile was refused".into())),
+            Ok(false) => Err(nexus_runtime::RuntimeError::Security(
+                "the .nxn profile was refused".into(),
+            )),
             Err(e) => Err(nexus_runtime::RuntimeError::Format(e)),
         },
-        Commands::GrowScan { paths, target_b, ollama, lmstudio } => {
+        Commands::GrowScan {
+            paths,
+            target_b,
+            ollama,
+            lmstudio,
+        } => {
             let mut files = Vec::new();
             for p in paths {
                 collect_gguf(&p, 0, &mut files);
@@ -3515,8 +4171,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             files.sort();
             files.dedup();
-            let target = if target_b.is_finite() && target_b > 0.0 { (target_b * 1e9) as u64 } else { 0 };
-            let (mut models, groups, unread) = nexus_runtime::grow_native::plan_groups(&files, target);
+            let target = if target_b.is_finite() && target_b > 0.0 {
+                (target_b * 1e9) as u64
+            } else {
+                0
+            };
+            let (mut models, groups, unread) =
+                nexus_runtime::grow_native::plan_groups(&files, target);
             for (path, reason) in unread {
                 let shown = names.get(&PathBuf::from(&path)).cloned().unwrap_or(path);
                 skipped.push(serde_json::json!({ "model": shown, "reason": reason }));
@@ -3528,7 +4189,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             println!(
                 "{}",
-                serde_json::to_string_pretty(&serde_json::json!({ "models": models, "groups": groups, "skipped": skipped })).unwrap_or_default()
+                serde_json::to_string_pretty(
+                    &serde_json::json!({ "models": models, "groups": groups, "skipped": skipped })
+                )
+                .unwrap_or_default()
             );
             Ok(())
         }
@@ -3628,13 +4292,23 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                         if n >= 100_000 {
                             return Err(bad("items file has more than 100,000 lines"));
                         }
-                        let it: DecideItem = serde_json::from_str(line)
-                            .map_err(|_| bad(&format!("items line {} is not a valid decision item", n + 1)))?;
+                        let it: DecideItem = serde_json::from_str(line).map_err(|_| {
+                            bad(&format!(
+                                "items line {} is not a valid decision item",
+                                n + 1
+                            ))
+                        })?;
                         let id_ok = !it.id.is_empty()
                             && it.id.len() <= 128
-                            && it.id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c));
+                            && it
+                                .id
+                                .bytes()
+                                .all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c));
                         if !id_ok {
-                            return Err(bad(&format!("items line {}: id must be 1..=128 of [A-Za-z0-9._:-]", n + 1)));
+                            return Err(bad(&format!(
+                                "items line {}: id must be 1..=128 of [A-Za-z0-9._:-]",
+                                n + 1
+                            )));
                         }
                         v.push((it.id, it.req, it.answer));
                     }
@@ -3653,7 +4327,17 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                         Some("sequence") => Some(ScoringMode::Sequence),
                         Some(_) => return Err(bad("--mode must be label or sequence")),
                     };
-                    vec![("q".to_string(), DecisionRequest { kind, question: q, options, mode, chat: !no_chat }, None)]
+                    vec![(
+                        "q".to_string(),
+                        DecisionRequest {
+                            kind,
+                            question: q,
+                            options,
+                            mode,
+                            chat: !no_chat,
+                        },
+                        None,
+                    )]
                 }
                 _ => return Err(bad("give either --items or --question")),
             };
@@ -3686,23 +4370,36 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                         if n >= 100_000 {
                             return Err(bad("items file has more than 100,000 lines"));
                         }
-                        let it: GuardItem = serde_json::from_str(line)
-                            .map_err(|_| bad(&format!("items line {} is not a valid guard item", n + 1)))?;
+                        let it: GuardItem = serde_json::from_str(line).map_err(|_| {
+                            bad(&format!("items line {} is not a valid guard item", n + 1))
+                        })?;
                         // SECURITY: ids are echoed, so they are allow-listed (CWE-117 log injection).
                         let id_ok = !it.id.is_empty()
                             && it.id.len() <= 128
-                            && it.id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c));
+                            && it
+                                .id
+                                .bytes()
+                                .all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c));
                         if !id_ok {
-                            return Err(bad(&format!("items line {}: id must be 1..=128 of [A-Za-z0-9._:-]", n + 1)));
+                            return Err(bad(&format!(
+                                "items line {}: id must be 1..=128 of [A-Za-z0-9._:-]",
+                                n + 1
+                            )));
                         }
                         v.push((it.id, it.turns));
                     }
                     v.into_iter().take(limit).collect()
                 }
                 (None, Some(p)) => {
-                    let mut t = vec![Turn { role: Role::User, content: p }];
+                    let mut t = vec![Turn {
+                        role: Role::User,
+                        content: p,
+                    }];
                     if let Some(r) = response {
-                        t.push(Turn { role: Role::Assistant, content: r });
+                        t.push(Turn {
+                            role: Role::Assistant,
+                            content: r,
+                        });
                     }
                     vec![("q".to_string(), t)]
                 }
@@ -3740,8 +4437,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let tier = engine.tier_plan();
             let hw = engine.hardware();
             let placement_routing = engine.placement_routing_report();
-            let placement_execution =
-                engine.placement_execution_plan(nexus_runtime::placement_executor::ExecutionGate::default());
+            let placement_execution = engine.placement_execution_plan(
+                nexus_runtime::placement_executor::ExecutionGate::default(),
+            );
             // RTM-14: the report surfaces the advisory routing plan AND the
             // compatibility view derived from the PlacementRoutingReport
             // (placement_routing), so clients that consume the legacy handoff
@@ -3825,7 +4523,11 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 println!("  TTFT:             {:.2} ms", res.ttft_ms);
                 println!("  Throughput:       {:.2} tok/s", res.tokens_per_sec);
                 match energy_j {
-                    Some(j) => println!("  Energy:           {:.2} J ({:.3} J/token)", j, j / res.generated_tokens.max(1) as f64),
+                    Some(j) => println!(
+                        "  Energy:           {:.2} J ({:.3} J/token)",
+                        j,
+                        j / res.generated_tokens.max(1) as f64
+                    ),
                     None => println!("  Energy:           not measured (no readable counter)"),
                 }
                 println!("  Active Ratio:     {:.3}", res.active_param_ratio);
@@ -3883,10 +4585,18 @@ mod tests {
 /// two folder levels below `p`. Symlinked folders are not entered (CWE-59);
 /// `mmproj` projector files are skipped (they are not language models).
 fn collect_gguf(p: &std::path::Path, depth: usize, out: &mut Vec<PathBuf>) {
-    let Ok(md) = std::fs::symlink_metadata(p) else { return };
+    let Ok(md) = std::fs::symlink_metadata(p) else {
+        return;
+    };
     if md.is_file() {
-        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("").to_ascii_lowercase();
-        if (name.ends_with(".gguf") && !name.starts_with("mmproj")) || nexus_runtime::fuse_native::is_ollama_blob_name(&name) {
+        let name = p
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if (name.ends_with(".gguf") && !name.starts_with("mmproj"))
+            || nexus_runtime::fuse_native::is_ollama_blob_name(&name)
+        {
             out.push(p.to_path_buf());
         }
     } else if md.is_dir() && depth <= 3 && out.len() < 100_000 {
@@ -3911,10 +4621,18 @@ fn growth_overrides(
     use nexus_runtime::growth_limits as gl;
     let mut o = gl::GrowthLimitOverrides::default();
     if let Some(b) = params_b {
-        o.max_parameters = Some(if b == 0.0 { None } else { Some(gl::billions_to_params(b)?) });
+        o.max_parameters = Some(if b == 0.0 {
+            None
+        } else {
+            Some(gl::billions_to_params(b)?)
+        });
     }
     if let Some(g) = storage_gib {
-        o.max_storage_bytes = Some(if g == 0.0 { None } else { Some(gl::gib_to_bytes(g)?) });
+        o.max_storage_bytes = Some(if g == 0.0 {
+            None
+        } else {
+            Some(gl::gib_to_bytes(g)?)
+        });
     }
     if let Some(g) = free_gib {
         o.min_free_disk_bytes = Some(gl::gib_to_bytes(g)?);

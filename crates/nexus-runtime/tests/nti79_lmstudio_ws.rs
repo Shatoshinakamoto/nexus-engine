@@ -191,7 +191,9 @@ async fn the_sockets_are_off_unless_switched_on() {
     let addr = serve(&s.0, true).await;
     for ns in ["/llm", "/embedding", "/system"] {
         assert_eq!(connect(&addr, ns, None).await.err(), Some(404), "{ns}");
-        let r = nexus_tls::http_get(format!("http://{addr}{ns}")).await.unwrap();
+        let r = nexus_tls::http_get(format!("http://{addr}{ns}"))
+            .await
+            .unwrap();
         assert_eq!(r.status(), 404, "{ns}");
         let v: Value = r.json().await.unwrap();
         assert_eq!(v["error"]["type"], "not_enabled");
@@ -225,7 +227,9 @@ async fn cross_origin_pages_wrong_passkeys_and_bad_frames_are_refused() {
     assert_eq!(auth(&mut ws, TOKEN).await["success"], true);
 
     // A plain GET without upgrade headers is told to upgrade.
-    let r = nexus_tls::http_get(format!("http://{addr}/llm")).await.unwrap();
+    let r = nexus_tls::http_get(format!("http://{addr}/llm"))
+        .await
+        .unwrap();
     assert_eq!(r.status(), 426);
 
     // SECURITY (CWE-306): the wrong passkey is refused and the socket closed; the answer never echoes the value.

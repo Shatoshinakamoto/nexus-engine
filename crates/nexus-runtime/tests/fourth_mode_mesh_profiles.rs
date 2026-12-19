@@ -18,7 +18,10 @@
 
 use nexus_mesh::frame;
 use nexus_mesh::profile::{self, Record, Topic, ALL};
-use nexus_runtime::fourth_mode_grid::{bind_provenance, canary_guard, gated_execute, scratch_dir, verify_provenance, BoundedSla, Savepoints};
+use nexus_runtime::fourth_mode_grid::{
+    bind_provenance, canary_guard, gated_execute, scratch_dir, verify_provenance, BoundedSla,
+    Savepoints,
+};
 use serde_json::{json, Value};
 
 fn rec(t: Topic, seed: u64) -> Record {
@@ -54,14 +57,30 @@ fn profile_records_are_real_and_deterministic() {
     assert_eq!(m["root_a"], m["root_b"], "two-way sync converges");
     assert_eq!(m["items_a"].as_array().unwrap().len(), 11);
     let s = rec(Topic::Scrubber, 3).output;
-    assert!(s["removed"].as_u64().unwrap() >= 2 && !s["clean"].as_str().unwrap().contains("example.com"));
+    assert!(
+        s["removed"].as_u64().unwrap() >= 2
+            && !s["clean"].as_str().unwrap().contains("example.com")
+    );
     let q = rec(Topic::QuarantineGate, 3).output;
-    let mounted: Vec<bool> = q["verdicts"].as_array().unwrap().iter().map(|v| v[0].as_bool().unwrap()).collect();
+    let mounted: Vec<bool> = q["verdicts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v[0].as_bool().unwrap())
+        .collect();
     assert_eq!(mounted, vec![true, false, false, true]);
     let tb = rec(Topic::TombstoneBundle, 3).output;
-    assert_eq!((tb["revoked"].as_bool(), tb["remaining"].as_u64()), (Some(true), Some(0)));
+    assert_eq!(
+        (tb["revoked"].as_bool(), tb["remaining"].as_u64()),
+        (Some(true), Some(0))
+    );
     let acl = rec(Topic::NamespaceAcl, 3).output;
-    let allowed: Vec<bool> = acl["decisions"].as_array().unwrap().iter().map(|d| d[2].as_bool().unwrap()).collect();
+    let allowed: Vec<bool> = acl["decisions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d[2].as_bool().unwrap())
+        .collect();
     assert_eq!(allowed, vec![true, true, false, false, true, false]);
 }
 
@@ -78,19 +97,38 @@ fn profile_q0_binary_frames() {
     for t in topics(&[1, 2, 4, 5, 6]) {
         let input = profile::fixture(t, 11);
         let art = profile::artifact(t, &input).unwrap();
-        assert!(serde_json::from_slice::<Value>(&art).is_err() || t == Topic::Scrubber, "{t:?}: artefact must be binary, not JSON");
+        assert!(
+            serde_json::from_slice::<Value>(&art).is_err() || t == Topic::Scrubber,
+            "{t:?}: artefact must be binary, not JSON"
+        );
         let kind = profile::frame_kind(t);
         let buf = frame::encode(kind, &art).unwrap();
         let view = frame::decode(&buf, kind, 1 << 20).unwrap();
         assert_eq!(view, &art[..]);
         let (b0, b1) = (buf.as_ptr() as usize, buf.as_ptr() as usize + buf.len());
-        assert!((view.as_ptr() as usize) >= b0 && (view.as_ptr() as usize) + view.len() <= b1, "{t:?}: decode copied");
+        assert!(
+            (view.as_ptr() as usize) >= b0 && (view.as_ptr() as usize) + view.len() <= b1,
+            "{t:?}: decode copied"
+        );
         // The topic's reader accepts the decoded payload.
         match t {
             Topic::NamespaceAcl => {
-                let keys = nexus_mesh::namespace::Keyring::new(nexus_mesh::sha256(&[b"nexus-mesh-profile-fixture".as_slice(), 11u64.to_le_bytes().as_slice(), b"master".as_slice()]));
-                let ns = input["params"]["namespaces"].as_object().unwrap().keys().next().unwrap().clone();
-                assert_eq!(keys.open(&ns, "profile-item", view).unwrap(), b"namespace-sealed fixture item");
+                let keys = nexus_mesh::namespace::Keyring::new(nexus_mesh::sha256(&[
+                    b"nexus-mesh-profile-fixture".as_slice(),
+                    11u64.to_le_bytes().as_slice(),
+                    b"master".as_slice(),
+                ]));
+                let ns = input["params"]["namespaces"]
+                    .as_object()
+                    .unwrap()
+                    .keys()
+                    .next()
+                    .unwrap()
+                    .clone();
+                assert_eq!(
+                    keys.open(&ns, "profile-item", view).unwrap(),
+                    b"namespace-sealed fixture item"
+                );
             }
             Topic::MerkleSync => assert_eq!(view.len(), 256 * 32),
             Topic::Diloco => {
@@ -106,7 +144,11 @@ fn profile_q0_binary_frames() {
         let mut padded = buf.clone();
         padded.push(0);
         assert!(frame::decode(&padded, kind, 1 << 20).is_err());
-        let other = if kind == frame::FrameKind::Rpc { frame::FrameKind::Skill } else { frame::FrameKind::Rpc };
+        let other = if kind == frame::FrameKind::Rpc {
+            frame::FrameKind::Skill
+        } else {
+            frame::FrameKind::Rpc
+        };
         assert!(frame::decode(&buf, other, 1 << 20).is_err());
     }
 }
@@ -124,10 +166,17 @@ fn profile_q1_pre_execution_gate() {
     for t in ALL {
         let input = profile::fixture(t, 5);
         let ran = Cell::new(0);
-        let out = gated_execute(&input, |i| profile::invariant(t, i).map_err(|e| nexus_runtime::RuntimeError::Security(e.0.into())), |i| {
-            ran.set(ran.get() + 1);
-            profile::run(t, i).unwrap()
-        })
+        let out = gated_execute(
+            &input,
+            |i| {
+                profile::invariant(t, i)
+                    .map_err(|e| nexus_runtime::RuntimeError::Security(e.0.into()))
+            },
+            |i| {
+                ran.set(ran.get() + 1);
+                profile::run(t, i).unwrap()
+            },
+        )
         .unwrap();
         assert_eq!(out, rec(t, 5).output);
         assert_eq!(ran.get(), 1);
@@ -153,10 +202,20 @@ fn profile_q1_pre_execution_gate() {
         bad.push(specific);
         for b in &bad {
             let ran = Cell::new(0);
-            let r = gated_execute(b, |i| profile::invariant(t, i).map_err(|e| nexus_runtime::RuntimeError::Security(e.0.into())), |_| ran.set(1));
+            let r = gated_execute(
+                b,
+                |i| {
+                    profile::invariant(t, i)
+                        .map_err(|e| nexus_runtime::RuntimeError::Security(e.0.into()))
+                },
+                |_| ran.set(1),
+            );
             assert!(r.is_err(), "{t:?}: {b}");
             assert_eq!(ran.get(), 0, "{t:?}: operation ran on a refused input");
-            assert_eq!(profile::invariant(t, b).unwrap_err(), profile::invariant(t, b).unwrap_err());
+            assert_eq!(
+                profile::invariant(t, b).unwrap_err(),
+                profile::invariant(t, b).unwrap_err()
+            );
         }
     }
 }
@@ -165,7 +224,8 @@ fn profile_q1_pre_execution_gate() {
 
 fn test_key() -> (Vec<u8>, String) {
     use ring::signature::KeyPair;
-    let doc = ring::signature::Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new()).unwrap();
+    let doc =
+        ring::signature::Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new()).unwrap();
     let kp = ring::signature::Ed25519KeyPair::from_pkcs8(doc.as_ref()).unwrap();
     (doc.as_ref().to_vec(), hex::encode(kp.public_key().as_ref()))
 }
@@ -205,17 +265,34 @@ fn profile_q3_bounded_sla() {
     for t in topics(&[0, 1, 2, 3, 5, 6, 7]) {
         let mut r = rec(t, 4);
         let size = serde_json::to_vec(&r).unwrap().len();
-        let sla = BoundedSla { max_state_bytes: size + 64, max_steps: 4, deadline_ms: 30_000 };
+        let sla = BoundedSla {
+            max_state_bytes: size + 64,
+            max_steps: 4,
+            deadline_ms: 30_000,
+        };
         assert_eq!(sla.admit(&r).unwrap(), size);
-        assert!(BoundedSla { max_state_bytes: size / 2, ..sla }.admit(&r).is_err());
+        assert!(BoundedSla {
+            max_state_bytes: size / 2,
+            ..sla
+        }
+        .admit(&r)
+        .is_err());
         let want = r.output.clone();
         let mut outs = Vec::new();
-        assert_eq!(sla.run(&mut r, 3, |s| outs.push(profile::run(s.topic, &s.input).unwrap())).unwrap(), 3);
+        assert_eq!(
+            sla.run(&mut r, 3, |s| outs
+                .push(profile::run(s.topic, &s.input).unwrap()))
+                .unwrap(),
+            3
+        );
         assert!(outs.iter().all(|o| *o == want), "{t:?}");
         let mut count = 0;
         assert!(sla.run(&mut r, 5, |_| count += 1).is_err());
         assert_eq!(count, 0, "step budget is checked before running");
-        let tight = BoundedSla { deadline_ms: 0, ..sla };
+        let tight = BoundedSla {
+            deadline_ms: 0,
+            ..sla
+        };
         let mut steps = 0;
         let e = tight.run(&mut r, 4, |s| {
             steps += 1;
@@ -244,7 +321,10 @@ fn profile_q4_savepoints() {
         let mut bad = good.clone();
         bad.input["params"] = profile::regressed_params(t);
         bad.output = profile::run(t, &bad.input).unwrap();
-        assert_ne!(bad.output, good.output, "{t:?}: regression must change the output");
+        assert_ne!(
+            bad.output, good.output,
+            "{t:?}: regression must change the output"
+        );
         sp.savepoint(&bad).unwrap();
         let back = sp.rollback_to(id).unwrap();
         assert_eq!(back, good);
@@ -274,7 +354,8 @@ impl nexus_mesh::hwkey::Sealer for DeviceSealer {
         let mut n = [0u8; 12];
         ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut n).unwrap();
         let mut buf = key.to_vec();
-        k.seal_in_place_append_tag(Nonce::assume_unique_for_key(n), Aad::empty(), &mut buf).unwrap();
+        k.seal_in_place_append_tag(Nonce::assume_unique_for_key(n), Aad::empty(), &mut buf)
+            .unwrap();
         let mut out = n.to_vec();
         out.extend_from_slice(&buf);
         Ok(out)
@@ -287,7 +368,9 @@ impl nexus_mesh::hwkey::Sealer for DeviceSealer {
         let k = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &self.0).unwrap());
         let mut buf = blob[12..].to_vec();
         let n = Nonce::try_assume_unique_for_key(&blob[..12]).unwrap();
-        let p = k.open_in_place(n, Aad::empty(), &mut buf).map_err(|_| nexus_mesh::MeshError("tpm_unseal"))?;
+        let p = k
+            .open_in_place(n, Aad::empty(), &mut buf)
+            .map_err(|_| nexus_mesh::MeshError("tpm_unseal"))?;
         let mut o = [0u8; 32];
         o.copy_from_slice(&p[..32]);
         Ok(o)
@@ -308,9 +391,19 @@ fn profile_q6_tenant_and_hardware_key() {
     let blob = dir.join("master.key.sealed");
     let device = DeviceSealer([0x42; 32]);
     let master = nexus_mesh::hwkey::load_master(&blob, &device).unwrap();
-    assert_ne!(std::fs::read(&blob).unwrap(), master.to_vec(), "raw key never on disk");
-    assert_eq!(nexus_mesh::hwkey::load_master(&blob, &device).unwrap(), master);
-    assert!(nexus_mesh::hwkey::load_master(&blob, &DeviceSealer([0x43; 32])).is_err(), "another device cannot unseal");
+    assert_ne!(
+        std::fs::read(&blob).unwrap(),
+        master.to_vec(),
+        "raw key never on disk"
+    );
+    assert_eq!(
+        nexus_mesh::hwkey::load_master(&blob, &device).unwrap(),
+        master
+    );
+    assert!(
+        nexus_mesh::hwkey::load_master(&blob, &DeviceSealer([0x43; 32])).is_err(),
+        "another device cannot unseal"
+    );
     let root = RootKey::from_bytes(master);
     for t in ALL {
         let state = rec(t, 13);
@@ -326,9 +419,16 @@ fn profile_q6_tenant_and_hardware_key() {
         v.put(&b, "mesh/topic", &enc(&state)).unwrap();
         assert_eq!(v.len(), 2);
         assert_eq!(v.get(&a, "mesh/topic").unwrap().unwrap(), enc(&sa));
-        assert_eq!(v.get(&b, "mesh/topic").unwrap().unwrap(), enc(&state), "{t:?}: tenant B changed");
+        assert_eq!(
+            v.get(&b, "mesh/topic").unwrap().unwrap(),
+            enc(&state),
+            "{t:?}: tenant B changed"
+        );
         assert!(v.get(&c, "mesh/topic").unwrap().is_none());
-        let (na, nb) = (a.namespaced("mesh/topic").unwrap(), b.namespaced("mesh/topic").unwrap());
+        let (na, nb) = (
+            a.namespaced("mesh/topic").unwrap(),
+            b.namespaced("mesh/topic").unwrap(),
+        );
         assert_ne!(na, nb);
         assert!(!na.contains("mesh"));
         let moved = v.raw(&na).unwrap().to_vec();
@@ -340,7 +440,10 @@ fn profile_q6_tenant_and_hardware_key() {
         let back: Record = serde_json::from_slice(&a.open(&moved).unwrap()).unwrap();
         profile::verify(&back).unwrap();
         // Same derivation after the sealed key is reloaded from disk.
-        let again = ScopeKeys::derive(&RootKey::from_bytes(nexus_mesh::hwkey::load_master(&blob, &device).unwrap()), a.scope());
+        let again = ScopeKeys::derive(
+            &RootKey::from_bytes(nexus_mesh::hwkey::load_master(&blob, &device).unwrap()),
+            a.scope(),
+        );
         assert_eq!(again.namespaced("mesh/topic").unwrap(), na);
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -384,13 +487,27 @@ fn profile_q7_canary_fallback() {
 
 // ----------------------------------------------------------------------------- q8 power
 
-fn fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_mc: i64, battery: Option<(&str, u8)>) -> std::path::PathBuf {
+fn fake_root(
+    tag: &str,
+    avail_kb: u64,
+    total_kb: u64,
+    temp_mc: i64,
+    passive_mc: i64,
+    battery: Option<(&str, u8)>,
+) -> std::path::PathBuf {
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!("nexus_fmv_meshpower_{tag}_{}_{n}", std::process::id()));
+    let root = std::env::temp_dir().join(format!(
+        "nexus_fmv_meshpower_{tag}_{}_{n}",
+        std::process::id()
+    ));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("proc")).unwrap();
-    std::fs::write(root.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    std::fs::write(
+        root.join("proc/meminfo"),
+        format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n"),
+    )
+    .unwrap();
     let z = root.join("sys/class/thermal/thermal_zone0");
     std::fs::create_dir_all(&z).unwrap();
     std::fs::write(z.join("temp"), temp_mc.to_string()).unwrap();
@@ -410,7 +527,11 @@ fn fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_mc: 
 /// came back verified, plus the largest number of workers that were active together.
 fn run_parallel(t: Topic, n: usize) -> (usize, usize) {
     use std::sync::atomic::{AtomicUsize, Ordering};
-    let (active, peak, ok) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
+    let (active, peak, ok) = (
+        AtomicUsize::new(0),
+        AtomicUsize::new(0),
+        AtomicUsize::new(0),
+    );
     std::thread::scope(|s| {
         for i in 0..n {
             let (active, peak, ok) = (&active, &peak, &ok);
@@ -438,12 +559,36 @@ fn run_parallel(t: Topic, n: usize) -> (usize, usize) {
 fn profile_q8_power_budget() {
     use nexus_runtime::power_budget::*;
     let cases = [
-        ("ok", 12_000_000u64, 16_000_000u64, 50_000i64, 85_000i64, None, 1.0f32),
+        (
+            "ok",
+            12_000_000u64,
+            16_000_000u64,
+            50_000i64,
+            85_000i64,
+            None,
+            1.0f32,
+        ),
         ("ram", 1_000_000, 16_000_000, 50_000, 85_000, None, 0.25),
         ("warm", 12_000_000, 16_000_000, 81_000, 85_000, None, 0.5),
         ("hot", 12_000_000, 16_000_000, 86_000, 85_000, None, 0.25),
-        ("batt", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Discharging", 15u8)), 0.5),
-        ("ac", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Charging", 5u8)), 1.0),
+        (
+            "batt",
+            12_000_000,
+            16_000_000,
+            50_000,
+            85_000,
+            Some(("Discharging", 15u8)),
+            0.5,
+        ),
+        (
+            "ac",
+            12_000_000,
+            16_000_000,
+            50_000,
+            85_000,
+            Some(("Charging", 5u8)),
+            1.0,
+        ),
     ];
     let requested = 8;
     for t in ALL {
@@ -454,7 +599,10 @@ fn profile_q8_power_budget() {
             let s = scale(&h, 8);
             assert_eq!(s.width_factor, want, "{tag}: {:?}", s.reasons);
             let allowed = s.allowed(requested);
-            assert_eq!(allowed, ((requested as f32 * want) as usize).clamp(1, requested));
+            assert_eq!(
+                allowed,
+                ((requested as f32 * want) as usize).clamp(1, requested)
+            );
             let (ok, peak) = run_parallel(t, allowed);
             assert_eq!(ok, allowed, "{t:?} {tag}");
             assert!(peak <= allowed, "{t:?} {tag}: {peak} workers > {allowed}");
@@ -477,23 +625,42 @@ fn profile_q9_divergence() {
     for t in topics(&[0, 1, 2, 3, 4]) {
         let input = profile::fixture(t, 17);
         let same = profile::node_views(t, &input, &[0, 0, 0]).unwrap();
-        assert_eq!(vector_divergence(&same, None).unwrap().epistemic, 0.0, "{t:?}");
+        assert_eq!(
+            vector_divergence(&same, None).unwrap().epistemic,
+            0.0,
+            "{t:?}"
+        );
         let lag1 = profile::node_views(t, &input, &[0, 0, 1]).unwrap();
         let lag2 = profile::node_views(t, &input, &[0, 1, 2]).unwrap();
-        let (u1, u2) = (vector_divergence(&lag1, None).unwrap(), vector_divergence(&lag2, None).unwrap());
+        let (u1, u2) = (
+            vector_divergence(&lag1, None).unwrap(),
+            vector_divergence(&lag2, None).unwrap(),
+        );
         // Independent reference: plain loops in f64.
         let reference = |states: &[Vec<f32>]| {
             let (k, d) = (states.len() as f64, states[0].len());
             let mut e = 0f64;
             for j in 0..d {
                 let m: f64 = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
-                e += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+                e += states
+                    .iter()
+                    .map(|s| (s[j] as f64 - m).powi(2))
+                    .sum::<f64>()
+                    / k;
             }
             e / d as f64
         };
         assert!((u2.epistemic - reference(&lag2)).abs() < 1e-9, "{t:?}");
-        assert!(u1.epistemic > 0.0 && u2.epistemic > 0.0, "{t:?}: lagging replicas must diverge");
-        assert!(u2.epistemic >= u1.epistemic * 0.999, "{t:?}: {} < {}", u2.epistemic, u1.epistemic);
+        assert!(
+            u1.epistemic > 0.0 && u2.epistemic > 0.0,
+            "{t:?}: lagging replicas must diverge"
+        );
+        assert!(
+            u2.epistemic >= u1.epistemic * 0.999,
+            "{t:?}: {} < {}",
+            u2.epistemic,
+            u1.epistemic
+        );
     }
 }
 
@@ -504,26 +671,63 @@ fn profile_q9_divergence() {
 /// token, 400 for a bad filter), runs `op` (a real mesh operation that publishes through the
 /// nexus-mesh sink the router installs), and returns the first event of that topic whose id
 /// passes `want_id`. Also checks the 60 Hz limit per (topic, id) on a burst.
-fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_id: fn(&str) -> bool) -> Value {
+fn mesh_check_telemetry(
+    topic: &'static str,
+    op: Box<dyn FnOnce() + Send>,
+    want_id: fn(&str) -> bool,
+) -> Value {
     use nexus_runtime::server::{build_router, RuntimeAppState};
     use nexus_runtime::telemetry_bus::*;
-    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
     rt.block_on(async move {
-        let dir = std::env::temp_dir().join(format!("nexus_fmv_meshtel_{}_{}", std::process::id(), topic));
+        let dir = std::env::temp_dir().join(format!(
+            "nexus_fmv_meshtel_{}_{}",
+            std::process::id(),
+            topic
+        ));
         let _ = std::fs::create_dir_all(&dir);
         let mut st = RuntimeAppState::new(&dir, Some(256));
         st.management_token = Some("fmv-mesh-tel".into());
         let app = build_router(std::sync::Arc::new(st));
-        assert!(nexus_mesh::telemetry::enabled(), "router installs the mesh sink");
+        assert!(
+            nexus_mesh::telemetry::enabled(),
+            "router installs the mesh sink"
+        );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let client = nexus_tls::http_client();
         let url = format!("{base}/v1/nexus/telemetry/stream");
-        assert_eq!(client.get(&url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
-        let bad = client.get(&url).query(&[("topics", "Bad Topic")]).bearer_auth("fmv-mesh-tel").send().await.unwrap();
+        assert_eq!(
+            client
+                .get(&url)
+                .query(&[("topics", topic)])
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16(),
+            401
+        );
+        let bad = client
+            .get(&url)
+            .query(&[("topics", "Bad Topic")])
+            .bearer_auth("fmv-mesh-tel")
+            .send()
+            .await
+            .unwrap();
         assert_eq!(bad.status().as_u16(), 400);
-        let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fmv-mesh-tel").send().await.unwrap();
+        let mut resp = client
+            .get(&url)
+            .query(&[("topics", topic)])
+            .bearer_auth("fmv-mesh-tel")
+            .send()
+            .await
+            .unwrap();
         assert_eq!(resp.status().as_u16(), 200);
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         // Bus position before the operation: the desktop / CLI polling page must show the event after it.
@@ -539,9 +743,15 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
                     if !block.contains("event: telemetry") {
                         continue;
                     }
-                    let data = block.lines().find_map(|l| l.strip_prefix("data: ")).unwrap();
+                    let data = block
+                        .lines()
+                        .find_map(|l| l.strip_prefix("data: "))
+                        .unwrap();
                     let v: Value = serde_json::from_str(data).unwrap();
-                    assert_eq!(v["topic"], topic, "filter must only pass the requested topic");
+                    assert_eq!(
+                        v["topic"], topic,
+                        "filter must only pass the requested topic"
+                    );
                     if want_id(v["id"].as_str().unwrap()) {
                         return v;
                     }
@@ -553,7 +763,17 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
         // Desktop Live telemetry tab + CLI tail read GET /v1/nexus/telemetry/recent (bridge action telemetryRecent):
         // token required, the filtered page holds this operation's event after the cursor.
         let recent_url = format!("{base}/v1/nexus/telemetry/recent");
-        assert_eq!(client.get(&recent_url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
+        assert_eq!(
+            client
+                .get(&recent_url)
+                .query(&[("topics", topic)])
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16(),
+            401
+        );
         let page: Value = client
             .get(&recent_url)
             .query(&[("topics", topic), ("after", &before.to_string())])
@@ -565,12 +785,15 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
             .await
             .unwrap();
         let evs = page["events"].as_array().unwrap();
-        assert!(evs.iter().all(|e| e["topic"] == topic && e["seq"].as_u64().unwrap() > before));
+        assert!(evs
+            .iter()
+            .all(|e| e["topic"] == topic && e["seq"].as_u64().unwrap() > before));
         // The page is capped and newest-first, and one operation can publish several events of the topic (the ACL
         // probe emits team/ops/personal): the page must hold the streamed event OR a later one this check accepts
         // (Windows PC pass 2026-12-08: only later acl events were on the page).
         assert!(
-            evs.iter().any(|e| e["seq"] == found["seq"] || e["id"].as_str().is_some_and(want_id)),
+            evs.iter()
+                .any(|e| e["seq"] == found["seq"] || e["id"].as_str().is_some_and(want_id)),
             "desktop page misses the streamed event: {page}"
         );
         let opts = nexus_runtime::telemetry_tail::TailOptions {
@@ -581,23 +804,51 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
             stats: false,
         };
         let mut out = Vec::new();
-        assert!(nexus_runtime::telemetry_tail::tail(&opts, Some("fmv-mesh-tel"), &mut out).await.unwrap() >= 1);
+        assert!(
+            nexus_runtime::telemetry_tail::tail(&opts, Some("fmv-mesh-tel"), &mut out)
+                .await
+                .unwrap()
+                >= 1
+        );
         let line = format!(" {topic} {} ", found["id"].as_str().unwrap());
-        assert!(String::from_utf8(out).unwrap().contains(&line), "CLI tail misses {line}");
+        assert!(
+            String::from_utf8(out).unwrap().contains(&line),
+            "CLI tail misses {line}"
+        );
         let id = format!("burst-{}", std::process::id());
         let t0 = std::time::Instant::now();
         let mut sent = 0u64;
         for i in 0..300 {
-            if publish(topic, &id, TelemetryKind::Progress, i as f64, Some(300.0), false) {
+            if publish(
+                topic,
+                &id,
+                TelemetryKind::Progress,
+                i as f64,
+                Some(300.0),
+                false,
+            ) {
                 sent += 1;
             }
         }
-        assert!(publish(topic, &id, TelemetryKind::Progress, 300.0, Some(300.0), true));
+        assert!(publish(
+            topic,
+            &id,
+            TelemetryKind::Progress,
+            300.0,
+            Some(300.0),
+            true
+        ));
         let frames = (t0.elapsed().as_secs_f64() * 60.0).ceil() as u64 + 1;
         assert!(sent <= frames, "{sent} delivered in {frames} frames");
-        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP).into_iter().filter(|e| e.id == id).collect();
+        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP)
+            .into_iter()
+            .filter(|e| e.id == id)
+            .collect();
         assert_eq!(mine.len() as u64, sent + 1);
-        assert_eq!(mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1, 301);
+        assert_eq!(
+            mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1,
+            301
+        );
         assert!(mine.last().unwrap().done);
         server.abort();
         let _ = std::fs::remove_dir_all(&dir);
@@ -613,7 +864,17 @@ fn noise_handshake() -> [u8; 32] {
     let now = nexus_mesh::now_ms();
     let mk = || {
         let id = MeshIdentity::generate().unwrap();
-        let cert = NodeCert::issue(&ca, &id.public_key(), "n", vec!["team".into()], true, Role::Member, now - 1000, now + 3_600_000).unwrap();
+        let cert = NodeCert::issue(
+            &ca,
+            &id.public_key(),
+            "n",
+            vec!["team".into()],
+            true,
+            Role::Member,
+            now - 1000,
+            now + 3_600_000,
+        )
+        .unwrap();
         (id, cert, NoiseKey::generate().unwrap())
     };
     let ((ia, ca_cert_a, na), (ib, cb, nb)) = (mk(), mk());
@@ -623,13 +884,33 @@ fn noise_handshake() -> [u8; 32] {
     let bnoise_pub = nb.public();
     let server = std::thread::spawn(move || {
         let allowed = |pk: &[u8; 32]| *pk == apk;
-        let local = Local { id: &ib, cert: &cb, noise: &nb, ca: ca_pk, allowed: &allowed, now_ms: nexus_mesh::now_ms() };
+        let local = Local {
+            id: &ib,
+            cert: &cb,
+            noise: &nb,
+            ca: ca_pk,
+            allowed: &allowed,
+            now_ms: nexus_mesh::now_ms(),
+        };
         let (s, _) = l.accept().unwrap();
         transport::accept(s, &local).unwrap().peer.pubkey
     });
     let allowed = |pk: &[u8; 32]| *pk == bpk;
-    let local = Local { id: &ia, cert: &ca_cert_a, noise: &na, ca: ca_pk, allowed: &allowed, now_ms: nexus_mesh::now_ms() };
-    let ch = transport::connect(std::net::TcpStream::connect(addr).unwrap(), &local, &bnoise_pub, &bpk).unwrap();
+    let local = Local {
+        id: &ia,
+        cert: &ca_cert_a,
+        noise: &na,
+        ca: ca_pk,
+        allowed: &allowed,
+        now_ms: nexus_mesh::now_ms(),
+    };
+    let ch = transport::connect(
+        std::net::TcpStream::connect(addr).unwrap(),
+        &local,
+        &bnoise_pub,
+        &bpk,
+    )
+    .unwrap();
     assert_eq!(server.join().unwrap(), apk);
     ch.peer.pubkey
 }
@@ -648,37 +929,72 @@ fn noise_handshake() -> [u8; 32] {
 /// telemetry tab reads (bridge action telemetryRecent), and `nexus-runtime telemetry tail` prints it.
 #[test]
 fn profile_q5_telemetry_stream() {
-    let v = mesh_check_telemetry("mesh.noise", Box::new(|| {
-        noise_handshake();
-    }), |_| true);
+    let v = mesh_check_telemetry(
+        "mesh.noise",
+        Box::new(|| {
+            noise_handshake();
+        }),
+        |_| true,
+    );
     assert!(v["value"].as_f64().unwrap() > 0.0 && v["done"] == json!(true));
-    let v = mesh_check_telemetry("mesh.acl", Box::new(|| {
-        rec(Topic::NamespaceAcl, 41);
-    }), |id| ["team", "ops", "personal"].contains(&id));
+    let v = mesh_check_telemetry(
+        "mesh.acl",
+        Box::new(|| {
+            rec(Topic::NamespaceAcl, 41);
+        }),
+        |id| ["team", "ops", "personal"].contains(&id),
+    );
     assert!(matches!(v["value"].as_f64(), Some(x) if x == 0.0 || x == 1.0));
-    let v = mesh_check_telemetry("mesh.sync", Box::new(|| {
-        rec(Topic::MerkleSync, 42);
-    }), |id| id == "team");
-    assert!(v["value"].as_f64().unwrap() >= 1.0 && v["total"].as_f64().unwrap() >= v["value"].as_f64().unwrap());
-    let v = mesh_check_telemetry("mesh.skill", Box::new(|| {
-        rec(Topic::SkillCapsule, 43);
-    }), |id| id == "rust-safety");
+    let v = mesh_check_telemetry(
+        "mesh.sync",
+        Box::new(|| {
+            rec(Topic::MerkleSync, 42);
+        }),
+        |id| id == "team",
+    );
+    assert!(
+        v["value"].as_f64().unwrap() >= 1.0
+            && v["total"].as_f64().unwrap() >= v["value"].as_f64().unwrap()
+    );
+    let v = mesh_check_telemetry(
+        "mesh.skill",
+        Box::new(|| {
+            rec(Topic::SkillCapsule, 43);
+        }),
+        |id| id == "rust-safety",
+    );
     assert!(v["value"].as_f64().unwrap() > 100.0);
-    let v = mesh_check_telemetry("mesh.scrub", Box::new(|| {
-        rec(Topic::Scrubber, 44);
-    }), |id| id == "text");
+    let v = mesh_check_telemetry(
+        "mesh.scrub",
+        Box::new(|| {
+            rec(Topic::Scrubber, 44);
+        }),
+        |id| id == "text",
+    );
     assert!(v["value"].as_f64().unwrap() >= 0.0);
-    let v = mesh_check_telemetry("mesh.quarantine", Box::new(|| {
-        rec(Topic::QuarantineGate, 45);
-    }), |_| true);
+    let v = mesh_check_telemetry(
+        "mesh.quarantine",
+        Box::new(|| {
+            rec(Topic::QuarantineGate, 45);
+        }),
+        |_| true,
+    );
     assert!(matches!(v["value"].as_f64(), Some(x) if x == 0.0 || x == 1.0));
-    let v = mesh_check_telemetry("mesh.diloco", Box::new(|| {
-        profile::artifact(Topic::Diloco, &profile::fixture(Topic::Diloco, 46)).unwrap();
-    }), |id| id == "cell-0");
+    let v = mesh_check_telemetry(
+        "mesh.diloco",
+        Box::new(|| {
+            profile::artifact(Topic::Diloco, &profile::fixture(Topic::Diloco, 46)).unwrap();
+        }),
+        |id| id == "cell-0",
+    );
     assert!(v["value"].as_f64().unwrap() > 0.0 && v["total"].as_f64().unwrap() >= 2048.0);
-    let v = mesh_check_telemetry("mesh.tombstone", Box::new(|| {
-        rec(Topic::TombstoneBundle, 47);
-    }), |_| true);
+    let v = mesh_check_telemetry(
+        "mesh.tombstone",
+        Box::new(|| {
+            rec(Topic::TombstoneBundle, 47);
+        }),
+        |_| true,
+    );
     assert!(v["value"].as_f64().unwrap() >= 1.0, "{v}");
 }
 
@@ -689,13 +1005,17 @@ fn profile_q5_telemetry_stream() {
 /// (The CLI side is cap215_publish_preview_requires_signed_approval in nexus-mesh fourth_mode_mesh_more_caps.rs.)
 #[test]
 fn cap215_publish_preview_over_http_and_desktop() {
+    use base64::Engine as _;
     use nexus_mesh::config::MeshConfig;
     use nexus_mesh::identity::MeshIdentity;
     use nexus_mesh::store::Claim;
     use nexus_mesh::{cas::Registry, memaudit, preview, skill::Builder};
     use nexus_runtime::server::{build_router, RuntimeAppState};
-    use base64::Engine as _;
-    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
     rt.block_on(async {
         let dir = std::env::temp_dir().join(format!("nexus_fmv_cap215_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

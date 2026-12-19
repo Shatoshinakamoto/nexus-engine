@@ -48,11 +48,24 @@ enum Cmd {
 
 fn run() -> Result<(), String> {
     match Cli::parse().cmd {
-        Cmd::Learn { source, db, scratch, hosts } => {
+        Cmd::Learn {
+            source,
+            db,
+            scratch,
+            hosts,
+        } => {
             let mut store = Store::open(&db)?;
             let report = if source.starts_with("https://") {
-                let opts = FetchOptions { extra_hosts: hosts, ..FetchOptions::default() };
-                learn_remote(&source, &scratch.unwrap_or_else(std::env::temp_dir), &mut store, &opts)?
+                let opts = FetchOptions {
+                    extra_hosts: hosts,
+                    ..FetchOptions::default()
+                };
+                learn_remote(
+                    &source,
+                    &scratch.unwrap_or_else(std::env::temp_dir),
+                    &mut store,
+                    &opts,
+                )?
             } else {
                 let p = PathBuf::from(&source);
                 if !p.is_dir() {
@@ -60,13 +73,25 @@ fn run() -> Result<(), String> {
                 }
                 ingest_dir(&p, &source, "local", &mut store, &Limits::default())?
             };
-            println!("{}", serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+            );
             Ok(())
         }
-        Cmd::Search { query, db, lang, target_license, limit } => {
+        Cmd::Search {
+            query,
+            db,
+            lang,
+            target_license,
+            limit,
+        } => {
             let store = Store::open(&db)?;
             let hits = store.search(&query, lang.as_deref(), target_license.as_deref(), limit)?;
-            println!("{}", serde_json::to_string_pretty(&hits).map_err(|e| e.to_string())?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&hits).map_err(|e| e.to_string())?
+            );
             Ok(())
         }
     }

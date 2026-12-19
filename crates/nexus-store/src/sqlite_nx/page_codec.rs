@@ -51,7 +51,9 @@ pub fn sqlite_page_size(image: &[u8]) -> Result<usize, StoreError> {
     let raw = u16::from_be_bytes([image[16], image[17]]) as usize;
     let ps = if raw == 1 { 65536 } else { raw };
     if !(512..=65536).contains(&ps) || !ps.is_power_of_two() || !image.len().is_multiple_of(ps) {
-        return Err(StoreError::Validation("bad page size or truncated image".into()));
+        return Err(StoreError::Validation(
+            "bad page size or truncated image".into(),
+        ));
     }
     Ok(ps)
 }
@@ -75,10 +77,15 @@ pub fn encrypt_image(image: &[u8], k: &[u8; 32], db_id: &[u8; 16]) -> Result<Vec
     for (i, page) in image.chunks(ps).enumerate() {
         let mut nonce = [0u8; NONCE_LEN];
         // SECURITY: fresh CSPRNG nonce per page write (never reused with this key, CWE-323).
-        rng.fill(&mut nonce).map_err(|_| StoreError::Validation("rng failure".into()))?;
+        rng.fill(&mut nonce)
+            .map_err(|_| StoreError::Validation("rng failure".into()))?;
         let mut buf = page.to_vec();
-        lk.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::from(aad(&header, i as u32)), &mut buf)
-            .map_err(|_| StoreError::Validation("encrypt failure".into()))?;
+        lk.seal_in_place_append_tag(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(aad(&header, i as u32)),
+            &mut buf,
+        )
+        .map_err(|_| StoreError::Validation("encrypt failure".into()))?;
         out.extend_from_slice(&nonce);
         out.extend_from_slice(&buf);
     }
@@ -110,7 +117,11 @@ pub fn decrypt_image(blob: &[u8], k: &[u8; 32]) -> Result<Vec<u8>, StoreError> {
         nonce.copy_from_slice(&r[..NONCE_LEN]);
         let mut buf = r[NONCE_LEN..].to_vec();
         let plain = lk
-            .open_in_place(Nonce::assume_unique_for_key(nonce), Aad::from(aad(header, i as u32)), &mut buf)
+            .open_in_place(
+                Nonce::assume_unique_for_key(nonce),
+                Aad::from(aad(header, i as u32)),
+                &mut buf,
+            )
             .map_err(|_| bad())?;
         out.extend_from_slice(plain);
     }

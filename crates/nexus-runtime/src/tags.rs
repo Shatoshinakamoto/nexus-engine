@@ -371,7 +371,11 @@ fn facts_from_native_container(
         format: Some(fmt.to_string()),
         ..Facts::default()
     };
-    for t in m.tensors.iter().take(nexus_detect::fingerprint::MAX_SCANNED) {
+    for t in m
+        .tensors
+        .iter()
+        .take(nexus_detect::fingerprint::MAX_SCANNED)
+    {
         f.tensors.insert(
             t.name.clone(),
             nexus_detect::rules::TensorFact {
@@ -385,9 +389,12 @@ fn facts_from_native_container(
         .and_then(|v| v.as_str().map(str::to_string))
         .unwrap_or_default();
     f.metadata.insert("nexus.architecture.kind".into(), kind);
-    f.metadata.insert("general.architecture".into(), m.architecture.family.clone());
-    f.metadata.insert("nexus.source.format".into(), m.source.format.clone());
-    f.metadata.insert("nexus.quant_policy".into(), m.source.quant_policy.clone());
+    f.metadata
+        .insert("general.architecture".into(), m.architecture.family.clone());
+    f.metadata
+        .insert("nexus.source.format".into(), m.source.format.clone());
+    f.metadata
+        .insert("nexus.quant_policy".into(), m.source.quant_policy.clone());
     f.metadata.insert(
         "tokenizer.ggml.tokens.count".into(),
         m.architecture.vocab_size.to_string(),
@@ -550,7 +557,9 @@ pub fn explain_with_budget(
         if record.format.encoding == "unknown"
             && !h.encoding.is_empty()
             && h.encoding.len() <= 32
-            && h.encoding.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+            && h.encoding
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
         {
             record.format.encoding = h.encoding;
             record.unknowns.retain(|u| u != "encoding");

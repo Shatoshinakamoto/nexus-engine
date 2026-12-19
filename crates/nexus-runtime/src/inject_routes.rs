@@ -31,9 +31,9 @@
 // =============================================================================
 
 use crate::engine::NexusEngine;
+use crate::engine::MAX_EXTEND_TOKENS;
 use crate::error::RuntimeError;
 use crate::server::{gate_chat_text, ApiError, RuntimeAppState};
-use crate::engine::MAX_EXTEND_TOKENS;
 use crate::serving::{InjectBudget, InjectKind, InjectWhen, Injector, UndoRequest};
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -259,7 +259,10 @@ pub(crate) async fn handle_session_inject(
         ))));
     }
     // MPX-D3: a context update gives the answer a fresh budget; follow-ups get one when they re-open the session.
-    let budget = InjectBudget { extend_tokens, fresh: mode == "context" };
+    let budget = InjectBudget {
+        extend_tokens,
+        fresh: mode == "context",
+    };
     // MPX-3: a context update carries the answer so far into the new answer, so the model continues it.
     let kind = match mode {
         "text" => InjectKind::Text,
@@ -309,9 +312,12 @@ pub(crate) async fn handle_session_inject(
         let picture = crate::vision_input::decode_base64_picture(b64)?;
         // The vision encoder is CPU-heavy: run it off the async workers. The running stream keeps generating
         // meanwhile; the turn is queued whole when the picture is ready.
-        let (ids, spans) = tokio::task::spawn_blocking(move || engine.image_turn_injection(&content, &picture))
-            .await
-            .map_err(|_| RuntimeError::InvalidInput("the picture could not be encoded".into()))??;
+        let (ids, spans) =
+            tokio::task::spawn_blocking(move || engine.image_turn_injection(&content, &picture))
+                .await
+                .map_err(|_| {
+                    RuntimeError::InvalidInput("the picture could not be encoded".into())
+                })??;
         let n = ids.len();
         injector.inject_kind(&ids, spans, kind, when, budget)?;
         return Ok((
@@ -376,7 +382,11 @@ pub(crate) async fn handle_session_undo(
         UndoRequest::Dequeued => "dequeued",
         UndoRequest::Scheduled => "scheduled",
     };
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "undo": what }))).into_response())
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "undo": what })),
+    )
+        .into_response())
 }
 
 /// Body of `POST /v1/nexus/sessions/{id}/params` (MPX-9). Every field is optional; at least one must be set.
@@ -471,7 +481,11 @@ pub(crate) async fn handle_session_params(
         return Ok(not_found());
     };
     injector.set_params(update, when)?;
-    let when_label = if when == InjectWhen::Boundary { "boundary" } else { "now" };
+    let when_label = if when == InjectWhen::Boundary {
+        "boundary"
+    } else {
+        "now"
+    };
     Ok((
         StatusCode::ACCEPTED,
         Json(serde_json::json!({ "params": "queued", "when": when_label })),
@@ -530,7 +544,9 @@ pub(crate) async fn handle_session_rewind(
                 ))));
             }
             // SECURITY: allow-listed roles (CWE-20).
-            if m.iter().any(|x| !matches!(x.role.as_str(), "system" | "user" | "assistant" | "tool")) {
+            if m.iter()
+                .any(|x| !matches!(x.role.as_str(), "system" | "user" | "assistant" | "tool"))
+            {
                 return Err(ApiError(RuntimeError::InvalidInput(
                     "role must be system, user, assistant or tool".into(),
                 )));
@@ -562,7 +578,10 @@ pub(crate) async fn handle_session_rewind(
         (Some(m), _) => {
             let msgs: Vec<crate::tokenizer::ChatMessageInput> = m
                 .into_iter()
-                .map(|x| crate::tokenizer::ChatMessageInput { role: x.role, content: x.content })
+                .map(|x| crate::tokenizer::ChatMessageInput {
+                    role: x.role,
+                    content: x.content,
+                })
                 .collect();
             engine.chat_prompt_token_ids(&msgs)?
         }
@@ -621,41 +640,61 @@ pub(crate) async fn handle_session_branch(
     let Some((injector, engine)) = state.inject_sessions.get(&id) else {
         return Ok(not_found());
     };
-    gate_chat_text(&state, &req.content, crate::media_content_gate::Stage::Prompt).await?;
+    gate_chat_text(
+        &state,
+        &req.content,
+        crate::media_content_gate::Stage::Prompt,
+    )
+    .await?;
     let tok = engine.tokenizer();
     // SECURITY: content encoded as text; turn markers only from the vocabulary (CWE-74, LLM01).
     let added = match mode {
         "text" => tok.encode(&req.content, false),
         "tool_result" => tok.tool_result_injection(&req.content).ok_or_else(|| {
-            RuntimeError::InvalidInput("this model's chat format has no tool turn; use \"as\": \"user_turn\"".into())
+            RuntimeError::InvalidInput(
+                "this model's chat format has no tool turn; use \"as\": \"user_turn\"".into(),
+            )
         })?,
-        "context" => tok.chat_turn_injection(&context_update_text(&req.content)).ok_or_else(|| {
-            RuntimeError::InvalidInput("this model's chat format has no user-turn injection; use \"as\": \"text\"".into())
-        })?,
+        "context" => tok
+            .chat_turn_injection(&context_update_text(&req.content))
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(
+                    "this model's chat format has no user-turn injection; use \"as\": \"text\""
+                        .into(),
+                )
+            })?,
         _ => tok.chat_turn_injection(&req.content).ok_or_else(|| {
-            RuntimeError::InvalidInput("this model's chat format has no user-turn injection; use \"as\": \"text\"".into())
+            RuntimeError::InvalidInput(
+                "this model's chat format has no user-turn injection; use \"as\": \"text\"".into(),
+            )
         })?,
     };
     let rx = injector.request_branch()?;
     let engine2 = Arc::clone(&engine);
-    let res = tokio::task::spawn_blocking(move || -> Result<(crate::engine::GenerationResult, usize, usize), RuntimeError> {
-        let point = match rx.recv_timeout(BRANCH_WAIT) {
-            Ok(Some(p)) => p,
-            Ok(None) => {
-                return Err(RuntimeError::InvalidInput(
-                    "this stream's model cannot branch (recurrent state, adapter or pictures)".into(),
-                ))
-            }
-            Err(_) => return Err(RuntimeError::InvalidInput("the stream ended before it could branch".into())),
-        };
-        let from = point.tokens.len();
-        let mut ids = point.tokens;
-        ids.extend_from_slice(&added);
-        let inj = engine2.new_injector();
-        inj.set_resume(&point.id)?;
-        let r = engine2.generate_ids_injectable(ids, &point.params, &inj, |_, _| true)?;
-        Ok((r, from, inj.resumed_tokens()))
-    })
+    let res = tokio::task::spawn_blocking(
+        move || -> Result<(crate::engine::GenerationResult, usize, usize), RuntimeError> {
+            let point =
+                match rx.recv_timeout(BRANCH_WAIT) {
+                    Ok(Some(p)) => p,
+                    Ok(None) => return Err(RuntimeError::InvalidInput(
+                        "this stream's model cannot branch (recurrent state, adapter or pictures)"
+                            .into(),
+                    )),
+                    Err(_) => {
+                        return Err(RuntimeError::InvalidInput(
+                            "the stream ended before it could branch".into(),
+                        ))
+                    }
+                };
+            let from = point.tokens.len();
+            let mut ids = point.tokens;
+            ids.extend_from_slice(&added);
+            let inj = engine2.new_injector();
+            inj.set_resume(&point.id)?;
+            let r = engine2.generate_ids_injectable(ids, &point.params, &inj, |_, _| true)?;
+            Ok((r, from, inj.resumed_tokens()))
+        },
+    )
     .await
     .map_err(|_| RuntimeError::InvalidInput("the branch task failed".into()))??;
     let (r, from, resumed) = res;
@@ -706,10 +745,22 @@ fn author_refusal(e: crate::authors::AuthorError) -> Response {
             "invalid_label",
             "label must be 1..=32 of letters, digits, space, '-', '_' or '.'",
         ),
-        AuthorError::TooMany => (StatusCode::BAD_REQUEST, "too_many_authors", "this stream already has the most authors allowed"),
-        AuthorError::NoRandom => (StatusCode::SERVICE_UNAVAILABLE, "unavailable", "random source unavailable"),
+        AuthorError::TooMany => (
+            StatusCode::BAD_REQUEST,
+            "too_many_authors",
+            "this stream already has the most authors allowed",
+        ),
+        AuthorError::NoRandom => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "unavailable",
+            "random source unavailable",
+        ),
     };
-    (status, Json(serde_json::json!({ "error": { "type": kind, "message": msg } }))).into_response()
+    (
+        status,
+        Json(serde_json::json!({ "error": { "type": kind, "message": msg } })),
+    )
+        .into_response()
 }
 
 /// `POST /v1/nexus/sessions/{id}/authors`: the stream's owner adds an author or a context feed (MPX-12, V14/V15)
@@ -726,7 +777,11 @@ pub(crate) async fn handle_session_add_author(
     if !valid_id(&id) || state.inject_sessions.get(&id).is_none() {
         return Ok(not_found());
     }
-    let aid = match state.inject_sessions.authors.create(&id, &req.label, req.feed) {
+    let aid = match state
+        .inject_sessions
+        .authors
+        .create(&id, &req.label, req.feed)
+    {
         Ok(a) => a,
         Err(e) => return Ok(author_refusal(e)),
     };
@@ -820,20 +875,32 @@ pub(crate) async fn handle_author_inject(
     if !valid_id(&author) {
         return Ok(not_found());
     }
-    if req.content.is_empty() || req.content.len() > MAX_INJECT_BYTES - crate::authors::MAX_AUTHOR_LABEL - 3 {
+    if req.content.is_empty()
+        || req.content.len() > MAX_INJECT_BYTES - crate::authors::MAX_AUTHOR_LABEL - 3
+    {
         return Err(ApiError(RuntimeError::InvalidInput(format!(
             "content must be 1..={} bytes",
             MAX_INJECT_BYTES - crate::authors::MAX_AUTHOR_LABEL - 3
         ))));
     }
-    let a = match state.inject_sessions.authors.admit(&author, req.content.len()) {
+    let a = match state
+        .inject_sessions
+        .authors
+        .admit(&author, req.content.len())
+    {
         Ok(a) => a,
         Err(e) => return Ok(author_refusal(e)),
     };
-    let mode = if a.feed { "context" } else { req.r#as.as_deref().unwrap_or("user_turn") };
+    let mode = if a.feed {
+        "context"
+    } else {
+        req.r#as.as_deref().unwrap_or("user_turn")
+    };
     // SECURITY: authors may add turns or context only (CWE-20, CWE-74).
     if !matches!(mode, "user_turn" | "context") {
-        return Err(ApiError(RuntimeError::InvalidInput("as must be \"user_turn\" or \"context\"".into())));
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "as must be \"user_turn\" or \"context\"".into(),
+        )));
     }
     let label = a.label.clone();
     let inner = InjectRequest {
@@ -849,8 +916,11 @@ pub(crate) async fn handle_author_inject(
     }
     // Add the author's label to the answer (the body is our own small JSON).
     let (parts, body) = resp.into_parts();
-    let bytes = axum::body::to_bytes(body, 64 * 1024).await.unwrap_or_default();
-    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_else(|_| serde_json::json!({}));
+    let bytes = axum::body::to_bytes(body, 64 * 1024)
+        .await
+        .unwrap_or_default();
+    let mut v: serde_json::Value =
+        serde_json::from_slice(&bytes).unwrap_or_else(|_| serde_json::json!({}));
     v["author"] = serde_json::json!(label);
     v["as"] = serde_json::json!(mode);
     Ok((parts.status, Json(v)).into_response())
@@ -871,7 +941,12 @@ pub(crate) struct RollbackTracker {
 
 impl RollbackTracker {
     pub(crate) fn new() -> Self {
-        Self { marks: vec![0], seen: 0, follow_ups_seen: 0, compactions_seen: 0 }
+        Self {
+            marks: vec![0],
+            seen: 0,
+            follow_ups_seen: 0,
+            compactions_seen: 0,
+        }
     }
 
     /// Handles rollbacks and follow-ups that happened since the last call; returns `(key, notice)` pairs: one

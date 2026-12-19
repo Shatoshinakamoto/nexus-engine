@@ -38,7 +38,11 @@ async fn cap383_zero_retention_ephemeral_mode() {
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let c = nexus_tls::http_client();
     // Before the switch: a management route works with the token.
-    let r = c.get(format!("{base}/v1/nexus/contracts/trap")).send().await.unwrap();
+    let r = c
+        .get(format!("{base}/v1/nexus/contracts/trap"))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 200);
     assert!(r.headers().get("x-nexus-ephemeral").is_none());
 
@@ -71,7 +75,12 @@ async fn cap383_zero_retention_ephemeral_mode() {
         assert_eq!(r.headers()["x-nexus-ephemeral"], "zero-retention");
     }
     // An allowed inference route runs (no model loaded: it answers, but not with 403).
-    let r = c.post(format!("{base}/api/generate")).json(&serde_json::json!({"model": "none", "prompt": "hi", "stream": false})).send().await.unwrap();
+    let r = c
+        .post(format!("{base}/api/generate"))
+        .json(&serde_json::json!({"model": "none", "prompt": "hi", "stream": false}))
+        .send()
+        .await
+        .unwrap();
     assert_ne!(r.status().as_u16(), 403);
     server.abort();
 

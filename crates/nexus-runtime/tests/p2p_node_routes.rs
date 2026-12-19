@@ -39,7 +39,10 @@ fn utc(secs: i64) -> String {
 }
 
 fn join_text() -> String {
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
     json!({
         "format": "p2p-join/1",
         "gateway_id": "p2p-gateway",
@@ -70,11 +73,22 @@ async fn node_routes_are_off_by_default_then_prepare_without_echoing_the_token()
     let base = serve(&dir).await;
     let c = nexus_tls::http_client();
 
-    let r = c.get(format!("{base}/v1/nexus/p2p/control/node")).send().await.unwrap();
+    let r = c
+        .get(format!("{base}/v1/nexus/p2p/control/node"))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 404);
     nexus_runtime::p2p_control::enable();
 
-    let v: Value = c.get(format!("{base}/v1/nexus/p2p/control/node")).send().await.unwrap().json().await.unwrap();
+    let v: Value = c
+        .get(format!("{base}/v1/nexus/p2p/control/node"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert_eq!(v["prepared"], false);
 
     // Unknown fields (an attacker-chosen backend address) are refused.
@@ -96,7 +110,14 @@ async fn node_routes_are_off_by_default_then_prepare_without_echoing_the_token()
     let text = r.text().await.unwrap();
     assert!(!text.contains(TOKEN));
 
-    let text = c.get(format!("{base}/v1/nexus/p2p/control/node")).send().await.unwrap().text().await.unwrap();
+    let text = c
+        .get(format!("{base}/v1/nexus/p2p/control/node"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
     assert!(!text.contains(TOKEN));
     let v: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(v["prepared"], true);
@@ -105,7 +126,11 @@ async fn node_routes_are_off_by_default_then_prepare_without_echoing_the_token()
 
     if std::env::var_os("NEXUS_SUPERVISOR_DIR").is_none() {
         // SECURITY: fail closed: no supervisor folder, no process (403 from the supervisor).
-        let r = c.post(format!("{base}/v1/nexus/p2p/control/node/start")).send().await.unwrap();
+        let r = c
+            .post(format!("{base}/v1/nexus/p2p/control/node/start"))
+            .send()
+            .await
+            .unwrap();
         assert_eq!(r.status().as_u16(), 403);
     }
     let _ = std::fs::remove_dir_all(&dir);

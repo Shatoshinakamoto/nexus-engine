@@ -189,7 +189,9 @@ impl WriteGuard {
             None
         };
         let resource = if cfg.resource.enabled || cfg.resource.gpu {
-            Some(crate::resource_monitor::ResourceGuard::new(cfg.resource.clone())?)
+            Some(crate::resource_monitor::ResourceGuard::new(
+                cfg.resource.clone(),
+            )?)
         } else {
             None
         };
@@ -503,7 +505,11 @@ impl<W: std::io::Write> GuardedWrite<W> {
     }
 
     /// Wraps `inner` with an explicit guard.
-    pub fn with_guard(inner: W, guard: Option<std::sync::Arc<WriteGuard>>, dir: Option<&Path>) -> Self {
+    pub fn with_guard(
+        inner: W,
+        guard: Option<std::sync::Arc<WriteGuard>>,
+        dir: Option<&Path>,
+    ) -> Self {
         Self {
             inner,
             guard,

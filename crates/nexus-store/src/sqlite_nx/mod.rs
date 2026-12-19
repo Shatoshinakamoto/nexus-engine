@@ -36,6 +36,7 @@
 //          crates/nexus-store/Cargo.toml for pins and CVE notes.
 // =============================================================================
 
+pub mod archive;
 pub mod cursor;
 pub mod dp;
 pub mod embed;
@@ -43,8 +44,6 @@ pub mod entity;
 pub mod gitidx;
 pub mod hybrid;
 pub mod ledger;
-/// Whole-database savepoint images for the Domain XIV quality column 8 (`x-nexus-savepoint`) on nexus-proxy.
-pub mod xiv_savepoint;
 pub mod maint;
 pub mod media;
 pub mod migrate;
@@ -57,7 +56,8 @@ pub mod twin;
 pub mod vecstore;
 pub mod views;
 pub mod watch;
-pub mod archive;
+/// Whole-database savepoint images for the Domain XIV quality column 8 (`x-nexus-savepoint`) on nexus-proxy.
+pub mod xiv_savepoint;
 
 use crate::StoreError;
 use ring::hmac;
@@ -149,7 +149,17 @@ impl SqliteNx {
             "PRAGMA auto_vacuum = INCREMENTAL; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;",
         )?;
         conn.execute_batch(SCHEMA)?;
-        for extra in [dp::SCHEMA, entity::SCHEMA, embed::SCHEMA, views::SCHEMA, media::SCHEMA, gitidx::SCHEMA, watch::SCHEMA, archive::SCHEMA, qualities::SCHEMA] {
+        for extra in [
+            dp::SCHEMA,
+            entity::SCHEMA,
+            embed::SCHEMA,
+            views::SCHEMA,
+            media::SCHEMA,
+            gitidx::SCHEMA,
+            watch::SCHEMA,
+            archive::SCHEMA,
+            qualities::SCHEMA,
+        ] {
             conn.execute_batch(extra)?;
         }
         Ok(Self {
@@ -166,7 +176,9 @@ impl SqliteNx {
     }
 
     /// Locks the sign-off map.
-    pub(crate) fn signoffs(&self) -> MutexGuard<'_, std::collections::BTreeMap<String, (String, i64)>> {
+    pub(crate) fn signoffs(
+        &self,
+    ) -> MutexGuard<'_, std::collections::BTreeMap<String, (String, i64)>> {
         self.signoffs.lock().unwrap_or_else(|e| e.into_inner())
     }
 

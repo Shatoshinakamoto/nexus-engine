@@ -92,7 +92,10 @@ fn build_levels(leaves: Vec<[u8; 32]>, node: fn(u8, &[&[u8]]) -> [u8; 32]) -> Ve
         let prev = levels.last().cloned().unwrap_or_default();
         // An odd last node is paired with itself (Bitcoin-style duplication is safe here because leaf
         // count is fixed and committed in the signed root record).
-        let next = prev.chunks(2).map(|c| node(NODE, &[&c[0], c.get(1).unwrap_or(&c[0])])).collect();
+        let next = prev
+            .chunks(2)
+            .map(|c| node(NODE, &[&c[0], c.get(1).unwrap_or(&c[0])]))
+            .collect();
         levels.push(next);
     }
     levels
@@ -112,13 +115,25 @@ impl MerkleTree4k {
         };
         let sha: Vec<[u8; 32]> = (0..pages).map(|i| h_sha(LEAF, &[&page(i)])).collect();
         let b3: Vec<[u8; 32]> = (0..pages).map(|i| h_b3(LEAF, &[&page(i)])).collect();
-        Ok(Self { pages, sha_levels: build_levels(sha, h_sha), b3_levels: build_levels(b3, h_b3) })
+        Ok(Self {
+            pages,
+            sha_levels: build_levels(sha, h_sha),
+            b3_levels: build_levels(b3, h_b3),
+        })
     }
     pub fn sha_root(&self) -> [u8; 32] {
-        self.sha_levels.last().and_then(|l| l.first()).copied().unwrap_or([0; 32])
+        self.sha_levels
+            .last()
+            .and_then(|l| l.first())
+            .copied()
+            .unwrap_or([0; 32])
     }
     pub fn blake3_root(&self) -> [u8; 32] {
-        self.b3_levels.last().and_then(|l| l.first()).copied().unwrap_or([0; 32])
+        self.b3_levels
+            .last()
+            .and_then(|l| l.first())
+            .copied()
+            .unwrap_or([0; 32])
     }
     /// Sibling path for page `idx`.
     pub fn proof(&self, idx: usize) -> Result<MerkleProof> {
@@ -128,7 +143,11 @@ impl MerkleTree4k {
         let mut out = Vec::new();
         let mut i = idx;
         for lvl in 0..self.sha_levels.len() - 1 {
-            let sib = if i % 2 == 0 { (i + 1).min(self.sha_levels[lvl].len() - 1) } else { i - 1 };
+            let sib = if i % 2 == 0 {
+                (i + 1).min(self.sha_levels[lvl].len() - 1)
+            } else {
+                i - 1
+            };
             out.push((self.sha_levels[lvl][sib], self.b3_levels[lvl][sib]));
             i /= 2;
         }
@@ -137,7 +156,13 @@ impl MerkleTree4k {
 }
 
 /// Verifies `page` (exactly 4 KB, zero padded) at `idx` against both roots. Constant work per level.
-pub fn verify_page(idx: usize, page: &[u8], proof: &MerkleProof, sha_root: &[u8; 32], b3_root: &[u8; 32]) -> bool {
+pub fn verify_page(
+    idx: usize,
+    page: &[u8],
+    proof: &MerkleProof,
+    sha_root: &[u8; 32],
+    b3_root: &[u8; 32],
+) -> bool {
     if page.len() != PAGE {
         return false;
     }
@@ -177,9 +202,18 @@ impl SignedMerkleRoots {
     /// Signs the tree's roots with an Ed25519 PKCS#8 key.
     pub fn sign(tree: &MerkleTree4k, pkcs8: &[u8]) -> Result<Self> {
         let kp = Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| bad("bad signing key"))?;
-        let (s, b) = (hex::encode(tree.sha_root()), hex::encode(tree.blake3_root()));
+        let (s, b) = (
+            hex::encode(tree.sha_root()),
+            hex::encode(tree.blake3_root()),
+        );
         let sig = kp.sign(&roots_message(tree.pages as u64, &s, &b));
-        Ok(Self { pages: tree.pages as u64, sha256_root: s, blake3_root: b, public_key: hex::encode(kp.public_key().as_ref()), signature: hex::encode(sig.as_ref()) })
+        Ok(Self {
+            pages: tree.pages as u64,
+            sha256_root: s,
+            blake3_root: b,
+            public_key: hex::encode(kp.public_key().as_ref()),
+            signature: hex::encode(sig.as_ref()),
+        })
     }
     /// Verifies the signature against a pinned key and returns the decoded roots.
     pub fn verify(&self, trusted_key_hex: &str) -> Result<([u8; 32], [u8; 32])> {
@@ -187,21 +221,35 @@ impl SignedMerkleRoots {
         let key = hex::decode(trusted_key_hex).map_err(|_| bad("trusted key hex"))?;
         let sig = hex::decode(&self.signature).map_err(|_| bad("signature hex"))?;
         UnparsedPublicKey::new(&ED25519, key)
-            .verify(&roots_message(self.pages, &self.sha256_root, &self.blake3_root), &sig)
+            .verify(
+                &roots_message(self.pages, &self.sha256_root, &self.blake3_root),
+                &sig,
+            )
             .map_err(|_| bad("merkle root signature invalid"))?;
-        let dec = |h: &str| -> Result<[u8; 32]> { hex::decode(h).ok().and_then(|v| v.try_into().ok()).ok_or_else(|| bad("root hex")) };
+        let dec = |h: &str| -> Result<[u8; 32]> {
+            hex::decode(h)
+                .ok()
+                .and_then(|v| v.try_into().ok())
+                .ok_or_else(|| bad("root hex"))
+        };
         Ok((dec(&self.sha256_root)?, dec(&self.blake3_root)?))
     }
     /// SEG 7 metadata bytes (JSON under the key `nexus.integrity.merkle`).
     pub fn to_seg7(&self) -> Result<Vec<u8>> {
-        serde_json::to_vec(&serde_json::json!({ "nexus.integrity.merkle": self })).map_err(|e| bad(e.to_string()))
+        serde_json::to_vec(&serde_json::json!({ "nexus.integrity.merkle": self }))
+            .map_err(|e| bad(e.to_string()))
     }
     pub fn from_seg7(bytes: &[u8]) -> Result<Self> {
         if bytes.len() > 64 * 1024 {
             return Err(bad("SEG 7 record too large"));
         }
         let v: serde_json::Value = serde_json::from_slice(bytes).map_err(|_| bad("SEG 7 json"))?;
-        serde_json::from_value(v.get("nexus.integrity.merkle").cloned().ok_or_else(|| bad("missing nexus.integrity.merkle"))?).map_err(|_| bad("SEG 7 record"))
+        serde_json::from_value(
+            v.get("nexus.integrity.merkle")
+                .cloned()
+                .ok_or_else(|| bad("missing nexus.integrity.merkle"))?,
+        )
+        .map_err(|_| bad("SEG 7 record"))
     }
 }
 
@@ -230,7 +278,15 @@ impl VerifiedPager {
             return Err(bad("file size does not match tree"));
         }
         let pages = tree.pages;
-        Ok(Self { file, len, tree, sha_root: roots.0, b3_root: roots.1, verified: vec![false; pages], verifications: 0 })
+        Ok(Self {
+            file,
+            len,
+            tree,
+            sha_root: roots.0,
+            b3_root: roots.1,
+            verified: vec![false; pages],
+            verifications: 0,
+        })
     }
     /// Returns page `idx` (4 KB, zero padded), verifying it on first access. Fails closed on mismatch.
     pub fn page(&mut self, idx: usize) -> Result<Vec<u8>> {
@@ -300,7 +356,8 @@ pub fn double_buffered_pass(
     prefer: nexus_fm_sys::arena::Backend,
     mut compute: impl FnMut(usize, &[u8]),
 ) -> Result<RingPassReport> {
-    let mut arena = nexus_fm_sys::arena::RingArena::new(path, cell_bytes, slot_cells, prefer).map_err(sys)?;
+    let mut arena =
+        nexus_fm_sys::arena::RingArena::new(path, cell_bytes, slot_cells, prefer).map_err(sys)?;
     if let Some(first) = schedule.first() {
         arena.begin_load(0, first).map_err(sys)?;
     }
@@ -312,7 +369,12 @@ pub fn double_buffered_pass(
         let bytes = arena.finish_load(k % 2).map_err(sys)?;
         compute(k, bytes);
     }
-    Ok(RingPassReport { backend: arena.backend(), slices: schedule.len(), submissions: arena.stats.submissions, cells_read: arena.stats.cells_read })
+    Ok(RingPassReport {
+        backend: arena.backend(),
+        slices: schedule.len(),
+        submissions: arena.stats.submissions,
+        cells_read: arena.stats.cells_read,
+    })
 }
 
 // =============================================================================
@@ -339,13 +401,29 @@ impl MomentumPinCache {
         if capacity == 0 || !(alpha > 0.0 && alpha <= 1.0) {
             return Err(bad("capacity > 0 and alpha in (0, 1]"));
         }
-        Ok(Self { capacity, alpha, ema: HashMap::new(), velocity: HashMap::new(), resident: HashSet::new(), pinned: HashSet::new(), hits: 0, misses: 0 })
+        Ok(Self {
+            capacity,
+            alpha,
+            ema: HashMap::new(),
+            velocity: HashMap::new(),
+            resident: HashSet::new(),
+            pinned: HashSet::new(),
+            hits: 0,
+            misses: 0,
+        })
     }
     /// Observes one token's activated cells with their activation magnitudes and makes them resident.
     pub fn observe(&mut self, active: &[(u32, f32)]) {
         let act: HashMap<u32, f32> = active.iter().copied().collect();
         // Update EMA and velocity for every cell we track (absent cells decay towards 0).
-        let keys: Vec<u32> = self.ema.keys().copied().chain(act.keys().copied()).collect::<HashSet<_>>().into_iter().collect();
+        let keys: Vec<u32> = self
+            .ema
+            .keys()
+            .copied()
+            .chain(act.keys().copied())
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect();
         for c in keys {
             let a = act.get(&c).copied().unwrap_or(0.0).abs();
             let old = self.ema.get(&c).copied().unwrap_or(0.0);
@@ -375,7 +453,12 @@ impl MomentumPinCache {
                 .copied()
                 .filter(|x| !self.pinned.contains(x))
                 .min_by(|a, b| self.ema[a].total_cmp(&self.ema[b]).then(a.cmp(b)))
-                .or_else(|| self.resident.iter().copied().min_by(|a, b| self.ema[a].total_cmp(&self.ema[b]).then(a.cmp(b))));
+                .or_else(|| {
+                    self.resident
+                        .iter()
+                        .copied()
+                        .min_by(|a, b| self.ema[a].total_cmp(&self.ema[b]).then(a.cmp(b)))
+                });
             match victim {
                 Some(v) => {
                     self.resident.remove(&v);
@@ -443,7 +526,12 @@ pub fn write_nxwarm(path: &Path, sections: &[(&str, &[u8])], pkcs8: &[u8]) -> Re
     let mut payload = Vec::new();
     let mut table = Vec::new();
     for (name, bytes) in sections {
-        if name.is_empty() || name.len() > 64 || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.') {
+        if name.is_empty()
+            || name.len() > 64
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
+        {
             return Err(bad("section names: 1..=64 chars of [A-Za-z0-9_.]"));
         }
         let off = PAGE as u64 + payload.len() as u64;
@@ -452,7 +540,10 @@ pub fn write_nxwarm(path: &Path, sections: &[(&str, &[u8])], pkcs8: &[u8]) -> Re
         payload.resize(payload.len().div_ceil(PAGE) * PAGE, 0);
     }
     let tree = MerkleTree4k::build(&payload)?;
-    let header = NxWarmHeader { sections: table, roots: SignedMerkleRoots::sign(&tree, pkcs8)? };
+    let header = NxWarmHeader {
+        sections: table,
+        roots: SignedMerkleRoots::sign(&tree, pkcs8)?,
+    };
     let hjson = serde_json::to_vec(&header).map_err(|e| bad(e.to_string()))?;
     if hjson.len() + 12 > PAGE {
         return Err(bad("nxwarm header exceeds one page"));
@@ -498,23 +589,42 @@ impl NxWarm {
         if hl + 12 > PAGE {
             return Err(bad("nxwarm header length"));
         }
-        let header: NxWarmHeader = serde_json::from_slice(&map[12..12 + hl]).map_err(|_| bad("nxwarm header json"))?;
+        let header: NxWarmHeader =
+            serde_json::from_slice(&map[12..12 + hl]).map_err(|_| bad("nxwarm header json"))?;
         let (sha_root, b3_root) = header.roots.verify(trusted_key_hex)?;
         let pages = (map.len() - PAGE) / PAGE;
         if header.roots.pages != pages as u64 || (map.len() - PAGE) % PAGE != 0 {
             return Err(bad("nxwarm payload size does not match signed page count"));
         }
         for (_, off, len) in &header.sections {
-            if *off < PAGE as u64 || off % PAGE as u64 != 0 || off.checked_add(*len).is_none_or(|e| e > map.len() as u64) {
+            if *off < PAGE as u64
+                || off % PAGE as u64 != 0
+                || off.checked_add(*len).is_none_or(|e| e > map.len() as u64)
+            {
                 return Err(bad("nxwarm section out of range"));
             }
         }
-        Ok(Self { map, header, sha_root, b3_root, verified: (0..pages).map(|_| std::sync::atomic::AtomicBool::new(false)).collect(), tree: None })
+        Ok(Self {
+            map,
+            header,
+            sha_root,
+            b3_root,
+            verified: (0..pages)
+                .map(|_| std::sync::atomic::AtomicBool::new(false))
+                .collect(),
+            tree: None,
+        })
     }
     /// Returns a section's bytes, verifying every page of it that was not verified yet. The Merkle tree
     /// is rebuilt from the mapping on the first verification (one pass; later sections reuse it).
     pub fn section(&mut self, name: &str) -> Result<&[u8]> {
-        let (_, off, len) = self.header.sections.iter().find(|s| s.0 == name).cloned().ok_or_else(|| bad("no such section"))?;
+        let (_, off, len) = self
+            .header
+            .sections
+            .iter()
+            .find(|s| s.0 == name)
+            .cloned()
+            .ok_or_else(|| bad("no such section"))?;
         let first = (off as usize - PAGE) / PAGE;
         let last = (off as usize - PAGE + len as usize).div_ceil(PAGE);
         if self.tree.is_none() {
@@ -538,7 +648,11 @@ impl NxWarm {
     }
     /// True when the payload is page aligned in the mapping (zero-copy use by SIMD kernels).
     pub fn section_is_page_aligned(&self, name: &str) -> bool {
-        self.header.sections.iter().find(|s| s.0 == name).is_some_and(|s| (self.map.as_ptr() as usize + s.1 as usize).is_multiple_of(PAGE))
+        self.header
+            .sections
+            .iter()
+            .find(|s| s.0 == name)
+            .is_some_and(|s| (self.map.as_ptr() as usize + s.1 as usize).is_multiple_of(PAGE))
     }
 }
 
@@ -556,7 +670,10 @@ impl SharedTrunk {
     /// Publishes `trunk` under `name` (`[a-z0-9-]`, owner-only, read-only).
     pub fn publish(name: &str, trunk: &[u8]) -> Result<Self> {
         let region = nexus_fm_sys::shm::SharedRegion::publish(name, trunk).map_err(sys)?;
-        Ok(Self { sha256: hex::encode(Sha256::digest(trunk)), region })
+        Ok(Self {
+            sha256: hex::encode(Sha256::digest(trunk)),
+            region,
+        })
     }
     /// Attaches read-only and verifies the bytes against `expected_sha256` (fail closed, CWE-345).
     pub fn attach(name: &str, expected_sha256: &str) -> Result<Self> {
@@ -565,7 +682,10 @@ impl SharedTrunk {
         if got != expected_sha256 {
             return Err(bad("shared trunk hash mismatch"));
         }
-        Ok(Self { sha256: got, region })
+        Ok(Self {
+            sha256: got,
+            region,
+        })
     }
     pub fn bytes(&self) -> &[u8] {
         self.region.as_slice()
@@ -594,7 +714,10 @@ pub fn smaps_private_shared(addr: usize) -> Option<(u64, u64)> {
             }
         }
         if in_map {
-            let kb = |k: &str| line.strip_prefix(k).and_then(|r| r.trim().trim_end_matches("kB").trim().parse::<u64>().ok());
+            let kb = |k: &str| {
+                line.strip_prefix(k)
+                    .and_then(|r| r.trim().trim_end_matches("kB").trim().parse::<u64>().ok())
+            };
             if let Some(v) = kb("Private_Clean:").or_else(|| kb("Private_Dirty:")) {
                 private += v * 1024;
             }
@@ -623,7 +746,13 @@ pub struct DutyCycleGovernor {
 
 impl Default for DutyCycleGovernor {
     fn default() -> Self {
-        Self { temp_limit_c: 78.0, margin_c: 6.0, battery_watts: 25.0, max_sleep_ms: 200, min_slice_b: 0.25 }
+        Self {
+            temp_limit_c: 78.0,
+            margin_c: 6.0,
+            battery_watts: 25.0,
+            max_sleep_ms: 200,
+            min_slice_b: 0.25,
+        }
     }
 }
 
@@ -641,7 +770,12 @@ pub struct DutyDecision {
 impl DutyCycleGovernor {
     /// Smooth proportional response: inside the margin band the duty cycle falls linearly; at or above the
     /// limit the slice width halves too. On battery, discharge over budget scales the width down.
-    pub fn decide(&self, s: &nexus_fm_sys::sensors::SensorSnapshot, requested_b: f64, slice_ms: u32) -> DutyDecision {
+    pub fn decide(
+        &self,
+        s: &nexus_fm_sys::sensors::SensorSnapshot,
+        requested_b: f64,
+        slice_ms: u32,
+    ) -> DutyDecision {
         let mut duty = 1.0f32;
         let mut slice = requested_b.max(self.min_slice_b);
         if let Some(t) = s.max_temp_c {
@@ -662,8 +796,16 @@ impl DutyCycleGovernor {
         }
         // Round width down to the 0.25B grid.
         slice = ((slice * 4.0).floor() / 4.0).max(self.min_slice_b);
-        let sleep = if duty >= 1.0 { 0 } else { ((slice_ms as f32) * (1.0 - duty) / duty).round() as u32 };
-        DutyDecision { sleep_ms: sleep.min(self.max_sleep_ms), slice_b: slice, duty }
+        let sleep = if duty >= 1.0 {
+            0
+        } else {
+            ((slice_ms as f32) * (1.0 - duty) / duty).round() as u32
+        };
+        DutyDecision {
+            sleep_ms: sleep.min(self.max_sleep_ms),
+            slice_b: slice,
+            duty,
+        }
     }
 }
 
@@ -685,7 +827,12 @@ impl WearGuard {
         if capacity == 0 || capacity > (1 << 34) {
             return Err(bad("reservation must be 1 B..=16 GiB"));
         }
-        let file = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(path)?;
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)?;
         #[cfg(target_os = "linux")]
         {
             use std::os::fd::AsRawFd;
@@ -697,11 +844,18 @@ impl WearGuard {
         }
         #[cfg(not(target_os = "linux"))]
         file.set_len(capacity)?;
-        Ok(Self { file, capacity, bytes_written: 0 })
+        Ok(Self {
+            file,
+            capacity,
+            bytes_written: 0,
+        })
     }
     /// Writes mutable state at `offset` inside the reservation (fails rather than growing the file).
     pub fn write_state(&mut self, offset: u64, bytes: &[u8]) -> Result<()> {
-        if offset.checked_add(bytes.len() as u64).is_none_or(|e| e > self.capacity) {
+        if offset
+            .checked_add(bytes.len() as u64)
+            .is_none_or(|e| e > self.capacity)
+        {
             return Err(bad("state write outside reservation"));
         }
         #[cfg(unix)]
@@ -744,7 +898,13 @@ pub fn evict_base_pages_write_bytes(path: &Path, pages: &[usize]) -> Result<Opti
     #[cfg(target_os = "linux")]
     for &p in pages {
         // SAFETY: advises the kernel to drop clean pages of our own read-only mapping.
-        unsafe { libc::madvise(map.as_ptr().add(p * PAGE) as *mut _, PAGE, libc::MADV_DONTNEED) };
+        unsafe {
+            libc::madvise(
+                map.as_ptr().add(p * PAGE) as *mut _,
+                PAGE,
+                libc::MADV_DONTNEED,
+            )
+        };
     }
     drop(map);
     let after = nexus_fm_sys::sensors::process_io();
@@ -770,7 +930,9 @@ impl XtsSegmentCipher {
     pub fn generate() -> Result<(Self, [u8; 64])> {
         use ring::rand::SecureRandom;
         let mut k = [0u8; 64];
-        ring::rand::SystemRandom::new().fill(&mut k).map_err(|_| bad("csprng"))?;
+        ring::rand::SystemRandom::new()
+            .fill(&mut k)
+            .map_err(|_| bad("csprng"))?;
         Ok((Self::from_key(&k)?, k))
     }
     /// Builds the cipher from a 64-byte key (two AES-256 keys).
@@ -782,7 +944,9 @@ impl XtsSegmentCipher {
         }
         let c1 = aes::Aes256::new_from_slice(&k[..32]).map_err(|_| bad("key"))?;
         let c2 = aes::Aes256::new_from_slice(&k[32..]).map_err(|_| bad("key"))?;
-        Ok(Self { xts: xts_mode::Xts128::new(c1, c2) })
+        Ok(Self {
+            xts: xts_mode::Xts128::new(c1, c2),
+        })
     }
     /// Encrypts `seg` in place (length a multiple of 4096); `first_sector` is the segment's first page
     /// index in the container so identical pages at different positions encrypt differently.
@@ -790,21 +954,27 @@ impl XtsSegmentCipher {
         if seg.is_empty() || seg.len() % PAGE != 0 {
             return Err(bad("segment must be a non-empty multiple of 4096 bytes"));
         }
-        self.xts.encrypt_area(seg, PAGE, first_sector, xts_mode::get_tweak_default);
+        self.xts
+            .encrypt_area(seg, PAGE, first_sector, xts_mode::get_tweak_default);
         Ok(())
     }
     pub fn decrypt_segment(&self, seg: &mut [u8], first_sector: u128) -> Result<()> {
         if seg.is_empty() || seg.len() % PAGE != 0 {
             return Err(bad("segment must be a non-empty multiple of 4096 bytes"));
         }
-        self.xts.decrypt_area(seg, PAGE, first_sector, xts_mode::get_tweak_default);
+        self.xts
+            .decrypt_area(seg, PAGE, first_sector, xts_mode::get_tweak_default);
         Ok(())
     }
 }
 
 /// Encrypts only the segments listed in `encrypt` (by index) of a segmented container; returns the
 /// new container. Segment `i` starts at sector `sum(len of segments before i) / 4096`.
-pub fn encrypt_selected_segments(cipher: &XtsSegmentCipher, segments: &[Vec<u8>], encrypt: &[usize]) -> Result<Vec<Vec<u8>>> {
+pub fn encrypt_selected_segments(
+    cipher: &XtsSegmentCipher,
+    segments: &[Vec<u8>],
+    encrypt: &[usize],
+) -> Result<Vec<Vec<u8>>> {
     let mut out = Vec::with_capacity(segments.len());
     let mut sector = 0u128;
     for (i, s) in segments.iter().enumerate() {
@@ -836,7 +1006,12 @@ pub fn aes_hardware_available() -> bool {
 
 /// Public key hex for a PKCS#8 Ed25519 key (helper for pinning in tests and callers).
 pub fn ed25519_public_hex(pkcs8: &[u8]) -> Result<String> {
-    Ok(hex::encode(Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| bad("bad key"))?.public_key().as_ref()))
+    Ok(hex::encode(
+        Ed25519KeyPair::from_pkcs8(pkcs8)
+            .map_err(|_| bad("bad key"))?
+            .public_key()
+            .as_ref(),
+    ))
 }
 
 // =============================================================================
@@ -862,30 +1037,52 @@ impl SharedTrunkArena {
     /// Mounts `m` slices over `trunk`, each with `cells_per_slice` own values (seeded, distinct).
     pub fn mount(trunk: Vec<f32>, m: usize, cells_per_slice: usize) -> Result<Self> {
         if trunk.is_empty() || m == 0 || m > 1024 || cells_per_slice > (1 << 24) {
-            return Err(bad("trunk non-empty, 1..=1024 slices, <= 16M cells per slice"));
+            return Err(bad(
+                "trunk non-empty, 1..=1024 slices, <= 16M cells per slice",
+            ));
         }
         let trunk: std::sync::Arc<[f32]> = trunk.into();
-        let slices = (0..m).map(|i| TrunkSlice { trunk: std::sync::Arc::clone(&trunk), own_cells: (0..cells_per_slice).map(|k| (i * 1000 + k) as f32).collect() }).collect();
+        let slices = (0..m)
+            .map(|i| TrunkSlice {
+                trunk: std::sync::Arc::clone(&trunk),
+                own_cells: (0..cells_per_slice)
+                    .map(|k| (i * 1000 + k) as f32)
+                    .collect(),
+            })
+            .collect();
         Ok(Self { trunk, slices })
     }
     /// Resident bytes: one trunk plus every slice's own cells.
     pub fn resident_bytes(&self) -> usize {
-        self.trunk.len() * 4 + self.slices.iter().map(|s| s.own_cells.len() * 4).sum::<usize>()
+        self.trunk.len() * 4
+            + self
+                .slices
+                .iter()
+                .map(|s| s.own_cells.len() * 4)
+                .sum::<usize>()
     }
     /// Bytes the naive layout (trunk copied into each slice) would need.
     pub fn duplicated_bytes(&self) -> usize {
-        self.slices.iter().map(|s| (s.trunk.len() + s.own_cells.len()) * 4).sum()
+        self.slices
+            .iter()
+            .map(|s| (s.trunk.len() + s.own_cells.len()) * 4)
+            .sum()
     }
     /// True when every slice points at the same trunk allocation.
     pub fn zero_duplication(&self) -> bool {
-        self.slices.iter().all(|s| std::sync::Arc::ptr_eq(&s.trunk, &self.trunk))
+        self.slices
+            .iter()
+            .all(|s| std::sync::Arc::ptr_eq(&s.trunk, &self.trunk))
     }
 }
 
 /// Column 1 (O_DIRECT NVMe scatter-gather vectored read): writes `tile_bytes` into 4 KB cells (one cell
 /// per 4 KB chunk, zero padded), reads them back with direct I/O in a scattered order via preadv2, and
 /// returns the reassembled bytes, the read report and whether direct I/O was active.
-pub fn grid_direct_vectored(tile_bytes: &[u8], dir: &Path) -> Result<(Vec<u8>, nexus_fm_sys::direct::VectoredReport, bool)> {
+pub fn grid_direct_vectored(
+    tile_bytes: &[u8],
+    dir: &Path,
+) -> Result<(Vec<u8>, nexus_fm_sys::direct::VectoredReport, bool)> {
     let cells = tile_bytes.len().div_ceil(PAGE).max(1);
     if cells > nexus_fm_sys::direct::MAX_VECTORED_CELLS {
         return Err(bad("tile larger than one vectored read"));
@@ -901,7 +1098,8 @@ pub fn grid_direct_vectored(tile_bytes: &[u8], dir: &Path) -> Result<(Vec<u8>, n
     std::fs::write(&path, &file)?;
     let (f, direct) = nexus_fm_sys::direct::open_direct(&path).map_err(sys)?;
     let offs: Vec<u64> = (0..cells).rev().map(|c| (2 * c * PAGE) as u64).collect();
-    let (bufs, rep) = nexus_fm_sys::direct::read_cells_vectored(&f, file.len() as u64, &offs, PAGE).map_err(sys)?;
+    let (bufs, rep) = nexus_fm_sys::direct::read_cells_vectored(&f, file.len() as u64, &offs, PAGE)
+        .map_err(sys)?;
     let mut out = Vec::with_capacity(tile_bytes.len());
     for b in bufs.iter().rev() {
         out.extend_from_slice(b.as_slice());
@@ -914,17 +1112,21 @@ pub fn grid_direct_vectored(tile_bytes: &[u8], dir: &Path) -> Result<(Vec<u8>, n
 /// are installed only when touched; returns (bytes read through the region, faults served, resident pages
 /// before and after the read).
 #[cfg(target_os = "linux")]
-pub fn grid_cold_region(tile_bytes: &[u8], spare_pages: usize) -> Result<(Vec<u8>, u64, usize, usize)> {
+pub fn grid_cold_region(
+    tile_bytes: &[u8],
+    spare_pages: usize,
+) -> Result<(Vec<u8>, u64, usize, usize)> {
     let src: std::sync::Arc<Vec<u8>> = std::sync::Arc::new(tile_bytes.to_vec());
     let s2 = std::sync::Arc::clone(&src);
-    let resolver: nexus_fm_sys::fault::Resolver = std::sync::Arc::new(move |idx, page: &mut [u8]| {
-        let start = idx * PAGE;
-        if start < s2.len() {
-            let n = (s2.len() - start).min(PAGE);
-            page[..n].copy_from_slice(&s2[start..start + n]);
-        }
-        true
-    });
+    let resolver: nexus_fm_sys::fault::Resolver =
+        std::sync::Arc::new(move |idx, page: &mut [u8]| {
+            let start = idx * PAGE;
+            if start < s2.len() {
+                let n = (s2.len() - start).min(PAGE);
+                page[..n].copy_from_slice(&s2[start..start + n]);
+            }
+            true
+        });
     let pages = tile_bytes.len().div_ceil(PAGE) + spare_pages;
     let region = nexus_fm_sys::fault::ColdRegion::new(pages * PAGE, resolver).map_err(sys)?;
     let before = region.resident_pages().map_err(sys)?;
@@ -938,7 +1140,11 @@ pub fn grid_cold_region(tile_bytes: &[u8], spare_pages: usize) -> Result<(Vec<u8
 
 /// Column 13 (selective per-segment AES-256-XTS): splits a topic container into segments (header page,
 /// the tile's payload pages, a metadata page), encrypts only the selected ones and returns the result.
-pub fn grid_xts_container(cipher: &XtsSegmentCipher, tile_bytes: &[u8], encrypt: &[usize]) -> Result<Vec<Vec<u8>>> {
+pub fn grid_xts_container(
+    cipher: &XtsSegmentCipher,
+    tile_bytes: &[u8],
+    encrypt: &[usize],
+) -> Result<Vec<Vec<u8>>> {
     let mut payload = tile_bytes.to_vec();
     payload.resize(payload.len().div_ceil(PAGE).max(1) * PAGE, 0);
     let header = vec![0x11u8; PAGE];

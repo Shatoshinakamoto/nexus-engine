@@ -49,14 +49,23 @@ fn real_text_embedding_reuse_is_exact() {
     assert_eq!(engine.reuse_cache_stats().1.entries, 0);
     engine.set_reuse_caches(true);
     let t = Instant::now();
-    let first: Vec<_> = PASSAGES.iter().map(|p| engine.embed_text(p).unwrap()).collect();
+    let first: Vec<_> = PASSAGES
+        .iter()
+        .map(|p| engine.embed_text(p).unwrap())
+        .collect();
     let miss_ms = ms(t);
     let t = Instant::now();
-    let again: Vec<_> = PASSAGES.iter().map(|p| engine.embed_text(p).unwrap()).collect();
+    let again: Vec<_> = PASSAGES
+        .iter()
+        .map(|p| engine.embed_text(p).unwrap())
+        .collect();
     let hit_ms = ms(t);
     // A hit is bit-identical to the first computation.
     for (a, b) in first.iter().zip(&again) {
-        assert_eq!(a.0.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), b.0.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+        assert_eq!(
+            a.0.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            b.0.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+        );
         assert_eq!((a.1, a.2), (b.1, b.2));
     }
     let (_, s) = engine.reuse_cache_stats();
@@ -86,7 +95,11 @@ fn picture(w: u32, h: u32, seed: u32) -> Rgb {
             pixels.push(((seed * 40) as u8).wrapping_add(c));
         }
     }
-    Rgb { width: w, height: h, pixels }
+    Rgb {
+        width: w,
+        height: h,
+        pixels,
+    }
 }
 
 #[test]
@@ -138,9 +151,14 @@ fn real_whisper_skips_silent_windows() {
         return;
     };
     use nexus_runtime::speech_asr_candle::{decode_wav_to_mono_16k, Task, WhisperAsr};
-    let speech = decode_wav_to_mono_16k(&std::fs::read(wav).unwrap()).unwrap().samples;
+    let speech = decode_wav_to_mono_16k(&std::fs::read(wav).unwrap())
+        .unwrap()
+        .samples;
     let win = 30 * 16_000;
-    assert!(speech.len() < win, "use a recording shorter than 30 seconds");
+    assert!(
+        speech.len() < win,
+        "use a recording shorter than 30 seconds"
+    );
     // Four windows: speech, silence, speech, faint room noise (about -66 dBFS).
     let mut pcm = Vec::with_capacity(4 * win);
     pcm.extend_from_slice(&speech);
@@ -165,10 +183,18 @@ fn real_whisper_skips_silent_windows() {
     let skip = asr.run(&pcm, Some("en"), Task::Transcribe, false).unwrap();
     let skip_ms = ms(t);
     assert_eq!(full.windows_skipped, 0);
-    assert_eq!(skip.windows_skipped, 2, "the silent and the noise window are skipped, speech is kept");
+    assert_eq!(
+        skip.windows_skipped, 2,
+        "the silent and the noise window are skipped, speech is kept"
+    );
     // The speech windows give the same text either way.
-    let speech_only = asr.run(&speech, Some("en"), Task::Transcribe, false).unwrap();
-    assert!(skip.text.contains(speech_only.text.trim()), "speech text must survive skipping");
+    let speech_only = asr
+        .run(&speech, Some("en"), Task::Transcribe, false)
+        .unwrap();
+    assert!(
+        skip.text.contains(speech_only.text.trim()),
+        "speech text must survive skipping"
+    );
     let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
     println!(
         "NNS_REUSE_RESULT {{\"kind\":\"asr\",\"windows\":4,\"skipped\":{},\"full_ms\":{full_ms:.0},\"skip_ms\":{skip_ms:.0},\"full_text\":\"{}\",\"skip_text\":\"{}\"}}",

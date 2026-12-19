@@ -100,8 +100,14 @@ mod tests {
 
         // Batching 16 users amortizes weight traffic 16x
         let batched = estimate_memory_wall(4_000_000_000, 16_000_000_000, 16, 400.0, 50.0);
-        assert_eq!(batched.amortized_bytes_per_user_token, single.active_weight_bytes_per_token / 16);
-        assert!(batched.predicted_tokens_per_sec_per_user > single.predicted_tokens_per_sec_per_user * 10.0);
+        assert_eq!(
+            batched.amortized_bytes_per_user_token,
+            single.active_weight_bytes_per_token / 16
+        );
+        assert!(
+            batched.predicted_tokens_per_sec_per_user
+                > single.predicted_tokens_per_sec_per_user * 10.0
+        );
 
         let planner = ColibriStaticPlanner {
             gpu_budget_bytes: 200,

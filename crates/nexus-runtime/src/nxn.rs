@@ -216,7 +216,11 @@ fn crc32(data: &[u8]) -> u32 {
     for &byte in data {
         c ^= u32::from(byte);
         for _ in 0..8 {
-            c = if c & 1 != 0 { (c >> 1) ^ 0xEDB8_8320 } else { c >> 1 };
+            c = if c & 1 != 0 {
+                (c >> 1) ^ 0xEDB8_8320
+            } else {
+                c >> 1
+            };
         }
     }
     !c
@@ -229,7 +233,9 @@ fn align_up(x: usize) -> Option<usize> {
 /// The milli-unit encoding of an optional perplexity (0 = not measured). Values are clamped to the u32 range.
 fn ppl_to_milli(p: Option<f32>) -> u32 {
     match p {
-        Some(v) if v.is_finite() && v > 0.0 => (v as f64 * 1000.0).round().clamp(1.0, u32::MAX as f64) as u32,
+        Some(v) if v.is_finite() && v > 0.0 => {
+            (v as f64 * 1000.0).round().clamp(1.0, u32::MAX as f64) as u32
+        }
         _ => 0,
     }
 }
@@ -277,7 +283,9 @@ fn encode_thresholds(
 fn check_suggestion(s: Suggestion) -> Result<(), Refusal> {
     let ok = |k: f32| k.is_finite() && (MIN_KEEP..=1.0).contains(&k);
     match s {
-        Suggestion::Sdown { keep } | Suggestion::Sffn { keep } if !ok(keep) => Err(Refusal::SuggestionInvalid),
+        Suggestion::Sdown { keep } | Suggestion::Sffn { keep } if !ok(keep) => {
+            Err(Refusal::SuggestionInvalid)
+        }
         _ => Ok(()),
     }
 }
@@ -312,7 +320,11 @@ fn decode_thresholds(b: &[u8]) -> Result<Thresholds, Refusal> {
     let layers = (0..n)
         .map(|i| {
             let o = THRESH_FIXED + i * THRESH_ROW;
-            LayerKeep { index: u32_at(b, o) as usize, in_keep: f32_at(b, o + 4), down_keep: f32_at(b, o + 8) }
+            LayerKeep {
+                index: u32_at(b, o) as usize,
+                in_keep: f32_at(b, o + 4),
+                down_keep: f32_at(b, o + 8),
+            }
         })
         .collect();
     let gate = GateProfile {
@@ -323,7 +335,12 @@ fn decode_thresholds(b: &[u8]) -> Result<Thresholds, Refusal> {
         layers,
     };
     gate.validate().map_err(|_| Refusal::ThresholdsInvalid)?;
-    Ok((gate, suggestion, milli_to_ppl(u32_at(b, 24)), milli_to_ppl(u32_at(b, 28))))
+    Ok((
+        gate,
+        suggestion,
+        milli_to_ppl(u32_at(b, 24)),
+        milli_to_ppl(u32_at(b, 28)),
+    ))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -354,7 +371,12 @@ pub fn build(
     key: &SigningKey,
 ) -> Result<Vec<u8>, Refusal> {
     let thresholds = encode_thresholds(gate, suggestion, ppl_off, ppl_suggested)?;
-    build_sections(base_sha256, FLAG_GATE, &[(KIND_THRESHOLDS, thresholds)], key)
+    build_sections(
+        base_sha256,
+        FLAG_GATE,
+        &[(KIND_THRESHOLDS, thresholds)],
+        key,
+    )
 }
 
 /// Builds a signed efferent profile file (OGEC-13) for the generator component whose SHA-256 is `component_sha256`.
@@ -370,7 +392,12 @@ pub fn build_efferent(
     key: &SigningKey,
 ) -> Result<Vec<u8>, Refusal> {
     let bytes = record.encode().map_err(|_| Refusal::EfferentInvalid)?;
-    build_sections(component_sha256, FLAG_EFFERENT, &[(KIND_EFFERENT, bytes)], key)
+    build_sections(
+        component_sha256,
+        FLAG_EFFERENT,
+        &[(KIND_EFFERENT, bytes)],
+        key,
+    )
 }
 
 /// Writes header, the given content sections in order, and the signature section over the header and every
@@ -418,7 +445,9 @@ pub fn build_sections(
     out[16..48].copy_from_slice(&base_sha256);
     let mut uuid = [0u8; 16];
     // SECURITY: the lineage id comes from the OS CSPRNG (not a security secret, but never predictable).
-    SystemRandom::new().fill(&mut uuid).map_err(|_| Refusal::Malformed)?;
+    SystemRandom::new()
+        .fill(&mut uuid)
+        .map_err(|_| Refusal::Malformed)?;
     out[48..64].copy_from_slice(&uuid);
     out[64..68].copy_from_slice(&(count as u32).to_le_bytes());
     // Section table: the content sections, then the signature.
@@ -436,7 +465,10 @@ pub fn build_sections(
     let crc = crc32(&out[..HEADER_LEN]);
     out[68..72].copy_from_slice(&crc.to_le_bytes());
     // Sign the header and every content entry, then write the signature section and its entry.
-    let msg = signed_message(&out[..HEADER_LEN], &out[HEADER_LEN..HEADER_LEN + content.len() * ENTRY_LEN]);
+    let msg = signed_message(
+        &out[..HEADER_LEN],
+        &out[HEADER_LEN..HEADER_LEN + content.len() * ENTRY_LEN],
+    );
     let sig = key.sign(&msg);
     let mut sig_bytes = hex::decode(&sig.public_key).map_err(|_| Refusal::Malformed)?;
     sig_bytes.extend(hex::decode(&sig.sig).map_err(|_| Refusal::Malformed)?);
@@ -444,7 +476,14 @@ pub fn build_sections(
         return Err(Refusal::Malformed);
     }
     out[s_off..s_off + 96].copy_from_slice(&sig_bytes);
-    entry(&mut out, content.len(), KIND_SIGNATURE, s_off, 96, &Sha256::digest(&sig_bytes));
+    entry(
+        &mut out,
+        content.len(),
+        KIND_SIGNATURE,
+        s_off,
+        96,
+        &Sha256::digest(&sig_bytes),
+    );
     Ok(out)
 }
 
@@ -485,7 +524,8 @@ pub fn parse_and_verify(
     if flags & FLAG_GATE == 0 {
         return Err(Refusal::FlagsInvalid);
     }
-    let (gate, suggestion, ppl_off, ppl_suggested) = decode_thresholds(&bytes[t_off..t_off + t_len])?;
+    let (gate, suggestion, ppl_off, ppl_suggested) =
+        decode_thresholds(&bytes[t_off..t_off + t_len])?;
     Ok(NxnProfile {
         base_sha256: hex::encode(&h[16..48]),
         profile_uuid: hex::encode(&h[48..64]),
@@ -530,8 +570,8 @@ pub fn parse_efferent(
         return Err(Refusal::FlagsInvalid);
     }
     // SECURITY: the record is range-checked even though it is signed (a trusted signer can still err, CWE-20).
-    let profile =
-        crate::ogec_profile::EfferentProfile::decode(&bytes[off..off + len]).map_err(|_| Refusal::EfferentInvalid)?;
+    let profile = crate::ogec_profile::EfferentProfile::decode(&bytes[off..off + len])
+        .map_err(|_| Refusal::EfferentInvalid)?;
     Ok(NxnEfferent {
         component_sha256: hex::encode(&h[16..48]),
         profile_uuid: hex::encode(&h[48..64]),
@@ -665,7 +705,9 @@ fn verify_container(
 /// Fewer than 2 tokens, or an engine error.
 pub fn perplexity(engine: &crate::engine::NexusEngine, ids: &[u32]) -> crate::error::Result<f64> {
     if ids.len() < 2 {
-        return Err(crate::error::RuntimeError::InvalidInput("need at least 2 tokens".into()));
+        return Err(crate::error::RuntimeError::InvalidInput(
+            "need at least 2 tokens".into(),
+        ));
     }
     let mut st = engine.new_state()?;
     let mut nll = 0.0f64;
@@ -718,13 +760,19 @@ pub fn profile_model(
 ) -> crate::error::Result<ProfileReport> {
     use crate::neuro_gate::{ActivationGate, GateMode};
     if !(0.0..=1.0).contains(&max_rise) {
-        return Err(crate::error::RuntimeError::InvalidInput("max_rise must be in 0..=1".into()));
+        return Err(crate::error::RuntimeError::InvalidInput(
+            "max_rise must be in 0..=1".into(),
+        ));
     }
     let run = |label: String, measured: &mut Vec<Measured>| -> crate::error::Result<f64> {
         let t = std::time::Instant::now();
         let ppl = perplexity(engine, eval_ids)?;
         let ms = t.elapsed().as_secs_f64() * 1000.0 / eval_ids.len() as f64;
-        measured.push(Measured { setting: label, perplexity: ppl, ms_per_token: ms });
+        measured.push(Measured {
+            setting: label,
+            perplexity: ppl,
+            ms_per_token: ms,
+        });
         Ok(ppl)
     };
     let mut measured = Vec::new();
@@ -735,14 +783,20 @@ pub fn profile_model(
     let result = (|| -> crate::error::Result<(Suggestion, Option<f64>)> {
         let mut best: Option<(Suggestion, f64)> = None;
         for keep in [0.9f32, 0.8, 0.75, 0.7, 0.6, 0.5] {
-            engine.set_activation_gate(ActivationGate { mode: GateMode::SparseFfn(keep), profile: false });
+            engine.set_activation_gate(ActivationGate {
+                mode: GateMode::SparseFfn(keep),
+                profile: false,
+            });
             let ppl = run(format!("sffn={keep}"), &mut measured)?;
             if ppl <= limit {
                 best = Some((Suggestion::Sffn { keep }, ppl));
             }
         }
         engine.set_gate_profile(Some(gate.clone()));
-        engine.set_activation_gate(ActivationGate { mode: GateMode::Profile, profile: false });
+        engine.set_activation_gate(ActivationGate {
+            mode: GateMode::Profile,
+            profile: false,
+        });
         let ppl = run(format!("profile eps={eps}"), &mut measured)?;
         if best.is_none() && ppl <= limit {
             best = Some((Suggestion::Profile, ppl));
@@ -752,7 +806,13 @@ pub fn profile_model(
     // The gate always ends off, whatever happened above (NNS-D3).
     engine.set_activation_gate(ActivationGate::default());
     let (suggestion, ppl_suggested) = result?;
-    Ok(ProfileReport { gate, suggestion, ppl_off, ppl_suggested, measured })
+    Ok(ProfileReport {
+        gate,
+        suggestion,
+        ppl_off,
+        ppl_suggested,
+        measured,
+    })
 }
 
 // -----------------------------------------------------------------------------
@@ -783,10 +843,21 @@ pub fn autoload_path(setting: Option<&str>, model: &std::path::Path) -> Option<s
 /// whole list (fail closed: a typo never widens trust by accident, CWE-20).
 pub fn parse_trust_list(setting: Option<&str>) -> Result<BTreeSet<String>, String> {
     let mut out = BTreeSet::new();
-    for t in setting.unwrap_or("").split(',').map(str::trim).filter(|t| !t.is_empty()) {
+    for t in setting
+        .unwrap_or("")
+        .split(',')
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+    {
         // SECURITY: allow-list format for key ids (CWE-20).
-        if t.len() != 16 || !t.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
-            return Err(format!("{ENV_NXN_TRUST} entries must be 16 lowercase hex characters"));
+        if t.len() != 16
+            || !t
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return Err(format!(
+                "{ENV_NXN_TRUST} entries must be 16 lowercase hex characters"
+            ));
         }
         out.insert(t.to_string());
     }
@@ -798,7 +869,9 @@ pub fn parse_trust_list(setting: Option<&str>) -> Result<BTreeSet<String>, Strin
 pub fn read_capped(path: &std::path::Path) -> Result<Vec<u8>, String> {
     use std::io::Read;
     let f = std::fs::File::open(path).map_err(|e| format!("cannot open: {}", e.kind()))?;
-    let meta = f.metadata().map_err(|e| format!("cannot stat: {}", e.kind()))?;
+    let meta = f
+        .metadata()
+        .map_err(|e| format!("cannot stat: {}", e.kind()))?;
     // SECURITY: only a regular file (not a device or pipe that never ends) is read (CWE-400).
     if !meta.is_file() {
         return Err("not a regular file".into());
@@ -808,7 +881,9 @@ pub fn read_capped(path: &std::path::Path) -> Result<Vec<u8>, String> {
         return Err(Refusal::TooLarge.code().into());
     }
     let mut bytes = Vec::with_capacity(len as usize);
-    f.take(MAX_FILE_BYTES as u64 + 1).read_to_end(&mut bytes).map_err(|e| format!("cannot read: {}", e.kind()))?;
+    f.take(MAX_FILE_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("cannot read: {}", e.kind()))?;
     if bytes.len() > MAX_FILE_BYTES {
         return Err(Refusal::TooLarge.code().into());
     }
@@ -832,7 +907,11 @@ mod tests {
     use super::*;
 
     fn key() -> (SigningKey, std::path::PathBuf) {
-        let dir = std::env::temp_dir().join(format!("nxn_key_{}_{:?}", std::process::id(), std::thread::current().id()));
+        let dir = std::env::temp_dir().join(format!(
+            "nxn_key_{}_{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         let k = SigningKey::load_or_create_at(&dir.join("ed25519.pk8")).unwrap();
         (k, dir)
     }
@@ -843,7 +922,13 @@ mod tests {
             eps: 0.05,
             percentile: 0.9,
             tokens: 170,
-            layers: (0..4).map(|i| LayerKeep { index: i, in_keep: 0.7, down_keep: 0.6 + i as f32 * 0.05 }).collect(),
+            layers: (0..4)
+                .map(|i| LayerKeep {
+                    index: i,
+                    in_keep: 0.7,
+                    down_keep: 0.6 + i as f32 * 0.05,
+                })
+                .collect(),
         }
     }
 
@@ -851,7 +936,15 @@ mod tests {
 
     fn sample() -> (Vec<u8>, BTreeSet<String>, std::path::PathBuf) {
         let (k, dir) = key();
-        let bytes = build(BASE, &profile(), Suggestion::Sffn { keep: 0.75 }, Some(13.79), Some(14.8), &k).unwrap();
+        let bytes = build(
+            BASE,
+            &profile(),
+            Suggestion::Sffn { keep: 0.75 },
+            Some(13.79),
+            Some(14.8),
+            &k,
+        )
+        .unwrap();
         (bytes, BTreeSet::from([k.key_id()]), dir)
     }
 
@@ -873,12 +966,21 @@ mod tests {
         assert_eq!(e.profile, rec);
         assert_eq!(e.component_sha256, hex::encode(BASE));
         // Another component, an untrusted key, a flipped record byte: refused.
-        assert_eq!(parse_efferent(&bytes, &[8u8; 32], &trusted), Err(Refusal::BaseMismatch));
-        assert_eq!(parse_efferent(&bytes, &BASE, &BTreeSet::new()), Err(Refusal::KeyNotTrusted));
+        assert_eq!(
+            parse_efferent(&bytes, &[8u8; 32], &trusted),
+            Err(Refusal::BaseMismatch)
+        );
+        assert_eq!(
+            parse_efferent(&bytes, &BASE, &BTreeSet::new()),
+            Err(Refusal::KeyNotTrusted)
+        );
         let mut t = bytes.clone();
         let off = u64_at(&t, HEADER_LEN + 8) as usize;
         t[off + 4] ^= 1;
-        assert_eq!(parse_efferent(&t, &BASE, &trusted), Err(Refusal::SectionDigest));
+        assert_eq!(
+            parse_efferent(&t, &BASE, &trusted),
+            Err(Refusal::SectionDigest)
+        );
         // Every single flipped byte anywhere in the file is refused (format rule for a new kind).
         for i in 0..bytes.len() {
             let mut f = bytes.clone();
@@ -886,9 +988,15 @@ mod tests {
             assert!(parse_efferent(&f, &BASE, &trusted).is_err(), "byte {i}");
         }
         // A gate reader refuses an efferent file and the other way round.
-        assert_eq!(parse_and_verify(&bytes, &BASE, &trusted), Err(Refusal::ThresholdsInvalid));
+        assert_eq!(
+            parse_and_verify(&bytes, &BASE, &trusted),
+            Err(Refusal::ThresholdsInvalid)
+        );
         let (gate_file, _, gdir) = sample();
-        assert_eq!(parse_efferent(&gate_file, &BASE, &trusted), Err(Refusal::EfferentInvalid));
+        assert_eq!(
+            parse_efferent(&gate_file, &BASE, &trusted),
+            Err(Refusal::EfferentInvalid)
+        );
         // The efferent flag without its section is refused.
         let mut f = gate_file.clone();
         f[12] |= FLAG_EFFERENT as u8;
@@ -896,7 +1004,14 @@ mod tests {
         assert!(parse_and_verify(&f, &BASE, &trusted).is_err());
         // An out-of-range record is never written.
         assert_eq!(
-            build_efferent(BASE, &EfferentProfile { steps_default: 99, ..rec }, &k),
+            build_efferent(
+                BASE,
+                &EfferentProfile {
+                    steps_default: 99,
+                    ..rec
+                },
+                &k
+            ),
             Err(Refusal::EfferentInvalid)
         );
         let _ = std::fs::remove_dir_all(dir);
@@ -924,12 +1039,22 @@ mod tests {
     #[test]
     fn trust_and_base_are_enforced() {
         let (bytes, trusted, dir) = sample();
-        assert_eq!(parse_and_verify(&bytes, &BASE, &BTreeSet::new()), Err(Refusal::KeyNotTrusted));
         assert_eq!(
-            parse_and_verify(&bytes, &BASE, &BTreeSet::from(["0123456789abcdef".to_string()])),
+            parse_and_verify(&bytes, &BASE, &BTreeSet::new()),
             Err(Refusal::KeyNotTrusted)
         );
-        assert_eq!(parse_and_verify(&bytes, &[8u8; 32], &trusted), Err(Refusal::BaseMismatch));
+        assert_eq!(
+            parse_and_verify(
+                &bytes,
+                &BASE,
+                &BTreeSet::from(["0123456789abcdef".to_string()])
+            ),
+            Err(Refusal::KeyNotTrusted)
+        );
+        assert_eq!(
+            parse_and_verify(&bytes, &[8u8; 32], &trusted),
+            Err(Refusal::BaseMismatch)
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -939,7 +1064,10 @@ mod tests {
         for i in 0..bytes.len() {
             let mut b = bytes.clone();
             b[i] ^= 0x01;
-            assert!(parse_and_verify(&b, &BASE, &trusted).is_err(), "byte {i} flipped was accepted");
+            assert!(
+                parse_and_verify(&b, &BASE, &trusted).is_err(),
+                "byte {i} flipped was accepted"
+            );
         }
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -952,8 +1080,14 @@ mod tests {
         }
         let mut longer = bytes.clone();
         longer.push(0);
-        assert_eq!(parse_and_verify(&longer, &BASE, &trusted), Err(Refusal::SectionBounds));
-        assert_eq!(parse_and_verify(&vec![0u8; MAX_FILE_BYTES + 1], &BASE, &trusted), Err(Refusal::TooLarge));
+        assert_eq!(
+            parse_and_verify(&longer, &BASE, &trusted),
+            Err(Refusal::SectionBounds)
+        );
+        assert_eq!(
+            parse_and_verify(&vec![0u8; MAX_FILE_BYTES + 1], &BASE, &trusted),
+            Err(Refusal::TooLarge)
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -964,9 +1098,15 @@ mod tests {
         let mut b = bytes.clone();
         b[64..68].copy_from_slice(&1000u32.to_le_bytes());
         fix_crc(&mut b);
-        assert_eq!(parse_and_verify(&b, &BASE, &trusted), Err(Refusal::SectionCount));
+        assert_eq!(
+            parse_and_verify(&b, &BASE, &trusted),
+            Err(Refusal::SectionCount)
+        );
         // A reserved kind and an unknown kind in the first entry.
-        for (kind, want) in [(KIND_PREDICTORS, Refusal::KindUnsupported), (99, Refusal::KindUnknown)] {
+        for (kind, want) in [
+            (KIND_PREDICTORS, Refusal::KindUnsupported),
+            (99, Refusal::KindUnknown),
+        ] {
             let mut b = bytes.clone();
             b[HEADER_LEN..HEADER_LEN + 4].copy_from_slice(&kind.to_le_bytes());
             assert_eq!(parse_and_verify(&b, &BASE, &trusted), Err(want));
@@ -975,13 +1115,19 @@ mod tests {
         for off in [u64::MAX - 8, 1 << 40] {
             let mut b = bytes.clone();
             b[HEADER_LEN + 8..HEADER_LEN + 16].copy_from_slice(&off.to_le_bytes());
-            assert_eq!(parse_and_verify(&b, &BASE, &trusted), Err(Refusal::SectionBounds));
+            assert_eq!(
+                parse_and_verify(&b, &BASE, &trusted),
+                Err(Refusal::SectionBounds)
+            );
         }
         // An unknown flag bit (bit 1 became the efferent flag with OGEC-13, so bit 2 is the unknown one now).
         let mut b = bytes.clone();
         b[12..16].copy_from_slice(&5u32.to_le_bytes());
         fix_crc(&mut b);
-        assert_eq!(parse_and_verify(&b, &BASE, &trusted), Err(Refusal::FlagsInvalid));
+        assert_eq!(
+            parse_and_verify(&b, &BASE, &trusted),
+            Err(Refusal::FlagsInvalid)
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -990,14 +1136,27 @@ mod tests {
         let (k, dir) = key();
         let mut bad = profile();
         bad.layers[0].in_keep = 0.01;
-        assert_eq!(build(BASE, &bad, Suggestion::None, None, None, &k), Err(Refusal::ThresholdsInvalid));
         assert_eq!(
-            build(BASE, &profile(), Suggestion::Sdown { keep: 2.0 }, None, None, &k),
+            build(BASE, &bad, Suggestion::None, None, None, &k),
+            Err(Refusal::ThresholdsInvalid)
+        );
+        assert_eq!(
+            build(
+                BASE,
+                &profile(),
+                Suggestion::Sdown { keep: 2.0 },
+                None,
+                None,
+                &k
+            ),
             Err(Refusal::SuggestionInvalid)
         );
         let mut nan = profile();
         nan.eps = f32::NAN;
-        assert_eq!(build(BASE, &nan, Suggestion::None, None, None, &k), Err(Refusal::ThresholdsInvalid));
+        assert_eq!(
+            build(BASE, &nan, Suggestion::None, None, None, &k),
+            Err(Refusal::ThresholdsInvalid)
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1033,8 +1192,14 @@ mod tests {
         for off in [None, Some(""), Some("off"), Some("0"), Some("  ")] {
             assert_eq!(autoload_path(off, m), None, "{off:?}");
         }
-        assert_eq!(autoload_path(Some("auto"), m), Some(std::path::PathBuf::from("/models/q.nexus.nxn")));
-        assert_eq!(autoload_path(Some("/p/x.nxn"), m), Some(std::path::PathBuf::from("/p/x.nxn")));
+        assert_eq!(
+            autoload_path(Some("auto"), m),
+            Some(std::path::PathBuf::from("/models/q.nexus.nxn"))
+        );
+        assert_eq!(
+            autoload_path(Some("/p/x.nxn"), m),
+            Some(std::path::PathBuf::from("/p/x.nxn"))
+        );
     }
 
     #[test]
@@ -1042,7 +1207,12 @@ mod tests {
         assert!(parse_trust_list(None).unwrap().is_empty());
         let ok = parse_trust_list(Some("0123456789abcdef, fedcba9876543210")).unwrap();
         assert_eq!(ok.len(), 2);
-        for bad in ["0123456789ABCDEF", "0123456789abcde", "0123456789abcdef,xyz", "0123456789abcdeg"] {
+        for bad in [
+            "0123456789ABCDEF",
+            "0123456789abcde",
+            "0123456789abcdef,xyz",
+            "0123456789abcdeg",
+        ] {
             assert!(parse_trust_list(Some(bad)).is_err(), "{bad}");
         }
     }
@@ -1061,5 +1231,4 @@ mod tests {
         assert_eq!(read_capped(&small).unwrap(), b"abc");
         let _ = std::fs::remove_dir_all(dir);
     }
-
 }

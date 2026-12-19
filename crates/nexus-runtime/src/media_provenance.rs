@@ -340,7 +340,11 @@ fn gif_prefix_len(gif: &[u8]) -> Result<usize, &'static str> {
         return Err("gif-not-89a");
     }
     let packed = gif[10];
-    let gct = if packed & 0x80 != 0 { 3usize << ((packed & 0x07) + 1) } else { 0 };
+    let gct = if packed & 0x80 != 0 {
+        3usize << ((packed & 0x07) + 1)
+    } else {
+        0
+    };
     let end = 13 + gct;
     if end > gif.len() {
         return Err("gif-truncated");
@@ -371,7 +375,11 @@ fn embed_gif(gif: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> 
 }
 
 /// Reads sub-blocks from `pos`; returns (data, position after the terminator). Bounded by `MAX_MARK_BYTES`.
-fn read_sub_blocks(gif: &[u8], mut pos: usize, keep: bool) -> Result<(Vec<u8>, usize), &'static str> {
+fn read_sub_blocks(
+    gif: &[u8],
+    mut pos: usize,
+    keep: bool,
+) -> Result<(Vec<u8>, usize), &'static str> {
     let mut data = Vec::new();
     loop {
         let n = *gif.get(pos).ok_or("gif-truncated")? as usize;
@@ -401,7 +409,10 @@ fn read_gif(gif: &[u8]) -> Result<SyntheticMark, &'static str> {
             break;
         }
         let label = *gif.get(pos + 1).ok_or("gif-truncated")?;
-        if label == 0xFF && gif.get(pos + 2) == Some(&11) && gif.get(pos + 3..pos + 14) == Some(&GIF_APP_ID[..]) {
+        if label == 0xFF
+            && gif.get(pos + 2) == Some(&11)
+            && gif.get(pos + 3..pos + 14) == Some(&GIF_APP_ID[..])
+        {
             let (data, _) = read_sub_blocks(gif, pos + 14, true)?;
             return SyntheticMark::from_bytes(&data);
         }
@@ -489,7 +500,12 @@ pub fn mark_output_signed(
 
 /// Builds the sidecar JSON that binds `mark` to the final file `bytes` (their SHA-256).
 /// `c2pa` says whether the file also carries a signed C2PA manifest (UNX-SEC-08).
-pub fn sidecar_json(mark: &SyntheticMark, embedded: bool, bytes: &[u8], c2pa: bool) -> Result<String, &'static str> {
+pub fn sidecar_json(
+    mark: &SyntheticMark,
+    embedded: bool,
+    bytes: &[u8],
+    c2pa: bool,
+) -> Result<String, &'static str> {
     let limitations = if c2pa {
         "the NEXUS mark is metadata, removable by re-encoding; the file also carries a C2PA manifest signed by this installation's local certificate (untrusted until its root is on a trust list; see docs/features/c2pa-content-credentials.md)"
     } else {

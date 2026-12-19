@@ -114,7 +114,11 @@ fn luby(x: u64) -> u64 {
 /// # Security
 /// Bounded memory and work (CWE-400); the model is checked against every input clause before it
 /// is returned (CWE-345).
-pub fn solve_cdcl(num_vars: usize, clauses: &[Vec<i32>], conflict_budget: u64) -> Result<SatAnswer> {
+pub fn solve_cdcl(
+    num_vars: usize,
+    clauses: &[Vec<i32>],
+    conflict_budget: u64,
+) -> Result<SatAnswer> {
     if num_vars > MAX_CNF_VARS || clauses.len() > MAX_CNF_CLAUSES {
         return Err(bad("CNF too large"));
     }
@@ -382,7 +386,10 @@ pub fn solve_cdcl(num_vars: usize, clauses: &[Vec<i32>], conflict_budget: u64) -
             let model: Vec<bool> = val.iter().map(|&x| x == 1).collect();
             // SECURITY: never return an unchecked model (CWE-345).
             for c in clauses {
-                if !c.iter().any(|&d| model[d.unsigned_abs() as usize - 1] == (d > 0)) {
+                if !c
+                    .iter()
+                    .any(|&d| model[d.unsigned_abs() as usize - 1] == (d > 0))
+                {
                     return Err(bad("CDCL internal check failed"));
                 }
             }
@@ -416,7 +423,11 @@ impl Default for Circuit {
 
 impl Circuit {
     pub fn new() -> Self {
-        let mut c = Circuit { nvars: 0, clauses: Vec::new(), t: 0 };
+        let mut c = Circuit {
+            nvars: 0,
+            clauses: Vec::new(),
+            t: 0,
+        };
         let t = c.fresh();
         c.clauses.push(vec![t]);
         c.t = t;
@@ -571,7 +582,9 @@ impl Circuit {
         (acc, ov)
     }
     pub fn constant(&self, v: u64, w: usize) -> Vec<Lit> {
-        (0..w).map(|i| self.konst(i < 64 && (v >> i) & 1 == 1)).collect()
+        (0..w)
+            .map(|i| self.konst(i < 64 && (v >> i) & 1 == 1))
+            .collect()
     }
 }
 
@@ -662,7 +675,9 @@ fn lex(src: &str) -> Result<Vec<Tok>> {
             }
             let raw: String = src[s..i].chars().filter(|&ch| ch != '_').collect();
             let (digits, suffix) = match raw.find('u') {
-                Some(p) if !raw.starts_with("0x") || p > 1 => (raw[..p].to_string(), Ty::parse(&raw[p..])),
+                Some(p) if !raw.starts_with("0x") || p > 1 => {
+                    (raw[..p].to_string(), Ty::parse(&raw[p..]))
+                }
                 _ => (raw.clone(), None),
             };
             let v = if let Some(h) = digits.strip_prefix("0x") {
@@ -934,7 +949,12 @@ impl<'a> Parser<'a> {
                 };
                 Ok(Ex::If(Box::new(c), Box::new(a), Box::new(b)))
             }
-            Some(Tok::Id(s)) if matches!(s.as_str(), "return" | "loop" | "while" | "for" | "match" | "unsafe" | "mut") => {
+            Some(Tok::Id(s))
+                if matches!(
+                    s.as_str(),
+                    "return" | "loop" | "while" | "for" | "match" | "unsafe" | "mut"
+                ) =>
+            {
                 Err(format!("`{s}` is not supported by the encoder"))
             }
             Some(Tok::Id(_)) => {
@@ -968,7 +988,11 @@ impl<'a> Parser<'a> {
             if matches!(self.peek(), Some(Tok::Id(s)) if s == "let") {
                 self.i += 1;
                 let name = self.ident()?;
-                let t = if self.eat_p(":") { Some(self.ty()?) } else { None };
+                let t = if self.eat_p(":") {
+                    Some(self.ty()?)
+                } else {
+                    None
+                };
                 self.want_p("=")?;
                 let e = self.expr()?;
                 self.want_p(";")?;
@@ -1018,7 +1042,11 @@ impl<'a> Parser<'a> {
 
 fn parse_expr_text(text: &str) -> std::result::Result<Ex, String> {
     let toks = lex(text).map_err(|e| e.to_string())?;
-    let mut p = Parser { t: &toks, i: 0, depth: 0 };
+    let mut p = Parser {
+        t: &toks,
+        i: 0,
+        depth: 0,
+    };
     let e = p.expr()?;
     if p.i != toks.len() {
         return Err(format!("trailing tokens in `{text}`"));
@@ -1135,9 +1163,19 @@ pub fn parse_program(src: &str) -> Result<Program> {
 fn parse_fn(toks: &[Tok], docs: &[String]) -> Result<FnDef> {
     let raw_idents: BTreeSet<String> = toks
         .iter()
-        .filter_map(|t| if let Tok::Id(s) = t { Some(s.clone()) } else { None })
+        .filter_map(|t| {
+            if let Tok::Id(s) = t {
+                Some(s.clone())
+            } else {
+                None
+            }
+        })
         .collect();
-    let mut p = Parser { t: toks, i: 1, depth: 0 };
+    let mut p = Parser {
+        t: toks,
+        i: 1,
+        depth: 0,
+    };
     let sig = (|| -> PR<(String, Vec<(String, Ty)>, Ty)> {
         let name = p.ident()?;
         p.want_p("(")?;
@@ -1198,7 +1236,11 @@ fn parse_fn(toks: &[Tok], docs: &[String]) -> Result<FnDef> {
             ("ensures:", &mut ensures, &mut ensures_text),
         ] {
             if let Some(rest) = d.strip_prefix(key) {
-                let t = rest.trim().trim_end_matches('`').trim_start_matches('`').to_string();
+                let t = rest
+                    .trim()
+                    .trim_end_matches('`')
+                    .trim_start_matches('`')
+                    .to_string();
                 match parse_expr_text(&t) {
                     Ok(e) => {
                         list.push(e);
@@ -1213,7 +1255,17 @@ fn parse_fn(toks: &[Tok], docs: &[String]) -> Result<FnDef> {
         Some(e) => Err(e),
         None => body,
     };
-    Ok(FnDef { name, params, ret, requires, ensures, body, requires_text, ensures_text, raw_idents })
+    Ok(FnDef {
+        name,
+        params,
+        ret,
+        requires,
+        ensures,
+        body,
+        requires_text,
+        ensures_text,
+        raw_idents,
+    })
 }
 
 fn parse_test(toks: &[Tok], out: &mut Vec<UnitAssert>) {
@@ -1254,7 +1306,11 @@ fn parse_test(toks: &[Tok], out: &mut Vec<UnitAssert>) {
                     j += 1;
                 }
                 let parse = |ts: &[Tok]| -> std::result::Result<Ex, String> {
-                    let mut p = Parser { t: ts, i: 0, depth: 0 };
+                    let mut p = Parser {
+                        t: ts,
+                        i: 0,
+                        depth: 0,
+                    };
                     let e = p.expr()?;
                     if p.i != ts.len() {
                         return Err("trailing tokens".into());
@@ -1265,11 +1321,17 @@ fn parse_test(toks: &[Tok], out: &mut Vec<UnitAssert>) {
                     parse(&parts[0])
                 } else if parts.len() >= 2 {
                     let op = if s == "assert_eq" { "==" } else { "!=" };
-                    parse(&parts[0]).and_then(|a| parse(&parts[1]).map(|b| Ex::Bin(op, Box::new(a), Box::new(b))))
+                    parse(&parts[0]).and_then(|a| {
+                        parse(&parts[1]).map(|b| Ex::Bin(op, Box::new(a), Box::new(b)))
+                    })
                 } else {
                     Err("assert_eq! needs two arguments".into())
                 };
-                out.push(UnitAssert { test: name.clone(), text: format!("{s}!(...) #{}", out.len()), expr });
+                out.push(UnitAssert {
+                    test: name.clone(),
+                    text: format!("{s}!(...) #{}", out.len()),
+                    expr,
+                });
                 i = j;
             }
         }
@@ -1288,7 +1350,10 @@ fn infer(e: &Ex, env: &Env, prog: &Program) -> PR<Option<Ty>> {
     Ok(match e {
         Ex::Num(_, t) => *t,
         Ex::Bool(_) | Ex::Not(_) => Some(Ty::Bool),
-        Ex::Var(v) => Some(*env.get(v).ok_or_else(|| format!("unknown variable `{v}`"))?),
+        Ex::Var(v) => Some(
+            *env.get(v)
+                .ok_or_else(|| format!("unknown variable `{v}`"))?,
+        ),
         Ex::Bin(op, a, b) => match *op {
             "==" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||" => Some(Ty::Bool),
             "<<" | ">>" => infer(a, env, prog)?,
@@ -1304,7 +1369,9 @@ fn infer(e: &Ex, env: &Env, prog: &Program) -> PR<Option<Ty>> {
         Ex::Let(n, t, v, body) => {
             let vt = match t {
                 Some(t) => *t,
-                None => infer(v, env, prog)?.ok_or("untyped literal in `let` (add a suffix or type)")?,
+                None => {
+                    infer(v, env, prog)?.ok_or("untyped literal in `let` (add a suffix or type)")?
+                }
             };
             let mut e2 = env.clone();
             e2.insert(n.clone(), vt);
@@ -1316,7 +1383,12 @@ fn infer(e: &Ex, env: &Env, prog: &Program) -> PR<Option<Ty>> {
             "is_power_of_two" => Some(Ty::Bool),
             _ => infer(r, env, prog)?,
         },
-        Ex::Call(f, _) => Some(prog.fns.get(f).ok_or_else(|| format!("unknown function `{f}`"))?.ret),
+        Ex::Call(f, _) => Some(
+            prog.fns
+                .get(f)
+                .ok_or_else(|| format!("unknown function `{f}`"))?
+                .ret,
+        ),
     })
 }
 
@@ -1343,7 +1415,13 @@ fn mask(w: usize) -> u64 {
 }
 
 /// Evaluates `e` concretely. `fuel` bounds recursion.
-fn eval(e: &Ex, env: &BTreeMap<String, (u64, Ty)>, want: Option<Ty>, prog: &Program, fuel: &mut u32) -> std::result::Result<(u64, Ty), Panic> {
+fn eval(
+    e: &Ex,
+    env: &BTreeMap<String, (u64, Ty)>,
+    want: Option<Ty>,
+    prog: &Program,
+    fuel: &mut u32,
+) -> std::result::Result<(u64, Ty), Panic> {
     let tenv: Env = env.iter().map(|(k, (_, t))| (k.clone(), *t)).collect();
     let uns = |m: String| Panic::Unsupported(m);
     match e {
@@ -1355,7 +1433,10 @@ fn eval(e: &Ex, env: &BTreeMap<String, (u64, Ty)>, want: Option<Ty>, prog: &Prog
             Ok((*v, t))
         }
         Ex::Bool(b) => Ok((u64::from(*b), Ty::Bool)),
-        Ex::Var(v) => env.get(v).copied().ok_or_else(|| uns(format!("unknown `{v}`"))),
+        Ex::Var(v) => env
+            .get(v)
+            .copied()
+            .ok_or_else(|| uns(format!("unknown `{v}`"))),
         Ex::Not(a) => {
             let (x, t) = eval(a, env, None, prog, fuel)?;
             Ok(((!x) & mask(t.width()), t))
@@ -1372,7 +1453,9 @@ fn eval(e: &Ex, env: &BTreeMap<String, (u64, Ty)>, want: Option<Ty>, prog: &Prog
             let ot = if is_shift {
                 infer(a, &tenv, prog).map_err(uns)?.or(want)
             } else {
-                let i = infer(a, &tenv, prog).map_err(uns)?.or(infer(b, &tenv, prog).map_err(uns)?);
+                let i = infer(a, &tenv, prog)
+                    .map_err(uns)?
+                    .or(infer(b, &tenv, prog).map_err(uns)?);
                 if matches!(*op, "==" | "!=" | "<" | ">" | "<=" | ">=") {
                     i
                 } else {
@@ -1457,7 +1540,10 @@ fn eval(e: &Ex, env: &BTreeMap<String, (u64, Ty)>, want: Option<Ty>, prog: &Prog
             Ok((x & mask(t.width()), *t))
         }
         Ex::Method(r, m, args) => {
-            let rt = infer(r, &tenv, prog).map_err(uns)?.or(want).ok_or_else(|| uns("untyped receiver".into()))?;
+            let rt = infer(r, &tenv, prog)
+                .map_err(uns)?
+                .or(want)
+                .ok_or_else(|| uns("untyped receiver".into()))?;
             let (x, _) = eval(r, env, Some(rt), prog, fuel)?;
             let w = rt.width();
             let mm = mask(w);
@@ -1481,7 +1567,10 @@ fn eval(e: &Ex, env: &BTreeMap<String, (u64, Ty)>, want: Option<Ty>, prog: &Prog
             Ok((r, rt))
         }
         Ex::Call(f, args) => {
-            let def = prog.fns.get(f).ok_or_else(|| uns(format!("unknown fn {f}")))?;
+            let def = prog
+                .fns
+                .get(f)
+                .ok_or_else(|| uns(format!("unknown fn {f}")))?;
             let body = def.body.as_ref().map_err(|e| uns(e.clone()))?;
             if args.len() != def.params.len() {
                 return Err(uns("arity".into()));
@@ -1507,8 +1596,14 @@ fn eval(e: &Ex, env: &BTreeMap<String, (u64, Ty)>, want: Option<Ty>, prog: &Prog
 
 /// Runs `name(args)` concretely; `Ok(value)` or the panic.
 pub fn run_concrete(prog: &Program, name: &str, args: &[u64]) -> std::result::Result<u64, Panic> {
-    let def = prog.fns.get(name).ok_or_else(|| Panic::Unsupported(format!("unknown fn {name}")))?;
-    let body = def.body.as_ref().map_err(|e| Panic::Unsupported(e.clone()))?;
+    let def = prog
+        .fns
+        .get(name)
+        .ok_or_else(|| Panic::Unsupported(format!("unknown fn {name}")))?;
+    let body = def
+        .body
+        .as_ref()
+        .map_err(|e| Panic::Unsupported(e.clone()))?;
     let mut env = BTreeMap::new();
     for ((n, t), v) in def.params.iter().zip(args) {
         env.insert(n.clone(), (*v & mask(t.width()), *t));
@@ -1518,7 +1613,11 @@ pub fn run_concrete(prog: &Program, name: &str, args: &[u64]) -> std::result::Re
 }
 
 /// Evaluates a contract or unit assertion expression with the given bindings.
-pub fn eval_bool(prog: &Program, e: &Ex, env: &BTreeMap<String, (u64, Ty)>) -> std::result::Result<bool, Panic> {
+pub fn eval_bool(
+    prog: &Program,
+    e: &Ex,
+    env: &BTreeMap<String, (u64, Ty)>,
+) -> std::result::Result<bool, Panic> {
     let mut fuel = 10_000;
     eval(e, env, Some(Ty::Bool), prog, &mut fuel).map(|(v, _)| v == 1)
 }
@@ -1547,7 +1646,14 @@ impl<'a> Sym<'a> {
         }
     }
 
-    fn enc(&mut self, e: &Ex, env: &BTreeMap<String, BV>, want: Option<Ty>, guard: Lit, depth: usize) -> PR<BV> {
+    fn enc(
+        &mut self,
+        e: &Ex,
+        env: &BTreeMap<String, BV>,
+        want: Option<Ty>,
+        guard: Lit,
+        depth: usize,
+    ) -> PR<BV> {
         if depth > MAX_DEPTH * 4 {
             return Err("encoding nested too deeply".into());
         }
@@ -1564,7 +1670,10 @@ impl<'a> Sym<'a> {
                 Ok((self.c.constant(*v, t.width()), t))
             }
             Ex::Bool(b) => Ok((vec![if *b { self.c.tru() } else { self.c.fls() }], Ty::Bool)),
-            Ex::Var(v) => env.get(v).cloned().ok_or_else(|| format!("unknown variable `{v}`")),
+            Ex::Var(v) => env
+                .get(v)
+                .cloned()
+                .ok_or_else(|| format!("unknown variable `{v}`")),
             Ex::Not(a) => {
                 let (x, t) = self.enc(a, env, None, guard, depth + 1)?;
                 Ok((x.iter().map(|&l| -l).collect(), t))
@@ -1573,9 +1682,17 @@ impl<'a> Sym<'a> {
                 if *op == "&&" || *op == "||" {
                     let (x, _) = self.enc(a, env, Some(Ty::Bool), guard, depth + 1)?;
                     // short circuit: b evaluated only when needed
-                    let g2 = if *op == "&&" { self.c.and(guard, x[0]) } else { self.c.and(guard, -x[0]) };
+                    let g2 = if *op == "&&" {
+                        self.c.and(guard, x[0])
+                    } else {
+                        self.c.and(guard, -x[0])
+                    };
                     let (y, _) = self.enc(b, env, Some(Ty::Bool), g2, depth + 1)?;
-                    let r = if *op == "&&" { self.c.and(x[0], y[0]) } else { self.c.or(x[0], y[0]) };
+                    let r = if *op == "&&" {
+                        self.c.and(x[0], y[0])
+                    } else {
+                        self.c.or(x[0], y[0])
+                    };
                     return Ok((vec![r], Ty::Bool));
                 }
                 let is_shift = *op == "<<" || *op == ">>";
@@ -1607,7 +1724,9 @@ impl<'a> Sym<'a> {
                     let r: Vec<Lit> = if *op == "<<" {
                         (0..w).map(|i| if i >= k { x[i - k] } else { f }).collect()
                     } else {
-                        (0..w).map(|i| if i + k < w { x[i + k] } else { f }).collect()
+                        (0..w)
+                            .map(|i| if i + k < w { x[i + k] } else { f })
+                            .collect()
                     };
                     return Ok((r, ot));
                 }
@@ -1652,7 +1771,9 @@ impl<'a> Sym<'a> {
                 if xa.len() != xb.len() {
                     return Err("if branches have different types".into());
                 }
-                let r = (0..xa.len()).map(|i| self.c.mux(cv[0], xa[i], xb[i])).collect();
+                let r = (0..xa.len())
+                    .map(|i| self.c.mux(cv[0], xa[i], xb[i]))
+                    .collect();
                 Ok((r, ta))
             }
             Ex::Let(n, t, v, body) => {
@@ -1677,7 +1798,9 @@ impl<'a> Sym<'a> {
                 Ok((r, *t))
             }
             Ex::Method(r, m, args) => {
-                let rt = infer(r, &tenv, self.prog)?.or(want).ok_or("untyped receiver")?;
+                let rt = infer(r, &tenv, self.prog)?
+                    .or(want)
+                    .ok_or("untyped receiver")?;
                 let (x, _) = self.enc(r, env, Some(rt), guard, depth + 1)?;
                 let w = rt.width();
                 if m == "is_power_of_two" {
@@ -1720,7 +1843,12 @@ impl<'a> Sym<'a> {
                 Ok((out, rt))
             }
             Ex::Call(fname, args) => {
-                let def = self.prog.fns.get(fname).ok_or_else(|| format!("unknown function `{fname}`"))?.clone();
+                let def = self
+                    .prog
+                    .fns
+                    .get(fname)
+                    .ok_or_else(|| format!("unknown function `{fname}`"))?
+                    .clone();
                 if let Err(e) = &def.body {
                     return Err(format!("callee `{fname}` is unsupported: {e}"));
                 }
@@ -1735,7 +1863,11 @@ impl<'a> Sym<'a> {
                 // obligation: callee requires
                 for (r, txt) in def.requires.iter().zip(&def.requires_text) {
                     let (rv, _) = self.enc(r, &cenv, Some(Ty::Bool), guard, depth + 1)?;
-                    self.fail(guard, -rv[0], format!("call to `{fname}` may violate its `requires: {txt}`"));
+                    self.fail(
+                        guard,
+                        -rv[0],
+                        format!("call to `{fname}` may violate its `requires: {txt}`"),
+                    );
                 }
                 // modular: fresh result constrained by callee ensures (under guard)
                 let res: Vec<Lit> = (0..def.ret.width()).map(|_| self.c.fresh()).collect();
@@ -1764,7 +1896,11 @@ pub enum Verdict {
     /// Holds for every input satisfying the pre-condition.
     Proved,
     /// Counterexample inputs (parameter name -> value) and the failure found.
-    Violated { inputs: BTreeMap<String, u64>, failure: String, replayed: bool },
+    Violated {
+        inputs: BTreeMap<String, u64>,
+        failure: String,
+        replayed: bool,
+    },
     /// Outside the supported subset; NOT a proof.
     Unsupported { reason: String },
     /// Conflict budget ran out; NOT a proof.
@@ -1792,28 +1928,55 @@ pub struct Obligation {
 /// Proves `{requires} name {ensures}` using `contract_fn`'s contract and `body_fn`'s body (they
 /// differ when re-proving an edited body against the OLD contract). Calls inside the body use
 /// the contracts in `prog`.
-pub fn verify_fn_against(prog: &Program, body_fn: &FnDef, contract_fn: &FnDef, budget: u64) -> (Verdict, usize, usize) {
+pub fn verify_fn_against(
+    prog: &Program,
+    body_fn: &FnDef,
+    contract_fn: &FnDef,
+    budget: u64,
+) -> (Verdict, usize, usize) {
     let body = match &body_fn.body {
         Ok(b) => b,
         Err(e) => return (Verdict::Unsupported { reason: e.clone() }, 0, 0),
     };
     if body_fn.params != contract_fn.params || body_fn.ret != contract_fn.ret {
-        return (Verdict::Unsupported { reason: "signature changed: old contract does not apply".into() }, 0, 0);
+        return (
+            Verdict::Unsupported {
+                reason: "signature changed: old contract does not apply".into(),
+            },
+            0,
+            0,
+        );
     }
-    let mut s = Sym { c: Circuit::new(), prog, fails: Vec::new() };
+    let mut s = Sym {
+        c: Circuit::new(),
+        prog,
+        fails: Vec::new(),
+    };
     let mut env: BTreeMap<String, BV> = BTreeMap::new();
     for (n, t) in &body_fn.params {
         let bits: Vec<Lit> = (0..t.width()).map(|_| s.c.fresh()).collect();
         env.insert(n.clone(), (bits, *t));
     }
-    let inputs: Vec<(String, Vec<Lit>)> = body_fn.params.iter().map(|(n, _)| (n.clone(), env[n].0.clone())).collect();
+    let inputs: Vec<(String, Vec<Lit>)> = body_fn
+        .params
+        .iter()
+        .map(|(n, _)| (n.clone(), env[n].0.clone()))
+        .collect();
     let t = s.c.tru();
     // Pre
     let mut pre = s.c.tru();
     for r in &contract_fn.requires {
         match s.enc(r, &env, Some(Ty::Bool), t, 0) {
             Ok((x, _)) => pre = s.c.and(pre, x[0]),
-            Err(e) => return (Verdict::Unsupported { reason: format!("requires: {e}") }, 0, 0),
+            Err(e) => {
+                return (
+                    Verdict::Unsupported {
+                        reason: format!("requires: {e}"),
+                    },
+                    0,
+                    0,
+                )
+            }
         }
     }
     // failures from evaluating Pre itself are a malformed contract; keep them labelled
@@ -1830,7 +1993,15 @@ pub fn verify_fn_against(prog: &Program, body_fn: &FnDef, contract_fn: &FnDef, b
     for en in &contract_fn.ensures {
         match s.enc(en, &env2, Some(Ty::Bool), t, 0) {
             Ok((x, _)) => post = s.c.and(post, x[0]),
-            Err(e) => return (Verdict::Unsupported { reason: format!("ensures: {e}") }, 0, 0),
+            Err(e) => {
+                return (
+                    Verdict::Unsupported {
+                        reason: format!("ensures: {e}"),
+                    },
+                    0,
+                    0,
+                )
+            }
         }
     }
     let fail_lits: Vec<Lit> = s.fails.iter().map(|f| f.0).collect();
@@ -1840,14 +2011,32 @@ pub fn verify_fn_against(prog: &Program, body_fn: &FnDef, contract_fn: &FnDef, b
     s.c.clauses.push(vec![bad_out]);
     let (nv, nc) = (s.c.nvars, s.c.clauses.len());
     if nv > MAX_CNF_VARS || nc > MAX_CNF_CLAUSES {
-        return (Verdict::Unsupported { reason: "CNF size limit reached".into() }, nv, nc);
+        return (
+            Verdict::Unsupported {
+                reason: "CNF size limit reached".into(),
+            },
+            nv,
+            nc,
+        );
     }
     match solve_cdcl(nv, &s.c.clauses, budget) {
         Ok(SatAnswer::Unsat) => (Verdict::Proved, nv, nc),
         Ok(SatAnswer::Unknown) => (Verdict::Unknown, nv, nc),
-        Err(e) => (Verdict::Unsupported { reason: e.to_string() }, nv, nc),
+        Err(e) => (
+            Verdict::Unsupported {
+                reason: e.to_string(),
+            },
+            nv,
+            nc,
+        ),
         Ok(SatAnswer::Sat(m)) => {
-            let val = |l: Lit| -> bool { if l > 0 { m[l as usize - 1] } else { !m[(-l) as usize - 1] } };
+            let val = |l: Lit| -> bool {
+                if l > 0 {
+                    m[l as usize - 1]
+                } else {
+                    !m[(-l) as usize - 1]
+                }
+            };
             let mut ins = BTreeMap::new();
             for (n, bits) in &inputs {
                 let mut v = 0u64;
@@ -1876,23 +2065,40 @@ pub fn verify_fn_against(prog: &Program, body_fn: &FnDef, contract_fn: &FnDef, b
             for ((n, t), v) in body_fn.params.iter().zip(&args) {
                 cenv.insert(n.clone(), (*v, *t));
             }
-            let pre_ok = contract_fn.requires.iter().all(|r| eval_bool(&cprog, r, &cenv) == Ok(true));
+            let pre_ok = contract_fn
+                .requires
+                .iter()
+                .all(|r| eval_bool(&cprog, r, &cenv) == Ok(true));
             let replayed = pre_ok
                 && match run_concrete(&cprog, &bf.name, &args) {
                     Err(_) => true,
                     Ok(v) => {
                         cenv.insert("result".into(), (v, body_fn.ret));
-                        contract_fn.ensures.iter().any(|en| eval_bool(&cprog, en, &cenv) != Ok(true))
+                        contract_fn
+                            .ensures
+                            .iter()
+                            .any(|en| eval_bool(&cprog, en, &cenv) != Ok(true))
                     }
                 };
-            (Verdict::Violated { inputs: ins, failure, replayed }, nv, nc)
+            (
+                Verdict::Violated {
+                    inputs: ins,
+                    failure,
+                    replayed,
+                },
+                nv,
+                nc,
+            )
         }
     }
 }
 
 /// Proves one function against its own contract.
 pub fn verify_fn(prog: &Program, name: &str, budget: u64) -> Result<Verdict> {
-    let f = prog.fns.get(name).ok_or_else(|| bad(format!("unknown function `{name}`")))?;
+    let f = prog
+        .fns
+        .get(name)
+        .ok_or_else(|| bad(format!("unknown function `{name}`")))?;
     Ok(verify_fn_against(prog, f, f, budget).0)
 }
 
@@ -1967,38 +2173,77 @@ pub struct EditReport {
 pub fn check_edit(old_src: &str, new_src: &str, name: &str, budget: u64) -> Result<EditReport> {
     let old = parse_program(old_src)?;
     let new = parse_program(new_src)?;
-    let nf = new.fns.get(name).ok_or_else(|| bad(format!("`{name}` not in new source")))?;
+    let nf = new
+        .fns
+        .get(name)
+        .ok_or_else(|| bad(format!("`{name}` not in new source")))?;
     let mut obligations = Vec::new();
-    let mut push = |kind: &str, function: &str, detail: String, (verdict, v, c): (Verdict, usize, usize)| {
-        obligations.push(Obligation { kind: kind.into(), function: function.into(), detail, verdict, cnf_vars: v, cnf_clauses: c });
-    };
-    push("contract", name, format!("requires {:?} ensures {:?}", nf.requires_text, nf.ensures_text), verify_fn_against(&new, nf, nf, budget));
+    let mut push =
+        |kind: &str, function: &str, detail: String, (verdict, v, c): (Verdict, usize, usize)| {
+            obligations.push(Obligation {
+                kind: kind.into(),
+                function: function.into(),
+                detail,
+                verdict,
+                cnf_vars: v,
+                cnf_clauses: c,
+            });
+        };
+    push(
+        "contract",
+        name,
+        format!(
+            "requires {:?} ensures {:?}",
+            nf.requires_text, nf.ensures_text
+        ),
+        verify_fn_against(&new, nf, nf, budget),
+    );
     if let Some(of) = old.fns.get(name) {
         if of.requires_text != nf.requires_text || of.ensures_text != nf.ensures_text {
             push(
                 "old_contract",
                 name,
-                format!("old requires {:?} ensures {:?}", of.requires_text, of.ensures_text),
+                format!(
+                    "old requires {:?} ensures {:?}",
+                    of.requires_text, of.ensures_text
+                ),
                 verify_fn_against(&new, nf, of, budget),
             );
         }
     }
     for caller in transitive_callers(&new, name) {
         let cf = &new.fns[&caller];
-        push("caller", &caller, format!("calls `{name}` (transitively)"), verify_fn_against(&new, cf, cf, budget));
+        push(
+            "caller",
+            &caller,
+            format!("calls `{name}` (transitively)"),
+            verify_fn_against(&new, cf, cf, budget),
+        );
     }
     for ua in &new.tests {
         let verdict = match &ua.expr {
             Err(e) => Verdict::Unsupported { reason: e.clone() },
             Ok(e) => match eval_bool(&new, e, &BTreeMap::new()) {
                 Ok(true) => Verdict::Proved,
-                Ok(false) => Verdict::Violated { inputs: BTreeMap::new(), failure: "unit assertion is false".into(), replayed: true },
+                Ok(false) => Verdict::Violated {
+                    inputs: BTreeMap::new(),
+                    failure: "unit assertion is false".into(),
+                    replayed: true,
+                },
                 Err(Panic::Unsupported(r)) => Verdict::Unsupported { reason: r },
-                Err(p) => Verdict::Violated { inputs: BTreeMap::new(), failure: format!("unit assertion panics: {p:?}"), replayed: true },
+                Err(p) => Verdict::Violated {
+                    inputs: BTreeMap::new(),
+                    failure: format!("unit assertion panics: {p:?}"),
+                    replayed: true,
+                },
             },
         };
         push("unit_assert", &ua.test, ua.text.clone(), (verdict, 0, 0));
     }
     let safe = obligations.iter().all(|o| o.verdict.is_proved());
-    Ok(EditReport { function: name.to_string(), obligations, safe })
+    Ok(EditReport {
+        function: name.to_string(),
+        obligations,
+        safe,
+    })
 }

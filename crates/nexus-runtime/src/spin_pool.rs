@@ -183,11 +183,16 @@ enum YieldMode {
 
 fn yield_mode() -> YieldMode {
     static M: OnceLock<YieldMode> = OnceLock::new();
-    *M.get_or_init(|| match std::env::var("NEXUS_POOL_YIELD").map(|v| v.trim().to_ascii_lowercase()).as_deref() {
-        Ok("0") | Ok("off") | Ok("false") => YieldMode::Off,
-        Ok("idle") => YieldMode::Idle,
-        // SECURITY: unknown values keep the default (allow-list, CWE-20).
-        _ => YieldMode::All,
+    *M.get_or_init(|| {
+        match std::env::var("NEXUS_POOL_YIELD")
+            .map(|v| v.trim().to_ascii_lowercase())
+            .as_deref()
+        {
+            Ok("0") | Ok("off") | Ok("false") => YieldMode::Off,
+            Ok("idle") => YieldMode::Idle,
+            // SECURITY: unknown values keep the default (allow-list, CWE-20).
+            _ => YieldMode::All,
+        }
     })
 }
 
@@ -217,7 +222,12 @@ fn worker(shared: &'static Shared) {
         let mut spins = 0u32;
         let mut yielding = false;
         while shared.generation.load(SeqCst) == seen {
-            wait_step(start, &mut spins, &mut yielding, yield_mode() != YieldMode::Off);
+            wait_step(
+                start,
+                &mut spins,
+                &mut yielding,
+                yield_mode() != YieldMode::Off,
+            );
             if spins.is_multiple_of(64) && start.elapsed() >= window {
                 let guard = shared.lock.lock().unwrap_or_else(|e| e.into_inner());
                 shared.sleepers.fetch_add(1, SeqCst);

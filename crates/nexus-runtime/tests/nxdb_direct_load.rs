@@ -72,7 +72,8 @@ fn nxdb_model_folder_loads_bit_identical_to_source_gguf() {
     assert!(!is_nxdb_model_folder(&src));
 
     // Load via the NXDB direct loader (rebuilds verified source bytes -> proven GGUF path).
-    let nxdb_file = open_nxdb_model(&model_dir, &DirectLoadOptions::default()).expect("open_nxdb_model");
+    let nxdb_file =
+        open_nxdb_model(&model_dir, &DirectLoadOptions::default()).expect("open_nxdb_model");
     assert!(nxdb_file.is_direct());
     let nxdb_engine = NexusEngine::from_direct_file(nxdb_file, None).expect("engine from nxdb");
 
@@ -83,7 +84,10 @@ fn nxdb_model_folder_loads_bit_identical_to_source_gguf() {
     // GGUF->Nexus direct loader is used, so tensor bytes and manifest are identical.
     let a = logits(&nxdb_engine, &TOKENS);
     let b = logits(&gguf_engine, &TOKENS);
-    assert_eq!(a, b, "NXDB-loaded model must produce bit-identical logits to the source GGUF");
+    assert_eq!(
+        a, b,
+        "NXDB-loaded model must produce bit-identical logits to the source GGUF"
+    );
 }
 
 #[test]
@@ -95,7 +99,9 @@ fn open_if_direct_accepts_nxdb_model_folder() {
     nexus_nxdb::model::import_gguf(&src, &model_dir).expect("import_gguf");
 
     // `open_if_direct` must recognise the folder and load it.
-    let file = open_if_direct(&model_dir).expect("open_if_direct").expect("some nxdb model");
+    let file = open_if_direct(&model_dir)
+        .expect("open_if_direct")
+        .expect("some nxdb model");
     let engine = NexusEngine::from_direct_file(file, None).expect("engine");
     let out = logits(&engine, &TOKENS);
     assert!(!out.is_empty());
@@ -113,7 +119,10 @@ fn non_model_folder_is_refused() {
     assert!(!is_nxdb_model_folder(&not_model));
     // open_if_direct should not claim it.
     let res = open_if_direct(&not_model).expect("open_if_direct");
-    assert!(res.is_none(), "a random folder must not be treated as a model");
+    assert!(
+        res.is_none(),
+        "a random folder must not be treated as a model"
+    );
     // open_nxdb_model must error (not panic / not read arbitrary files).
     let err = open_nxdb_model(&not_model, &DirectLoadOptions::default())
         .err()

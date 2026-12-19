@@ -1128,11 +1128,8 @@ pub fn runtime_license_manifest(identity: &DirectoryIdentity) -> RuntimeLicenseM
     }
     let mut units = Vec::with_capacity(identity.components.len());
     for comp in &identity.components {
-        let lic = identity
-            .licenses
-            .iter()
-            .find(|l| l.component_id == comp.id);
-            // SECURITY (D31/UNX-SR-22): an embedded component licence expression
+        let lic = identity.licenses.iter().find(|l| l.component_id == comp.id);
+        // SECURITY (D31/UNX-SR-22): an embedded component licence expression
         // is NEVER rewritten by this emitter — the raw string stays as evidence
         // exactly as the composite recorded it (no laundering of a merged part).
         let (declared, source, flags) = match lic {
@@ -1153,7 +1150,11 @@ pub fn runtime_license_manifest(identity: &DirectoryIdentity) -> RuntimeLicenseM
                 flags.dedup();
                 (declared, source, flags)
             }
-            None => ("unknown".to_string(), "none".to_string(), vec!["unknown-license".to_string()]),
+            None => (
+                "unknown".to_string(),
+                "none".to_string(),
+                vec!["unknown-license".to_string()],
+            ),
         };
         units.push(RuntimeLicenseManifestUnit {
             id: comp.id.clone(),
@@ -1178,13 +1179,19 @@ mod runtime_license_manifest_tests {
 
     fn empty_identity() -> DirectoryIdentity {
         DirectoryIdentity {
-            legacy_digests: LegacyDigests { encrypted_segments_mask: 0, segment_sha256: vec![] },
+            legacy_digests: LegacyDigests {
+                encrypted_segments_mask: 0,
+                segment_sha256: vec![],
+            },
             blobs: vec![],
             components: vec![],
             bindings: vec![],
             pipelines: vec![],
             tag_record: serde_json::json!({}),
-            defaults: CompositeDefaults { composite: None, per_component: None },
+            defaults: CompositeDefaults {
+                composite: None,
+                per_component: None,
+            },
             licenses: vec![],
             productions: vec![],
         }
@@ -1227,8 +1234,16 @@ mod runtime_license_manifest_tests {
         // laundered by a permissive sibling; the aggregate strips commercial-allowed.
         let mut identity = empty_identity();
         identity.licenses = vec![
-            ComponentLicense { component_id: "model".into(), spdx_or_family: "Apache-2.0".into(), flags: vec!["permissive".into(), "commercial-allowed".into()] },
-            ComponentLicense { component_id: "merged".into(), spdx_or_family: "CC-BY-NC-4.0".into(), flags: vec!["non-commercial".into()] },
+            ComponentLicense {
+                component_id: "model".into(),
+                spdx_or_family: "Apache-2.0".into(),
+                flags: vec!["permissive".into(), "commercial-allowed".into()],
+            },
+            ComponentLicense {
+                component_id: "merged".into(),
+                spdx_or_family: "CC-BY-NC-4.0".into(),
+                flags: vec!["non-commercial".into()],
+            },
         ];
         let m = runtime_license_manifest(&identity);
         assert!(m.complete);

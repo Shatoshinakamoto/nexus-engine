@@ -69,7 +69,11 @@ pub struct ZkReceipt {
 
 fn body(r: &ZkReceipt) -> Vec<u8> {
     // SECURITY: "zk|" prefix separates this body from reexec receipt bodies (CWE-345).
-    format!("zk|{}|{}|{}|{}|{}", r.artifact, r.row_sha256, r.disclosure.proof_hex, r.disclosure.vk_sha256, r.submitter).into_bytes()
+    format!(
+        "zk|{}|{}|{}|{}|{}",
+        r.artifact, r.row_sha256, r.disclosure.proof_hex, r.disclosure.vk_sha256, r.submitter
+    )
+    .into_bytes()
 }
 
 /// The row bytes that are proven: the solution text, NUL-padded to ZK_ROW_BYTES.
@@ -103,14 +107,21 @@ pub fn row_digest(row: &GeneralizedRecord) -> Result<String> {
 pub fn rule_for(artifact: &[u8]) -> Result<CweRule> {
     let a: Artifact = serde_json::from_slice(artifact).map_err(|_| MeshError("artifact_parse"))?;
     let pats = match a {
-        Artifact::TextChecks { must_contain, must_not_contain } if must_contain.is_empty() && !must_not_contain.is_empty() => must_not_contain,
+        Artifact::TextChecks {
+            must_contain,
+            must_not_contain,
+        } if must_contain.is_empty() && !must_not_contain.is_empty() => must_not_contain,
         _ => return Err(MeshError("zk_artifact_unsupported")),
     };
     // SECURITY: a pattern containing NUL could match the padding; refuse it (CWE-20).
     if pats.iter().any(|p| p.as_bytes().contains(&0)) {
         return Err(MeshError("zk_rule"));
     }
-    let rule = CweRule { cwe: "CWE-20".into(), title: format!("nexus-mesh verifier {}", artifact_id(artifact)), patterns: pats };
+    let rule = CweRule {
+        cwe: "CWE-20".into(),
+        title: format!("nexus-mesh verifier {}", artifact_id(artifact)),
+        patterns: pats,
+    };
     rule.validate().map_err(|_| MeshError("zk_rule"))?;
     Ok(rule)
 }
@@ -127,8 +138,12 @@ impl ZkVerifier {
     /// Errors: as [`rule_for`], plus `zk_setup`.
     pub fn new(artifact: &[u8]) -> Result<Self> {
         let rule = rule_for(artifact)?;
-        let setup = nexus_zk_audit::setup(&rule, ZK_ROW_BYTES).map_err(|_| MeshError("zk_setup"))?;
-        Ok(Self { artifact: artifact_id(artifact), setup })
+        let setup =
+            nexus_zk_audit::setup(&rule, ZK_ROW_BYTES).map_err(|_| MeshError("zk_setup"))?;
+        Ok(Self {
+            artifact: artifact_id(artifact),
+            setup,
+        })
     }
 
     /// The setup a submitter proves with (the verifying key inside stays this peer's reference).
@@ -159,7 +174,8 @@ impl ZkVerifier {
             return Err(MeshError("zk_digest_mismatch"));
         }
         // SECURITY: verified against this peer's own setup; a foreign vk / rule / length is refused.
-        let failed = nexus_zk_audit::verify(&self.setup, &r.disclosure).map_err(|_| MeshError("zk_proof"))?;
+        let failed = nexus_zk_audit::verify(&self.setup, &r.disclosure)
+            .map_err(|_| MeshError("zk_proof"))?;
         if failed {
             return Err(MeshError("row_failed"));
         }
@@ -172,7 +188,12 @@ impl ZkVerifier {
 ///
 /// Errors: as [`padded_row`] / [`rule_for`], `artifact_mismatch` (setup made for another artifact),
 /// `row_failed` (a forbidden string occurs: no receipt is issued), `zk_prove`.
-pub fn attest(id: &MeshIdentity, setup: &Setup, artifact: &[u8], row: &GeneralizedRecord) -> Result<ZkReceipt> {
+pub fn attest(
+    id: &MeshIdentity,
+    setup: &Setup,
+    artifact: &[u8],
+    row: &GeneralizedRecord,
+) -> Result<ZkReceipt> {
     let rule = rule_for(artifact)?;
     if rule != setup.rule {
         return Err(MeshError("artifact_mismatch"));
@@ -182,7 +203,13 @@ pub fn attest(id: &MeshIdentity, setup: &Setup, artifact: &[u8], row: &Generaliz
         return Err(MeshError("row_failed"));
     }
     let disclosure = nexus_zk_audit::prove(setup, &padded).map_err(|_| MeshError("zk_prove"))?;
-    let mut r = ZkReceipt { artifact: artifact_id(artifact), row_sha256: disclosure.file_sha256.clone(), disclosure, submitter: id.public_hex(), sig: String::new() };
+    let mut r = ZkReceipt {
+        artifact: artifact_id(artifact),
+        row_sha256: disclosure.file_sha256.clone(),
+        disclosure,
+        submitter: id.public_hex(),
+        sig: String::new(),
+    };
     r.sig = hex::encode(id.sign(Purpose::VerifierReceipt, &body(&r)));
     Ok(r)
 }

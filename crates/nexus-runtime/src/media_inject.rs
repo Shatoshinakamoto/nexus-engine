@@ -206,14 +206,32 @@ impl MediaInjectRegistry {
         getrandom::getrandom(&mut raw).map_err(|_| "random-source-unavailable".to_string())?;
         let id: String = raw.iter().map(|b| format!("{b:02x}")).collect();
         let mailbox = MediaMailbox::default();
-        let mut map = state.media_inject.map.lock().unwrap_or_else(|p| p.into_inner());
+        let mut map = state
+            .media_inject
+            .map
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         // SECURITY: bounded registry (CWE-400).
         if map.len() >= MAX_MEDIA_INJECT_SESSIONS {
             return Err("too-many-editable-streams".into());
         }
-        map.insert(id.clone(), Target { mailbox: mailbox.clone(), media, accepts });
+        map.insert(
+            id.clone(),
+            Target {
+                mailbox: mailbox.clone(),
+                media,
+                accepts,
+            },
+        );
         drop(map);
-        Ok((id.clone(), mailbox, MediaInjectGuard { state: Arc::clone(state), id }))
+        Ok((
+            id.clone(),
+            mailbox,
+            MediaInjectGuard {
+                state: Arc::clone(state),
+                id,
+            },
+        ))
     }
 
     fn get(&self, id: &str) -> Option<(MediaMailbox, MediaKind, &'static [EditKind])> {
@@ -238,10 +256,12 @@ impl MediaInjectRegistry {
 /// Adds the edit capability to a stream's start line (an NDJSON line ending in `\n`): `nexus_session`,
 /// `nexus_inject_url` and `nexus_inject_kinds`. The id goes only to the client that opened the stream (CWE-639).
 pub fn start_line_with_inject(line: &str, id: &str, accepts: &[EditKind]) -> String {
-    let mut v: serde_json::Value = serde_json::from_str(line.trim_end()).unwrap_or_else(|_| serde_json::json!({}));
+    let mut v: serde_json::Value =
+        serde_json::from_str(line.trim_end()).unwrap_or_else(|_| serde_json::json!({}));
     v["nexus_session"] = serde_json::json!(id);
     v["nexus_inject_url"] = serde_json::json!(format!("/v1/nexus/media/{id}/inject"));
-    v["nexus_inject_kinds"] = serde_json::json!(accepts.iter().map(|k| k.name()).collect::<Vec<_>>());
+    v["nexus_inject_kinds"] =
+        serde_json::json!(accepts.iter().map(|k| k.name()).collect::<Vec<_>>());
     let mut s = v.to_string();
     s.push('\n');
     s
@@ -272,16 +292,27 @@ pub(crate) struct MediaInjectRequest {
 
 /// SECURITY: allow-list of the id format before any lookup (CWE-20).
 fn valid_id(id: &str) -> bool {
-    id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn refuse(status: StatusCode, kind: &str, message: &str) -> Response {
-    (status, Json(serde_json::json!({ "error": { "type": kind, "message": message } }))).into_response()
+    (
+        status,
+        Json(serde_json::json!({ "error": { "type": kind, "message": message } })),
+    )
+        .into_response()
 }
 
 fn not_found() -> Response {
     // Unknown, malformed and ended ids answer alike, so ids cannot be probed (CWE-204).
-    refuse(StatusCode::NOT_FOUND, "session_not_found", "no editable media stream with this id is running")
+    refuse(
+        StatusCode::NOT_FOUND,
+        "session_not_found",
+        "no editable media stream with this id is running",
+    )
 }
 
 /// `POST /v1/nexus/media/{id}/inject`: queue an edit for a running music or speech stream (MPI-8, MPI-9).
@@ -298,7 +329,11 @@ pub(crate) async fn handle_media_inject(
         return not_found();
     }
     let Some(kind) = EditKind::parse(&req.kind) else {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_kind", "kind must be prompt, append or describe");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_kind",
+            "kind must be prompt, append or describe",
+        );
     };
     let n = req.content.chars().count();
     if req.content.trim().is_empty() || n > MAX_EDIT_CHARS {
@@ -317,7 +352,11 @@ pub(crate) async fn handle_media_inject(
             "unsupported_kind",
             &format!(
                 "this stream takes: {}",
-                accepts.iter().map(|k| k.name()).collect::<Vec<_>>().join(", ")
+                accepts
+                    .iter()
+                    .map(|k| k.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
         );
     }
@@ -329,17 +368,32 @@ pub(crate) async fn handle_media_inject(
             crate::ogec_tts::MAX_TEXT_CHARS
         };
         if n > limit {
-            return refuse(StatusCode::BAD_REQUEST, "invalid_content", &format!("at most {limit} characters"));
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "invalid_content",
+                &format!("at most {limit} characters"),
+            );
         }
     }
     // SECURITY: OGEC-SR-1 / UNX-SEC-15 - the edit passes the same media gate as the request's text, fail closed.
-    if let Err(reason) = gate_text(&state, media, &req.content, Stage::Prompt, "media-inject").await {
+    if let Err(reason) = gate_text(&state, media, &req.content, Stage::Prompt, "media-inject").await
+    {
         return refuse(StatusCode::FORBIDDEN, "content_blocked", &reason);
     }
-    match mailbox.push(MediaEdit { kind, text: req.content }) {
-        Ok(()) => (StatusCode::ACCEPTED, Json(serde_json::json!({ "queued": true, "kind": kind.name() })))
+    match mailbox.push(MediaEdit {
+        kind,
+        text: req.content,
+    }) {
+        Ok(()) => (
+            StatusCode::ACCEPTED,
+            Json(serde_json::json!({ "queued": true, "kind": kind.name() })),
+        )
             .into_response(),
-        Err(r) => refuse(StatusCode::TOO_MANY_REQUESTS, r, "too many edits for this stream"),
+        Err(r) => refuse(
+            StatusCode::TOO_MANY_REQUESTS,
+            r,
+            "too many edits for this stream",
+        ),
     }
 }
 
@@ -360,7 +414,10 @@ mod tests {
     #[test]
     fn mailbox_is_bounded_and_keeps_only_the_latest_prompt() {
         let m = MediaMailbox::default();
-        let e = |k, t: &str| MediaEdit { kind: k, text: t.into() };
+        let e = |k, t: &str| MediaEdit {
+            kind: k,
+            text: t.into(),
+        };
         m.push(e(EditKind::Prompt, "a")).unwrap();
         m.push(e(EditKind::Append, "x")).unwrap();
         m.push(e(EditKind::Prompt, "b")).unwrap();
@@ -373,9 +430,16 @@ mod tests {
             m.push(e(EditKind::Append, "y")).unwrap();
             m.take();
         }
-        assert_eq!(m.push(e(EditKind::Append, "z")), Err("edit-limit"), "8 edits per stream at most");
+        assert_eq!(
+            m.push(e(EditKind::Append, "z")),
+            Err("edit-limit"),
+            "8 edits per stream at most"
+        );
         m.record_applied(EditKind::Prompt, "frame", 50);
-        assert_eq!(m.applied(), serde_json::json!([{ "kind": "prompt", "frame": 50 }]));
+        assert_eq!(
+            m.applied(),
+            serde_json::json!([{ "kind": "prompt", "frame": 50 }])
+        );
     }
 
     #[test]

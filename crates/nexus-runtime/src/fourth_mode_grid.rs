@@ -53,7 +53,10 @@ impl TopicTile {
     pub fn ternary_codes(&self) -> Vec<i8> {
         let mean = self.data.iter().map(|v| v.abs()).sum::<f32>() / self.data.len().max(1) as f32;
         let s = if mean > 0.0 { mean } else { 1.0 };
-        self.data.iter().map(|v| (v / s).round().clamp(-1.0, 1.0) as i8).collect()
+        self.data
+            .iter()
+            .map(|v| (v / s).round().clamp(-1.0, 1.0) as i8)
+            .collect()
     }
     /// Tile bytes (little-endian f32).
     pub fn to_bytes(&self) -> Vec<u8> {
@@ -126,7 +129,9 @@ impl GridTopic {
 /// preadv2), 2 (userfaultfd), 10 (thermal / battery throttling) and 13 (AES-256-XTS) were added on
 /// 2026-12-08 in fourth_mode_hw.rs; column 6 (PCIe congestion valve, fourth_mode_pcie.rs, 2026-12-12) runs against a scripted DMA probe; the real
 /// driver counter is PC check FM-PC-33. The WebGPU topic (11) stays open.
-pub const IMPLEMENTED_TECHNIQUES: [usize; 20] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+pub const IMPLEMENTED_TECHNIQUES: [usize; 20] = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+];
 
 fn prng(seed: u64, n: usize) -> Vec<f32> {
     let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
@@ -149,20 +154,42 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
         if data.len() != D * D || data.iter().any(|v| !v.is_finite()) {
             return Err(bad("topic tile must be 16 x 16 finite"));
         }
-        Ok(TopicTile { topic, rows: D, cols: D, data })
+        Ok(TopicTile {
+            topic,
+            rows: D,
+            cols: D,
+            data,
+        })
     };
     let w = |s: u64| prng(seed ^ s, D * D);
     let cells = |s: u64| -> Result<Vec<nx::CellMajorMicroCell>> {
-        nx::compile_ffn_to_cell_major(0, D * 4, D * 4, 4, &prng(seed ^ s, D * 4 * D * 4), &prng(seed ^ s ^ 1, D * 4 * D * 4), &prng(seed ^ s ^ 2, D * 4 * D * 4), "lineage", "Apache-2.0")
-            .map_err(RuntimeError::from)
+        nx::compile_ffn_to_cell_major(
+            0,
+            D * 4,
+            D * 4,
+            4,
+            &prng(seed ^ s, D * 4 * D * 4),
+            &prng(seed ^ s ^ 1, D * 4 * D * 4),
+            &prng(seed ^ s ^ 2, D * 4 * D * 4),
+            "lineage",
+            "Apache-2.0",
+        )
+        .map_err(RuntimeError::from)
     };
     match topic {
         GridTopic::CellMajorTile => {
             // 16 cells x first 16 dims of their 64-D concept centroids.
             let c = cells(11)?;
-            tile(c.iter().take(D).flat_map(|c| c.concept_centroid[..D].to_vec()).collect())
+            tile(
+                c.iter()
+                    .take(D)
+                    .flat_map(|c| c.concept_centroid[..D].to_vec())
+                    .collect(),
+            )
         }
-        GridTopic::T2Grouped => tile(crate::fourth_mode_core::T2GroupedTensor::encode(&w(12), 16)?.dequantize_f32()),
+        GridTopic::T2Grouped => {
+            tile(crate::fourth_mode_core::T2GroupedTensor::encode(&w(12), 16)?.dequantize_f32())
+        }
         GridTopic::DualTransposedDown => {
             // Rows of (W_down[:, n0..n0+16])^T: the co-located layout the cell stores.
             let down = w(13);
@@ -175,7 +202,10 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             tile(t)
         }
         GridTopic::HorizonRouter => {
-            let r = crate::fourth_mode_core::HorizonRouter::new(D, vec![(0..D).map(|k| prng(seed ^ 14 ^ k as u64, D)).collect()])?;
+            let r = crate::fourth_mode_core::HorizonRouter::new(
+                D,
+                vec![(0..D).map(|k| prng(seed ^ 14 ^ k as u64, D)).collect()],
+            )?;
             tile(r.centroids[0].concat())
         }
         GridTopic::SharedTrunk => {
@@ -192,13 +222,28 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             let tree = crate::fourth_mode_hw::MerkleTree4k::build(&data)?;
             let mut page = data.clone();
             page.resize(4096, 0);
-            if !crate::fourth_mode_hw::verify_page(0, &page, &tree.proof(0)?, &tree.sha_root(), &tree.blake3_root()) {
+            if !crate::fourth_mode_hw::verify_page(
+                0,
+                &page,
+                &tree.proof(0)?,
+                &tree.sha_root(),
+                &tree.blake3_root(),
+            ) {
                 return Err(bad("merkle verification failed"));
             }
-            tile(page[..D * D * 4].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+            tile(
+                page[..D * D * 4]
+                    .chunks_exact(4)
+                    .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                    .collect(),
+            )
         }
         GridTopic::SsmHandoff => {
-            let ssm = crate::fourth_mode_core::DiagonalSsm { a: vec![0.9; D], b: prng(seed ^ 15, D), c: prng(seed ^ 16, D) };
+            let ssm = crate::fourth_mode_core::DiagonalSsm {
+                a: vec![0.9; D],
+                b: prng(seed ^ 15, D),
+                c: prng(seed ^ 16, D),
+            };
             let mut st = vec![0f32; D];
             let xs = prng(seed ^ 17, D);
             let mut rows = Vec::with_capacity(D * D);
@@ -206,17 +251,24 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
                 ssm.run_section(&[x], &mut st)?;
                 // Each row is the state handed to the next section.
                 let bytes = crate::fourth_mode_core::DiagonalSsm::export_state(&st)?;
-                rows.extend(crate::fourth_mode_core::DiagonalSsm::import_state(&bytes, D)?);
+                rows.extend(crate::fourth_mode_core::DiagonalSsm::import_state(
+                    &bytes, D,
+                )?);
             }
             tile(rows)
         }
         GridTopic::NxDeltaOverlay => {
             let base: Vec<u8> = w(18).iter().flat_map(|v| v.to_le_bytes()).collect();
-            let mut o = crate::fourth_mode_core::NxDeltaOverlay::new(hex::encode(Sha256::digest(&base)));
+            let mut o =
+                crate::fourth_mode_core::NxDeltaOverlay::new(hex::encode(Sha256::digest(&base)));
             o.append("t", 0, &0.5f32.to_le_bytes())?;
             o.append("t", 4 * 17, &(-0.25f32).to_le_bytes())?;
             let read = o.read_tensor("t", &base)?;
-            tile(read.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+            tile(
+                read.chunks_exact(4)
+                    .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                    .collect(),
+            )
         }
         GridTopic::Matryoshka => {
             let c = cells(19)?;
@@ -224,7 +276,8 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             let mut rows = Vec::new();
             for (k, cell) in c.iter().take(4).enumerate() {
                 for f in [0.25f32, 0.5, 0.75, 1.0] {
-                    let y = nx::execute_matryoshka_fractional_cell(&x, cell, f).map_err(RuntimeError::from)?;
+                    let y = nx::execute_matryoshka_fractional_cell(&x, cell, f)
+                        .map_err(RuntimeError::from)?;
                     rows.extend_from_slice(&y[..D]);
                 }
                 let _ = k;
@@ -237,13 +290,27 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             use crate::fourth_mode_pcie::{MemColdStore, Tier, WaterfallCache};
             let c = cells(29)?;
             let mut cache = WaterfallCache::new(4, 6, Box::new(MemColdStore::default()))?;
-            let enc = |cell: &nx::CellMajorMicroCell| -> Vec<u8> { cell.concept_centroid[..D].iter().flat_map(|v| v.to_le_bytes()).collect() };
+            let enc = |cell: &nx::CellMajorMicroCell| -> Vec<u8> {
+                cell.concept_centroid[..D]
+                    .iter()
+                    .flat_map(|v| v.to_le_bytes())
+                    .collect()
+            };
             for (i, cell) in c.iter().take(D).enumerate() {
                 cache.insert_cold(i as u32, &enc(cell))?;
             }
             for round in 0..3 {
                 for i in 0..D as u32 {
-                    cache.observe(i, if i < 4 { 1.0 } else if i < 10 { 0.5 } else { 0.01 } + round as f32 * 0.0);
+                    cache.observe(
+                        i,
+                        if i < 4 {
+                            1.0
+                        } else if i < 10 {
+                            0.5
+                        } else {
+                            0.01
+                        } + round as f32 * 0.0,
+                    );
                     let _ = cache.get(i)?;
                 }
             }
@@ -252,7 +319,12 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             }
             let mut out = Vec::with_capacity(D * D);
             for i in 0..D as u32 {
-                out.extend(cache.get(i)?.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])));
+                out.extend(
+                    cache
+                        .get(i)?
+                        .chunks_exact(4)
+                        .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
+                );
             }
             tile(out)
         }
@@ -260,10 +332,19 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             // SECURITY (GPU safety GS-1): errors without creating anything unless the person opted in.
             let bytes: Vec<u8> = w(30).iter().flat_map(|v| v.to_le_bytes()).collect();
             let got = crate::fourth_mode_webgpu_paging::gpu_paged_bytes(&bytes)?;
-            tile(got.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+            tile(
+                got.chunks_exact(4)
+                    .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                    .collect(),
+            )
         }
         GridTopic::SwizzleProfiles => {
-            let t = crate::fourth_mode_core::swizzle_rows(&w(21), D, D, crate::fourth_mode_core::SwizzleProfile::Avx2)?;
+            let t = crate::fourth_mode_core::swizzle_rows(
+                &w(21),
+                D,
+                D,
+                crate::fourth_mode_core::SwizzleProfile::Avx2,
+            )?;
             tile(t.data)
         }
         GridTopic::Carving => {
@@ -273,7 +354,12 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             if carved.len() != D {
                 return Err(bad("carve returned fewer cells than requested"));
             }
-            tile(carved.iter().flat_map(|c| c.concept_centroid[..D].to_vec()).collect())
+            tile(
+                carved
+                    .iter()
+                    .flat_map(|c| c.concept_centroid[..D].to_vec())
+                    .collect(),
+            )
         }
         GridTopic::SuperWeightCoo => {
             // Dense view of the outlier lane: a ternary-scaled matrix plus exact COO residuals.
@@ -281,9 +367,24 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
             base[5] = 9.0;
             base[77] = -7.5;
             base[200] = 6.25;
-            let c = nx::compile_ffn_to_cell_major(0, D, D, D, &base, &w(24), &w(25), "lineage", "Apache-2.0").map_err(RuntimeError::from)?;
+            let c = nx::compile_ffn_to_cell_major(
+                0,
+                D,
+                D,
+                D,
+                &base,
+                &w(24),
+                &w(25),
+                "lineage",
+                "Apache-2.0",
+            )
+            .map_err(RuntimeError::from)?;
             let mut dense = vec![0f32; D * D];
-            for sw in c.iter().flat_map(|c| c.super_weights.iter()).filter(|s| s.matrix_id == 0) {
+            for sw in c
+                .iter()
+                .flat_map(|c| c.super_weights.iter())
+                .filter(|s| s.matrix_id == 0)
+            {
                 dense[sw.local_row as usize * D + sw.col as usize] += sw.residual_fp32;
             }
             for (d, b) in dense.iter_mut().zip(&base) {
@@ -301,7 +402,11 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
                 return Err(bad("cas pool did not deduplicate"));
             }
             let got = pool.get(&k1)?;
-            tile(got.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+            tile(
+                got.chunks_exact(4)
+                    .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                    .collect(),
+            )
         }
     }
 }
@@ -345,7 +450,13 @@ pub fn out_of_distribution_rows(h: &CellTelemetryHeader, activation: &[f32], z: 
     activation
         .iter()
         .enumerate()
-        .filter(|(i, a)| h.mean.get(*i).zip(h.var.get(*i)).map(|(m, v)| (*a - m).abs() > z * v.sqrt().max(1e-6)).unwrap_or(false))
+        .filter(|(i, a)| {
+            h.mean
+                .get(*i)
+                .zip(h.var.get(*i))
+                .map(|(m, v)| (*a - m).abs() > z * v.sqrt().max(1e-6))
+                .unwrap_or(false)
+        })
         .map(|(i, _)| i)
         .collect()
 }
@@ -369,7 +480,10 @@ impl RopeArena {
                 t.push((theta.sin() as f32, theta.cos() as f32));
             }
         }
-        Ok(Self { dim, table: Arc::new(t) })
+        Ok(Self {
+            dim,
+            table: Arc::new(t),
+        })
     }
     /// Rotates pairs `(x[2i], x[2i+1])` by the position's angles.
     pub fn apply(&self, x: &mut [f32], pos: usize) -> Result<()> {
@@ -388,23 +502,54 @@ impl RopeArena {
 
 /// T5 Rank-8 residual tail: the residual `tile - dequant(ternary(tile))`, its rank-r factors, and the
 /// rows (top 5%, at least one) whose residual norm is largest (the "KL-sensitive" cells that get it).
-pub fn residual_tail(t: &TopicTile, rank: usize) -> Result<(Vec<f32>, crate::fourth_mode_core::LowRankResidual, Vec<usize>)> {
+pub fn residual_tail(
+    t: &TopicTile,
+    rank: usize,
+) -> Result<(
+    Vec<f32>,
+    crate::fourth_mode_core::LowRankResidual,
+    Vec<usize>,
+)> {
     let codes = t.ternary_codes();
     let mean = t.data.iter().map(|v| v.abs()).sum::<f32>() / t.data.len().max(1) as f32;
     let s = if mean > 0.0 { mean } else { 1.0 };
-    let residual: Vec<f32> = t.data.iter().zip(&codes).map(|(v, &q)| v - q as f32 * s).collect();
+    let residual: Vec<f32> = t
+        .data
+        .iter()
+        .zip(&codes)
+        .map(|(v, &q)| v - q as f32 * s)
+        .collect();
     let lr = crate::fourth_mode_core::low_rank_residual(&residual, t.rows, t.cols, rank, 60)?;
-    let mut norms: Vec<(usize, f32)> = (0..t.rows).map(|r| (r, residual[r * t.cols..(r + 1) * t.cols].iter().map(|v| v * v).sum())).collect();
+    let mut norms: Vec<(usize, f32)> = (0..t.rows)
+        .map(|r| {
+            (
+                r,
+                residual[r * t.cols..(r + 1) * t.cols]
+                    .iter()
+                    .map(|v| v * v)
+                    .sum(),
+            )
+        })
+        .collect();
     norms.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     let k = (t.rows * 5).div_ceil(100).max(1);
-    Ok((residual, lr, norms.into_iter().take(k).map(|(r, _)| r).collect()))
+    Ok((
+        residual,
+        lr,
+        norms.into_iter().take(k).map(|(r, _)| r).collect(),
+    ))
 }
 
 /// T7 Integer accumulator lock: symmetric i8 quantisation of a row (scale = max|x| / 127).
 pub fn quantize_i8(v: &[f32]) -> (Vec<i8>, f32) {
     let m = v.iter().fold(0f32, |a, b| a.max(b.abs()));
     let s = if m > 0.0 { m / 127.0 } else { 1.0 };
-    (v.iter().map(|x| (x / s).round().clamp(-127.0, 127.0) as i8).collect(), s)
+    (
+        v.iter()
+            .map(|x| (x / s).round().clamp(-127.0, 127.0) as i8)
+            .collect(),
+        s,
+    )
 }
 
 /// T8 Polyglot envelope: the tile as a standard safetensors file (readable by HF `safe_open`) with
@@ -414,7 +559,12 @@ pub fn polyglot_envelope(t: &TopicTile) -> Result<Vec<u8>> {
     let mut meta = std::collections::BTreeMap::new();
     meta.insert("nexus_topic".to_string(), format!("{:?}", t.topic));
     nx::write_safetensors_nx_page_aligned(
-        &[nx::SafetensorsNxEntry { name: "tile".into(), dtype: "F32".into(), shape: vec![t.rows, t.cols], data: t.to_bytes() }],
+        &[nx::SafetensorsNxEntry {
+            name: "tile".into(),
+            dtype: "F32".into(),
+            shape: vec![t.rows, t.cols],
+            data: t.to_bytes(),
+        }],
         &meta,
     )
     .map_err(RuntimeError::from)
@@ -442,7 +592,10 @@ pub fn warm_restore<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 
 /// T12 Neural RAID parity across equal-length row stripes; recovers any one lost row.
 pub fn row_parity(rows: &[Vec<u8>]) -> Result<Vec<u8>> {
-    let n = rows.first().map(|r| r.len()).ok_or_else(|| bad("parity: no rows"))?;
+    let n = rows
+        .first()
+        .map(|r| r.len())
+        .ok_or_else(|| bad("parity: no rows"))?;
     if rows.iter().any(|r| r.len() != n) {
         return Err(bad("parity: rows must be equal length"));
     }
@@ -475,7 +628,13 @@ pub fn recover_row(rows: &[Vec<u8>], lost: usize, parity: &[u8]) -> Result<Vec<u
 
 /// T15 Mid-sentence elastic upscaling: next slice size for a token given its predictive entropy (nats).
 /// Doubles from `base_b` for every `step_nats` of entropy above `threshold`, capped at `max_b` (1B -> 8B).
-pub fn elastic_slice_for_entropy(entropy: f32, base_b: f64, max_b: f64, threshold: f32, step_nats: f32) -> f64 {
+pub fn elastic_slice_for_entropy(
+    entropy: f32,
+    base_b: f64,
+    max_b: f64,
+    threshold: f32,
+    step_nats: f32,
+) -> f64 {
     if !entropy.is_finite() || entropy <= threshold || step_nats <= 0.0 {
         return base_b;
     }
@@ -488,7 +647,11 @@ pub fn softmax_entropy(logits: &[f32]) -> f32 {
     let m = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
     let e: Vec<f32> = logits.iter().map(|l| (l - m).exp()).collect();
     let z: f32 = e.iter().sum();
-    -e.iter().map(|x| x / z).filter(|p| *p > 0.0).map(|p| p * p.ln()).sum::<f32>()
+    -e.iter()
+        .map(|x| x / z)
+        .filter(|p| *p > 0.0)
+        .map(|p| p * p.ln())
+        .sum::<f32>()
 }
 
 /// T18 RCU cell: readers take an `Arc` snapshot; a writer publishes a new version atomically. A
@@ -500,7 +663,9 @@ pub struct RcuCell<T> {
 
 impl<T> RcuCell<T> {
     pub fn new(v: T) -> Self {
-        Self { inner: RwLock::new((0, Arc::new(v))) }
+        Self {
+            inner: RwLock::new((0, Arc::new(v))),
+        }
     }
     pub fn load(&self) -> (u64, Arc<T>) {
         let g = self.inner.read().unwrap_or_else(|e| e.into_inner());
@@ -525,10 +690,18 @@ pub struct CachedPage {
 
 /// Returns `(evicted ids, write-backs)`.
 pub fn evict_clean_first(pages: &mut Vec<CachedPage>, k: usize) -> (Vec<usize>, usize) {
-    pages.sort_by(|a, b| a.dirty.cmp(&b.dirty).then(a.last_use.cmp(&b.last_use)).then(a.id.cmp(&b.id)));
+    pages.sort_by(|a, b| {
+        a.dirty
+            .cmp(&b.dirty)
+            .then(a.last_use.cmp(&b.last_use))
+            .then(a.id.cmp(&b.id))
+    });
     let k = k.min(pages.len());
     let gone: Vec<CachedPage> = pages.drain(..k).collect();
-    (gone.iter().map(|p| p.id).collect(), gone.iter().filter(|p| p.dirty).count())
+    (
+        gone.iter().map(|p| p.id).collect(),
+        gone.iter().filter(|p| p.dirty).count(),
+    )
 }
 
 // =============================================================================
@@ -579,7 +752,11 @@ pub fn decode_frame_state<T: DeserializeOwned>(bytes: &[u8], kind: u16) -> Resul
 
 /// Q1 Pre-execution invariant gate: runs the topic's invariant check before `exec`; a state that
 /// fails is never executed (fail closed, SI-10).
-pub fn gated_execute<T, R>(state: &T, invariant: impl Fn(&T) -> Result<()>, exec: impl FnOnce(&T) -> R) -> Result<R> {
+pub fn gated_execute<T, R>(
+    state: &T,
+    invariant: impl Fn(&T) -> Result<()>,
+    exec: impl FnOnce(&T) -> R,
+) -> Result<R> {
     invariant(state)?;
     Ok(exec(state))
 }
@@ -603,7 +780,8 @@ fn provenance_digest<T: Serialize>(state: &T) -> Result<[u8; 32]> {
 
 pub fn bind_provenance<T: Serialize>(state: &T, pkcs8: &[u8]) -> Result<ProvenanceBinding> {
     use ring::signature::{Ed25519KeyPair, KeyPair};
-    let kp = Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| RuntimeError::Security("bad Ed25519 key".into()))?;
+    let kp = Ed25519KeyPair::from_pkcs8(pkcs8)
+        .map_err(|_| RuntimeError::Security("bad Ed25519 key".into()))?;
     let d = provenance_digest(state)?;
     Ok(ProvenanceBinding {
         state_sha256: hex::encode(d),
@@ -612,18 +790,28 @@ pub fn bind_provenance<T: Serialize>(state: &T, pkcs8: &[u8]) -> Result<Provenan
     })
 }
 
-pub fn verify_provenance<T: Serialize>(state: &T, b: &ProvenanceBinding, trusted_key_hex: &str) -> Result<()> {
+pub fn verify_provenance<T: Serialize>(
+    state: &T,
+    b: &ProvenanceBinding,
+    trusted_key_hex: &str,
+) -> Result<()> {
     use ring::signature::{UnparsedPublicKey, ED25519};
     if b.public_key_hex != trusted_key_hex {
-        return Err(RuntimeError::Security("provenance: untrusted signer".into()));
+        return Err(RuntimeError::Security(
+            "provenance: untrusted signer".into(),
+        ));
     }
     let d = provenance_digest(state)?;
     if hex::encode(d) != b.state_sha256 {
-        return Err(RuntimeError::Security("provenance: state changed since signing".into()));
+        return Err(RuntimeError::Security(
+            "provenance: state changed since signing".into(),
+        ));
     }
     let pk = hex::decode(&b.public_key_hex).map_err(|_| bad("hex"))?;
     let sig = hex::decode(&b.signature_hex).map_err(|_| bad("hex"))?;
-    UnparsedPublicKey::new(&ED25519, pk).verify(&d, &sig).map_err(|_| RuntimeError::Security("provenance: bad signature".into()))
+    UnparsedPublicKey::new(&ED25519, pk)
+        .verify(&d, &sig)
+        .map_err(|_| RuntimeError::Security("provenance: bad signature".into()))
 }
 
 /// Q3 Bounded memory + worst-case latency SLA.
@@ -639,13 +827,21 @@ impl BoundedSla {
     pub fn admit<T: Serialize>(&self, state: &T) -> Result<usize> {
         let n = serde_json::to_vec(state)?.len();
         if n > self.max_state_bytes {
-            return Err(bad(format!("SLA: state is {n} bytes, bound {}", self.max_state_bytes)));
+            return Err(bad(format!(
+                "SLA: state is {n} bytes, bound {}",
+                self.max_state_bytes
+            )));
         }
         Ok(n)
     }
     /// Runs up to `steps` steps; refuses more than `max_steps`; stops with an error when the
     /// deadline passes (checked after every step, so the overrun is at most one step).
-    pub fn run<T>(&self, state: &mut T, steps: usize, mut step: impl FnMut(&mut T)) -> Result<usize> {
+    pub fn run<T>(
+        &self,
+        state: &mut T,
+        steps: usize,
+        mut step: impl FnMut(&mut T),
+    ) -> Result<usize> {
         if steps > self.max_steps {
             return Err(bad("SLA: step budget exceeded"));
         }
@@ -669,7 +865,10 @@ pub struct Savepoints<T> {
 
 impl<T: Serialize + DeserializeOwned> Savepoints<T> {
     pub fn new() -> Self {
-        Self { stack: Vec::new(), _t: std::marker::PhantomData }
+        Self {
+            stack: Vec::new(),
+            _t: std::marker::PhantomData,
+        }
     }
     /// Records a savepoint and returns its id (bounded to 4096 savepoints, CWE-400).
     pub fn savepoint(&mut self, state: &T) -> Result<usize> {
@@ -681,7 +880,11 @@ impl<T: Serialize + DeserializeOwned> Savepoints<T> {
     }
     /// Restores savepoint `id` and discards later ones.
     pub fn rollback_to(&mut self, id: usize) -> Result<T> {
-        let v = self.stack.get(id).cloned().ok_or_else(|| bad("unknown savepoint"))?;
+        let v = self
+            .stack
+            .get(id)
+            .cloned()
+            .ok_or_else(|| bad("unknown savepoint"))?;
         self.stack.truncate(id + 1);
         Ok(serde_json::from_value(v)?)
     }
@@ -722,17 +925,37 @@ pub fn canary_guard<T: Clone, I, O: PartialEq>(
     canaries: &[(I, O)],
     eval: impl Fn(&T, &I) -> O,
 ) -> (T, CanaryReport) {
-    let failed: Vec<usize> = canaries.iter().enumerate().filter(|(_, (i, o))| eval(candidate, i) != *o).map(|(k, _)| k).collect();
+    let failed: Vec<usize> = canaries
+        .iter()
+        .enumerate()
+        .filter(|(_, (i, o))| eval(candidate, i) != *o)
+        .map(|(k, _)| k)
+        .collect();
     if failed.is_empty() {
-        (candidate.clone(), CanaryReport { accepted: true, failed_canaries: failed })
+        (
+            candidate.clone(),
+            CanaryReport {
+                accepted: true,
+                failed_canaries: failed,
+            },
+        )
     } else {
-        (current.clone(), CanaryReport { accepted: false, failed_canaries: failed })
+        (
+            current.clone(),
+            CanaryReport {
+                accepted: false,
+                failed_canaries: failed,
+            },
+        )
     }
 }
 
 /// Convenience: a unique temp directory for savepoint / striping tests (process id + label).
 pub fn scratch_dir(label: &str) -> Result<PathBuf> {
-    if !label.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') {
+    if !label
+        .bytes()
+        .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+    {
         return Err(bad("scratch label"));
     }
     let d = std::env::temp_dir().join(format!("nexus_fm_{label}_{}", std::process::id()));

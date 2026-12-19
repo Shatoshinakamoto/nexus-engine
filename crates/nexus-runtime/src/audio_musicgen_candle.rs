@@ -378,7 +378,16 @@ impl MusicGen {
         plan: StreamPlan,
         on_chunk: &mut dyn FnMut(AudioChunk) -> bool,
     ) -> Result<StreamReport, String> {
-        self.generate_streaming_with_edits(prompt, seconds, seed, temperature, top_k, plan, on_chunk, &mut |_| None)
+        self.generate_streaming_with_edits(
+            prompt,
+            seconds,
+            seed,
+            temperature,
+            top_k,
+            plan,
+            on_chunk,
+            &mut |_| None,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -428,7 +437,11 @@ impl MusicGen {
         let mut tokens = vec![vec![PAD; total]; CODEBOOKS];
         let mut sent_frames = 0usize; // frames already emitted as audio
         let mut report = StreamReport::default();
-        let chunk = if plan.chunk_frames == 0 { frames } else { plan.chunk_frames };
+        let chunk = if plan.chunk_frames == 0 {
+            frames
+        } else {
+            plan.chunk_frames
+        };
         for pos in 0..total - 1 {
             // MPI-8: a prompt switch takes effect from this step on (frames already complete are kept).
             if let Some(p) = next_prompt((pos + 1).saturating_sub(CODEBOOKS).min(frames)) {
@@ -457,8 +470,13 @@ impl MusicGen {
             while sent_frames < frames
                 && (last || complete >= sent_frames + chunk + plan.lookahead_frames)
             {
-                let end = if last { frames.min(sent_frames + chunk) } else { sent_frames + chunk };
-                let samples = self.decode_window(&tokens, frames, sent_frames, end, complete, &plan)?;
+                let end = if last {
+                    frames.min(sent_frames + chunk)
+                } else {
+                    sent_frames + chunk
+                };
+                let samples =
+                    self.decode_window(&tokens, frames, sent_frames, end, complete, &plan)?;
                 let c = AudioChunk {
                     first_frame: sent_frames,
                     sample_offset: sent_frames * SAMPLES_PER_FRAME,
@@ -528,7 +546,10 @@ impl MusicGen {
         plan: &StreamPlan,
     ) -> Result<Vec<i16>, String> {
         let left = start.saturating_sub(plan.context_frames);
-        let right = (end + plan.lookahead_frames).min(known).min(frames).max(end);
+        let right = (end + plan.lookahead_frames)
+            .min(known)
+            .min(frames)
+            .max(end);
         let n = right - left;
         // Undo the delay: frame f of codebook k sits at position k+1+f.
         let mut codes: Vec<u32> = Vec::with_capacity(CODEBOOKS * n);
@@ -572,7 +593,11 @@ pub struct StreamPlan {
 impl StreamPlan {
     /// One chunk at the end: identical to the one-shot decode.
     pub fn whole_clip() -> Self {
-        Self { chunk_frames: 0, context_frames: 0, lookahead_frames: 0 }
+        Self {
+            chunk_frames: 0,
+            context_frames: 0,
+            lookahead_frames: 0,
+        }
     }
 
     /// SECURITY: CWE-20 / CWE-400 - chunk 0 or 5..=500 frames, context and
@@ -676,10 +701,34 @@ mod tests {
     #[test]
     fn stream_plan_is_validated() {
         assert!(StreamPlan::whole_clip().validate().is_ok());
-        assert!(StreamPlan { chunk_frames: 25, context_frames: 50, lookahead_frames: 5 }.validate().is_ok());
-        assert!(StreamPlan { chunk_frames: 3, context_frames: 0, lookahead_frames: 0 }.validate().is_err());
-        assert!(StreamPlan { chunk_frames: 25, context_frames: 251, lookahead_frames: 0 }.validate().is_err());
-        assert!(StreamPlan { chunk_frames: 25, context_frames: 0, lookahead_frames: 251 }.validate().is_err());
+        assert!(StreamPlan {
+            chunk_frames: 25,
+            context_frames: 50,
+            lookahead_frames: 5
+        }
+        .validate()
+        .is_ok());
+        assert!(StreamPlan {
+            chunk_frames: 3,
+            context_frames: 0,
+            lookahead_frames: 0
+        }
+        .validate()
+        .is_err());
+        assert!(StreamPlan {
+            chunk_frames: 25,
+            context_frames: 251,
+            lookahead_frames: 0
+        }
+        .validate()
+        .is_err());
+        assert!(StreamPlan {
+            chunk_frames: 25,
+            context_frames: 0,
+            lookahead_frames: 251
+        }
+        .validate()
+        .is_err());
         assert_eq!(SAMPLES_PER_FRAME, 640);
     }
 

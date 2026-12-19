@@ -48,11 +48,26 @@ fn gen(r: &mut impl FnMut() -> u64, d: u32) -> G {
         2 => G::K((r() % 256) as u8),
         3 => {
             let ops = ["+", "-", "*", "&", "|", "^"];
-            G::Op(ops[(r() % 6) as usize], Box::new(gen(r, d - 1)), Box::new(gen(r, d - 1)))
+            G::Op(
+                ops[(r() % 6) as usize],
+                Box::new(gen(r, d - 1)),
+                Box::new(gen(r, d - 1)),
+            )
         }
         4 => {
-            let ms = ["wrapping_add", "saturating_sub", "saturating_add", "min", "max", "wrapping_mul"];
-            G::M(ms[(r() % 6) as usize], Box::new(gen(r, d - 1)), Box::new(gen(r, d - 1)))
+            let ms = [
+                "wrapping_add",
+                "saturating_sub",
+                "saturating_add",
+                "min",
+                "max",
+                "wrapping_mul",
+            ];
+            G::M(
+                ms[(r() % 6) as usize],
+                Box::new(gen(r, d - 1)),
+                Box::new(gen(r, d - 1)),
+            )
         }
         5 => G::Shr(Box::new(gen(r, d - 1)), (r() % 8) as u8),
         _ => {
@@ -76,7 +91,13 @@ fn src(g: &G) -> String {
         G::Op(o, x, y) => format!("({} {o} {})", src(x), src(y)),
         G::M(m, x, y) => format!("({}).{m}({})", src(x), src(y)),
         G::Shr(x, k) => format!("({} >> {k})", src(x)),
-        G::If(c, l, r, t, e) => format!("(if {} {c} {} {{ {} }} else {{ {} }})", src(l), src(r), src(t), src(e)),
+        G::If(c, l, r, t, e) => format!(
+            "(if {} {c} {} {{ {} }} else {{ {} }})",
+            src(l),
+            src(r),
+            src(t),
+            src(e)
+        ),
     }
 }
 
@@ -141,19 +162,28 @@ fn cap399_cdcl_solver_matches_brute_force() {
                 (0..k)
                     .map(|_| {
                         let v = 1 + (r() % n as u64) as i32;
-                        if r() % 2 == 0 { v } else { -v }
+                        if r() % 2 == 0 {
+                            v
+                        } else {
+                            -v
+                        }
                     })
                     .collect()
             })
             .collect();
         let brute = (0u32..(1 << n)).any(|bits| {
-            clauses.iter().all(|c| c.iter().any(|&l| ((bits >> (l.unsigned_abs() - 1)) & 1 == 1) == (l > 0)))
+            clauses.iter().all(|c| {
+                c.iter()
+                    .any(|&l| ((bits >> (l.unsigned_abs() - 1)) & 1 == 1) == (l > 0))
+            })
         });
         let ans = solve_cdcl(n, &clauses, 1_000_000).unwrap();
         match &ans {
             SatAnswer::Sat(m) => {
                 assert!(brute, "CDCL said SAT on an UNSAT instance");
-                assert!(clauses.iter().all(|c| c.iter().any(|&l| m[l.unsigned_abs() as usize - 1] == (l > 0))));
+                assert!(clauses.iter().all(|c| c
+                    .iter()
+                    .any(|&l| m[l.unsigned_abs() as usize - 1] == (l > 0))));
                 sat += 1;
             }
             SatAnswer::Unsat => {
@@ -165,13 +195,18 @@ fn cap399_cdcl_solver_matches_brute_force() {
         let dpll = solve_sat_cnf_checked(n, &clauses).unwrap();
         assert_eq!(dpll.is_some(), brute);
     }
-    assert!(sat > 100 && unsat > 100, "both outcomes exercised: {sat} sat / {unsat} unsat");
+    assert!(
+        sat > 100 && unsat > 100,
+        "both outcomes exercised: {sat} sat / {unsat} unsat"
+    );
 
     // Pigeonhole PHP(p, p-1): p pigeons, p-1 holes, always unsatisfiable.
     for p in 3..=7usize {
         let h = p - 1;
         let var = |i: usize, j: usize| (i * h + j + 1) as i32;
-        let mut cl: Vec<Vec<i32>> = (0..p).map(|i| (0..h).map(|j| var(i, j)).collect()).collect();
+        let mut cl: Vec<Vec<i32>> = (0..p)
+            .map(|i| (0..h).map(|j| var(i, j)).collect())
+            .collect();
         for j in 0..h {
             for i in 0..p {
                 for k in i + 1..p {
@@ -179,7 +214,11 @@ fn cap399_cdcl_solver_matches_brute_force() {
                 }
             }
         }
-        assert_eq!(solve_cdcl(p * h, &cl, 5_000_000).unwrap(), SatAnswer::Unsat, "PHP({p},{h})");
+        assert_eq!(
+            solve_cdcl(p * h, &cl, 5_000_000).unwrap(),
+            SatAnswer::Unsat,
+            "PHP({p},{h})"
+        );
     }
     // Bad input fails closed.
     assert!(solve_cdcl(2, &[vec![3]], 10).is_err());
@@ -224,21 +263,35 @@ fn cap399_hoare_proofs_match_exhaustive_u8_evaluation() {
         }
         match (&verdict, witness) {
             (Verdict::Proved, None) => proved += 1,
-            (Verdict::Violated { inputs, replayed, .. }, Some(_)) => {
-                assert!(replayed, "case {case}: counterexample did not replay\n{program}");
+            (
+                Verdict::Violated {
+                    inputs, replayed, ..
+                },
+                Some(_),
+            ) => {
+                assert!(
+                    replayed,
+                    "case {case}: counterexample did not replay\n{program}"
+                );
                 let (a, b) = (inputs["a"] as u8, inputs["b"] as u8);
                 assert!(a <= ra && b <= rb, "counterexample outside Pre");
                 let native_bad = match ev(&g, a, b) {
                     None => true,
                     Some(x) => !post(a, b, x),
                 };
-                assert!(native_bad, "case {case}: counterexample {a},{b} is not a real failure\n{program}");
+                assert!(
+                    native_bad,
+                    "case {case}: counterexample {a},{b} is not a real failure\n{program}"
+                );
                 violated += 1;
             }
             (v, w) => panic!("case {case}: prover {v:?} but exhaustive witness {w:?}\n{program}"),
         }
     }
-    assert!(proved > 40 && violated > 40, "both outcomes exercised: {proved} proved / {violated} violated");
+    assert!(
+        proved > 40 && violated > 40,
+        "both outcomes exercised: {proved} proved / {violated} violated"
+    );
 }
 
 /// CAP-399: 32-bit proofs: the overflow-free average is proved within bounds for all 2^64 inputs, the naive `(a + b) >> 1` is caught overflowing, and unsupported syntax is never reported proved.
@@ -251,7 +304,11 @@ fn cap399_wide_proofs_and_fail_closed() {
     let naive = "/// ensures: result <= a.max(b)\nfn avg(a: u32, b: u32) -> u32 { (a + b) >> 1 }";
     let prog = parse_program(naive).unwrap();
     match verify_fn(&prog, "avg", 5_000_000).unwrap() {
-        Verdict::Violated { inputs, failure, replayed } => {
+        Verdict::Violated {
+            inputs,
+            failure,
+            replayed,
+        } => {
             assert!(replayed);
             assert!(failure.contains("overflow"), "{failure}");
             assert!(inputs["a"] as u64 + inputs["b"] as u64 > u32::MAX as u64);
@@ -260,13 +317,21 @@ fn cap399_wide_proofs_and_fail_closed() {
     }
     // A requires clause that rules the overflow out makes it provable.
     let guarded = "/// requires: a <= 2147483647 && b <= 2147483647\n/// ensures: result <= a.max(b)\nfn avg(a: u32, b: u32) -> u32 { (a + b) >> 1 }";
-    assert_eq!(verify_fn(&parse_program(guarded).unwrap(), "avg", 5_000_000).unwrap(), Verdict::Proved);
+    assert_eq!(
+        verify_fn(&parse_program(guarded).unwrap(), "avg", 5_000_000).unwrap(),
+        Verdict::Proved
+    );
 
     // 16-bit multiply: x*x with x <= 255 never overflows u16; x <= 256 does (256*256 = 65536).
     let sq = |lim: u32| format!("/// requires: x <= {lim}\nfn sq(x: u16) -> u16 {{ x * x }}");
-    assert_eq!(verify_fn(&parse_program(&sq(255)).unwrap(), "sq", 5_000_000).unwrap(), Verdict::Proved);
+    assert_eq!(
+        verify_fn(&parse_program(&sq(255)).unwrap(), "sq", 5_000_000).unwrap(),
+        Verdict::Proved
+    );
     match verify_fn(&parse_program(&sq(256)).unwrap(), "sq", 5_000_000).unwrap() {
-        Verdict::Violated { inputs, replayed, .. } => {
+        Verdict::Violated {
+            inputs, replayed, ..
+        } => {
             assert!(replayed);
             assert_eq!(inputs["x"], 256);
         }
@@ -287,9 +352,16 @@ fn cap399_wide_proofs_and_fail_closed() {
     }
     // Hostile input bounds.
     assert!(parse_program(&"a".repeat(2 << 20)).is_err());
-    let deep = format!("fn z(a: u8) -> u8 {{ {}a{} }}", "(".repeat(500), ")".repeat(500));
+    let deep = format!(
+        "fn z(a: u8) -> u8 {{ {}a{} }}",
+        "(".repeat(500),
+        ")".repeat(500)
+    );
     let prog = parse_program(&deep).unwrap();
-    assert!(matches!(verify_fn(&prog, "z", 1000).unwrap(), Verdict::Unsupported { .. }));
+    assert!(matches!(
+        verify_fn(&prog, "z", 1000).unwrap(),
+        Verdict::Unsupported { .. }
+    ));
 }
 
 const OLD: &str = r#"
@@ -321,16 +393,40 @@ fn cap399_edit_check_over_call_graph() {
     assert!(prog.tests.len() == 2);
 
     // Safe edit: same contract, different body (`if` instead of `min`).
-    let safe = OLD.replace("fn clamp_percent(p: u16) -> u16 { p.min(100) }", "fn clamp_percent(p: u16) -> u16 { if p > 100 { 100 } else { p } }");
+    let safe = OLD.replace(
+        "fn clamp_percent(p: u16) -> u16 { p.min(100) }",
+        "fn clamp_percent(p: u16) -> u16 { if p > 100 { 100 } else { p } }",
+    );
     let rep = check_edit(OLD, &safe, "clamp_percent", 2_000_000).unwrap();
     // `report` uses `/`, so it is unsupported: the whole edit is therefore NOT marked safe.
     assert!(!rep.safe);
-    let rep_caller = |rep: &EditReport, f: &str| rep.obligations.iter().find(|o| o.function == f && o.kind == "caller").unwrap().verdict.clone();
-    assert!(matches!(rep_caller(&rep, "report"), Verdict::Unsupported { .. }));
+    let rep_caller = |rep: &EditReport, f: &str| {
+        rep.obligations
+            .iter()
+            .find(|o| o.function == f && o.kind == "caller")
+            .unwrap()
+            .verdict
+            .clone()
+    };
+    assert!(matches!(
+        rep_caller(&rep, "report"),
+        Verdict::Unsupported { .. }
+    ));
     assert_eq!(rep_caller(&rep, "scale"), Verdict::Proved);
-    assert!(rep.obligations.iter().filter(|o| o.kind == "unit_assert").all(|o| o.verdict.is_proved()));
-    let without_report = |s: &str| s.replace("fn report(p: u16) -> u16 { let s = scale(p); s / 1 }", "");
-    let rep = check_edit(&without_report(OLD), &without_report(&safe), "clamp_percent", 2_000_000).unwrap();
+    assert!(rep
+        .obligations
+        .iter()
+        .filter(|o| o.kind == "unit_assert")
+        .all(|o| o.verdict.is_proved()));
+    let without_report =
+        |s: &str| s.replace("fn report(p: u16) -> u16 { let s = scale(p); s / 1 }", "");
+    let rep = check_edit(
+        &without_report(OLD),
+        &without_report(&safe),
+        "clamp_percent",
+        2_000_000,
+    )
+    .unwrap();
     assert!(rep.safe, "{:#?}", rep.obligations);
 
     // Weakening edit: clamp to 110 and change the contract to match. The function itself is
@@ -341,31 +437,54 @@ fn cap399_edit_check_over_call_graph() {
         .replace("/// ensures: result <= 100", "/// ensures: result <= 110");
     let rep = check_edit(&without_report(OLD), &weak, "clamp_percent", 2_000_000).unwrap();
     assert!(!rep.safe);
-    let by = |k: &str, f: &str| rep.obligations.iter().find(|o| o.kind == k && o.function == f).unwrap().verdict.clone();
+    let by = |k: &str, f: &str| {
+        rep.obligations
+            .iter()
+            .find(|o| o.kind == k && o.function == f)
+            .unwrap()
+            .verdict
+            .clone()
+    };
     assert_eq!(by("contract", "clamp_percent"), Verdict::Proved);
     match by("old_contract", "clamp_percent") {
-        Verdict::Violated { inputs, failure, replayed } => {
+        Verdict::Violated {
+            inputs,
+            failure,
+            replayed,
+        } => {
             assert!(replayed && failure.contains("ensures"));
             assert!(inputs["p"] > 100 && inputs["p"] <= 1000);
         }
         v => panic!("{v:?}"),
     }
     match by("caller", "scale") {
-        Verdict::Violated { inputs, failure, replayed } => {
+        Verdict::Violated {
+            inputs,
+            failure,
+            replayed,
+        } => {
             assert!(failure.contains("overflow"), "{failure}");
-            assert!(replayed, "the real clamp body returns 110 for p > 110, so the overflow replays");
+            assert!(
+                replayed,
+                "the real clamp body returns 110 for p > 110, so the overflow replays"
+            );
             assert!(inputs["p"] > 109);
         }
         v => panic!("{v:?}"),
     }
     // The unit assertion clamp_percent(250) == 100 now fails concretely.
-    assert!(rep.obligations.iter().any(|o| o.kind == "unit_assert" && matches!(o.verdict, Verdict::Violated { .. })));
+    assert!(rep
+        .obligations
+        .iter()
+        .any(|o| o.kind == "unit_assert" && matches!(o.verdict, Verdict::Violated { .. })));
 
     // A caller that violates the callee's `requires` is caught.
     let bad_call = without_report(OLD).replace("clamp_percent(p.min(1000))", "clamp_percent(p)");
     let rep = check_edit(&without_report(OLD), &bad_call, "scale", 2_000_000).unwrap();
     match &rep.obligations[0].verdict {
-        Verdict::Violated { failure, inputs, .. } => {
+        Verdict::Violated {
+            failure, inputs, ..
+        } => {
             assert!(failure.contains("requires"), "{failure}");
             assert!(inputs["p"] > 1000);
         }

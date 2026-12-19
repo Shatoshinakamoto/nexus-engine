@@ -56,22 +56,41 @@ fn engine(dir: &Path) -> NexusEngine {
     compile_gguf(
         &src,
         &out,
-        &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false },
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
     )
     .unwrap();
     NexusEngine::load(&out, Some(512)).unwrap()
 }
 
 fn greedy(max_tokens: usize) -> GenParams {
-    GenParams { max_tokens, temperature: 0.0, repetition_penalty: 1.0, ..GenParams::default() }
+    GenParams {
+        max_tokens,
+        temperature: 0.0,
+        repetition_penalty: 1.0,
+        ..GenParams::default()
+    }
 }
 
 /// The sampled update most tests use: leaves greedy decoding so the continuation really changes.
 fn warm() -> LiveParams {
-    LiveParams { temperature: Some(1.3), top_k: Some(0), top_p: Some(1.0), ..LiveParams::default() }
+    LiveParams {
+        temperature: Some(1.3),
+        top_k: Some(0),
+        top_p: Some(1.0),
+        ..LiveParams::default()
+    }
 }
 
-fn started<'e>(e: &'e NexusEngine, prompt: Vec<u32>, p: &GenParams, spec: SpecOptions) -> nexus_runtime::GenSession<'e> {
+fn started<'e>(
+    e: &'e NexusEngine,
+    prompt: Vec<u32>,
+    p: &GenParams,
+    spec: SpecOptions,
+) -> nexus_runtime::GenSession<'e> {
     let mut s = e.begin_session(prompt, p, spec).unwrap();
     while s.needs_prefill() {
         s.prefill(64).unwrap();
@@ -91,7 +110,13 @@ fn run_to(s: &mut nexus_runtime::GenSession<'_>, got: &mut Vec<u32>, k: usize) {
 }
 
 /// Reference: a plain session that switches to `update` after exactly `k` emitted tokens.
-fn switched_at(e: &NexusEngine, prompt: &[u32], budget: usize, k: usize, update: &LiveParams) -> Vec<u32> {
+fn switched_at(
+    e: &NexusEngine,
+    prompt: &[u32],
+    budget: usize,
+    k: usize,
+    update: &LiveParams,
+) -> Vec<u32> {
     let mut s = started(e, prompt.to_vec(), &greedy(budget), SpecOptions::off());
     let mut got = Vec::new();
     run_to(&mut s, &mut got, k);
@@ -120,7 +145,10 @@ fn long_prompts(e: &NexusEngine, budget: usize, min: usize, n: usize) -> Vec<Vec
             }
         }
     }
-    assert!(!out.is_empty(), "no prompt gave a long enough answer: vacuous test");
+    assert!(
+        !out.is_empty(),
+        "no prompt gave a long enough answer: vacuous test"
+    );
     out
 }
 
@@ -135,11 +163,21 @@ fn switch_keeps_the_prefix_and_is_reproducible() {
         let base = plain(&e, &prompt, budget);
         let a = switched_at(&e, &prompt, budget, 6, &warm());
         let b = switched_at(&e, &prompt, budget, 6, &warm());
-        assert_eq!(a, b, "same switch point and settings must give the same answer");
-        assert_eq!(a[..6], base[..6], "tokens before the switch must not change");
+        assert_eq!(
+            a, b,
+            "same switch point and settings must give the same answer"
+        );
+        assert_eq!(
+            a[..6],
+            base[..6],
+            "tokens before the switch must not change"
+        );
         changed += usize::from(a != base);
     }
-    assert!(changed > 0, "the warm update never changed an answer: vacuous test");
+    assert!(
+        changed > 0,
+        "the warm update never changed an answer: vacuous test"
+    );
 }
 
 /// MPX-9 on the serial injectable path: an update sent from the stream callback equals the session-API reference
@@ -175,9 +213,15 @@ fn serial_update_equals_the_reference_at_the_applied_step() {
         let at = inj.applied_at();
         assert_eq!(at.len(), 1, "the update must be applied once");
         let want = switched_at(&e, &ids, budget, at[0], &warm());
-        assert_eq!(r.token_ids, want, "serial live update differs (prompt {src:?})");
+        assert_eq!(
+            r.token_ids, want,
+            "serial live update differs (prompt {src:?})"
+        );
     }
-    assert!(compared > 0, "no prompt gave a long enough answer: vacuous test");
+    assert!(
+        compared > 0,
+        "no prompt gave a long enough answer: vacuous test"
+    );
 }
 
 /// MPX-9 on the batching scheduler: several requests switch settings mid-answer under a tight KV budget (recompute
@@ -188,7 +232,10 @@ fn batched_updates_match_the_reference_under_preemption() {
     let e = Arc::new(engine(s.path()));
     let budget = 32;
     let prompts = long_prompts(&e, budget, 20, 6);
-    let bias = LiveParams { logit_bias: Some(vec![(3, -100.0), (5, 2.5)]), ..warm() };
+    let bias = LiveParams {
+        logit_bias: Some(vec![(3, -100.0), (5, 2.5)]),
+        ..warm()
+    };
     e.enable_batching(BatchingConfig {
         enabled: true,
         kv_tokens: 160,
@@ -245,7 +292,10 @@ fn drafting_session_leaving_greedy_equals_a_plain_one() {
         let mut got = Vec::new();
         run_to(&mut d, &mut got, 5);
         let k = got.len();
-        let update = LiveParams { logit_bias: Some(vec![(7, -100.0)]), ..warm() };
+        let update = LiveParams {
+            logit_bias: Some(vec![(7, -100.0)]),
+            ..warm()
+        };
         d.set_live_params(&update).unwrap();
         run_to(&mut d, &mut got, usize::MAX);
         assert_eq!(got, switched_at(&e, &prompt, budget, k, &update));
@@ -280,8 +330,11 @@ fn stop_string_added_mid_answer_ends_it_early() {
             })
             .unwrap();
         }
-        sess.set_live_params(&LiveParams { stop_sequences: Some(vec![stop.clone()]), ..LiveParams::default() })
-            .unwrap();
+        sess.set_live_params(&LiveParams {
+            stop_sequences: Some(vec![stop.clone()]),
+            ..LiveParams::default()
+        })
+        .unwrap();
         while !sess.is_done() {
             sess.step(&mut |_, p: &str| {
                 text.push_str(p);
@@ -299,8 +352,14 @@ fn stop_string_added_mid_answer_ends_it_early() {
             })
             .unwrap();
         }
-        assert!(full.starts_with(&text), "text before the stop must be the unchanged answer");
-        assert!(text.len() < full.len(), "the stop string must end the answer early");
+        assert!(
+            full.starts_with(&text),
+            "text before the stop must be the unchanged answer"
+        );
+        assert!(
+            text.len() < full.len(),
+            "the stop string must end the answer early"
+        );
         checked += 1;
     }
     assert!(checked > 0, "no usable stop string: vacuous test");
@@ -315,10 +374,16 @@ fn negative_bias_bans_a_token_after_the_switch() {
     for prompt in long_prompts(&e, budget, 20, 4) {
         let base = plain(&e, &prompt, budget);
         let banned = base[6];
-        let update = LiveParams { logit_bias: Some(vec![(banned, -100.0)]), ..LiveParams::default() };
+        let update = LiveParams {
+            logit_bias: Some(vec![(banned, -100.0)]),
+            ..LiveParams::default()
+        };
         let got = switched_at(&e, &prompt, budget, 6, &update);
         assert_eq!(got[..6], base[..6]);
-        assert!(!got[6..].contains(&banned), "banned token {banned} sampled after the switch");
+        assert!(
+            !got[6..].contains(&banned),
+            "banned token {banned} sampled after the switch"
+        );
     }
 }
 
@@ -347,7 +412,10 @@ fn applied_update_can_be_undone() {
         })
         .unwrap();
     assert_eq!(inj.undone_at().len(), 1, "the update must have been undone");
-    assert_eq!(r.token_ids, base, "after the undo the answer must equal the unchanged run");
+    assert_eq!(
+        r.token_ids, base,
+        "after the undo the answer must equal the unchanged run"
+    );
 }
 
 /// Bad updates are refused before anything changes (session and injector).
@@ -360,31 +428,79 @@ fn bad_updates_are_refused_and_change_nothing() {
     let mut sess = started(&e, prompt.clone(), &greedy(16), SpecOptions::off());
     let bad = [
         LiveParams::default(),
-        LiveParams { temperature: Some(-1.0), ..LiveParams::default() },
-        LiveParams { temperature: Some(f32::NAN), ..LiveParams::default() },
-        LiveParams { top_p: Some(0.0), ..LiveParams::default() },
-        LiveParams { repetition_penalty: Some(0.0), ..LiveParams::default() },
-        LiveParams { logit_bias: Some(vec![(vocab, 1.0)]), ..LiveParams::default() },
-        LiveParams { logit_bias: Some(vec![(1, 1.0), (1, 2.0)]), ..LiveParams::default() },
-        LiveParams { logit_bias: Some(vec![(1, 100.5)]), ..LiveParams::default() },
-        LiveParams { logit_bias: Some(vec![(1, f32::INFINITY)]), ..LiveParams::default() },
         LiveParams {
-            logit_bias: Some((0..=MAX_LOGIT_BIAS_ENTRIES as u32).map(|i| (i % vocab, 0.0)).collect()),
+            temperature: Some(-1.0),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            temperature: Some(f32::NAN),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            top_p: Some(0.0),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            repetition_penalty: Some(0.0),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            logit_bias: Some(vec![(vocab, 1.0)]),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            logit_bias: Some(vec![(1, 1.0), (1, 2.0)]),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            logit_bias: Some(vec![(1, 100.5)]),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            logit_bias: Some(vec![(1, f32::INFINITY)]),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            logit_bias: Some(
+                (0..=MAX_LOGIT_BIAS_ENTRIES as u32)
+                    .map(|i| (i % vocab, 0.0))
+                    .collect(),
+            ),
             ..LiveParams::default()
         },
         // A valid temperature next to a bad bias: all or nothing.
-        LiveParams { temperature: Some(0.7), logit_bias: Some(vec![(vocab + 5, 1.0)]), ..LiveParams::default() },
-        LiveParams { stop_sequences: Some(vec![String::new()]), ..LiveParams::default() },
-        LiveParams { stop_sequences: Some(vec!["x".repeat(10_000)]), ..LiveParams::default() },
+        LiveParams {
+            temperature: Some(0.7),
+            logit_bias: Some(vec![(vocab + 5, 1.0)]),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            stop_sequences: Some(vec![String::new()]),
+            ..LiveParams::default()
+        },
+        LiveParams {
+            stop_sequences: Some(vec!["x".repeat(10_000)]),
+            ..LiveParams::default()
+        },
     ];
     let inj = e.new_injector();
     for b in &bad {
         assert!(sess.set_live_params(b).is_err(), "session accepted {b:?}");
-        assert!(inj.set_params(b.clone(), InjectWhen::Now).is_err(), "injector accepted {b:?}");
+        assert!(
+            inj.set_params(b.clone(), InjectWhen::Now).is_err(),
+            "injector accepted {b:?}"
+        );
     }
-    assert_eq!(sess.live_params().1, 0, "a refused update must change nothing");
+    assert_eq!(
+        sess.live_params().1,
+        0,
+        "a refused update must change nothing"
+    );
     assert_eq!(sess.live_params().0, &greedy(16));
-    assert!(inj.set_params(warm(), InjectWhen::AfterAnswer).is_err(), "after_answer must be refused");
+    assert!(
+        inj.set_params(warm(), InjectWhen::AfterAnswer).is_err(),
+        "after_answer must be refused"
+    );
     // After the refusals the session still equals the plain run.
     let mut got = Vec::new();
     run_to(&mut sess, &mut got, usize::MAX);

@@ -29,7 +29,9 @@ pub const MAX_PROFILE_BYTES: u64 = 256 * 1024;
 
 /// True for a lowercase hex SHA-256 digest.
 fn is_sha256_hex(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// The default profile path for a base: `<config>/nexus/lora-tune/<sha256>.json`, beside the growth-limits policy.
@@ -40,7 +42,12 @@ pub fn default_profile_path(base_sha256: &str) -> Option<PathBuf> {
         return None;
     }
     let policy = crate::growth_limits::default_policy_path()?;
-    Some(policy.parent()?.join("lora-tune").join(format!("{base_sha256}.json")))
+    Some(
+        policy
+            .parent()?
+            .join("lora-tune")
+            .join(format!("{base_sha256}.json")),
+    )
 }
 
 /// Reads the LLM LoRA profile at `path` for the base `base_sha256` of `params_b` billion parameters, or a fresh one
@@ -56,19 +63,33 @@ pub fn load_profile(path: &Path, base_sha256: &str, params_b: f64) -> Result<Pro
     let meta = match std::fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(fresh()),
-        Err(_) => return Err(RuntimeError::InvalidInput("the tuning profile could not be read".into())),
+        Err(_) => {
+            return Err(RuntimeError::InvalidInput(
+                "the tuning profile could not be read".into(),
+            ))
+        }
     };
     // SECURITY: a symlink or a folder in place of the profile is refused, not followed (CWE-59).
     if !meta.file_type().is_file() {
-        return Err(RuntimeError::InvalidInput("the tuning profile path is not a regular file".into()));
+        return Err(RuntimeError::InvalidInput(
+            "the tuning profile path is not a regular file".into(),
+        ));
     }
     if meta.len() > MAX_PROFILE_BYTES {
-        return Err(RuntimeError::InvalidInput("the tuning profile is larger than 256 KiB".into()));
+        return Err(RuntimeError::InvalidInput(
+            "the tuning profile is larger than 256 KiB".into(),
+        ));
     }
     let text = std::fs::read_to_string(path)
         .map_err(|_| RuntimeError::InvalidInput("the tuning profile could not be read".into()))?;
     let prof = Profile::from_json(&text, params_b).map_err(RuntimeError::InvalidInput)?;
-    Ok(if prof.base_sha256 == base_sha256 && prof.kind == ModelKind::LlmLora { prof } else { fresh() })
+    Ok(
+        if prof.base_sha256 == base_sha256 && prof.kind == ModelKind::LlmLora {
+            prof
+        } else {
+            fresh()
+        },
+    )
 }
 
 /// Writes `prof` to `path` atomically (temporary file, sync, rename), owner-only on Unix.
@@ -133,9 +154,21 @@ pub fn trial_of_run(
         alpha,
         steps,
         loss_before,
-        loss_after: if loss_after.is_finite() { loss_after } else { loss_before },
-        max_rel_norm: if max_rel_norm.is_finite() { max_rel_norm } else { 0.0 },
-        outcome: if loss_after.is_finite() { outcome } else { Outcome::Diverged },
+        loss_after: if loss_after.is_finite() {
+            loss_after
+        } else {
+            loss_before
+        },
+        max_rel_norm: if max_rel_norm.is_finite() {
+            max_rel_norm
+        } else {
+            0.0
+        },
+        outcome: if loss_after.is_finite() {
+            outcome
+        } else {
+            Outcome::Diverged
+        },
         at,
     }
 }
@@ -147,7 +180,8 @@ mod tests {
     const SHA: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
     fn tmp(label: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("nexus-lora-tune-{label}-{}", std::process::id()));
+        let d =
+            std::env::temp_dir().join(format!("nexus-lora-tune-{label}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -170,12 +204,17 @@ mod tests {
         // The 16B-and-up prior caps the rate at 5e-4 (the DeepSeek-Coder-V2-Lite measurement).
         assert!(c.lr > 0.0 && c.lr <= 5e-4 * 1.001, "{c:?}");
         // A run refused by the norm cap lowers the ceiling for the next run.
-        prof.record(trial_of_run(c.lr, c.rank, c.alpha, 16, 2.8, 2.8, 0.09, 0.05, 1));
+        prof.record(trial_of_run(
+            c.lr, c.rank, c.alpha, 16, 2.8, 2.8, 0.09, 0.05, 1,
+        ));
         assert_eq!(prof.trials[0].outcome, Outcome::NormTooLarge);
         save_profile(&p, &prof).unwrap();
         let back = load_profile(&p, SHA, 16.0).unwrap();
         assert_eq!(back.trials.len(), 1);
-        assert!(back.lr_ceiling.is_some_and(|x| x < c.lr), "the refusal must lower the ceiling");
+        assert!(
+            back.lr_ceiling.is_some_and(|x| x < c.lr),
+            "the refusal must lower the ceiling"
+        );
         assert!(back.norm_per_lr_step.is_some());
         // Another base starts fresh.
         let other = "f".repeat(64);
@@ -183,7 +222,11 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o077, 0, "profile must be owner-only");
+            assert_eq!(
+                std::fs::metadata(&p).unwrap().permissions().mode() & 0o077,
+                0,
+                "profile must be owner-only"
+            );
         }
         let _ = std::fs::remove_dir_all(&d);
     }

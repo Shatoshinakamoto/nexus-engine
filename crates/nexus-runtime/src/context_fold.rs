@@ -79,27 +79,45 @@ pub struct Pyramid {
 }
 
 fn clean(s: &str) -> String {
-    s.chars().filter(|c| !c.is_control() || *c == '\n').collect()
+    s.chars()
+        .filter(|c| !c.is_control() || *c == '\n')
+        .collect()
 }
 
 /// Facts kept for turns 4..20: lines tagged FACT / VERIFIED / DECISION / MILESTONE.
 pub fn facts_of(text: &str) -> Vec<String> {
     text.lines()
         .map(str::trim)
-        .filter(|l| ["FACT:", "VERIFIED:", "DECISION:", "MILESTONE:"].iter().any(|p| l.starts_with(p)))
+        .filter(|l| {
+            ["FACT:", "VERIFIED:", "DECISION:", "MILESTONE:"]
+                .iter()
+                .any(|p| l.starts_with(p))
+        })
         .map(|l| clean(l).chars().take(400).collect())
         .collect()
 }
 
 /// Anchors kept for turns older than 20: architectural decisions and milestones only.
 pub fn anchors_of(text: &str) -> Vec<String> {
-    facts_of(text).into_iter().filter(|l| l.starts_with("DECISION:") || l.starts_with("MILESTONE:")).collect()
+    facts_of(text)
+        .into_iter()
+        .filter(|l| l.starts_with("DECISION:") || l.starts_with("MILESTONE:"))
+        .collect()
 }
 
-fn archive_text(store: &NexusStore, tool: &str, key: &str, text: &str, now_ms: i64) -> Result<String> {
+fn archive_text(
+    store: &NexusStore,
+    tool: &str,
+    key: &str,
+    text: &str,
+    now_ms: i64,
+) -> Result<String> {
     let args = compute_args_hash(key);
     let id = compute_artifact_id(tool, &args, text.as_bytes());
-    if !store.artifact_exists(&id, now_ms).map_err(|e| bad(&format!("store: {e}")))? {
+    if !store
+        .artifact_exists(&id, now_ms)
+        .map_err(|e| bad(&format!("store: {e}")))?
+    {
         let lines = text.lines().count();
         store
             .insert_artifact(&Artifact {
@@ -119,21 +137,43 @@ fn archive_text(store: &NexusStore, tool: &str, key: &str, text: &str, now_ms: i
 
 /// Folds `turns` (oldest first). Every turn older than the exact tail is archived first.
 pub fn fold(store: &NexusStore, session: &str, turns: &[Turn], now_ms: i64) -> Result<Pyramid> {
-    if turns.len() > MAX_TURNS || turns.iter().any(|t| t.text.len() > MAX_TURN_BYTES || t.role.len() > 32) {
+    if turns.len() > MAX_TURNS
+        || turns
+            .iter()
+            .any(|t| t.text.len() > MAX_TURN_BYTES || t.role.len() > 32)
+    {
         return Err(bad("too many turns or a turn larger than 256 KiB"));
     }
     let n = turns.len();
-    let mut p = Pyramid { exact: Vec::new(), facts: Vec::new(), anchors: Vec::new() };
+    let mut p = Pyramid {
+        exact: Vec::new(),
+        facts: Vec::new(),
+        anchors: Vec::new(),
+    };
     for (i, t) in turns.iter().enumerate() {
         let age = n - i; // 1 = newest
         if age <= EXACT_TURNS {
             p.exact.push((i, t.clone()));
             continue;
         }
-        let id = archive_text(store, "context_fold.turn", &format!("{session}/{i}/{}", t.role), &t.text, now_ms)?;
-        let kept = if age <= FACT_HORIZON { facts_of(&t.text) } else { anchors_of(&t.text) };
+        let id = archive_text(
+            store,
+            "context_fold.turn",
+            &format!("{session}/{i}/{}", t.role),
+            &t.text,
+            now_ms,
+        )?;
+        let kept = if age <= FACT_HORIZON {
+            facts_of(&t.text)
+        } else {
+            anchors_of(&t.text)
+        };
         for k in kept {
-            let item = Pointed { turn: i, text: k, artifact_id: id.clone() };
+            let item = Pointed {
+                turn: i,
+                text: k,
+                artifact_id: id.clone(),
+            };
             if age <= FACT_HORIZON {
                 p.facts.push(item);
             } else {
@@ -141,7 +181,14 @@ pub fn fold(store: &NexusStore, session: &str, turns: &[Turn], now_ms: i64) -> R
             }
         }
     }
-    crate::telemetry_bus::publish("context_fold.fold", &crate::telemetry_bus::id_of(session), crate::telemetry_bus::TelemetryKind::Coverage, (p.facts.len() + p.anchors.len()) as f64, Some(n as f64), true);
+    crate::telemetry_bus::publish(
+        "context_fold.fold",
+        &crate::telemetry_bus::id_of(session),
+        crate::telemetry_bus::TelemetryKind::Coverage,
+        (p.facts.len() + p.anchors.len()) as f64,
+        Some(n as f64),
+        true,
+    );
     Ok(p)
 }
 
@@ -150,11 +197,20 @@ impl Pyramid {
     /// never dropped, the oldest anchors are dropped first.
     pub fn render(&self, budget_words: usize) -> String {
         let words = |s: &str| s.split_whitespace().count();
-        let exact: Vec<String> = self.exact.iter().map(|(i, t)| format!("[turn {i} {}] {}", t.role, t.text)).collect();
+        let exact: Vec<String> = self
+            .exact
+            .iter()
+            .map(|(i, t)| format!("[turn {i} {}] {}", t.role, t.text))
+            .collect();
         let mut used: usize = exact.iter().map(|s| words(s)).sum();
         let mut mid: Vec<String> = Vec::new();
         for f in self.facts.iter().rev() {
-            let s = format!("[turn {} fact ptr={}] {}", f.turn, &f.artifact_id[..16], f.text);
+            let s = format!(
+                "[turn {} fact ptr={}] {}",
+                f.turn,
+                &f.artifact_id[..16],
+                f.text
+            );
             if used + words(&s) > budget_words {
                 break;
             }
@@ -163,7 +219,12 @@ impl Pyramid {
         }
         let mut old: Vec<String> = Vec::new();
         for a in self.anchors.iter().rev() {
-            let s = format!("[turn {} anchor ptr={}] {}", a.turn, &a.artifact_id[..16], a.text);
+            let s = format!(
+                "[turn {} anchor ptr={}] {}",
+                a.turn,
+                &a.artifact_id[..16],
+                a.text
+            );
             if used + words(&s) > budget_words {
                 break;
             }
@@ -172,7 +233,11 @@ impl Pyramid {
         }
         old.reverse();
         mid.reverse();
-        old.into_iter().chain(mid).chain(exact).collect::<Vec<_>>().join("\n")
+        old.into_iter()
+            .chain(mid)
+            .chain(exact)
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }
 
@@ -181,7 +246,10 @@ pub fn recover(store: &NexusStore, artifact_id: &str, now_ms: i64) -> Result<Str
     if artifact_id.len() != 64 || !artifact_id.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(bad("pointer must be a 64-hex artifact id"));
     }
-    let a = store.get_artifact(artifact_id, now_ms).map_err(|e| bad(&format!("store: {e}")))?.ok_or_else(|| bad("unknown pointer"))?;
+    let a = store
+        .get_artifact(artifact_id, now_ms)
+        .map_err(|e| bad(&format!("store: {e}")))?
+        .ok_or_else(|| bad("unknown pointer"))?;
     // SECURITY: the id is a hash of (tool, args, payload): recompute and compare (SI-7).
     if compute_artifact_id(&a.tool_name, &a.args_hash, &a.raw_payload) != artifact_id {
         return Err(bad("archived turn does not match its pointer"));
@@ -223,15 +291,18 @@ fn words_of(text: &str) -> impl Iterator<Item = u64> + '_ {
     // Pure numbers are left out of routing keys: line numbers, ids and counters are unique noise
     // that would drown the words a question is about (exact numbers are still matched by `query`'s
     // line filter on the slices it reads back).
-    text.split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() >= 2 && !w.bytes().all(|b| b.is_ascii_digit())).take(4096).map(|w| {
-        // FNV-1a over the lower-cased word (a bucket id, not a security hash).
-        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        for b in w.bytes() {
-            h ^= b.to_ascii_lowercase() as u64;
-            h = h.wrapping_mul(0x0100_0000_01b3);
-        }
-        h
-    })
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|w| w.len() >= 2 && !w.bytes().all(|b| b.is_ascii_digit()))
+        .take(4096)
+        .map(|w| {
+            // FNV-1a over the lower-cased word (a bucket id, not a security hash).
+            let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+            for b in w.bytes() {
+                h ^= b.to_ascii_lowercase() as u64;
+                h = h.wrapping_mul(0x0100_0000_01b3);
+            }
+            h
+        })
 }
 
 /// IDF-weighted signed hashed bag of words, L2-normalised (`KEY_DIM` wide). Words that occur in
@@ -257,7 +328,13 @@ fn weighted_key(text: &str, idf: &dyn Fn(u64) -> f32) -> Vec<f32> {
 
 impl ElasticContext {
     /// Archives `text` once and indexes it in chunks of `lines_per_chunk` lines.
-    pub fn ingest(store: &NexusStore, name: &str, text: &str, lines_per_chunk: usize, now_ms: i64) -> Result<Self> {
+    pub fn ingest(
+        store: &NexusStore,
+        name: &str,
+        text: &str,
+        lines_per_chunk: usize,
+        now_ms: i64,
+    ) -> Result<Self> {
         if text.is_empty() || text.len() > MAX_DOC_BYTES {
             return Err(bad("document must be 1 byte ..= 128 MiB"));
         }
@@ -269,7 +346,9 @@ impl ElasticContext {
         let lines: Vec<&str> = text.lines().collect();
         let groups: Vec<&[&str]> = lines.chunks(lines_per_chunk).collect();
         if groups.len() > MAX_CHUNKS {
-            return Err(bad("document has more than 65,536 chunks: raise lines per chunk"));
+            return Err(bad(
+                "document has more than 65,536 chunks: raise lines per chunk",
+            ));
         }
         // Pass 1: document frequency of every word (bounded vocabulary, CWE-400).
         let mut df: std::collections::HashMap<u64, u32> = std::collections::HashMap::new();
@@ -284,7 +363,8 @@ impl ElasticContext {
             }
         }
         let n_chunks = groups.len() as f32;
-        let idf = |h: u64| -> f32 { (1.0 + n_chunks / (1.0 + *df.get(&h).unwrap_or(&0) as f32)).ln() };
+        let idf =
+            |h: u64| -> f32 { (1.0 + n_chunks / (1.0 + *df.get(&h).unwrap_or(&0) as f32)).ln() };
         // Pass 2: chunk keys + O(1) recurrent memory of the whole document (delta rule, beta 0.5).
         let mut chunks = Vec::with_capacity(groups.len());
         for (ci, group) in groups.iter().enumerate() {
@@ -292,10 +372,21 @@ impl ElasticContext {
             let key = weighted_key(&body, &idf);
             memory.step(&key, &key, 0.5)?;
             let first_line = ci * lines_per_chunk + 1;
-            chunks.push(Chunk { first_line, last_line: first_line + group.len() - 1, key });
+            chunks.push(Chunk {
+                first_line,
+                last_line: first_line + group.len() - 1,
+                key,
+            });
         }
         let total_tokens = nexus_airlock::estimate_tokens(text);
-        Ok(Self { artifact_id, chunks, memory, df, total_tokens, budget_words: ACTIVE_WORDS })
+        Ok(Self {
+            artifact_id,
+            chunks,
+            memory,
+            df,
+            total_tokens,
+            budget_words: ACTIVE_WORDS,
+        })
     }
 
     fn key(&self, text: &str) -> Vec<f32> {
@@ -315,7 +406,10 @@ impl ElasticContext {
     }
     /// Bytes this context holds in RAM: chunk index + the fixed recurrent state (no text).
     pub fn resident_bytes(&self) -> usize {
-        self.chunks.len() * (KEY_DIM * 4 + 16) + self.memory.s.len() * 4 + self.memory.key_sq_ema.len() * 4 + self.df.len() * 12
+        self.chunks.len() * (KEY_DIM * 4 + 16)
+            + self.memory.s.len() * 4
+            + self.memory.key_sq_ema.len() * 4
+            + self.df.len() * 12
     }
     /// The recurrent memory's read-out for a query (document-level gist, fixed size).
     pub fn gist(&self, question: &str) -> Result<Vec<f32>> {
@@ -330,7 +424,12 @@ impl ElasticContext {
         }
         let q = self.key(question);
         let keys: Vec<Vec<f32>> = self.chunks.iter().map(|c| c.key.clone()).collect();
-        let cfg = NsaConfig { block: 16, top_blocks: 8, window: 1, gates: [0.0, 1.0, 0.0] };
+        let cfg = NsaConfig {
+            block: 16,
+            top_blocks: 8,
+            window: 1,
+            gates: [0.0, 1.0, 0.0],
+        };
         let nsa = native_sparse_attention(&q, &keys, &keys, &cfg)?;
         // Inside the selected blocks pick the 3 best chunks by key score.
         let mut cand: Vec<(f32, usize)> = Vec::new();
@@ -341,13 +440,19 @@ impl ElasticContext {
             }
         }
         cand.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-        let qwords: std::collections::HashSet<String> = question.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() > 2).map(String::from).collect();
+        let qwords: std::collections::HashSet<String> = question
+            .to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.len() > 2)
+            .map(String::from)
+            .collect();
         let mut ranges = Vec::new();
         let mut lines_scored: Vec<(usize, usize, String)> = Vec::new();
         for &(_, i) in cand.iter().take(3) {
             let c = &self.chunks[i];
             let range = format!("lines:{}-{}", c.first_line, c.last_line);
-            let r = Airlock::query_artifact(store, &self.artifact_id, &range, now_ms).map_err(|e| bad(&format!("airlock: {e}")))?;
+            let r = Airlock::query_artifact(store, &self.artifact_id, &range, now_ms)
+                .map_err(|e| bad(&format!("airlock: {e}")))?;
             for (off, l) in r.matched_content.lines().enumerate() {
                 let lw = l.to_lowercase();
                 let hits = qwords.iter().filter(|w| lw.contains(w.as_str())).count();
@@ -367,7 +472,15 @@ impl ElasticContext {
             picked.push((ln, l));
         }
         picked.sort_by_key(|p| p.0);
-        let prompt = picked.into_iter().map(|(ln, l)| format!("L{ln} {l}")).collect::<Vec<_>>().join("\n");
-        Ok(ElasticAnswer { prompt, ranges, key_dots: nsa.key_dots })
+        let prompt = picked
+            .into_iter()
+            .map(|(ln, l)| format!("L{ln} {l}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        Ok(ElasticAnswer {
+            prompt,
+            ranges,
+            key_dots: nsa.key_dots,
+        })
     }
 }

@@ -1365,7 +1365,10 @@ mod tests {
         assert!(reg.is_enabled("storage_hdd_single_reader"));
         assert!(reg.is_enabled("storage_write_free_floor"));
         assert!(reg.is_enabled("storage_write_slowdown_pause"));
-        assert!(!reg.is_enabled("storage_auto_throttle"), "off by default: it slows long runs");
+        assert!(
+            !reg.is_enabled("storage_auto_throttle"),
+            "off by default: it slows long runs"
+        );
         assert!(!reg.is_enabled("no_such_safeguard"));
         reg.toggle_safeguard("storage_read_rate_cap", true, None, None, None)
             .unwrap();
@@ -1393,12 +1396,19 @@ mod tests {
         assert_eq!(c.min_free_bytes, Some(DRIVE_WRITE_FREE_FLOOR_BYTES));
         assert!(c.slowdown_pause);
         assert!(!c.auto_throttle.enabled);
-        assert!(!c.resource.enabled, "DRV-14 resource guard is off by default");
+        assert!(
+            !c.resource.enabled,
+            "DRV-14 resource guard is off by default"
+        );
         assert!(c.validate().is_ok());
-        reg.toggle_safeguard("storage_write_free_floor", false, None, None, None).unwrap();
-        reg.toggle_safeguard("storage_write_slowdown_pause", false, None, None, None).unwrap();
-        reg.toggle_safeguard("storage_auto_throttle", true, None, None, None).unwrap();
-        reg.toggle_safeguard("resource_guard", true, None, None, None).unwrap();
+        reg.toggle_safeguard("storage_write_free_floor", false, None, None, None)
+            .unwrap();
+        reg.toggle_safeguard("storage_write_slowdown_pause", false, None, None, None)
+            .unwrap();
+        reg.toggle_safeguard("storage_auto_throttle", true, None, None, None)
+            .unwrap();
+        reg.toggle_safeguard("resource_guard", true, None, None, None)
+            .unwrap();
         let c = reg.drive_write_config();
         assert!(c.resource.enabled);
         assert_eq!(c.min_free_bytes, None);

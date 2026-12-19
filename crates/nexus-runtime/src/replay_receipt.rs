@@ -94,12 +94,17 @@ fn is_hex64(s: &str) -> bool {
 
 fn is_role(s: &str) -> bool {
     // SECURITY: allow-list of characters; real role names are checked by the trainer (CWE-20).
-    !s.is_empty() && s.len() <= 48 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
+    !s.is_empty()
+        && s.len() <= 48
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
 }
 
 fn signed_bytes(v: &Value) -> Result<Vec<u8>, String> {
     let mut v = v.clone();
-    v.as_object_mut().ok_or("the receipt is not a JSON object")?.remove("sig");
+    v.as_object_mut()
+        .ok_or("the receipt is not a JSON object")?
+        .remove("sig");
     let mut out = RECEIPT_PREFIX.to_vec();
     out.extend_from_slice(nxu::canonical(&v).map_err(|e| e.to_string())?.as_bytes());
     Ok(out)
@@ -116,7 +121,9 @@ fn signed_bytes(v: &Value) -> Result<Vec<u8>, String> {
 /// writes is one it would accept.
 pub fn build(key: &SigningKey, manifest: &Manifest, s: &ReplaySettings) -> Result<String, String> {
     if manifest.stats.dp_epsilon_milli.is_some() {
-        return Err("a DP update cannot have a replay receipt: its noise cannot be replayed".into());
+        return Err(
+            "a DP update cannot have a replay receipt: its noise cannot be replayed".into(),
+        );
     }
     if key.public_key_hex() != manifest.peer {
         return Err("the receipt key is not the key that signed the update".into());
@@ -168,8 +175,14 @@ pub fn parse_and_check(text: &str, manifest: &Manifest) -> Result<ReplaySettings
     if m.len() != RECEIPT_KEYS.len() || !RECEIPT_KEYS.iter().all(|k| m.contains_key(*k)) {
         return Err("the receipt has missing or unknown fields".into());
     }
-    let s = |k: &str| m[k].as_str().ok_or_else(|| format!("receipt field {k} must be a string"));
-    let u = |k: &str| m[k].as_u64().ok_or_else(|| format!("receipt field {k} must be a whole number"));
+    let s = |k: &str| {
+        m[k].as_str()
+            .ok_or_else(|| format!("receipt field {k} must be a string"))
+    };
+    let u = |k: &str| {
+        m[k].as_u64()
+            .ok_or_else(|| format!("receipt field {k} must be a whole number"))
+    };
     if s("kind")? != "nexus_replay_receipt" {
         return Err("not a replay receipt".into());
     }
@@ -186,7 +199,10 @@ pub fn parse_and_check(text: &str, manifest: &Manifest) -> Result<ReplaySettings
     if s("update_body_sha256")? != manifest.body_sha256 {
         return Err("the receipt belongs to another update".into());
     }
-    if u("steps")? != manifest.stats.steps || u("rank")? != manifest.rank || u("alpha_milli")? != manifest.alpha_milli {
+    if u("steps")? != manifest.stats.steps
+        || u("rank")? != manifest.rank
+        || u("alpha_milli")? != manifest.alpha_milli
+    {
         return Err("the receipt's steps, rank or alpha differ from the update".into());
     }
     if manifest.stats.dp_epsilon_milli.is_some() {
@@ -198,7 +214,9 @@ pub fn parse_and_check(text: &str, manifest: &Manifest) -> Result<ReplaySettings
         return Err("the receipt data hashes must be 64 lowercase hex".into());
     }
     // SECURITY: ranges match train-lora's own checks (CWE-20).
-    let lr: f64 = s("lr")?.parse().map_err(|_| "the receipt learning rate is not a number")?;
+    let lr: f64 = s("lr")?
+        .parse()
+        .map_err(|_| "the receipt learning rate is not a number")?;
     if !(lr.is_finite() && lr > 0.0 && lr <= 1.0) {
         return Err("the receipt learning rate is out of range".into());
     }
@@ -210,7 +228,12 @@ pub fn parse_and_check(text: &str, manifest: &Manifest) -> Result<ReplaySettings
         .as_array()
         .ok_or("receipt roles must be a list")?
         .iter()
-        .map(|r| r.as_str().filter(|r| is_role(r)).map(str::to_string).ok_or("a receipt role is not a plain name"))
+        .map(|r| {
+            r.as_str()
+                .filter(|r| is_role(r))
+                .map(str::to_string)
+                .ok_or("a receipt role is not a plain name")
+        })
         .collect::<Result<_, _>>()?;
     if roles.is_empty() || roles.len() > MAX_ROLES {
         return Err("the receipt must list 1 to 32 roles".into());
@@ -223,8 +246,19 @@ pub fn parse_and_check(text: &str, manifest: &Manifest) -> Result<ReplaySettings
     if runtime.is_empty() || runtime.len() > 64 || !runtime.bytes().all(|b| b.is_ascii_graphic()) {
         return Err("the receipt runtime version is not plain text".into());
     }
-    m["issued_at"].as_i64().ok_or("receipt issued_at must be a whole number")?;
-    Ok(ReplaySettings { data_sha256, media_sha256, lr, batch, seed: u("seed")?, roles, export_dtype, runtime })
+    m["issued_at"]
+        .as_i64()
+        .ok_or("receipt issued_at must be a whole number")?;
+    Ok(ReplaySettings {
+        data_sha256,
+        media_sha256,
+        lr,
+        batch,
+        seed: u("seed")?,
+        roles,
+        export_dtype,
+        runtime,
+    })
 }
 
 #[cfg(test)]
@@ -241,13 +275,22 @@ mod tests {
         Manifest {
             v: 1,
             kind: "lora_delta".into(),
-            base: nxu::BaseRef { sha256: "a".repeat(64), arch: "llama".into(), params: 10 },
+            base: nxu::BaseRef {
+                sha256: "a".repeat(64),
+                arch: "llama".into(),
+                params: 10,
+            },
             targets: vec!["blk.0.attn_q".into()],
             rank: 4,
             alpha_milli: 8000,
             parent: None,
             body_sha256: "b".repeat(64),
-            stats: nxu::Stats { rows: 6, steps: 3, dp_epsilon_milli: None, clip_norm_milli: 0 },
+            stats: nxu::Stats {
+                rows: 6,
+                steps: 3,
+                dp_epsilon_milli: None,
+                clip_norm_milli: 0,
+            },
             peer: key.public_key_hex(),
             issued_at: 0,
             expires_at: 1,
@@ -297,23 +340,45 @@ mod tests {
         // SECURITY: changing any signed value breaks the signature.
         let tampered = text.replace("\"seed\":7", "\"seed\":8");
         assert_ne!(tampered, text);
-        assert!(parse_and_check(&tampered, &m).unwrap_err().contains("signature"));
+        assert!(parse_and_check(&tampered, &m)
+            .unwrap_err()
+            .contains("signature"));
         // Non-canonical whitespace.
         assert!(parse_and_check(&format!(" {text}"), &m).is_err());
         // Unknown key.
         let mut v: Value = serde_json::from_str(&text).unwrap();
         v["extra"] = Value::from(1);
-        assert!(parse_and_check(&nxu::canonical(&v).unwrap(), &m).unwrap_err().contains("fields"));
+        assert!(parse_and_check(&nxu::canonical(&v).unwrap(), &m)
+            .unwrap_err()
+            .contains("fields"));
         // Oversize.
         assert!(parse_and_check(&"x".repeat(MAX_RECEIPT_BYTES as usize + 1), &m).is_err());
         // Out-of-range settings are refused even when signed.
         for bad in [
-            ReplaySettings { lr: 2.0, ..settings() },
-            ReplaySettings { batch: 0, ..settings() },
-            ReplaySettings { roles: vec![], ..settings() },
-            ReplaySettings { roles: vec!["../x".into()], ..settings() },
-            ReplaySettings { export_dtype: "f64".into(), ..settings() },
-            ReplaySettings { data_sha256: "Z".repeat(64), ..settings() },
+            ReplaySettings {
+                lr: 2.0,
+                ..settings()
+            },
+            ReplaySettings {
+                batch: 0,
+                ..settings()
+            },
+            ReplaySettings {
+                roles: vec![],
+                ..settings()
+            },
+            ReplaySettings {
+                roles: vec!["../x".into()],
+                ..settings()
+            },
+            ReplaySettings {
+                export_dtype: "f64".into(),
+                ..settings()
+            },
+            ReplaySettings {
+                data_sha256: "Z".repeat(64),
+                ..settings()
+            },
         ] {
             assert!(build(&key, &m, &bad).is_err());
         }

@@ -151,15 +151,31 @@ fn serial_undo_continues_as_if_never_injected() {
             continue; // the synthetic model stops too early for an inject-then-undo round
         }
         let (got, client, applied, undone, refused) = inject_then_undo(&engine, &[6, 2, 8]);
-        assert_eq!(undone, vec![3], "{label}: rolled back to the injection point");
-        assert!(applied.is_empty(), "{label}: an undone injection is no longer listed as applied");
+        assert_eq!(
+            undone,
+            vec![3],
+            "{label}: rolled back to the injection point"
+        );
+        assert!(
+            applied.is_empty(),
+            "{label}: an undone injection is no longer listed as applied"
+        );
         assert_eq!(refused, 0, "{label}");
-        assert_eq!(got, want, "{label}: final output differs from the plain run");
-        assert_eq!(client, want, "{label}: client view after dropping rolled-back tokens differs");
+        assert_eq!(
+            got, want,
+            "{label}: final output differs from the plain run"
+        );
+        assert_eq!(
+            client, want,
+            "{label}: client view after dropping rolled-back tokens differs"
+        );
         compared.push(label);
     }
     eprintln!("compared families: {compared:?}");
-    assert!(compared.contains(&"dense"), "the dense family must be compared");
+    assert!(
+        compared.contains(&"dense"),
+        "the dense family must be compared"
+    );
 }
 
 /// Batching scheduler: the same holds, with sibling requests sharing each batched pass.
@@ -191,7 +207,10 @@ fn batched_undo_continues_as_if_never_injected() {
     assert_eq!(undone, vec![3]);
     assert!(applied.is_empty());
     assert_eq!(refused, 0);
-    assert_eq!(got, want, "batched output after undo differs from the plain run");
+    assert_eq!(
+        got, want,
+        "batched output after undo differs from the plain run"
+    );
     assert_eq!(client, want, "batched client view differs");
 }
 
@@ -336,7 +355,10 @@ async fn http_undo_takes_back_an_injection() {
         }
         let first = frames(&text).into_iter().next().unwrap();
         let sid = first["nexus_session"].as_str().unwrap().to_string();
-        assert_eq!(first["nexus_undo_url"], format!("/v1/nexus/sessions/{sid}/undo"));
+        assert_eq!(
+            first["nexus_undo_url"],
+            format!("/v1/nexus/sessions/{sid}/undo")
+        );
         let inj = client
             .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
             .json(&serde_json::json!({ "content": "talk about cats", "as": "text" }))
@@ -368,18 +390,28 @@ async fn http_undo_takes_back_an_injection() {
         let last = all.last().unwrap();
         let applied = last["nexus_injections_applied"].as_array().unwrap().len();
         let undone = last["nexus_injections_undone"].as_array().unwrap().len();
-        rollbacks_seen += all.iter().filter(|f| f.get("nexus_rollback").is_some()).count();
+        rollbacks_seen += all
+            .iter()
+            .filter(|f| f.get("nexus_rollback").is_some())
+            .count();
         eprintln!(
             "inject {} undo {undo_status} {what}: applied {applied}, undone {undone}",
             inj.status()
         );
         if applied == 0 {
             // Nothing of the injection is left: the client's text is exactly the plain stream's.
-            assert_eq!(client_text(&all), want, "client text after undo differs; frames {all:?}");
+            assert_eq!(
+                client_text(&all),
+                want,
+                "client text after undo differs; frames {all:?}"
+            );
         }
         if undone == 1 {
             // A rollback happened: it was announced in the stream and the client's text is the plain one.
-            assert!(all.iter().any(|f| f.get("nexus_rollback").is_some()), "rollback not announced");
+            assert!(
+                all.iter().any(|f| f.get("nexus_rollback").is_some()),
+                "rollback not announced"
+            );
             assert_eq!(applied, 0);
         }
         if what == "scheduled" && undone == 1 {
@@ -411,7 +443,11 @@ async fn real_model_http_undo_restores_the_plain_answer() {
         return;
     };
     let model = PathBuf::from(model);
-    let ext = model.extension().and_then(|e| e.to_str()).unwrap_or("nexus").to_string();
+    let ext = model
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("nexus")
+        .to_string();
     let scratch = Scratch::new("real_http");
     let models = scratch.0.join("models");
     fs::create_dir_all(&models).unwrap();
@@ -472,7 +508,10 @@ async fn real_model_http_undo_restores_the_plain_answer() {
         text.push_str(&String::from_utf8_lossy(&chunk));
     }
     tokio::time::sleep(std::time::Duration::from_millis(4000)).await;
-    let sid = frames(&text)[0]["nexus_session"].as_str().unwrap().to_string();
+    let sid = frames(&text)[0]["nexus_session"]
+        .as_str()
+        .unwrap()
+        .to_string();
     let inj = client
         .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
         .json(&serde_json::json!({ "content": "Stop counting and write a poem about the sea instead." }))
@@ -510,5 +549,9 @@ async fn real_model_http_undo_restores_the_plain_answer() {
     assert_eq!(what, "scheduled");
     assert_eq!(last["nexus_injections_undone"].as_array().unwrap().len(), 1);
     assert!(rollback.is_some(), "rollback not announced");
-    assert_eq!(client_text(&all), want, "client text after undo differs from the plain answer");
+    assert_eq!(
+        client_text(&all),
+        want,
+        "client text after undo differs from the plain answer"
+    );
 }
