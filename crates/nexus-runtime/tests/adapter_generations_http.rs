@@ -126,17 +126,29 @@ async fn post(
     (st, r.json().await.unwrap_or_default())
 }
 
+/// Prompts for every answer comparison. Since the PRC-21b SentencePiece fix (2026-12-12, 1a6f9e29) the toy model
+/// answers "hello there" with one repeated token whatever the adapter, so a single prompt could not show a weight
+/// change; [`answer`] joins the answers to all of them.
+const PROMPTS: [&str; 3] = ["hello there", "abc", "the cat sat on"];
+
+/// Greedy answers to [`PROMPTS`] through `/v1/chat/completions`, joined by newlines.
 async fn answer(c: &reqwest::Client, base: &str) -> String {
-    let body = serde_json::json!({
-        "model": "tiny", "messages": [{"role": "user", "content": "hello there"}],
-        "max_tokens": 12, "temperature": 0.0
-    });
-    let (st, v) = post(c, format!("{base}/v1/chat/completions"), body).await;
-    assert_eq!(st, 200, "{v}");
-    v["choices"][0]["message"]["content"]
-        .as_str()
-        .unwrap()
-        .to_string()
+    let mut joined = Vec::new();
+    for prompt in PROMPTS {
+        let body = serde_json::json!({
+            "model": "tiny", "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": 12, "temperature": 0.0
+        });
+        let (st, v) = post(c, format!("{base}/v1/chat/completions"), body).await;
+        assert_eq!(st, 200, "{v}");
+        joined.push(
+            v["choices"][0]["message"]["content"]
+                .as_str()
+                .unwrap()
+                .to_string(),
+        );
+    }
+    joined.join("\n")
 }
 
 async fn listing(c: &reqwest::Client, base: &str) -> serde_json::Value {

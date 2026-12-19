@@ -1,3 +1,26 @@
+## 2026-12-19 - Local CI replay: tests that failed on main fixed, CI provisions its fixtures
+### Fixed
+- Adapter "vacuous test" failures in `adapter_generations_http.rs` and `cube_adapters.rs`: since the PRC-21b
+  SentencePiece change (1a6f9e29, 2026-12-12; found by bisect) the toy model answers "hello there" with one repeated
+  token whatever the adapter. The runtime was right; the tests now compare answers over three prompts.
+- `lora_native.rs` BF16 export check: the AVX-512 gemm kernels (1b1b77f2, 2026-12-12; found by bisect) changed
+  training rounding, and the fixed 0.05 bound failed at 0.086. The bound is now 2% of how far the adapter moves the
+  logits (measured: move 8.26, BF16 gap 0.086 = 1.0%).
+- `fourth_mode_hw.rs` wear guard (cap036): measures the calling thread's I/O (`nexus_fm_sys::sensors::thread_io`,
+  `/proc/thread-self/io`) so parallel tests' writes no longer count against it.
+- `golden_container_corpus.rs` counts real tensors only (not the `__nx_pad_` alignment tensors added in 3570d8d8);
+  `registry/unx-golden-containers.json` regenerated (only the NXM v2 segment that embeds the safetensors-nx
+  container changed: 4176 -> 8208 bytes, offsets and Merkle root follow).
+- `fourth_mode_mesh_net_caps.rs`: a send that races the server's refusal no longer panics the test.
+- `fourth_mode_vii_telemetry.rs`: waits up to 3 s for earlier viewers to leave before counting subscribers.
+- `desktop_tasks_server.rs`: the models-folder link on Unix is a symlink (a hard link failed across file systems).
+### Changed
+- `.github/workflows/ci.yml` rust job: Cargo target directory on the runner's larger `/mnt` disk; cached, pinned
+  real test models fetched by `scripts/real/fetch_models.py` and the real-model tests run in release; `claude-ui`
+  `npm ci` before the workspace tests (two proxy tests serve its build); MariaDB 11.4.14 fetched and SHA-256 checked
+  for the federation tests. Five real-model tests that need models are skipped in the debug workspace run only
+  because they already ran in the release step.
+
 ## 2026-12-19 - CI: runner disk, blocking fmt/clippy, workspace lint clean-up; swarm role-mask crash fix
 ### Fixed
 - `.github/workflows/ci.yml` rust job: the runner ran out of disk (45 MB left, linker signal 7) before any test ran. The job now

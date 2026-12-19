@@ -880,13 +880,15 @@ impl WearGuard {
 }
 
 /// Maps a read-only base weight file, touches `pages`, then evicts them (MADV_DONTNEED on Linux) and
-/// returns the storage bytes this process wrote meanwhile (from /proc/self/io). Read-only pages are
+/// returns the storage bytes this thread wrote meanwhile (from /proc/thread-self/io). Read-only pages are
 /// clean, so the answer must be zero.
 pub fn evict_base_pages_write_bytes(path: &Path, pages: &[usize]) -> Result<Option<u64>> {
     let f = std::fs::File::open(path)?;
     // SAFETY: read-only mapping of a file we do not modify.
     let map = unsafe { memmap2::Mmap::map(&f)? };
-    let before = nexus_fm_sys::sensors::process_io();
+    // This thread's counters only: the touch and the madvise run here, while other threads of the process
+    // (parallel tests, server workers) may be writing files at the same time.
+    let before = nexus_fm_sys::sensors::thread_io();
     let mut sink = 0u64;
     for &p in pages {
         if (p + 1) * PAGE > map.len() {
@@ -907,7 +909,7 @@ pub fn evict_base_pages_write_bytes(path: &Path, pages: &[usize]) -> Result<Opti
         };
     }
     drop(map);
-    let after = nexus_fm_sys::sensors::process_io();
+    let after = nexus_fm_sys::sensors::thread_io();
     Ok(match (before, after) {
         (Some(b), Some(a)) => Some(a.write_bytes - b.write_bytes),
         _ => None,

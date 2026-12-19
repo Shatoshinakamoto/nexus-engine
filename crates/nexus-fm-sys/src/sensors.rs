@@ -151,7 +151,19 @@ pub struct IoCounters {
 
 /// Parses `/proc/self/io` (Linux). `None` elsewhere or when the file is unavailable.
 pub fn process_io() -> Option<IoCounters> {
-    let s = read_small(Path::new("/proc/self/io"))?;
+    io_counters(Path::new("/proc/self/io"))
+}
+
+/// Storage I/O caused by the calling thread only (Linux `/proc/thread-self/io`). Use it to measure one
+/// operation while other threads of the process may be writing (a test binary runs tests in parallel,
+/// so whole-process counters pick up their writes). `None` elsewhere or when the file is unavailable.
+pub fn thread_io() -> Option<IoCounters> {
+    io_counters(Path::new("/proc/thread-self/io"))
+}
+
+/// Reads the `read_bytes:` / `write_bytes:` lines of a `/proc/.../io` file (bounded read).
+fn io_counters(path: &Path) -> Option<IoCounters> {
+    let s = read_small(path)?;
     let get = |k: &str| {
         s.lines()
             .find_map(|l| l.strip_prefix(k)?.trim().parse::<u64>().ok())

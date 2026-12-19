@@ -158,18 +158,11 @@ async fn desktop_tasks_cover_slices_gpu_updates_and_media() {
     #[cfg(unix)]
     {
         let link = dir.join("link.gguf");
-        // SECURITY: hard_link first (works on Windows without dev mode; same
-        // directory-entry semantics the gateway must treat as "not listed by
-        // name"); fall back to a Unix symlink only where hard links are
-        // unavailable. A Windows symlink needs developer mode or
-        // SeCreateSymbolicLinkPrivilege, so the helper must not require it
-        // (CWE-59, CWE-73).
-        if std::fs::hard_link(&gguf, &link).is_err() {
-            #[cfg(unix)]
-            std::os::unix::fs::symlink(&gguf, &link).unwrap();
-            #[cfg(not(unix))]
-            panic!("hard link unavailable and this platform has no symlink fallback");
-        }
+        // This block only runs on Unix, where a symbolic link is always available, so the test uses one.
+        // (An earlier version tried a hard link first; a hard link is an ordinary second name for the same
+        // file, indistinguishable from a regular file by path, so the route rightly served it with 200 and
+        // the test failed on Linux. Symlink refusal is the property under test: CWE-59, CWE-73.)
+        std::os::unix::fs::symlink(&gguf, &link).unwrap();
         let (s, _) = call(
             &c,
             &base,

@@ -67,9 +67,9 @@
   "nxm_v2": [
     {
       "id": "golden-nxm-v2-8-segment",
-      "total_bytes": 40960,
+      "total_bytes": 45056,
       "encrypted_segments_mask": 0,
-      "global_merkle_root_hex": "d533147f0611f37b10916f821f4b5d26de01c363a0e111455f43767a991a5a75",
+      "global_merkle_root_hex": "4664d3ed47c78a90c8f849c2688594928208eed35cb495486044999cc90a9a61",
       "segments": [
         {
           "index": 0,
@@ -86,49 +86,49 @@
         {
           "index": 2,
           "offset": 12288,
-          "length": 4176,
-          "sha256": "d533147f0611f37b10916f821f4b5d26de01c363a0e111455f43767a991a5a75"
+          "length": 8208,
+          "sha256": "4664d3ed47c78a90c8f849c2688594928208eed35cb495486044999cc90a9a61"
         },
         {
           "index": 3,
-          "offset": 20480,
+          "offset": 24576,
           "length": 64,
           "sha256": "9aed5fce4bb60c40cb8a2983b43540adb4c8ac8aa1ef1f20de57526f9ed86e38"
         },
         {
           "index": 4,
-          "offset": 24576,
+          "offset": 28672,
           "length": 128,
           "sha256": "c469840d919a789e83a62f342e5fb6e9efaa21f3df89dbaae802ce75c21c5c57"
         },
         {
           "index": 5,
-          "offset": 28672,
+          "offset": 32768,
           "length": 31,
           "sha256": "e80f991134e9adcf97cd513e3869ded90c3400546f2dc549b08992d48935510e"
         },
         {
           "index": 6,
-          "offset": 32768,
+          "offset": 36864,
           "length": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "index": 7,
-          "offset": 36864,
+          "offset": 40960,
           "length": 32,
           "sha256": "e29442e61ad354e5cb0831e2e8359e8fb50cf024ad5a8f407c8f9de63bdf7371"
         }
       ],
-      "file_sha256": "473029a09fa92e8510c00979a0580a28e2be18d114dd17017e5b6d53e34cc57d"
+      "file_sha256": "8d3821ce054ed3f29661a0ae1b940dfadacb34f673bda33841370f9adcb23dc4"
     }
   ],
   "safetensors_nx": [
     {
       "id": "golden-safetensors-nx-polyglot-v1",
-      "total_bytes": 4176,
+      "total_bytes": 8208,
       "header_json_len": 4088,
-      "file_sha256": "d533147f0611f37b10916f821f4b5d26de01c363a0e111455f43767a991a5a75"
+      "file_sha256": "4664d3ed47c78a90c8f849c2688594928208eed35cb495486044999cc90a9a61"
     }
   ]
 }

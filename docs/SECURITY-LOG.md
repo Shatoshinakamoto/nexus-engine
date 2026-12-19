@@ -1,3 +1,15 @@
+## 2026-12-19 — CI fetches MariaDB and test models with checksum pins
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-494 considered)
+- **Severity:** n/a
+- **Affected:** `.github/workflows/ci.yml` (rust job)
+- **What changed:** MariaDB 11.4.14 is downloaded from archive.mariadb.org and checked with `sha256sum -c` against a
+  pinned hash before use; real test models come only from `scripts/real/models.lock.json` through
+  `scripts/real/fetch_models.py` (pinned revisions and hashes). `npm ci --ignore-scripts` for claude-ui.
+- **Why it is secure now:** downloaded code and data are integrity-checked before they run in CI (NIST SI-7, SLSA);
+  install scripts do not run (CWE-829).
+- **Verification:** local replay 2026-12-19: federation tests with the fetched MariaDB, real-model tests 5/5 in release.
+
 ## 2026-12-19 — Swarm training role mask overflow; CI lint gates made blocking
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-190 (integer overflow in a shift), CWE-248 (uncaught panic in a worker thread), CWE-400

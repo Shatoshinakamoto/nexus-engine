@@ -200,7 +200,10 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
     let got = frame::decode(&back, FrameKind::Rpc, 1 << 20).unwrap();
     assert_eq!(&got[..100_000], &payload[..]);
     assert_eq!(&got[100_000..], b"|ack");
-    ch.send(&[0u8; 64]).unwrap();
+    // The server refuses this message on its length alone and closes the session, possibly before the
+    // last bytes are written; a broken pipe here is that refusal racing the write, so only the server's
+    // verdict below is asserted (it failed intermittently with MeshError("io") on loaded runners).
+    let _ = ch.send(&[0u8; 64]);
     let (peer_seen, h_server, e) = server.join().unwrap();
     assert_eq!(peer_seen, a.pk);
     assert_eq!(h_server, ch.handshake_hash);
