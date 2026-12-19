@@ -149,14 +149,14 @@ pub fn direct_source_files(path: &Path) -> Result<Vec<PathBuf>> {
     }
 }
 
-/// Opens a GGUF model (optionally with its llama.cpp vision projector) directly.
-
 /// Opens an NXDB model folder zero-copy directly from its `.nxdbp` partition files (no temp GGUF rebuild).
+/// `random_ranges` (`partition index, offset, length`) are mapped without readahead (stacked MoE experts, NXDB-50).
 pub fn open_nxdb_parts_direct(
     dir: &Path,
     header_bytes: &[u8],
     part_paths: &[PathBuf],
     placements: &[(String, usize, u64, u64)],
+    random_ranges: &[(usize, u64, u64)],
     source_digest: String,
     opts: &DirectLoadOptions,
 ) -> Result<NexusFile> {
@@ -165,6 +165,20 @@ pub fn open_nxdb_parts_direct(
     for p in part_paths {
         maps.push(map_file(p, None)?);
     }
+    // NXDB-50: stacked MoE expert extents are read a few experts at a time (the router's top-k). Kernel read-around
+    // on a page fault would pull neighbouring experts too, so those ranges are marked random access (no readahead).
+    // Advice only: a failure (or a range outside the map) changes speed, never bytes; ranges are bounds-checked.
+    #[cfg(unix)]
+    for &(part, off, len) in random_ranges {
+        if let Some(m) = maps.get(part) {
+            let in_bounds = off.checked_add(len).is_some_and(|end| end <= m.len() as u64);
+            if in_bounds && len > 0 {
+                let _ = m.advise_range(memmap2::Advice::Random, off as usize, len as usize);
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = random_ranges;
     let source = NexusSourceInfo {
         format: "nxdb-direct".into(),
         origin: file_label(dir),
@@ -179,6 +193,7 @@ pub fn open_nxdb_parts_direct(
     NexusFile::from_direct_parts(dir.to_path_buf(), manifest, regions)
 }
 
+/// Opens a GGUF model (optionally with its llama.cpp vision projector) directly.
 pub fn open_gguf_direct(path: &Path, mmproj: Option<&Path>, opts: &DirectLoadOptions) -> Result<NexusFile> {
     let source = NexusSourceInfo {
         format: "gguf-direct".into(),

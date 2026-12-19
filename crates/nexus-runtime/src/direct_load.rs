@@ -670,6 +670,95 @@ pub fn is_nxdb_model_folder(path: &Path) -> bool {
     path.is_dir() && path.join(nexus_nxdb::model::MODEL_FILE).is_file()
 }
 
+/// Partition files, `(tensor, partition, offset, length)` placements and `(partition, offset, length)` stacked-expert
+/// extents (read without readahead) of a zero-copy NXDB model load.
+type ZeroCopyParts = (Vec<PathBuf>, Vec<(String, usize, u64, u64)>, Vec<(usize, u64, u64)>);
+
+/// Partition files and `(tensor, partition index, offset, length)` placements for a zero-copy load of `model`, or
+/// `None` when a stacked expert tensor's per-expert segments are not one contiguous extent (the caller then uses
+/// the verified rebuild).
+///
+/// # Security
+/// - Offsets and lengths come from the partition manifest that `PartitionReader::open` checked against the file
+///   (CWE-125); each expert's segment length must equal the schema's per-expert share and the extent must equal the
+///   tensor's recorded size, so a manifest cannot make one tensor read another's bytes (CWE-345, CWE-436).
+/// - With `verify_digest` every chunk of every partition is hashed before use (NIST SI-7); without it the pages are
+///   only checked by the manifest roots at open, as for any mapped model file.
+fn zero_copy_parts(
+    model: &nexus_nxdb::model::Model,
+    path: &Path,
+    opts: &DirectLoadOptions,
+) -> Result<Option<ZeroCopyParts>> {
+    let mut part_paths: Vec<PathBuf> = Vec::new();
+    let mut part_index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut readers: Vec<nexus_nxdb::partition::PartitionReader> = Vec::new();
+    let mut placements: Vec<(String, usize, u64, u64)> = Vec::with_capacity(model.schema.tensors.len());
+    let mut expert_ranges: Vec<(usize, u64, u64)> = Vec::new();
+
+    for t in &model.schema.tensors {
+        let shard = if let Some(&idx) = part_index.get(&t.part) {
+            idx
+        } else {
+            let p = path.join(&t.part);
+            let mut r = nexus_nxdb::partition::PartitionReader::open(&p)
+                .map_err(|e| RuntimeError::Format(format!("NXDB partition {}: {e}", t.part)))?;
+            if opts.verify_digest {
+                r.verify_all()
+                    .map_err(|e| RuntimeError::Format(format!("NXDB partition {} verify: {e}", t.part)))?;
+            }
+            let idx = part_paths.len();
+            part_paths.push(p);
+            readers.push(r);
+            part_index.insert(t.part.clone(), idx);
+            idx
+        };
+        match t.experts {
+            None => {
+                let seg = readers[shard]
+                    .segment(&t.role)
+                    .ok_or_else(|| RuntimeError::Format(format!("NXDB missing segment {}", t.role)))?;
+                if seg.length != t.bytes {
+                    return Err(RuntimeError::Format(format!("NXDB segment {} has the wrong length", t.role)));
+                }
+                placements.push((t.name.clone(), shard, seg.offset, seg.length));
+            }
+            Some(n) => {
+                // SECURITY (CWE-190): checked share; a zero or uneven split is refused, not wrapped.
+                if n == 0 || t.bytes % n != 0 {
+                    return Err(RuntimeError::Format(format!("NXDB expert split of {} is invalid", t.name)));
+                }
+                let each = t.bytes / n;
+                let mut start = None;
+                let mut next = 0u64;
+                for e in 0..n {
+                    let name = format!("{}/e{e:04}", t.role);
+                    let seg = readers[shard]
+                        .segment(&name)
+                        .ok_or_else(|| RuntimeError::Format(format!("NXDB missing segment {name}")))?;
+                    if seg.length != each {
+                        return Err(RuntimeError::Format(format!("NXDB segment {name} has the wrong length")));
+                    }
+                    match start {
+                        None => start = Some(seg.offset),
+                        Some(_) if seg.offset != next => return Ok(None),
+                        Some(_) => {}
+                    }
+                    next = seg.offset.checked_add(seg.length).ok_or_else(|| {
+                        RuntimeError::Format(format!("NXDB segment {name} overflows"))
+                    })?;
+                }
+                let start = start.unwrap_or(0);
+                if next - start != t.bytes {
+                    return Ok(None);
+                }
+                placements.push((t.name.clone(), shard, start, t.bytes));
+                expert_ranges.push((shard, start, t.bytes));
+            }
+        }
+    }
+    Ok(Some((part_paths, placements, expert_ranges)))
+}
+
 /// NXDB-50/60: open a model folder (`model.nxdbp` + per-block partitions) as the engine's `NexusFile`.
 ///
 /// # How the logits stay bit-identical
@@ -693,42 +782,29 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
         .map_err(|e| RuntimeError::Format(format!("NXDB model: {e}")))?;
     let source_sha = model.schema.source.sha256.clone();
 
-    // Zero-copy fast path: when every tensor is stored as a single contiguous segment (`experts.is_none()`),
-    // map the `.nxdbp` partition files directly without rebuilding a temp GGUF on disk.
-    if !model.schema.tensors.is_empty() && model.schema.tensors.iter().all(|t| t.experts.is_none()) {
-        let header_bytes = model
-            .gguf_header_bytes()
-            .map_err(|e| RuntimeError::Format(format!("NXDB gguf header: {e}")))?;
-        let mut part_paths: Vec<PathBuf> = Vec::new();
-        let mut part_index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-        let mut readers: Vec<nexus_nxdb::partition::PartitionReader> = Vec::new();
-        let mut placements: Vec<(String, usize, u64, u64)> = Vec::with_capacity(model.schema.tensors.len());
-
-        for t in &model.schema.tensors {
-            let shard = if let Some(&idx) = part_index.get(&t.part) {
-                idx
-            } else {
-                let p = path.join(&t.part);
-                let mut r = nexus_nxdb::partition::PartitionReader::open(&p)
-                    .map_err(|e| RuntimeError::Format(format!("NXDB partition {}: {e}", t.part)))?;
-                if opts.verify_digest {
-                    r.verify_all()
-                        .map_err(|e| RuntimeError::Format(format!("NXDB partition {} verify: {e}", t.part)))?;
-                }
-                let idx = part_paths.len();
-                part_paths.push(p);
-                readers.push(r);
-                part_index.insert(t.part.clone(), idx);
-                idx
-            };
-            let seg = readers[shard]
-                .segment(&t.role)
-                .ok_or_else(|| RuntimeError::Format(format!("NXDB missing segment {}", t.role)))?;
-            placements.push((t.name.clone(), shard, seg.offset, seg.length));
-        }
-
-        return nexus_ollama::open_nxdb_parts_direct(path, &header_bytes, &part_paths, &placements, source_sha, opts)
+    // Zero-copy fast path: every tensor is one extent of a partition file. A plain tensor is one segment; a stacked
+    // MoE expert tensor is one segment per expert (`<role>/eNNNN`), and when those segments lie back to back in
+    // the same partition (each expert's size a multiple of the 4 KiB segment alignment, true for real models) the
+    // stacked tensor is the extent from expert 0 to the last expert. The partitions are then mapped, not copied:
+    // a token touches only the pages of the experts its router picks (NXDB-50 "MoE experts read per token").
+    // Otherwise (tiny synthetic experts with padding between them) the verified temp-GGUF fallback below is used.
+    if !model.schema.tensors.is_empty() {
+        if let Some(fast) = zero_copy_parts(&model, path, opts)? {
+            let header_bytes = model
+                .gguf_header_bytes()
+                .map_err(|e| RuntimeError::Format(format!("NXDB gguf header: {e}")))?;
+            let (part_paths, placements, expert_ranges) = fast;
+            return nexus_ollama::open_nxdb_parts_direct(
+                path,
+                &header_bytes,
+                &part_paths,
+                &placements,
+                &expert_ranges,
+                source_sha,
+                opts,
+            )
             .map_err(|e| RuntimeError::Format(format!("NXDB zero-copy load: {e}")));
+        }
     }
 
     // Fallback for stacked-expert MoE models (split across per-expert segments): rebuild into a verified temp GGUF.

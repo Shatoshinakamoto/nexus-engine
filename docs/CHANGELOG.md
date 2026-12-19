@@ -1,3 +1,18 @@
+## 2026-12-19 - NXDB-50: MoE models load zero-copy from NXDB folders; every family checked
+
+### Added
+- `tests/nxdb_model_families.rs`: the 12 DBRT-NX-1 synthetic families load from an NXDB model folder with the same
+  tensors and bit-identical logits as the source GGUF; NXDB -> `.dbrt` / `.nexus` keep the logits; NXDB -> GGUF
+  export byte-identical. Runtime lib + NXDB tests: 1,499 passed
+  ([`2026-12-19_143248Z_runtime-nxdb50_8c6ff4b`](../HistoryTest/runs/2026-12-19_143248Z_runtime-nxdb50_8c6ff4b/RUN.md)).
+- `examples/nxdb50_moe_reads.rs`: per-token expert reads measured with mincore on a cold page cache.
+
+### Changed
+- `direct_load::open_nxdb_model`: stacked MoE expert tensors whose per-expert segments are contiguous are mapped
+  zero-copy (was: rebuild the whole model into a temp GGUF); their extents get `MADV_RANDOM`
+  (`open_nxdb_parts_direct` `random_ranges`). Granite 3.1 1B-A400M: one token reads 328 MB of 1,283 MB expert
+  bytes (ideal 321; 443 without the advice); load 0.09 s instead of a 1.42 GB temp rebuild.
+
 ## 2026-12-19 - NXDB-53: site learning into NXDB stores
 
 ### Added

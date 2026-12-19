@@ -1,3 +1,15 @@
+## 2026-12-19 — NXDB MoE models no longer write a temp copy of the whole model (NXDB-50)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-377, CWE-459, CWE-125, CWE-190, CWE-345
+- **Severity:** none (no vulnerability; less data written outside the model folder)
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs`, `crates/nexus-ollama/src/direct.rs`
+- **What changed:** MoE NXDB folders with contiguous expert segments are mapped read-only in place instead of being
+  rebuilt into a temp GGUF. Each expert segment's length must equal the schema's per-expert share and the extent the
+  tensor's size (checked arithmetic; an uneven split is refused); readahead advice ranges are bounds-checked.
+- **Why it is secure now:** no 1.4 GB+ temp copy of model weights left behind on a crash (CWE-377/459); a manifest
+  cannot make one tensor read another's bytes (CWE-345/436); `verify_digest` still hashes every chunk (NIST SI-7).
+- **Verification:** `2026-12-19_143248Z_runtime-nxdb50_8c6ff4b` (1,499 passed), nexus-ollama lib 192 passed, Granite 1B MoE logits bit-identical.
+
 ## 2026-12-19 — Site learning can write into NXDB stores with fixed error codes (NXDB-53)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-209, CWE-367, CWE-20

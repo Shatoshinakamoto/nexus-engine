@@ -1,0 +1,11 @@
+id: 2026-12-19_143248Z_runtime-nxdb50_8c6ff4b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1499
+failed: 0
+skipped: 10
+count_unit: tests
+exit_code: 0
+duration_s: 273.8
+commit: 8c6ff4b127c220b1734068fbbe3d4a18b7a346a8
+machine: cloud
