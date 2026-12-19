@@ -466,7 +466,9 @@ def main() -> int:
             runner.record("electron-desktop-tests", [node or "node", "--test", "deprecated/desktop-electron/test/*.test.js"], "blocked", 127, utc_now(), 0, "electron-desktop-tests.log", "Node or desktop test files unavailable.")
 
         # Rust formatting, lint, release build, workspace tests and focused policy test.
-        runner.step("rustfmt-check", ["fmt", "--all", "--", "--check"], executable=cargo or "cargo")
+        # Workspace members only: `--all` would also check the sibling nexus-database path dependency, whose
+        # formatting belongs to that repository (same rule as the CI `cargo fmt` step, 2026-12-19).
+        runner.step("rustfmt-check", ["fmt", "--", "--check"], executable=cargo or "cargo")
         runner.step("cargo-clippy", ["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"], executable=cargo or "cargo")
         runner.step("cargo-release-build", ["build", "--release", "--workspace", "--locked"], executable=cargo or "cargo")
         runner.step("cargo-workspace-tests", ["test", "--workspace", "--locked", "--", "--nocapture"], executable=cargo or "cargo")

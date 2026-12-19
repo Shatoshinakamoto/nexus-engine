@@ -10,7 +10,8 @@
 - `xiv_growth.rs`: `cells_left` no longer adds an identical-branch `if dry_run { 0 } else { 0 }`.
 - Misplaced doc comments in `gguf.rs`, `direct.rs`, `lora_train.rs`; a doubled `#[test]` in `p2p_files.rs`.
 ### Changed
-- `cargo fmt --all` over the whole workspace (635 files, formatting only) and `cargo clippy --workspace --all-targets -- -D warnings`
+- `cargo fmt` over every workspace member (636 files, formatting only; the CI step and `validate-all.py` now check members
+  only, without `--all`, so the sibling nexus-database checkout is not checked here) and `cargo clippy --workspace --all-targets -- -D warnings`
   clean (874 warnings fixed or allowed with a reason). Both CI steps are now blocking (no `continue-on-error`).
 - New `clippy.toml` (type-complexity 500, too-many-arguments 10, msrv 1.95); workspace `rust-version` 1.89 -> 1.95 (the code
   already used 1.95 APIs such as `as_chunks`).
