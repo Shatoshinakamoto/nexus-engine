@@ -77,8 +77,31 @@ impl fmt::Debug for DecepticonConfig {
     }
 }
 
-/// Validates that `base` is an `http://` or `https://` loopback or RFC-1918 private endpoint (CWE-918).
+/// True for loopback / RFC-1918 / link-local / unique-local addresses — the
+/// only ranges an arm's-length Decepticon endpoint may resolve to (CWE-918).
+fn is_private_ip(ip: std::net::IpAddr) -> bool {
+    use std::net::IpAddr;
+    match ip {
+        IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local(),
+        IpAddr::V6(v6) => {
+            if let Some(mapped) = v6.to_ipv4_mapped() {
+                return mapped.is_loopback() || mapped.is_private() || mapped.is_link_local();
+            }
+            let seg = v6.segments();
+            v6.is_loopback()
+                || (seg[0] & 0xfe00) == 0xfc00 // unique local fc00::/7
+                || (seg[0] & 0xffc0) == 0xfe80 // link local fe80::/10
+        }
+    }
+}
+
+/// Validates that `base` is an `http://`/`https://` endpoint whose host
+/// resolves ONLY to loopback/private/link-local addresses (CWE-918). A string
+/// check such as `starts_with("10.")` was bypassable by `10.evil.com` and
+/// `.local` names; we now resolve the host and require every resolved address
+/// to be private, so a public DNS answer is rejected.
 fn validate_endpoint(base: &str) -> Result<String> {
+    use std::net::ToSocketAddrs;
     let trimmed = base.trim().trim_end_matches('/');
     let url = reqwest::Url::parse(trimmed)
         .map_err(|_| DecepticonError::Invalid("malformed NEXUS_DECEPTICON_ENDPOINT URL".into()))?;
@@ -90,16 +113,34 @@ fn validate_endpoint(base: &str) -> Result<String> {
     let host = url
         .host_str()
         .ok_or_else(|| DecepticonError::Invalid("endpoint missing host".into()))?;
-    let allowed = host == "localhost"
-        || host == "127.0.0.1"
-        || host == "::1"
-        || host.starts_with("10.")
-        || host.starts_with("192.168.")
-        || host.ends_with(".local");
-    if !allowed {
+    let port = url.port_or_known_default().unwrap_or(80);
+
+    // If the host is an IP literal, classify it directly; otherwise resolve it
+    // and require ALL resolved addresses to be private (deny-by-default).
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        if !is_private_ip(ip) {
+            return Err(DecepticonError::Invalid(
+                "endpoint IP must be loopback or private (CWE-918)".into(),
+            ));
+        }
+        return Ok(trimmed.to_string());
+    }
+
+    let mut resolved = (host, port)
+        .to_socket_addrs()
+        .map_err(|_| DecepticonError::Invalid("endpoint host does not resolve".into()))?
+        .peekable();
+    if resolved.peek().is_none() {
         return Err(DecepticonError::Invalid(
-            "endpoint must be loopback or private local host (CWE-918)".into(),
+            "endpoint host resolved to no addresses".into(),
         ));
+    }
+    for addr in resolved {
+        if !is_private_ip(addr.ip()) {
+            return Err(DecepticonError::Invalid(
+                "endpoint host must resolve only to loopback/private addresses (CWE-918)".into(),
+            ));
+        }
     }
     Ok(trimmed.to_string())
 }
@@ -349,6 +390,35 @@ impl DecepticonClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn is_private_ip_classifies_ranges() {
+        for ip in [
+            "127.0.0.1",
+            "10.1.2.3",
+            "172.16.5.4",
+            "192.168.0.9",
+            "169.254.1.1",
+            "::1",
+            "fc00::1",
+            "fe80::1",
+        ] {
+            assert!(is_private_ip(ip.parse().unwrap()), "{ip} should be private");
+        }
+        for ip in ["8.8.8.8", "1.1.1.1", "172.32.0.1", "2606:4700::1111"] {
+            assert!(!is_private_ip(ip.parse().unwrap()), "{ip} should be public");
+        }
+    }
+
+    #[test]
+    fn validate_endpoint_rejects_public_resolving_hostnames() {
+        // SECURITY (CWE-918): a name like `10.evil.com` that merely starts with
+        // "10." must not pass; only hosts resolving to private IPs are allowed.
+        assert!(validate_endpoint("http://10.0.0.5:9000").is_ok());
+        assert!(validate_endpoint("http://127.0.0.1:9000").is_ok());
+        assert!(validate_endpoint("http://8.8.8.8:9000").is_err());
+        assert!(validate_endpoint("ftp://127.0.0.1").is_err());
+    }
 
     #[test]
     fn config_rejects_public_host_and_redacts_token() {
