@@ -7,8 +7,11 @@
  *          models and the context budget, registers and removes store folders (optionally bound to a model), shows
  *          whether each folder is a store and whether the `nxdb` helper was found, and previews the exact context a
  *          chat would get for a question (after the same content-gate step as a chat).
- * Inputs: `nxdbList` and `nxdbContext` through the bridge; the person's typing; the local model list.
- * Outputs: `nxdbConfigSet` (a patch: only the keys sent change) and `nxdbContext` runtime calls.
+ *          NXDB-52 adds "Change a store": teach a text, teach a Markdown / text file, remember a page for a link and look
+ *          a link up (the research cache), browse a store's documents and forget one.
+ * Inputs: `nxdbList`, `nxdbContext` and `nxdbOp` through the bridge; the person's typing and picked file; the local
+ *         model list.
+ * Outputs: `nxdbConfigSet` (a patch: only the keys sent change), `nxdbContext` and `nxdbOp` runtime calls.
  * Security:
  *  - Off by default; `nxdbConfigSet` is a SENSITIVE_RUNTIME_ACTION (native confirmation + audit), so a compromised
  *    window cannot switch on context injection or register a folder by itself (NIST AC-3, AU-2, CISA Secure by
@@ -17,6 +20,10 @@
  *    the runtime (CWE-20, CWE-22, CWE-400); a preview names a registered store, never a path.
  *  - Removing a store only unregisters it: the folder is never changed or deleted (the runtime only ever reads a
  *    store, in a read-only helper jail on Linux).
+ *  - Store changes (NXDB-52) go to `POST /v1/nexus/nxdb/op`, which the runtime answers only while NXDB stores are on
+ *    and runs in a jail that may change only the named store's folder (Landlock; refused with `jail_unavailable`
+ *    where it is missing). The window names the store, never a path, and sends only a picked file's base name and
+ *    text (CWE-22, CWE-200). Forgetting asks the person first (window confirm) and is per document.
  *  - Store text, sources and runtime answers render as React text only (CWE-79).
  * Dependencies: React, the shared component kit, lib/nxdb.ts.
  */
@@ -24,7 +31,10 @@
 import { useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { addStoreBody, budgetProblem, explainNxdbError, nxdbErrorText, previewBody, removeStoreBody, type StoreEntry } from "../lib/nxdb";
+import {
+  addStoreBody, budgetProblem, explainNxdbError, forgetBody, importBody, lookupBody, nxdbErrorText, nxdbOpErrorText, passagesBody, PAGE_SIZE,
+  previewBody, rememberBody, removeStoreBody, teachBody, type StoreEntry,
+} from "../lib/nxdb";
 import type { LocalModel } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch, TextArea } from "./ui";
 
@@ -57,6 +67,18 @@ interface Preview {
   } | null;
 }
 
+interface DocRow {
+  id: number;
+  topic: string;
+  source?: string;
+  preview: string;
+  chars: number;
+}
+interface DocPage {
+  passages: DocRow[];
+  more: boolean;
+}
+
 /** The NXDB stores step. */
 export function NxdbStores({ models }: { models: LocalModel[] }) {
   const bridge = useBridge();
@@ -70,6 +92,16 @@ export function NxdbStores({ models }: { models: LocalModel[] }) {
   const [store, setStore] = useState("");
   const [question, setQuestion] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
+  // NXDB-52 store changes.
+  const [topic, setTopic] = useState("");
+  const [teachText, setTeachText] = useState("");
+  const [teachSource, setTeachSource] = useState("");
+  const [url, setUrl] = useState("");
+  const [pageTitle, setPageTitle] = useState("");
+  const [pageText, setPageText] = useState("");
+  const [lookup, setLookup] = useState<string | null>(null);
+  const [docs, setDocs] = useState<DocPage | null>(null);
+  const [docPage, setDocPage] = useState(0);
 
   const refresh = async (keep = store) => {
     const r = await bridge.runtime.call<Listing>("nxdbList", {});
@@ -132,6 +164,62 @@ export function NxdbStores({ models }: { models: LocalModel[] }) {
       return;
     }
     setPreview(r.data);
+  };
+
+  /** Runs one store operation; returns its `result`, or null after telling the person why it failed. */
+  const op = async <T,>(built: { body: Record<string, unknown> } | { problem: string }, what: string): Promise<T | null> => {
+    if ("problem" in built) {
+      toast("danger", what, built.problem);
+      return null;
+    }
+    setBusy(true);
+    const r = await bridge.runtime.call<{ store: string; result: T }>("nxdbOp", built.body);
+    setBusy(false);
+    if (!r.ok) {
+      if (!r.declined) toast("danger", `${what} failed`, nxdbOpErrorText(r.error));
+      return null;
+    }
+    return r.data.result;
+  };
+  const browse = async (page = docPage) => {
+    const res = await op<DocPage>(passagesBody(store, topic, page), "Browse");
+    if (res) {
+      setDocs(res);
+      setDocPage(page);
+    }
+  };
+  const teach = async () => {
+    const res = await op<{ id: number; duplicate_of?: number }>(teachBody(store, topic, teachText, teachSource), "Teach");
+    if (!res) return;
+    toast("ok", res.duplicate_of !== undefined ? `Already known as document ${res.duplicate_of}` : `Taught as document ${res.id}`);
+    setTeachText("");
+    if (docs) await browse();
+  };
+  const teachFile = async (file: File | undefined) => {
+    if (!file) return;
+    // SECURITY: size is checked before the file is read into memory (CWE-400); only its base name leaves the window.
+    if (file.size > 200 * 1024) return toast("danger", "Teach a file", "That file is larger than 200 KiB; import it with `nxdb store import` instead.");
+    const res = await op<{ doc_ids?: number[]; new?: number }>(importBody(store, topic, file.name, await file.text()), "Teach a file");
+    if (res) toast("ok", `Taught ${file.name}`, res.doc_ids ? `${res.doc_ids.length} parts, ${res.new ?? 0} new` : undefined);
+    if (res && docs) await browse();
+  };
+  const remember = async () => {
+    const res = await op<{ docs?: number[] }>(rememberBody(store, url, pageTitle, pageText, topic), "Remember a page");
+    if (!res) return;
+    toast("ok", "Remembered as the current copy of that link");
+    setPageText("");
+  };
+  const look = async () => {
+    const res = await op<{ status?: string }>(lookupBody(store, url), "Look up a link");
+    if (res) setLookup(res.status === "missing" ? "" : JSON.stringify(res, null, 2));
+  };
+  const forget = async (d: DocRow) => {
+    // SECURITY: one document at a time, after an explicit yes (no bulk delete from the window).
+    if (!window.confirm(`Forget document ${d.id} (${d.topic}) from ${store}? This cannot be undone.`)) return;
+    const res = await op<unknown>(forgetBody(store, d.id), "Forget");
+    if (res === null) return;
+    toast("ok", `Forgot document ${d.id}`);
+    await browse();
   };
 
   if (!list) {
@@ -230,6 +318,71 @@ export function NxdbStores({ models }: { models: LocalModel[] }) {
               </>
             ) : <span className="small muted">Nothing in this store relates to that question.</span>
           ) : null}
+          <h4>Change a store</h4>
+          <span className="small muted">
+            Changes go to the store named above, through nxdb in a jail that may change only that store's folder.
+          </span>
+          <div className="grid cols-2">
+            <Field label="Topic" htmlFor="nxdb-topic" hint="1-6 levels of letters, digits and _, separated by /">
+              <Input id="nxdb-topic" placeholder="docs/setup" value={topic} onChange={(e) => setTopic(e.target.value)} />
+            </Field>
+          </div>
+          <h4>Teach</h4>
+          <Field label="Text" htmlFor="nxdb-teach"><TextArea id="nxdb-teach" rows={3} value={teachText} onChange={(e) => setTeachText(e.target.value)} /></Field>
+          <div className="grid cols-2">
+            <Field label="Source (optional)" htmlFor="nxdb-source" hint="A link or file name chats will cite">
+              <Input id="nxdb-source" value={teachSource} onChange={(e) => setTeachSource(e.target.value)} />
+            </Field>
+          </div>
+          <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <Button size="sm" icon="plus" disabled={busy} onClick={() => void teach()}>Teach</Button>
+            <label className="small" htmlFor="nxdb-file">Teach a file (.md or .txt, up to 200 KiB):</label>
+            <input
+              id="nxdb-file"
+              type="file"
+              accept=".md,.markdown,.txt,text/markdown,text/plain"
+              disabled={busy}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                void teachFile(f);
+              }}
+            />
+          </div>
+          <h4>Research cache</h4>
+          <div className="grid cols-2">
+            <Field label="Link" htmlFor="nxdb-url"><Input id="nxdb-url" placeholder="https://example.org/page" value={url} onChange={(e) => setUrl(e.target.value)} /></Field>
+            <Field label="Title (optional)" htmlFor="nxdb-title"><Input id="nxdb-title" value={pageTitle} onChange={(e) => setPageTitle(e.target.value)} /></Field>
+          </div>
+          <Field label="Page text to remember for this link" htmlFor="nxdb-page"><TextArea id="nxdb-page" rows={3} value={pageText} onChange={(e) => setPageText(e.target.value)} /></Field>
+          <div className="row" style={{ gap: 8 }}>
+            <Button size="sm" disabled={busy} onClick={() => void look()}>Look up link</Button>
+            <Button size="sm" disabled={busy} onClick={() => void remember()}>Remember page</Button>
+            <span className="small muted">Nothing is fetched: the store keeps the text you paste, one current copy per link.</span>
+          </div>
+          {lookup !== null ? (lookup ? <CodeBlock code={lookup} label="Research cache entry" /> : <span className="small muted">This link is not remembered.</span>) : null}
+          <h4>Documents</h4>
+          <div className="row" style={{ gap: 8 }}>
+            <Button size="sm" disabled={busy} onClick={() => void browse(0)}>{topic.trim() ? "Show this topic's documents" : "Show documents"}</Button>
+            {docs && docPage > 0 ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void browse(docPage - 1)}>Previous</Button> : null}
+            {docs?.more ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void browse(docPage + 1)}>Next</Button> : null}
+          </div>
+          {docs ? (
+            docs.passages.length ? (
+              <ul className="stack" style={{ listStyle: "none", padding: 0, margin: 0, gap: 4 }} aria-label="Store documents">
+                {docs.passages.map((d) => (
+                  <li key={d.id} className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <Badge tone="neutral">{`#${d.id}`}</Badge>
+                    <code className="small">{d.topic}</code>
+                    {d.source ? <span className="small muted">{d.source}</span> : null}
+                    <span className="small" style={{ flex: 1, minWidth: 200 }}>{d.preview}</span>
+                    <Button size="sm" variant="ghost" icon="x" disabled={busy} label={`Forget document ${d.id}`} onClick={() => void forget(d)} />
+                  </li>
+                ))}
+              </ul>
+            ) : <span className="small muted">{`No documents${docPage ? " on this page" : ""}.`}</span>
+          ) : null}
+          {docs ? <span className="small muted">{`Page ${docPage + 1}, up to ${PAGE_SIZE} documents per page.`}</span> : null}
         </>
       ) : null}
     </Card>

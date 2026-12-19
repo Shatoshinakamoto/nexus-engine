@@ -838,6 +838,7 @@ export function createMockBridge(): Bridge {
         return ok({ enabled: false, auto_bound: false, budget_tokens: 1024, helper_found: false, stores: [] });
       case "nxdbConfigSet":
       case "nxdbContext":
+      case "nxdbOp":
         return { ok: false, error: "NXDB stores are read by the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "uaclPolicyGet":
         return ok({ granted_scopes: [], fine_grained: {}, warnings: [], available_scopes: [] });

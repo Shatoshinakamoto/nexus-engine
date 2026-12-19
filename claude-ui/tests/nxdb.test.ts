@@ -73,3 +73,47 @@ test("runtime error codes become plain words", () => {
   assert.match(explainNxdbError("nxdb_unavailable"), /NEXUS_NXDB_BIN/);
   assert.equal(explainNxdbError("something else"), "something else");
 });
+
+// NXDB-52: store changes from the card (teach, forget, research cache, Teach a file, browse).
+import { forgetBody, importBody, lookupBody, nxdbOpErrorText, passagesBody, rememberBody, teachBody, topicProblem } from "../src/lib/nxdb";
+import { NXDB_OPS } from "../src/shared/endpoints";
+
+test("NXDB-52 store change bodies follow nxdb store op's rules", () => {
+  assert.equal(topicProblem("docs/setup_1"), null);
+  for (const bad of ["", "docs/", "/docs", "a//b", "a-b", "a b", "../x", "a/b/c/d/e/f/g", "x".repeat(257)]) assert.notEqual(topicProblem(bad), null, bad);
+  assert.deepEqual(teachBody("wiki", " docs/setup ", "Run nxdb.", " https://x.test/a "), {
+    body: { store: "wiki", op: "teach", topic: "docs/setup", text: "Run nxdb.", source: "https://x.test/a" },
+  });
+  assert.deepEqual(teachBody("wiki", "docs", "Run nxdb.", ""), { body: { store: "wiki", op: "teach", topic: "docs", text: "Run nxdb." } });
+  assert.ok("problem" in teachBody("wiki", "docs", " ... ", ""), "no words");
+  assert.ok("problem" in teachBody("wiki", "docs", "x".repeat(64 * 1024 + 1), ""), "64 KiB cap");
+  assert.ok("problem" in teachBody("../x", "docs", "text", ""), "store is a name, never a path");
+  assert.ok("problem" in teachBody("wiki", "docs", "text", "a\nb"), "one-line source");
+  assert.deepEqual(forgetBody("wiki", 7), { body: { store: "wiki", op: "forget", id: 7 } });
+  for (const bad of [-1, 1.5, Number.NaN, 2 ** 60]) assert.ok("problem" in forgetBody("wiki", bad), String(bad));
+  assert.deepEqual(passagesBody("wiki", "", 2), { body: { store: "wiki", op: "passages", limit: 20, offset: 40 } });
+  assert.deepEqual(passagesBody("wiki", "docs", 0), { body: { store: "wiki", op: "passages", limit: 20, offset: 0, topic: "docs" } });
+  assert.deepEqual(lookupBody("wiki", " https://x.test/a "), { body: { store: "wiki", op: "research_lookup", url: "https://x.test/a" } });
+  for (const bad of ["file:///etc/passwd", "javascript:alert(1)", "https://u:p@x.test/", "not a link", ""]) assert.ok("problem" in lookupBody("wiki", bad), bad);
+  assert.deepEqual(rememberBody("wiki", "https://x.test/a", " A ", "Page text.", "web"), {
+    body: { store: "wiki", op: "research_remember", url: "https://x.test/a", title: "A", text: "Page text.", topic: "web" },
+  });
+  assert.ok("problem" in rememberBody("wiki", "https://x.test/a", "A", "", "web"), "empty page");
+  // Teach a file: only the base name leaves the window (CWE-200); Markdown / text only; 200 KiB cap.
+  assert.deepEqual(importBody("wiki", "docs", "C:\\Users\\me\\notes.md", "# Notes\n\nhello"), {
+    body: { store: "wiki", op: "import", topic: "docs", name: "notes.md", markdown: "# Notes\n\nhello" },
+  });
+  assert.ok("problem" in importBody("wiki", "docs", "/home/me/run.exe", "MZ"), "binary refused");
+  assert.ok("problem" in importBody("wiki", "docs", "big.txt", "a".repeat(200 * 1024 + 1)), "200 KiB cap");
+  assert.match(nxdbOpErrorText("upstream 503: jail_unavailable"), /Landlock/);
+});
+
+test("NXDB-52 nxdbOp is an allow-listed, non-path runtime action", () => {
+  assert.ok(RUNTIME_ACTIONS.includes("nxdbOp"));
+  assert.deepEqual([...NXDB_OPS].sort(), ["forget", "import", "passages", "research_lookup", "research_remember", "stats", "teach"]);
+  const call = resolveEndpoint(RUNTIME_ENDPOINTS, "nxdbOp", { store: "wiki", op: "teach", topic: "a", text: "b", path: "/etc", __proto__x: 1 });
+  assert.equal(call.method, "POST");
+  assert.equal(call.path, "/v1/nexus/nxdb/op");
+  assert.deepEqual(call.body, { store: "wiki", op: "teach", topic: "a", text: "b" });
+  for (const bad of ["delete_all", "compact", "", 7]) assert.throws(() => resolveEndpoint(RUNTIME_ENDPOINTS, "nxdbOp", { store: "wiki", op: bad }), String(bad));
+});

@@ -155,9 +155,23 @@ curl -s -X POST "$RT/v1/nexus/nxdb/config" -H "Authorization: Bearer $TOKEN" -H 
    time, how many passages the content check left out (if any) and the exact block a chat would be given.
 5. A store row says **ready** or **not readable** with the reason (for example, the folder is gone or has no
    `router.nxdbp`). **Remove** only unregisters a store; its folder is never changed or deleted.
+6. **Change a store** (NXDB-52, 2026-12-19; shown while NXDB stores are on): pick the store above and a **Topic**
+   (1-6 levels of letters, digits and `_`, separated by `/`), then:
+   - **Teach**: a text of at most 64 KiB, with an optional **Source** (link or file name) that chats cite. The same
+     text again answers "Already known as document N".
+   - **Teach a file**: a `.md` / `.markdown` / `.txt` file of at most 200 KiB (the bridge carries 256 KiB per call;
+     use `nxdb store import` for larger files and for PDF / Office files). Only the file's base name and text are
+     sent; the same file again writes nothing.
+   - **Research cache**: **Look up link** shows what the store remembered for a link (nothing is fetched);
+     **Remember page** keeps the pasted text as that link's one current copy (http/https links only, no user name or
+     password in the link).
+   - **Documents**: **Show documents** lists 20 documents per page (of the topic, when one is typed) with id, topic,
+     source and the first 200 characters; the **x** on a row forgets that one document after a window confirmation.
+   Every change goes to `nxdbOp` (`POST /v1/nexus/nxdb/op`), which runs `nxdb` in the store-writer jail; where the
+   jail is missing (Windows, macOS, Linux without Landlock) changes answer `jail_unavailable` and nothing is written.
 
-The window actions are `nxdbConfig`, `nxdbList`, `nxdbContext` (reads and preview) and `nxdbConfigSet` (sensitive:
-native confirmation and audit), in `claude-ui/src/shared/endpoints.ts` and `claude-rust/core/src/endpoints.rs`
+The window actions are `nxdbConfig`, `nxdbList`, `nxdbContext` (reads and preview), `nxdbOp` (NXDB-52: store
+operations, allow-listed ops and keys) and `nxdbConfigSet` (sensitive: native confirmation and audit), in `claude-ui/src/shared/endpoints.ts` and `claude-rust/core/src/endpoints.rs`
 (checked against each other by the parity test). Code: `claude-ui/src/components/NxdbStores.tsx`, rules in
 `claude-ui/src/lib/nxdb.ts`.
 
@@ -205,7 +219,8 @@ by this feature (no dependency added or updated), checked 2026-12-13.
   `sources` list is always there.
 - When the content gate leaves passages out, the asked-about passage can be among them (it is checked like every
   other passage); `left_out_by_gate` says how many were left out. catdb's chat hook still refuses such turns.
-- Learning (teach / remember / import) is not exposed through the runtime yet; use the `nxdb` CLI or its MCP server.
+- Store changes from the window (NXDB-52) are Linux-only (Landlock store-writer jail); elsewhere use the `nxdb` CLI.
+  "Teach a file" takes Markdown or text up to 200 KiB; larger or binary documents go through `nxdb store import`.
 - The desktop card takes the store folder as typed text (no folder picker yet); the runtime checks the folder on
   every use, so a wrong path shows as **not readable**, never as a different folder.
 - Before 2026-12-13 (NXDB-39b) `POST /v1/nexus/nxdb/config` replaced the whole file; it is now a patch. A client that

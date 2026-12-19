@@ -1,3 +1,19 @@
+## 2026-12-19 — Desktop NXDB store changes limited to allow-listed operations (NXDB-52)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-200, CWE-400, CWE-915, CWE-79
+- **Severity:** none (new feature behind the existing off-by-default switch)
+- **Affected:** `claude-ui/src/{shared/endpoints.ts,lib/nxdb.ts,components/NxdbStores.tsx,bridge/types.ts,bridge/mock.ts}`,
+  `claude-rust/core/src/{endpoints.rs,methods.rs}`
+- **What changed:** new window action `nxdbOp` accepts only the seven `nxdb store op` operations and their documented
+  keys (both shells, parity-checked); the store is a registered name, never a path; a picked file sends only its
+  base name and text, is size-checked before it is read and must be Markdown or text; links are http(s) without
+  credentials; forget is one document at a time after a confirmation; results render as React text.
+- **Why it is secure now:** mass assignment and path injection are refused in the window and again by the runtime
+  and `nxdb` (CWE-915, CWE-22); writes still run only in the Landlock store-writer jail (`jail_unavailable`
+  elsewhere), so the window gains no new file-system reach (NIST AC-6).
+- **Verification:** claude-ui `npm test` 602 passed / 0 failed (`HistoryTest/runs/2026-12-19_144943Z_claude-ui-nxdb52_e048257`); `cargo test -p claude-rust-core` 655 passed (parity
+  fixtures regenerated with `generate-fixtures.ts`).
+
 ## 2026-12-19 — NXDB MoE models no longer write a temp copy of the whole model (NXDB-50)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-377, CWE-459, CWE-125, CWE-190, CWE-345

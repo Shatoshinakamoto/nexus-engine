@@ -252,6 +252,14 @@ const SITES_LEARN_KEYS = [
   "render_javascript",
 ];
 
+/**
+ * NXDB-52: operations of `nxdbOp` (`POST /v1/nexus/nxdb/op`, the runtime's OP_READ + OP_WRITE). Writes run in the
+ * runtime's store-writer jail (Landlock, changes only beneath the store folder); reads in the read-only jail.
+ */
+export const NXDB_OPS: readonly string[] = ["stats", "passages", "research_lookup", "teach", "forget", "research_remember", "import"];
+/** Keys of an `nxdbOp` body (nexus-database `nxdb store op` request fields plus the registered store name). */
+const NXDB_OP_KEYS = ["store", "op", "topic", "text", "source", "id", "url", "title", "ttl_days", "name", "markdown", "chunk_chars", "limit", "offset"];
+
 /** Keys of the runtime's NXDB config patch (crates/nexus-runtime/src/nxdb_routes.rs `ConfigPatch`). */
 const NXDB_CONFIG_KEYS = ["enabled", "auto_bound", "budget_tokens", "stores"];
 /** Keys of one registered NXDB store (`NxdbStore`). */
@@ -658,6 +666,14 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   nxdbConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/config", body: nxdbConfigBody(b) }),
   nxdbList: () => ({ method: "GET", path: "/v1/nexus/nxdb/list" }),
   nxdbContext: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/context", body: pick(obj(b), ["store", "question"]) }),
+  // NXDB-52: one store operation (teach, forget, research, import, browse). SECURITY: an allow-list of operations and
+  // documented keys only (CWE-20, CWE-915); the store is named, never a path (CWE-22); the runtime runs nxdb in a
+  // jail that may change only that store's folder, and only while NXDB stores are on (nxdbConfigSet is sensitive).
+  nxdbOp: (b) => {
+    const o = obj(b);
+    if (typeof o.op !== "string" || !NXDB_OPS.includes(o.op)) throw new Error("Invalid nxdb operation");
+    return { method: "POST", path: "/v1/nexus/nxdb/op", body: pick(o, NXDB_OP_KEYS) };
+  },
   // Ecosystem full-stack routes: strict documented-key projection (CWE-915).
   uaclPolicyGet: () => ({ method: "GET", path: "/v1/nexus/uacl/policy" }),
   uaclPolicySet: (b) => ({ method: "POST", path: "/v1/nexus/uacl/policy", body: pick(obj(b), ["opt_in_all", "reset", "grant_scopes", "revoke_scopes", "fine_grained"]) }),

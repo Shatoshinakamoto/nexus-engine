@@ -812,6 +812,27 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "nxdbContext" => {
             EndpointCall::post("/v1/nexus/nxdb/context", Value::Object(pick_keys(&o, &["store", "question"])))
         }
+        // NXDB-52: one store operation through the runtime's jailed helper. SECURITY: the same allow-list of
+        // operations and keys as NXDB_OPS / NXDB_OP_KEYS in endpoints.ts (CWE-20, CWE-915); a store is named, never a
+        // path (CWE-22).
+        "nxdbOp" => {
+            if !matches!(
+                o.get("op").and_then(Value::as_str),
+                Some("stats" | "passages" | "research_lookup" | "teach" | "forget" | "research_remember" | "import")
+            ) {
+                return Err("Invalid nxdb operation".to_string());
+            }
+            EndpointCall::post(
+                "/v1/nexus/nxdb/op",
+                Value::Object(pick_keys(
+                    &o,
+                    &[
+                        "store", "op", "topic", "text", "source", "id", "url", "title", "ttl_days", "name", "markdown",
+                        "chunk_chars", "limit", "offset",
+                    ],
+                )),
+            )
+        }
         "uaclPolicyGet" => EndpointCall::get("/v1/nexus/uacl/policy"),
         "uaclPolicySet" => EndpointCall::post(
             "/v1/nexus/uacl/policy",

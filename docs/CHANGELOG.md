@@ -1,3 +1,12 @@
+## 2026-12-19 - NXDB-52: change an NXDB store from the desktop card
+
+### Added
+- Model Workshop > NXDB stores > **Change a store**: Teach (text + optional source), Teach a file (.md / .txt up to
+  200 KiB), research cache Look up / Remember page, and a paged document list with per-document Forget (window
+  confirmation). New window action `nxdbOp` (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`,
+  parity fixtures regenerated) with an allow-list of the seven `nxdb store op` operations and their keys; rules in
+  `claude-ui/src/lib/nxdb.ts`. Tests: claude-ui 602 passed, claude-rust-core 655 passed.
+
 ## 2026-12-19 - NXDB-50: MoE models load zero-copy from NXDB folders; every family checked
 
 ### Added
