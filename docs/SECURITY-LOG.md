@@ -1,3 +1,12 @@
+## 2026-12-19 — Error envelope now covers strict-schema refusals
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-209 (information exposure through error messages), CWE-117
+- **Severity:** low (opt-in feature; the echoed text was the caller's own key, capped at 256 chars and JSON-encoded)
+- **Affected:** crates/nexus-runtime/src/xiv_api_shape.rs (also compiled into nexus-proxy), `api_shape_middleware`
+- **What changed:** the API-shape middleware sits outside the quality layer, so its `400 schema_*` refusals never passed the layer's opt-in error envelope and kept a `pointer` with caller-chosen text. With `x-nexus-error-envelope: 1` these refusals are now rewritten into the same fixed four-field envelope (`code`, fixed `message`, `status`, random 16-hex `request_id`); bodies are read with a 64 KiB cap; answers the layer already sanitised are untouched.
+- **Why it is secure now:** a caller who asks for sanitised errors gets them from every layer, with no caller-controlled text (OWASP ASVS V7.4, NIST SI-11).
+- **Verification:** `xiv_layer_error_envelope_schema_triggered_endpoints` (runtime, 7 routes) and `xiv_proxy_layer_error_envelope_schema_triggered`; run linked in the feature page.
+
 ## 2026-12-19 — ARTEX isolated AGPL-3.0 dependency: licence containment + pin integrity (`ARX-11`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependency; no deployed service changed). Controls: CWE-494/CWE-347 (pinned

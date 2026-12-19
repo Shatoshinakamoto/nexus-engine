@@ -2432,3 +2432,135 @@ async fn xiv_grid_slices_pin_large_region_bounded() {
         }
     }
 }
+
+/// GET grid routes whose column 3 (sla_contract) and column 7 (dry run) cells were open before the header contract and the GET dry run.
+const GET_ROUTES_Q3_Q7: &[usize] = &[1, 6, 11, 15, 21, 24, 32, 35, 37, 44, 49, 73, 78];
+
+/// Starts sweep `probe1` so the `{id}` sweep routes (heatmap, certificate) answer for a real sweep.
+async fn start_probe_sweep(base: &str) {
+    let start = br#"{"sweep_id": "probe1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"}"#;
+    assert_eq!(call(base, "POST", "/v1/nexus/sweeps/start", start, &[], "", true).await.status, 200);
+}
+
+/// CAP-14888 CAP-15013 CAP-15138 CAP-15238 CAP-15388 CAP-15463 CAP-15663 CAP-15738 CAP-15788 CAP-15963 CAP-16088 CAP-16688 CAP-16813: Per-request programmable `sla_contract` enforcement on every GET grid route (the body form
+/// only reaches POST routes; the `x-nexus-sla-contract` header form covers GET and streamed answers): a full contract answers with `x-nexus-sla-verdict: met`
+/// (the streamed heatmap: `trailer`, with a met `nexus-sla` trailer event), a report whose byte count matches the answer and a receipt that recomputes from
+/// SHA-256 of the request and answer bytes; `max_response_bytes: 1` refuses a buffered answer (`503 sla_response_too_large`); `max_ram_mb: 16` is refused
+/// before the handler runs (`503 sla_ram_exceeded`); an unknown clause is `400 sla_contract_invalid`.
+#[tokio::test]
+async fn xiv_layer_sla_header_every_get_endpoint() {
+    let (base, _dir) = server("slaget").await;
+    start_probe_sweep(&base).await;
+    let full = r#"{"max_latency_ms":60000,"max_ram_mb":1048576,"max_response_bytes":16777216,"require_proof_receipt":true}"#;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS.iter().filter(|e| GET_ROUTES_Q3_Q7.contains(&e.0)) {
+        assert_eq!(*m, "GET");
+        let q = if *idx == 11 { "?max_events=1&interval_ms=20" } else { "" };
+        let a = call(&base, m, p, b"", &[("x-nexus-sla-contract", full)], q, true).await;
+        let ok_main = if *idx == 11 {
+            let text = String::from_utf8_lossy(&a.body).to_string();
+            h(&a, "x-nexus-sla-verdict") == Some("trailer")
+                && text.rfind("event: nexus-sla\ndata: ").map_or(false, |at| {
+                    let d: serde_json::Value = serde_json::from_str(text[at..].trim_start_matches("event: nexus-sla\ndata: ").trim()).unwrap_or_default();
+                    d["sla_report"]["verdict"] == "met" && d["sla_receipt"].as_str().map_or(false, |s| s.starts_with("nxsla_"))
+                })
+        } else {
+            let rep: serde_json::Value = h(&a, "x-nexus-sla-report").and_then(|r| serde_json::from_str(r).ok()).unwrap_or_default();
+            h(&a, "x-nexus-sla-verdict") == Some("met")
+                && sla_header_receipt_ok(&a, b"")
+                && rep["response_bytes"].as_u64() == Some(a.body.len() as u64)
+        };
+        let small_ok = if *idx == 11 {
+            true // a stream is cut at the bound instead (covered by xiv_layer_sla_header_bounds_sweep_growth_latent)
+        } else {
+            let small = call(&base, m, p, b"", &[("x-nexus-sla-contract", r#"{"max_response_bytes":1}"#)], q, true).await;
+            small.status == 503 && String::from_utf8_lossy(&small.body).contains("sla_response_too_large")
+        };
+        let r0 = runs(&base).await;
+        let ram = call(&base, m, p, b"", &[("x-nexus-sla-contract", r#"{"max_ram_mb":16}"#), ("x-nexus-trace", "1")], q, true).await;
+        let ram_ok = ram.status == 503 && String::from_utf8_lossy(&ram.body).contains("sla_ram_exceeded") && runs(&base).await == r0;
+        let inv = call(&base, m, p, b"", &[("x-nexus-sla-contract", r#"{"bogus":1}"#)], q, true).await;
+        let inv_ok = inv.status == 400 && String::from_utf8_lossy(&inv.body).contains("sla_contract_invalid");
+        if !(ok_main && small_ok && ram_ok && inv_ok) {
+            bad.push(format!("{idx} {p}: main={ok_main} small={small_ok} ram={ram_ok} inv={inv_ok} status={} verdict={:?}", a.status, h(&a, "x-nexus-sla-verdict")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-14892 CAP-15017 CAP-15142 CAP-15242 CAP-15392 CAP-15467 CAP-15667 CAP-15742 CAP-15792 CAP-15967 CAP-16092 CAP-16692 CAP-16817: Dry-run preview mode (`?dry_run=true` or `x-nexus-dry-run: 1`) on every GET grid route: the
+/// authenticated call is answered with a preview (`dry_run: true`, `executed: false`, method, path, request size and SHA-256) and the
+/// `x-nexus-dry-run: executed=false` header, the handler does not run (the layer's handler counter does not move; the streamed heatmap
+/// answers the preview instead of a stream), a protected route still refuses an unauthenticated dry run (401), and a plain call is unaffected.
+#[tokio::test]
+async fn xiv_layer_dry_run_every_get_endpoint() {
+    let (base, _dir) = server("dryget").await;
+    start_probe_sweep(&base).await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS.iter().filter(|e| GET_ROUTES_Q3_Q7.contains(&e.0)) {
+        let before = runs(&base).await;
+        let a = call(&base, m, p, b"", &[], "?dry_run=true", true).await;
+        let b = call(&base, m, p, b"", &[("x-nexus-dry-run", "1")], "", true).await;
+        let after = runs(&base).await;
+        let v: serde_json::Value = serde_json::from_slice(&a.body).unwrap_or_default();
+        let noauth = call(&base, m, p, b"", &[], "?dry_run=true", false).await;
+        let real_unauth = call(&base, m, p, b"", &[], if *idx == 11 { "?max_events=1&interval_ms=20" } else { "" }, false).await;
+        let want_unauth = if real_unauth.status == 401 { 401 } else { 200 };
+        let ok = a.status == 200
+            && v["dry_run"] == true
+            && v["executed"] == false
+            && v["method"] == "GET"
+            && v["path"] == p.replace("{id}", "probe1").replace("{job_id}", "probe1").as_str()
+            && v["request_bytes"] == 0
+            && v["request_sha256"] == hex::encode(Sha256::digest(b"")).as_str()
+            && h(&a, "x-nexus-dry-run") == Some("executed=false")
+            && b.status == 200
+            && h(&b, "x-nexus-dry-run") == Some("executed=false")
+            && after == before
+            && noauth.status == want_unauth;
+        // Without the opt-in the route answers normally (not a preview).
+        let plain = call(&base, m, p, b"", &[], if *idx == 11 { "?max_events=1&interval_ms=20" } else { "" }, true).await;
+        let plain_ok = h(&plain, "x-nexus-dry-run").is_none();
+        if !(ok && plain_ok) {
+            bad.push(format!("{idx} {p}: {} {} runs {before}->{after} noauth {} plain_ok {plain_ok}", a.status, b.status, noauth.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-14900 CAP-15400 CAP-15450 CAP-15475 CAP-15750 CAP-15975 CAP-16700: Fail-closed sanitised error envelope on the grid routes that had no deterministic
+/// error trigger before strict schema validation existed (`GET slices/telemetry`, `state/commits`, `datasets/ledger`, `growth/certificate`, `mesh/config`,
+/// `epistemic/calibration` and `POST state/suspend-idle`): with `x-nexus-schema: strict` an undeclared query key (GET) or field (POST) carrying a planted
+/// marker is refused with a 4xx; with `x-nexus-error-envelope: 1` added, the same answer keeps its status but its body becomes the fixed four-field envelope
+/// (`code`, fixed `message`, `status`, 16-hex `request_id`) and the marker and the original detail never appear; without the envelope opt-in nothing is rewritten.
+#[tokio::test]
+async fn xiv_layer_error_envelope_schema_triggered_endpoints() {
+    let (base, _dir) = server("envschema").await;
+    let mut bad = Vec::new();
+    for idx in [1usize, 21, 23, 24, 35, 44, 73] {
+        let (_, m, p) = ENDPOINTS.iter().find(|e| e.0 == idx).unwrap();
+        let (body, q): (&[u8], &str) = if *m == "POST" {
+            (br#"{"secret_marker_9f3": "SECRET-MARKER-9f3"}"#, "")
+        } else {
+            (b"", "?secret_marker_9f3=SECRET-MARKER-9f3")
+        };
+        let plain = call(&base, m, p, body, &[("x-nexus-schema", "strict")], q, true).await;
+        let a = call(&base, m, p, body, &[("x-nexus-schema", "strict"), ("x-nexus-error-envelope", "1")], q, true).await;
+        let v: serde_json::Value = serde_json::from_slice(&a.body).unwrap_or_default();
+        let text = String::from_utf8_lossy(&a.body);
+        let ok = (400..500).contains(&plain.status)
+            && h(&plain, "x-nexus-error-envelope").is_none()
+            && a.status == plain.status
+            && h(&a, "x-nexus-error-envelope") == Some("sanitized")
+            && v["error"]["status"] == a.status
+            && v["error"]["request_id"].as_str().map_or(false, |s| s.len() == 16)
+            && v["error"]["message"].as_str().map_or(false, |s| s.len() < 80)
+            && v["error"].as_object().map_or(false, |o| o.len() == 4)
+            && !text.contains("SECRET-MARKER")
+            && !text.contains("secret_marker");
+        if !ok {
+            bad.push(format!("{idx} {p}: plain {} {} / env {} {text}", plain.status, String::from_utf8_lossy(&plain.body), a.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
