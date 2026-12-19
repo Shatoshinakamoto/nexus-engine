@@ -27,10 +27,25 @@ jobs:
   rust:
     name: Rust build & unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      # Test and dev builds without debug info: the full workspace test build ran the 14 GB runner disk out of
+      # space on 2026-12-18 (45 MB left, `ld terminated with signal 7`). Release builds are unaffected.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Reclaims ~25 GB of preinstalled SDKs this job never uses (Android, .NET, GHC, CodeQL bundles).
+      # Only deletes runner-image directories; nothing from the repository or the toolchain it installs.
+      - name: Free runner disk space
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
 
       - name: Checkout sibling nexus-database (required by nexus-nxdb)
         run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
@@ -62,16 +77,6 @@ jobs:
       - name: cargo build --release
         run: cargo build --release --workspace
 
-      - name: cargo test --workspace
-        run: cargo test --workspace
-
-      # The old desktop crates moved to deprecated/ on 2026-11-24 (NEXUS Desktop in claude-rust/ is the default and
-      # is built and tested by claude-desktop.yml). They are still tested here until they are removed.
-      - name: cargo test deprecated desktop crates (headless)
-        run: |
-          cargo test --manifest-path deprecated/desktop-rust/Cargo.toml
-          cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml
-
       - name: Stage runtime binaries
         shell: bash
         run: |
@@ -96,6 +101,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # The release tree (~10 GB) is not needed once the binaries are uploaded; free it before the test build.
+      - name: Free release build output
+        run: rm -rf target/release
+
+      - name: cargo test --workspace
+        run: cargo test --workspace
+
+      # The old desktop crates moved to deprecated/ on 2026-11-24 (NEXUS Desktop in claude-rust/ is the default and
+      # is built and tested by claude-desktop.yml). They are still tested here until they are removed.
+      - name: cargo test deprecated desktop crates (headless)
+        run: |
+          cargo test --manifest-path deprecated/desktop-rust/Cargo.toml
+          cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml
+
   # ---------------------------------------------------------------------------
   # Fuzz smoke (`UNX-SEC-02`, rule `UNX-SR-18`): every parser in `nexus-detect`
   # has a libFuzzer target and a committed hostile corpus under fuzz/corpus/.
@@ -105,7 +124,8 @@ jobs:
   fuzz:
     name: Fuzz smoke (UNX-SEC-02)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The ASan build of nexus-runtime alone took over 25 minutes on 2026-12-18 and the job was cut at 45.
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
