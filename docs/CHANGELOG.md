@@ -20,6 +20,8 @@
     longer match. Rust is checked for md5/sha1 crate APIs instead.
   - T2-F01-01: an exact-path exception for the public test CA `crates/nexus-p2p-core/tests/data/test-ca.pem`, which
     must contain a certificate and no private key.
+- After merging main: `crates/nexus-swarm/src/tofu.rs` (#513) got a header citation line and
+  `docs/features/lan-tofu-pinning.md` a NIST SP 800-53 IA-3/SC-23 row, so T1-F20-02/04 stay green.
 - See `docs/files/e2e-tracked-file-exceptions.md`. Locally: tier 1 100/100, tier 2 100/100, tier 3 22/22, tier 4 12/12.
 
 ## 2026-12-20 - LAN peer key pinning / trust-on-first-use (roadmap P02, audit #8)
