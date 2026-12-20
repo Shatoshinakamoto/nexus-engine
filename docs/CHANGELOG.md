@@ -1,3 +1,13 @@
+## 2026-12-20 - CI: Rust job time limit 90 -> 120 min
+### Fixed
+- `Rust build & unit tests` was cancelled at its 90-minute limit on PR #503 (head a86cffb9) while `fourth_mode_zk_disclosure`
+  (CAP-396, one debug-build Groth16 proof that takes about 17.5 minutes) was still running. The run before it passed in 87
+  minutes, so the job had no headroom. The limit is now 120 minutes. No test failed, and no test was skipped.
+- The next run (588e112e) still hit 120 minutes: the same proof ran over 23 minutes on that runner. The Groth16 crates
+  (`nexus-zk-audit`, `bellman`, `groth16`, `bls12_381`, `ff`, `group`, `pairing`) are now built at opt-level 3 in
+  dev/test builds (workspace `Cargo.toml`), like the existing wasmi override. Locally the test now takes about 2 minutes.
+  It still makes and verifies a real proof.
+
 ## 2026-12-20 - Draft UI from screenshot, CLI part (NTI-98)
 ### Added
 - `nexus draft-ui SHOT.png --model M` (claude-rust/core/src/ui_draft.rs): a vision model writes one HTML page from a
@@ -211,6 +221,22 @@
   the texture path and WebGPU paging now end with `listed: ...`.
 - Listing-only PC diagnostic `gpu_safety::tests::gpu_list_adapters` (FM-PC-GPU-0; `#[ignore]`, creates no device) that prints
   every adapter plus wgpu's own debug lines. `log` 0.4 added as a test-only dependency (already in the lock).
+
+## 2026-12-20 - CI: federation tests run on the ubuntu-26.04 runner
+### Fixed
+- `fourth_mode_federation` failed 3 server tests on GitHub (main 5413904e, PR #503). There were two causes:
+  - The ubuntu-26.04 image ships Postgres 18, not 16. A new CI step sets `NEXUS_FED_PG_BIN` to the newest `/usr/lib/postgresql/*/bin`, and installs the signed distribution package if none is present.
+  - The MariaDB fixture passed `--user=root`, which `mariadb-install-db` can't honour as the non-root `runner` user ("Cannot change ownership ... to the 'root' user", reproduced in ubuntu:26.04). The fixture now passes it only when running as root.
+  - All 8 tests pass in ubuntu:26.04 as an ordinary user with Postgres 18, and still pass as root.
+- `grid_xi_telemetry_idle_suspension` (CAP-1601) timed out on GitHub ("no telemetry event within 10 s"). The test ran one idle pass, but the idle clock and the in-flight counter are process-wide, so a parallel test's request or activity can make that pass not suspend, and then nothing is published. Its old asserts still passed because the global suspension count was already at least 1. The test now retries until the suspension count really goes up (bounded at 5 s) and then waits for that event. All 125 tests in the file passed locally.
+- `prof_viii_telemetry_transport` (CAP-1363) took the first `mcp_nx.transport`/`artifact` event off the process-wide bus, and on CI that was a 33-byte frame encoded by a parallel test, not its own 4,321-byte frame. The profile telemetry helper now matches on the whole event, and this test also checks its own byte count.
+- CI `cargo test --workspace` now runs with `--no-fail-fast`, so one run reports every failing test binary instead of stopping at the first (the step still fails on any failure).
+- `xii_ext_dwarf_matches_gcc_and_llvm_dwarfdump` failed on GitHub with "llvm-dwarfdump runs: NotFound", because the runner image ships only versioned LLVM directories. A CI step puts the newest `/usr/lib/llvm-*/bin` on PATH, or installs the signed `llvm` package if there is none. The test passed in ubuntu:26.04 as an ordinary user with gcc and LLVM 21.
+- `cap306_browser_dom_broker_ephemeral_profile` (nexus-proxy) could not start a browser on GitHub, because its default path is the cloud container's Playwright shell. A CI step now sets `NEXUS_TEST_CHROMIUM` to the runner's Chrome (`CHROME_BIN`, else `google-chrome`/`chromium`), and the test fails with "set NEXUS_TEST_CHROMIUM" when the path is missing. The test passed in ubuntu:26.04 as an ordinary user with Google Chrome and the sandbox on.
+
+## 2026-12-20 - Efferent profile: tile overlap check no longer wraps
+### Fixed
+- `ogec_profile::EfferentProfile::validate` doubled the u16 tile overlap before comparing it to the tile. An overlap of 32768 or more overflowed: it panicked in debug builds (found by `fuzz_nxn` in CI) and wrapped to a small value in release builds, so an overlap larger than the tile passed validation. The check is now done in u32, and the regression test `huge_overlap_is_refused_not_wrapped` covers it.
 
 ## 2026-12-20 - CI: real-model tests get numpy from a hash-locked venv
 ### Fixed

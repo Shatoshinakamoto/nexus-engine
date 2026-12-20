@@ -138,7 +138,10 @@ impl EfferentProfile {
         let tiling_ok = if self.decode_tile == 0 {
             self.decode_overlap == 0 && self.decode_mode != DecodeMode::Tiled
         } else {
-            (8..=256).contains(&self.decode_tile) && self.decode_overlap * 2 < self.decode_tile
+            // SECURITY: widen before doubling. In u16, an overlap of 32768+ wrapped to a small value in release
+            // builds and passed (CWE-190); fuzz_nxn found it as a debug-assertion overflow panic (2026-12-20).
+            (8..=256).contains(&self.decode_tile)
+                && u32::from(self.decode_overlap) * 2 < u32::from(self.decode_tile)
         };
         if !tiling_ok {
             return Err(RecordError::Range("decode_tile"));
@@ -209,6 +212,30 @@ impl EfferentProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn huge_overlap_is_refused_not_wrapped() {
+        // Regression (fuzz_nxn crash 2026-12-20): overlap * 2 overflowed u16. 32800 * 2 wraps to 64 in release,
+        // which is below a 128 tile, so the record used to pass; it must be a range refusal and never a panic.
+        for overlap in [128u16, 32768, 32800, u16::MAX] {
+            let p = EfferentProfile {
+                decode_tile: 128,
+                decode_overlap: overlap,
+                ..EfferentProfile::sd_turbo_measured()
+            };
+            assert_eq!(
+                p.validate(),
+                Err(RecordError::Range("decode_tile")),
+                "{overlap}"
+            );
+        }
+        let ok = EfferentProfile {
+            decode_tile: 128,
+            decode_overlap: 63,
+            ..EfferentProfile::sd_turbo_measured()
+        };
+        assert_eq!(ok.validate(), Ok(()));
+    }
 
     #[test]
     fn round_trip_and_every_refusal() {

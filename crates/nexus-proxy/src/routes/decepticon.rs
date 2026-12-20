@@ -226,6 +226,10 @@ struct StartReq {
     #[serde(default)]
     allow_exec: bool,
     workspace_root: Option<String>,
+    /// DCP-5: optional Rules-of-Engagement digest the operator pins this
+    /// engagement to (64 lowercase hex chars). Recorded in the report/audit.
+    #[serde(default)]
+    roe_sha256: Option<String>,
 }
 
 fn default_name() -> String {
@@ -317,6 +321,15 @@ async fn handle_start(
                     .into_response();
             }
         };
+    if let Some(roe) = req.roe_sha256.as_deref().filter(|s| !s.trim().is_empty()) {
+        if let Err(e) = session.set_roe_sha256(roe) {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"ok": false, "error": e.to_string()})),
+            )
+                .into_response();
+        }
+    }
     let passive_results = match session.run_passive_phase(now_ms()) {
         Ok(r) => r,
         Err(e) => {
@@ -419,6 +432,8 @@ async fn handle_report(
     };
     let markdown = session.render_markdown_report();
     let phase: OperationPhase = session.phase;
+    // DCP-4: include the verifiable, hash-chained audit bundle for archival.
+    let audit_bundle = session.audit_bundle_json();
     (
         StatusCode::OK,
         Json(json!({
@@ -428,6 +443,7 @@ async fn handle_report(
             "markdown": markdown,
             "plan": session.plan,
             "audit_valid": session.engagement.verify_audit(),
+            "audit_bundle": audit_bundle,
         })),
     )
         .into_response()

@@ -201,6 +201,15 @@
   Mesa lavapipe (listed as `Cpu, not used: GS-6`), `cargo check --workspace --all-targets`. Run folder in
   docs/features/gpu-safety.md test evidence. Root cause on the PC is confirmed only by the FM-PC-GPU-0 rerun.
 
+## 2026-12-20 — Integer overflow in the .nxn efferent profile range check
+- **Type:** patch
+- **CVE / CWE / advisory:** none assigned; CWE-190 (integer overflow), CWE-20
+- **Severity:** low. Exploiting it needs a record signed by a trusted `.nxn` key; release builds accepted an out-of-range tile overlap, and the profile only suggests decode settings (nothing applies it automatically). Not scored (no CVSS/EPSS/KEV).
+- **Affected:** `crates/nexus-runtime/src/ogec_profile.rs` (`EfferentProfile::validate`), read by `nxn::parse_efferent`
+- **What changed:** `decode_overlap * 2 < decode_tile` was computed in u16. It is now computed in u32, so overlaps of 32768 or more are refused instead of wrapping (release) or panicking (debug).
+- **Why it is secure now:** the range check can't overflow, so every field is checked as documented (NIST SI-10). A regression test covers 128, 32768, 32800 and 65535.
+- **Verification:** the new test fails on the old line (overflow panic) and passes after the fix; `cargo test -p nexus-runtime --lib ogec_profile` 2 passed; clippy `-D warnings` and `cargo fmt --check` clean. Found by the CI `Fuzz smoke (UNX-SEC-02)` job, `fuzz_nxn` (run 50579864258).
+
 ## 2026-12-20 — CI real-model step installs numpy only from a hash-locked file
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (supply-chain control, CWE-494 / CWE-829)

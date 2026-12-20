@@ -2,7 +2,7 @@
 // File: crates/nexus-federation/tests/fourth_mode_federation.rs
 // @security NIST SP 800-53 AC-3 / AC-6 / SI-10 / SC-5 / AU-2, OWASP ASVS L2 V5.3, CWE-22 / CWE-73 / CWE-89 / CWE-400
 // Purpose: Fourth-mode Domain VII CAP-255 (federated virtual tables) and CAP-263 (Arrow / DuckDB analytics over
-//          artifacts and .nxdataset). Tests run against REAL engines: an embedded DuckDB, a real Postgres 16
+//          artifacts and .nxdataset). Tests run against REAL engines: an embedded DuckDB, a real Postgres 16+
 //          server and a real MariaDB 11.4 server started by the test in private temp directories, and a real git
 //          repository. Results are compared with independent references computed in plain Rust.
 //          The server tests FAIL (never silently pass) when the binaries are missing.
@@ -282,8 +282,12 @@ fn my_start(var: &str) -> MyServer {
     );
     let dir = Tmp::new("my");
     let data = dir.p().join("data");
+    // `--user=root` only when we ARE root (cloud containers): as an ordinary user (GitHub's runner) install-db
+    // cannot chown the data dir to root and fails, so the server simply runs as the calling user there.
+    let as_root: &[&str] = if is_root() { &["--user=root"] } else { &[] };
     let st = Command::new(base.join("scripts/mariadb-install-db"))
-        .args(["--no-defaults", "--user=root"])
+        .arg("--no-defaults")
+        .args(as_root)
         .arg(format!("--basedir={}", base.display()))
         .arg(format!("--datadir={}", data.display()))
         .args(["--auth-root-authentication-method=normal", "--skip-test-db"])
@@ -295,12 +299,9 @@ fn my_start(var: &str) -> MyServer {
     let sock = dir.p().join("my.sock").to_str().unwrap().to_string();
     let port = free_port();
     let child = Command::new(base.join("bin/mariadbd"))
-        .args([
-            "--no-defaults",
-            "--user=root",
-            "--bind-address=127.0.0.1",
-            "--skip-name-resolve",
-        ])
+        .arg("--no-defaults")
+        .args(as_root)
+        .args(["--bind-address=127.0.0.1", "--skip-name-resolve"])
         .arg(format!("--basedir={}", base.display()))
         .arg(format!("--datadir={}", data.display()))
         .arg(format!("--socket={sock}"))
