@@ -284,11 +284,11 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 
 | Id | Check |
 |---|---|
-| EMB-PC-1 | Real app atlas: record Notepad and Windows Settings through UI Automation for 10 minutes, then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent. CPU only. |
-| EMB-PC-2 | Atlas privacy check on the PC: scan the atlas file for any visible window text typed during EMB-PC-1 (must find none). |
+| EMB-PC-1 | Real app atlas: record Notepad and Windows Settings through UI Automation for 10 minutes, then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent. CPU only. **PASSED 2026-12-20** (b753f2457, PC archive embodb-atlas: 561 actions, 0 failed; atlas 2 apps, 16 states, 19 edges; 5/5 routes reached the goal; looks equal in count to a screenshot agent, but each is a cheap UIA hash, not a screenshot) |
+| EMB-PC-2 | Atlas privacy check on the PC: scan the atlas file for any visible window text typed during EMB-PC-1 (must find none). **PASSED 2026-12-20** (embodb-atlas: 0 leaks; only selector names, stored by design) |
 | EMB-PC-3 | `nexus-embodb mcp` used by the NEXUS CLI agent and by Claude Code on the PC over a real repository (A:\nexus-tests\embodb), with `code_replace` + `cargo test` round trip and `code_undo`. |
 | EMB-PC-4 | Sing a short `.nxvox` score with the native TTS conditioned on the F0 contour, CPU only, archived audio; compare its YIN pitch track with the score. |
-| EMB-PC-5 | Compile a skill from EMB-PC-1 routes (e.g. Notepad Save As) and replay it 10 times; force one divergence (move a window) and check the replan. |
+| EMB-PC-5 | Compile a skill from EMB-PC-1 routes (e.g. Notepad Save As) and replay it 10 times; force one divergence (move a window) and check the replan. **PASSED 2026-12-20** (embodb-skills: 10/10 replays, divergence replanned and recovered, reliability 0.846; Windows 11 Notepad Save As shows no Cancel button to UIA) |
 | EMB-PC-6 | Sound memory with real sounds: label the Windows notification chime and a build-finished beep from the speakers via the microphone; check recognition and that unrelated speech is not matched. |
 | EMB-PC-7 | Voice consent + measurement with the owner's own voice (only if the owner wants to): sign a consent with a key on the PC, record a 30 s scale, check the measured range. |
 | EMB-PC-8 | Runtime routes + desktop card on Windows | in Tools > Toolkits > Embodied memory, switch it on (confirmation appears), then allow writes; run the agent flow from the route test against the real runtime; check files land under the models folder with owner-only ACLs |
