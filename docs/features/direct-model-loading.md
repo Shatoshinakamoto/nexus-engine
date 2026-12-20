@@ -150,6 +150,11 @@ projectors inside a llamafile are not used (text only).
   resident (ideal 321 MB = 24 layers x 8 experts x 3 tensors) plus the 137 MB of dense tensors; before
   the readahead advice it was 443 MB, and before the zero-copy expert path the loader read the whole
   model and wrote a 1.42 GB temp copy before the first token. 8 tokens: 810 MB.
+- Mamba-2 hybrid (2026-12-20, NXDB-50 gap closed for hybrids): real Granite 4.0-H 350M Q8_0 (`granitehybrid`,
+  Apache-2.0) imports in 0.9 s, loads zero-copy (`nxdb-direct`, 0.13 s) and gives logits bit-identical to the
+  GGUF for 1 and 8 tokens; run [`2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920`](../../HistoryTest/runs/2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920/RUN.md).
+  The synthetic Mamba / hybrid builders write safetensors, which NXDB does not import, so the family test does not
+  cover them; pure Mamba v1 GGUFs are not tested yet.
 - Limitations: GGUF-sourced folders via the GGUF loader; no non-GGUF source formats.
 
 ### 2b. NXDB-51 desktop Convert to and from NXDB model folders (2026-12-20)

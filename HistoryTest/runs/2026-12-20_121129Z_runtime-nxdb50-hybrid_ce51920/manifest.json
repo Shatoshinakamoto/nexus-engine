@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "211e59a9b2a624d921b16a72aa136ff1ce3475d5d51b547fd4edf3b9f27794ba",
+   "size": 1371
+  },
+  "command.txt": {
+   "sha256": "a0f1ed31b2332a0104d40ad77d5dece2077cd4040d8e7db4cf99ba30a0fa316a",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "54a3cebde2425f06eba492eebf7d12b5cefeae563bd58409ae1e7b0bbc1d5806",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "1d121aa2eac9335a1bc795fec62a7b1f4603d83be226630f6a1c0dce6b868229",
+   "size": 649
+  },
+  "results/summary.txt": {
+   "sha256": "efcf729fbe2592735a684f54885f37c4a4c3cbfa9899a2d47296808a80a811a8",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8dba87a5ef756ac74ec17c022908b77f42b662558994e62c5f4d5694d337e54",
+  "run_id": "2026-12-20_115143Z_desktop-convert-nxdb51_311d028"
+ },
+ "run": {
+  "area": "runtime-nxdb50-hybrid",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ce5192007823f245bb722cacf5f36ec52d785fcd",
+  "count_unit": "",
+  "date_utc": "2026-12-20T12:11:29Z",
+  "dirty": false,
+  "duration_s": 3.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-nxdb50-hybrid",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

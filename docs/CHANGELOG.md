@@ -4,6 +4,10 @@
   `--route lean|recall` (each request gets only the tools `nxdb tools route` picks; `--nxdb` or `NXDB_BIN`), with
   prompt tokens from `usage` and tools sent per task in the JSON. Routing dry run (no model): the needed tool is sent
   30/30 (run `2026-12-20_121036Z_nxdb43-route-dry_ce51920`; the earlier `121028Z` run is invalid, setup error).
+## 2026-12-20 - NXDB model folders: Mamba-2 hybrid verified (NXDB-50)
+### Verified
+- Real Granite 4.0-H 350M (Mamba-2 + attention) through an NXDB model folder: zero-copy load, logits bit-identical to
+  the GGUF for 1 and 8 tokens. Run `2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920`.
 
 ## 2026-12-20 - PC check SL-PC-9 follow-ups
 ### Changed
