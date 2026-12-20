@@ -2492,3 +2492,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_075626Z_nxdb-tiers_5413904,2026-12-20T07:56:26Z,nxdb-tiers,5413904,,user PC (Windows),pass,6,0,1,NXDB-PC-17: store tiers on NVMe + HDD
 2026-12-20_080347Z_sitelearn-nxdb_5413904,2026-12-20T08:03:47Z,sitelearn-nxdb,5413904,,user PC (Windows),partial,5,0,1,NXDB-PC-20: site learning into NXDB on Windows
 2026-12-20_082129Z_fourth-mode-gpu_b75f42d,2026-12-20T08:21:29Z,fourth-mode-gpu,b75f42d,,user PC (Windows),pass,47,0,0,FM-PC-GPU-0/1/2/3 on the RX 7900 XT
+2026-12-20_082405Z_gpu-safety_665b36a,2026-12-20T08:24:05Z,gpu-safety,665b36a,,cloud container,pass,11,0,1,NEXUS_GPU_ADAPTER pick rule shared by all GPU paths

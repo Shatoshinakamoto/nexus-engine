@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e5749de187c5402b02abaee65a66f5d700ec0fcf6f44ce16e3ebbbfe2e13423",
+   "size": 1496
+  },
+  "command.txt": {
+   "sha256": "3c88e4ef8603e3860746619a9aeb46b323594393be65256b4a11f8b750387b9e",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "d8c5d6a7b004c2244d1ca1f759474604e8d3ab11087ef48df53bc10a0154f5a3",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "a4a6a094d3132a0ba1093e40325ee30d59dc3d394307ca264b222637bfe7d0a3",
+   "size": 2938
+  },
+  "results/summary.txt": {
+   "sha256": "69dbee1ca1334b6ea8e2a1131cf7b282af7ce770ff501460c192580383276ef0",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51c0c0c2e73a092fe50c2918dd52458c758c1779d1f8f5159afce73c9101d882",
+  "run_id": "2026-12-20_082129Z_fourth-mode-gpu_b75f42d"
+ },
+ "run": {
+  "area": "gpu-safety",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "665b36aff91fa1f14c258af99b88e834b943b70e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T08:24:05Z",
+  "dirty": false,
+  "duration_s": 267.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_082405Z_gpu-safety_665b36a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS_GPU_ADAPTER pick rule shared by all GPU paths",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
