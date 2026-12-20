@@ -1305,6 +1305,10 @@ fn main() -> ExitCode {
         };
         return ExitCode::from(claude_rust_core::model_get::cli_main(&args[1..], &home));
     }
+    // NTI-98: `nexus draft-ui SHOT.png --model M` writes a reviewable HTML draft from a screenshot (never run).
+    if args.first().map(String::as_str) == Some("draft-ui") {
+        return ExitCode::from(claude_rust_core::ui_draft::cli_main(&args[1..]));
+    }
     // NTI-5: `nexus pack` handles its own --help, so it is dispatched before the agent's help check.
     if args.first().map(String::as_str) == Some("pack") {
         return pack_cmd(&args[1..]);

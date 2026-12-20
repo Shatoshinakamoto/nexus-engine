@@ -1,3 +1,9 @@
+## 2026-12-20 - Draft UI from screenshot, CLI part (NTI-98)
+### Added
+- `nexus draft-ui SHOT.png --model M` (claude-rust/core/src/ui_draft.rs): a vision model writes one HTML page from a
+  screenshot; the answer is cut at a repetition loop, made inert (scripts, handlers, external references removed) and
+  saved as a new owner-only draft file that NEXUS never opens or runs. 8 unit tests pass; the model gate (4 of 5 pages
+  at layout score 0.8 or more) is not run yet.
 ## 2026-12-20 - Notebook retrieval: new question set gate not met (NTI-114)
 ### Changed
 - scripts/research/nti107_notebook_gate.py takes `--set 114` (new 24 questions over four other pages) and `--resume`.
