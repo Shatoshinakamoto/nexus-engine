@@ -240,3 +240,15 @@ No new crates.
   [`2026-12-12_141018Z_runtime-lora_522b63f`](../../HistoryTest/runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md)
   (real Gemma 3 270M Q8_0: 576-token prompt past the 512 window max |diff| 2.8e-3 of range 60, argmax 576/576; short
   prompt 2.4e-4, 20/20; 8 swept steps lower the loss).
+- NXDB-48 self-train round, end to end with an NXDB store (`tests/nxdb48_selftrain_round_real.rs`, Qwen2.5 0.5B
+  Instruct + Qwen3Guard-Gen 0.6B for the guard scores, cloud CPU). Eight invented facts are taught to a store; the
+  locked child-safety and the weapons guards keep 8/8 and the provenance check drops 1 untaught text. One LoRA round
+  (rank 8, lr 3e-4, 40 steps of 4 rows, 8 replay rows) takes 321 s and brings the loss from 1.353 to 0.003. Facts go
+  from 0/8 to 8/8, paraphrased questions from 0/8 to 6/8, and the model still gives the same answers on 8/8 unrelated
+  questions. The adapter passes the runtime's `.nxu` norm cap and is stored as a signed generation. A parameter cap
+  and a storage cap each refuse the next generation and write nothing. Rolling back to no adapter gives the score
+  before training exactly, and the adapter read back from the store gives 8/8 again. Pass run:
+  [`2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2`](../../HistoryTest/runs/2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2/RUN.md).
+  The earlier runs are kept as failures, with the reason noted in each: 211900Z (the test hashed a model folder),
+  212825Z (lr 1e-3 x 60 steps overfit, loss 0.001, and the norm cap refused the adapter as designed) and 213830Z (the
+  test set its cap above base + one adapter, which a new generation is allowed to use).

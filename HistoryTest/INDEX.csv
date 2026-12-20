@@ -2517,4 +2517,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_211900Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:19:00Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards)"
 2026-12-20_212825Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:28:25Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards), rerun"
 2026-12-20_213830Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:38:30Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round, lr 3e-4 x 40 steps"
+2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:46:11Z,nxdb48-selftrain-round,a9da6c2,,cloud container,pass,1,0,0,"NXDB-48: one real self-train round, lr 3e-4 x 40 steps (cap check fixed)"
 2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2,2026-12-20T21:47:33Z,claude-ui-sitelearn,a9da6c2,,cloud container,pass,7,0,0,SL-PC-7 recheck note: Category database panel re-reads after learn progress and forget

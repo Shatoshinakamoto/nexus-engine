@@ -1,3 +1,13 @@
+## 2026-12-20 - NXDB-48 self-train round on a real model (pass)
+### Added
+- `crates/nexus-runtime/tests/nxdb48_selftrain_round_real.rs`: one full round. Taught facts go through NXDB guards and
+  provenance, then a LoRA round runs, the score is measured before and after, both growth caps refuse, rollback
+  restores the score, and the signed adapter is read back from the store. Skipped unless
+  `NEXUS_REAL_TRAIN_MODEL` and `NEXUS_REAL_GUARD_MODEL` are set; `NEXUS_NXDB48_STEPS` and `NEXUS_NXDB48_LR` are
+  optional and range-checked.
+- Cloud pass on Qwen2.5 0.5B: facts 0/8 -> 8/8, paraphrases 0/8 -> 6/8, retention 8/8. Run
+  `2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2`.
+
 ## 2026-12-20 - Category database panel follows site learning (SL-PC-7 recheck note)
 ### Fixed
 - Desktop Category database: the Categories / Passages panel now re-reads when the Learned sites card sees a site
