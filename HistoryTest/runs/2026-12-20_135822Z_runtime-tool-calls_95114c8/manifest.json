@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b08cf5a4b51728b774c742f54bcc3879cf35a5261981ae85ad9df542860a2892",
+   "size": 1529
+  },
+  "command.txt": {
+   "sha256": "a847b34fc5a97063c41efaf0c2170dde0e83f3b986ac5eab99be409ae00564cb",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "8d9b276ff6831909b314ee68c3982285e903926ff3a442ce78abbfbdce61d2cc",
+   "size": 378
+  },
+  "logs/output.log": {
+   "sha256": "209ce83616f1b3e6f62e0e0302908c61e12709775b28de6f9ead0813dec624f2",
+   "size": 979
+  },
+  "results/summary.txt": {
+   "sha256": "d48fd967c0e37a3fdf51ce933c53ab8c644c4842735285890d66be96ab7d38ac",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5bf3f8d2f10542500936231d3b80d5584cf7dfd8c1516e0928eb1bb0b3d1c05e",
+  "run_id": "2026-12-20_121036Z_nxdb43-route-dry_ce51920"
+ },
+ "run": {
+  "area": "runtime-tool-calls",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "95114c8d4ca385016e0dd19af07c0d32f856f645",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T13:58:22Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_135822Z_runtime-tool-calls_95114c8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-43-1 fix: <tools>-wrapped tool calls parsed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

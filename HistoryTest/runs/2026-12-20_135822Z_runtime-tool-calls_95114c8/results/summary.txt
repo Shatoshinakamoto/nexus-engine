@@ -1,0 +1,11 @@
+id: 2026-12-20_135822Z_runtime-tool-calls_95114c8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.4
+commit: 95114c8d4ca385016e0dd19af07c0d32f856f645
+machine: cloud
