@@ -1,3 +1,27 @@
+## 2026-12-20 — Evidence-Before-Done gate added (roadmap D08, audit item #20)
+- **Type:** hardening (integrity control)
+- **CVE / CWE / advisory:** none; CWE-1068 (fabricated/faked security-relevant behaviour), CWE-400
+  (resource exhaustion), CWE-367/CWE-59 (TOCTOU / symlink swap), CWE-20 (input validation)
+- **Severity:** not scored; integrity control. The audit found no gate on "done" claims at all — the
+  universal-matrix checker returned true for every tuple — so roadmap status carried no evidence.
+- **Affected:** `crates/nexus-runtime/src/evidence_gate.rs` (new), `crates/nexus-runtime/src/lib.rs`
+  (module registration).
+- **What changed:** added a fail-closed Evidence-Before-Done gate. `evaluate_done_gate` marks a claim
+  done only when verified passing test runs and/or hash-verified artifacts meet the policy minimums.
+  Evidence files are re-hashed (FIPS 180-4 SHA-256) through a byte cap; test runs must have
+  `passed > 0` and `failed == 0`; records must be within a freshness window. Missing/short/oversized
+  files, hash/length mismatches, stale or future-dated records, malformed digests and any I/O error
+  all yield "not done". Error strings carry only kinds/labels/ids (no file contents, paths or secrets).
+- **Why it is secure now:** verification is by recomputed evidence, never by assertion (CWE-1068);
+  file reads are bounded (CWE-400); a swapped file fails the hash check rather than being accepted
+  (CWE-367/59); digests are strictly validated before use (CWE-20). NIST SSDF PW.7/RV.1, SP 800-53
+  CA-2/CM-4/SI-7, OWASP ASVS V1.
+- **Verification:** `cargo +stable test -p nexus-runtime --lib evidence_gate` 13/13;
+  `cargo +stable fmt -p nexus-runtime -- --check` clean; `cargo +stable clippy -p nexus-runtime
+  --all-targets -- -D warnings` exit 0 (stable 1.100.1).
+- **Follow-up:** not yet wired into the `universal_matrix.rs` receipt emitter — that integration is
+  deferred until the held PR #503 (which also edits that file) merges, to avoid a conflicting edit.
+
 ## 2026-12-20 — Fabricated IQ dequantizer replaced with real, oracle-validated decode for all 9 formats (audit finding #6)
 - **Type:** patch (integrity / correctness)
 - **CVE / CWE / advisory:** none; CWE-1068 (fabricated security-relevant behaviour), CWE-125 (OOB read), CWE-20

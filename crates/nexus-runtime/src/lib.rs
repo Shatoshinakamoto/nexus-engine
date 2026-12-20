@@ -54,6 +54,9 @@ pub mod colibri_northpole_scheduler;
 pub mod connector_native;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
+/// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
+/// real, freshness-bounded, hash-verified evidence before it may be reported as done.
+pub mod evidence_gate;
 /// Full-stack Axum HTTP endpoints & atomic disk persistence for UACL, decentralized diagnostics,
 /// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
 pub mod fullstack_ecosystem_routes;
