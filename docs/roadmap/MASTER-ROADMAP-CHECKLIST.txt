@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-668 reachable local Markdown documents traced recursively from
+673 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -258,6 +258,7 @@ docs/features/draft-model-speculation.md | checkbox-only | total=0 | source-clai
 docs/features/drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/embodied-databases.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/epoch-claim-pool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/evidence-gate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/experience-memory.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/expert-tier.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/explain-outline.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -288,9 +289,11 @@ docs/features/fourth-mode-xiv-pin-linearize.md | checkbox-only | total=0 | sourc
 docs/features/gpu-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/guard-override-ttl.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/held-tool-calls.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/hybrid-signatures.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/idle-suspension.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/iq-quant-dequant.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/kernel-mount-probe.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/knowledge-mesh.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/kv-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -381,6 +384,7 @@ docs/features/public-diagnostics.md | checkbox-only | total=0 | source-claimed c
 docs/features/public-website.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/qos-lanes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/quality-hub.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/quantization-drift-bounds.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/ram-ceiling.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/rea-developer-tool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/real-media-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -425,6 +429,7 @@ docs/files/coord-store.md | checkbox-only | total=0 | source-claimed complete=0 
 docs/files/credits-and-citations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/develop-board.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/docs-settings-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/egress-allowlist.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/fit-cards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitattributes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitleaks-ignore.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
