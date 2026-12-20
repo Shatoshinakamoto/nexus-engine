@@ -1,3 +1,7 @@
+## 2026-12-20 - Efferent profile: tile overlap check no longer wraps
+### Fixed
+- `ogec_profile::EfferentProfile::validate` doubled the u16 tile overlap before comparing it to the tile. An overlap of 32768 or more overflowed: it panicked in debug builds (found by `fuzz_nxn` in CI) and wrapped to a small value in release builds, so an overlap larger than the tile passed validation. The check is now done in u32, and the regression test `huge_overlap_is_refused_not_wrapped` covers it.
+
 ## 2026-12-20 - CI: real-model tests get numpy from a hash-locked venv
 ### Fixed
 - `Rust build & unit tests` failed on main (df5e235f) only in `fourth_mode_ix_x_real` CAP-376: its Python reference script imports numpy, which the GitHub runner's system Python lacks (`ModuleNotFoundError`). The job now builds a throwaway venv in `$RUNNER_TEMP`, installs `scripts/real/requirements-ci.lock.txt` (numpy 2.5.5, `--require-hashes`, same hashes as `research/weight-compiler/requirements.lock.txt`) and passes it to the tests as `NEXUS_PYTHON`.
