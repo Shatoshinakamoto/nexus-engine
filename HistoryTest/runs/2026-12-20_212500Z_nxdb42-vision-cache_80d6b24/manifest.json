@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a28e32ae3a88a7dbbc31645f4ae51255831c86162f3761ce25d767c7b95d80c",
+   "size": 1374
+  },
+  "command.txt": {
+   "sha256": "de91cd7dc4923c5e6f53f3b5912391d6bc223f415f424d9479ae8804d9c61c83",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "1a14e84ad3a317f6a0d5e016b0c121612d4aa39dbc52a3dac724fdc753685af7",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "614b4b95b17b09507046be708dcfad24a1537982c2d183f741d1c037cbf3947b",
+   "size": 968
+  },
+  "results/summary.txt": {
+   "sha256": "c00606a73704068ea8ec49cb68254984625c138cf129b27d6ace4685e9be3027",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95406d379ac6243767176f7ab094dc8355fc8085649d80bfcf515a9d88038f2f",
+  "run_id": "2026-12-20_205249Z_runtime-nxdb41-sd_9319d80"
+ },
+ "run": {
+  "area": "nxdb42-vision-cache",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80d6b24e9cb93d004fdf819fd219dad18420c24f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T21:25:00Z",
+  "dirty": true,
+  "duration_s": 1094.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_212500Z_nxdb42-vision-cache_80d6b24",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nxdb42-vision-cache",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

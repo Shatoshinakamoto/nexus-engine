@@ -1,3 +1,18 @@
+## 2026-12-20 — On-disk image token cache (NXDB-42)
+- **Type:** hardening (new on-disk cache, built fail-safe)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-345, CWE-400; NIST SI-7
+- **Severity:** no CVSS (first-party feature, off unless attached); KEV n/a
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`attach_nxdb_encoder_cache`, encoder path)
+- **What changed:** image soft tokens can be kept in an NXDB folder. The key binds the vision weights (SHA-256 over
+  the vision spec and every vision tensor) and the decoded picture, so no other model or picture can be served an
+  entry. Every read is chunk-verified; the shape header must match the bytes and the model width, else the entry is a
+  miss and the encoder runs. Size caps per entry (256 MiB) and in total.
+- **Why it is secure now:** a changed or foreign entry can only cost a re-encode, never change an answer (NIST SI-7,
+  CWE-345); no unbounded growth (CWE-400). The folder holds derived image features: it is created by nexus-database
+  with owner-only permissions.
+- **Verification:** `tests/nxdb_vision_cache_real.rs` (corruption of all 8 entries detected and re-encoded with the
+  same answer); run `HistoryTest/runs/2026-12-20_212500Z_nxdb42-vision-cache_80d6b24`.
+
 ## 2026-12-20 — SD weights from NXDB partitions are hash-checked end to end (NXDB-41)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-345, CWE-400, CWE-502 (none filed)

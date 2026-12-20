@@ -1,0 +1,11 @@
+id: 2026-12-20_212500Z_nxdb42-vision-cache_80d6b24
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1094.4
+commit: 80d6b24e9cb93d004fdf819fd219dad18420c24f
+machine: cloud
