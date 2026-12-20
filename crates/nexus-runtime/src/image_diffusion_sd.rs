@@ -25,6 +25,11 @@
 //     with the SD-Turbo backend; DDIM runs with eta = 0 and UniPC has no noise,
 //     so the same request gives the same picture (no thread RNG is used).
 //   - The prompt is never logged (CWE-532). Offline; no network.
+//   - NXDB-41: a component may also be an NXDB safetensors partition
+//     (`<name>.nxdbp`, made by `nxdb safetensors import`). It is rebuilt in
+//     memory with every chunk hash-checked and the whole file checked against
+//     the source SHA-256 recorded at import (NIST SI-7, fail closed), so the
+//     bytes, the model hash and the pixels equal the safetensors load.
 // Dependencies: candle-core / candle-nn / candle-transformers 0.11.1 and
 //   tokenizers (already pinned in the workspace; see docs/SECURITY-LOG.md).
 // =============================================================================
@@ -149,6 +154,9 @@ fn weight_file(dir: &Path, sub: &str, name: &str) -> Option<PathBuf> {
     [
         format!("{name}.safetensors"),
         format!("{name}.fp16.safetensors"),
+        // NXDB-41: the same file imported into an NXDB partition (used only when no safetensors file is there).
+        format!("{name}.nxdbp"),
+        format!("{name}.fp16.nxdbp"),
     ]
     .into_iter()
     .map(|f| dir.join(sub).join(f))
@@ -192,6 +200,24 @@ fn exact_gelu_from_env(v: Option<&str>) -> bool {
     v.map(str::trim) != Some("tanh")
 }
 
+/// Reads a component's safetensors bytes (at most `cap`): the file itself, or, for a `.nxdbp` path, the source
+/// rebuilt from an NXDB safetensors partition (NXDB-41).
+///
+/// Security: the partition header is re-validated, every chunk is hash-checked, the result must match the source
+/// SHA-256 recorded at import, and the cap is checked before allocating (NIST SI-7, CWE-400). Errors are fixed
+/// codes, never paths (CWE-209).
+fn read_weights(path: &Path, cap: u64) -> Result<Vec<u8>, String> {
+    if path.extension().and_then(|e| e.to_str()) == Some("nxdbp") {
+        let limits = nexus_nxdb::safetensors::Limits::default();
+        let mut part = nexus_nxdb::safetensors::StPartition::open(path, &limits)
+            .map_err(|_| "nxdb-weights-invalid".to_string())?;
+        return part
+            .to_bytes(cap)
+            .map_err(|_| "nxdb-weights-invalid".to_string());
+    }
+    read_capped(path, cap)
+}
+
 /// Loads a component's weights, half or full precision, as f32 (CPU arithmetic).
 fn component(
     path: Option<PathBuf>,
@@ -200,7 +226,7 @@ fn component(
     what: &str,
 ) -> Result<(VarBuilder<'static>, String), String> {
     let path = path.ok_or_else(|| format!("{what}-weights-missing"))?;
-    let bytes = read_capped(&path, cap)?;
+    let bytes = read_weights(&path, cap)?;
     let sha = crate::media_provenance::sha256_hex(&bytes);
     let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, device)
         .map_err(|_| format!("{what}-weights-invalid"))?;
@@ -273,8 +299,9 @@ impl SdPipeline {
                 return component(path, cap, &device, what);
             }
             let path = path.ok_or_else(|| format!("{what}-weights-missing"))?;
-            let sha = crate::media_provenance::sha256_hex(&read_capped(&path, cap)?);
-            let mut map = crate::image_lora::read_tensors(&path, cap, &device)
+            let bytes = read_weights(&path, cap)?;
+            let sha = crate::media_provenance::sha256_hex(&bytes);
+            let mut map = crate::image_lora::tensors_from_bytes(&bytes, &device)
                 .map_err(|_| format!("{what}-weights-invalid"))?;
             crate::image_lora::merge_into(&mut map, &loaded, unet)?;
             Ok((VarBuilder::from_tensors(map, DType::F32, &device), sha))
@@ -595,6 +622,58 @@ pub fn find_sd2_multistep_dir(models_dir: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// NXDB-41: a component imported into an NXDB partition is found next to the config, loads as the very same
+    /// bytes (so the same model hash and pixels), and a damaged partition is refused, never half-loaded.
+    #[test]
+    fn nxdb_partition_component_loads_the_same_bytes() {
+        use nexus_nxdb::safetensors::{build_bytes, import, Dtype, Limits};
+        let d = std::env::temp_dir().join(format!("nxdb41-sd-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("unet")).unwrap();
+        let w: Vec<u8> = (0..64u8).collect();
+        let bytes = build_bytes(
+            &[
+                ("conv_in.weight", Dtype::F32, &[4, 4], w),
+                ("conv_in.bias", Dtype::F32, &[4], vec![1; 16]),
+            ],
+            &[("format", "pt")],
+        );
+        let src = d.join("src.safetensors");
+        std::fs::write(&src, &bytes).unwrap();
+        let part = d.join("unet/diffusion_pytorch_model.nxdbp");
+        import(&src, &part, &Limits::default()).unwrap();
+        let found = weight_file(&d, "unet", "diffusion_pytorch_model").unwrap();
+        assert_eq!(
+            found, part,
+            "partition is picked when no safetensors file is there"
+        );
+        let got = read_weights(&found, 1 << 20).unwrap();
+        assert_eq!(got, bytes, "rebuilt bytes equal the source");
+        let device = Device::Cpu;
+        let (_, sha) = component(Some(found.clone()), 1 << 20, &device, "unet").unwrap();
+        assert_eq!(
+            sha,
+            crate::media_provenance::sha256_hex(&bytes),
+            "same model hash as the file"
+        );
+        assert!(read_weights(&found, 8).is_err(), "cap checked");
+        // A safetensors file beside it wins (the plain diffusers layout is unchanged).
+        std::fs::copy(&src, d.join("unet/diffusion_pytorch_model.safetensors")).unwrap();
+        assert!(weight_file(&d, "unet", "diffusion_pytorch_model")
+            .unwrap()
+            .ends_with("diffusion_pytorch_model.safetensors"));
+        // Flip one byte in the stored tensor data: refused (chunk hash), fail closed.
+        let mut raw = std::fs::read(&part).unwrap();
+        let pos = raw.windows(4).position(|x| x == [0u8, 1, 2, 3]).unwrap();
+        raw[pos + 1] ^= 0xff;
+        std::fs::write(&part, &raw).unwrap();
+        assert_eq!(
+            read_weights(&part, 1 << 20).unwrap_err(),
+            "nxdb-weights-invalid"
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     /// RCR-11 measurement (run by hand: `NEXUS_RCR11_SD_DIR=<sd2.1-base folder> cargo test --release -p nexus-runtime
     /// --lib rcr11_shared_unet_pass -- --ignored --nocapture`). Two guided requests at the same denoising step can

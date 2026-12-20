@@ -1153,6 +1153,69 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
     Ok(file)
 }
 
+/// NXDB-44: opens the model stored as the declared `nxdb-folder-v1` component `component` of the `.nxm` v2.1
+/// composite `nxm` (written by `nxdb nxm pack`), with the same logits as the folder itself.
+///
+/// The component is unpacked once into `cache_root/<folder root>.nxdbm` (content-addressed by the folder's Merkle
+/// root) and then opened with [`open_nxdb_model`]; a later call reuses that folder after re-hashing it. The copy
+/// costs the model's size on disk once (measured in nexus-database docs/research/nxdb44-real-model.md); a zero-copy
+/// read of members in place would need each partition 4 KiB-aligned inside the blob, which the packer does not do.
+///
+/// # Errors
+/// `RuntimeError::Format` when the file fails the strict reader, the component is missing, any hash fails, or a
+/// cached folder no longer matches its root.
+///
+/// # Security
+/// - The `.nxm` is untrusted: `nexus_nxdb::nxm_interop::NxmFile::open` refuses hidden tails, non-zero gaps,
+///   overlapping extents, unknown components and non-canonical directories (CWE-434, CWE-436, CWE-20, CWE-345).
+/// - Unpacking checks the blob SHA-256, the chunk tree and every member's SHA-256 before the folder is renamed in
+///   (NIST SI-7); member names come from an allow-list (CWE-22).
+/// - The cache folder name is the 64-hex root only, never a name from the file (CWE-22); a link there is refused
+///   (CWE-59); a cached folder whose bytes changed is refused, never trusted (CWE-345, CWE-367).
+pub fn open_nxm_nxdb_model(
+    nxm: &Path,
+    component: &str,
+    cache_root: &Path,
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
+    use nexus_nxdb::nxm_interop::{folder_root, Limits, NxmFile};
+    let fmt = |e: String| RuntimeError::Format(format!("NXDB .nxm component: {e}"));
+    let file = NxmFile::open(nxm, &Limits::default()).map_err(fmt)?;
+    let root = file
+        .components
+        .iter()
+        .find(|c| c.id == component)
+        .map(|c| c.folder_root.clone())
+        .ok_or_else(|| fmt("no such component".into()))?;
+    // SECURITY: the cache name is the root only (64 lowercase hex), never text from the file (CWE-22).
+    if root.len() != 64
+        || !root
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err(fmt("bad folder root".into()));
+    }
+    let dir = cache_root.join(format!("{root}.nxdbm"));
+    match std::fs::symlink_metadata(&dir) {
+        Ok(m) if !m.is_dir() || m.file_type().is_symlink() => {
+            // SECURITY: a planted link or file in the cache is refused (CWE-59).
+            return Err(fmt("cache entry is not a folder".into()));
+        }
+        Ok(_) => {
+            // SECURITY: re-hash a reused folder; a changed byte is refused, never trusted (CWE-345).
+            if folder_root(&dir).map_err(fmt)? != root {
+                return Err(fmt("cached folder changed since it was unpacked".into()));
+            }
+        }
+        Err(_) => {
+            std::fs::create_dir_all(cache_root)
+                .map_err(|e| RuntimeError::Format(format!("NXDB .nxm cache: {e}")))?;
+            file.unpack_component(component, &dir).map_err(fmt)?;
+        }
+    }
+    open_nxdb_model(&dir, opts)
+}
+
 /// A short hex prefix of a source SHA-256 for a temp name; the full digest is already verified.
 fn hex_prefix(sha: &str) -> String {
     let s: String = sha.chars().take(16).collect();

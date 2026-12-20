@@ -21,10 +21,10 @@
  * Dependencies: React, the shared component kit, lib/sitelearn.ts.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, statusLabel, type SiteRow } from "../lib/sitelearn";
+import { forgetSiteQuestion, learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, sitesSignature, statusLabel, type SiteRow } from "../lib/sitelearn";
 import { Badge, Button, Callout, Field, Input, Select, Switch } from "./ui";
 
 interface Listing {
@@ -57,7 +57,20 @@ interface ChangeRow {
 }
 
 /** The "Learned sites" section; `databases` are the catdb names the parent card lists. */
-export function LearnedSites({ databases, preferDb }: { databases: string[]; preferDb: string }) {
+/**
+ * @param databases catdb names to learn into; @param preferDb the one picked in the Category database card.
+ * @param onChanged called when sites were added, forgotten, or taught pages since the last poll, so the parent can
+ *        re-read its categories and passages (SL-PC-7 recheck). Not called on the first load.
+ */
+export function LearnedSites({
+  databases,
+  preferDb,
+  onChanged,
+}: {
+  databases: string[];
+  preferDb: string;
+  onChanged?: () => void;
+}) {
   const bridge = useBridge();
   const [list, setList] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,9 +88,18 @@ export function LearnedSites({ databases, preferDb }: { databases: string[]; pre
 
   useEffect(() => setDb((d) => d || preferDb), [preferDb]);
 
+  // Last seen site signature (null until the first load, so opening the card does not re-read the parent twice).
+  const lastSig = useRef<string | null>(null);
+  // The 30 s poll keeps the first render's closure, so the latest callback is read through a ref.
+  const onChangedRef = useRef(onChanged);
+  onChangedRef.current = onChanged;
   const refresh = async () => {
     const r = await bridge.runtime.call<Listing>("sitesList", {});
     setList(r.ok ? r.data : null);
+    if (!r.ok) return;
+    const sig = sitesSignature(r.data.sites);
+    if (lastSig.current !== null && sig !== lastSig.current) onChangedRef.current?.();
+    lastSig.current = sig;
   };
   useEffect(() => {
     void refresh();
@@ -223,7 +245,11 @@ export function LearnedSites({ databases, preferDb }: { databases: string[]; pre
                           ) : s.status === "crawling" ? (
                             <Button size="sm" icon="pause" onClick={() => void siteAction({ op: "pause", site_id: s.id }, "Paused")}>Pause</Button>
                           ) : null}
-                          <Button size="sm" variant="ghost" icon="trash" onClick={() => void siteAction({ op: "forget", site_id: s.id, forget_passages: true }, "Site and its passages forgotten")}>Forget site and what it taught</Button>
+                          <Button size="sm" variant="ghost" icon="trash" onClick={() => {
+                              // SECURITY: deleting a site and its passages cannot be undone: ask first (SL-PC-7, ASVS V4.3).
+                              if (!window.confirm(forgetSiteQuestion(s))) return;
+                              void siteAction({ op: "forget", site_id: s.id, forget_passages: true }, "Site and its passages forgotten");
+                            }}>Forget site and what it taught</Button>
                         </div>
                         {changes.length ? (
                           <ul className="small" style={{ margin: 0 }} aria-label={`Changes of site ${s.id}`}>

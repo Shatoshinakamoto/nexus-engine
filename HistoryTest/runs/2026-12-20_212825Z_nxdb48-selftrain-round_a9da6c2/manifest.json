@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02b79e7990128449bce034a2f54766c1d6722d4fe47e74071180e58429c1dbc7",
+   "size": 1687
+  },
+  "command.txt": {
+   "sha256": "c40442f972132725fb96471ae8a60c6fb2cdbb249fc83a4a7517e37a828a5830",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "920bddc43a5452d51f24f2921b801bea833ae621e61dfed5401cab559f2fa08f",
+   "size": 386
+  },
+  "logs/output.log": {
+   "sha256": "4fd8ec1d70b96e0b07b726c14455b0f8788ac1e93e6dc0cc8a4c7aedd482eda2",
+   "size": 1138
+  },
+  "results/summary.txt": {
+   "sha256": "08dc8a72028a21d48c8e9813eaaadd4f8f37b1af2cb9f468119dfe02dada25cb",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d09aea5f497ef36ef4d5e9242122a906e977576a08929a7fe365a74048a4486f",
+  "run_id": "2026-12-20_211900Z_nxdb48-selftrain-round_a9da6c2"
+ },
+ "run": {
+  "area": "nxdb48-selftrain-round",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a9da6c272594b6648025a0ae73c8baf72363377a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T21:28:25Z",
+  "dirty": false,
+  "duration_s": 581.4,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_212825Z_nxdb48-selftrain-round_a9da6c2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards), rerun",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

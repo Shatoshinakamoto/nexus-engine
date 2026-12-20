@@ -1,0 +1,11 @@
+id: 2026-12-20_213830Z_nxdb48-selftrain-round_a9da6c2
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 440.6
+commit: a9da6c272594b6648025a0ae73c8baf72363377a
+machine: cloud

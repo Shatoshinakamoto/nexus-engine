@@ -1,0 +1,131 @@
+//! @security NIST SP 800-53 SI-7 / SI-10, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
+//! tests/nxdb41_sd_partitions_real.rs -- PC-NXDB-41-1: SD 2.1 loaded from NXDB partitions draws the same pixels.
+//!
+//! Purpose: on the real SD 2.1-base weights (`NEXUS_REAL_SD2_DIR`, fetched with
+//! `scripts/real/fetch_models.py fetch sd21-base`), build a second model folder whose three weight files (text
+//! encoder, U-Net, VAE) are NXDB safetensors partitions (`nxdb safetensors import` layout, `<name>.nxdbp`), then load
+//! both folders with the runtime's own `SdPipeline` and check that the same requests give byte-identical pixels and
+//! the same U-Net hash. Prints import, load and generate times. Skipped when the variable is not set.
+//! `NEXUS_NXDB41_OUT` names the scratch folder (default CARGO_TARGET_TMPDIR); it needs about the model's size free.
+//! Inputs: the model folder (read only). Outputs: the partition folder (removed at the end) and timings on stderr.
+//! Security: no network, no secrets; the prompts are fixed, harmless scenes. Partitions are read back through the
+//! hash-checked loader (chunk hashes + source SHA-256), so this also proves the verified path, not a shortcut.
+
+use nexus_nxdb::safetensors::{import, Limits};
+use nexus_runtime::image_diffusion_sd::{
+    is_sd2_multistep_folder, SdPipeline, SdRequest, SdScheduler,
+};
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+/// Copies every non-weight file of `src` (configs, tokenizer files) into `dst`, and imports each `.safetensors`
+/// file into a `.nxdbp` partition of the same stem. Returns the bytes imported.
+fn mirror_as_partitions(src: &Path, dst: &Path) -> u64 {
+    let mut total = 0;
+    for sub in ["text_encoder", "tokenizer", "unet", "vae", "scheduler"] {
+        let (s, d) = (src.join(sub), dst.join(sub));
+        std::fs::create_dir_all(&d).unwrap();
+        for e in std::fs::read_dir(&s).unwrap() {
+            let e = e.unwrap();
+            let p = e.path();
+            // SECURITY: only plain files are copied; links are skipped (CWE-59).
+            if !e.file_type().unwrap().is_file() {
+                continue;
+            }
+            let name = p.file_name().unwrap().to_string_lossy().to_string();
+            if let Some(stem) = name.strip_suffix(".safetensors") {
+                let rep = import(&p, &d.join(format!("{stem}.nxdbp")), &Limits::default()).unwrap();
+                eprintln!(
+                    "imported {sub}/{name}: {} tensors, {:.0} MiB in {:.1} s",
+                    rep.tensors,
+                    rep.bytes as f64 / 1048576.0,
+                    rep.seconds
+                );
+                total += rep.bytes;
+            } else if !name.ends_with(".bin") && !name.ends_with(".ckpt") {
+                std::fs::copy(&p, d.join(&name)).unwrap();
+            }
+        }
+    }
+    total
+}
+
+#[test]
+fn sd21_from_nxdb_partitions_is_pixel_identical() {
+    let Ok(dir) = std::env::var("NEXUS_REAL_SD2_DIR") else {
+        eprintln!("skipped: NEXUS_REAL_SD2_DIR not set");
+        return;
+    };
+    let src = PathBuf::from(dir);
+    assert!(
+        is_sd2_multistep_folder(&src),
+        "not an SD 2 multi-step folder"
+    );
+    let root = std::env::var("NEXUS_NXDB41_OUT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env!("CARGO_TARGET_TMPDIR")));
+    let dst = root.join(format!("nxdb41-sd21-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dst);
+    let t0 = Instant::now();
+    let bytes = mirror_as_partitions(&src, &dst);
+    eprintln!(
+        "import: {:.0} MiB in {:.1} s",
+        bytes as f64 / 1048576.0,
+        t0.elapsed().as_secs_f64()
+    );
+    // The mirror has no safetensors file at all: the runtime can only load it through the partitions.
+    assert!(
+        is_sd2_multistep_folder(&dst),
+        "partition folder must be accepted"
+    );
+
+    let t = Instant::now();
+    let plain = SdPipeline::load(&src).unwrap();
+    eprintln!("load safetensors: {:.1} s", t.elapsed().as_secs_f64());
+    let t = Instant::now();
+    let nxdb = SdPipeline::load(&dst).unwrap();
+    eprintln!("load nxdb partitions: {:.1} s", t.elapsed().as_secs_f64());
+    assert_eq!(plain.model_sha256, nxdb.model_sha256, "same U-Net hash");
+
+    let cases = [
+        SdRequest {
+            prompt: "a lighthouse on a rocky coast at sunset, oil painting",
+            negative: "blurry",
+            width: 512,
+            height: 512,
+            steps: 20,
+            guidance: 7.5,
+            scheduler: SdScheduler::Ddim,
+            seed: 42,
+        },
+        SdRequest {
+            prompt: "a red apple on a wooden table",
+            negative: "",
+            width: 256,
+            height: 256,
+            steps: 12,
+            guidance: 5.0,
+            scheduler: SdScheduler::UniPc,
+            seed: 7,
+        },
+    ];
+    for (i, req) in cases.iter().enumerate() {
+        let t = Instant::now();
+        let a = plain.generate(req).unwrap();
+        let ta = t.elapsed().as_secs_f64();
+        let t = Instant::now();
+        let b = nxdb.generate(req).unwrap();
+        let tb = t.elapsed().as_secs_f64();
+        let diff = a.iter().zip(&b).filter(|(x, y)| x != y).count();
+        eprintln!(
+            "case {i}: {}x{} {} steps: safetensors {ta:.1} s, nxdb {tb:.1} s, differing bytes {diff} of {}",
+            req.width,
+            req.height,
+            req.steps,
+            a.len()
+        );
+        assert_eq!(a, b, "case {i}: pixels must be byte-identical");
+    }
+    let _ = std::fs::remove_dir_all(&dst);
+    eprintln!("PC-NXDB-41-1 PASS: {} cases byte-identical", cases.len());
+}

@@ -1,0 +1,11 @@
+id: 2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 516.2
+commit: a9da6c272594b6648025a0ae73c8baf72363377a
+machine: cloud

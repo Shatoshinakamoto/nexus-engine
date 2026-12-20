@@ -41,6 +41,12 @@ pub trait PageSink {
     fn teach(&mut self, category: &str, text: &str, source: &str) -> Result<i64, SiteLearnError>;
     /// Forgets one passage or document. `not_found` when it is already gone.
     fn forget(&mut self, id: i64) -> Result<(), SiteLearnError>;
+    /// Removes `category` and its sub-categories when they hold no passage, plus empty parents
+    /// (SL-PC-7: a forgotten site leaves no empty `web/<host>` categories). Returns how many were
+    /// removed. Sinks without a category tree (NXDB topics) remove nothing.
+    fn prune_empty(&mut self, _category: &str) -> Result<usize, SiteLearnError> {
+        Ok(0)
+    }
 }
 
 /// `sitelearn.json` `sink` values.
@@ -103,6 +109,10 @@ impl PageSink for CatdbSink {
     }
     fn forget(&mut self, id: i64) -> Result<(), SiteLearnError> {
         self.0.forget(id).map(|_| ()).map_err(catdb_code)
+    }
+    fn prune_empty(&mut self, category: &str) -> Result<usize, SiteLearnError> {
+        // SECURITY: catdb prunes only categories whose subtree holds no passage (fail closed).
+        Ok(self.0.prune_empty(category).map_err(catdb_code)?.len())
     }
 }
 

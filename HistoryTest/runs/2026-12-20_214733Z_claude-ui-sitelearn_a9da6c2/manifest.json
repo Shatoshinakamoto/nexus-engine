@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e04f6141ff211064d2055868fe68292eb50fdd456e67516f0967470a58b181ce",
+   "size": 1508
+  },
+  "command.txt": {
+   "sha256": "76757fb99b1e6dd4077604aa65da80d6be3d6dd8b8929009ef64aeeb6ff2aed1",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "0bd0ed9e37987d71f416d852b1e8cccc2e1e8afa10d771b79b55d1d3015ed1a9",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "e203e1db0b5efd51f08d0dd364479140c5ef77df00f964b7ef92a5695f30d834",
+   "size": 1389
+  },
+  "results/summary.txt": {
+   "sha256": "b389f0a1615d9afd6d94455e1f324fc9adcabb1af6177bf8a2e38267054cf1b0",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "deb86fdff55079dcbb957da1dc42571dd1453896d2aa68f1d9f6a34dd042b4eb",
+  "run_id": "2026-12-20_213830Z_nxdb48-selftrain-round_a9da6c2"
+ },
+ "run": {
+  "area": "claude-ui-sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a9da6c272594b6648025a0ae73c8baf72363377a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T21:47:33Z",
+  "dirty": true,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SL-PC-7 recheck note: Category database panel re-reads after learn progress and forget",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release --offline -q -p nexus-runtime --test nxdb48_selftrain_round_real -- --nocapture

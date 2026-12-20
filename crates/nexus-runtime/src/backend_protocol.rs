@@ -1005,6 +1005,22 @@ pub fn scrub_media_metadata(bytes: &[u8], keep_provenance: bool) -> Result<Vec<u
 mod tests {
     use super::*;
 
+    /// Owner decision 2026-12-20 19:42Z: the runtime ships with Offline Mode ON; test runs switch it off through
+    /// `POST /v1/nexus/offline {"offline_mode": false}`. This pins the shipped default (fail-safe, NIST SC-7).
+    #[test]
+    fn offline_mode_ships_on_by_default() {
+        let p = OfflinePolicyState::default();
+        assert!(p.offline_mode && !p.allow_lan_p2p);
+        assert_eq!(
+            p.injected_env.get("NEXUS_OFFLINE_MODE").map(String::as_str),
+            Some("1")
+        );
+        assert_eq!(
+            p.injected_env.get("HF_HUB_OFFLINE").map(String::as_str),
+            Some("1")
+        );
+    }
+
     #[test]
     fn handshake_and_preflight_pin_run22() {
         let hs = serde_json::json!({

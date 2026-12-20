@@ -66,6 +66,27 @@ captions unchanged on a still scene with one moving box, and no gain on ordinary
 ([plan section 7.21](../roadmap/NEURO-SYNAPTIC-PLAN.md)). It holds about `6 x layers x patches x width x 4` bytes
 (capped at 4 GiB; Gemma 3 about 3 GB) and, like the caches, reveals by timing that a similar picture came just before.
 
+### On-disk image token cache in NXDB (NXDB-42, 2026-12-20)
+
+The in-memory image cache is lost when the runtime stops. `NexusEngine::attach_nxdb_encoder_cache(dir, max_bytes)`
+adds an on-disk layer in an NXDB folder (nexus-database `vision::EncoderCache`): after a restart, a picture this
+model already encoded is read back instead of running the vision encoder.
+
+- Key: (encoder id, picture id). The encoder id is SHA-256 over the vision spec and every vision tensor (`v.*`,
+  `mm.*`: name, dtype, bytes), so another model, projector or changed weights never hit. The picture id is SHA-256 of
+  the decoded size and pixels, the exact input the encoder sees.
+- Value: the soft tokens as f32 bit patterns (`rows u32, width u32, f32 LE ...`), so answers are unchanged.
+- Reads: every chunk is hash-checked by the partition reader; the header must match the byte count and the width must
+  equal the model's hidden size; anything else is a miss and the encoder runs (fail safe). Entries are capped at
+  256 MiB, the folder at `max_bytes` (oldest evicted).
+- Not used for Qwen3-VL DeepStack pictures (their extra per-layer vectors are not stored).
+
+Measured on SmolVLM-256M (release, cloud, `tests/nxdb_vision_cache_real.rs` with `NEXUS_REAL_VISION_GGUF`): 8
+pictures x 2 questions give the same 16 answers as the GGUF pair without NXDB; after a restart all 8 second questions
+hit the cache (8 hits, 0 encodes); encoder 1,543 ms per picture vs 0.4 ms per cache hit; 8 corrupted entries are
+counted and re-encoded with the same answer. Image lookup on mean-pooled real tokens (nexus-database
+`EmbeddingIndex`): pictures with pixel noise found 8/8 at recall@1 in f32 and int8.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |

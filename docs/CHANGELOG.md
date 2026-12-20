@@ -34,6 +34,91 @@
   `docs/features/lan-tofu-pinning.md` a NIST SP 800-53 IA-3/SC-23 row, so T1-F20-02/04 stay green.
 - See `docs/files/e2e-tracked-file-exceptions.md`. Locally: tier 1 100/100, tier 2 100/100, tier 3 22/22, tier 4 12/12.
 
+## 2026-12-20 - LAN discovery wired end to end: mDNS/DNS-SD + TOFU (roadmap P02)
+### Added
+- `crates/nexus-swarm/src/mdns_discovery.rs`: joins the mDNS/DNS-SD codec (`mdns.rs`, audit #7) and the TOFU pin store (`tofu.rs`, audit #8) into one working LAN discovery path on the hardened `discovery::lan_socket` (224.0.0.251:5353, TTL 1). `our_service_instance`/`announcement_bytes` publish this node under `_nexus._udp.local` with its Ed25519 key in the `nxk` TXT so standard browsers (Avahi/Bonjour/`dns-sd`) see it; `ingest_datagram` (the pure, tested receive core) parses an untrusted datagram, extracts only instances carrying a valid 64-hex key, and pins each via `TofuStore::observe` — a changed key under a known instance name returns `Conflict` and the store is left unchanged. Thin async `announce_loop` (consent + kill gated) and `browse_loop` (public-source + size + per-source-rate guarded, poisoned-lock fail-closed) wrap it. Discovered peers are hints only until their signed advert verifies (CWE-345). No new dependency. 10 unit tests (wire round-trip → pin, re-announce match, impersonation conflict, source/size/parse rejection, no-key drop, strict key parse, browse-query shape, two-peers-one-message).
+- `docs/features/lan-discovery-wiring.md`: feature page (flow diagram, threat-model table, usage, limitations).
+### Changed
+- `crates/nexus-swarm/src/lib.rs`: `pub mod mdns_discovery;`.
+- **Honest scope:** announces on a timer + pins on receive; it does not yet answer incoming browse queries on demand (continuous-responder) — a follow-up. Never dials and never grants trust on its own.
+## 2026-12-20 - SL-PC-5 site bundle exchange PC to cloud (pass)
+### Verified
+- The owner's PC exported its semver.org site (nexus-site-bundle-v1, Ed25519 + PQ signed, key owner-only). In the
+  cloud it is refused as `untrusted_publisher` until its key is in `trusted_bundle_keys`, then imports 20 pages and
+  188 passages. Learning the same site again answers `already_learned`, and the ledger shows no page fetched and no
+  host contacted. Run `2026-12-20_215935Z_sitelearn-bundle_bb22aff`.
+
+## 2026-12-20 - NXDB-48 self-train round on a real model (pass)
+### Added
+- `crates/nexus-runtime/tests/nxdb48_selftrain_round_real.rs`: one full round. Taught facts go through NXDB guards and
+  provenance, then a LoRA round runs, the score is measured before and after, both growth caps refuse, rollback
+  restores the score, and the signed adapter is read back from the store. Skipped unless
+  `NEXUS_REAL_TRAIN_MODEL` and `NEXUS_REAL_GUARD_MODEL` are set; `NEXUS_NXDB48_STEPS` and `NEXUS_NXDB48_LR` are
+  optional and range-checked.
+- Cloud pass on Qwen2.5 0.5B: facts 0/8 -> 8/8, paraphrases 0/8 -> 6/8, retention 8/8. Run
+  `2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2`.
+
+## 2026-12-20 - Category database panel follows site learning (SL-PC-7 recheck note)
+### Fixed
+- Desktop Category database: the Categories / Passages panel now re-reads when the Learned sites card sees a site
+  learn pages, change state, or be forgotten (`sitesSignature` in `lib/sitelearn.ts`, `onChanged` prop). Before, it
+  showed "No passages" after pages were learned and kept forgotten categories until reopened. Run
+  `2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2` (7/7); typecheck clean.
+
+## 2026-12-20 - NXDB-42: image tokens kept on disk in NXDB across restarts
+### Added
+- `NexusEngine::attach_nxdb_encoder_cache` / `nxdb_encoder_cache_stats`: an on-disk NXDB cache of image soft tokens
+  keyed by (vision-weights id, picture hash). Real test `tests/nxdb_vision_cache_real.rs` (SmolVLM-256M): same 16
+  answers as without NXDB, 8/8 second questions after a restart skip the encoder (1,543 ms -> 0.4 ms per picture),
+  corrupted entries re-encoded, image lookup recall@1 8/8 (f32 and int8). Run `HistoryTest/runs/2026-12-20_212500Z_nxdb42-vision-cache_80d6b24`.
+## 2026-12-20 - SD 2.x loads weights from NXDB partitions (NXDB-41)
+### Added
+- nexus-runtime's multi-step SD pipeline accepts `<component>.nxdbp` (an NXDB safetensors partition) for the text
+  encoder, U-Net and VAE when no safetensors file is there. Bytes are rebuilt in memory by
+  `nexus_nxdb::safetensors::StPartition::to_bytes` (cap, chunk hashes, import SHA-256), so pictures and the U-Net hash
+  equal the plain load. `image_lora::tensors_from_bytes` shared helper. PC test `tests/nxdb41_sd_partitions_real.rs`
+  (PC-NXDB-41-1). Run `2026-12-20_205249Z_runtime-nxdb41-sd_9319d80`.
+
+## 2026-12-20 - Forgetting a learned site prunes its empty categories (SL-PC-7 recheck)
+### Fixed
+- Forgetting a learned site with its passages now also removes the categories it left empty (`web`,
+  `web/<host>`, `web/<host>/<section>`); before, Categories kept listing them with 0 passages. New
+  `CatDb::prune_empty(path)` removes a category subtree only when no passage is in it (checked against the passage
+  table, not the cached count) and then each parent left with no passage and no sub-category; the root and any
+  category still holding text are kept. Site learning calls it from `forget_site` (catdb sink; NXDB topics have
+  no tree). Tests `prune_empty_removes_only_empty_categories` and the site e2e forget step; run
+  `2026-12-20_203438Z_sitelearn-prune_5263e10`.
+
+## 2026-12-20 - Porting eval keeps the Windows system variables (NTI-PC-4 finding)
+### Fixed
+- scripts/research/nti44_porting_eval.py: on Windows the child environment now keeps SYSTEMROOT, WINDIR, USERPROFILE,
+  APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
+  credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
+  TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
+## 2026-12-20 - NXDB-44: models load from an NXDB component of a `.nxm` v2.1 composite
+### Added
+- `direct_load::open_nxm_nxdb_model`: opens the model stored as a declared `nxdb-folder-v1` component of a `.nxm`
+  v2.1 file (written by `nxdb nxm pack`), unpacking it once into a content-addressed cache folder (every hash
+  checked, a changed cache refused). Real-model test `tests/nxdb_nxm_real.rs` (`NEXUS_REAL_NXDB_GGUF`): Qwen2.5 0.5B,
+  Granite 3.1 1B MoE and Granite 4.0-H 350M give logits bit-identical to their GGUF; a real `.nexus` reads through
+  nxdb's `NexusView` byte-identical to the engine's own reader (PC-NXDB-44-2 done in the cloud). Run `HistoryTest/runs/2026-12-20_205040Z_nxdb44-real-models_5263e10`.
+## 2026-12-20 - Learned sites Forget asks first (SL-PC-7 finding)
+### Fixed
+- Desktop Learned sites: "Forget site and what it taught" now asks for confirmation (site, scope, pages, database;
+  "This cannot be undone") before deleting, like NXDB store Forget. It deleted at once before (LearnedSites.tsx).
+  Test `forget asks first and keeps a long scope short (SL-PC-7)`; run `2026-12-20_195240Z_claude-ui-sitelearn_08908e1`
+  (6/6); typecheck clean.
+
+## 2026-12-20 - Offline Mode ships on (owner decision)
+### Changed
+- Documented and pinned by test: nexus-runtime ships with Offline Mode ON by default (owner decision 2026-12-20
+  19:42Z); test runs turn it off with `POST /v1/nexus/offline {"offline_mode": false}`. No behavior change (the
+  default was already on). Test `offline_mode_ships_on_by_default`.
+## 2026-12-20 - Embodied NXDB tests run on Windows
+### Fixed
+- `embodb_http_nxdb` and `embodb_swarm_lab_nxdb` skipped themselves on Windows ("no Landlock"), so the PC run
+  NXDB-PC-23 did not cover the NXDB path there. They now skip only on Linux without Landlock; Windows uses the
+  body-writer AppContainer. Linux results unchanged (both pass with NXDB_BIN), Windows test build clean.
 ## 2026-12-20 - LAN peer key pinning / trust-on-first-use (roadmap P02, audit #8)
 ### Added
 - `crates/nexus-swarm/src/tofu.rs`: a trust-on-first-use (TOFU) pin store for LAN peers, SSH `known_hosts` style, closing audit item #8 "LAN-TLS-Ed25519-TOFU: MISSING". `TofuStore::observe(reference, key, now)` pins a peer's raw Ed25519 key on first contact under a stable reference (its mDNS instance name, LAN address or an operator alias) and returns `Pinned` / `Match` / `Conflict { pinned, seen }`; a changed key under a known reference is refused **fail-closed** and the store is left unchanged (MITM / impersonation / key-swap detection). A pinned key changes only via the explicit `repin` operator action, never automatically. Persisted as schema-tagged JSON with a symlink-refused size-capped read and an owner-only (0600) atomic write; references validated (≤256, no control bytes), store bounded (65 536 pins / 8 MiB). Complements the mDNS discovery added the same day. `serde`/`hex` only — **no new dependency**. 9 unit tests.
